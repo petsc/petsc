@@ -5796,6 +5796,22 @@ PetscErrorCode DMPlexGetCellTypeLabel(DM dm, DMLabel *celltypeLabel)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+// Create the cell type cache from the celltype label, if the cache does not exist
+static PetscErrorCode DMPlexCreateCellTypeCache_Private(DM dm, DMLabel label, PetscInt pStart, PetscInt pEnd)
+{
+  DM_Plex *mesh = (DM_Plex *)dm->data;
+  PetscInt ct;
+
+  PetscFunctionBegin;
+  if (mesh->cellTypes != NULL) PetscFunctionReturn(PETSC_SUCCESS);
+  PetscCall(PetscMalloc1(pEnd - pStart, &mesh->cellTypes));
+  for (PetscInt p = pStart; p < pEnd; p++) {
+    PetscCall(DMLabelGetValue(label, p, &ct));
+    mesh->cellTypes[p - pStart].value_as_uint8 = (uint8_t)ct;
+  }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 /*@
   DMPlexGetCellType - Get the polytope type of a given cell
 
@@ -5833,12 +5849,8 @@ PetscErrorCode DMPlexGetCellType(DM dm, PetscInt cell, DMPolytopeType *celltype)
         *celltype = DM_POLYTOPE_UNKNOWN;
         PetscFunctionReturn(PETSC_SUCCESS);
       }
-      PetscCall(PetscMalloc1(pEnd - pStart, &mesh->cellTypes));
       PetscCall(DMPlexGetCellTypeLabel(dm, &label));
-      for (PetscInt p = pStart; p < pEnd; p++) {
-        PetscCall(DMLabelGetValue(label, p, &ct));
-        mesh->cellTypes[p - pStart].value_as_uint8 = (uint8_t)ct;
-      }
+      PetscCall(DMPlexCreateCellTypeCache_Private(dm, label, pStart, pEnd));
     }
     *celltype = (DMPolytopeType)mesh->cellTypes[cell - pStart].value_as_uint8;
     if (PetscDefined(USE_DEBUG)) {
@@ -5875,14 +5887,19 @@ PetscErrorCode DMPlexSetCellType(DM dm, PetscInt cell, DMPolytopeType celltype)
 {
   DM_Plex *mesh = (DM_Plex *)dm->data;
   DMLabel  label;
-  PetscInt pStart, pEnd;
+  PetscInt pStart, pEnd, oldct;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscSectionGetChart(mesh->coneSection, &pStart, &pEnd));
   PetscCall(DMPlexGetCellTypeLabel(dm, &label));
-  PetscCall(DMLabelSetValue(label, cell, celltype));
-  if (!mesh->cellTypes) PetscCall(PetscMalloc1(pEnd - pStart, &mesh->cellTypes));
+  PetscCall(DMPlexCreateCellTypeCache_Private(dm, label, pStart, pEnd));
+  // DMLabelSetValue() alone would not remove the point from the stratum of a previously set type
+  oldct = (PetscInt)mesh->cellTypes[cell - pStart].value_as_uint8;
+  if (oldct != (PetscInt)celltype) {
+    if (oldct != (PetscInt)(uint8_t)-1) PetscCall(DMLabelClearValue(label, cell, oldct));
+    PetscCall(DMLabelSetValue(label, cell, celltype));
+  }
   mesh->cellTypes[cell - pStart].value_as_uint8 = (uint8_t)celltype;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
