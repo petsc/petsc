@@ -573,32 +573,49 @@ cdef class Vec(Object):
         comm
             MPI communicator, defaults to `Sys.getDefaultComm`.
 
+        Notes
+        -----
+        The vector keeps the imported storage alive. Do not modify it through
+        the original tensor while PETSc uses the vector: such writes do not
+        update PETSc's cached values or CPU/GPU memory state. To modify the
+        vector externally, acquire a new view with `toDLPack` and release that
+        view before resuming PETSc operations.
+
+        Both legacy and DLPack 1.0 capsules are accepted. Versioned inputs
+        must provide writable storage. For GPU inputs, the current PETSc
+        device context must use the tensor's device. With a raw capsule,
+        the caller must order producer work before that context; passing an
+        object with ``__dlpack__`` negotiates this dependency automatically.
+
+        If ``size`` selects only a prefix of the tensor, re-exporting the
+        vector produces a one-dimensional tensor of that local vector size.
+
+        See Also
+        --------
+        toDLPack
+
         """
-        cdef DLManagedTensor* ptr = NULL
-        cdef int bits = 0
+        cdef DLTensor* tensor = NULL
         cdef PetscInt nz = 1
         cdef int64_t ndim = 0
         cdef int64_t* shape = NULL
         cdef int64_t* strides = NULL
+        cdef PetscScalar* data = NULL
+        cdef object tensor_size = 1
         cdef MPI_Comm ccomm = def_Comm(comm, PETSC_COMM_DEFAULT)
         cdef PetscInt bs = 0, n = 0, N = 0
+        cdef _DLPackOwner owner = _DLPackOwner()
 
-        if not PyCapsule_CheckExact(dltensor):
-            dltensor = dltensor.__dlpack__()
+        dltensor = dlpack_get_capsule(dltensor)
 
-        if PyCapsule_IsValid(dltensor, 'dltensor'):
-            ptr = <DLManagedTensor*>PyCapsule_GetPointer(dltensor, 'dltensor')
-            bits = ptr.dl_tensor.dtype.bits
-            if bits != 8*sizeof(PetscScalar):
-                raise TypeError("Tensor dtype = {} does not match PETSc precision".format(ptr.dl_tensor.dtype))
-            ndim = ptr.dl_tensor.ndim
-            shape = ptr.dl_tensor.shape
-            for s in shape[:ndim]:
-                nz = nz*s
-            strides = ptr.dl_tensor.strides
-            PyCapsule_SetName(dltensor, 'used_dltensor')
-        else:
-            raise ValueError("Expect a dltensor field, pycapsule.PyCapsule can only be consumed once")
+        tensor = dlpack_capsule_tensor(dltensor)
+        tensor_size = dlpack_validate_tensor(tensor, True)
+        ndim = tensor.ndim
+        shape = tensor.shape
+        nz = asInt(tensor_size)
+        strides = tensor.strides
+        if tensor.data != NULL:
+            data = <PetscScalar*>(<char*>tensor.data + tensor.byte_offset)
         if size is None: size = (toInt(nz), toInt(PETSC_DECIDE))
         Vec_Sizes(size, bsize, &bs, &n, &N)
         Sys_Layout(ccomm, bs, &n, &N)
@@ -607,37 +624,26 @@ cdef class Vec(Object):
             "array size %d and vector local size %d block size %d" %
             (toInt(nz), toInt(n), toInt(bs)))
         cdef PetscVec newvec = NULL
-        cdef PetscDLDeviceType dltype = ptr.dl_tensor.ctx.device_type
-        if dltype in [kDLCUDA, kDLCUDAManaged]:
-            if comm_size(ccomm) == 1:
-                CHKERR(VecCreateSeqCUDAWithArray(ccomm, bs, N, <PetscScalar*>(ptr.dl_tensor.data), &newvec))
-            else:
-                CHKERR(VecCreateMPICUDAWithArray(ccomm, bs, n, N, <PetscScalar*>(ptr.dl_tensor.data), &newvec))
-        elif dltype in [kDLCPU, kDLCUDAHost, kDLROCMHost]:
-            if comm_size(ccomm) == 1:
-                CHKERR(VecCreateSeqWithArray(ccomm, bs, N, <PetscScalar*>(ptr.dl_tensor.data), &newvec))
-            else:
-                CHKERR(VecCreateMPIWithArray(ccomm, bs, n, N, <PetscScalar*>(ptr.dl_tensor.data), &newvec))
-        elif dltype == kDLROCM:
-            if comm_size(ccomm) == 1:
-                CHKERR(VecCreateSeqHIPWithArray(ccomm, bs, N, <PetscScalar*>(ptr.dl_tensor.data), &newvec))
-            else:
-                CHKERR(VecCreateMPIHIPWithArray(ccomm, bs, n, N, <PetscScalar*>(ptr.dl_tensor.data), &newvec))
+        cdef PetscMemType mtype = dlpack_memtype(tensor.ctx)
+        if comm_size(ccomm) == 1:
+            CHKERR(VecCreateSeqWithArrayAndMemType(ccomm, mtype, bs, N, data, &newvec))
         else:
-            raise TypeError("Device type {} not supported".format(dltype))
-
+            CHKERR(VecCreateMPIWithArrayAndMemType(ccomm, mtype, bs, n, N, data, &newvec))
+        owner.take(dltensor)
         CHKERR(PetscCLEAR(self.obj)); self.vec = newvec
-        self.set_attr('__array__', dltensor)
+        self.set_attr('__dlpack_owner__', owner)
         cdef int64_t* shape_arr = NULL
         cdef int64_t* strides_arr = NULL
-        cdef object s1 = oarray_p(empty_p(<PetscInt>ndim), NULL, <void**>&shape_arr)
-        cdef object s2 = oarray_p(empty_p(<PetscInt>ndim), NULL, <void**>&strides_arr)
-        for i in range(ndim):
-            shape_arr[i] = shape[i]
-            strides_arr[i] = strides[i]
-        self.set_attr('__dltensor_ctx__', (ptr.dl_tensor.ctx.device_type, ptr.dl_tensor.ctx.device_id, ndim, s1, s2))
-        if ptr.manager_deleter != NULL:
-            ptr.manager_deleter(ptr) # free the manager
+        if n != nz: ndim = 1
+        cdef object s1 = dlpack_empty_metadata(<int>ndim, &shape_arr)
+        cdef object s2 = dlpack_empty_metadata(<int>ndim, &strides_arr)
+        if n == nz:
+            dlpack_copy_shape_strides(
+                <int>ndim, shape, strides, shape_arr, strides_arr)
+        else:
+            shape_arr[0] = n
+            strides_arr[0] = 1
+        self.set_attr('__dltensor_ctx__', (tensor.ctx.device_type, tensor.ctx.device_id, ndim, s1, s2))
         return self
 
     def attachDLPackInfo(
@@ -657,11 +663,13 @@ cdef class Vec(Object):
             Vector with attached tensor information. This is typically created
             by calling `createWithDLPack`.
         dltensor
-            DLPack tensor. This will only be used if ``vec`` is `None`.
+            Unconsumed DLPack capsule. This is used only if ``vec`` is `None`.
 
         Notes
         -----
         This operation does not copy any data from ``vec`` or ``dltensor``.
+        The tensor shape must match the local size of this vector and describe
+        contiguous storage.
 
         See Also
         --------
@@ -669,10 +677,13 @@ cdef class Vec(Object):
 
         """
         cdef object ctx = None
-        cdef DLManagedTensor* ptr = NULL
+        cdef DLTensor* tensor = NULL
+        cdef PetscInt n = 0
+        cdef int ndim = 0
         cdef int64_t* shape_arr = NULL
         cdef int64_t* strides_arr = NULL
         cdef object s1 = None, s2 = None
+        cdef object tensor_size = 1
 
         if vec is None and dltensor is None:
             raise ValueError('Missing input parameters')
@@ -680,26 +691,30 @@ cdef class Vec(Object):
             ctx = (<Object>vec).get_attr('__dltensor_ctx__')
             if ctx is None:
                 raise ValueError('Input vector has no tensor information')
-            self.set_attr('__dltensor_ctx__', ctx)
+            ctx = vec_get_dlpack_ctx(vec)
+            (_, _, ndim, s1, s2) = ctx
+            shape_arr = <int64_t*>PyArray_DATA(<ndarray>s1)
+            strides_arr = <int64_t*>PyArray_DATA(<ndarray>s2)
+            tensor_size = dlpack_validate_shape(
+                ndim, shape_arr, strides_arr)
         else:
-            if PyCapsule_IsValid(dltensor, 'dltensor'):
-                ptr = <DLManagedTensor*>PyCapsule_GetPointer(dltensor, 'dltensor')
-            elif PyCapsule_IsValid(dltensor, 'used_dltensor'):
-                ptr = <DLManagedTensor*>PyCapsule_GetPointer(dltensor, 'used_dltensor')
-            else:
-                raise ValueError("Expect a dltensor or used_dltensor field")
-            bits = ptr.dl_tensor.dtype.bits
-            if bits != 8*sizeof(PetscScalar):
-                raise TypeError("Tensor dtype = {} does not match PETSc precision".format(ptr.dl_tensor.dtype))
-            ndim = ptr.dl_tensor.ndim
-            shape = ptr.dl_tensor.shape
-            strides = ptr.dl_tensor.strides
-            s1 = oarray_p(empty_p(ndim), NULL, <void**>&shape_arr)
-            s2 = oarray_p(empty_p(ndim), NULL, <void**>&strides_arr)
-            for i in range(ndim):
-                shape_arr[i] = shape[i]
-                strides_arr[i] = strides[i]
-            self.set_attr('__dltensor_ctx__', (ptr.dl_tensor.ctx.device_type, ptr.dl_tensor.ctx.device_id, ndim, s1, s2))
+            tensor = dlpack_capsule_tensor(dltensor, True)
+            tensor_size = dlpack_validate_tensor(tensor, False)
+            ndim = tensor.ndim
+            shape = tensor.shape
+            strides = tensor.strides
+            s1 = dlpack_empty_metadata(<int>ndim, &shape_arr)
+            s2 = dlpack_empty_metadata(<int>ndim, &strides_arr)
+            dlpack_copy_shape_strides(
+                ndim, shape, strides, shape_arr, strides_arr)
+            ctx = (tensor.ctx.device_type,
+                   tensor.ctx.device_id, ndim, s1, s2)
+        CHKERR(VecGetLocalSize(self.vec, &n))
+        if tensor_size != toInt(n):
+            raise ValueError(
+                "DLPack tensor size %d does not match vector local size %d" %
+                (tensor_size, toInt(n)))
+        self.set_attr('__dltensor_ctx__', ctx)
         return self
 
     def clearDLPackInfo(self) -> Self:
@@ -715,15 +730,27 @@ cdef class Vec(Object):
         self.set_attr('__dltensor_ctx__', None)
         return self
 
-    # TODO Stream
-    def __dlpack__(self, stream=-1):
-        return self.toDLPack('rw')
+    def __dlpack__(
+        self,
+        stream: int | None = None,
+        *,
+        max_version: tuple[int, int] | None = None,
+        dl_device: tuple[int, int] | None = None,
+        copy: bool | None = None,
+    ) -> Any:
+        dlpack_check_export(self, dl_device, copy)
+        return self.toDLPack('rw', stream, max_version=max_version)
 
     def __dlpack_device__(self):
-        (dltype, devId, _, _, _) = vec_get_dlpack_ctx(self)
-        return (dltype, devId)
+        return vec_get_dlpack_device(self)
 
-    def toDLPack(self, mode: AccessModeSpec = 'rw') -> Any:
+    def toDLPack(
+        self,
+        mode: AccessModeSpec = 'rw',
+        stream: int | None = None,
+        *,
+        max_version: tuple[int, int] | None = None,
+    ) -> Any:
         """Return a DLPack `PyCapsule` wrapping the vector data.
 
         Collective.
@@ -732,6 +759,15 @@ cdef class Vec(Object):
         ----------
         mode
             Access mode for the vector.
+        stream
+            Consumer stream. `None` selects the default stream. On CUDA,
+            ``1`` and ``2`` select the legacy and per-thread default streams;
+            other positive values are stream pointers. On HIP, ``0`` selects
+            the default stream. ``-1`` disables synchronization.
+        max_version
+            Maximum DLPack version supported by the consumer, as a
+            ``(major, minor)`` tuple. Versions at least ``(1, 0)`` select
+            a versioned capsule; `None` selects the legacy capsule.
 
         Returns
         -------
@@ -743,78 +779,53 @@ cdef class Vec(Object):
         It is important that the access mode is respected by the consumer
         as this is not enforced internally.
 
+        Versioned capsules record read-only access in their flags. Legacy
+        capsules cannot represent this restriction. Data is exported on its
+        existing device; explicit copies and cross-device exports are not
+        provided by this interface. The ``__dlpack__`` protocol accepts
+        ``copy=None`` or ``copy=False`` and ``dl_device=None`` or the
+        device returned by ``__dlpack_device__``.
+
+        The array remains acquired until the consumer and all views sharing
+        its storage are released. For writable access, release all such views
+        before reading or modifying the vector through PETSc. For read-only
+        access, do not modify the vector while a consumer holds the array.
+        Complete asynchronous consumer operations before releasing the last
+        view. Deleting an unconsumed capsule also restores its array.
+
+        GPU exports wait for the current PETSc device context unless
+        ``stream=-1``. In that case, any required CPU-to-GPU copy is queued on
+        that context, and the caller must order consumer work after it.
+        Keep the host storage unchanged until the copy completes. Host memory
+        exports accept only `None`.
+
+        For vector types with temporary contiguous storage, such as `Type.NEST`,
+        releasing the last consumer copies writable data back to the vector.
+        Do not change the vector's size, type, CPU binding, or storage while
+        an exported array is held. The export keeps the underlying PETSc
+        vector alive even if its Python wrapper is destroyed.
+
+        Keep the current PETSc context on the device owning the vector's
+        storage. When switching contexts on that device, use
+        `DeviceContext.waitFor` to order previously submitted PETSc work
+        before exporting it.
+
+        Examples
+        --------
+        >>> tensor = torch.from_dlpack(vec)
+        >>> tensor.mul_(2)
+        >>> if tensor.is_cuda:
+        ...     torch.cuda.synchronize(tensor.device)
+        >>> del tensor  # Release all aliases before using vec again.
+        >>> norm = vec.norm()
+
         See Also
         --------
         createWithDLPack
 
         """
-        if mode is None: mode = 'rw'
-        if mode not in ['rw', 'r', 'w']:
-            raise ValueError("Invalid mode: expected 'rw', 'r', or 'w'")
-
-        cdef int64_t ndim = 0
-        (device_type, device_id, ndim, shape, strides) = vec_get_dlpack_ctx(self)
-        hostmem = (device_type == kDLCPU)
-
-        cdef DLManagedTensor* dlm_tensor = <DLManagedTensor*>malloc(sizeof(DLManagedTensor))
-        cdef DLTensor* dl_tensor = &dlm_tensor.dl_tensor
-        cdef PetscScalar *a = NULL
-        cdef int64_t* shape_strides = NULL
-        dl_tensor.byte_offset = 0
-
-        # DLPack does not currently play well with our get/restore model
-        # Call restore right-away and hope that the consumer will do the right thing
-        # and not modify memory requested with read access
-        # By restoring now, we guarantee the sanity of the ObjectState
-        if mode == 'w':
-            if hostmem:
-                CHKERR(VecGetArrayWrite(self.vec, <PetscScalar**>&a))
-                CHKERR(VecRestoreArrayWrite(self.vec, NULL))
-            else:
-                CHKERR(VecGetArrayWriteAndMemType(self.vec, <PetscScalar**>&a, NULL))
-                CHKERR(VecRestoreArrayWriteAndMemType(self.vec, NULL))
-        elif mode == 'r':
-            if hostmem:
-                CHKERR(VecGetArrayRead(self.vec, <const PetscScalar**>&a))
-                CHKERR(VecRestoreArrayRead(self.vec, NULL))
-            else:
-                CHKERR(VecGetArrayReadAndMemType(self.vec, <const PetscScalar**>&a, NULL))
-                CHKERR(VecRestoreArrayReadAndMemType(self.vec, NULL))
-        else:
-            if hostmem:
-                CHKERR(VecGetArray(self.vec, <PetscScalar**>&a))
-                CHKERR(VecRestoreArray(self.vec, NULL))
-            else:
-                CHKERR(VecGetArrayAndMemType(self.vec, <PetscScalar**>&a, NULL))
-                CHKERR(VecRestoreArrayAndMemType(self.vec, NULL))
-        dl_tensor.data = <void *>a
-
-        cdef DLContext* ctx = &dl_tensor.ctx
-        ctx.device_type = device_type
-        ctx.device_id = device_id
-        shape_strides = <int64_t*>malloc(sizeof(int64_t)*2*ndim)
-        for i in range(ndim):
-            shape_strides[i] = shape[i]
-        for i in range(ndim):
-            shape_strides[i+ndim] = strides[i]
-        dl_tensor.ndim = <int>ndim
-        dl_tensor.shape = shape_strides
-        dl_tensor.strides = shape_strides + ndim
-
-        cdef DLDataType* dtype = &dl_tensor.dtype
-        dtype.code = <uint8_t>DLDataTypeCode.kDLFloat
-        if sizeof(PetscScalar) == 8:
-            dtype.bits = <uint8_t>64
-        elif sizeof(PetscScalar) == 4:
-            dtype.bits = <uint8_t>32
-        else:
-            raise ValueError('Unsupported PetscScalar type')
-        dtype.lanes = <uint16_t>1
-        dlm_tensor.manager_ctx = <void *>self.vec
-        CHKERR(PetscObjectReference(<PetscObject>self.vec))
-        dlm_tensor.manager_deleter = manager_deleter
-        dlm_tensor.del_obj = <dlpack_manager_del_obj>PetscDEALLOC
-        return PyCapsule_New(dlm_tensor, 'dltensor', pycapsule_deleter)
+        cdef bint versioned = dlpack_versioned(max_version)
+        return _Vec_DLPackBuffer(self, mode, stream).to_capsule(versioned)
 
     def createGhost(
         self,

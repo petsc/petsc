@@ -1,8 +1,16 @@
 from petsc4py import PETSc
 import unittest
+import importlib
 import weakref
 
 import numpy as np
+from dlpack_utils import (
+    DLPackProducer,
+    export_dlpack,
+    get_managed_tensor,
+    get_tensor,
+    release_capsule,
+)
 
 
 def mkdata(comm, m, N, bs):
@@ -212,6 +220,361 @@ class BaseTestMatDense(BaseTestMatAnyDense, unittest.TestCase):
     COMM = PETSc.COMM_WORLD
     GRID = 0, 0
     BSIZE = None
+
+
+class TestMatDLPack(unittest.TestCase):
+    @unittest.skipUnless(hasattr(np, 'from_dlpack'), 'NumPy has no DLPack support')
+    def testImportLayouts(self):
+        for comm in (PETSc.COMM_SELF, PETSc.COMM_WORLD):
+            for rows, columns, padding in (
+                (2, 3, 0),
+                (2, 3, 2),
+                (1, 3, 0),
+                (3, 1, 0),
+                (0, 3, 0),
+                (2, 0, 0),
+                (0, 0, 0),
+            ):
+                for version in (None, (1, 0)):
+                    with self.subTest(
+                        size=comm.size,
+                        shape=(rows, columns),
+                        padding=padding,
+                        version=version,
+                    ):
+                        storage = np.arange(
+                            (rows + padding) * columns, dtype=PETSc.ScalarType
+                        ).reshape((rows + padding, columns), order='F')
+                        values = storage[:rows]
+                        capsule = export_dlpack(values, max_version=version)
+                        A = PETSc.Mat().createWithDLPack(capsule, comm=comm)
+                        self.assertEqual(A.getSize(), (rows * comm.size, columns))
+                        array = np.from_dlpack(A)
+                        np.testing.assert_array_equal(array, values)
+                        if rows and columns:
+                            self.assertEqual(array.ctypes.data, values.ctypes.data)
+                            self.assertEqual(A.getDenseLDA(), rows + padding)
+                        del array
+                        A.scale(2)
+                        np.testing.assert_array_equal(A.getDenseArray(), values)
+                        np.testing.assert_array_equal(
+                            values,
+                            2
+                            * np.arange(storage.size, dtype=PETSc.ScalarType).reshape(
+                                storage.shape, order='F'
+                            )[:rows],
+                        )
+                        A.destroy()
+
+    @unittest.skipUnless(hasattr(np, 'from_dlpack'), 'NumPy has no DLPack support')
+    def testImportObject(self):
+        comm = PETSc.COMM_WORLD
+        rows = comm.rank + 1
+        values = np.ones((rows, 3), dtype=PETSc.ScalarType, order='F')
+        producer = DLPackProducer(values)
+        A = PETSc.Mat().createWithDLPack(producer, comm=comm)
+        self.assertIsNone(producer.stream)
+        self.assertEqual(producer.max_version, (1, 0))
+        x, y = A.createVecs()
+        x.set(2)
+        A.mult(x, y)
+        np.testing.assert_array_equal(y.getArray(readonly=True), 6)
+        for value in (2, 3):
+            state = A.stateGet()
+            consumer = PETSc.Mat().createWithDLPack(A, comm=comm)
+            consumer.scale(value)
+            consumer.destroy()
+            self.assertGreater(A.stateGet(), state)
+        np.testing.assert_array_equal(values, 6)
+        x.destroy()
+        y.destroy()
+        A.destroy()
+
+    @unittest.skipUnless(hasattr(np, 'from_dlpack'), 'NumPy has no DLPack support')
+    def testImportEmptyRank(self):
+        comm = PETSc.COMM_WORLD
+        rows = 0 if comm.rank == 0 else 2
+        values = np.ones((rows, 3), dtype=PETSc.ScalarType, order='F')
+        A = PETSc.Mat().createWithDLPack(values, comm=comm)
+        x, y = A.createVecs()
+        x.set(2)
+        A.mult(x, y)
+        np.testing.assert_array_equal(y.getArray(readonly=True), np.full(rows, 6))
+        x.destroy()
+        y.destroy()
+        A.destroy()
+
+    @unittest.skipUnless(hasattr(np, 'from_dlpack'), 'NumPy has no DLPack support')
+    def testImportByteOffset(self):
+        for version in (None, (1, 0)):
+            with self.subTest(version=version):
+                storage = np.arange(12, dtype=PETSc.ScalarType).reshape(
+                    (4, 3), order='F'
+                )
+                values = storage[1:3]
+                expected = values.copy()
+                capsule = export_dlpack(values, max_version=version)
+                tensor = get_tensor(capsule)
+                tensor.data = storage.ctypes.data
+                tensor.byte_offset = storage.itemsize
+                A = PETSc.Mat().createWithDLPack(capsule, comm=PETSc.COMM_SELF)
+                np.testing.assert_array_equal(A.getDenseArray(), expected)
+                A.scale(2)
+                np.testing.assert_array_equal(values, 2 * expected)
+                np.testing.assert_array_equal(storage[0], [0, 4, 8])
+                np.testing.assert_array_equal(storage[3], [3, 7, 11])
+                A.destroy()
+
+    @unittest.skipUnless(hasattr(np, 'from_dlpack'), 'NumPy has no DLPack support')
+    def testImportLifetime(self):
+        for version in (None, (1, 0)):
+            with self.subTest(version=version):
+                values = np.ones((2, 3), dtype=PETSc.ScalarType, order='F')
+                reference = weakref.ref(values)
+                capsule = export_dlpack(values, max_version=version)
+                A = PETSc.Mat().createWithDLPack(capsule, comm=PETSc.COMM_SELF)
+                array = np.from_dlpack(A)
+                alias = array[:, 1:]
+                del values, array
+                A.destroy()
+                self.assertIsNotNone(reference())
+                np.testing.assert_array_equal(alias, 1)
+                del alias
+                self.assertIsNone(reference())
+                del capsule
+
+    def testVersioned(self):
+        for rows in (0, 2):
+            values = np.ones((rows, 3), dtype=PETSc.ScalarType, order='F')
+            A = PETSc.Mat().createDense((rows, 3), array=values, comm=PETSc.COMM_SELF)
+            for mode in ('r', 'w', 'rw'):
+                with self.subTest(rows=rows, mode=mode):
+                    capsule = (
+                        A.__dlpack__(
+                            max_version=(1, 0),
+                            copy=False,
+                            dl_device=A.__dlpack_device__(),
+                        )
+                        if mode == 'rw'
+                        else A.toDLPack(mode, max_version=(1, 0))
+                    )
+                    managed = get_managed_tensor(capsule)
+                    self.assertEqual(
+                        (managed.version.major, managed.version.minor), (1, 0)
+                    )
+                    self.assertEqual(managed.flags, int(mode == 'r'))
+                    tensor = managed.dl_tensor
+                    self.assertEqual(tuple(tensor.shape[:2]), (rows, 3))
+                    self.assertEqual(tuple(tensor.strides[:2]), (1, A.getDenseLDA()))
+                    if not rows:
+                        self.assertIsNone(tensor.data)
+                    del capsule
+            A.destroy()
+
+    def testNativeRelease(self):
+        values = np.ones((2, 3), dtype=PETSc.ScalarType, order='F')
+        A = PETSc.Mat().createDense((2, 3), array=values, comm=PETSc.COMM_SELF)
+        for version in (None, (1, 0)):
+            for mode in ('r', 'rw'):
+                with self.subTest(version=version, mode=mode):
+                    capsule = A.toDLPack(mode, max_version=version)
+                    state = A.stateGet()
+                    self.assertEqual(A.getRefCount(), 2)
+                    release_capsule(capsule)
+                    self.assertEqual(A.getRefCount(), 1)
+                    if mode == 'r':
+                        self.assertEqual(A.stateGet(), state)
+                    else:
+                        self.assertGreater(A.stateGet(), state)
+                    np.testing.assert_array_equal(A.getDenseArray(readonly=True), 1)
+                    del capsule
+        A.destroy()
+
+    def testWrites(self):
+        for mode in ('r', 'w', 'rw'):
+            with self.subTest(mode=mode):
+                values = np.ones((2, 3), dtype=PETSc.ScalarType, order='F')
+                A = PETSc.Mat().createDense((2, 3), array=values, comm=PETSc.COMM_SELF)
+                for value in (2, 3):
+                    consumer = PETSc.Mat().createWithDLPack(
+                        A.toDLPack(mode), comm=PETSc.COMM_SELF
+                    )
+                    tensor = consumer.getDenseArray(readonly=mode == 'r')
+                    del consumer
+                    alias = tensor.T
+                    state = A.stateGet()
+                    del tensor
+                    self.assertEqual(A.stateGet(), state)
+                    if mode != 'r':
+                        alias.fill(value)
+                    del alias
+                    if mode == 'r':
+                        self.assertEqual(A.stateGet(), state)
+                    else:
+                        self.assertGreater(A.stateGet(), state)
+                    expected = 1 if mode == 'r' else value
+                    np.testing.assert_array_equal(
+                        A.getDenseArray(), np.full((2, 3), expected)
+                    )
+                A.destroy()
+
+    @unittest.skipUnless(hasattr(np, 'from_dlpack'), 'NumPy has no DLPack support')
+    def testLifetime(self):
+        values = np.arange(6, dtype=PETSc.ScalarType)
+        reference = weakref.ref(values)
+        A = PETSc.Mat().createDense((2, 3), array=values, comm=PETSc.COMM_SELF)
+        array = np.from_dlpack(A)
+        alias = array[:, 1:]
+        del values, array
+        A.destroy()
+        self.assertIsNotNone(reference())
+        np.testing.assert_array_equal(alias, [[2, 4], [3, 5]])
+        del alias
+        self.assertIsNone(reference())
+
+    def testUnconsumedCapsule(self):
+        A = PETSc.Mat().createDense((2, 3), comm=PETSc.COMM_SELF)
+        A.setUp()
+        for mode in ('r', 'rw'):
+            with self.subTest(mode=mode):
+                capsule = A.toDLPack(mode)
+                state = A.stateGet()
+                del capsule
+                if mode == 'r':
+                    self.assertEqual(A.stateGet(), state)
+                else:
+                    self.assertGreater(A.stateGet(), state)
+        A.destroy()
+
+    @unittest.skipUnless(
+        PETSc.Sys.hasExternalPackage('cuda'), 'PETSc was built without CUDA'
+    )
+    def testCUDAWrites(self):
+        try:
+            cp = importlib.import_module('cupy')
+        except ImportError:
+            self.skipTest('CuPy is not available')
+        for comm in (PETSc.COMM_SELF, PETSc.COMM_WORLD):
+            for mode in ('r', 'w', 'rw'):
+                with self.subTest(size=comm.size, mode=mode):
+                    values = np.ones(6, dtype=PETSc.ScalarType)
+                    A = PETSc.Mat().createDenseCUDA(
+                        [(2, None), 3], array=values, comm=comm
+                    )
+                    for value in (2, 3):
+                        A.getDenseArray().copy()
+                        with cp.cuda.Stream(non_blocking=True) as stream:
+                            tensor = cp.from_dlpack(A.toDLPack(mode, stream.ptr))
+                            alias = tensor.T
+                            state = A.stateGet()
+                            del tensor
+                            self.assertEqual(A.stateGet(), state)
+                            if mode != 'r':
+                                alias.fill(value)
+                            stream.synchronize()
+                        del alias
+                        expected = 1 if mode == 'r' else value
+                        np.testing.assert_array_equal(
+                            A.getDenseArray(), np.full((2, 3), expected)
+                        )
+                        np.testing.assert_allclose(
+                            A.norm(PETSc.NormType.FROBENIUS),
+                            expected * (6 * comm.size) ** 0.5,
+                            rtol=10 * np.finfo(PETSc.RealType).eps,
+                        )
+                    A.destroy()
+
+    @unittest.skipUnless(hasattr(np, 'from_dlpack'), 'NumPy has no DLPack support')
+    def testDistributedEmpty(self):
+        comm = PETSc.COMM_WORLD
+        rows = 0 if comm.rank == 0 else 2
+        source = np.arange(rows * 3, dtype=PETSc.ScalarType).reshape(
+            (rows, 3), order='F'
+        )
+        A = PETSc.Mat().createDense(((rows, None), (None, 3)), array=source, comm=comm)
+        array = np.from_dlpack(A)
+        np.testing.assert_array_equal(array, source)
+        self.assertEqual(array.shape, (rows, 3))
+        del array
+        A.destroy()
+
+    @unittest.skipUnless(hasattr(np, 'from_dlpack'), 'NumPy has no DLPack support')
+    def testTranspose(self):
+        values = np.arange(6, dtype=PETSc.ScalarType).reshape((2, 3), order='F')
+        A = PETSc.Mat().createDense((2, 3), array=values, comm=PETSc.COMM_SELF)
+        array = np.from_dlpack(A)
+        np.testing.assert_array_equal(array, values)
+        del array
+        expected = values.T.copy()
+        A.transpose()
+        array = np.from_dlpack(A)
+        np.testing.assert_array_equal(array, expected)
+        del array
+        A.destroy()
+
+    @unittest.skipUnless(hasattr(np, 'from_dlpack'), 'NumPy has no DLPack support')
+    def testLDA(self):
+        storage = np.arange(12, dtype=PETSc.ScalarType)
+        A = PETSc.Mat().createDense((2, 3), array=storage[:6], comm=PETSc.COMM_SELF)
+        array = np.from_dlpack(A)
+        self.assertEqual(array.strides, (storage.itemsize, 2 * storage.itemsize))
+        del array
+        A.setDenseLDA(4)
+        array = np.from_dlpack(A)
+        np.testing.assert_array_equal(array, storage.reshape((4, 3), order='F')[:2])
+        self.assertEqual(array.strides, (storage.itemsize, 4 * storage.itemsize))
+        del array
+        A.destroy()
+
+    @unittest.skipUnless(
+        PETSc.Sys.hasExternalPackage('cuda'), 'PETSc was built without CUDA'
+    )
+    def testCUDA(self):
+        try:
+            cp = importlib.import_module('cupy')
+        except ImportError:
+            self.skipTest('CuPy is not available')
+        for comm in (PETSc.COMM_SELF, PETSc.COMM_WORLD):
+            with self.subTest(size=comm.size):
+                values = np.arange(6, dtype=PETSc.ScalarType)
+                A = PETSc.Mat().createDenseCUDA([(2, None), 3], array=values, comm=comm)
+                self.assertEqual(A.__dlpack_device__(), (2, cp.cuda.Device().id))
+                with cp.cuda.Stream(non_blocking=True) as stream:
+                    array = cp.from_dlpack(A)
+                    actual = array.copy()
+                    stream.synchronize()
+                np.testing.assert_array_equal(
+                    cp.asnumpy(actual), values.reshape((2, 3), order='F')
+                )
+                del array
+                A.bindToCPU(True)
+                self.assertEqual(A.__dlpack_device__(), (1, 0))
+                array = np.from_dlpack(A)
+                np.testing.assert_array_equal(array, values.reshape((2, 3), order='F'))
+                del array
+                A.bindToCPU(False)
+                self.assertEqual(A.__dlpack_device__(), (2, cp.cuda.Device().id))
+                A.destroy()
+
+    @unittest.skipUnless(hasattr(np, 'from_dlpack'), 'NumPy has no DLPack support')
+    def testDtype(self):
+        A = PETSc.Mat().createDense((2, 3), comm=PETSc.COMM_SELF)
+        A.setUp()
+        array = np.from_dlpack(A)
+        self.assertEqual(array.dtype, np.dtype(PETSc.ScalarType))
+        del array
+        A.destroy()
+
+    def testHostStream(self):
+        A = PETSc.Mat().createDense((2, 3), comm=PETSc.COMM_SELF)
+        A.setUp()
+        A.getDenseArray()[:] = 3
+        capsule = A.__dlpack__(stream=None)
+        consumer = PETSc.Vec().createWithDLPack(capsule, comm=PETSc.COMM_SELF)
+        np.testing.assert_array_equal(consumer.getArray(readonly=True), 3)
+        consumer.destroy()
+        del capsule
+        A.destroy()
 
 
 # -- Seq Dense --

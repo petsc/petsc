@@ -65,6 +65,7 @@ cdef extern from * nogil:
     PetscErrorCode PetscDeviceContextGetDefaultContext(PetscDeviceContext *)
     PetscErrorCode PetscDeviceContextGetCurrentContext(PetscDeviceContext *)
     PetscErrorCode PetscDeviceContextSetCurrentContext(PetscDeviceContext)
+    PetscErrorCode PetscDeviceContextGetStreamHandle(PetscDeviceContext, void **)
 
 cdef extern from * nogil: # custom.h
     PetscErrorCode PetscDeviceReference(PetscDevice)

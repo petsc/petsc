@@ -1272,6 +1272,82 @@ cdef class Mat(Object):
             self.set_attr('__array__', array)
         return self
 
+    def createWithDLPack(self, object dltensor, comm: Comm | None = None) -> Self:
+        """Create a dense matrix sharing the storage of a DLPack tensor.
+
+        Collective.
+
+        Parameters
+        ----------
+        dltensor
+            Object implementing ``__dlpack__`` or an unconsumed DLPack capsule.
+            The two-dimensional tensor stores the local rows and all global
+            columns in column-major order. Padding between columns is allowed.
+        comm
+            MPI communicator, defaults to `Sys.getDefaultComm`.
+
+        Notes
+        -----
+        The global row count is the sum of the local row counts. The column
+        count must agree across ranks. PETSc distributes the column layout
+        automatically. CPU, CUDA, and HIP storage are supported.
+
+        The matrix keeps the imported storage alive. Do not modify it through
+        the original tensor while PETSc uses the matrix: such writes do not
+        update PETSc's cached values or CPU/GPU memory state. To modify the
+        matrix externally, acquire a new view with `toDLPack` and release all
+        its aliases before resuming PETSc operations.
+
+        Both legacy and DLPack 1.0 capsules are accepted. Versioned inputs
+        must provide writable storage. For GPU inputs, the current PETSc
+        device context must use the tensor's device. With a raw capsule,
+        the caller must order producer work before that context; passing an
+        object with ``__dlpack__`` negotiates this dependency automatically.
+
+        See Also
+        --------
+        toDLPack, createDense, Vec.createWithDLPack, petsc.MatCreateDenseWithMemType
+
+        """
+        cdef MPI_Comm ccomm = def_Comm(comm, PETSC_COMM_DEFAULT)
+        cdef DLTensor* tensor = NULL
+        cdef PetscScalar* data = NULL
+        cdef PetscInt m = 0, N = 0, lda = 0
+        cdef PetscMemType mtype = PETSC_MEMTYPE_HOST
+        cdef PetscMat newmat = NULL
+        cdef _DLPackOwner owner = _DLPackOwner()
+
+        dltensor = dlpack_get_capsule(dltensor)
+        tensor = dlpack_capsule_tensor(dltensor)
+        dlpack_validate_tensor(tensor, True, False)
+        if tensor.ndim != 2:
+            raise ValueError('DLPack matrix tensor must have two dimensions')
+        m, N = asInt(tensor.shape[0]), asInt(tensor.shape[1])
+        lda = m
+        # Empty tensors have no elements, so their strides impose no constraints.
+        if m and N:
+            if tensor.strides == NULL:
+                # NULL strides mean C order, also column-major for a single row or column.
+                if m > 1 and N > 1:
+                    raise ValueError('DLPack matrix tensor must use column-major storage')
+            else:
+                # Strides along singleton dimensions do not affect element addresses.
+                if m > 1 and tensor.strides[0] != 1:
+                    raise ValueError('DLPack matrix rows must have unit stride')
+                if N > 1:
+                    if tensor.strides[1] < m:
+                        raise ValueError('DLPack matrix columns must not overlap')
+                    lda = asInt(tensor.strides[1])
+        mtype = dlpack_memtype(tensor.ctx)
+        if tensor.data != NULL:
+            data = <PetscScalar*>(<char*>tensor.data + tensor.byte_offset)
+        CHKERR(MatCreateDenseWithMemType(
+            ccomm, mtype, m, PETSC_DECIDE, PETSC_DECIDE, N, lda, data, &newmat))
+        owner.take(dltensor)
+        CHKERR(PetscCLEAR(self.obj)); self.mat = newmat
+        self.set_attr('__dlpack_owner__', owner)
+        return self
+
     def setPreallocationDense(self, array: Sequence[Scalar]) -> Self:
         """Set the array used for storing matrix elements for a dense matrix.
 
@@ -6923,83 +6999,84 @@ cdef class Mat(Object):
         def __get__(self) -> bool:
             return self.isStructurallySymmetric()
 
-    # TODO Stream
-    def __dlpack__(self, stream=-1):
-        return self.toDLPack('rw')
+    def __dlpack__(
+        self,
+        stream: int | None = None,
+        *,
+        max_version: tuple[int, int] | None = None,
+        dl_device: tuple[int, int] | None = None,
+        copy: bool | None = None,
+    ) -> Any:
+        dlpack_check_export(self, dl_device, copy)
+        return self.toDLPack('rw', stream, max_version=max_version)
 
     def __dlpack_device__(self):
-        (dltype, devId, _, _, _) = mat_get_dlpack_ctx(self)
-        return (dltype, devId)
+        return mat_get_dlpack_device(self)
 
-    def toDLPack(self, mode: AccessModeSpec = 'rw') -> Any:
-        """Return a DLPack `PyCapsule` wrapping the matrix data."""
-        if mode is None: mode = 'rw'
-        if mode not in ['rw', 'r', 'w']:
-            raise ValueError("Invalid mode: expected 'rw', 'r', or 'w'")
+    def toDLPack(
+        self,
+        mode: AccessModeSpec = 'rw',
+        stream: int | None = None,
+        *,
+        max_version: tuple[int, int] | None = None,
+    ) -> Any:
+        """Return a DLPack `PyCapsule` wrapping the matrix data.
 
-        cdef int64_t ndim = 0
-        (device_type, device_id, ndim, shape, strides) = mat_get_dlpack_ctx(self)
-        hostmem = (device_type == kDLCPU)
+        Collective.
 
-        cdef DLManagedTensor* dlm_tensor = <DLManagedTensor*>malloc(sizeof(DLManagedTensor))
-        cdef DLTensor* dl_tensor = &dlm_tensor.dl_tensor
-        cdef PetscScalar *a = NULL
-        cdef int64_t* shape_strides = NULL
-        dl_tensor.byte_offset = 0
+        Parameters
+        ----------
+        mode
+            Access mode for the matrix.
+        stream
+            Consumer stream, with the same values as `Vec.toDLPack`.
+            `None` selects the default stream and ``-1`` disables
+            synchronization.
+        max_version
+            Maximum DLPack version supported by the consumer, with the same
+            meaning as in `Vec.toDLPack`.
 
-        # DLPack does not currently play well with our get/restore model
-        # Call restore right-away and hope that the consumer will do the right thing
-        # and not modify memory requested with read access
-        # By restoring now, we guarantee the sanity of the ObjectState
-        if mode == 'w':
-            if hostmem:
-                CHKERR(MatDenseGetArrayWrite(self.mat, <PetscScalar**>&a))
-                CHKERR(MatDenseRestoreArrayWrite(self.mat, NULL))
-            else:
-                CHKERR(MatDenseGetArrayWriteAndMemType(self.mat, <PetscScalar**>&a, NULL))
-                CHKERR(MatDenseRestoreArrayWriteAndMemType(self.mat, NULL))
-        elif mode == 'r':
-            if hostmem:
-                CHKERR(MatDenseGetArrayRead(self.mat, <const PetscScalar**>&a))
-                CHKERR(MatDenseRestoreArrayRead(self.mat, NULL))
-            else:
-                CHKERR(MatDenseGetArrayReadAndMemType(self.mat, <const PetscScalar**>&a, NULL))
-                CHKERR(MatDenseRestoreArrayReadAndMemType(self.mat, NULL))
-        else:
-            if hostmem:
-                CHKERR(MatDenseGetArray(self.mat, <PetscScalar**>&a))
-                CHKERR(MatDenseRestoreArray(self.mat, NULL))
-            else:
-                CHKERR(MatDenseGetArrayAndMemType(self.mat, <PetscScalar**>&a, NULL))
-                CHKERR(MatDenseRestoreArrayAndMemType(self.mat, NULL))
-        dl_tensor.data = <void *>a
+        Notes
+        -----
+        The consumer must respect the access mode. The array remains acquired
+        until the consumer and all views sharing its storage are released.
+        For writable access, release all such views before reading or modifying
+        the matrix through PETSc. For read-only access, do not modify the
+        matrix while a consumer holds the array. Complete asynchronous consumer
+        operations before releasing the last view. Deleting an unconsumed
+        capsule also restores its array.
 
-        cdef DLContext* ctx = &dl_tensor.ctx
-        ctx.device_type = device_type
-        ctx.device_id = device_id
-        shape_strides = <int64_t*>malloc(sizeof(int64_t)*2*ndim)
-        for i in range(ndim):
-            shape_strides[i] = shape[i]
-        for i in range(ndim):
-            shape_strides[i+ndim] = strides[i]
-        dl_tensor.ndim = <int>ndim
-        dl_tensor.shape = shape_strides
-        dl_tensor.strides = shape_strides + ndim
+        Versioned capsules record read-only access in their flags. Legacy
+        capsules cannot represent this restriction. Data is exported on its
+        existing device; explicit copies and cross-device exports are not
+        provided by this interface. The ``__dlpack__`` protocol accepts
+        ``copy=None`` or ``copy=False`` and ``dl_device=None`` or the
+        device returned by ``__dlpack_device__``.
 
-        cdef DLDataType* dtype = &dl_tensor.dtype
-        dtype.code = <uint8_t>DLDataTypeCode.kDLFloat
-        if sizeof(PetscScalar) == 8:
-            dtype.bits = <uint8_t>64
-        elif sizeof(PetscScalar) == 4:
-            dtype.bits = <uint8_t>32
-        else:
-            raise ValueError('Unsupported PetscScalar type')
-        dtype.lanes = <uint16_t>1
-        dlm_tensor.manager_ctx = <void *>self.mat
-        CHKERR(PetscObjectReference(<PetscObject>self.mat))
-        dlm_tensor.manager_deleter = manager_deleter
-        dlm_tensor.del_obj = <dlpack_manager_del_obj>PetscDEALLOC
-        return PyCapsule_New(dlm_tensor, 'dltensor', pycapsule_deleter)
+        GPU exports wait for the current PETSc device context unless
+        ``stream=-1``. In that case, any required CPU-to-GPU copy is queued on
+        that context, and the caller must order consumer work after it.
+        Keep the host storage unchanged until the copy completes. Host memory
+        exports accept only `None`. Exports from GPU matrices bound to the
+        CPU also wait for pending device-to-host copies.
+
+        Do not transpose the matrix, change its type, leading dimension or CPU
+        binding, or replace its storage while an exported array is held. The
+        export keeps the underlying PETSc matrix alive even if its Python
+        wrapper is destroyed.
+
+        Keep the current PETSc context on the device owning the matrix's
+        storage. When switching contexts on that device, use
+        `DeviceContext.waitFor` to order previously submitted PETSc work
+        before exporting it.
+
+        See Also
+        --------
+        createWithDLPack, Vec.toDLPack
+
+        """
+        cdef bint versioned = dlpack_versioned(max_version)
+        return _Mat_DLPackBuffer(self, mode, stream).to_capsule(versioned)
 
 # --------------------------------------------------------------------
 

@@ -19,6 +19,19 @@ Development
 - Add ``DM.PolytopeType.NGON``
 - Add ``Mat.getFactorOrdering()`` to get the ordering of a factorization after the symbolic phase
 - Add ``DeviceContext.delay()`` for testing stream ordering
+- Add ``Mat.createWithDLPack()`` to create dense matrices sharing DLPack storage
+- Add ``stream`` and ``max_version`` arguments to ``Vec.toDLPack()`` and
+  ``Mat.toDLPack()``, and support importing and exporting DLPack 1.0 versioned capsules
+- Accept ``max_version``, ``dl_device``, and ``copy`` keyword arguments in
+  ``Vec.__dlpack__()`` and ``Mat.__dlpack__()``. Export only on the existing device
+  without explicit copies
+- Keep arrays exported by ``toDLPack()`` and ``__dlpack__()`` acquired until all
+  consumer views are released. Release writable views before reading or modifying
+  the object through PETSc. Do not modify an object while a consumer holds a
+  read-only export
+- Require unconsumed capsules in ``Vec.attachDLPackInfo()``. Call it before a
+  consumer takes the capsule, or use ``vec`` to copy metadata from a vector with
+  attached tensor information
 
 
 Release 3.26.0

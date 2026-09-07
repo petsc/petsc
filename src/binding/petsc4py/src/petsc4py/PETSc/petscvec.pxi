@@ -37,11 +37,13 @@ cdef extern from * nogil:
 
     PetscErrorCode VecCreateSeq(MPI_Comm, PetscInt, PetscVec*)
     PetscErrorCode VecCreateSeqWithArray(MPI_Comm, PetscInt, PetscInt, PetscScalar[], PetscVec*)
+    PetscErrorCode VecCreateSeqWithArrayAndMemType(MPI_Comm, PetscMemType, PetscInt, PetscInt, const PetscScalar[], PetscVec*)
     PetscErrorCode VecCreateSeqCUDAWithArrays(MPI_Comm, PetscInt, PetscInt, PetscScalar[], PetscScalar[], PetscVec*)
     PetscErrorCode VecCreateSeqHIPWithArrays(MPI_Comm, PetscInt, PetscInt, PetscScalar[], PetscScalar[], PetscVec*)
     PetscErrorCode VecCreateSeqViennaCLWithArrays(MPI_Comm, PetscInt, PetscInt, PetscScalar[], PetscScalar[], PetscVec*)
     PetscErrorCode VecCreateMPI(MPI_Comm, PetscInt, PetscInt, PetscVec*)
     PetscErrorCode VecCreateMPIWithArray(MPI_Comm, PetscInt, PetscInt, PetscInt, PetscScalar[], PetscVec*)
+    PetscErrorCode VecCreateMPIWithArrayAndMemType(MPI_Comm, PetscMemType, PetscInt, PetscInt, PetscInt, const PetscScalar[], PetscVec*)
     PetscErrorCode VecCreateMPICUDAWithArrays(MPI_Comm, PetscInt, PetscInt, PetscInt, PetscScalar[], PetscScalar[], PetscVec*)
     PetscErrorCode VecCreateMPIHIPWithArrays(MPI_Comm, PetscInt, PetscInt, PetscInt, PetscScalar[], PetscScalar[], PetscVec*)
     PetscErrorCode VecCreateMPIViennaCLWithArrays(MPI_Comm, PetscInt, PetscInt, PetscInt, PetscScalar[], PetscScalar[], PetscVec*)
@@ -213,10 +215,6 @@ cdef extern from * nogil:
     PetscErrorCode VecViennaCLGetCLMem(PetscVec, Py_uintptr_t*)
     PetscErrorCode VecViennaCLRestoreCLMem(PetscVec)
 
-    PetscErrorCode VecCreateSeqCUDAWithArray(MPI_Comm, PetscInt, PetscInt, const PetscScalar*, PetscVec*)
-    PetscErrorCode VecCreateMPICUDAWithArray(MPI_Comm, PetscInt, PetscInt, PetscInt, const PetscScalar*, PetscVec*)
-    PetscErrorCode VecCreateSeqHIPWithArray(MPI_Comm, PetscInt, PetscInt, const PetscScalar*, PetscVec*)
-    PetscErrorCode VecCreateMPIHIPWithArray(MPI_Comm, PetscInt, PetscInt, PetscInt, const PetscScalar*, PetscVec*)
 
 cdef extern from * nogil: # custom.h
     PetscErrorCode VecStrideSum(PetscVec, PetscInt, PetscScalar*)
@@ -463,6 +461,13 @@ cdef int vec_setitem(Vec self, object i, object v) except -1:
     vecsetvalues(self.vec, i, v, None, 0, 0)
     return 0
 
+cdef tuple vec_get_dlpack_device(Vec self):
+    cdef PetscMemType mtype = PETSC_MEMTYPE_HOST
+
+    CHKERR(VecGetCurrentMemType(self.vec, &mtype))
+    return dlpack_get_device(mtype)
+
+
 cdef vec_get_dlpack_ctx(Vec self):
     cdef object ctx0 = self.get_attr('__dltensor_ctx__')
     cdef PetscInt n = 0
@@ -471,27 +476,94 @@ cdef vec_get_dlpack_ctx(Vec self):
     cdef int64_t* strides_arr = NULL
     cdef object s1 = None
     cdef object s2 = None
-    cdef PetscInt devId = 0
-    cdef PetscMemType mtype = PETSC_MEMTYPE_HOST
-    if ctx0 is None: # First time in, create a linear memory view
-        s1 = oarray_p(empty_p(<PetscInt>ndim), NULL, <void**>&shape_arr)
-        s2 = oarray_p(empty_p(<PetscInt>ndim), NULL, <void**>&strides_arr)
-        CHKERR(VecGetLocalSize(self.vec, &n))
+    cdef object size = 1
+    CHKERR(VecGetLocalSize(self.vec, &n))
+    if ctx0 is not None:
+        (_, _, ndim, s1, s2) = ctx0
+        size = dlpack_validate_shape(
+            <int>ndim, <int64_t*>PyArray_DATA(<ndarray>s1), NULL)
+        if size != toInt(n):
+            ctx0 = None
+            ndim = 1
+    if ctx0 is None: # Create a linear view when the local size has changed.
+        s1 = dlpack_empty_metadata(<int>ndim, &shape_arr)
+        s2 = dlpack_empty_metadata(<int>ndim, &strides_arr)
         shape_arr[0] = <int64_t>n
         strides_arr[0] = 1
-    else:
-        (_, _, ndim, s1, s2) = ctx0
 
-    devType_ = {PETSC_MEMTYPE_HOST : kDLCPU, PETSC_MEMTYPE_CUDA : kDLCUDA, PETSC_MEMTYPE_HIP : kDLROCM}
-    CHKERR(VecGetCurrentMemType(self.vec, &mtype))
-    dtype = devType_.get(mtype, kDLCPU)
-    if dtype != kDLCPU:
-        CHKERR(PetscObjectGetDeviceId(<PetscObject>self.vec, &devId))
-    ctx0 = (dtype, devId, ndim, s1, s2)
+    device_type, device_id = vec_get_dlpack_device(self)
+    ctx0 = (device_type, device_id, ndim, s1, s2)
     self.set_attr('__dltensor_ctx__', ctx0)
     return ctx0
 
 # --------------------------------------------------------------------
+
+cdef class _Vec_DLPackBuffer:
+    """Restore the acquired array when its DLPack consumer releases it."""
+
+    cdef PetscVec vec
+    cdef PetscScalar* data
+    cdef bint acquired, hostmem, synchronize
+    cdef int mode
+    cdef object device, shape, strides
+
+    def __cinit__(self, Vec vec, mode, stream):
+        if mode is None: mode = 'rw'
+        if mode not in ('r', 'w', 'rw'):
+            raise ValueError("Invalid mode: expected 'rw', 'r', or 'w'")
+        device_type, device_id, _, shape, strides = vec_get_dlpack_ctx(vec)
+        self.synchronize = dlpack_stream_sync_needed(device_type, stream)
+        self.device = (device_type, device_id)
+        self.shape = shape
+        self.strides = strides
+        self.hostmem = device_type == kDLCPU
+        self.mode = 0 if mode == 'r' else 1 if mode == 'w' else 2
+        CHKERR(PetscObjectReference(<PetscObject>vec.vec))
+        self.vec = vec.vec
+        if self.hostmem:
+            if self.mode == 0:
+                CHKERR(VecGetArrayRead(self.vec, <const PetscScalar**>&self.data))
+            elif self.mode == 1:
+                CHKERR(VecGetArrayWrite(self.vec, &self.data))
+            else:
+                CHKERR(VecGetArray(self.vec, &self.data))
+        else:
+            if self.mode == 0:
+                CHKERR(VecGetArrayReadAndMemTypeAsync(self.vec, <const PetscScalar**>&self.data, NULL))
+            elif self.mode == 1:
+                CHKERR(VecGetArrayWriteAndMemTypeAsync(self.vec, &self.data, NULL))
+            else:
+                CHKERR(VecGetArrayAndMemTypeAsync(self.vec, &self.data, NULL))
+        self.acquired = True
+
+    cdef int release(self) except -1:
+        if not self.acquired:
+            return 0
+        self.acquired = False
+        if self.hostmem:
+            if self.mode == 0:
+                CHKERR(VecRestoreArrayRead(self.vec, <const PetscScalar**>&self.data))
+            elif self.mode == 1:
+                CHKERR(VecRestoreArrayWrite(self.vec, &self.data))
+            else:
+                CHKERR(VecRestoreArray(self.vec, &self.data))
+        else:
+            if self.mode == 0:
+                CHKERR(VecRestoreArrayReadAndMemType(self.vec, <const PetscScalar**>&self.data))
+            elif self.mode == 1:
+                CHKERR(VecRestoreArrayWriteAndMemType(self.vec, &self.data))
+            else:
+                CHKERR(VecRestoreArrayAndMemType(self.vec, &self.data))
+        return 0
+
+    def __dealloc__(self):
+        if PetscInitializeCalled and not PetscFinalizeCalled:
+            self.release()
+        CHKERR(PetscDEALLOC(<PetscObject*>&self.vec))
+
+    cdef object to_capsule(self, bint versioned):
+        return dlpack_buffer_capsule(self, self.data, self.device, self.shape, self.strides, self.synchronize, self.mode == 0, versioned)
+
 
 cdef int Vec_AcquireArray(PetscVec v, PetscScalar *a[], int ro) except -1 nogil:
     if ro: CHKERR(VecGetArrayRead(v, <const PetscScalar**>a))
