@@ -160,6 +160,7 @@ PETSC_INTERN PetscErrorCode VecCreate_MPIKokkos(Vec);
 PETSC_INTERN PetscErrorCode VecCreate_Kokkos(Vec);
 PETSC_INTERN PetscErrorCode VecAYPX_SeqKokkos(Vec, PetscScalar, Vec);
 PETSC_INTERN PetscErrorCode VecSetRandom_SeqKokkos(Vec, PetscRandom);
+PETSC_INTERN PetscErrorCode VecSetNoisy_SeqKokkos(Vec);
 PETSC_INTERN PetscErrorCode VecGetLocalVector_SeqKokkos(Vec, Vec);
 PETSC_INTERN PetscErrorCode VecGetLocalVectorRead_SeqKokkos(Vec, Vec);
 PETSC_INTERN PetscErrorCode VecRestoreLocalVector_SeqKokkos(Vec, Vec);

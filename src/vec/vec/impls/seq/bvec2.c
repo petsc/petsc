@@ -783,6 +783,7 @@ static struct _VecOps DvOps = {
   PetscDesignatedInitializer(maxpby, NULL),
   PetscDesignatedInitializer(setstdbasis, NULL),
   PetscDesignatedInitializer(getarrayandmemtypeasync, NULL),
+  PetscDesignatedInitializer(setnoisy, NULL),
 };
 
 /*

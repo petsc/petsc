@@ -113,6 +113,21 @@ PetscErrorCode VecSetRandom_SeqKokkos(Vec xin, PetscRandom r)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+/* x[i] = VecNoisyHash_Private() of the global index of entry i */
+PetscErrorCode VecSetNoisy_SeqKokkos(Vec xin)
+{
+  PetscScalarKokkosView xv;
+  const PetscInt        rstart = xin->map->rstart;
+
+  PetscFunctionBegin;
+  PetscCall(PetscLogGpuTimeBegin());
+  PetscCall(VecGetKokkosViewWrite(xin, &xv));
+  PetscCallCXX(Kokkos::parallel_for("VecSetNoisy", Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, xin->map->n), KOKKOS_LAMBDA(const PetscInt &i) { xv(i) = VecNoisyHash_Private(rstart + i); }));
+  PetscCall(VecRestoreKokkosViewWrite(xin, &xv));
+  PetscCall(PetscLogGpuTimeEnd());
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 /* x = |x| */
 PetscErrorCode VecAbs_SeqKokkos(Vec xin)
 {
@@ -1861,6 +1876,7 @@ static PetscErrorCode VecCreate_SeqKokkos_Common(Vec v)
   v->ops->axpbypcz        = VecAXPBYPCZ_SeqKokkos;
   v->ops->pointwisedivide = VecPointwiseDivide_SeqKokkos;
   v->ops->setrandom       = VecSetRandom_SeqKokkos;
+  v->ops->setnoisy        = VecSetNoisy_SeqKokkos;
 
   v->ops->dot   = VecDot_SeqKokkos;
   v->ops->tdot  = VecTDot_SeqKokkos;
