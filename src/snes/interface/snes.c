@@ -3445,7 +3445,6 @@ PetscErrorCode SNESSetUp(SNES snes)
     snes->mf_operator = PETSC_FALSE;
   }
   if (snes->ops->ctxcompute != NULL && snes->ctx == NULL) PetscCallBack("SNES callback compute application context", (*snes->ops->ctxcompute)(snes, &snes->ctx));
-  if (snes->mf == PETSC_TRUE) PetscCall(SNESSetUpMatrixFree_Private(snes, snes->mf_operator, snes->mf_version));
 
   if (snes->npc != NULL) {
     SNESNormSchedule npc_norm_schedule;
@@ -3497,6 +3496,7 @@ PetscErrorCode SNESSetUp(SNES snes)
       PetscCall(PetscObjectCopyFortranFunctionPointers((PetscObject)linesearch, (PetscObject)pclinesearch));
     }
   }
+  if (snes->mf == PETSC_TRUE) PetscCall(SNESSetUpMatrixFree_Private(snes, snes->mf_operator, snes->mf_version));
 
   snes->jac_iter = 0;
   snes->pre_iter = 0;
