@@ -966,4 +966,14 @@ int main(int argc, char **argv)
      suffix: mg_bicg
      args: -da_refine 3 -pc_type mg -mg_levels_ksp_max_it 3 -snes_monitor -ksp_type fgmres -mg_levels_ksp_type bicg -ksp_monitor -mg_levels_pc_type jacobi -mg_levels_ksp_norm_type {{none preconditioned unpreconditioned}shared output}
 
+   testset:
+     requires: !single !__float128
+     args: -snes_monitor -da_refine 3 -snes_view -npc_snes_type ksponly -npc_snes_lag_jacobian -2 -npc_snes_monitor -npc_ksp_monitor
+     test:
+       suffix: linear_preconditioning
+       args: -snes_type {{anderson ngmres}separate output} -snes_npc_side {{left right}separate output}
+     test:
+       suffix: linear_preconditioning_left
+       args: -snes_type {{nrichardson ncg}separate output} -snes_npc_side left
+
 TEST*/
