@@ -2014,14 +2014,12 @@ PetscErrorCode SNESSetInitialFunction(SNES snes, Vec f)
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   PetscValidHeaderSpecific(f, VEC_CLASSID, 2);
   PetscCheckSameComm(snes, 1, f, 2);
-  if (snes->npcside == PC_LEFT && snes->functype == SNES_FUNCTION_PRECONDITIONED) {
-    snes->vec_func_init_set = PETSC_FALSE;
-    PetscFunctionReturn(PETSC_SUCCESS);
+  if (snes->npcside == PC_LEFT && snes->functype == SNES_FUNCTION_PRECONDITIONED) snes->vec_func_init_set = PETSC_FALSE;
+  else {
+    PetscCall(SNESGetFunction(snes, &vec_func, NULL, NULL));
+    PetscCall(VecCopy(f, vec_func));
+    snes->vec_func_init_set = PETSC_TRUE;
   }
-  PetscCall(SNESGetFunction(snes, &vec_func, NULL, NULL));
-  PetscCall(VecCopy(f, vec_func));
-
-  snes->vec_func_init_set = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
