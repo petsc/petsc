@@ -692,20 +692,23 @@ PETSC_EXTERN PetscErrorCode SNESGetUpdateNorm(SNES, PetscReal *);
 PETSC_EXTERN PetscErrorCode SNESGetSolutionNorm(SNES, PetscReal *);
 
 /*E
-   SNESFunctionType - Type of function computed
+   SNESFunctionType - Indicates if the nonlinearly preconditioned function or the function provided with `SNESSetFunction()` is used in certain computations in the solver
 
    Values:
 +  `SNES_FUNCTION_DEFAULT`          - the default behavior for the current `SNESType`
-.  `SNES_FUNCTION_UNPRECONDITIONED` - the original function provided
--  `SNES_FUNCTION_PRECONDITIONED`   - the modification of the function by the preconditioner
+.  `SNES_FUNCTION_UNPRECONDITIONED` - the original function provided with `SNESSetFunction()`
+-  `SNES_FUNCTION_PRECONDITIONED`   - the modification of the function by the preconditioner, see `SNESApplyNPC()`
 
    Level: advanced
 
-   Note:
+   Notes:
+   This enumeration is relevant only if using `PC_LEFT` nonlinear preconditioning; see `SNESSetNPCSide()`.
+
    Support for these is dependent on the solver.
 
-.seealso: [](ch_snes), `SNES`, `SNESSolve()`, `SNESGetConvergedReason()`, `KSPSetNormType()`,
-          `KSPSetConvergenceTest()`, `KSPSetPCSide()`
+   If `SNES_FUNCTION_PRECONDITIONED` has been set, then the line search is performed on the preconditioned function, not the original function provided by `SNESSetFunction()`.
+
+.seealso: [](ch_snes), `SNES`, `SNESSetFunctionType()`, `SNESSolve()`, `SNESGetConvergedReason()`, `SNESGetNPC()`, `SNESSetFunction()`, `SNESSetNPCSide()`
 E*/
 typedef enum {
   SNES_FUNCTION_DEFAULT          = -1,

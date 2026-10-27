@@ -90,6 +90,8 @@ static PetscErrorCode SNESDestroy_KSPONLY(SNES snes)
 
    Use `SNESKSPTRANSPOSEONLY` for solving transposed systems.
 
+   This solver can also serve as a linear `PC_LEFT` nonlinear preconditioner for solvers such as `SNESNRICHARDSON`, `SNESNGMRES`, `SNESANDERSON`, or `SNESNCG`.
+
 .seealso: [](ch_snes), `SNES`, `SNESType`, `SNESKSPTRANSPOSEONLY`, `SNESCreate()`, `SNESSetType()`, `SNESNEWTONLS`, `SNESNEWTONTR`
 M*/
 PETSC_EXTERN PetscErrorCode SNESCreate_KSPONLY(SNES snes)

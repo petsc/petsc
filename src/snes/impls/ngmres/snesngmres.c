@@ -682,10 +682,11 @@ static PetscErrorCode SNESNGMRESGetAdaptiveParameters_NGMRES(SNES snes, PetscInt
 
    This algorithm ignores any Jacobian provided with `SNESSetJacobian()`
 
-   Only supports left non-linear preconditioning.
+   Uses right nonlinear preconditioning by default; left nonlinear preconditioning is also supported, except when combined with an
+   unpreconditioned function type (see `SNESSetNPCSide()` and `SNESSetFunctionType()`).
 
 .seealso: [](ch_snes), `SNESCreate()`, `SNES`, `SNESSetType()`, `SNESType`, `SNESANDERSON`, `SNESNGMRESSetSelectType()`, `SNESNGMRESSetRestartType()`,
-          `SNESNGMRESSetRestartFmRise()`, `SNESNGMRESSelectType`, `SNESNGMRESRestartType`
+          `SNESNGMRESSetRestartFmRise()`, `SNESNGMRESSelectType`, `SNESNGMRESRestartType`, `SNESGetNPC()`, `SNESSetNPCSide()`, `SNESSetFunctionType()`
 M*/
 
 PETSC_EXTERN PetscErrorCode SNESCreate_NGMRES(SNES snes)

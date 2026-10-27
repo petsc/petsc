@@ -306,13 +306,13 @@ static PetscErrorCode SNESDestroy_NEWTONLS(SNES snes)
 }
 
 /*MC
-   SNESNEWTONLS - Newton based nonlinear solver that uses a line search
+   SNESNEWTONLS - Newton-based nonlinear solver that uses a line search
 
    Options Database Keys:
 +   -snes_linesearch_type (none|bt|secant|cp|nleqerr|bisection|shell) - Line search type, see `SNESLineSearchType`
 .   -snes_linesearch_order (1|2|3)                                    - Selects the order of the line search for `bt`, see `SNESLineSearchSetOrder()` (default: 3)
 .   -snes_linesearch_norms (true|false)                               - Turns on/off computation of the norms for `none` linesearch (`SNESLineSearchSetComputeNorms()`)
-.   -snes_linesearch_alpha alpha                                      - Sets `alpha` used in determining if reduction in function norm is sufficient
+.   -snes_linesearch_alpha alpha                                      - Sets `alpha` used in determining if the reduction in function norm is sufficient
 .   -snes_linesearch_maxstep maxstep                                  - Sets the maximum `stepsize` the line search will use (if the $\|y\| > maxstep$ then scale `y` to be $y = y \, maxstep/\|y\|.$
 .   -snes_linesearch_minlambda minlambda                              - Sets the minimum `lambda` the line search will tolerate
 .   -snes_linesearch_monitor viewer_specification                     - Print information about the progress of line searches
@@ -321,11 +321,19 @@ static PetscErrorCode SNESDestroy_NEWTONLS(SNES snes)
 
    Level: beginner
 
-   Note:
+   Notes:
    This is the default nonlinear solver in `SNES`
 
+   Supports both left and right nonlinear preconditioning, see `SNESGetNPC()`.
+
+   With `PC_LEFT` nonlinear preconditioning, Newton's method uses a matrix-free Jacobian, see `SNESSetUseMatrixFree()`, unless an `Amat` was provided with
+   `SNESSetJacobian()`. The Jacobian of the function provided with `SNESSetFunction()` is not correct for the nonlinearly preconditioned function.
+
+   With `PC_LEFT` nonlinear preconditioning, calling `SNESSetFunctionType(snes, SNES_FUNCTION_UNPRECONDITIONED)` causes the line searches to run on the original function provided with `SNESSetFunction()`.
+   With `SNES_FUNCTION_PRECONDITIONED` the line searches are run on the nonlinearly preconditioned function values computed with `SNESApplyNPC()`.
+
 .seealso: [](ch_snes), `SNESCreate()`, `SNES`, `SNESSetType()`, `SNESNEWTONTR`, `SNESQN`, `SNESLineSearchSetType()`, `SNESLineSearchSetOrder()`,
-          `SNESLineSearchSetPostCheck()`, `SNESLineSearchSetPreCheck()`, `SNESLineSearchSetComputeNorms()`, `SNESGetLineSearch()`
+          `SNESLineSearchSetPostCheck()`, `SNESLineSearchSetPreCheck()`, `SNESLineSearchSetComputeNorms()`, `SNESGetLineSearch()`, `SNESFunctionType`, `SNESSetFunctionType()`, `SNESApplyNPC()`
 M*/
 PETSC_EXTERN PetscErrorCode SNESCreate_NEWTONLS(SNES snes)
 {

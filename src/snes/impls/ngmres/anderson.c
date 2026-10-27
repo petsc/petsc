@@ -182,9 +182,10 @@ static PetscErrorCode SNESSolve_Anderson(SNES snes)
 
    This algorithm ignores any Jacobian provided with `SNESSetJacobian()`
 
-   Only supports left non-linear preconditioning.
+   Uses right nonlinear preconditioning by default; left nonlinear preconditioning is also supported, except when combined with an
+   unpreconditioned function type (see `SNESSetNPCSide()` and `SNESSetFunctionType()`).
 
-.seealso: [](ch_snes), `SNESNGMRES`, `SNESCreate()`, `SNES`, `SNESSetType()`, `SNESType`
+.seealso: [](ch_snes), `SNESNGMRES`, `SNESCreate()`, `SNES`, `SNESSetType()`, `SNESType`, `SNESGetNPC()`, `SNESSetNPCSide()`, `SNESSetFunctionType()`
 M*/
 
 PETSC_EXTERN PetscErrorCode SNESCreate_Anderson(SNES snes)

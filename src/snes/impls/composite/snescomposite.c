@@ -527,7 +527,7 @@ static PetscErrorCode SNESCompositeGetSNES_Composite(SNES snes, PetscInt n, SNES
 - type - `SNES_COMPOSITE_ADDITIVE` (default), `SNES_COMPOSITE_MULTIPLICATIVE`, or `SNES_COMPOSITE_ADDITIVEOPTIMAL`
 
   Options Database Key:
-. -snes_composite_type (multiplicative|additive|additive_optimal) - Sets composite preconditioner type
+. -snes_composite_type (multiplicative|additive|additiveoptimal) - Sets composite preconditioner type
 
   Level: developer
 

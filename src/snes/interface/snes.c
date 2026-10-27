@@ -926,8 +926,9 @@ PetscErrorCode SNESEWSetFromOptions_Private(SNESKSPEW *kctx, PetscBool print_api
 . -npc_snes_type type                                    - the `SNES` type to use as a nonlinear preconditioner
 . -snes_test_jacobian [threshold]                        - compare the user provided Jacobian with one computed via finite differences to check for errors.
                                                            If a threshold is given, display only those entries whose difference is greater than the threshold.
-- -snes_test_jacobian_view viewer_specification          - display the user provided Jacobian, the finite difference Jacobian and the difference between them
+. -snes_test_jacobian_view viewer_specification          - display the user provided Jacobian, the finite difference Jacobian and the difference between them
                                                            to help users detect the location of errors in the user provided Jacobian.
+- -snes_function_type (unpreconditioned|preconditioned)  - set the function type that line searches use with `PC_LEFT` nonlinear preconditioning
 
   Options Database Keys for Eisenstat-Walker method:
 + -snes_ksp_ew (true|false)        - use Eisenstat-Walker method for determining linear system convergence
@@ -954,7 +955,8 @@ PetscErrorCode SNESEWSetFromOptions_Private(SNESKSPEW *kctx, PetscBool print_api
   and computing explicitly with
   finite differences and coloring using `MatFDColoring`. It is also possible to use automatic differentiation and the `MatFDColoring` object.
 
-.seealso: [](ch_snes), `SNESType`, `SNESSetOptionsPrefix()`, `SNESResetFromOptions()`, `SNES`, `SNESCreate()`, `MatCreateSNESMF()`, `MatFDColoring`, `SNESLineSearchSetFromOptions()`
+.seealso: [](ch_snes), `SNESType`, `SNESSetOptionsPrefix()`, `SNESResetFromOptions()`, `SNES`, `SNESCreate()`, `MatCreateSNESMF()`, `MatFDColoring`,
+          `SNESLineSearchSetFromOptions()`, `SNESSetFunctionType()`, `SNESSetNPCSide()`, `SNESGetLineSearch()`
 @*/
 PetscErrorCode SNESSetFromOptions(SNES snes)
 {
@@ -1323,8 +1325,8 @@ PetscErrorCode SNESGetApplicationContext(SNES snes, PetscCtxRt ctx)
 
   Input Parameters:
 + snes        - `SNES` context
-. mf_operator - use matrix-free only for the Amat used by `SNESSetJacobian()`, this means the user provided Pmat will continue to be used
-- mf          - use matrix-free for both the Amat and Pmat used by `SNESSetJacobian()`, both the Amat and Pmat set in `SNESSetJacobian()` will be ignored. With
+. mf_operator - use matrix-free only for the `Amat` used by `SNESSetJacobian()`, this means the user provided `Pmat` will continue to be used
+- mf          - use matrix-free for both the `Amat` and `Pmat` used by `SNESSetJacobian()`, both the `Amat` and `Pmat` set in `SNESSetJacobian()` will be ignored. With
                 this option no matrix-element based preconditioners can be used in the linear solve since the matrix won't be explicitly available
 
   Options Database Keys:
@@ -1364,8 +1366,8 @@ PetscErrorCode SNESSetUseMatrixFree(SNES snes, PetscBool mf_operator, PetscBool 
 . snes - `SNES` context
 
   Output Parameters:
-+ mf_operator - use matrix-free only for the Amat used by `SNESSetJacobian()`, this means the user provided Pmat will continue to be used
-- mf          - use matrix-free for both the Amat and Pmat used by `SNESSetJacobian()`, both the Amat and Pmat set in `SNESSetJacobian()` will be ignored
++ mf_operator - use matrix-free only for the `Amat` used by `SNESSetJacobian()`, this means the user provided `Pmat` will continue to be used
+- mf          - use matrix-free for both the `Amat` and `Pmat` used by `SNESSetJacobian()`, both the `Amat` and `Pmat` set in `SNESSetJacobian()` will be ignored
 
   Level: intermediate
 
@@ -1996,14 +1998,14 @@ PetscErrorCode SNESSetFunction(SNES snes, Vec r, SNESFunctionFn *f, PetscCtx ctx
 
   Input Parameters:
 + snes - the `SNES` context
-- f    - vector to store function value
+- f    - vector containing the evaluated function
 
   Level: developer
 
   Notes:
   This should not be modified during the solution procedure.
 
-  This is used extensively in the `SNESFAS` hierarchy and in nonlinear preconditioning.
+  This is used extensively in the `SNESFAS` hierarchy and in nonlinear preconditioning, to avoid computing the same function value again.
 
 .seealso: [](ch_snes), `SNES`, `SNESFAS`, `SNESSetFunction()`, `SNESComputeFunction()`, `SNESSetInitialFunctionNorm()`
 @*/
@@ -2178,8 +2180,7 @@ PetscErrorCode SNESGetSolutionNorm(SNES snes, PetscReal *xnorm)
 }
 
 /*@
-  SNESSetFunctionType - Sets the `SNESFunctionType`
-  of the `SNES` method.
+  SNESSetFunctionType - Sets the `SNESFunctionType` of the `SNES` method.
 
   Logically Collective
 
@@ -2187,17 +2188,23 @@ PetscErrorCode SNESGetSolutionNorm(SNES snes, PetscReal *xnorm)
 + snes - the `SNES` context
 - type - the function type
 
+  Options Database Key:
+. -snes_function_type (unpreconditioned|preconditioned) - set the function type to use
+
   Level: developer
 
   Values of the function type\:
 +  `SNES_FUNCTION_DEFAULT`          - the default for the given `SNESType`
-.  `SNES_FUNCTION_UNPRECONDITIONED` - an unpreconditioned function evaluation (this is the function provided with `SNESSetFunction()`
--  `SNES_FUNCTION_PRECONDITIONED`   - a transformation of the function provided with `SNESSetFunction()`
+.  `SNES_FUNCTION_UNPRECONDITIONED` - an unpreconditioned function evaluation (this is the function provided with `SNESSetFunction()`)
+-  `SNES_FUNCTION_PRECONDITIONED`   - the nonlinearly preconditioned transformation of the function provided with `SNESSetFunction()`
 
-  Note:
+  Notes:
+  This is only meaningful if using `PC_LEFT` nonlinear preconditioning; see `SNESSetNPCSide()`.
+
   Different `SNESType`s use this value in different ways
 
-.seealso: [](ch_snes), `SNES`, `SNESFunctionType`, `SNESGetNormSchedule()`, `SNESComputeFunction()`, `VecNorm()`, `SNESSetFunction()`, `SNESSetInitialFunction()`, `SNESNormSchedule`
+.seealso: [](ch_snes), `SNES`, `SNESFunctionType`, `SNESGetNormSchedule()`, `SNESComputeFunction()`, `VecNorm()`, `SNESSetFunction()`, `SNESSetInitialFunction()`, `SNESNormSchedule`,
+          `SNESSetNPCSide()`, `SNESGetNPCSide()`
 @*/
 PetscErrorCode SNESSetFunctionType(SNES snes, SNESFunctionType type)
 {
@@ -2219,7 +2226,7 @@ PetscErrorCode SNESSetFunctionType(SNES snes, SNESFunctionType type)
 
   Level: advanced
 
-.seealso: [](ch_snes), `SNESSetFunctionType()`, `SNESFunctionType`, `SNESSetNormSchedule()`, `SNESComputeFunction()`, `VecNorm()`, `SNESSetFunction()`, `SNESSetInitialFunction()`, `SNESNormSchedule`
+.seealso: [](ch_snes), `SNESSetFunctionType()`, `SNESFunctionType`, `SNESSetNormSchedule()`, `SNESComputeFunction()`, `VecNorm()`, `SNESSetFunction()`, `SNESSetInitialFunction()`, `SNESNormSchedule`, `SNESSetNPCSide()`, `SNESGetNPCSide()`
 @*/
 PetscErrorCode SNESGetFunctionType(SNES snes, SNESFunctionType *type)
 {
@@ -3796,8 +3803,7 @@ PetscErrorCode SNESGetLagPreconditioner(SNES snes, PetscInt *lag)
 
   The Jacobian is ALWAYS built in the first iteration of a nonlinear solve unless lag is -1
 
-  If  -1 is used before the very first nonlinear solve the CODE WILL FAIL! because no Jacobian is used, use -2 to indicate you want it recomputed
-  at the next Newton step but never again (unless it is reset to another value)
+  If -1 is used before the very first nonlinear solve, the initial matrix provided with `SNESSetJacobian()` must contain the Jacobian values desired.
 
 .seealso: [](ch_snes), `SNES`, `SNESGetLagPreconditioner()`, `SNESSetLagPreconditioner()`, `SNESGetLagJacobianPersists()`, `SNESSetLagPreconditionerPersists()`
 @*/
@@ -4417,7 +4423,11 @@ PetscErrorCode SNESMonitorCancel(SNES snes)
 
   Level: advanced
 
-.seealso: [](ch_snes), `SNES`, `SNESConvergedDefault()`, `SNESConvergedSkip()`
+  Note:
+  If using `PC_LEFT` nonlinear preconditioning and a `SNESFunctionType` of `SNES_FUNCTION_PRECONDITIONED` then `fnorm` is the norm of the nonlinearly preconditioned function,
+  see `SNESApplyNPC()`. Otherwise `fnorm` is the norm of the function provided with `SNESSetFunction()`.
+
+.seealso: [](ch_snes), `SNES`, `SNESConvergedDefault()`, `SNESConvergedSkip()`, `SNESFunctionType`, `SNES_FUNCTION_PRECONDITIONED`, `SNESApplyNPC()`
 @*/
 PetscErrorCode SNESSetConvergenceTest(SNES snes, PetscErrorCode (*func)(SNES snes, PetscInt it, PetscReal xnorm, PetscReal snorm, PetscReal fnorm, SNESConvergedReason *reason, PetscCtx ctx), PetscCtx ctx, PetscCtxDestroyFn *destroy)
 {
@@ -5878,7 +5888,7 @@ PetscErrorCode SNESGetDM(SNES snes, DM *dm)
 
   Only some `SNESType` can use a nonlinear preconditioner; `SNESSetUp()` errors if one is set on a `SNESType` that cannot.
 
-.seealso: [](ch_snes), `SNES`, `SNESNGS`, `SNESFAS`, `SNESGetNPC()`, `SNESHasNPC()`
+.seealso: [](ch_snes), `SNES`, `SNESNGS`, `SNESFAS`, `SNESGetNPC()`, `SNESHasNPC()`, `SNESSetNPCSide()`, `SNESApplyNPC()`
 @*/
 PetscErrorCode SNESSetNPC(SNES snes, SNES npc)
 {
@@ -5893,9 +5903,9 @@ PetscErrorCode SNESSetNPC(SNES snes, SNES npc)
 }
 
 /*@
-  SNESGetNPC - Gets a nonlinear preconditioning solver SNES` to be used to precondition the original nonlinear solver.
+  SNESGetNPC - Gets a nonlinear preconditioning solver `SNES` to be used to precondition the original nonlinear solver.
 
-  Collective the first time it is called if the `SNES` has no NPC set.
+  Collective the first time it is called if the `SNES` has no nonlinear preconditioner set.
 
   Input Parameter:
 . snes - iterative context obtained from `SNESCreate()`
@@ -5904,7 +5914,7 @@ PetscErrorCode SNESSetNPC(SNES snes, SNES npc)
 . npc - the `SNES` preconditioner context
 
   Options Database Key:
-. -npc_snes_type type - set the type of the `SNES` to use as the nonlinear preconditioner
+. -npc_snes_type type - set the `SNESType` of the nonlinear preconditioner
 
   Level: advanced
 
@@ -5918,7 +5928,7 @@ PetscErrorCode SNESSetNPC(SNES snes, SNES npc)
 
   The default preconditioner uses the options database prefixes `-npc_snes`, `-npc_ksp`, etc., to control the configuration.
 
-.seealso: [](ch_snes), `SNESSetNPC()`, `SNESHasNPC()`, `SNES`, `SNESCreate()`
+.seealso: [](ch_snes), `SNESSetNPC()`, `SNESHasNPC()`, `SNES`, `SNESCreate()`, `SNESSetNPCSide()`, `SNESApplyNPC()`
 @*/
 PetscErrorCode SNESGetNPC(SNES snes, SNES *npc)
 {
@@ -5972,11 +5982,9 @@ PetscErrorCode SNESHasNPC(SNES snes, PetscBool *has_npc)
 
   Logically Collective
 
-  Input Parameter:
-. snes - iterative context obtained from `SNESCreate()`
-
-  Output Parameter:
-. side - the preconditioning side, where side is one of
+  Input Parameters:
++ snes - iterative context obtained from `SNESCreate()`
+- side - the preconditioning side, where side is one of
 .vb
       PC_LEFT  - left preconditioning
       PC_RIGHT - right preconditioning (default for most nonlinear solvers)
@@ -6014,8 +6022,8 @@ PetscErrorCode SNESSetNPCSide(SNES snes, PCSide side)
   Output Parameter:
 . side - the preconditioning side, where side is one of
 .vb
-      `PC_LEFT` - left preconditioning
-      `PC_RIGHT` - right preconditioning (default for most nonlinear solvers)
+      PC_LEFT  - left preconditioning
+      PC_RIGHT - right preconditioning (default for most nonlinear solvers)
 .ve
 
   Level: intermediate

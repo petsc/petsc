@@ -1,17 +1,17 @@
 #include <petsc/private/snesimpl.h> /*I "petscsnes.h"  I*/
 
 /*@
-  SNESApplyNPC - Calls `SNESSolve()` on the preconditioner for the `SNES`
+  SNESApplyNPC - Calls `SNESSolve()` on the nonlinear preconditioner for the `SNES`, see `SNESGetNPC()`
 
   Collective
 
   Input Parameters:
 + snes - the `SNES` context
 . x    - input vector
-- f    - optional; the function evaluation on `x`
+- f    - $F(x)$ where $F()$ was provided by `SNESSetFunction()` or `NULL`
 
   Output Parameter:
-. y - function vector, as set by `SNESSetFunction()`
+. y - $x - z$, where `z` is the result computed with the nonlinear preconditioner `SNESSolve()`
 
   Level: developer
 
@@ -19,7 +19,7 @@
   If the inner `SNESSolve()` fails, except for `SNES_DIVERGED_MAX_IT`,
   this sets the `SNESConvergedReason` of `snes` to `SNES_DIVERGED_INNER`. Callers must check the `SNESConvergedReason` of `snes`.
 
-.seealso: [](ch_snes), `SNES`, `SNESGetNPC()`, `SNESSetNPC()`, `SNESComputeFunction()`
+.seealso: [](ch_snes), `SNES`, `SNESGetNPC()`, `SNESSetNPC()`, `SNESSetFunction()`, `SNESComputeFunction()`, `SNESComputeFunctionDefaultNPC()`
 @*/
 PetscErrorCode SNESApplyNPC(SNES snes, Vec x, Vec f, Vec y)
 {
@@ -45,7 +45,7 @@ PetscErrorCode SNESApplyNPC(SNES snes, Vec x, Vec f, Vec y)
 }
 
 /*@
-  SNESComputeFunctionDefaultNPC - Compute the residual by applying the attached nonlinear preconditioner when one is present, otherwise defer to `SNESComputeFunction()`
+  SNESComputeFunctionDefaultNPC - Compute the residual by applying the attached nonlinear preconditioner when one is present, otherwise use the function provided with `SNESSetFunction()`
 
   Collective
 
@@ -54,12 +54,18 @@ PetscErrorCode SNESApplyNPC(SNES snes, Vec x, Vec f, Vec y)
 - X    - the current iterate
 
   Output Parameter:
-. F - the residual vector produced by the nonlinear preconditioner (or the standard function evaluation)
+. F - the residual vector produced by the nonlinear preconditioner (or the function provided with `SNESSetFunction()`), see `SNESApplyNPC()`
 
   Level: developer
 
-  Note:
-  Used as the residual callback for `SNESMF` when a nonlinear preconditioner is set on the outer `SNES`.
+  Notes:
+  Used as the residual callback for `SNESMF` when a nonlinear preconditioner is set on the outer `SNES`, and, by `SNESSetUp()`, as the line
+  search function evaluation for any `SNESType` with left preconditioning and `SNES_FUNCTION_PRECONDITIONED`, so that the
+  nonlinear preconditioner is applied at each trial point of the line search.
+
+  PETSc passes it to `MatMFFDSetFunction()` and `SNESLineSearchSetFunction()`. Users do not call it directly.
+
+  If the nonlinear preconditioner fails, except with `SNES_DIVERGED_MAX_IT`, this calls `SNESSetFunctionDomainError()` to indicate a problem with the function evaluation.
 
 .seealso: [](ch_snes), `SNES`, `SNESSetNPC()`, `SNESApplyNPC()`, `SNESComputeFunction()`, `SNESGetNPCFunction()`
 @*/
@@ -83,8 +89,8 @@ PetscErrorCode SNESComputeFunctionDefaultNPC(SNES snes, Vec X, Vec F)
 }
 
 /*@
-  SNESGetNPCFunction - Gets the current function value (for the callback function provided by `SNESSetFunction()`,
-  and its norm from a nonlinear preconditioner after `SNESSolve()` has been called on that `SNES`
+  SNESGetNPCFunction - Gets the function value, and optionally its norm, from the nonlinear preconditioner after
+  `SNESSolve()` has been called on it
 
   Collective
 
@@ -92,8 +98,8 @@ PetscErrorCode SNESComputeFunctionDefaultNPC(SNES snes, Vec X, Vec F)
 . snes - the `SNES` context
 
   Output Parameters:
-+ F     - function vector
-- fnorm - the norm of `F`
++ F     - the function value, for the function provided with `SNESSetFunction()`
+- fnorm - the norm of `F`, or `NULL` if not needed
 
   Level: developer
 

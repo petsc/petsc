@@ -265,7 +265,6 @@ PetscErrorCode SNESLineSearchReset(SNESLineSearch linesearch)
 
 /*@
   SNESLineSearchSetFunction - Sets the function evaluation used by the `SNES` line search
-  `
 
   Input Parameters:
 + linesearch - the `SNESLineSearch` context
@@ -278,8 +277,11 @@ PetscErrorCode SNESLineSearchReset(SNESLineSearch linesearch)
 
   Level: developer
 
-  Note:
-  By default the `SNESLineSearch` uses the function provided by `SNESSetFunction()` so this is rarely needed
+  Notes:
+  By default `SNESLineSearch` uses the function provided by `SNESSetFunction()` so this is rarely needed
+
+  For `PC_LEFT` nonlinearly preconditioned `SNES` solvers, if the function type is `SNES_FUNCTION_PRECONDITIONED`, see `SNESSetFunctionType()`, then
+  the line search is performed using the preconditioned function, not the function provided with `SNESSetFunction()`.
 
 .seealso: [](ch_snes), `SNES`, `SNESLineSearch`, `SNESGetLineSearch()`, `SNESSetFunction()`
 @*/
@@ -1331,7 +1333,7 @@ PetscErrorCode SNESLineSearchGetOrder(SNESLineSearch linesearch, PetscInt *order
 -  3 or `SNES_LINESEARCH_ORDER_CUBIC` - cubic order
 
   Options Database Key:
-. -snes_linesearch_order order - 1, 2, 3.  Most types only support certain orders (`SNESLINESEARCHBT` supports 2 or 3)
+. -snes_linesearch_order (1|2|3) - Most types only support certain orders (`SNESLINESEARCHBT` supports 1, 2, or 3)
 
   Note:
   These orders are supported by `SNESLINESEARCHBT` and `SNESLINESEARCHCP`

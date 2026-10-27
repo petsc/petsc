@@ -136,7 +136,7 @@ static PetscErrorCode SNESView_NCG(SNES snes, PetscViewer viewer)
   `SNES_NCG_PRP` is the default, and the only one that tolerates generalized search directions.
 
   It is not clear what "generalized search directions" means, does it mean use with a nonlinear preconditioner,
-  that is using -npc_snes_type <type>, `SNESSetNPC()`, or `SNESGetNPC()`?
+  that is using `-npc_snes_type type`, `SNESSetNPC()`, or `SNESGetNPC()`?
 
 .seealso: [](ch_snes), `SNES`, `SNESNCG`, `SNESNCGType`, `SNES_NCG_FR`, `SNES_NCG_PRP`, `SNES_NCG_HS`, `SNES_NCG_DY`, `SNES_NCG_CD`
 @*/
@@ -345,10 +345,10 @@ static PetscErrorCode SNESSolve_NCG(SNES snes)
 
    Only supports left non-linear preconditioning.
 
-   Default line search is `SNESLINESEARCHCP`, unless a nonlinear preconditioner is used with `-npc_snes_type` <type>, `SNESSetNPC()`, or `SNESGetNPC()` then
+   Default line search is `SNESLINESEARCHCP`, unless a nonlinear preconditioner is used with `-npc_snes_type type`, `SNESSetNPC()`, or `SNESGetNPC()` then
    `SNESLINESEARCHSECANT` is used. Also supports the special-purpose line search `SNESLINESEARCHNCGLINEAR`
 
-.seealso: [](ch_snes), `SNES`, `SNESNCG`, `SNESCreate()`, `SNESType`, `SNESSetType()`, `SNESNEWTONLS`, `SNESNEWTONTR`, `SNESNGMRES`, `SNESQN`, `SNESLINESEARCHNCGLINEAR`, `SNESNCGSetType()`, `SNESLineSearchSetType()`
+.seealso: [](ch_snes), `SNES`, `SNESNCG`, `SNESCreate()`, `SNESType`, `SNESSetType()`, `SNESNEWTONLS`, `SNESNEWTONTR`, `SNESNGMRES`, `SNESQN`, `SNESLINESEARCHNCGLINEAR`, `SNESNCGSetType()`, `SNESLineSearchSetType()`, `SNESSetNPC()`, `SNESGetNPC()`
 M*/
 PETSC_EXTERN PetscErrorCode SNESCreate_NCG(SNES snes)
 {

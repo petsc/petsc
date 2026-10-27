@@ -684,7 +684,7 @@ PetscErrorCode SNESMonitorDefaultField(SNES snes, PetscInt its, PetscReal fgnorm
 . it    - the iteration (0 indicates before any Newton steps)
 . xnorm - 2-norm of current iterate
 . snorm - 2-norm of current step
-. fnorm - 2-norm of function at current iterate
+. fnorm - 2-norm of function at current iterate, see `SNESSetConvergenceTest()`
 - ctx   - unused context
 
   Output Parameter:

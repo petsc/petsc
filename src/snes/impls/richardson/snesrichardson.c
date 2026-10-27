@@ -149,7 +149,7 @@ static PetscErrorCode SNESSolve_NRichardson(SNES snes)
    Only supports left non-linear preconditioning.
 
 .seealso: [](ch_snes), `SNESCreate()`, `SNES`, `SNESSetType()`, `SNESNEWTONLS`, `SNESNEWTONTR`, `SNESNGMRES`, `SNESQN`, `SNESNCG`,
-          `SNESLineSearchSetDamping()`, `SNESLineSearchType`
+          `SNESLineSearchSetDamping()`, `SNESLineSearchType`, `SNESSetNPC()`, `SNESGetNPC()`
 M*/
 PETSC_EXTERN PetscErrorCode SNESCreate_NRichardson(SNES snes)
 {
