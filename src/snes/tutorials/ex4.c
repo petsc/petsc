@@ -33,9 +33,9 @@ typedef struct {
 static PetscErrorCode FormBoundaryConditions_Enneper(SNES, AppCtx **);
 static PetscErrorCode FormBoundaryConditions_Sins(SNES, AppCtx **);
 static PetscErrorCode DestroyBoundaryConditions(AppCtx **);
-static PetscErrorCode FormObjectiveLocal(DMDALocalInfo *, PetscScalar **, PetscReal *, void *);
-static PetscErrorCode FormFunctionLocal(DMDALocalInfo *, PetscScalar **, PetscScalar **, void *);
-static PetscErrorCode FormJacobianLocal(DMDALocalInfo *, PetscScalar **, Mat, Mat, void *);
+static PetscErrorCode FormObjectiveLocal(DMDALocalInfo *, const PetscScalar *const[], PetscReal *, void *);
+static PetscErrorCode FormFunctionLocal(DMDALocalInfo *, const PetscScalar *const[], PetscScalar *const[], void *);
+static PetscErrorCode FormJacobianLocal(DMDALocalInfo *, const PetscScalar *const[], Mat, Mat, void *);
 
 int main(int argc, char **argv)
 {
@@ -109,7 +109,7 @@ int main(int argc, char **argv)
 }
 
 /* Compute objective function over the locally owned part of the mesh */
-PetscErrorCode FormObjectiveLocal(DMDALocalInfo *info, PetscScalar **x, PetscReal *v, void *ptr)
+PetscErrorCode FormObjectiveLocal(DMDALocalInfo *info, const PetscScalar *const x[], PetscReal *v, void *ptr)
 {
   AppCtx     *user = (AppCtx *)ptr;
   PetscInt    mx = info->mx, my = info->my, xs = info->xs, xm = info->xm, ys = info->ys, ym = info->ym;
@@ -204,7 +204,7 @@ PetscErrorCode FormObjectiveLocal(DMDALocalInfo *info, PetscScalar **x, PetscRea
 }
 
 /* Compute gradient over the locally owned part of the mesh */
-PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, PetscScalar **g, void *ptr)
+PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, const PetscScalar *const x[], PetscScalar *const g[], void *ptr)
 {
   AppCtx     *user = (AppCtx *)ptr;
   PetscInt    mx = info->mx, my = info->my, xs = info->xs, xm = info->xm, ys = info->ys, ym = info->ym;
@@ -291,7 +291,7 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, PetscScal
 }
 
 /* Compute Hessian over the locally owned part of the mesh */
-PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, PetscScalar **x, Mat H, Mat Hp, void *ptr)
+PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, const PetscScalar *const x[], Mat H, Mat Hp, void *ptr)
 {
   AppCtx     *user = (AppCtx *)ptr;
   PetscInt    mx = info->mx, my = info->my, xs = info->xs, xm = info->xm, ys = info->ys, ym = info->ym, k;

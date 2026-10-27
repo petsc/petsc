@@ -18,7 +18,7 @@ typedef struct {
 /*
    User-defined routines
 */
-extern PetscErrorCode FormFunctionLocal(DMDALocalInfo *, PetscScalar **, PetscScalar **, AppCtx *);
+extern PetscErrorCode FormFunctionLocal(DMDALocalInfo *, const PetscScalar *const[], PetscScalar *const[], AppCtx *);
 extern PetscErrorCode FormJacobianLocal(DMDALocalInfo *, PetscScalar **, Mat, AppCtx *);
 
 int main(int argc, char **argv)
@@ -100,7 +100,7 @@ PetscScalar funcADer(PetscScalar z, AppCtx *user)
 /*
    FormFunctionLocal - Evaluates nonlinear function, F(x).
 */
-PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, PetscScalar **f, AppCtx *user)
+PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, const PetscScalar *const x[], PetscScalar *const f[], AppCtx *user)
 {
   DM           coordDA;
   Vec          coordinates;

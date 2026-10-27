@@ -181,6 +181,7 @@
 ```
 
 - Stop grid sequencing in `SNESSolve()` when `DMRefine()` does not refine the `DM`, instead of raising an error
+- Change the solution array argument of `DMDASNESFunctionFn`, `DMDASNESJacobianFn`, and `DMDASNESObjectiveFn` from `void *` to `const void *`. Declare this argument `const` in callbacks passed without a cast to `DMDASNESSetFunctionLocal()`, `DMDASNESSetJacobianLocal()`, `DMDASNESSetObjectiveLocal()`, or `DMDASNESSetPicardLocal()`
 - Change `SNESApplyNPC()` to error if no nonlinear preconditioner is set
 - Change `SNESApplyNPC()` to set `SNES_DIVERGED_INNER` on the outer `SNES` if the inner solve fails
 - Treat `SNES_DIVERGED_TR_DELTA` from a nonlinear preconditioner or inner solve as a failure, as for other divergence reasons except `SNES_DIVERGED_MAX_IT`

@@ -21,8 +21,8 @@ typedef struct {
   InsertMode residuallocalimode;
 
   /*   For Picard iteration defined locally */
-  PetscErrorCode (*rhsplocal)(DMDALocalInfo *, void *, void *, PetscCtx);
-  PetscErrorCode (*jacobianplocal)(DMDALocalInfo *, void *, Mat, Mat, PetscCtx);
+  PetscErrorCode (*rhsplocal)(DMDALocalInfo *, const void *, void *, PetscCtx);
+  PetscErrorCode (*jacobianplocal)(DMDALocalInfo *, const void *, Mat, Mat, PetscCtx);
   void *picardlocalctx;
 } DMSNES_DA;
 
@@ -60,7 +60,8 @@ static PetscErrorCode SNESComputeFunction_DMDA(SNES snes, Vec X, Vec F, PetscCtx
   DMSNES_DA    *dmdasnes = (DMSNES_DA *)ctx;
   DMDALocalInfo info;
   Vec           Xloc;
-  void         *x, *f, *rctx;
+  void         *f, *rctx;
+  const void   *x;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
@@ -78,10 +79,10 @@ static PetscErrorCode SNESComputeFunction_DMDA(SNES snes, Vec X, Vec F, PetscCtx
     PetscCall(PetscLogEventBegin(SNES_FunctionEval, snes, X, F, 0));
     if (dmdasnes->residuallocalvec != NULL) PetscCallBack("SNES DMDA local callback function", (*dmdasnes->residuallocalvec)(&info, Xloc, F, rctx));
     else {
-      PetscCall(DMDAVecGetArray(dm, Xloc, &x));
+      PetscCall(DMDAVecGetArrayRead(dm, Xloc, &x));
       PetscCall(DMDAVecGetArray(dm, F, &f));
       PetscCallBack("SNES DMDA local callback function", (*dmdasnes->residuallocal)(&info, x, f, rctx));
-      PetscCall(DMDAVecRestoreArray(dm, Xloc, &x));
+      PetscCall(DMDAVecRestoreArrayRead(dm, Xloc, &x));
       PetscCall(DMDAVecRestoreArray(dm, F, &f));
     }
     PetscCall(PetscLogEventEnd(SNES_FunctionEval, snes, X, F, 0));
@@ -93,10 +94,10 @@ static PetscErrorCode SNESComputeFunction_DMDA(SNES snes, Vec X, Vec F, PetscCtx
     PetscCall(PetscLogEventBegin(SNES_FunctionEval, snes, X, F, 0));
     if (dmdasnes->residuallocalvec != NULL) PetscCallBack("SNES DMDA local callback function", (*dmdasnes->residuallocalvec)(&info, Xloc, Floc, rctx));
     else {
-      PetscCall(DMDAVecGetArray(dm, Xloc, &x));
+      PetscCall(DMDAVecGetArrayRead(dm, Xloc, &x));
       PetscCall(DMDAVecGetArray(dm, Floc, &f));
       PetscCallBack("SNES DMDA local callback function", (*dmdasnes->residuallocal)(&info, x, f, rctx));
-      PetscCall(DMDAVecRestoreArray(dm, Xloc, &x));
+      PetscCall(DMDAVecRestoreArrayRead(dm, Xloc, &x));
       PetscCall(DMDAVecRestoreArray(dm, Floc, &f));
     }
     PetscCall(PetscLogEventEnd(SNES_FunctionEval, snes, X, F, 0));
@@ -134,9 +135,9 @@ static PetscErrorCode SNESComputeObjective_DMDA(SNES snes, Vec X, PetscReal *ob,
   octx = dmdasnes->objectivelocalctx != NULL ? dmdasnes->objectivelocalctx : snes->ctx;
   if (dmdasnes->objectivelocalvec != NULL) PetscCallBack("SNES DMDA local callback objective", (*dmdasnes->objectivelocalvec)(&info, Xloc, ob, octx));
   else {
-    PetscCall(DMDAVecGetArray(dm, Xloc, &x));
+    PetscCall(DMDAVecGetArrayRead(dm, Xloc, &x));
     PetscCallBack("SNES DMDA local callback objective", (*dmdasnes->objectivelocal)(&info, x, ob, octx));
-    PetscCall(DMDAVecRestoreArray(dm, Xloc, &x));
+    PetscCall(DMDAVecRestoreArrayRead(dm, Xloc, &x));
   }
   PetscCall(DMRestoreLocalVector(dm, &Xloc));
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, ob, 1, MPIU_REAL, MPIU_SUM, PetscObjectComm((PetscObject)snes)));
@@ -163,9 +164,9 @@ PETSC_EXTERN PetscErrorCode SNESComputeJacobian_DMDA(SNES snes, Vec X, Mat A, Ma
     PetscCall(DMDAGetLocalInfo(dm, &info));
     if (dmdasnes->jacobianlocalvec != NULL) PetscCallBack("SNES DMDA local callback Jacobian", (*dmdasnes->jacobianlocalvec)(&info, Xloc, A, B, jctx));
     else {
-      PetscCall(DMDAVecGetArray(dm, Xloc, &x));
+      PetscCall(DMDAVecGetArrayRead(dm, Xloc, &x));
       PetscCallBack("SNES DMDA local callback Jacobian", (*dmdasnes->jacobianlocal)(&info, x, A, B, jctx));
-      PetscCall(DMDAVecRestoreArray(dm, Xloc, &x));
+      PetscCall(DMDAVecRestoreArrayRead(dm, Xloc, &x));
     }
     PetscCall(DMRestoreLocalVector(dm, &Xloc));
   } else {
@@ -425,7 +426,7 @@ static PetscErrorCode SNESComputePicard_DMDA(SNES snes, Vec X, Vec F, PetscCtx c
   PetscCall(DMGlobalToLocalBegin(dm, X, INSERT_VALUES, Xloc));
   PetscCall(DMGlobalToLocalEnd(dm, X, INSERT_VALUES, Xloc));
   PetscCall(DMDAGetLocalInfo(dm, &info));
-  PetscCall(DMDAVecGetArray(dm, Xloc, &x));
+  PetscCall(DMDAVecGetArrayRead(dm, Xloc, &x));
   switch (dmdasnes->residuallocalimode) {
   case INSERT_VALUES: {
     PetscCall(DMDAVecGetArray(dm, F, &f));
@@ -447,7 +448,7 @@ static PetscErrorCode SNESComputePicard_DMDA(SNES snes, Vec X, Vec F, PetscCtx c
   default:
     SETERRQ(PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_INCOMP, "Cannot use imode=%d", (int)dmdasnes->residuallocalimode);
   }
-  PetscCall(DMDAVecRestoreArray(dm, Xloc, &x));
+  PetscCall(DMDAVecRestoreArrayRead(dm, Xloc, &x));
   PetscCall(DMRestoreLocalVector(dm, &Xloc));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -468,9 +469,9 @@ static PetscErrorCode SNESComputePicardJacobian_DMDA(SNES snes, Vec X, Mat A, Ma
   PetscCall(DMGlobalToLocalBegin(dm, X, INSERT_VALUES, Xloc));
   PetscCall(DMGlobalToLocalEnd(dm, X, INSERT_VALUES, Xloc));
   PetscCall(DMDAGetLocalInfo(dm, &info));
-  PetscCall(DMDAVecGetArray(dm, Xloc, &x));
+  PetscCall(DMDAVecGetArrayRead(dm, Xloc, &x));
   PetscCallBack("SNES Picard DMDA local callback Jacobian", (*dmdasnes->jacobianplocal)(&info, x, A, B, dmdasnes->picardlocalctx));
-  PetscCall(DMDAVecRestoreArray(dm, Xloc, &x));
+  PetscCall(DMDAVecRestoreArrayRead(dm, Xloc, &x));
   PetscCall(DMRestoreLocalVector(dm, &Xloc));
   if (A != B) {
     PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));

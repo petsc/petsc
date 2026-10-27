@@ -66,8 +66,8 @@ typedef PetscScalar CoordField[3];
 
 typedef PetscScalar JacField[9];
 
-PetscErrorCode FormFunctionLocal(DMDALocalInfo *, Field ***, Field ***, void *);
-PetscErrorCode FormJacobianLocal(DMDALocalInfo *, Field ***, Mat, Mat, void *);
+PetscErrorCode FormFunctionLocal(DMDALocalInfo *, const Field *const *const[], Field *const *const[], void *);
+PetscErrorCode FormJacobianLocal(DMDALocalInfo *, const Field *const *const[], Mat, Mat, void *);
 PetscErrorCode DisplayLine(SNES, Vec);
 PetscErrorCode FormElements(void);
 
@@ -394,7 +394,7 @@ PetscErrorCode FormElements(void)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-void GatherElementData(PetscInt mx, PetscInt my, PetscInt mz, Field ***x, CoordField ***c, PetscInt i, PetscInt j, PetscInt k, Field *ex, CoordField *ec, AppCtx *user)
+void GatherElementData(PetscInt mx, PetscInt my, PetscInt mz, const Field *const *const x[], CoordField ***c, PetscInt i, PetscInt j, PetscInt k, Field *ex, CoordField *ec, AppCtx *user)
 {
   /* gather the data -- loop over element unknowns */
   for (PetscInt kk = 0; kk < NB; kk++) {
@@ -551,7 +551,7 @@ void ApplyBCsElement(PetscInt mx, PetscInt my, PetscInt mz, PetscInt i, PetscInt
   }
 }
 
-PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, Field ***x, Mat jacpre, Mat jac, void *ptr)
+PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, const Field *const *const x[], Mat jacpre, Mat jac, void *ptr)
 {
   /* values for each basis function at each quadrature point */
   AppCtx     *user = (AppCtx *)ptr;
@@ -653,7 +653,7 @@ PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, Field ***x, Mat jacpre, Ma
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field ***x, Field ***f, void *ptr)
+PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, const Field *const *const x[], Field *const *const f[], void *ptr)
 {
   /* values for each basis function at each quadrature point */
   AppCtx *user = (AppCtx *)ptr;
@@ -723,11 +723,12 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field ***x, Field ***f, vo
 PetscErrorCode TangentLoad(SNES snes, Vec X, Vec Q, void *ptr)
 {
   /* values for each basis function at each quadrature point */
-  AppCtx  *user = (AppCtx *)ptr;
-  PetscInt xs, ys, zs, xm, ym, zm, mx, my, mz;
-  DM       da;
-  Vec      Xl, Ql;
-  Field ***x, ***q;
+  AppCtx                    *user = (AppCtx *)ptr;
+  PetscInt                   xs, ys, zs, xm, ym, zm, mx, my, mz;
+  DM                         da;
+  Vec                        Xl, Ql;
+  Field                   ***q;
+  const Field *const *const *x;
 
   Field      eq[NEB], ex[NEB];
   CoordField ec[NEB];
@@ -746,7 +747,7 @@ PetscErrorCode TangentLoad(SNES snes, Vec X, Vec Q, void *ptr)
   PetscCall(DMGetLocalVector(da, &Ql));
   PetscCall(DMGlobalToLocal(da, X, INSERT_VALUES, Xl));
 
-  PetscCall(DMDAVecGetArray(da, Xl, &x));
+  PetscCall(DMDAVecGetArrayRead(da, Xl, &x));
   PetscCall(DMDAVecGetArray(da, Ql, &q));
 
   PetscCall(DMGetCoordinateDM(da, &cda));
@@ -796,7 +797,7 @@ PetscErrorCode TangentLoad(SNES snes, Vec X, Vec Q, void *ptr)
       }
     }
   }
-  PetscCall(DMDAVecRestoreArray(da, Xl, &x));
+  PetscCall(DMDAVecRestoreArrayRead(da, Xl, &x));
   PetscCall(DMDAVecRestoreArray(da, Ql, &q));
   PetscCall(VecZeroEntries(Q));
   PetscCall(DMLocalToGlobal(da, Ql, INSERT_VALUES, Q));
