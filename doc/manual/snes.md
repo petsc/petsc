@@ -631,6 +631,8 @@ Geometrically, this is selecting the point on the constraint surface closest to 
 linearized equilibrium line. See the code or {cite}`Ritto-CorreaCamotim2008` for a
 mathematical description of these partial corrections.
 
+(sec_nonlinearkrylov)=
+
 ### Nonlinear Krylov Methods
 
 A number of nonlinear Krylov methods are provided, including Nonlinear
@@ -1460,14 +1462,25 @@ SNESGetNPC(SNES snes, SNES *npc);
 ```
 
 and passed run-time options using the `-npc_` prefix. Nonlinear
-preconditioning comes in two flavors: left and right. The side may be
+preconditioning comes in two flavors: left (`PC_LEFT`) and right (`PC_RIGHT`). The side may be
 changed using `-snes_npc_side` or `SNESSetNPCSide()`. Left nonlinear
 preconditioning redefines the nonlinear function as the action of the
 nonlinear preconditioner $\mathbf{M}$;
 
 $$
-\mathbf{F}_{M}(x) = \mathbf{M}(\mathbf{x},\mathbf{b}) - \mathbf{x}.
+\mathbf{F}_{M}(x) = \mathbf{x} - \mathbf{M}(\mathbf{x},\mathbf{b}),
 $$
+
+where $\mathbf{x}$ is the current approximate solution, and $\mathbf{M}(\mathbf{x},\mathbf{b})$ is
+the new approximate solution obtained by applying `SNESSolve()` on the preconditioner `SNES` `npc`; see `SNESApplyNPC()`.
+Note that if the call to
+`SNESSolve()` produced the exact solution, then $-\mathbf{F}_{M}(x)$ is exactly the update that must be added to the current
+solution to obtain the correct solution. For the nonlinear Krylov methods (see {any}`sec_nonlinearkrylov`) with left preconditioning, the
+preconditioner can be viewed as providing a better search direction than the default (which is simply $-F(x)$).
+
+When using `PC_LEFT` nonlinear preconditioning, the line search can be based either on the original $F(x)$ provided by `SNESSetFunction()` using
+`SNESSetFunctionType(snes, SNES_FUNCTION_UNPRECONDITIONED)` or on the preconditioned function value $\mathbf{F}_{M}(x)$ which is set
+using `SNESSetFunctionType(snes, SNES_FUNCTION_PRECONDITIONED)`.
 
 Right nonlinear preconditioning redefines the nonlinear function as the
 function on the action of the nonlinear preconditioner;
@@ -1503,6 +1516,49 @@ and accessed with
 ```
 SNESCompositeGetSNES(SNES, PetscInt, SNES *);
 ```
+
+## Preconditioning nonlinear iterations with a fixed matrix
+
+A useful subclass of nonlinear preconditioners is based on solving a linear system with the same matrix $A$
+at each nonlinear iteration and can be implemented using, for example,
+
+```c
+SNESSetType(snes, SNESANDERSON);
+SNESSetNPCSide(snes, PC_LEFT);
+// assemble the A matrix with appropriate values to use as the preconditioner
+SNESSetJacobian(snes, A, A, SNESComputeJacobianConstant, NULL); // prevents the matrix from ever being recomputed
+SNESGetNPC(snes, &npc);
+SNESSetType(npc, SNESKSPONLY);
+```
+
+`SNESSetUp()` passes the function and the matrix `A` from `snes` to `npc`. Do not call `SNESSetJacobian()` on `npc` directly.
+Doing so gives `npc` its own `DM`, and then `SNESSetUp()` does not pass it the function provided with `SNESSetFunction()`.
+
+Consider the nonlinear PDE problem $-\nabla \cdot \alpha(u) \nabla u = f$ on a domain $\Omega$ with zero boundary conditions and
+$0 < a \le \alpha(u) \le b < \infty.$
+Express the problem in weak form: find $u \in H^1_0$ such that $\int_{\Omega} \alpha(u) \nabla u \cdot \nabla v = \int_{\Omega} v f$ for all $v \in H^1_0.$
+Recall the $H^1_0$ inner product is $(u,v)_{H^1_0} = \int_{\Omega} \nabla u \cdot \nabla v$.
+
+Since $a \le \alpha(u) \le b$, we have $a \, (v,v)_{H^1_0} \le \int_{\Omega} \alpha(u) \nabla v \cdot \nabla v \le b \, (v,v)_{H^1_0}$ for all $u$ and $v$ in $H^1_0$. Thus if we restrict this inequality
+to a standard finite element space with $A$ representing the finite element stiffness matrix for $(u,v)_{H^1_0}$, i.e., the discrete Laplacian, and $K(x)$ for the nonlinear
+stiffness matrix of the original problem, we obtain $a \, y^T A y \le y^T K(x) y \le b \, y^T A y$ for all $y$. So, for any given $x$, $A$ is spectrally equivalent to $K(x)$.
+
+In other words, solving linear systems with the single matrix $A$ provides a good mesh-independent nonlinear preconditioner for Anderson's method
+applied to the problem.
+
+For more general problems, for example, when $F(x)$ is not of the form $K(x) x - b$,
+but the underlying continuum solution space is still $H^1_0$, a linear preconditioner constructed from the discrete Laplacian $A$
+can remain an effective mesh-independent nonlinear preconditioner for a nonlinear iterative scheme such as Anderson
+under certain circumstances.
+
+When the underlying solution space is not $H^1_0$ but still has an inner product $(u,v)_U$, the Riesz map for that inner product can often serve as
+the discrete Laplacian, see {cite}`kirby2010` and {cite}`hinze2008optimization`.
+
+To precondition Anderson or nonlinear GMRES with a Riesz map, use the code above with the Riesz map as `A`. To construct the preconditioner for the
+linear system solve from a different matrix, pass that matrix as the `Pmat` argument of `SNESSetJacobian()`. A future PETSc release may provide a
+convenience interface that sets this up. One can obtain the `KSP` linear solver that is used to precondition the nonlinear
+iteration with `SNESGetNPC()` and `SNESGetKSP()`. Its options database prefix is `-npc_`. Finally, note that other matrices
+can be passed in to provide the linear system for the preconditioner. They do not need to be exactly Riesz maps.
 
 ```{bibliography} /petsc.bib
 :filter: docname in docnames
