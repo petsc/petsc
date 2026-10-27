@@ -1037,7 +1037,7 @@ PetscErrorCode SNESSetFromOptions(SNES snes)
   PetscCall(PetscOptionsEList("-snes_norm_schedule", "SNES Norm schedule", "SNESSetNormSchedule", SNESNormSchedules, 5, "function", &indx, &flg));
   if (flg == PETSC_TRUE) PetscCall(SNESSetNormSchedule(snes, (SNESNormSchedule)indx));
 
-  PetscCall(PetscOptionsEList("-snes_function_type", "SNES Norm schedule", "SNESSetFunctionType", SNESFunctionTypes, 2, "unpreconditioned", &indx, &flg));
+  PetscCall(PetscOptionsEList("-snes_function_type", "SNES function type", "SNESSetFunctionType", SNESFunctionTypes, 2, "unpreconditioned", &indx, &flg));
   if (flg == PETSC_TRUE) PetscCall(SNESSetFunctionType(snes, (SNESFunctionType)indx));
 
   kctx = (SNESKSPEW *)snes->kspconvctx;

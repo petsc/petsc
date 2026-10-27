@@ -10,7 +10,7 @@ static PetscErrorCode SNESDestroy_NRichardson(SNES snes)
 static PetscErrorCode SNESSetUp_NRichardson(SNES snes)
 {
   PetscFunctionBegin;
-  PetscCheck(snes->npcside != PC_RIGHT, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "NRichardson only supports left preconditioning");
+  PetscCheck(snes->npcside != PC_RIGHT, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNESNRICHARDSON only supports left nonlinear preconditioning");
   if (snes->functype == SNES_FUNCTION_DEFAULT) snes->functype = SNES_FUNCTION_UNPRECONDITIONED;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -111,7 +111,6 @@ static PetscErrorCode SNESSolve_NRichardson(SNES snes)
     if (snes->npc != NULL) {
       if (snes->functype == SNES_FUNCTION_PRECONDITIONED) {
         PetscCall(SNESApplyNPC(snes, X, NULL, Y));
-        PetscCall(VecNorm(F, NORM_2, &fnorm));
         PetscCall(VecCopy(Y, F));
       } else PetscCall(SNESApplyNPC(snes, X, F, Y));
       PetscCall(SNESGetConvergedReason(snes->npc, &reason));

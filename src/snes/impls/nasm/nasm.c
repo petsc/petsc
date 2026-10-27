@@ -712,7 +712,7 @@ static PetscErrorCode SNESSolve_NASM(SNES snes)
   SNES_NASM       *nasm = (SNES_NASM *)snes->data;
 
   PetscFunctionBegin;
-  PetscCheck((snes->xl == NULL) & (snes->xu == NULL) && snes->ops->computevariablebounds == NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
+  PetscCheck(snes->xl == NULL && snes->xu == NULL && snes->ops->computevariablebounds == NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
 
   PetscCall(PetscCitationsRegister(SNESCitation, &SNEScite));
   X = snes->vec_sol;

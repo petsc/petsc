@@ -138,7 +138,7 @@ static PetscErrorCode SNESSolve_Anderson(SNES snes)
     } else {
       if (l < ngmres->msize) l++;
       k_restart++;
-      PetscCall(SNESNGMRESUpdateSubspace_Private(snes, ivec, l, FM, fnorm, XM));
+      PetscCall(SNESNGMRESUpdateSubspace_Private(snes, ivec, l, FM, fMnorm, XM));
     }
 
     fnorm = fAnorm;
