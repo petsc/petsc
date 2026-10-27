@@ -517,6 +517,7 @@ PetscErrorCode SNESView(SNES snes, PetscViewer viewer)
   }
   if (snes->npc != NULL && snes->usesnpc == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "%s nonlinear preconditioning\n", snes->npcside == PC_LEFT ? "left" : "right"));
     PetscCall(SNESView(snes->npc, viewer));
     PetscCall(PetscViewerASCIIPopTab(viewer));
   }

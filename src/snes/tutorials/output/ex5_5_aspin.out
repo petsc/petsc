@@ -54,6 +54,7 @@ SNES Object: 4 MPI processes
     maxlambda=1.000000e+00, minlambda=1.000000e-12
     tolerances: relative=1.000000e-08, absolute=1.000000e-15, lambda=1.000000e-08
     maximum iterations=40
+  left nonlinear preconditioning
   SNES Object: (npc_) 4 MPI processes
     type: nasm
       total subdomain blocks = 4
