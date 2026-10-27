@@ -3438,6 +3438,8 @@ PetscErrorCode SNESSetUp(SNES snes)
     PetscCall(SNESLineSearchSetFunction(snes->linesearch, SNESComputeFunction));
   }
 
+  PetscCheck(snes->npc == NULL || snes->usesnpc == PETSC_TRUE, PetscObjectComm((PetscObject)snes), PETSC_ERR_SUP, "SNESType %s does not support nonlinear preconditioning; the SNES set with SNESSetNPC() would be ignored", ((PetscObject)snes)->type_name);
+
   PetscCall(SNESGetUseMatrixFree(snes, &mf_operator, &mf));
   if (snes->npc != NULL && snes->npcside == PC_LEFT) {
     snes->mf          = PETSC_TRUE;
@@ -5084,6 +5086,7 @@ PetscErrorCode SNESSetType(SNES snes, SNESType type)
 
   /* Reinitialize default parameters */
   PetscCall(SNESParametersInitialize(snes));
+  snes->usesnpc = PETSC_FALSE; // SNESCreate_XXX() sets PETSC_TRUE if the type can use a nonlinear preconditioner
 
   /* Call the SNESCreate_XXX routine for this particular Nonlinear solver */
   snes->setupcalled = PETSC_FALSE;
@@ -5873,7 +5876,7 @@ PetscErrorCode SNESGetDM(SNES snes, DM *dm)
   Notes:
   This is rarely used, rather use `SNESGetNPC()` to retrieve the preconditioner and configure it using the API.
 
-  Only some `SNESType` can use a nonlinear preconditioner
+  Only some `SNESType` can use a nonlinear preconditioner; `SNESSetUp()` errors if one is set on a `SNESType` that cannot.
 
 .seealso: [](ch_snes), `SNES`, `SNESNGS`, `SNESFAS`, `SNESGetNPC()`, `SNESHasNPC()`
 @*/
