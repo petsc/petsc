@@ -34,12 +34,12 @@ static PetscErrorCode DMPlexCreateCellTypeOrder_Internal(DM dm, PetscInt dim, Pe
   off = 0;
   for (d = 0; d < 5; ++d) {
     for (c = 0; c < DM_NUM_POLYTOPES; ++c) {
-      if (c == DM_POLYTOPE_UNKNOWN_CELL || c == DM_POLYTOPE_UNKNOWN_FACE) continue;
+      if (c == DM_POLYTOPE_UNKNOWN_CELL || c == DM_POLYTOPE_UNKNOWN_FACE || c == DM_POLYTOPE_NGON) continue;
       if (DMPolytopeTypeGetDim((DMPolytopeType)c) == dimOrder[d]) ctO[off++] = c;
     }
   }
   for (c = 0; c < DM_NUM_POLYTOPES; ++c) {
-    if (c == DM_POLYTOPE_UNKNOWN_CELL || c == DM_POLYTOPE_UNKNOWN_FACE) ctO[off++] = c;
+    if (c == DM_POLYTOPE_UNKNOWN_CELL || c == DM_POLYTOPE_UNKNOWN_FACE || c == DM_POLYTOPE_NGON) ctO[off++] = c;
   }
   ctO[off++] = DM_NUM_POLYTOPES;
   PetscCheck(off == DM_NUM_POLYTOPES + 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid offset %" PetscInt_FMT " for cell type order", off);
@@ -432,7 +432,7 @@ PetscErrorCode DMPlexTransformDestroy(DMPlexTransform *tr)
       DMPolytopeType *rct;
       PetscInt       *rsize, *rcone, *rornt, Nct, n, r;
 
-      if (DMPolytopeTypeGetDim((DMPolytopeType)c) > 0 && c != DM_POLYTOPE_UNKNOWN_CELL && c != DM_POLYTOPE_UNKNOWN_FACE) {
+      if (DMPolytopeTypeGetDim((DMPolytopeType)c) > 0 && c != DM_POLYTOPE_UNKNOWN_CELL && c != DM_POLYTOPE_UNKNOWN_FACE && c != DM_POLYTOPE_NGON) {
         PetscCall(DMPlexTransformCellTransform(*tr, (DMPolytopeType)c, 0, NULL, &Nct, &rct, &rsize, &rcone, &rornt));
         for (n = 0; n < Nct; ++n) {
           if (rct[n] == DM_POLYTOPE_POINT) continue;
@@ -538,12 +538,12 @@ static PetscErrorCode DMPlexTransformCreateOffset_Internal(DMPlexTransform tr, P
         PetscInt            *rsize, *cone, *ornt;
         PetscInt             Nct, n, i;
 
-        if (DMPolytopeTypeGetDim(ct) < 0 || ct == DM_POLYTOPE_UNKNOWN_CELL || ct == DM_POLYTOPE_UNKNOWN_FACE || DMPolytopeTypeGetDim(ctNew) < 0 || ctNew == DM_POLYTOPE_UNKNOWN_CELL || ctNew == DM_POLYTOPE_UNKNOWN_FACE) {
+        if (DMPolytopeTypeGetDim(ct) < 0 || ct == DM_POLYTOPE_UNKNOWN_CELL || ct == DM_POLYTOPE_UNKNOWN_FACE || ct == DM_POLYTOPE_NGON || DMPolytopeTypeGetDim(ctNew) < 0 || ctNew == DM_POLYTOPE_UNKNOWN_CELL || ctNew == DM_POLYTOPE_UNKNOWN_FACE || ctNew == DM_POLYTOPE_NGON) {
           off[ct * DM_NUM_POLYTOPES + ctNew] = -1;
           continue;
         }
         off[ct * DM_NUM_POLYTOPES + ctNew] = 0;
-        for (i = DM_POLYTOPE_POINT; i < DM_NUM_POLYTOPES; ++i) {
+        for (i = 0; i < DM_NUM_POLYTOPES; ++i) {
           const DMPolytopeType ict  = (DMPolytopeType)ctOrderOld[i];
           const DMPolytopeType ictn = (DMPolytopeType)ctOrderOld[i + 1];
 
@@ -1975,7 +1975,7 @@ static PetscErrorCode DMPlexTransformCreateCellVertices_Internal(DMPlexTransform
     const char          *typeName;
 
     /* Since points are 0-dimensional, coordinates make no sense */
-    if (DMPolytopeTypeGetDim(ct) <= 0 || ct == DM_POLYTOPE_UNKNOWN_CELL || ct == DM_POLYTOPE_UNKNOWN_FACE) continue;
+    if (DMPolytopeTypeGetDim(ct) <= 0 || ct == DM_POLYTOPE_UNKNOWN_CELL || ct == DM_POLYTOPE_UNKNOWN_FACE || ct == DM_POLYTOPE_NGON) continue;
     PetscCall(DMPlexCreateReferenceCell(PETSC_COMM_SELF, ct, &refdm));
     PetscCall(DMPlexTransformCreate(PETSC_COMM_SELF, &reftr));
     PetscCall(DMPlexTransformSetDM(reftr, refdm));

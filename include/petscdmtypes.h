@@ -238,6 +238,11 @@ typedef enum {
   constituent points. Normally these types are automatically inferred and the user does not specify
   them.
 
+  `DM_POLYTOPE_NGON` is a parameterized polytope, representing a polygon with three or more sides.
+  Its parameter is the number of sides (or, equivalently, the number of vertices). The vertices and edges
+  of the shape are ordered to traverse its boundary. For polygons of 3 and 4 sides, it is recommended
+  to use `DM_POLYTOPE_TRIANGLE` and `DM_POLYTOPE_QUADRILATERAL`, respectively.
+
 .seealso: [](ch_dmbase), `DM`, `DMPlexComputeCellTypes()`
 E*/
 typedef enum {
@@ -258,6 +263,7 @@ typedef enum {
   DM_POLYTOPE_UNKNOWN,
   DM_POLYTOPE_UNKNOWN_CELL,
   DM_POLYTOPE_UNKNOWN_FACE,
+  DM_POLYTOPE_NGON,
   DM_NUM_POLYTOPES
 } DMPolytopeType;
 PETSC_EXTERN const char *const DMPolytopeTypes[];

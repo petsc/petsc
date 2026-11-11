@@ -191,6 +191,8 @@
 ```{rubric} DMPlex:
 ```
 
+- Add `DM_POLYTOPE_NGON` for polygonal cells
+
 ```{rubric} FE/FV:
 ```
 

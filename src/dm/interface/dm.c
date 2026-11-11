@@ -20,10 +20,29 @@ const char *const DMBoundaryTypes[]          = {"NONE", "GHOSTED", "MIRROR", "PE
 const char *const DMBoundaryConditionTypes[] = {"INVALID", "ESSENTIAL", "NATURAL", "INVALID", "LOWER_BOUND", "ESSENTIAL_FIELD", "NATURAL_FIELD", "INVALID", "UPPER_BOUND", "ESSENTIAL_BD_FIELD", "NATURAL_RIEMANN", "DMBoundaryConditionType",
                                                 "DM_BC_",  NULL};
 const char *const DMBlockingTypes[]          = {"TOPOLOGICAL_POINT", "FIELD_NODE", "DMBlockingType", "DM_BLOCKING_", NULL};
-const char *const DMPolytopeTypes[] =
-  {"vertex",  "segment",      "tensor_segment", "triangle", "quadrilateral",  "tensor_quad",  "tetrahedron", "hexahedron", "triangular_prism", "tensor_triangular_prism", "tensor_quadrilateral_prism", "pyramid", "FV_ghost_cell", "interior_ghost_cell",
-   "unknown", "unknown_cell", "unknown_face",   "invalid",  "DMPolytopeType", "DM_POLYTOPE_", NULL};
-const char *const DMCopyLabelsModes[] = {"replace", "keep", "fail", "DMCopyLabelsMode", "DM_COPY_LABELS_", NULL};
+const char *const DMPolytopeTypes[]          = {"vertex",
+                                                "segment",
+                                                "tensor_segment",
+                                                "triangle",
+                                                "quadrilateral",
+                                                "tensor_quad",
+                                                "tetrahedron",
+                                                "hexahedron",
+                                                "triangular_prism",
+                                                "tensor_triangular_prism",
+                                                "tensor_quadrilateral_prism",
+                                                "pyramid",
+                                                "FV_ghost_cell",
+                                                "interior_ghost_cell",
+                                                "unknown",
+                                                "unknown_cell",
+                                                "unknown_face",
+                                                "ngon",
+                                                "invalid",
+                                                "DMPolytopeType",
+                                                "DM_POLYTOPE_",
+                                                NULL};
+const char *const DMCopyLabelsModes[]        = {"replace", "keep", "fail", "DMCopyLabelsMode", "DM_COPY_LABELS_", NULL};
 
 /*@
   DMCreate - Creates an empty `DM` object. `DM`s are the abstract objects in PETSc that mediate between meshes and discretizations and the

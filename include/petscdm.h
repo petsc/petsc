@@ -487,6 +487,7 @@ static inline PetscInt DMPolytopeTypeGetDim(DMPolytopeType ct)
   case DM_POLYTOPE_QUADRILATERAL:
   case DM_POLYTOPE_SEG_PRISM_TENSOR:
   case DM_POLYTOPE_UNKNOWN_FACE:
+  case DM_POLYTOPE_NGON:
     return 2;
   case DM_POLYTOPE_TETRAHEDRON:
   case DM_POLYTOPE_HEXAHEDRON:

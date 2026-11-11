@@ -16,6 +16,7 @@ Development
 - Use ``Device.Type``, ``DeviceContext.StreamType``, and ``DeviceContext.JoinMode`` members instead of strings in ``Device`` and ``DeviceContext`` methods. Compare return values with members, not names such as ``'CUDA'``
 - Change ``Device.Type.DEFAULT`` to the class method ``Device.Type.DEFAULT()``
 - Add ``TS.ConvergedReason.FORWARD_DIVERGED_LINEAR_SOLVE``, ``TS.ConvergedReason.ADJOINT_DIVERGED_LINEAR_SOLVE``, and ``SNES.ConvergedReason.BREAKOUT_INNER_ITER``
+- Add ``DM.PolytopeType.NGON``
 
 
 Release 3.26.0

@@ -964,7 +964,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
           /* vertex ids */
           PetscCall(DMPlexGetCellType(dm, cell, &cellType));
           PetscCall(DMPlexGetPointMFEMVertexIDs_Internal(dm, cell, (localized && !hovec) ? coordSection : NULL, &nv, vids));
-          PetscCall(DMPlexGetRawFaces_Internal(dm, cellType, vids, NULL, &faceTypes, &faceSizes, (const PetscInt **)&faces));
+          PetscCall(DMPlexGetRawFaces_Internal(dm, cellType, vids, nv, NULL, &faceTypes, &faceSizes, (const PetscInt **)&faces));
           st = 0;
           for (i = 0; i < cl; i++) st += faceSizes[i];
           PetscCall(DMPlexInvertCell(faceTypes[cl], faces + st));
