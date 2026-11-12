@@ -58,6 +58,7 @@ cdef extern from * nogil:
     PetscErrorCode PetscDeviceContextFork(PetscDeviceContext, PetscInt, PetscDeviceContext **)
     PetscErrorCode PetscDeviceContextJoin(PetscDeviceContext, PetscInt, PetscDeviceContextJoinMode, PetscDeviceContext **)
     PetscErrorCode PetscDeviceContextSynchronize(PetscDeviceContext)
+    PetscErrorCode PetscDeviceContextDelay(PetscDeviceContext, PetscReal)
     PetscErrorCode PetscDeviceContextSetFromOptions(MPI_Comm, PetscDeviceContext)
     PetscErrorCode PetscDeviceContextView(PetscDeviceContext, PetscViewer)
     PetscErrorCode PetscDeviceContextViewFromOptions(PetscDeviceContext, PetscObject, const char name[])
