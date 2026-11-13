@@ -3590,7 +3590,7 @@ PetscErrorCode PetscDSGetBoundary(PetscDS ds, PetscInt bd, PetscWeakForm *wf, DM
   Note:
   The pointwise functions in the weak form of each boundary remain in effect. This function moves each weak form key from the previous label to the new label.
 
-.seealso: `PetscDS`, `DMBoundary`, `DM`, `PetscDSCopyBoundary()`, `PetscDSCreate()`, `DMGetLabel()`
+.seealso: `PetscDS`, `PetscDSAddBoundary()`, `DM`, `PetscDSCopyBoundary()`, `PetscDSCreate()`, `DMGetLabel()`
 @*/
 PetscErrorCode PetscDSUpdateBoundaryLabels(PetscDS ds, DM dm)
 {
@@ -3648,7 +3648,7 @@ static PetscErrorCode DSBoundaryDuplicate_Internal(DSBoundary b, DSBoundary *bNe
 
   Level: intermediate
 
-.seealso: `PetscDS`, `DMBoundary`, `PetscDSCopyEquations()`, `PetscDSSetResidual()`, `PetscDSSetJacobian()`, `PetscDSSetRiemannSolver()`, `PetscDSSetBdResidual()`, `PetscDSSetBdJacobian()`, `PetscDSCreate()`
+.seealso: `PetscDS`, `PetscDSAddBoundary()`, `PetscDSCopyEquations()`, `PetscDSSetResidual()`, `PetscDSSetJacobian()`, `PetscDSSetRiemannSolver()`, `PetscDSSetBdResidual()`, `PetscDSSetBdJacobian()`, `PetscDSCreate()`
 @*/
 PetscErrorCode PetscDSCopyBoundary(PetscDS ds, PetscInt numFields, const PetscInt fields[], PetscDS newds)
 {
@@ -3681,7 +3681,7 @@ PetscErrorCode PetscDSCopyBoundary(PetscDS ds, PetscInt numFields, const PetscIn
 }
 
 /*@
-  PetscDSDestroyBoundary - Remove all `DMBoundary` objects from the `PetscDS`
+  PetscDSDestroyBoundary - Remove all boundary conditions from the `PetscDS`
 
   Not Collective
 
@@ -3690,7 +3690,7 @@ PetscErrorCode PetscDSCopyBoundary(PetscDS ds, PetscInt numFields, const PetscIn
 
   Level: intermediate
 
-.seealso: `PetscDS`, `DMBoundary`, `PetscDSCopyBoundary()`, `PetscDSCopyEquations()`
+.seealso: `PetscDS`, `PetscDSAddBoundary()`, `PetscDSCopyBoundary()`, `PetscDSCopyEquations()`
 @*/
 PetscErrorCode PetscDSDestroyBoundary(PetscDS ds)
 {

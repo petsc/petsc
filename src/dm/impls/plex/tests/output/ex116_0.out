@@ -1,0 +1,3 @@
+Right face is a boundary point before DMAddBoundary(): FALSE
+Right face is a boundary point after DMAddBoundary(): TRUE
+Sub-DM has 2 boundary condition(s)

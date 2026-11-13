@@ -189,6 +189,7 @@
 - Change `DMComputeL2GradientDiff()` to compare the full gradient when the direction `n` is `NULL`, and to insert the essential boundary values like `DMComputeL2Diff()`. With `n` equal to `NULL`, each function in `funcs` must return the full gradient, and the `DM` must not have a basis transform
 - Add a parameter argument to `DMPolytopeMatchOrientation()`, `DMPolytopeMatchVertexOrientation()`, `DMPolytopeGetOrientation()`, and `DMPolytopeGetVertexOrientation()`. Pass the cone size for `DM_POLYTOPE_NGON` and `PETSC_DECIDE` for other cell types
 - Add `DMPolytopeTypeIsParameterized()`, `DMPolytopeTypeParameterizedGetArrangement()`, `DMPolytopeTypeParameterizedGetVertexArrangement()`, `DMPolytopeTypeParameterizedGetConeSize()`, `DMPolytopeTypeParameterizedGetNumVertices()`, `DMPolytopeTypeParameterizedGetNumArrangements()`, `DMPolytopeTypeParameterizedComposeOrientation()`, and `DMPolytopeTypeParameterizedComposeOrientationInv()` for parameterized cell types
+- Allow `DMAddBoundary()` to add natural boundary conditions after the local section exists, for example on a sub-DM from `DMCreateSubDM()`
 
 ```{rubric} DMSwarm:
 ```

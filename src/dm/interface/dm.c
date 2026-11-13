@@ -735,17 +735,6 @@ PetscErrorCode DMDestroy(DM *dm)
   PetscCall(DMDestroyLabelLinkList_Internal(*dm));
   /* destroy the fields */
   PetscCall(DMClearFields(*dm));
-  /* destroy the boundaries */
-  {
-    DMBoundary next = (*dm)->boundary;
-    while (next) {
-      DMBoundary b = next;
-
-      next = b->next;
-      PetscCall(PetscFree(b));
-    }
-  }
-
   PetscCall(PetscObjectDestroy(&(*dm)->dmksp));
   PetscCall(PetscObjectDestroy(&(*dm)->dmsnes));
   PetscCall(PetscObjectDestroy(&(*dm)->dmts));
@@ -2211,10 +2200,14 @@ PetscErrorCode DMCreateFieldDecomposition(DM dm, PetscInt *len, char ***namelist
 
   Level: intermediate
 
-  Note:
+  Notes:
   You need to call `DMPlexSetMigrationSF()` on the original `DM` if you want the Global-To-Natural map to be automatically constructed
 
-.seealso: [](ch_dmbase), `DM`, `DMCreateFieldIS()`, `DMCreateFieldDecomposition()`, `DMAddField()`, `DMCreateSuperDM()`, `IS`, `VecISCopy()`, `DMPlexSetMigrationSF()`, `DMDestroy()`, `DMView()`, `DMCreateInterpolation()`, `DMCreateColoring()`, `DMCreateMatrix()`, `DMCreateMassMatrix()`
+  For `DMPLEX` and `DMFOREST`, the sub-DM inherits the boundary conditions of the selected fields, with their labels replaced by the labels
+  of the sub-DM. Essential boundary conditions must be added to the original `DM` before calling this routine, since the sub-DM already has
+  its local section. Natural boundary conditions may also be added to the sub-DM with `DMAddBoundary()`.
+
+.seealso: [](ch_dmbase), `DM`, `DMCreateFieldIS()`, `DMCreateFieldDecomposition()`, `DMAddField()`, `DMCreateSuperDM()`, `IS`, `VecISCopy()`, `DMPlexSetMigrationSF()`, `DMDestroy()`, `DMView()`, `DMCreateInterpolation()`, `DMCreateColoring()`, `DMCreateMatrix()`, `DMCreateMassMatrix()`, `DMAddBoundary()`, `PetscDSGetBoundary()`
 @*/
 PetscErrorCode DMCreateSubDM(DM dm, PetscInt numFields, const PetscInt fields[], IS *is, DM *subdm)
 {
@@ -8244,6 +8237,11 @@ PetscErrorCode DMSetFineDM(DM dm, DM fdm)
   Notes:
   If the `DM` is of type `DMPLEX` and the field is of type `PetscFE`, then this function completes the label using `DMPlexLabelComplete()`.
 
+  Essential boundary conditions constrain the local section, so they must be added before the local section is created, for example
+  before `DMCreateSubDM()` or `DMCreateGlobalVector()`. Natural boundary conditions may also be added after the local section exists.
+  For `DMPLEX` and `DMFOREST`, a sub-DM from `DMCreateSubDM()` inherits the boundary conditions of the selected fields, and
+  `PetscDSGetBoundary()` on its `PetscDS` gives access to their weak forms.
+
   Both bcFunc and bcFunc_t will depend on the boundary condition type. If the type if `DM_BC_ESSENTIAL`, then the calling sequence is\:
 .vb
  void bcFunc(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar bcval[])
@@ -8275,7 +8273,7 @@ PetscErrorCode DMSetFineDM(DM dm, DM fdm)
 . constants - constant parameters
 - bcval - output values at the current point
 
-.seealso: [](ch_dmbase), `DM`, `DSGetBoundary()`, `PetscDSAddBoundary()`
+.seealso: [](ch_dmbase), `DM`, `PetscDSGetBoundary()`, `PetscDSAddBoundary()`, `DMCreateSubDM()`
 @*/
 PetscErrorCode DMAddBoundary(DM dm, DMBoundaryConditionType type, const char name[], DMLabel label, PetscInt Nv, const PetscInt values[], PetscInt field, PetscInt Nc, const PetscInt comps[], PetscVoidFn *bcFunc, PetscVoidFn *bcFunc_t, PetscCtx ctx, PetscInt *bd)
 {
@@ -8288,7 +8286,7 @@ PetscErrorCode DMAddBoundary(DM dm, DMBoundaryConditionType type, const char nam
   PetscValidLogicalCollectiveInt(dm, Nv, 5);
   PetscValidLogicalCollectiveInt(dm, field, 7);
   PetscValidLogicalCollectiveInt(dm, Nc, 8);
-  PetscCheck(!dm->localSection, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot add boundary to DM after creating local section");
+  PetscCheck(!(type & DM_BC_ESSENTIAL) || dm->localSection == NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot add an essential boundary condition to a DM after creating its local section");
   PetscCall(DMGetDS(dm, &ds));
   /* Complete label */
   if (label) {
@@ -8306,46 +8304,6 @@ PetscErrorCode DMAddBoundary(DM dm, DMBoundaryConditionType type, const char nam
     }
   }
   PetscCall(PetscDSAddBoundary(ds, type, name, label, Nv, values, field, Nc, comps, bcFunc, bcFunc_t, ctx, bd));
-  PetscFunctionReturn(PETSC_SUCCESS);
-}
-
-/* TODO Remove this since now the structures are the same */
-static PetscErrorCode DMPopulateBoundary(DM dm)
-{
-  PetscDS     ds;
-  DMBoundary *lastnext;
-  DSBoundary  dsbound;
-
-  PetscFunctionBegin;
-  PetscCall(DMGetDS(dm, &ds));
-  dsbound = ds->boundary;
-  if (dm->boundary) {
-    DMBoundary next = dm->boundary;
-
-    /* quick check to see if the PetscDS has changed */
-    if (next->dsboundary == dsbound) PetscFunctionReturn(PETSC_SUCCESS);
-    /* the PetscDS has changed: tear down and rebuild */
-    while (next) {
-      DMBoundary b = next;
-
-      next = b->next;
-      PetscCall(PetscFree(b));
-    }
-    dm->boundary = NULL;
-  }
-
-  lastnext = &dm->boundary;
-  while (dsbound) {
-    DMBoundary dmbound;
-
-    PetscCall(PetscNew(&dmbound));
-    dmbound->dsboundary = dsbound;
-    dmbound->label      = dsbound->label;
-    /* push on the back instead of the front so that it is in the same order as in the PetscDS */
-    *lastnext = dmbound;
-    lastnext  = &dmbound->next;
-    dsbound   = dsbound->next;
-  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -8367,22 +8325,16 @@ static PetscErrorCode DMPopulateBoundary(DM dm)
 @*/
 PetscErrorCode DMIsBoundaryPoint(DM dm, PetscInt point, PetscBool *isBd)
 {
-  DMBoundary b;
+  PetscDS ds;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(isBd, 3);
   *isBd = PETSC_FALSE;
-  PetscCall(DMPopulateBoundary(dm));
-  b = dm->boundary;
-  while (b && !*isBd) {
-    DMLabel    label = b->label;
-    DSBoundary dsb   = b->dsboundary;
-
-    if (label) {
-      for (PetscInt i = 0; i < dsb->Nv && !*isBd; ++i) PetscCall(DMLabelStratumHasPoint(label, dsb->values[i], point, isBd));
-    }
-    b = b->next;
+  PetscCall(DMGetDS(dm, &ds));
+  for (DSBoundary b = ds->boundary; b != NULL && *isBd == PETSC_FALSE; b = b->next) {
+    if (b->label == NULL) continue;
+    for (PetscInt i = 0; i < b->Nv && *isBd == PETSC_FALSE; ++i) PetscCall(DMLabelStratumHasPoint(b->label, b->values[i], point, isBd));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
