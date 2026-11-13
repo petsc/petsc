@@ -2681,6 +2681,48 @@ PetscErrorCode PetscFEUpdateElementVec_Hybrid_Internal(PetscFE fe, PetscTabulati
     } \
   } while (0)
 
+// Return true if each basis function f is nonzero only in component f % Nc, as for vector Lagrange spaces
+static PetscBool PetscFEBasisIsComponentBlocked_Private(PetscInt Nb, PetscInt Nc, PetscInt dE, const PetscScalar basis[], const PetscScalar basisDer[])
+{
+  for (PetscInt f = 0; f < Nb; ++f) {
+    for (PetscInt c = 0; c < Nc; ++c) {
+      if (c == f % Nc) continue;
+      if (basis[f * Nc + c] != 0.0) return PETSC_FALSE;
+      for (PetscInt d = 0; d < dE; ++d)
+        if (basisDer[(f * Nc + c) * dE + d] != 0.0) return PETSC_FALSE;
+    }
+  }
+  return PETSC_TRUE;
+}
+
+// Element matrix update for component-blocked bases: only component f % NcI of test function f and g % NcJ of trial function g contribute
+static void PetscFEUpdateElementMat_Blocked_Private(PetscInt NbI, PetscInt NcI, PetscInt NbJ, PetscInt NcJ, PetscInt dE, const PetscScalar tmpBasisI[], const PetscScalar tmpBasisDerI[], const PetscScalar tmpBasisJ[], const PetscScalar tmpBasisDerJ[], const PetscScalar g0[], const PetscScalar g1[], const PetscScalar g2[], const PetscScalar g3[], PetscInt totDim, PetscInt offsetI, PetscInt offsetJ, PetscScalar elemMat[])
+{
+  for (PetscInt f = 0; f < NbI; ++f) {
+    const PetscInt     fc   = f % NcI;
+    const PetscScalar  bI   = tmpBasisI[f * NcI + fc];
+    const PetscScalar *tBDI = &tmpBasisDerI[(f * NcI + fc) * dE];
+
+    for (PetscInt g = 0; g < NbJ; ++g) {
+      const PetscInt     gc   = g % NcJ;
+      const PetscInt     cc   = fc * NcJ + gc;
+      const PetscScalar  bJ   = tmpBasisJ[g * NcJ + gc];
+      PetscScalar        s    = 0.0;
+      const PetscScalar *tBDJ = &tmpBasisDerJ[(g * NcJ + gc) * dE];
+
+      if (g0 != NULL) s += bI * g0[cc] * bJ;
+      if (g1 != NULL)
+        for (PetscInt df = 0; df < dE; ++df) s += bI * g1[cc * dE + df] * tBDJ[df];
+      if (g2 != NULL)
+        for (PetscInt df = 0; df < dE; ++df) s += tBDI[df] * g2[cc * dE + df] * bJ;
+      if (g3 != NULL)
+        for (PetscInt df = 0; df < dE; ++df)
+          for (PetscInt dg = 0; dg < dE; ++dg) s += tBDI[df] * g3[(cc * dE + df) * dE + dg] * tBDJ[dg];
+      elemMat[(offsetI + f) * totDim + (offsetJ + g)] += s;
+    }
+  }
+}
+
 PetscErrorCode PetscFEUpdateElementMat_Internal(PetscFE feI, PetscFE feJ, PetscInt r, PetscInt q, PetscTabulation TI, PetscScalar tmpBasisI[], PetscScalar tmpBasisDerI[], PetscTabulation TJ, PetscScalar tmpBasisJ[], PetscScalar tmpBasisDerJ[], PetscFEGeom *fegeom, const PetscScalar g0[], const PetscScalar g1[], const PetscScalar g2[], const PetscScalar g3[], PetscInt totDim, PetscInt offsetI, PetscInt offsetJ, PetscScalar elemMat[])
 {
   const PetscInt   cdim      = TI->cdim;
@@ -2720,6 +2762,11 @@ PetscErrorCode PetscFEUpdateElementMat_Internal(PetscFE feI, PetscFE feJ, PetscI
   } else {
     tmpBasisJ    = tmpBasisI;
     tmpBasisDerJ = tmpBasisDerI;
+  }
+  // Vector Lagrange bases have one nonzero component per basis function, so skip the zero component pairs
+  if (NcI * NcJ > 1 && PetscFEBasisIsComponentBlocked_Private(NbI, NcI, dE, tmpBasisI, tmpBasisDerI) == PETSC_TRUE && (feI == feJ || PetscFEBasisIsComponentBlocked_Private(NbJ, NcJ, dE, tmpBasisJ, tmpBasisDerJ) == PETSC_TRUE)) {
+    PetscFEUpdateElementMat_Blocked_Private(NbI, NcI, NbJ, NcJ, dE, tmpBasisI, tmpBasisDerI, tmpBasisJ, tmpBasisDerJ, g0, g1, g2, g3, totDim, offsetI, offsetJ, elemMat);
+    return PETSC_SUCCESS;
   }
   if (PetscUnlikely(g0)) {
     for (PetscInt f = 0; f < NbI; ++f) {
