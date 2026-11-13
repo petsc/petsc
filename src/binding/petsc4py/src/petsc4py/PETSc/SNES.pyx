@@ -1042,7 +1042,8 @@ cdef class SNES(Object):
         Parameters
         ----------
         objective
-            The Jacobian callback.
+            The objective callback. It receives the solver and state vector
+            and returns a real objective value. Pass `None` to remove it.
         args
             Positional arguments for the callback.
         kargs

@@ -2524,6 +2524,7 @@ cdef class DM(Object):
             CHKERR(DMSNESSetFunction(self.dm, SNES_Function, <void*>context))
         else:
             CHKERR(DMSNESSetFunction(self.dm, NULL, NULL))
+            self.set_attr('__function__', None)
 
     def setSNESJacobian(
         self, jacobian: SNESJacobianFunction,
@@ -2555,6 +2556,40 @@ cdef class DM(Object):
             CHKERR(DMSNESSetJacobian(self.dm, SNES_Jacobian, <void*>context))
         else:
             CHKERR(DMSNESSetJacobian(self.dm, NULL, NULL))
+            self.set_attr('__jacobian__', None)
+
+    def setSNESObjective(
+        self, objective: SNESObjFunction | None,
+        args: tuple[Any, ...] | None = None,
+        kargs: dict[str, Any] | None = None) -> None:
+        """Set the `SNES` objective evaluation function.
+
+        Not collective.
+
+        Parameters
+        ----------
+        objective
+            The objective callback. It receives the solver and state vector
+            and returns a real objective value. Pass `None` to remove it.
+        args
+            Positional arguments for the callback.
+        kargs
+            Keyword arguments for the callback.
+
+        See Also
+        --------
+        SNES.setObjective, petsc.DMSNESSetObjective
+
+        """
+        if objective is not None:
+            if args  is None: args  = ()
+            if kargs is None: kargs = {}
+            context = (objective, args, kargs)
+            self.set_attr('__objective__', context)
+            CHKERR(DMSNESSetObjective(self.dm, SNES_Objective, <void*>context))
+        else:
+            CHKERR(DMSNESSetObjective(self.dm, NULL, NULL))
+            self.set_attr('__objective__', None)
 
     def addCoarsenHook(
         self,

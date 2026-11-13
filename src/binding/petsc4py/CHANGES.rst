@@ -9,6 +9,7 @@ CHANGES: PETSc for Python
 Development
 ===========
 
+- Add ``DM.setSNESObjective()`` to register an objective callback for SNES solvers using the DM.
 - Add ``--sync-output`` option to ``test/runtests.py`` to print test output once, from rank 0.
 - Add ``DMPlex.createFromCellSectionParallel()``
 - Derive constant classes such as ``KSP.Type`` and ``KSP.ConvergedReason`` from ``StrEnum`` and ``IntEnum``. Their members still compare equal to strings and integers
