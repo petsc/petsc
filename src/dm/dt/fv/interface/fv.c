@@ -302,7 +302,7 @@ PetscErrorCode PetscLimiterCreate(MPI_Comm comm, PetscLimiter *lim)
   The limiters use the symmetric form of {cite}`bergeraftosmismurman2005`. The classical flux-limited formulation is $\psi(r)$, where
 
   $$
-  r = \frac{u_0 - u_{-1}}{u_1 - u_0}.
+  r = \frac{u_1 - u_0}{u_0 - u_{-1}}.
   $$
 
   The second-order TVD region is bounded by
@@ -332,7 +332,7 @@ PetscErrorCode PetscLimiterCreate(MPI_Comm comm, PetscLimiter *lim)
   For a symmetric formulation, rewrite in terms of
 
   $$
-  f = \frac{u_1 - u_0}{u_1 - u_{-1}},
+  f = \frac{u_0 - u_{-1}}{u_1 - u_{-1}},
   $$
 
   where $r(f) = (1 - f)/f$. Because $r(1 - f) = f/(1 - f) = 1/r(f)$, the symmetry condition $\phi(r) = \phi(1/r)$ becomes $w(f) = w(1 - f)$.
