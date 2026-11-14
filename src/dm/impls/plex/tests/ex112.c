@@ -76,4 +76,10 @@ int main(int argc, char **argv)
     nsize: 3
     args: -dm_view_interp -dm_plex_check_interface_cones -petscpartitioner_type simple
 
+  test:
+    suffix: vtu
+    nsize: 3
+    args: -dm_view_interp vtk:ex112.vtu -petscpartitioner_type simple
+    output_file: output/empty.out
+
 TEST*/
