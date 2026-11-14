@@ -39,7 +39,7 @@ PetscErrorCode DMPlexVTKGetCellType_Internal(DM dm, PetscInt dim, PetscInt corne
       *cellType = 22; /* VTK_QUADRATIC_TRIANGLE */
       break;
     case 9:
-      *cellType = 23; /* VTK_QUADRATIC_QUAD */
+      *cellType = 28; /* VTK_BIQUADRATIC_QUAD */
       break;
     default:
       break;
