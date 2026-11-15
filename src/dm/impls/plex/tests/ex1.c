@@ -733,6 +733,11 @@ int main(int argc, char **argv)
       suffix: glvis_2d_quad
       args: -dm_plex_simplex 0 -dm_plex_box_faces 3,3 -dm_view glvis:
     test:
+      suffix: glvis_2d_quad_empty_rank
+      nsize: 2
+      args: -dm_plex_simplex 0 -dm_plex_box_faces 1,1 -petscpartitioner_type simple -dm_view glvis:mesh
+      output_file: output/empty.out
+    test:
       suffix: glvis_2d_quad_per
       args: -dm_plex_simplex 0 -dm_plex_box_faces 3,3 -dm_plex_box_bd periodic,periodic -dm_view glvis: -viewer_glvis_dm_plex_enable_boundary
     test:
