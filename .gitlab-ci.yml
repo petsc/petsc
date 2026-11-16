@@ -447,6 +447,13 @@ ai-review:
     - if [ ! -z ${LOAD_MODULES+x} ]; then module --trace load ${LOAD_MODULES}; module list; fi
     - if [ ! -z ${GCOV_MODULES+x} ]; then module --trace load ${GCOV_MODULES}; module list; fi
     - if [ ! -z ${INIT_SCRIPT+x} ]; then echo "sourcing ${INIT_SCRIPT}"; if [ -f ${HOME}/${INIT_SCRIPT} ]; then source ${HOME}/${INIT_SCRIPT}; else source ${INIT_SCRIPT}; fi; fi
+    # CuPy's NVRTC compiler needs the CUDA library path to load libnvrtc-builtins.
+    - if [ -n "${PIP_PACKAGES}" ]; then
+      if [ -n "${CUDA_HOME}" ]; then export LD_LIBRARY_PATH="${CUDA_HOME}/lib64${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"; fi;
+      python3 -m venv venv-petsc-ci;
+      source venv-petsc-ci/bin/activate;
+      python3 -m pip install ${PIP_PACKAGES};
+      fi
     - if [ "${RUN_GCOV}" == 1 ]; then
       printf "RUN_GCOV_OPTIONS:$RUN_GCOV_OPTIONS\n";
       gcovr --version;
@@ -756,10 +763,12 @@ linux-cuda-pkgs:
   extends:
     - .stage-3
     - .linux_test
+    - .test-petsc4py
   tags:
     - cuda-stage3
   variables:
     TEST_ARCH: arch-ci-linux-cuda-pkgs
+    PIP_PACKAGES: cython>=3 numpy setuptools cupy-cuda12x
     TEST_OPTS: -j3 queryval='cuda,device,hypre,kokkos,kokkos_kernels' query='requires,requires,requires,requires,requires'
     MAKE_CUDAFLAGS: --compiler-options -Wall,-Werror
     OMP_PROC_BIND: false
