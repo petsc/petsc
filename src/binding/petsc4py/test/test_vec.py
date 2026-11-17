@@ -290,8 +290,9 @@ class BaseTestVec:
 
     def testMean(self):
         x = self.vec
-        x.getArray()[:] = self.COMM.rank + 1
-        self.assertAlmostEqual(x.mean(), np.mean(np.arange(1, self.COMM.size + 1)))
+        start, end = x.getOwnershipRange()
+        x.getArray()[:] = np.arange(start, end)
+        self.assertAlmostEqual(x.mean(), (x.getSize() - 1) / 2)
 
 
 # --------------------------------------------------------------------
