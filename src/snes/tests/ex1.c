@@ -69,7 +69,7 @@ int main(int argc, char **argv)
   PetscMPIInt   size;
   PetscReal     bratu_lambda_max = 6.81, bratu_lambda_min = 0., history[50];
   MatFDColoring fdcoloring;
-  PetscBool     matrix_free = PETSC_FALSE, flg, fd_coloring = PETSC_FALSE, use_convergence_test = PETSC_FALSE, pc = PETSC_FALSE, prunejacobian = PETSC_FALSE, null_appctx = PETSC_TRUE, test_tr_deltamax = PETSC_FALSE;
+  PetscBool     matrix_free = PETSC_FALSE, flg, fd_coloring = PETSC_FALSE, use_convergence_test = PETSC_FALSE, pc = PETSC_FALSE, prunejacobian = PETSC_FALSE, null_appctx = PETSC_TRUE, test_tr_deltamax = PETSC_FALSE, constant_jacobian = PETSC_FALSE;
   KSP           ksp;
   PetscInt     *testarray;
 
@@ -94,6 +94,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-prune_jacobian", &prunejacobian, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-null_appctx", &null_appctx, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_tr_deltamax", &test_tr_deltamax, NULL));
+  PetscCall(PetscOptionsGetBool(NULL, NULL, "-constant_jacobian", &constant_jacobian, NULL));
 
   // Create nonlinear solver context
 
@@ -209,9 +210,12 @@ int main(int argc, char **argv)
                              but use matrix-free approx for Jacobian-vector
                              products within Newton-Krylov method
   */
-  else if (matrix_free == PETSC_FALSE) {
-    PetscCall(SNESSetJacobian(snes, J, J, FormJacobian, (void *)&user));
-  }
+  else if (matrix_free == PETSC_FALSE && constant_jacobian == PETSC_TRUE) {
+    // Compute the Jacobian only once, at the initial guess. Add -snes_mf_operator to get Newton's method.
+    PetscCall(FormInitialGuess(&user, x));
+    PetscCall(FormJacobian(snes, x, J, J, &user));
+    PetscCall(SNESSetJacobian(snes, J, J, SNESComputeJacobianConstant, NULL));
+  } else if (matrix_free == PETSC_FALSE) PetscCall(SNESSetJacobian(snes, J, J, FormJacobian, (void *)&user));
 
   // Customize nonlinear solver; set runtime options
 
@@ -573,6 +577,15 @@ PetscErrorCode monitor_change_deltamax(SNES snes, PetscInt it, PetscReal fnorm, 
    test:
       suffix: 6
       args: -snes_monitor draw:image:testfile -viewer_view
+
+   test:
+      suffix: constant_jacobian
+      filter: sed s'?CONVERGED_FNORM_ABS?CONVERGED_FNORM_RELATIVE?g'
+      args: -snes_mf_operator -constant_jacobian -snes_monitor -snes_converged_reason -pc_type lu
+
+   test:
+      suffix: constant_jacobian_npc_left
+      args: -constant_jacobian -snes_npc_side left -npc_snes_type ksponly -npc_pc_type lu -snes_monitor -snes_converged_reason -pc_type lu
 
    test:
       suffix: python
