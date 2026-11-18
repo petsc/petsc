@@ -3426,8 +3426,8 @@ PetscErrorCode MatILUFactor(Mat mat, IS row, IS col, const MatFactorInfo *info)
   Input Parameters:
 + fact - the factor matrix obtained with `MatGetFactor()`
 . mat  - the matrix
-. row  - the row permutation
-. col  - the column permutation
+. row  - the row permutation, see the notes for external factorizations
+. col  - the column permutation, see the notes for external factorizations
 - info - options for factorization, includes
 .vb
           fill - expected fill as ratio of original fill. Run with the option -info to determine an optimal value to use
@@ -3439,6 +3439,12 @@ PetscErrorCode MatILUFactor(Mat mat, IS row, IS col, const MatFactorInfo *info)
   Notes:
   See [Matrix Factorization](sec_matfactor) for additional information about factorizations
 
+  Some external `MatSolverType` factorizations do not accept an external ordering and compute their own.
+  They ignore `row` and `col` or, like `MATSOLVERMUMPS` in parallel, generate an error.
+  `MatFactorGetCanUseOrdering()` indicates whether `fact` can use an ordering.
+  `MATSOLVERMUMPS` uses `row` and ignores `col`. It turns off the block compression of `-mat_mumps_icntl_15` when it uses `row`.
+  It ignores `row` when a Schur complement is requested.
+
   Most users should employ the simplified `KSP` interface for linear solvers
   instead of working directly with matrix algebra routines such as this.
   See, e.g., `KSPCreate()`.
@@ -3446,7 +3452,7 @@ PetscErrorCode MatILUFactor(Mat mat, IS row, IS col, const MatFactorInfo *info)
   Fortran Note:
   A valid (non-null) `info` argument must be provided
 
-.seealso: [](ch_matrices), `Mat`, [Matrix Factorization](sec_matfactor), `MatGetFactor()`, `MatLUFactor()`, `MatLUFactorNumeric()`, `MatCholeskyFactor()`, `MatFactorInfo`, `MatFactorInfoInitialize()`
+.seealso: [](ch_matrices), `Mat`, [Matrix Factorization](sec_matfactor), `MatGetFactor()`, `MatLUFactor()`, `MatLUFactorNumeric()`, `MatCholeskyFactor()`, `MatFactorInfo`, `MatFactorInfoInitialize()`, `MatFactorGetCanUseOrdering()`
 @*/
 PetscErrorCode MatLUFactorSymbolic(Mat fact, Mat mat, IS row, IS col, const MatFactorInfo *info)
 {
@@ -3591,7 +3597,7 @@ PetscErrorCode MatCholeskyFactor(Mat mat, IS perm, const MatFactorInfo *info)
   Input Parameters:
 + fact - the factor matrix obtained with `MatGetFactor()`
 . mat  - the matrix
-. perm - row and column permutations
+. perm - row and column permutations, see the notes for external factorizations
 - info - options for factorization, includes
 .vb
           fill - expected fill as ratio of original fill.
@@ -3604,6 +3610,12 @@ PetscErrorCode MatCholeskyFactor(Mat mat, IS perm, const MatFactorInfo *info)
   Notes:
   See `MatLUFactorSymbolic()` for the nonsymmetric case. See also
   `MatCholeskyFactor()` and `MatCholeskyFactorNumeric()`.
+
+  Some external `MatSolverType` factorizations do not accept an external ordering and compute their own.
+  They ignore `perm` or, like `MATSOLVERMUMPS` in parallel, generate an error.
+  `MatFactorGetCanUseOrdering()` indicates whether `fact` can use `perm`.
+  `MATSOLVERMUMPS` turns off the block compression of `-mat_mumps_icntl_15` when it uses `perm`.
+  It ignores `perm` when a Schur complement is requested.
 
   Most users should employ the `KSP` interface for linear solvers
   instead of working directly with matrix algebra routines such as this.
@@ -7630,8 +7642,8 @@ PetscErrorCode MatGetOwnershipIS(Mat A, IS *rows, IS *cols)
   Input Parameters:
 + fact - the factorized matrix obtained with `MatGetFactor()`
 . mat  - the matrix
-. row  - row permutation
-. col  - column permutation
+. row  - row permutation, ignored by external factorizations that do not accept an external ordering
+. col  - column permutation, ignored by external factorizations that do not accept an external ordering
 - info - structure containing
 .vb
       levels - number of levels of fill.
@@ -7644,6 +7656,9 @@ PetscErrorCode MatGetOwnershipIS(Mat A, IS *rows, IS *cols)
 
   Notes:
   See [Matrix Factorization](sec_matfactor) for additional information.
+
+  Some external `MatSolverType` factorizations do not accept an external ordering and compute their own.
+  `MatFactorGetCanUseOrdering()` indicates whether `fact` can use `row` and `col`.
 
   Most users should employ the `KSP` interface for linear solvers
   instead of working directly with matrix algebra routines such as this.
@@ -7688,7 +7703,7 @@ PetscErrorCode MatILUFactorSymbolic(Mat fact, Mat mat, IS row, IS col, const Mat
   Input Parameters:
 + fact - the factorized matrix obtained with `MatGetFactor()`
 . mat  - the matrix to be factored
-. perm - row and column permutation
+. perm - row and column permutation, ignored by external factorizations that do not accept an external ordering
 - info - structure containing
 .vb
       levels - number of levels of fill.
@@ -7698,6 +7713,9 @@ PetscErrorCode MatILUFactorSymbolic(Mat fact, Mat mat, IS row, IS col, const Mat
   Level: developer
 
   Notes:
+  Some external `MatSolverType` factorizations do not accept an external ordering and compute their own.
+  `MatFactorGetCanUseOrdering()` indicates whether `fact` can use `perm`.
+
   Most users should employ the `KSP` interface for linear solvers
   instead of working directly with matrix algebra routines such as this.
   See, e.g., `KSPCreate()`.
