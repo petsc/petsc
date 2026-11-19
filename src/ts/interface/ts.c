@@ -1042,7 +1042,7 @@ PetscErrorCode TSComputeIJacobian(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal
 
 /*@
   TSSetRHSFunction - Sets the routine for evaluating the function,
-  where U_t = G(t,u).
+  where $U_t = G(t,u)$.
 
   Logically Collective
 
