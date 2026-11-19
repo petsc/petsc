@@ -63,7 +63,10 @@ class Installer(script.Script):
 
   def setupDirectories(self):
     self.rootDir    = self.petscdir.dir
-    self.installDir = os.path.abspath(os.path.expanduser(self.framework.argDB['prefix']))
+    if self.framework.argDB['prefix']:
+      self.installDir = os.path.abspath(os.path.expanduser(self.framework.argDB['prefix']))
+    else:
+      self.installDir = ''
     self.destDir    = os.path.abspath(self.argDB['destDir']+self.installDir)
     self.arch       = self.arch.arch
     self.archDir           = os.path.join(self.rootDir, self.arch)
