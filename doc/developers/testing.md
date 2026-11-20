@@ -176,6 +176,15 @@ With this background, these keywords are as follows.
     Files in this (space-delimited) list will cleared before
     the test is run to ensure that stale temporary files are not read.
 
+- **sequential**: (*Optional*; *Default:* `sequential=0`)
+
+  - Set `sequential: 1` on a testset whose subtests depend on each other, for example
+    when one subtest writes a file that a later subtest reads.
+  - The tests generated from the testset then run in order and share one run directory.
+  - A subtest with its own `suffix` becomes a separate test. It runs in its own directory,
+    outside this order. A subtest with `requires` must have a `suffix`, so list such
+    requirements on the testset.
+
 - **requires**: (*Optional*; *Default:* `""`)
 
   - This is a space-delimited list of run requirements (not build

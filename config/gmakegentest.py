@@ -371,6 +371,8 @@ class generateExamples(Petsc):
     subst['executable']="../"+subst['execname']
     subst['testroot']=self.testroot_dir
     subst['testname']=testname
+    subst['rundir']=testDict.get('rundir',testname)
+    subst['cleanrundir']='false' if 'after' in testDict else 'true'
     dp = self.conf.get('DATAFILESPATH','')
     subst['datafilespath_line'] = 'DATAFILESPATH=${DATAFILESPATH:-"'+dp+'"}'
 
