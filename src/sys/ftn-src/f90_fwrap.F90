@@ -2,6 +2,7 @@
 !XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 #include <petsc/finclude/petscsys.h>
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 subroutine F90Array1dCreateScalar(array, start, len1, ptr)
   use, intrinsic :: ISO_C_binding
   implicit none
@@ -655,9 +656,9 @@ end subroutine
 subroutine F90Array4dAccessFortranAddr(ptr, address)
   use, intrinsic :: ISO_C_binding
   implicit none
-  PetscScalar, pointer :: ptr(:, :, :, :)
+  PetscFortranAddr, pointer :: ptr(:, :, :, :)
   PetscFortranAddr address
-  PetscFortranAddr start1, start2, start3, start4
+  PetscInt start1, start2, start3, start4
 
   start1 = lbound(ptr, 1)
   start2 = lbound(ptr, 2)
