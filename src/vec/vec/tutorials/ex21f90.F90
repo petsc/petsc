@@ -8,8 +8,7 @@
 module ex21module
   use petscsys
   implicit none
-  type MyStruct
-    sequence
+  type, bind(C) :: MyStruct
     PetscScalar :: a, b, c
   end type MyStruct
 !
@@ -35,9 +34,9 @@ module ex21module
   end interface
 end module
 
-!  These routines are used internally by the C functions VecGetArrayMyStruct() and VecRestoreArrayMyStruct()
-!  Because Fortran requires "knowing" exactly what derived types the pointers to point too, these have to be
-!  customized for exactly the derived type in question
+!  These routines are used internally by the C functions VecGetArrayMyStruct() and VecRestoreArrayMyStruct().
+!  Because Fortran requires "knowing" exactly what derived type the pointer points to, these have to be
+!  customized for the derived type in question.
 !
 subroutine F90Array1dCreateMyStruct(array, start, len, ptr)
   use petscsys
@@ -52,6 +51,7 @@ end subroutine
 
 subroutine F90Array1dAccessMyStruct(ptr, address)
   use petscsys
+  use, intrinsic :: ISO_C_binding
   use ex21module
   implicit none
   type(MyStruct), pointer :: ptr(:)
@@ -59,7 +59,7 @@ subroutine F90Array1dAccessMyStruct(ptr, address)
   PetscInt start
 
   start = lbound(ptr, 1)
-  call F90Array1dGetAddrMyStruct(ptr(start), address)
+  address = transfer(c_loc(ptr(start)), address)
 end subroutine
 
 subroutine F90Array1dDestroyMyStruct(ptr)
