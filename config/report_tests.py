@@ -127,11 +127,9 @@ def get_test_data(directory):
     for cfile in glob.glob('*.counts'):
         # first we get rid of the .counts extension, then we split the name in two
         # to recover the problem name and the package it belongs to
-        fname = cfile.split('.')[0]
+        fname = cfile[:-len('.counts')]
         testname = fname.split('-')
-        probname = ''
-        for i in range(1,len(testname)):
-            probname += testname[i]
+        probname = '-'.join(testname[1:])
         # we split the package into its subcomponents of PETSc module (e.g.: snes)
         # and test type (e.g.: tutorial)
         testname_list = testname[0].split('_')
