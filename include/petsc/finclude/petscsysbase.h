@@ -17,11 +17,7 @@
 #define integer1 integer(kind=C_INT8_T)
 #define PetscBool logical(kind=C_BOOL)
 
-#if (PETSC_SIZEOF_VOID_P == 8)
-#define PetscFortranAddr integer8
-#else
-#define PetscFortranAddr integer4
-#endif
+#define PetscFortranAddr integer(kind=C_INTPTR_T)
 
 #if defined(PETSC_USE_64BIT_INDICES)
 #define PetscInt integer8

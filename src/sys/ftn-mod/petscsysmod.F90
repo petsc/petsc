@@ -135,7 +135,6 @@ module petscsysdef
 #else
 #define PETSC_REAL PETSC_DOUBLE
 #endif
-#define PETSC_FORTRANADDR PETSC_LONG
 
 ! PETSc mathematics include file. Defines certain basic mathematical
 ! constants and functions for working with single and double precision

@@ -933,7 +933,12 @@ PETSC_EXTERN const char *const PetscDataTypes[];
   #define PETSC_SCALAR PETSC_REAL
 #endif
 
-#define PETSC_FORTRANADDR PETSC_LONG
+// A pointer-sized PetscDataType for PetscFortranAddr arrays
+#if (PETSC_SIZEOF_VOID_P == 8)
+  #define PETSC_FORTRANADDR PETSC_INT64
+#else
+  #define PETSC_FORTRANADDR PETSC_INT32
+#endif
 
 /*S
   PetscToken - 'Token' used for managing tokenizing strings
