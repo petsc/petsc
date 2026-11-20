@@ -75,7 +75,7 @@ subroutine F90Array1dAccessScalar(ptr, address)
     address = 0
   else
     start = lbound(ptr, 1)
-    call F90Array1dGetAddrScalar(ptr(start), address)
+    address = transfer(c_loc(ptr(start)), address)
   end if
 end subroutine
 
@@ -90,7 +90,7 @@ subroutine F90Array1dAccessReal(ptr, address)
     address = 0
   else
     start = lbound(ptr, 1)
-    call F90Array1dGetAddrReal(ptr(start), address)
+    address = transfer(c_loc(ptr(start)), address)
   end if
 end subroutine
 
@@ -105,7 +105,7 @@ subroutine F90Array1dAccessInt(ptr, address)
     address = 0
   else
     start = lbound(ptr, 1)
-    call F90Array1dGetAddrInt(ptr(start), address)
+    address = transfer(c_loc(ptr(start)), address)
   end if
 end subroutine
 
@@ -120,7 +120,7 @@ subroutine F90Array1dAccessBool(ptr, address)
     address = 0
   else
     start = lbound(ptr, 1)
-    call F90Array1dGetAddrBool(ptr(start), address)
+    address = transfer(c_loc(ptr(start)), address)
   end if
 end subroutine
 
@@ -135,7 +135,7 @@ subroutine F90Array1dAccessMPIInt(ptr, address)
     address = 0
   else
     start = lbound(ptr, 1)
-    call F90Array1dGetAddrMPIInt(ptr(start), address)
+    address = transfer(c_loc(ptr(start)), address)
   end if
 end subroutine
 
@@ -150,7 +150,7 @@ subroutine F90Array1dAccessFortranAddr(ptr, address)
     address = 0
   else
     start = lbound(ptr, 1)
-    call F90Array1dGetAddrFortranAddr(ptr(start), address)
+    address = transfer(c_loc(ptr(start)), address)
   end if
 end subroutine
 
@@ -270,7 +270,7 @@ subroutine F90Array2dAccessScalar(ptr, address)
 
   start1 = lbound(ptr, 1)
   start2 = lbound(ptr, 2)
-  call F90Array2dGetAddrScalar(ptr(start1, start2), address)
+  address = transfer(c_loc(ptr(start1, start2)), address)
 end subroutine
 
 subroutine F90Array2dAccessReal(ptr, address)
@@ -282,7 +282,7 @@ subroutine F90Array2dAccessReal(ptr, address)
 
   start1 = lbound(ptr, 1)
   start2 = lbound(ptr, 2)
-  call F90Array2dGetAddrReal(ptr(start1, start2), address)
+  address = transfer(c_loc(ptr(start1, start2)), address)
 end subroutine
 
 subroutine F90Array2dAccessInt(ptr, address)
@@ -294,7 +294,7 @@ subroutine F90Array2dAccessInt(ptr, address)
 
   start1 = lbound(ptr, 1)
   start2 = lbound(ptr, 2)
-  call F90Array2dGetAddrInt(ptr(start1, start2), address)
+  address = transfer(c_loc(ptr(start1, start2)), address)
 end subroutine
 
 subroutine F90Array2dAccessBool(ptr, address)
@@ -306,7 +306,7 @@ subroutine F90Array2dAccessBool(ptr, address)
 
   start1 = lbound(ptr, 1)
   start2 = lbound(ptr, 2)
-  call F90Array2dGetAddrBool(ptr(start1, start2), address)
+  address = transfer(c_loc(ptr(start1, start2)), address)
 end subroutine
 
 subroutine F90Array2dAccessFortranAddr(ptr, address)
@@ -318,7 +318,7 @@ subroutine F90Array2dAccessFortranAddr(ptr, address)
 
   start1 = lbound(ptr, 1)
   start2 = lbound(ptr, 2)
-  call F90Array2dGetAddrFortranAddr(ptr(start1, start2), address)
+  address = transfer(c_loc(ptr(start1, start2)), address)
 end subroutine
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -435,7 +435,7 @@ subroutine F90Array3dAccessScalar(ptr, address)
   start1 = lbound(ptr, 1)
   start2 = lbound(ptr, 2)
   start3 = lbound(ptr, 3)
-  call F90Array3dGetAddrScalar(ptr(start1, start2, start3), address)
+  address = transfer(c_loc(ptr(start1, start2, start3)), address)
 end subroutine
 
 subroutine F90Array3dAccessReal(ptr, address)
@@ -448,7 +448,7 @@ subroutine F90Array3dAccessReal(ptr, address)
   start1 = lbound(ptr, 1)
   start2 = lbound(ptr, 2)
   start3 = lbound(ptr, 3)
-  call F90Array3dGetAddrReal(ptr(start1, start2, start3), address)
+  address = transfer(c_loc(ptr(start1, start2, start3)), address)
 end subroutine
 
 subroutine F90Array3dAccessInt(ptr, address)
@@ -461,7 +461,7 @@ subroutine F90Array3dAccessInt(ptr, address)
   start1 = lbound(ptr, 1)
   start2 = lbound(ptr, 2)
   start3 = lbound(ptr, 3)
-  call F90Array3dGetAddrInt(ptr(start1, start2, start3), address)
+  address = transfer(c_loc(ptr(start1, start2, start3)), address)
 end subroutine
 
 subroutine F90Array3dAccessBool(ptr, address)
@@ -474,7 +474,7 @@ subroutine F90Array3dAccessBool(ptr, address)
   start1 = lbound(ptr, 1)
   start2 = lbound(ptr, 2)
   start3 = lbound(ptr, 3)
-  call F90Array3dGetAddrBool(ptr(start1, start2, start3), address)
+  address = transfer(c_loc(ptr(start1, start2, start3)), address)
 end subroutine
 
 subroutine F90Array3dAccessFortranAddr(ptr, address)
@@ -487,7 +487,7 @@ subroutine F90Array3dAccessFortranAddr(ptr, address)
   start1 = lbound(ptr, 1)
   start2 = lbound(ptr, 2)
   start3 = lbound(ptr, 3)
-  call F90Array3dGetAddrFortranAddr(ptr(start1, start2, start3), address)
+  address = transfer(c_loc(ptr(start1, start2, start3)), address)
 end subroutine
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -608,7 +608,7 @@ subroutine F90Array4dAccessScalar(ptr, address)
   start2 = lbound(ptr, 2)
   start3 = lbound(ptr, 3)
   start4 = lbound(ptr, 4)
-  call F90Array4dGetAddrScalar(ptr(start1, start2, start3, start4), address)
+  address = transfer(c_loc(ptr(start1, start2, start3, start4)), address)
 end subroutine
 
 subroutine F90Array4dAccessReal(ptr, address)
@@ -622,7 +622,7 @@ subroutine F90Array4dAccessReal(ptr, address)
   start2 = lbound(ptr, 2)
   start3 = lbound(ptr, 3)
   start4 = lbound(ptr, 4)
-  call F90Array4dGetAddrReal(ptr(start1, start2, start3, start4), address)
+  address = transfer(c_loc(ptr(start1, start2, start3, start4)), address)
 end subroutine
 
 subroutine F90Array4dAccessInt(ptr, address)
@@ -636,7 +636,7 @@ subroutine F90Array4dAccessInt(ptr, address)
   start2 = lbound(ptr, 2)
   start3 = lbound(ptr, 3)
   start4 = lbound(ptr, 4)
-  call F90Array4dGetAddrInt(ptr(start1, start2, start3, start4), address)
+  address = transfer(c_loc(ptr(start1, start2, start3, start4)), address)
 end subroutine
 
 subroutine F90Array4dAccessBool(ptr, address)
@@ -650,7 +650,7 @@ subroutine F90Array4dAccessBool(ptr, address)
   start2 = lbound(ptr, 2)
   start3 = lbound(ptr, 3)
   start4 = lbound(ptr, 4)
-  call F90Array4dGetAddrBool(ptr(start1, start2, start3, start4), address)
+  address = transfer(c_loc(ptr(start1, start2, start3, start4)), address)
 end subroutine
 
 subroutine F90Array4dAccessFortranAddr(ptr, address)
@@ -664,7 +664,7 @@ subroutine F90Array4dAccessFortranAddr(ptr, address)
   start2 = lbound(ptr, 2)
   start3 = lbound(ptr, 3)
   start4 = lbound(ptr, 4)
-  call F90Array4dGetAddrFortranAddr(ptr(start1, start2, start3, start4), address)
+  address = transfer(c_loc(ptr(start1, start2, start3, start4)), address)
 end subroutine
 
 subroutine F90Array4dDestroyScalar(ptr)
