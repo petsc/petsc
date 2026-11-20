@@ -57,7 +57,7 @@ OPTIONS
   -m ................ Update results using petscdiff
   -M ................ Update alt files using petscdiff
   -o <arg> .......... Output format: 'interactive', 'err_only'
-  -p ................ Print command:  Print first command and exit
+  -p ................ Print command: Print the command and exit
   -t ................ Override the default timeout (default=$TIMEOUT sec)
   -U ................ run cUda-memcheck
   -V ................ run Valgrind

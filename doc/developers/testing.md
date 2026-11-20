@@ -43,17 +43,23 @@ For our language, a *test* is associated with the following
 
 - A single shell script
 
-- A single makefile
+- A single makefile target
 
 - An output file that represents the *expected results*. It is also possible -- though unusual -- to have multiple output files for a single test
 
-- Two or more command tests, usually:
+- Two command tests, usually:
 
-  - one or more `mpiexec` tests that run the executable
-  - one or more `diff` tests to compare output with the expected result
+  - one `mpiexec` test that runs the executable
+  - one `diff` test to compare output with the expected result
+
+Thus one make target corresponds to exactly one `mpiexec` invocation.
 
 Our language also supports a *testset* that specifies either a new test
-entirely or multiple executable/diff tests within a single test. At the
+entirely or multiple executable/diff tests. A testset (like a `{{...}}` loop,
+see below) is expanded at test-generation time into one test -- with its own
+script, make target, and temporary files -- per invocation, all sharing the
+same output file unless `separate output` is used. Use `sequential` when the
+subtests depend on each other. At the
 core, the executable/diff test combination will look something like
 this:
 
@@ -181,6 +187,8 @@ With this background, these keywords are as follows.
   - Set `sequential: 1` on a testset whose subtests depend on each other, for example
     when one subtest writes a file that a later subtest reads.
   - The tests generated from the testset then run in order and share one run directory.
+    Without it, each generated test runs in its own directory, possibly at the same time
+    as the others.
   - A subtest with its own `suffix` becomes a separate test. It runs in its own directory,
     outside this order. A subtest with `requires` must have a `suffix`, so list such
     requirements on the testset.
@@ -288,8 +296,8 @@ With this background, these keywords are as follows.
 In addition to the above keywords, other language features are
 supported.
 
-- **for loops**: Specifying `{{list of values}}` will generate a loop over
-  an enclosed space-delimited list of values.
+- **for loops**: Specifying `{{list of values}}` will generate a separate test
+  for each value in the enclosed space-delimited list of values.
   It is supported within `nsize` and `args`. For example,
 
   ```
@@ -297,8 +305,14 @@ supported.
   args: -matload_block_size {{2 3}shared output}
   ```
 
+  Each combination of loop values becomes its own test with its own shell
+  script and make target (the values are folded into the test name, for
+  example `runex1_1_nsize-2_matload_block_size-3`), and thus its own single
+  `mpiexec` invocation.
+
   Here the output for each `-matload_block_size` value is assumed to be
-  the same so that only one output file is needed.
+  the same so that only one output file is needed; all generated tests are
+  diffed against that same file.
 
   If the loop causes different output for each loop iteration, then `separate output` needs to be used:
 
@@ -306,7 +320,7 @@ supported.
   args: -matload_block_size {{2 3}separate output}
   ```
 
-  In this case, each loop value generates a separate script,
+  In this case, each loop value generates a separate test,
   and uses a separate output file for comparison.
 
   Note that `{{...}}` is equivalent to `{{...}shared output}`.
@@ -416,8 +430,9 @@ testset:
     args: -mat_type seqsbaij
 ```
 
-Assuming that this is `ex10.c`, there would be two mpiexec/diff
-invocations in `runex10_19.sh`.
+Assuming that this is `ex10.c`, there would be two tests, each with its own
+script and make target: `runex10_19_a.sh` and `runex10_19_b.sh`, both diffed
+against the same output file.
 
 Here is a similar example, but the permutation of arguments creates
 different output:
@@ -452,8 +467,9 @@ testset:
   requires: datafilespath
 ```
 
-In this example, `ex138_2` will invoke `runex138_2.sh` twice with
-two different arguments, but both are diffed with the same file.
+In this example, two tests are generated, `runex138_2_matload_block_size-2`
+and `runex138_2_matload_block_size-3`. Each has its own script, which runs the
+executable once, and both are diffed against the same file.
 
 Following is an example showing the hierarchical nature of the test
 specification.
@@ -485,13 +501,18 @@ testset:
     args: -mat_type seqsbaij
 ```
 
-If this is in `ex10.c`, then the shell scripts generated would be
+If this is in `ex10.c`, then six tests would be generated (three
+`pc_factor_levels` values times two subtests), each with its own shell script
+and make target:
 
-- `runex10_19_pc_factor_levels-0.sh`
-- `runex10_19_pc_factor_levels-2.sh`
-- `runex10_19_pc_factor_levels-4.sh`
+- `runex10_19_pc_factor_levels-0_a.sh`
+- `runex10_19_pc_factor_levels-0_b.sh`
+- `runex10_19_pc_factor_levels-2_a.sh`
+- `runex10_19_pc_factor_levels-2_b.sh`
+- `runex10_19_pc_factor_levels-4_a.sh`
+- `runex10_19_pc_factor_levels-4_b.sh`
 
-Each shell script would invoke twice.
+Each shell script invokes the executable exactly once.
 
 ### Build Language Options
 
@@ -621,7 +642,7 @@ OPTIONS
   -m ................ Update results using petscdiff
   -M ................ Update alt files using petscdiff
   -o <arg> .......... Output format: 'interactive', 'err_only'
-  -p ................ Print command: Print first command and exit
+  -p ................ Print command: Print the command and exit
   -t ................ Override the default timeout (default=60 sec)
   -U ................ run cUda-memcheck
   -V ................ run Valgrind
@@ -644,9 +665,10 @@ $ cd $PETSC_DIR
 $ git commit -a
 ```
 
-For loops it sometimes can become onerous to run the whole test.
-In this case, you can use the `-p` flag to print just the first
-command. It will print a command suitable for running from
+Since each loop value or testset subtest is its own make target, a single
+combination can be run directly with `make test search=...`. Alternatively,
+you can use the `-p` flag to print the command without running it.
+It will print a command suitable for running from
 `$PETSC_DIR`, but it is easy to modify for execution in the test
 directory:
 
@@ -677,7 +699,7 @@ Options:
   DEBUG=1           Launch tests in the debugger (-d to the scripts)
   NP=<num proc>     Set a number of processors to pass to scripts.
   FORCE=1           Force SKIP or TODO tests to run
-  PRINTONLY=1       Print the command, but do not run.  For loops print first command
+  PRINTONLY=1       Compile the tests but do not run, print the command to run
   TIMEOUT=<time>    Test timeout limit in seconds (default in config/petsc_harness.sh)
   TESTDIR='tests'   Subdirectory where tests are run ($PETSC_DIR/$PETSC_ARCH
                     or /
@@ -983,37 +1005,30 @@ It does not match all cases that do not require cuda.
 ### Debugging for loops
 
 One of the more difficult issues is how to debug for loops when a subset of the
-arguments are the ones that cause a code crash. The default naming scheme is
-not always helpful for figuring out the argument combination.
+arguments are the ones that cause a code crash. Since each loop combination
+is generated as its own test with the loop values folded into the test name,
+the failing combination can be selected directly with `search`.
 
-For example:
+For example, `ex9_1` gives `-pc_fieldsplit_diag_use_amat {{0 1}}` twice, and both copies take
+the same value. This selects the test with `-pc_fieldsplit_diag_use_amat 0` and
+`-pc_fieldsplit_type multiplicative`:
 
 ```console
-$ make test s='src/ksp/ksp/tests/ex9.c' i='*1'
-Using MAKEFLAGS: i=*1 s=src/ksp/ksp/tests/ex9.c
-        TEST arch-osx-pkgs-opt-new/tests/counts/ksp_ksp_tests-ex9_1.counts
- ok ksp_ksp_tests-ex9_1+pc_fieldsplit_diag_use_amat-0_pc_fieldsplit_diag_use_amat-0_pc_fieldsplit_type-additive
- not ok diff-ksp_ksp_tests-ex9_1+pc_fieldsplit_diag_use_amat-0_pc_fieldsplit_diag_use_amat-0_pc_fieldsplit_type-additive
- ok ksp_ksp_tests-ex9_1+pc_fieldsplit_diag_use_amat-0_pc_fieldsplit_diag_use_amat-0_pc_fieldsplit_type-multiplicative
- ...
+$ make test s='ksp_ksp_tests-ex9_1_*amat-0_*amat-0_*multiplicative'
+Using MAKEFLAGS:  -- s=ksp_ksp_tests-ex9_1_*amat-0_*amat-0_*multiplicative
+       TEST arch-test/tests/counts/ksp_ksp_tests-ex9_1_pc_fieldsplit_diag_use_amat-0_pc_fieldsplit_diag_use_amat-0_pc_fieldsplit_type-multiplicative.counts
+ ok ksp_ksp_tests-ex9_1_pc_fieldsplit_diag_use_amat-0_pc_fieldsplit_diag_use_amat-0_pc_fieldsplit_type-multiplicative
+ ok diff-ksp_ksp_tests-ex9_1_pc_fieldsplit_diag_use_amat-0_pc_fieldsplit_diag_use_amat-0_pc_fieldsplit_type-multiplicative
 ```
 
-In this case, the trick is to use the verbose option, `V=1` (or for the shell script workflows, `-v`) to have it show the commands:
+To see the command that the test runs, use the verbose option, `V=1` (or for the shell script workflows, `-v`):
 
 ```console
-$ make test s='src/ksp/ksp/tests/ex9.c' i='*1' V=1
-Using MAKEFLAGS: V=1 i=*1 s=src/ksp/ksp/tests/ex9.c
-arch-osx-pkgs-opt-new/tests/ksp/ksp/tests/runex9_1.sh  -v
- ok ksp_ksp_tests-ex9_1+pc_fieldsplit_diag_use_amat-0_pc_fieldsplit_diag_use_amat-0_pc_fieldsplit_type-additive # mpiexec  -n 1 ../ex9 -ksp_converged_reason -ksp_error_if_not_converged  -pc_fieldsplit_diag_use_amat 0 -pc_fieldsplit_diag_use_amat 0 -pc_fieldsplit_type additive > ex9_1.tmp 2> runex9_1.err
+$ make test s='ksp_ksp_tests-ex9_1_*amat-0_*amat-0_*multiplicative' V=1
+Using MAKEFLAGS:  -- V=1 s=ksp_ksp_tests-ex9_1_*amat-0_*amat-0_*multiplicative
+arch-test/tests/ksp/ksp/tests/runex9_1_pc_fieldsplit_diag_use_amat-0_pc_fieldsplit_diag_use_amat-0_pc_fieldsplit_type-multiplicative.sh -v
+ ok ksp_ksp_tests-ex9_1_pc_fieldsplit_diag_use_amat-0_pc_fieldsplit_diag_use_amat-0_pc_fieldsplit_type-multiplicative # mpiexec  -n 1  ../ex9 -petsc_ci -pc_fieldsplit_diag_use_amat 0 -pc_fieldsplit_diag_use_amat 0 -pc_fieldsplit_type multiplicative -ksp_converged_reason -ksp_error_if_not_converged  > ex9_1_pc_fieldsplit_diag_use_amat-0_pc_fieldsplit_diag_use_amat-0_pc_fieldsplit_type-multiplicative.tmp 2> runex9_1_pc_fieldsplit_diag_use_amat-0_pc_fieldsplit_diag_use_amat-0_pc_fieldsplit_type-multiplicative.err
 ...
-```
-
-This can still be hard to read and pick out what you want. So use the fact that you want `not ok`
-combined with the fact that `#` is the delimiter:
-
-```console
-$ make test s='src/ksp/ksp/tests/ex9.c' i='*1' v=1 | grep 'not ok' | cut -d# -f2
-mpiexec  -n 1 ../ex9 -ksp_converged_reason -ksp_error_if_not_converged  -pc_fieldsplit_diag_use_amat 0 -pc_fieldsplit_diag_use_amat 0 -pc_fieldsplit_type multiplicative > ex9_1.tmp 2> runex9_1.err
 ```
 
 ## PETSc Test Harness

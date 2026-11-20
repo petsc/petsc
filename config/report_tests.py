@@ -80,11 +80,7 @@ def summarize_results(directory,make,ntime,etime,show_results):
           re.sub('cmd-','',
           re.sub('diff-','',failstr+' '))
           )
-      # Strip off characters from subtests
-      fail_list=[]
-      for failure in fail_targets.split():
-         fail_list.append(failure.split('+')[0])
-      fail_list=list(set(fail_list))
+      fail_list=list(set(fail_targets.split()))
       fail_targets=' '.join(fail_list)
 
       # create simple little script

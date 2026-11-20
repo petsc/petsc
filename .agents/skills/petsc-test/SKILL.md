@@ -91,8 +91,8 @@ Argument queries omit leading dashes and numeric text, but retain non-numeric lo
 Inspect test definitions for exact argument values and input files. Use a target glob such as
 `s='*bddc*'` for broader name-based candidates; verify runtime use in source when needed.
 
-Targeted controls: `NO_RM=1` retains executables; `PRINTONLY=1` prints without running (only the
-first command for loops); `V=1` shows loop commands; `EXTRA_OPTIONS=` appends options; `DEBUG=1`
+Targeted controls: `NO_RM=1` retains executables; `PRINTONLY=1` prints commands without running
+them; `V=1` shows the commands it runs; `EXTRA_OPTIONS=` appends options; `DEBUG=1`
 and `VALGRIND=1` instrument runs; and `test-fail=1` reruns previous failures. See
 `doc/developers/testing.md` for generated scripts and complex queries; inspect
 `config/query_tests.py` only when selector implementation details are needed.

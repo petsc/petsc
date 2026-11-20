@@ -10,6 +10,7 @@
 ```{rubric} General:
 ```
 
+- Change the test harness to generate one test and make target, named with the subtest letter or loop values, for each `mpiexec` invocation of a `testset` subtest or `{{...}}` loop value
 - Add the `sequential` test harness keyword to run the subtests of a testset in order in one run directory
 - Remove the IRIX, Solaris, SunOS 4, and IBM RS6000 floating point trap implementations and their configure checks
 - Remove the `xldb` debugger option
