@@ -20,6 +20,8 @@ TESTLOGERRFILE ?= $(TESTDIR)/test_$(PETSC_ARCH)_err.log
 EXAMPLESDIR := $(TESTSRCDIR)
 
 pkgs := sys vec mat dm ksp snes ts tao ml
+reverse = $(if $(1),$(call reverse,$(wordlist 2,$(words $(1)),$(1))) $(firstword $(1)))
+pkgs_reverse := $(strip $(call reverse,$(pkgs)))
 
 petscconf      := $(PETSC_DIR)/$(PETSC_ARCH)/include/petscconf.h
 petscvariables := $(PETSC_DIR)/$(PETSC_ARCH)/lib/petsc/conf/petscvariables
@@ -320,7 +322,7 @@ check-test-errors:
 	@test ! -s $(TESTDIR)/allgtests-tap-err.log
 
 .PHONY: $(foreach pkg, $(pkgs), test-$(pkg) $(foreach lang, $(testlangs), test-$(pkg).$(lang) test-rm-$(pkg).$(lang)))
-testpkgs := $(foreach pkg, $(pkgs), test-$(pkg))
+testpkgs := $(foreach pkg, $(pkgs_reverse), test-$(pkg))
 # Targets to run tests in test-$pkg.$lang and delete the executables, language by language
 $(testpkgs) : test-% : $(foreach lang, $(testlangs), test-rm-%.$(lang))
 # List of raw test run targets

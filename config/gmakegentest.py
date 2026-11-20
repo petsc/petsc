@@ -7,6 +7,7 @@ import time
 import shlex
 import operator
 import itertools
+import random
 sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
 from gmakegen import *
 
@@ -316,6 +317,8 @@ class generateExamples(Petsc):
     self.tests[pkg][lang][nmtest]['exfile']=os.path.join(rpath,exfile)
     self.tests[pkg][lang][nmtest]['exec']=execname
     self.tests[pkg][lang][nmtest]['argLabel']=self.getArgLabel(testDict)
+    self.tests[pkg][lang][nmtest]['nsize']=testDict.get('nsize','1')
+    self.tests[pkg][lang][nmtest]['sequential']='rundir' in testDict
     if 'after' in testDict: self.tests[pkg][lang][nmtest]['after']=nameSpace(testDict['after'],rpath)
     return
 
@@ -1066,8 +1069,15 @@ class generateExamples(Petsc):
       for pkg in self.pkg_pkgs:
         # These grab the ones that are built
         for lang in LANGS:
+          # Sequential chains first, -n 1 targets last. A str seed keeps the shuffle stable, unlike hash().
+          ftests = list(self.tests[pkg][lang].keys())
+          seq = [f for f in ftests if self.tests[pkg][lang][f].get('sequential')]
+          n1 = [f for f in ftests if f not in seq and self.tests[pkg][lang][f].get('nsize','1') == '1']
+          non_n1 = [f for f in ftests if f not in seq and self.tests[pkg][lang][f].get('nsize','1') != '1']
+          random.Random(pkg + '.' + lang).shuffle(non_n1)
+          ordered_ftest = seq + non_n1 + n1
           testdeps=[]
-          for ftest in self.tests[pkg][lang]:
+          for ftest in ordered_ftest:
             test=os.path.basename(ftest)
             basedir=os.path.dirname(ftest)
             testdeps.append(nameSpace(test,basedir))
@@ -1075,7 +1085,7 @@ class generateExamples(Petsc):
           fd.write('test-%s.%s : $(test-%s.%s)\n' % (pkg, lang.replace('_','.'), pkg, lang.replace('_','.')))
 
           # test targets
-          for ftest in self.tests[pkg][lang]:
+          for ftest in ordered_ftest:
             test=os.path.basename(ftest)
             basedir=os.path.dirname(ftest)
             testdir="${TESTDIR}/"+basedir+"/"
