@@ -96,11 +96,7 @@ static PetscErrorCode SNESSolve_QN(SNES snes)
     /* we need to sample the preconditioned function only once here,
        since linesearch will always use the preconditioned function */
     PetscCall(SNESApplyNPC(snes, X, NULL, F));
-    PetscCall(SNESGetConvergedReason(snes->npc, &reason));
-    if (reason < 0 && reason != SNES_DIVERGED_MAX_IT && reason != SNES_DIVERGED_TR_DELTA) {
-      snes->reason = SNES_DIVERGED_INNER;
-      PetscFunctionReturn(PETSC_SUCCESS);
-    }
+    if (snes->reason != SNES_CONVERGED_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
   } else {
     if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F));
     else snes->vec_func_init_set = PETSC_FALSE;
@@ -128,17 +124,13 @@ static PetscErrorCode SNESSolve_QN(SNES snes)
     if (snes->npc != NULL) {
       if (snes->npcside == PC_LEFT && snes->functype == SNES_FUNCTION_UNPRECONDITIONED) {
         PetscCall(SNESApplyNPC(snes, X, F, D));
-        PetscCall(SNESGetConvergedReason(snes->npc, &reason));
-        if (reason < 0 && reason != SNES_DIVERGED_MAX_IT && reason != SNES_DIVERGED_TR_DELTA) {
-          snes->reason = SNES_DIVERGED_INNER;
-          PetscFunctionReturn(PETSC_SUCCESS);
-        }
+        if (snes->reason != SNES_CONVERGED_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
       } else if (snes->npcside == PC_RIGHT) {
         PetscCall(PetscLogEventBegin(SNES_NPCSolve, snes->npc, X, 0, 0));
         PetscCall(SNESSolve(snes->npc, snes->vec_rhs, X));
         PetscCall(PetscLogEventEnd(SNES_NPCSolve, snes->npc, X, 0, 0));
         PetscCall(SNESGetConvergedReason(snes->npc, &reason));
-        if (reason < 0 && reason != SNES_DIVERGED_MAX_IT && reason != SNES_DIVERGED_TR_DELTA) {
+        if (reason < 0 && reason != SNES_DIVERGED_MAX_IT) {
           snes->reason = SNES_DIVERGED_INNER;
           PetscFunctionReturn(PETSC_SUCCESS);
         }
@@ -197,11 +189,7 @@ static PetscErrorCode SNESSolve_QN(SNES snes)
 
     if (snes->npc != NULL && snes->npcside == PC_LEFT && snes->functype == SNES_FUNCTION_UNPRECONDITIONED) {
       PetscCall(SNESApplyNPC(snes, X, F, D));
-      PetscCall(SNESGetConvergedReason(snes->npc, &reason));
-      if (reason < 0 && reason != SNES_DIVERGED_MAX_IT && reason != SNES_DIVERGED_TR_DELTA) {
-        snes->reason = SNES_DIVERGED_INNER;
-        PetscFunctionReturn(PETSC_SUCCESS);
-      }
+      if (snes->reason != SNES_CONVERGED_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
     } else PetscCall(VecCopy(F, D));
 
     /* restart conditions */

@@ -156,11 +156,7 @@ static PetscErrorCode SNESSolve_NEWTONLS(SNES snes)
   /* compute the preconditioned function first in the case of left preconditioning with preconditioned function */
   if (snes->npc != NULL && snes->npcside == PC_LEFT && snes->functype == SNES_FUNCTION_PRECONDITIONED) {
     PetscCall(SNESApplyNPC(snes, X, NULL, F));
-    PetscCall(SNESGetConvergedReason(snes->npc, &reason));
-    if (reason < 0 && reason != SNES_DIVERGED_MAX_IT && reason != SNES_DIVERGED_TR_DELTA) {
-      PetscCall(SNESSetConvergedReason(snes, SNES_DIVERGED_INNER));
-      PetscFunctionReturn(PETSC_SUCCESS);
-    }
+    if (snes->reason != SNES_CONVERGED_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
 
     PetscCall(VecNormBegin(F, NORM_2, &fnorm));
     PetscCall(VecNormEnd(F, NORM_2, &fnorm));
@@ -198,18 +194,14 @@ static PetscErrorCode SNESSolve_NEWTONLS(SNES snes)
         PetscCall(SNESSolve(snes->npc, snes->vec_rhs, X));
         PetscCall(PetscLogEventEnd(SNES_NPCSolve, snes->npc, X, snes->vec_rhs, 0));
         PetscCall(SNESGetConvergedReason(snes->npc, &reason));
-        if (reason < 0 && reason != SNES_DIVERGED_MAX_IT && reason != SNES_DIVERGED_TR_DELTA) {
+        if (reason < 0 && reason != SNES_DIVERGED_MAX_IT) {
           PetscCall(SNESSetConvergedReason(snes, SNES_DIVERGED_INNER));
           PetscFunctionReturn(PETSC_SUCCESS);
         }
         PetscCall(SNESGetNPCFunction(snes, F, &fnorm));
       } else if (snes->npcside == PC_LEFT && snes->functype == SNES_FUNCTION_UNPRECONDITIONED) {
         PetscCall(SNESApplyNPC(snes, X, F, F));
-        PetscCall(SNESGetConvergedReason(snes->npc, &reason));
-        if (reason < 0 && reason != SNES_DIVERGED_MAX_IT && reason != SNES_DIVERGED_TR_DELTA) {
-          PetscCall(SNESSetConvergedReason(snes, SNES_DIVERGED_INNER));
-          PetscFunctionReturn(PETSC_SUCCESS);
-        }
+        if (snes->reason != SNES_CONVERGED_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
       }
     }
 

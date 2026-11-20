@@ -60,11 +60,8 @@ static PetscErrorCode SNESSolve_Anderson(SNES snes)
 
   if (snes->npc != NULL && snes->npcside == PC_LEFT) {
     PetscCall(SNESApplyNPC(snes, X, NULL, F));
-    PetscCall(SNESGetConvergedReason(snes->npc, &reason));
-    if (reason < 0 && reason != SNES_DIVERGED_MAX_IT) {
-      snes->reason = SNES_DIVERGED_INNER;
-      PetscFunctionReturn(PETSC_SUCCESS);
-    }
+    if (snes->reason != SNES_CONVERGED_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
+
     PetscCall(VecNorm(F, NORM_2, &fnorm));
   } else {
     if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F));
@@ -114,6 +111,7 @@ static PetscErrorCode SNESSolve_Anderson(SNES snes)
     }
 
     PetscCall(SNESNGMRESFormCombinedSolution_Private(snes, ivec, l, XM, FM, fMnorm, X, XA, FA));
+    if (snes->reason) PetscFunctionReturn(PETSC_SUCCESS);
     ivec = k_restart % ngmres->msize;
     if (ngmres->restart_type == SNES_NGMRES_RESTART_DIFFERENCE) {
       PetscCall(SNESNGMRESNorms_Private(snes, l, X, F, XM, FM, XA, FA, D, &dnorm, &dminnorm, NULL, NULL, NULL, &xnorm, &fAnorm, &ynorm));

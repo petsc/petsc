@@ -16,13 +16,15 @@
   Level: developer
 
   Note:
-  `SNESComputeFunction()` should be called on `x` before `SNESApplyNPC()` is called, as it is
-  with `SNESComuteJacobian()`.
+  If the inner `SNESSolve()` fails, except for `SNES_DIVERGED_MAX_IT`,
+  this sets the `SNESConvergedReason` of `snes` to `SNES_DIVERGED_INNER`. Callers must check the `SNESConvergedReason` of `snes`.
 
 .seealso: [](ch_snes), `SNES`, `SNESGetNPC()`, `SNESSetNPC()`, `SNESComputeFunction()`
 @*/
 PetscErrorCode SNESApplyNPC(SNES snes, Vec x, Vec f, Vec y)
 {
+  SNESConvergedReason reason;
+
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   PetscValidHeaderSpecific(x, VEC_CLASSID, 2);
@@ -30,14 +32,15 @@ PetscErrorCode SNESApplyNPC(SNES snes, Vec x, Vec f, Vec y)
   PetscCheckSameComm(snes, 1, x, 2);
   PetscCheckSameComm(snes, 1, y, 4);
   PetscCall(VecValidValues_Internal(x, 2, PETSC_TRUE));
-  if (snes->npc != NULL) {
-    if (f != NULL) PetscCall(SNESSetInitialFunction(snes->npc, f));
-    PetscCall(VecCopy(x, y));
-    PetscCall(PetscLogEventBegin(SNES_NPCSolve, snes->npc, x, y, 0));
-    PetscCall(SNESSolve(snes->npc, snes->vec_rhs, y));
-    PetscCall(PetscLogEventEnd(SNES_NPCSolve, snes->npc, x, y, 0));
-    PetscCall(VecAYPX(y, -1.0, x));
-  }
+  PetscCheck(snes->npc != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_SUP, "Nonlinear preconditioner was not set for the SNES argument");
+  if (f != NULL) PetscCall(SNESSetInitialFunction(snes->npc, f));
+  PetscCall(VecCopy(x, y));
+  PetscCall(PetscLogEventBegin(SNES_NPCSolve, snes->npc, x, y, 0));
+  PetscCall(SNESSolve(snes->npc, snes->vec_rhs, y));
+  PetscCall(PetscLogEventEnd(SNES_NPCSolve, snes->npc, x, y, 0));
+  PetscCall(VecAYPX(y, -1.0, x));
+  PetscCall(SNESGetConvergedReason(snes->npc, &reason));
+  if (reason < 0 && reason != SNES_DIVERGED_MAX_IT) snes->reason = SNES_DIVERGED_INNER;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -67,9 +70,14 @@ PetscErrorCode SNESComputeFunctionDefaultNPC(SNES snes, Vec X, Vec F)
 
   PetscFunctionBegin;
   if (snes->npc != NULL) {
+    SNESConvergedReason outer_reason = snes->reason;
+
+    snes->functiondomainerror = PETSC_FALSE;
     PetscCall(SNESApplyNPC(snes, X, NULL, F));
+    snes->reason = outer_reason; // a failed trial point is a domain error, not a failure of the outer solve
     PetscCall(SNESGetConvergedReason(snes->npc, &reason));
     if (reason < 0 && reason != SNES_DIVERGED_MAX_IT) PetscCall(SNESSetFunctionDomainError(snes));
+    PetscCall(VecFlag(F, snes->functiondomainerror));
   } else PetscCall(SNESComputeFunction(snes, X, F));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

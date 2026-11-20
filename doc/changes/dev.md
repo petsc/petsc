@@ -181,6 +181,9 @@
 ```
 
 - Stop grid sequencing in `SNESSolve()` when `DMRefine()` does not refine the `DM`, instead of raising an error
+- Change `SNESApplyNPC()` to error if no nonlinear preconditioner is set
+- Change `SNESApplyNPC()` to set `SNES_DIVERGED_INNER` on the outer `SNES` if the inner solve fails
+- Treat `SNES_DIVERGED_TR_DELTA` from a nonlinear preconditioner or inner solve as a failure, as for other divergence reasons except `SNES_DIVERGED_MAX_IT`
 - Change interface to `SNESPatchSetDiscretisationInfo()` to address subspace DoFs using `IS`s instead of with offsets and block sizes
 - Add `SNESNGMRESSetAdaptive()`, `SNESNGMRESGetAdaptive()`, `SNESNGMRESSetAdaptiveParameters()`, and `SNESNGMRESGetAdaptiveParameters()`, as well as the options `-snes_ngmres_adaptive`, `-snes_ngmres_adaptive_m`, and `-snes_ngmres_adaptive_tol`, to grow the window of stored solutions of `SNESNGMRES` when the least-squares problem predicts the residual reduction
 
