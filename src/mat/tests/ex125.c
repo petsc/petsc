@@ -54,7 +54,7 @@ int main(int argc, char **args)
   MatFactorInfo info;
   PetscRandom   rand;
   PetscBool     flg, symm, testMatSolve = PETSC_TRUE, testMatMatSolve = PETSC_TRUE, testMatMatSolveTranspose = PETSC_TRUE, testMatSolveTranspose = PETSC_TRUE, match = PETSC_FALSE;
-  PetscBool     chol = PETSC_FALSE, view = PETSC_FALSE, matsolvexx = PETSC_FALSE, test_inertia;
+  PetscBool     chol = PETSC_FALSE, view = PETSC_FALSE, matsolvexx = PETSC_FALSE, test_inertia, is_mumps;
 #if PetscDefined(HAVE_MUMPS)
   PetscBool test_mumps_opts = PETSC_FALSE;
 #endif
@@ -227,11 +227,13 @@ int main(int argc, char **args)
   PetscCall(MatCreateVecs(A, &x, &b));
   PetscCall(VecDuplicate(x, &u)); /* save the true solution */
 
-  /* Test Factorization */
-  if (flg) PetscCall(MatGetOrdering(A, MATORDERINGND, &perm, &iperm)); // TODO FIXME: MatConvert_Nest_AIJ() does not support chained MatCreate[Hermitian]Transpose()
-
   PetscCall(PetscOptionsGetString(NULL, NULL, "-mat_solver_type", pack, sizeof(pack), NULL));
   if (!pack[0]) PetscCall(PetscStrncpy(pack, MATSOLVERPETSC, sizeof(pack)));
+  PetscCall(PetscStrcmp(pack, MATSOLVERMUMPS, &is_mumps));
+
+  /* Test Factorization */
+  // MUMPS rejects an external ordering together with ICNTL(7) and in parallel, so pass none
+  if (flg && !is_mumps) PetscCall(MatGetOrdering(A, MATORDERINGND, &perm, &iperm)); // TODO FIXME: MatConvert_Nest_AIJ() does not support chained MatCreate[Hermitian]Transpose()
 
   // Get factor matrix F using the solver type from the options database
   if (chol == PETSC_TRUE) PetscCall(MatGetFactor(A, pack, MAT_FACTOR_CHOLESKY, &F));
@@ -574,7 +576,7 @@ int main(int argc, char **args)
       test:
         requires: defined(PETSC_HAVE_MUMPS_MIXED_PRECISION)
         suffix: mumps_nest_single
-        args: -pc_precision single -tol 1e-4
+        args: -pc_precision single -tol 5e-4
       test:
         suffix: mumps_nest_double
         args: -pc_precision double

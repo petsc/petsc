@@ -2920,6 +2920,41 @@ static PetscErrorCode MatFactorSymbolic_MUMPS_ReportIfError(Mat F, Mat A, PETSC_
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+static PetscErrorCode MatMumpsSetExternalOrdering_Private(Mat F, Mat A, IS r)
+{
+  Mat_MUMPS      *mumps = (Mat_MUMPS *)F->data;
+  const PetscInt  M     = A->rmap->N;
+  PetscInt        nr, bs = 1;
+  const PetscInt *idx;
+
+  PetscFunctionBegin;
+  PetscCall(PetscFree(mumps->id.perm_in));
+  if (!r) PetscFunctionReturn(PETSC_SUCCESS); // MUMPS computes the ordering
+  PetscCheck(mumps->id.ICNTL(7) == 7, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "External ordering provided but -mat_mumps_icntl_7 %d was set, use the default value or provide no ordering", (int)mumps->id.ICNTL(7));
+  PetscCheck(mumps->petsc_size == 1, PETSC_COMM_SELF, PETSC_ERR_SUP, "External ordering is only supported on one MPI process");
+  // MUMPS needs the Schur variables last in the pivot order, which the PETSc ordering does not guarantee
+  if (F->schur) {
+    PetscCall(PetscInfo(F, "External ordering ignored: incompatible with a requested Schur complement\n"));
+    PetscFunctionReturn(PETSC_SUCCESS);
+  }
+  // MUMPS accepts a given ordering with block compression only if the ordering keeps every block together, so turn the compression off
+  mumps->id.ICNTL(15) = 0;
+  PetscCall(ISGetLocalSize(r, &nr));
+  if (nr != M) PetscCall(MatGetBlockSize(A, &bs));
+  PetscCheck(nr * bs == M, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Ordering of size %" PetscInt_FMT " does not match the matrix size %" PetscInt_FMT " (block size %" PetscInt_FMT ")", nr, M, bs);
+  PetscCall(PetscCalloc1(M, &mumps->id.perm_in));
+  PetscCall(ISGetIndices(r, &idx));
+  for (PetscInt k = 0; k < nr; k++) {
+    PetscCheck(idx[k] >= 0 && idx[k] < nr, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Ordering entry %" PetscInt_FMT " = %" PetscInt_FMT " is out of range [0, %" PetscInt_FMT ")", k, idx[k], nr);
+    PetscCheck(!mumps->id.perm_in[idx[k] * bs], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Ordering is not a permutation: %" PetscInt_FMT " appears more than once", idx[k]);
+    for (PetscInt j = 0; j < bs; j++) PetscCall(PetscMUMPSIntCast(k * bs + j + 1, &mumps->id.perm_in[idx[k] * bs + j])); /* perm_in[]: start from 1, not 0! */
+  }
+  PetscCall(ISRestoreIndices(r, &idx));
+  mumps->id.ICNTL(7) = 1;
+  PetscCall(PetscInfo(F, "Using the external ordering as the MUMPS pivot order (ICNTL(7)=1)\n"));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 static PetscErrorCode MatLUFactorSymbolic_AIJMUMPS(Mat F, Mat A, IS r, PETSC_UNUSED IS c, const MatFactorInfo *info)
 {
   Mat_MUMPS     *mumps = (Mat_MUMPS *)F->data;
@@ -2942,6 +2977,7 @@ static PetscErrorCode MatLUFactorSymbolic_AIJMUMPS(Mat F, Mat A, IS r, PETSC_UNU
   /* analysis phase */
   mumps->id.job = JOB_FACTSYMBOLIC;
   PetscCall(PetscMUMPSIntCast(M, &mumps->id.n));
+  PetscCall(MatMumpsSetExternalOrdering_Private(F, A, r));
   switch (mumps->id.ICNTL(18)) {
   case 0: /* centralized assembled matrix input */
     if (!mumps->myid) {
@@ -2949,17 +2985,6 @@ static PetscErrorCode MatLUFactorSymbolic_AIJMUMPS(Mat F, Mat A, IS r, PETSC_UNU
       mumps->id.irn = mumps->irn;
       mumps->id.jcn = mumps->jcn;
       if (1 < mumps->id.ICNTL(6) && mumps->id.ICNTL(6) < 7) PetscCall(MatMumpsMakeMumpsScalarArray(PETSC_TRUE, mumps->nnz, mumps->val, mumps->id.precision, &mumps->id.a_len, &mumps->id.a));
-      if (r && mumps->id.ICNTL(7) == 7 && !F->schur) {
-        mumps->id.ICNTL(7) = 1;
-        if (!mumps->myid) {
-          const PetscInt *idx;
-
-          PetscCall(PetscMalloc1(M, &mumps->id.perm_in));
-          PetscCall(ISGetIndices(r, &idx));
-          for (PetscInt i = 0; i < M; i++) PetscCall(PetscMUMPSIntCast(idx[i] + 1, &mumps->id.perm_in[i])); /* perm_in[]: start from 1, not 0! */
-          PetscCall(ISRestoreIndices(r, &idx));
-        }
-      }
     }
     break;
   case 3: /* distributed assembled matrix input (size>1) */
@@ -2989,8 +3014,8 @@ static PetscErrorCode MatLUFactorSymbolic_AIJMUMPS(Mat F, Mat A, IS r, PETSC_UNU
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* Note the PETSc r and c permutations are ignored */
-static PetscErrorCode MatLUFactorSymbolic_BAIJMUMPS(Mat F, Mat A, PETSC_UNUSED IS r, PETSC_UNUSED IS c, const MatFactorInfo *info)
+// MUMPS ignores the column permutation c. MatMumpsSetExternalOrdering_Private() passes r to MUMPS.
+static PetscErrorCode MatLUFactorSymbolic_BAIJMUMPS(Mat F, Mat A, IS r, PETSC_UNUSED IS c, const MatFactorInfo *info)
 {
   Mat_MUMPS     *mumps = (Mat_MUMPS *)F->data;
   Vec            b;
@@ -3012,6 +3037,7 @@ static PetscErrorCode MatLUFactorSymbolic_BAIJMUMPS(Mat F, Mat A, PETSC_UNUSED I
   /* analysis phase */
   mumps->id.job = JOB_FACTSYMBOLIC;
   PetscCall(PetscMUMPSIntCast(M, &mumps->id.n));
+  PetscCall(MatMumpsSetExternalOrdering_Private(F, A, r));
   switch (mumps->id.ICNTL(18)) {
   case 0: /* centralized assembled matrix input */
     if (!mumps->myid) {
@@ -3048,8 +3074,8 @@ static PetscErrorCode MatLUFactorSymbolic_BAIJMUMPS(Mat F, Mat A, PETSC_UNUSED I
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* Note the PETSc r permutation and factor info are ignored */
-static PetscErrorCode MatCholeskyFactorSymbolic_MUMPS(Mat F, Mat A, PETSC_UNUSED IS r, const MatFactorInfo *info)
+// MUMPS ignores the factor info. MatMumpsSetExternalOrdering_Private() passes r to MUMPS.
+static PetscErrorCode MatCholeskyFactorSymbolic_MUMPS(Mat F, Mat A, IS r, const MatFactorInfo *info)
 {
   Mat_MUMPS     *mumps = (Mat_MUMPS *)F->data;
   Vec            b;
@@ -3071,6 +3097,7 @@ static PetscErrorCode MatCholeskyFactorSymbolic_MUMPS(Mat F, Mat A, PETSC_UNUSED
   /* analysis phase */
   mumps->id.job = JOB_FACTSYMBOLIC;
   PetscCall(PetscMUMPSIntCast(M, &mumps->id.n));
+  PetscCall(MatMumpsSetExternalOrdering_Private(F, A, r));
   switch (mumps->id.ICNTL(18)) {
   case 0: /* centralized assembled matrix input */
     if (!mumps->myid) {
