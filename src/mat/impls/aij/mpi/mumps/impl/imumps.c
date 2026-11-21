@@ -146,6 +146,7 @@ typedef struct {
 
   /* Ordering, if given by user */
   MUMPS_INT *perm_in;
+  MUMPS_INT *sym_perm;
 
   /* RHS, solution, ouptput data and statistics */
   void      *rhs, *redrhs, *rhs_sparse, *sol_loc, *rhs_loc;                 // MumpsScalar buffers
@@ -458,6 +459,7 @@ static inline MPI_Datatype MPIU_MUMPSREAL(const XMUMPS_STRUC_C *id)
   do { \
     (outer)->pivnul_list = (inner)->pivnul_list; \
     (outer)->mapping     = (inner)->mapping; \
+    (outer)->sym_perm    = (inner)->sym_perm; \
   } while (0)
 
 // Entry for PETSc to call mumps
@@ -1841,6 +1843,7 @@ static PetscErrorCode MatDestroy_MUMPS(Mat F)
   PetscCall(PetscObjectComposeFunction((PetscObject)F, "MatMumpsGetInverse_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)F, "MatMumpsGetInverseTranspose_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)F, "MatMumpsSetBlk_C", NULL));
+  PetscCall(PetscObjectComposeFunction((PetscObject)F, "MatFactorGetOrdering_C", NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3665,6 +3668,25 @@ static PetscErrorCode MatMumpsSetBlk_MUMPS(Mat F, PetscInt nblk, const PetscInt 
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+static PetscErrorCode MatFactorGetOrdering_MUMPS(Mat F, IS *ord)
+{
+  Mat_MUMPS *mumps = (Mat_MUMPS *)F->data;
+  PetscInt   n     = 0;
+  PetscInt  *idx   = NULL;
+
+  PetscFunctionBegin;
+  PetscCheck(mumps->id.job >= JOB_FACTSYMBOLIC, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Call after the symbolic factorization");
+  if (!mumps->myid) {
+    PetscCheck(mumps->id.sym_perm || !mumps->id.n, PETSC_COMM_SELF, PETSC_ERR_LIB, "MUMPS returned no SYM_PERM (analysis failed, or sym_perm not copied in PostMumpsCall()): INFOG(1)=%d", mumps->id.INFOG(1));
+    n = mumps->id.n;
+    PetscCall(PetscMalloc1(n, &idx));
+    for (PetscInt i = 0; i < n; i++) idx[mumps->id.sym_perm[i] - 1] = i; // 1-based MUMPS_INT to 0-based PetscInt
+  }
+  // Every MPI process creates the IS. It takes ownership of idx and is empty except on the first MPI process.
+  PetscCall(ISCreateGeneral(PETSC_COMM_SELF, n, idx, PETSC_OWN_POINTER, ord));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 /*MC
   MATSOLVERMUMPS -  A matrix type providing direct solvers (LU and Cholesky) for
   MPI distributed and sequential matrices via the external package MUMPS <https://mumps-solver.org/index.php?page=doc>
@@ -3842,6 +3864,7 @@ static PetscErrorCode MatGetFactor_aij_mumps(Mat A, MatFactorType ftype, Mat *F)
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatMumpsGetInverse_C", MatMumpsGetInverse_MUMPS));
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatMumpsGetInverseTranspose_C", MatMumpsGetInverseTranspose_MUMPS));
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatMumpsSetBlk_C", MatMumpsSetBlk_MUMPS));
+  PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatFactorGetOrdering_C", MatFactorGetOrdering_MUMPS));
 
   if (ftype == MAT_FACTOR_LU) {
     B->ops->lufactorsymbolic = MatLUFactorSymbolic_AIJMUMPS;
@@ -3930,6 +3953,7 @@ static PetscErrorCode MatGetFactor_sbaij_mumps(Mat A, PETSC_UNUSED MatFactorType
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatMumpsGetInverse_C", MatMumpsGetInverse_MUMPS));
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatMumpsGetInverseTranspose_C", MatMumpsGetInverseTranspose_MUMPS));
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatMumpsSetBlk_C", MatMumpsSetBlk_MUMPS));
+  PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatFactorGetOrdering_C", MatFactorGetOrdering_MUMPS));
 
   B->factortype = MAT_FACTOR_CHOLESKY;
   if (PetscDefined(USE_COMPLEX)) mumps->sym = 2;
@@ -3998,6 +4022,7 @@ static PetscErrorCode MatGetFactor_baij_mumps(Mat A, MatFactorType ftype, Mat *F
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatMumpsGetInverse_C", MatMumpsGetInverse_MUMPS));
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatMumpsGetInverseTranspose_C", MatMumpsGetInverseTranspose_MUMPS));
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatMumpsSetBlk_C", MatMumpsSetBlk_MUMPS));
+  PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatFactorGetOrdering_C", MatFactorGetOrdering_MUMPS));
 
   /* set solvertype */
   PetscCall(PetscFree(B->solvertype));
@@ -4051,6 +4076,7 @@ static PetscErrorCode MatGetFactor_sell_mumps(Mat A, MatFactorType ftype, Mat *F
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatMumpsGetRinfo_C", MatMumpsGetRinfo_MUMPS));
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatMumpsGetRinfog_C", MatMumpsGetRinfog_MUMPS));
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatMumpsGetNullPivots_C", MatMumpsGetNullPivots_MUMPS));
+  PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatFactorGetOrdering_C", MatFactorGetOrdering_MUMPS));
 
   PetscCheck(ftype == MAT_FACTOR_LU, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "To be implemented");
   B->ops->lufactorsymbolic = MatLUFactorSymbolic_AIJMUMPS;
@@ -4183,6 +4209,7 @@ static PetscErrorCode MatGetFactor_nest_mumps(Mat A, MatFactorType ftype, Mat *F
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatMumpsGetInverse_C", MatMumpsGetInverse_MUMPS));
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatMumpsGetInverseTranspose_C", MatMumpsGetInverseTranspose_MUMPS));
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatMumpsSetBlk_C", MatMumpsSetBlk_MUMPS));
+  PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatFactorGetOrdering_C", MatFactorGetOrdering_MUMPS));
 
   if (ftype == MAT_FACTOR_LU) {
     B->ops->lufactorsymbolic = MatLUFactorSymbolic_AIJMUMPS;

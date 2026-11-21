@@ -5031,6 +5031,39 @@ PetscErrorCode MatFactorGetCanUseOrdering(Mat mat, PetscBool *flg)
 }
 
 /*@
+  MatFactorGetOrdering - Get the ordering computed or used by a factorization obtained with `MatGetFactor()`
+
+  Not Collective
+
+  Input Parameter:
+. fact - the factored matrix obtained with `MatGetFactor()`, after the symbolic factorization
+
+  Output Parameter:
+. ord - the ordering, or `NULL` if the factorization does not provide it
+
+  Level: advanced
+
+  Notes:
+  Only some external `MatSolverType` factorizations provide the ordering, currently `MATSOLVERMUMPS`.
+  For `MATSOLVERMUMPS`, the ordering is on the first MPI process only and is empty on the other MPI processes.
+
+  The caller must destroy `ord` with `ISDestroy()`.
+
+.seealso: [](ch_matrices), `Mat`, [Matrix Factorization](sec_matfactor), `MatGetFactor()`, `MatFactorGetCanUseOrdering()`, `MatGetOrdering()`, `MatLUFactorSymbolic()`, `MatCholeskyFactorSymbolic()`
+@*/
+PetscErrorCode MatFactorGetOrdering(Mat fact, IS *ord)
+{
+  PetscFunctionBegin;
+  PetscValidHeaderSpecific(fact, MAT_CLASSID, 1);
+  PetscValidType(fact, 1);
+  PetscCheck(fact->factortype, PetscObjectComm((PetscObject)fact), PETSC_ERR_ARG_WRONGSTATE, "Only for factored matrix");
+  PetscAssertPointer(ord, 2);
+  *ord = NULL;
+  PetscTryMethod(fact, "MatFactorGetOrdering_C", (Mat, IS *), (fact, ord));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+/*@
   MatFactorGetPreferredOrdering - The preferred ordering for a particular matrix factor object
 
   Logically Collective
