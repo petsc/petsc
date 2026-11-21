@@ -4166,8 +4166,11 @@ static PetscErrorCode DMPlexGetTransitiveClosure_Depth1_Private(DM dm, PetscInt 
       closure[off++] = tmpO ? tmpO[t] : 0;
     }
   } else {
-    const PetscInt *arr = DMPolytopeTypeGetArrangement(ct, ornt);
+    const PetscInt *arr;
+    PetscInt        coneSize = -1;
 
+    if (DMPolytopeTypeIsParameterized(ct) == PETSC_TRUE) PetscCall(DMPlexGetConeSize(dm, p, &coneSize));
+    PetscCall(DMPolytopeTypeParameterizedGetArrangement(ct, coneSize, ornt, &arr));
     /* We assume that cells with a valid type have faces with a valid type */
     closure[off++] = p;
     closure[off++] = ornt;
@@ -4293,12 +4296,14 @@ PetscErrorCode DMPlexGetTransitiveClosure_Internal(DM dm, PetscInt p, PetscInt o
     const PetscInt       qpnt  = fifo[fifoStart++];
     const PetscInt       qornt = fifo[fifoStart++];
     const DMPolytopeType qct   = (DMPolytopeType)fifo[fifoStart++];
-    const PetscInt      *qarr  = DMPolytopeTypeGetArrangement(qct, qornt);
-    const PetscInt      *tmp, *tmpO = NULL;
-    PetscInt             tmpSize;
+    const PetscInt      *qarr;
+    const PetscInt      *tmp, *tmpO         = NULL;
+    PetscInt             tmpSize, qConeSize = -1;
 
+    if (DMPolytopeTypeIsParameterized(qct) == PETSC_TRUE) PetscCall(DMPlexGetConeSize(dm, qpnt, &qConeSize));
+    PetscCall(DMPolytopeTypeParameterizedGetArrangement(qct, qConeSize, qornt, &qarr));
     if (PetscDefined(USE_DEBUG)) {
-      PetscInt nO = DMPolytopeTypeGetNumArrangements(qct) / 2;
+      PetscInt nO = DMPolytopeTypeParameterizedGetNumArrangements(qct, qConeSize) / 2;
       PetscCheck(!qornt || !(qornt >= nO || qornt < -nO), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid orientation %" PetscInt_FMT " not in [%" PetscInt_FMT ",%" PetscInt_FMT ") for %s %" PetscInt_FMT, qornt, -nO, nO, DMPolytopeTypes[qct], qpnt);
     }
     PetscCall(DMPlexGetTransitiveClosure_Hot_Private(dm, qpnt, useCone, &tmpSize, &tmp, &tmpO));
@@ -4306,9 +4311,11 @@ PetscErrorCode DMPlexGetTransitiveClosure_Internal(DM dm, PetscInt p, PetscInt o
       const PetscInt ipnt  = useCone == PETSC_TRUE && qarr != NULL ? qarr[t * 2] : t;
       const PetscInt iornt = useCone == PETSC_TRUE && qarr != NULL ? qarr[t * 2 + 1] : 0;
       const PetscInt cpnt  = tmp[ipnt];
+      PetscInt       c, cornt, cConeSize = -1;
+
       PetscCall(DMPlexGetCellType(dm, cpnt, &ct));
-      const PetscInt cornt = tmpO ? DMPolytopeTypeComposeOrientation(ct, iornt, tmpO[ipnt]) : 0;
-      PetscInt       c;
+      if (DMPolytopeTypeIsParameterized(ct) == PETSC_TRUE) PetscCall(DMPlexGetConeSize(dm, cpnt, &cConeSize));
+      cornt = tmpO != NULL ? DMPolytopeTypeParameterizedComposeOrientation(ct, cConeSize, iornt, tmpO[ipnt]) : 0;
 
       /* Check for duplicate */
       for (c = 0; c < closureSize; c += 2) {
@@ -10130,13 +10137,14 @@ PetscErrorCode DMPlexCheckSkeleton(DM dm, PetscInt cellHeight)
   PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
   for (c = cStart; c < cEnd; ++c) {
     PetscInt *closure = NULL;
-    PetscInt  coneSize, closureSize, cl, Nv = 0;
+    PetscInt  coneSize, closureSize, cl, Nv = 0, ct_numVerts;
 
     PetscCall(DMPlexGetCellType(dm, c, &ct));
+    PetscCall(DMPlexGetConeSize(dm, c, &coneSize));
     if (ct == DM_POLYTOPE_UNKNOWN) continue;
     if (interp == DMPLEX_INTERPOLATED_FULL) {
-      PetscCall(DMPlexGetConeSize(dm, c, &coneSize));
-      PetscCheck(coneSize == DMPolytopeTypeGetConeSize(ct), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cell %" PetscInt_FMT " of type %s has cone size %" PetscInt_FMT " != %" PetscInt_FMT, c, DMPolytopeTypes[ct], coneSize, DMPolytopeTypeGetConeSize(ct));
+      PetscInt ct_coneSize = DMPolytopeTypeParameterizedGetConeSize(ct, coneSize);
+      PetscCheck(coneSize == ct_coneSize, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cell %" PetscInt_FMT " of type %s has cone size %" PetscInt_FMT " != %" PetscInt_FMT, c, DMPolytopeTypes[ct], coneSize, ct_coneSize);
     }
     PetscCall(DMPlexGetTransitiveClosure(dm, c, PETSC_TRUE, &closureSize, &closure));
     for (cl = 0; cl < closureSize * 2; cl += 2) {
@@ -10145,13 +10153,14 @@ PetscErrorCode DMPlexCheckSkeleton(DM dm, PetscInt cellHeight)
     }
     PetscCall(DMPlexRestoreTransitiveClosure(dm, c, PETSC_TRUE, &closureSize, &closure));
     /* Special Case: Tensor faces with identified vertices */
-    if (Nv < DMPolytopeTypeGetNumVertices(ct)) {
+    ct_numVerts = DMPolytopeTypeParameterizedGetNumVertices(ct, coneSize);
+    if (Nv < ct_numVerts) {
       PetscInt unsplit;
 
       PetscCall(DMPlexCellUnsplitVertices_Internal(dm, c, ct, &unsplit));
-      if (Nv + unsplit == DMPolytopeTypeGetNumVertices(ct)) continue;
+      if (Nv + unsplit == ct_numVerts) continue;
     }
-    PetscCheck(Nv == DMPolytopeTypeGetNumVertices(ct), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cell %" PetscInt_FMT " of type %s has %" PetscInt_FMT " vertices != %" PetscInt_FMT, c, DMPolytopeTypes[ct], Nv, DMPolytopeTypeGetNumVertices(ct));
+    PetscCheck(Nv == ct_numVerts, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cell %" PetscInt_FMT " of type %s has %" PetscInt_FMT " vertices != %" PetscInt_FMT, c, DMPolytopeTypes[ct], Nv, ct_numVerts);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -10285,6 +10294,8 @@ PetscErrorCode DMPlexCheckGeometry(DM dm)
     PetscBool      ignoreZeroVol = PETSC_FALSE;
 
     PetscCall(DMPlexGetCellType(dm, c, &ct));
+    // TODO: Could possibly subdivide NGON into triangles and check each triangle
+    if (ct == DM_POLYTOPE_NGON) continue;
     switch (ct) {
     case DM_POLYTOPE_SEG_PRISM_TENSOR:
     case DM_POLYTOPE_TRI_PRISM_TENSOR:

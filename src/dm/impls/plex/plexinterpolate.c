@@ -782,7 +782,7 @@ PetscErrorCode DMPlexInterpolateFaces_Internal(DM dm, PetscInt cellDepth, DM idm
           PetscCall(DMPlexGetCone(idm, f, &fcone2));
           PetscCheck(coneSize == faceSize, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid number of face vertices %" PetscInt_FMT " for face %" PetscInt_FMT " should be %" PetscInt_FMT, coneSize, f, faceSize);
           /* Notice that we have to use vertices here because the lower dimensional faces have not been created yet */
-          PetscCall(DMPolytopeGetVertexOrientation(faceType, fcone2, face, &ornt));
+          PetscCall(DMPolytopeGetVertexOrientation(faceType, coneSize, fcone2, face, &ornt));
           PetscCall(DMPlexInsertConeOrientation(idm, c + poff, cf, ornt));
         }
         cntFaces++;
@@ -939,7 +939,7 @@ PetscErrorCode DMPlexOrientInterface_Internal(DM dm)
       }
       if (debug) PetscCall(PetscSynchronizedPrintf(comm, " mainCone=[%4" PetscInt_FMT " %4" PetscInt_FMT " %4" PetscInt_FMT " %4" PetscInt_FMT "]\n", mainCone[0], mainCone[1], mainCone[2], mainCone[3]));
       /* Set the desired order of p's cone points and fix orientations accordingly */
-      PetscCall(DMPolytopeGetOrientation(ct, cone, mainCone, &o));
+      PetscCall(DMPolytopeGetOrientation(ct, coneSize, cone, mainCone, &o));
       PetscCall(DMPlexOrientPoint(dm, p, o));
     } else if (debug) PetscCall(PetscSynchronizedPrintf(comm, " ==\n"));
   }

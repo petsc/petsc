@@ -199,6 +199,7 @@ PetscErrorCode DMInitializePackage(void)
   PetscCall(PetscRegisterFinalize(DMPlexTransformRegisterDestroy));
   PetscCall(DMLabelRegisterAll());
   PetscCall(PetscRegisterFinalize(DMLabelRegisterDestroy));
+  PetscCall(PetscRegisterFinalize(DMPolytopeParameterizedOrientationsDestroy_Private));
   PetscCall(PetscRegisterFinalize(DMFinalizePackage));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

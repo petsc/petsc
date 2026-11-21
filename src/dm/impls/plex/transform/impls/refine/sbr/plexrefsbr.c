@@ -900,7 +900,7 @@ static PetscErrorCode SBRTetEmitTriRef_Private(const SBRTetSubdiv *sub, const SB
       if (SBRTupleMatch_Private(3, fsub[f].tri[r], C)) {
         const PetscInt acp[1] = {f};
 
-        PetscCall(DMPolytopeGetVertexOrientation(DM_POLYTOPE_TRIANGLE, fsub[f].tri[r], C, &o));
+        PetscCall(DMPolytopeGetVertexOrientation(DM_POLYTOPE_TRIANGLE, PETSC_DECIDE, fsub[f].tri[r], C, &o));
         PetscCall(SBRAppendCone_Private(cone, coff, SBR_TET_MAX_CONE, ornt, ooff, SBR_TET_MAX_ORNT, DM_POLYTOPE_TRIANGLE, 1, acp, r, o));
         PetscFunctionReturn(PETSC_SUCCESS);
       }
@@ -909,7 +909,7 @@ static PetscErrorCode SBRTetEmitTriRef_Private(const SBRTetSubdiv *sub, const SB
   }
   for (PetscInt r = 0; r < sub->ntri; ++r) {
     if (SBRTupleMatch_Private(3, sub->tri[r], C)) {
-      PetscCall(DMPolytopeGetVertexOrientation(DM_POLYTOPE_TRIANGLE, sub->tri[r], C, &o));
+      PetscCall(DMPolytopeGetVertexOrientation(DM_POLYTOPE_TRIANGLE, PETSC_DECIDE, sub->tri[r], C, &o));
       PetscCall(SBRAppendCone_Private(cone, coff, SBR_TET_MAX_CONE, ornt, ooff, SBR_TET_MAX_ORNT, DM_POLYTOPE_TRIANGLE, 0, NULL, r, o));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -1088,7 +1088,7 @@ static PetscErrorCode SBRTriangleOrient_Private(PetscInt rt, PetscInt so, DMPoly
     if (SBRTupleMatch_Private(n, canonT, tuple)) break;
   }
   PetscCheck(r2 < nlist, PETSC_COMM_SELF, PETSC_ERR_PLIB, "No matching %s subcell for replica %" PetscInt_FMT " at orientation %" PetscInt_FMT, DMPolytopeTypes[tct], r, so);
-  PetscCall(DMPolytopeGetVertexOrientation(tct, canonT, tuple, &dO));
+  PetscCall(DMPolytopeGetVertexOrientation(tct, PETSC_DECIDE, canonT, tuple, &dO));
   *rnew = r2;
   *onew = DMPolytopeTypeComposeOrientation(tct, o, dO);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1140,7 +1140,7 @@ static PetscErrorCode SBRTetOrient_Private(PetscInt code, PetscInt so, DMPolytop
     if (SBRTupleMatch_Private(n, canonT, tuple)) break;
   }
   PetscCheck(r2 < nlist, PETSC_COMM_SELF, PETSC_ERR_PLIB, "No matching %s subcell for replica %" PetscInt_FMT " at orientation %" PetscInt_FMT, DMPolytopeTypes[tct], r, so);
-  PetscCall(DMPolytopeGetVertexOrientation(tct, canonT, tuple, &dO));
+  PetscCall(DMPolytopeGetVertexOrientation(tct, PETSC_DECIDE, canonT, tuple, &dO));
   *rnew = r2;
   *onew = DMPolytopeTypeComposeOrientation(tct, o, dO);
   PetscFunctionReturn(PETSC_SUCCESS);

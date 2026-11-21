@@ -100,3 +100,137 @@ PetscErrorCode DMPlexRestorePolytopeParameterizations(DM dm, DMPolytopeType ct, 
   if (num_parameterizations != NULL) *num_parameterizations = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
+
+// Retrieve orientation struct for NGON if it's been built, otherwise build it
+static inline PetscErrorCode DMPolytopeGetOrientationNgon_Private(PetscInt coneSize, DMPolytopeOrientation *ornt)
+{
+  DMPolytopeOrientation _ornt = DMPolytopeParameterizedOrientations;
+
+  PetscFunctionBegin;
+  while (_ornt != NULL && !(_ornt->ct == DM_POLYTOPE_NGON && _ornt->param == coneSize)) _ornt = _ornt->next;
+  if (_ornt == NULL) {
+    /* If r_j is a rotation and s is a flip, then
+       o = 0 -> r_0 (identity)
+       o > 0 -> r_o (pure rotations)
+       o < 0 -> r_(-o - 1) s (rotations followed by a flip) */
+    DMPolytopeOrientation new_ornt;
+    PetscInt              num_arrangements = 2 * coneSize;
+
+    PetscCall(DMInitializePackage()); // Registers DMPolytopeParameterizedOrientationsDestroy_Private() with PetscFinalize()
+    PetscCall(PetscNew(&new_ornt));
+    new_ornt->ct    = DM_POLYTOPE_NGON;
+    new_ornt->param = coneSize;
+    PetscCall(PetscCalloc2(num_arrangements * (2 * coneSize), &new_ornt->arrangements, num_arrangements * coneSize, &new_ornt->vertex_arrangements));
+    for (PetscInt o_idx = 0; o_idx < 2 * coneSize; o_idx++) {
+      PetscInt       o            = o_idx - coneSize;
+      PetscInt       start_edge   = o >= 0 ? o : PetscModuloInt(coneSize - 2 + (-o), coneSize);
+      PetscInt       start_vertex = o >= 0 ? o : (-o) - 1;
+      const PetscInt sign         = o >= 0 ? 1 : -1;
+      const PetscInt orient       = o >= 0 ? 0 : -1;
+      PetscInt      *o_arr        = &new_ornt->arrangements[o_idx * (2 * coneSize)];
+      PetscInt      *o_vert       = &new_ornt->vertex_arrangements[o_idx * coneSize];
+
+      for (PetscInt s = 0; s < coneSize; s++) {
+        o_arr[s * 2 + 0] = PetscModuloInt(start_edge, coneSize);
+        o_arr[s * 2 + 1] = orient;
+        start_edge += sign;
+
+        o_vert[s] = PetscModuloInt(start_vertex, coneSize);
+        start_vertex += sign;
+      }
+    }
+    new_ornt->next                      = DMPolytopeParameterizedOrientations;
+    DMPolytopeParameterizedOrientations = new_ornt;
+    _ornt                               = new_ornt;
+  }
+  *ornt = _ornt;
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+/*@
+  DMPolytopeTypeParameterizedGetArrangement - Get the arrangement of the cone for a cell type in a specific orientation
+
+  Not Collective; No Fortran support
+
+  Input Parameters:
++ ct    - Polytope to get arrangements for
+. param - Parameter for parameterized cell types (e.g. `DM_POLYTOPE_NGON`), otherwise ignored
+- o     - Orientation to get arrangements of
+
+  Output Parameter:
+. arrangement - The points and point orientations of the cone of `ct` in the `o` orientation, interleaved as pairs [p0, o0, p1, o1, ...], size is 2 * `DMPolytopeTypeParameterizedGetConeSize()`
+
+  Level: advanced
+
+  Notes:
+  This is similar to `DMPolytopeTypeGetArrangement()`, but is also valid for parameterized cell types, such as `DM_POLYTOPE_NGON`.
+  PETSc owns `arrangement`. Do not free it. It remains valid until `PetscFinalize()`.
+
+.seealso: [](ch_unstructured), `DM`, `DMPLEX`, `DM_POLYTOPE_NGON`, `DMPolytopeTypeParameterizedGetVertexArrangement()`, `DMPlexGetPolytopeParameterizations()`
+@*/
+PetscErrorCode DMPolytopeTypeParameterizedGetArrangement(DMPolytopeType ct, PetscInt param, PetscInt o, const PetscInt **arrangement)
+{
+  DMPolytopeOrientation ornt  = NULL;
+  PetscInt              o_idx = o + param;
+
+  PetscFunctionBeginHot;
+  if (ct != DM_POLYTOPE_NGON) {
+    *arrangement = DMPolytopeTypeGetArrangement(ct, o);
+    PetscFunctionReturn(PETSC_SUCCESS);
+  }
+  PetscCall(DMPolytopeGetOrientationNgon_Private(param, &ornt));
+  *arrangement = &ornt->arrangements[o_idx * (2 * param)];
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+/*@
+  DMPolytopeTypeParameterizedGetVertexArrangement - Get the arrangement of the vertices for a cell type in a specific orientation
+
+  Not Collective; No Fortran support
+
+  Input Parameters:
++ ct    - Polytope to get arrangements for
+. param - Parameter for parameterized cell types (e.g. `DM_POLYTOPE_NGON`), otherwise ignored
+- o     - Orientation to get arrangements of
+
+  Output Parameter:
+. arrangement - The vertex points of `ct` in the `o` orientation, size is `DMPolytopeTypeParameterizedGetNumVertices()`
+
+  Level: advanced
+
+  Notes:
+  This is similar to `DMPolytopeTypeGetVertexArrangement()`, but is also valid for parameterized cell types, such as `DM_POLYTOPE_NGON`.
+  PETSc owns `arrangement`. Do not free it. It remains valid until `PetscFinalize()`.
+
+.seealso: [](ch_unstructured), `DM`, `DMPLEX`, `DM_POLYTOPE_NGON`, `DMPolytopeTypeParameterizedGetArrangement()`, `DMPlexGetPolytopeParameterizations()`
+@*/
+PetscErrorCode DMPolytopeTypeParameterizedGetVertexArrangement(DMPolytopeType ct, PetscInt param, PetscInt o, const PetscInt **arrangement)
+{
+  DMPolytopeOrientation ornt  = NULL;
+  PetscInt              o_idx = o + param;
+
+  PetscFunctionBeginHot;
+  if (ct != DM_POLYTOPE_NGON) {
+    *arrangement = DMPolytopeTypeGetVertexArrangement(ct, o);
+    PetscFunctionReturn(PETSC_SUCCESS);
+  }
+  PetscCall(DMPolytopeGetOrientationNgon_Private(param, &ornt));
+  *arrangement = &ornt->vertex_arrangements[o_idx * param];
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+PetscErrorCode DMPolytopeParameterizedOrientationsDestroy_Private(void)
+{
+  DMPolytopeOrientation ornt_list = DMPolytopeParameterizedOrientations;
+
+  PetscFunctionBegin;
+  while (ornt_list != NULL) {
+    DMPolytopeOrientation next = ornt_list->next;
+
+    PetscCall(PetscFree2(ornt_list->arrangements, ornt_list->vertex_arrangements));
+    PetscCall(PetscFree(ornt_list));
+    ornt_list = next;
+  }
+  DMPolytopeParameterizedOrientations = NULL;
+  PetscFunctionReturn(PETSC_SUCCESS);
+}

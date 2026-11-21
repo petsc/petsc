@@ -184,6 +184,8 @@
 ```
 
 - Change `DMComputeL2GradientDiff()` to compare the full gradient when the direction `n` is `NULL`, and to insert the essential boundary values like `DMComputeL2Diff()`. With `n` equal to `NULL`, each function in `funcs` must return the full gradient, and the `DM` must not have a basis transform
+- Add a parameter argument to `DMPolytopeMatchOrientation()`, `DMPolytopeMatchVertexOrientation()`, `DMPolytopeGetOrientation()`, and `DMPolytopeGetVertexOrientation()`. Pass the cone size for `DM_POLYTOPE_NGON` and `PETSC_DECIDE` for other cell types
+- Add `DMPolytopeTypeIsParameterized()`, `DMPolytopeTypeParameterizedGetArrangement()`, `DMPolytopeTypeParameterizedGetVertexArrangement()`, `DMPolytopeTypeParameterizedGetConeSize()`, `DMPolytopeTypeParameterizedGetNumVertices()`, `DMPolytopeTypeParameterizedGetNumArrangements()`, `DMPolytopeTypeParameterizedComposeOrientation()`, and `DMPolytopeTypeParameterizedComposeOrientationInv()` for parameterized cell types
 
 ```{rubric} DMSwarm:
 ```
@@ -193,6 +195,7 @@
 
 - Add `DM_POLYTOPE_NGON` for polygonal cells
 - Add `DMPlexGetPolytopeParameterizations()` and `DMPlexRestorePolytopeParameterizations()`
+- Add `-dm_plex_cell_ngon_sides` to set the number of sides of a `DM_POLYTOPE_NGON` reference cell
 
 ```{rubric} FE/FV:
 ```

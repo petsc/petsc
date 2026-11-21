@@ -787,11 +787,13 @@ static PetscErrorCode DMPlexCorrectOrientationForIsoperiodic(DM dm)
               PetscCheck(donor_cone_offset < cones_size - num_verts, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Could not find donor cone equivalent to cone of periodic point %" PetscInt_FMT, periodic_point);
 
               { // Compare the donor cone with the translated periodic cone and reorient
-                PetscInt       ornt;
+                PetscInt       ornt, cell_type_cone_size;
                 DMPolytopeType cell_type;
                 PetscBool      found;
+
                 PetscCall(DMPlexGetCellType(dm, periodic_point, &cell_type));
-                PetscCall(DMPolytopeMatchOrientation(cell_type, donor_cone, p2d_cone, &ornt, &found));
+                PetscCall(DMPlexGetConeSize(dm, periodic_point, &cell_type_cone_size));
+                PetscCall(DMPolytopeMatchOrientation(cell_type, cell_type_cone_size, donor_cone, p2d_cone, &ornt, &found));
                 PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Could not find transformation between donor (%" PetscInt_FMT ") and periodic (%" PetscInt_FMT ") cone's", periodic_point, donor_point);
                 if (debug_printing) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Reorienting point %" PetscInt_FMT " by %" PetscInt_FMT "\n", periodic_point, ornt));
                 PetscCall(DMPlexOrientPointWithCorrections(dm, periodic_point, ornt, localSection, local_vec_length, local_vec_perm));

@@ -20,36 +20,39 @@ PetscErrorCode DMPlexOrientPoint(DM dm, PetscInt p, PetscInt o)
   DMPolytopeType  ct;
   const PetscInt *arr, *cone, *ornt, *support;
   PetscInt       *newcone, *newornt;
-  PetscInt        coneSize, c, supportSize, s;
+  PetscInt        coneSize_p, c, supportSize, s;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(DMPlexGetCellType(dm, p, &ct));
-  arr = DMPolytopeTypeGetArrangement(ct, o);
+  PetscCall(DMPlexGetConeSize(dm, p, &coneSize_p));
+  PetscCall(DMPolytopeTypeParameterizedGetArrangement(ct, coneSize_p, o, &arr));
   if (!arr) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCall(DMPlexGetConeSize(dm, p, &coneSize));
   PetscCall(DMPlexGetCone(dm, p, &cone));
   PetscCall(DMPlexGetConeOrientation(dm, p, &ornt));
-  PetscCall(DMGetWorkArray(dm, coneSize, MPIU_INT, &newcone));
-  PetscCall(DMGetWorkArray(dm, coneSize, MPIU_INT, &newornt));
-  for (c = 0; c < coneSize; ++c) {
+  PetscCall(DMGetWorkArray(dm, coneSize_p, MPIU_INT, &newcone));
+  PetscCall(DMGetWorkArray(dm, coneSize_p, MPIU_INT, &newornt));
+  for (c = 0; c < coneSize_p; ++c) {
     DMPolytopeType ft;
-    PetscInt       nO;
+    PetscInt       nO, coneSize_ft = -1;
 
     PetscCall(DMPlexGetCellType(dm, cone[c], &ft));
-    nO         = DMPolytopeTypeGetNumArrangements(ft) / 2;
+    if (DMPolytopeTypeIsParameterized(ft) == PETSC_TRUE) PetscCall(DMPlexGetConeSize(dm, cone[c], &coneSize_ft));
+    nO         = DMPolytopeTypeParameterizedGetNumArrangements(ft, coneSize_ft) / 2;
     newcone[c] = cone[arr[c * 2 + 0]];
-    newornt[c] = DMPolytopeTypeComposeOrientation(ft, arr[c * 2 + 1], ornt[arr[c * 2 + 0]]);
+    newornt[c] = DMPolytopeTypeParameterizedComposeOrientation(ft, coneSize_ft, arr[c * 2 + 1], ornt[arr[c * 2 + 0]]);
     PetscCheck(!newornt[c] || !(newornt[c] >= nO || newornt[c] < -nO), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid orientation %" PetscInt_FMT " not in [%" PetscInt_FMT ",%" PetscInt_FMT ") for %s %" PetscInt_FMT, newornt[c], -nO, nO, DMPolytopeTypes[ft], cone[c]);
   }
   PetscCall(DMPlexSetCone(dm, p, newcone));
   PetscCall(DMPlexSetConeOrientation(dm, p, newornt));
-  PetscCall(DMRestoreWorkArray(dm, coneSize, MPIU_INT, &newcone));
-  PetscCall(DMRestoreWorkArray(dm, coneSize, MPIU_INT, &newornt));
+  PetscCall(DMRestoreWorkArray(dm, coneSize_p, MPIU_INT, &newcone));
+  PetscCall(DMRestoreWorkArray(dm, coneSize_p, MPIU_INT, &newornt));
   /* Update orientation of this point in the support points */
   PetscCall(DMPlexGetSupportSize(dm, p, &supportSize));
   PetscCall(DMPlexGetSupport(dm, p, &support));
   for (s = 0; s < supportSize; ++s) {
+    PetscInt coneSize;
+
     PetscCall(DMPlexGetConeSize(dm, support[s], &coneSize));
     PetscCall(DMPlexGetCone(dm, support[s], &cone));
     PetscCall(DMPlexGetConeOrientation(dm, support[s], &ornt));
@@ -58,7 +61,7 @@ PetscErrorCode DMPlexOrientPoint(DM dm, PetscInt p, PetscInt o)
 
       if (cone[c] != p) continue;
       /* ornt[c] * 0 = target = po * o so that po = ornt[c] * o^{-1} */
-      po = DMPolytopeTypeComposeOrientationInv(ct, ornt[c], o);
+      po = DMPolytopeTypeParameterizedComposeOrientationInv(ct, coneSize_p, ornt[c], o);
       PetscCall(DMPlexInsertConeOrientation(dm, support[s], c, po));
     }
   }

@@ -12,6 +12,8 @@
   #include <petscfeceed.h>
 #endif
 
+DMPolytopeOrientation DMPolytopeParameterizedOrientations = NULL;
+
 PetscClassId DM_CLASSID;
 PetscClassId DMLABEL_CLASSID;
 PetscLogEvent DM_Convert, DM_GlobalToLocal, DM_LocalToGlobal, DM_LocalToLocal, DM_LocatePoints, DM_Coarsen, DM_Refine, DM_CreateInterpolation, DM_CreateRestriction, DM_CreateInjection, DM_CreateMatrix, DM_CreateMassMatrix, DM_Load, DM_View, DM_AdaptInterpolator, DM_ProjectFunction;
@@ -848,6 +850,7 @@ PetscErrorCode DMSetUp(DM dm)
 . -dm_plex_name str                                  - Name of the mesh in the file
 . -dm_plex_shape shape                               - The domain shape, such as `BOX`, `SPHERE`, etc.
 . -dm_plex_cell ct                                   - Cell shape
+. -dm_plex_cell_ngon_sides n                         - Number of sides of a `DM_POLYTOPE_NGON` reference cell
 . -dm_plex_reference_cell_domain (true|false)        - Use a reference cell domain
 . -dm_plex_dim dim                                   - Set the topological dimension
 . -dm_plex_simplex (true|false)                      - `PETSC_TRUE` for simplex elements, `PETSC_FALSE` for tensor elements
@@ -9659,6 +9662,7 @@ PetscErrorCode DMClearAuxiliaryVec(DM dm)
 
   Input Parameters:
 + ct         - The `DMPolytopeType`
+. param      - Parameter for the parameterized cell types (e.g. `DM_POLYTOPE_NGON`), otherwise ignored
 . sourceCone - The source arrangement of faces
 - targetCone - The target arrangement of faces
 
@@ -9671,17 +9675,17 @@ PetscErrorCode DMClearAuxiliaryVec(DM dm)
   Note:
   An arrangement is a face order combined with an orientation for each face
 
-  Each orientation (transformation) is labeled with an integer from negative `DMPolytopeTypeGetNumArrangements(ct)`/2 to `DMPolytopeTypeGetNumArrangements(ct)`/2
-  that labels each arrangement (face ordering plus orientation for each face).
+  Each orientation (transformation) is labeled with an integer from negative `DMPolytopeTypeParameterizedGetNumArrangements(ct, param)`/2 to
+  `DMPolytopeTypeParameterizedGetNumArrangements(ct, param)`/2 that labels each arrangement (face ordering plus orientation for each face).
 
   See `DMPolytopeMatchVertexOrientation()` to find a new vertex orientation that takes the source vertex arrangement to the target vertex arrangement
 
 .seealso: [](ch_dmbase), `DM`, `DMPolytopeGetOrientation()`, `DMPolytopeMatchVertexOrientation()`, `DMPolytopeGetVertexOrientation()`
 @*/
-PetscErrorCode DMPolytopeMatchOrientation(DMPolytopeType ct, const PetscInt sourceCone[], const PetscInt targetCone[], PetscInt *ornt, PetscBool *found)
+PetscErrorCode DMPolytopeMatchOrientation(DMPolytopeType ct, PetscInt param, const PetscInt sourceCone[], const PetscInt targetCone[], PetscInt *ornt, PetscBool *found)
 {
-  const PetscInt cS = DMPolytopeTypeGetConeSize(ct);
-  const PetscInt nO = DMPolytopeTypeGetNumArrangements(ct) / 2;
+  const PetscInt cS = DMPolytopeTypeParameterizedGetConeSize(ct, param);
+  const PetscInt nO = DMPolytopeTypeParameterizedGetNumArrangements(ct, param) / 2;
   PetscInt       o, c;
 
   PetscFunctionBegin;
@@ -9691,8 +9695,9 @@ PetscErrorCode DMPolytopeMatchOrientation(DMPolytopeType ct, const PetscInt sour
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   for (o = -nO; o < nO; ++o) {
-    const PetscInt *arr = DMPolytopeTypeGetArrangement(ct, o);
+    const PetscInt *arr;
 
+    PetscCall(DMPolytopeTypeParameterizedGetArrangement(ct, param, o, &arr));
     for (c = 0; c < cS; ++c)
       if (sourceCone[arr[c * 2]] != targetCone[c]) break;
     if (c == cS) {
@@ -9711,6 +9716,7 @@ PetscErrorCode DMPolytopeMatchOrientation(DMPolytopeType ct, const PetscInt sour
 
   Input Parameters:
 + ct         - The `DMPolytopeType`
+. param      - Parameter for the parameterized cell types (e.g. `DM_POLYTOPE_NGON`), otherwise ignored
 . sourceCone - The source arrangement of faces
 - targetCone - The target arrangement of faces
 
@@ -9727,12 +9733,12 @@ PetscErrorCode DMPolytopeMatchOrientation(DMPolytopeType ct, const PetscInt sour
 
 .seealso: [](ch_dmbase), `DM`, `DMPolytopeType`, `DMPolytopeMatchOrientation()`, `DMPolytopeGetVertexOrientation()`, `DMPolytopeMatchVertexOrientation()`
 @*/
-PetscErrorCode DMPolytopeGetOrientation(DMPolytopeType ct, const PetscInt sourceCone[], const PetscInt targetCone[], PetscInt *ornt)
+PetscErrorCode DMPolytopeGetOrientation(DMPolytopeType ct, PetscInt param, const PetscInt sourceCone[], const PetscInt targetCone[], PetscInt *ornt)
 {
   PetscBool found;
 
   PetscFunctionBegin;
-  PetscCall(DMPolytopeMatchOrientation(ct, sourceCone, targetCone, ornt, &found));
+  PetscCall(DMPolytopeMatchOrientation(ct, param, sourceCone, targetCone, ornt, &found));
   PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Could not find orientation for %s", DMPolytopeTypes[ct]);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -9744,6 +9750,7 @@ PetscErrorCode DMPolytopeGetOrientation(DMPolytopeType ct, const PetscInt source
 
   Input Parameters:
 + ct         - The `DMPolytopeType`
+. param      - Parameter for the parameterized cell types (e.g. `DM_POLYTOPE_NGON`), otherwise ignored
 . sourceVert - The source arrangement of vertices
 - targetVert - The target arrangement of vertices
 
@@ -9756,17 +9763,17 @@ PetscErrorCode DMPolytopeGetOrientation(DMPolytopeType ct, const PetscInt source
   Notes:
   An arrangement is a vertex order
 
-  Each orientation (transformation) is labeled with an integer from negative `DMPolytopeTypeGetNumArrangements(ct)`/2 to `DMPolytopeTypeGetNumArrangements(ct)`/2
-  that labels each arrangement (vertex ordering).
+  Each orientation (transformation) is labeled with an integer from negative `DMPolytopeTypeParameterizedGetNumArrangements(ct, param)`/2 to
+  `DMPolytopeTypeParameterizedGetNumArrangements(ct, param)`/2 that labels each arrangement (vertex ordering).
 
   See `DMPolytopeMatchOrientation()` to find a new face orientation that takes the source face arrangement to the target face arrangement
 
 .seealso: [](ch_dmbase), `DM`, `DMPolytopeType`, `DMPolytopeGetOrientation()`, `DMPolytopeMatchOrientation()`, `DMPolytopeTypeGetNumVertices()`, `DMPolytopeTypeGetVertexArrangement()`
 @*/
-PetscErrorCode DMPolytopeMatchVertexOrientation(DMPolytopeType ct, const PetscInt sourceVert[], const PetscInt targetVert[], PetscInt *ornt, PetscBool *found)
+PetscErrorCode DMPolytopeMatchVertexOrientation(DMPolytopeType ct, PetscInt param, const PetscInt sourceVert[], const PetscInt targetVert[], PetscInt *ornt, PetscBool *found)
 {
-  const PetscInt cS = DMPolytopeTypeGetNumVertices(ct);
-  const PetscInt nO = DMPolytopeTypeGetNumArrangements(ct) / 2;
+  const PetscInt numVertices = DMPolytopeTypeParameterizedGetNumVertices(ct, param);
+  const PetscInt nO          = DMPolytopeTypeParameterizedGetNumArrangements(ct, param) / 2;
   PetscInt       o, c;
 
   PetscFunctionBegin;
@@ -9776,11 +9783,12 @@ PetscErrorCode DMPolytopeMatchVertexOrientation(DMPolytopeType ct, const PetscIn
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   for (o = -nO; o < nO; ++o) {
-    const PetscInt *arr = DMPolytopeTypeGetVertexArrangement(ct, o);
+    const PetscInt *arr;
 
-    for (c = 0; c < cS; ++c)
+    PetscCall(DMPolytopeTypeParameterizedGetVertexArrangement(ct, param, o, &arr));
+    for (c = 0; c < numVertices; ++c)
       if (sourceVert[arr[c]] != targetVert[c]) break;
-    if (c == cS) {
+    if (c == numVertices) {
       *ornt = o;
       break;
     }
@@ -9796,6 +9804,7 @@ PetscErrorCode DMPolytopeMatchVertexOrientation(DMPolytopeType ct, const PetscIn
 
   Input Parameters:
 + ct         - The `DMPolytopeType`
+. param      - Parameter for the parameterized cell types (e.g. `DM_POLYTOPE_NGON`), otherwise ignored
 . sourceCone - The source arrangement of vertices
 - targetCone - The target arrangement of vertices
 
@@ -9812,12 +9821,12 @@ PetscErrorCode DMPolytopeMatchVertexOrientation(DMPolytopeType ct, const PetscIn
 
 .seealso: [](ch_dmbase), `DM`, `DMPolytopeType`, `DMPolytopeMatchVertexOrientation()`, `DMPolytopeGetOrientation()`
 @*/
-PetscErrorCode DMPolytopeGetVertexOrientation(DMPolytopeType ct, const PetscInt sourceCone[], const PetscInt targetCone[], PetscInt *ornt)
+PetscErrorCode DMPolytopeGetVertexOrientation(DMPolytopeType ct, PetscInt param, const PetscInt sourceCone[], const PetscInt targetCone[], PetscInt *ornt)
 {
   PetscBool found;
 
   PetscFunctionBegin;
-  PetscCall(DMPolytopeMatchVertexOrientation(ct, sourceCone, targetCone, ornt, &found));
+  PetscCall(DMPolytopeMatchVertexOrientation(ct, param, sourceCone, targetCone, ornt, &found));
   PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Could not find orientation for %s", DMPolytopeTypes[ct]);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
