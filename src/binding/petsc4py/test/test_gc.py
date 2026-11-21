@@ -4,6 +4,11 @@ import unittest
 import gc
 import weakref
 
+try:
+    from mpi4py import MPI
+except ImportError:
+    MPI = None
+
 # --------------------------------------------------------------------
 
 ## gc.set_debug((gc.DEBUG_STATS |
@@ -138,6 +143,22 @@ class TestGarbageCleanupCycle(unittest.TestCase):
         del obj
         PETSc.garbage_cleanup(PETSc.COMM_WORLD)
         self.assertTrue(all(context() is None for context in contexts))
+
+    @unittest.skipIf(MPI is None, 'requires mpi4py')
+    def testCommunicatorOnSomeRanks(self):
+        mpicomm = MPI.COMM_WORLD.Dup()
+        comm = PETSc.Comm(mpicomm)
+        ksp = PETSc.KSP().create(comm=comm)
+        pc = ksp.getPC()
+        if comm.rank == 0:
+            pc.destroy()
+            pc = None
+        ksp.destroy()
+        # Rank 0 has no PETSc communicator. The other ranks keep it through the PC.
+        PETSc.garbage_cleanup(comm)
+        if pc is not None:
+            pc.destroy()
+        mpicomm.Free()
 
 
 # --------------------------------------------------------------------

@@ -213,8 +213,17 @@ PetscErrorCode PetscGarbageCleanup(MPI_Comm comm)
   PetscInt64  *keys;
   PetscObject  obj;
   PetscGarbage garbage, pending;
+  void        *attr;
+  PetscBool    known;
 
   PetscFunctionBegin;
+  // A rank without a PETSc communicator has no garbage. Then the intersection is empty.
+  PetscCallMPI(MPI_Comm_get_attr(comm, Petsc_Counter_keyval, &attr, &flg));
+  if (!flg) PetscCallMPI(MPI_Comm_get_attr(comm, Petsc_InnerComm_keyval, &attr, &flg));
+  known = flg ? PETSC_TRUE : PETSC_FALSE;
+  PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &known, 1, MPI_C_BOOL, MPI_LAND, comm));
+  if (!known) PetscFunctionReturn(PETSC_SUCCESS);
+
   /* Duplicate comm to prevent it being cleaned up by PetscObjectDestroy() */
   PetscCall(PetscCommDuplicate(comm, &comm, NULL));
 
