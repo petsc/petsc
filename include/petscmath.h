@@ -2435,4 +2435,32 @@ static inline PetscInt PetscLCM(PetscInt a, PetscInt b)
   return gcd ? a * (b / gcd) : 0;
 }
 
+/*@
+  PetscModuloInt - Returns the nonnegative remainder of `x` divided by `y`
+
+  Not Collective; No Fortran support
+
+  Input Parameters:
++ x - dividend
+- y - divisor, must be positive
+
+  Level: advanced
+
+  Note:
+  This computes the modulo operator needed for modular arithmetic. In C, `%` is actually a remainder, not the modulo operator. The difference is how they handle negative numbers.
+
+  Example Usage:
+.vb
+  PetscInt n;
+  n = PetscModuloInt(-3, 5); // n has the value of 2
+  n = -3 % 5;                // n has the value of -3
+.ve
+
+.seealso: `PetscCeilInt()`
+@*/
+static inline PetscInt PetscModuloInt(PetscInt x, PetscInt y)
+{
+  return ((x % y) + y) % y;
+}
+
 PETSC_EXTERN PetscErrorCode PetscLinearRegression(PetscInt, const PetscReal[], const PetscReal[], PetscReal *, PetscReal *);

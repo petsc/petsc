@@ -60,6 +60,7 @@
 - Reject `None` in petsc4py `DeviceContext.setCurrent()`, assignments to `DeviceContext.current`, and `DeviceContext.waitFor()`, and reject `None` entries in `DeviceContext.join()` lists. Use `DeviceContext.getDefault()` for the default-stream context; to restore a previous current context, save it with `DeviceContext.getCurrent()` and pass it to `DeviceContext.setCurrent()`
 - Add an alignment argument before the output pointer to `PetscDeviceMalloc()` and `PetscDeviceCalloc()`; pass `PETSC_DECIDE` to retain inferred alignment, or a positive power of two to request stronger alignment
 - Add `PetscDeviceContextDelay()` to queue a timed host callback for testing CUDA and HIP stream ordering
+- Add `PetscModuloInt()`
 
 ```{rubric} Event Logging:
 ```
