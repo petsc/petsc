@@ -4290,39 +4290,39 @@ PetscErrorCode DMPlexGetTransitiveClosure_Internal(DM dm, PetscInt p, PetscInt o
   fifo[fifoSize++]       = ct;
   /* Should kick out early when depth is reached, rather than checking all vertices for empty cones */
   while (fifoSize - fifoStart) {
-    const PetscInt       q    = fifo[fifoStart++];
-    const PetscInt       o    = fifo[fifoStart++];
-    const DMPolytopeType qt   = (DMPolytopeType)fifo[fifoStart++];
-    const PetscInt      *qarr = DMPolytopeTypeGetArrangement(qt, o);
+    const PetscInt       qpnt  = fifo[fifoStart++];
+    const PetscInt       qornt = fifo[fifoStart++];
+    const DMPolytopeType qct   = (DMPolytopeType)fifo[fifoStart++];
+    const PetscInt      *qarr  = DMPolytopeTypeGetArrangement(qct, qornt);
     const PetscInt      *tmp, *tmpO = NULL;
     PetscInt             tmpSize;
 
     if (PetscDefined(USE_DEBUG)) {
-      PetscInt nO = DMPolytopeTypeGetNumArrangements(qt) / 2;
-      PetscCheck(!o || !(o >= nO || o < -nO), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid orientation %" PetscInt_FMT " not in [%" PetscInt_FMT ",%" PetscInt_FMT ") for %s %" PetscInt_FMT, o, -nO, nO, DMPolytopeTypes[qt], q);
+      PetscInt nO = DMPolytopeTypeGetNumArrangements(qct) / 2;
+      PetscCheck(!qornt || !(qornt >= nO || qornt < -nO), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid orientation %" PetscInt_FMT " not in [%" PetscInt_FMT ",%" PetscInt_FMT ") for %s %" PetscInt_FMT, qornt, -nO, nO, DMPolytopeTypes[qct], qpnt);
     }
-    PetscCall(DMPlexGetTransitiveClosure_Hot_Private(dm, q, useCone, &tmpSize, &tmp, &tmpO));
+    PetscCall(DMPlexGetTransitiveClosure_Hot_Private(dm, qpnt, useCone, &tmpSize, &tmp, &tmpO));
     for (PetscInt t = 0; t < tmpSize; ++t) {
-      const PetscInt ip = useCone && qarr ? qarr[t * 2] : t;
-      const PetscInt io = useCone && qarr ? qarr[t * 2 + 1] : 0;
-      const PetscInt cp = tmp[ip];
-      PetscCall(DMPlexGetCellType(dm, cp, &ct));
-      const PetscInt co = tmpO ? DMPolytopeTypeComposeOrientation(ct, io, tmpO[ip]) : 0;
+      const PetscInt ipnt  = useCone == PETSC_TRUE && qarr != NULL ? qarr[t * 2] : t;
+      const PetscInt iornt = useCone == PETSC_TRUE && qarr != NULL ? qarr[t * 2 + 1] : 0;
+      const PetscInt cpnt  = tmp[ipnt];
+      PetscCall(DMPlexGetCellType(dm, cpnt, &ct));
+      const PetscInt cornt = tmpO ? DMPolytopeTypeComposeOrientation(ct, iornt, tmpO[ipnt]) : 0;
       PetscInt       c;
 
       /* Check for duplicate */
       for (c = 0; c < closureSize; c += 2) {
-        if (closure[c] == cp) break;
+        if (closure[c] == cpnt) break;
       }
       if (c == closureSize) {
-        closure[closureSize++] = cp;
-        closure[closureSize++] = co;
-        fifo[fifoSize++]       = cp;
-        fifo[fifoSize++]       = co;
+        closure[closureSize++] = cpnt;
+        closure[closureSize++] = cornt;
+        fifo[fifoSize++]       = cpnt;
+        fifo[fifoSize++]       = cornt;
         fifo[fifoSize++]       = ct;
       }
     }
-    PetscCall(DMPlexRestoreTransitiveClosure_Hot_Private(dm, q, useCone, &tmpSize, &tmp, &tmpO));
+    PetscCall(DMPlexRestoreTransitiveClosure_Hot_Private(dm, qpnt, useCone, &tmpSize, &tmp, &tmpO));
   }
   PetscCall(DMRestoreWorkArray(dm, 3 * maxSize, MPIU_INT, &fifo));
   if (numPoints) *numPoints = closureSize / 2;
