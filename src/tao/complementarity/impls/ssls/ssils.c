@@ -99,8 +99,8 @@ static PetscErrorCode TaoSolve_SSILS(Tao tao)
               complementarity constraints
 
    Options Database Keys:
-+ -tao_ssls_delta - descent test fraction
-- -tao_ssls_rho   - descent test power
++ -tao_ssls_delta delta - descent test fraction
+- -tao_ssls_rho rho     - descent test power
 
    Level: beginner
 

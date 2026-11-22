@@ -427,7 +427,7 @@ static PetscErrorCode MatCoarsenSetMaximumIterations_MATCOARSEN(MatCoarsen coars
 - idx    - array of indices
 
   Options Database Key:
-. -mat_coarsen_strength_index - array of subset of variables per vertex to use for strength norm, -1 for using all (default)
+. -mat_coarsen_strength_index [i0,i1,...] - array of subset of variables per vertex to use for strength norm (default: all variables)
 
   Level: intermediate
 

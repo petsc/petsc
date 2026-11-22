@@ -120,7 +120,7 @@ PetscErrorCode TaoGetHessianMatrices(Tao tao, Mat *H, Mat *Hpre)
 
 /*@
   TaoTestHessian - Compare the user-supplied Hessian with a finite-difference approximation, when requested via
-  the options database, and print the difference.
+  the options database, print the norm of the difference, and optionally view the two matrices and their difference.
 
   Collective
 
@@ -128,8 +128,11 @@ PetscErrorCode TaoGetHessianMatrices(Tao tao, Mat *H, Mat *Hpre)
 . tao - the `Tao` context
 
   Options Database Keys:
-+ -tao_test_hessian threshold - enable the comparison, optionally overriding the reporting threshold (default `1e-5`)
-- -tao_test_hessian_view      - display the user-supplied Hessian, the finite-difference Hessian, and their difference
++ -tao_test_hessian [threshold]               - print the norm of the difference between the user provided Hessian and one computed
+                                                with finite differences. `threshold` is used by `-tao_test_hessian_view` to determine
+                                                which entries of the difference between the two matrices are printed (default: 1.e-5)
+- -tao_test_hessian_view viewer_specification - display the user provided Hessian, the finite difference Hessian and the difference between them
+                                                to help detect the location of errors in the Hessian provided with `TaoSetHessian()`
 
   Level: intermediate
 
@@ -165,8 +168,8 @@ PetscErrorCode TaoTestHessian(Tao tao)
   PetscCall(PetscViewerASCIISetTab(viewer, ((PetscObject)tao)->tablevel));
   PetscCall(PetscViewerASCIIPrintf(viewer, "  ---------- Testing Hessian -------------\n"));
   if (!complete_print && !directionsprinted) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  Run with -tao_test_hessian_view and optionally -tao_test_hessian <threshold> to show difference\n"));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "    of hand-coded and finite difference Hessian entries greater than <threshold>.\n"));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "  Run with -tao_test_hessian_view and optionally -tao_test_hessian threshold to show difference\n"));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "    of hand-coded and finite difference Hessian entries greater than threshold.\n"));
   }
   if (!directionsprinted) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Testing hand-coded Hessian, if (for double precision runs) ||J - Jfd||_F/||J||_F is\n"));
@@ -278,9 +281,11 @@ PetscErrorCode TaoTestHessian(Tao tao)
 - Hpre - matrix used to construct the preconditioner, usually the same as `H`
 
   Options Database Keys:
-+ -tao_test_hessian                 - compare the user provided Hessian with one compute via finite differences to check for errors
-. -tao_test_hessian numerical value - display entries in the difference between the user provided Hessian and finite difference Hessian that are greater than a certain value to help users detect errors
-- -tao_test_hessian_view            - display the user provided Hessian, the finite difference Hessian and the difference between them to help users detect the location of errors in the user provided Hessian
++ -tao_test_hessian [threshold]               - print the norm of the difference between the user provided Hessian and one computed
+                                                with finite differences. `threshold` is used by `-tao_test_hessian_view` to determine
+                                                which entries of the difference between the two matrices are printed (default: 1.e-5)
+- -tao_test_hessian_view viewer_specification - display the user provided Hessian, the finite difference Hessian and the difference between them
+                                                to help detect the location of errors in the Hessian provided with `TaoSetHessian()`
 
   Level: developer
 

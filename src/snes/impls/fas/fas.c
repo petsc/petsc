@@ -1027,7 +1027,7 @@ static PetscErrorCode SNESFASGetCoarseCorrectionLineSearch_FAS(SNES snes, PetscI
 .   -snes_fas_galerkin (true|false)                                                           - Form coarse problems by projection back upon the fine problem
 .   -snes_fas_smoothup u                                                                      - The number of iterations of the post-smoother
 .   -snes_fas_smoothdown d                                                                    - The number of iterations of the pre-smoother
-.   -snes_fas_monitor                                                                         - Monitor progress of all of the levels
+.   -snes_fas_monitor viewer_specification                                                    - Monitor progress of all of the levels
 .   -snes_fas_full_downsweep (true|false)                                                     - Call the downsmooth on the initial downsweep of full FAS
 .   -snes_fas_use_coarse_correction_linesearch (true|false)                                   - Use a line search for the multiplicative coarse correction update
                                                                                                 on every level except the coarsest

@@ -1315,11 +1315,6 @@ M*/
   Output Parameter:
 . A - the matrix
 
-  Options Database Key:
-. -mat_sell_oneindex - Internally use indexing starting at 1
-        rather than 0.  When calling `MatSetValues()`,
-        the user still MUST index entries starting at 0!
-
   Example:
   Consider the following 8x8 matrix with 34 non-zero values, that is
   assembled across 3 processors. Lets assume that proc0 owns 3 rows,

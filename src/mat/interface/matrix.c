@@ -10949,9 +10949,11 @@ PetscErrorCode MatMatMult(Mat A, Mat B, MatReuse scall, PetscReal fill, Mat *C)
 
   Options Database Key:
 . -matmattransmult_mpidense_mpidense_via (allgatherv|cyclic|backend) - Choose the algorithm for `MATMPIDENSE`. The default
-              `allgatherv` replicates the transpose of `B` in O(log P) communication steps. The `cyclic` algorithm stores
-              one portion of `B` at a time and takes O(P) steps. With matching CUDA or HIP matrices, `backend` gathers
-              `B` through `PetscSF` and computes the local product on the device.
+                                                                       `allgatherv` replicates the transpose of `B` in O(log P)
+                                                                       communication steps. The `cyclic` algorithm stores one
+                                                                       portion of `B` at a time and takes O(P) steps.
+                                                                       With matching CUDA or HIP matrices, `backend` gathers
+                                                                       `B` through `PetscSF` and computes the local product on the device.
 
   Level: intermediate
 

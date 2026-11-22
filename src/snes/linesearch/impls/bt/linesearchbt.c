@@ -390,11 +390,11 @@ static PetscErrorCode SNESLineSearchSetFromOptions_BT(SNESLineSearch linesearch,
    and the fit is reattempted at most `max_it` times or until $\lambda$ is below `minlambda`.
 
    Options Database Keys:
-+  -snes_linesearch_alpha 1e\-4      - slope descent parameter
-.  -snes_linesearch_damping 1.0      - initial `lambda` on entry to the line search
-.  -snes_linesearch_max_it 40        - maximum number of shrinking iterations in the line search
-.  -snes_linesearch_minlambda 1e\-12 - minimum `lambda` (scaling of solution update) allowed
--  -snes_linesearch_order 3          - order of the polynomial fit, must be 1, 2, or 3. With order 1, it performs a simple backtracking without any curve fitting
++  -snes_linesearch_alpha alpha         - slope descent parameter (default: 1e-4)
+.  -snes_linesearch_damping damping     - initial `lambda` on entry to the line search (default: 1.0)
+.  -snes_linesearch_max_it maxit        - maximum number of shrinking iterations in the line search (default: 40)
+.  -snes_linesearch_minlambda minlambda - minimum `lambda` (scaling of solution update) allowed (default: 1e-12)
+-  -snes_linesearch_order (1|2|3)       - order of the polynomial fit. With order 1, it performs a simple backtracking without any curve fitting (default: 3)
 
    Level: advanced
 

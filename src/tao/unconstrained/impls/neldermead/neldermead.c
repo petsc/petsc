@@ -226,8 +226,8 @@ static PetscErrorCode TaoSolve_NM(Tao tao)
  TAONM - Nelder-Mead solver for derivative free, unconstrained minimization
 
  Options Database Keys:
-+ -tao_nm_lambda - initial step length
-- -tao_nm_mu     - expansion/contraction factor
++ -tao_nm_lambda lambda - initial step length
+- -tao_nm_mu mu         - expansion/contraction factor
 
  Level: beginner
 

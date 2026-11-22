@@ -50,20 +50,20 @@ static PetscErrorCode TSAdaptSetDefaultType(TSAdapt adapt, TSAdaptType default_t
 . -ts_rhs_jacobian_test_mult_transpose (true|false)                  - test the Jacobian at each iteration against finite difference with RHS function
 . -ts_adjoint_solve (true|false)                                     - After solving the ODE/DAE solve the adjoint problem (requires `-ts_save_trajectory`)
 . -ts_fd_color (true|false)                                          - Use finite differences with coloring to compute IJacobian
-. -ts_monitor                                                        - print information at each timestep
+. -ts_monitor viewer_specification                                   - print information at each timestep
 . -ts_monitor_cancel (true|false)                                    - Cancel all monitors
-. -ts_monitor_wall_clock_time                                        - Monitor wall-clock time, `KSP` iterations, and `SNES` iterations per step
-. -ts_monitor_lg_solution                                            - Monitor solution graphically
-. -ts_monitor_lg_error                                               - Monitor error graphically
-. -ts_monitor_error                                                  - Monitors norm of error
-. -ts_monitor_lg_timestep                                            - Monitor timestep size graphically
-. -ts_monitor_lg_timestep_log                                        - Monitor log timestep size graphically
-. -ts_monitor_lg_snes_iterations                                     - Monitor number nonlinear iterations for each timestep graphically
-. -ts_monitor_lg_ksp_iterations                                      - Monitor number nonlinear iterations for each timestep graphically
-. -ts_monitor_sp_eig                                                 - Monitor eigenvalues of linearized operator graphically
-. -ts_monitor_draw_solution                                          - Monitor solution graphically
+. -ts_monitor_wall_clock_time viewer_specification                   - Monitor wall-clock time, `KSP` iterations, and `SNES` iterations per step
+. -ts_monitor_lg_solution [interval]                                 - Monitor solution graphically
+. -ts_monitor_lg_error [interval]                                    - Monitor error graphically
+. -ts_monitor_error viewer_specification                             - Monitors norm of error
+. -ts_monitor_lg_timestep [interval]                                 - Monitor timestep size graphically
+. -ts_monitor_lg_timestep_log [interval]                             - Monitor log timestep size graphically
+. -ts_monitor_lg_snes_iterations [interval]                          - Monitor number of nonlinear iterations for each timestep graphically
+. -ts_monitor_lg_ksp_iterations [interval]                           - Monitor number of linear iterations for each timestep graphically
+. -ts_monitor_sp_eig [interval]                                      - Monitor eigenvalues of linearized operator graphically
+. -ts_monitor_draw_solution [interval]                               - Monitor solution graphically
 . -ts_monitor_draw_solution_phase  xleft,yleft,xright,yright         - Monitor solution graphically with phase diagram, requires problem with exactly 2 degrees of freedom
-. -ts_monitor_draw_error                                             - Monitor error graphically, requires use to have provided TSSetSolutionFunction()
+. -ts_monitor_draw_error [interval]                                  - Monitor error graphically, requires the user to have provided `TSSetSolutionFunction()`
 . -ts_monitor_solution [ascii binary draw][:filename][:viewerformat] - monitors the solution at each timestep
 . -ts_monitor_solution_interval interval                             - output once every interval (default=1) time steps. Use -1 to only output at the end of the simulation
 . -ts_monitor_solution_skip_initial (true|false)                     - skip writing of initial condition
@@ -1089,8 +1089,8 @@ PetscErrorCode TSSetRHSFunction(TS ts, Vec r, TSRHSFunctionFn *f, PetscCtx ctx)
           function evaluation routine (may be `NULL`)
 
   Options Database Keys:
-+ -ts_monitor_lg_error   - create a graphical monitor of error history, requires user to have provided `TSSetSolutionFunction()`
-- -ts_monitor_draw_error - Monitor error graphically, requires user to have provided `TSSetSolutionFunction()`
++ -ts_monitor_lg_error [interval]   - create a graphical monitor of error history, requires the user to have provided `TSSetSolutionFunction()`
+- -ts_monitor_draw_error [interval] - Monitor error graphically, requires the user to have provided `TSSetSolutionFunction()`
 
   Level: intermediate
 

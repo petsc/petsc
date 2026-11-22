@@ -3562,7 +3562,7 @@ PetscErrorCode PCFieldSplitSetDetectSaddlePoint(PC pc, PetscBool flg)
 .   -pc_fieldsplit_schur_precondition (self|selfp|user|a11|full)                     - default is `a11`; see `PCFieldSplitSetSchurPre()`
 .   -pc_fieldsplit_schur_fact_type (diag|lower|upper|full)                           - set factorization type when using `-pc_fieldsplit_type schur`;
                                                                                        see `PCFieldSplitSetSchurFactType()`
-.   -pc_fieldsplit_dm_splits (true|false) (default is true)                          - Whether to use `DMCreateFieldDecomposition()` for splits
+.   -pc_fieldsplit_dm_splits (true|false)                                            - Whether to use `DMCreateFieldDecomposition()` for splits (default: true)
 -   -pc_fieldsplit_detect_saddle_point (true|false)                                  - automatically finds rows with zero diagonal and uses Schur complement with no preconditioner as the solver
 
   Options prefixes for inner solvers when using the Schur complement preconditioner are `-fieldsplit_0_` and `-fieldsplit_1_` .

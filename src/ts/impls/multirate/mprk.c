@@ -171,7 +171,7 @@ M*/
      r = 3, np = 3
 
      Options Database Key:
-.     -ts_mprk_type 2a33- select this scheme
+.     -ts_mprk_type 2a33 - select this scheme
 
      Level: advanced
 

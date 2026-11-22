@@ -309,7 +309,7 @@ PetscErrorCode TSTrajectoryViewFromOptions(TSTrajectory A, PetscObject obj, cons
 - viewer - visualization context
 
   Options Database Key:
-. -ts_trajectory_view - calls `TSTrajectoryView()` at end of `TSAdjointStep()`
+. -ts_trajectory_view viewer_specification - calls `TSTrajectoryView()` at end of `TSAdjointStep()`
 
   Level: developer
 
@@ -741,7 +741,7 @@ PetscErrorCode TSTrajectorySetKeepFiles(TSTrajectory tj, PetscBool flg)
 - dirname - the directory name
 
   Options Database Key:
-. -ts_trajectory_dirname - set the directory name
+. -ts_trajectory_dirname dirname - set the directory name
 
   Level: developer
 
@@ -776,7 +776,7 @@ PetscErrorCode TSTrajectorySetDirname(TSTrajectory tj, const char dirname[])
 - filetemplate - the template
 
   Options Database Key:
-. -ts_trajectory_file_template - set the file name template
+. -ts_trajectory_file_template template - set the file name template
 
   Level: developer
 

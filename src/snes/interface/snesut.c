@@ -128,7 +128,7 @@ PetscErrorCode SNESMonitorSolutionUpdate(SNES snes, PetscInt its, PetscReal fgno
 - vf    - The viewer context
 
   Options Database Key:
-. -snes_monitor_ksp - Activates `KSPMonitorSNESResidual()`
+. -snes_monitor_ksp viewer_specification - Activates `KSPMonitorSNESResidual()`
 
   Level: intermediate
 
@@ -295,7 +295,7 @@ PetscErrorCode SNESMonitorDefaultSetUp(SNES snes, PetscViewerAndFormat *vf)
 - vf     - viewer and format structure
 
   Options Database Key:
-. -snes_monitor - use this function to monitor the convergence of the nonlinear solver
+. -snes_monitor viewer_specification - use this function to monitor the convergence of the nonlinear solver
 
   Level: intermediate
 
@@ -422,7 +422,7 @@ PetscErrorCode SNESMonitorScaling(SNES snes, PetscInt its, PetscReal fgnorm, Pet
 - vf    - viewer and format structure
 
   Options Database Key:
-. -snes_monitor_jacupdate_spectrum - activates this monitor
+. -snes_monitor_jacupdate_spectrum viewer_specification - activates this monitor
 
   Level: intermediate
 
@@ -519,7 +519,7 @@ PetscErrorCode SNESMonitorRange_Private(SNES snes, PetscInt it, PetscReal *per)
 - vf    - unused monitor context
 
   Options Database Key:
-. -snes_monitor_range - Activates `SNESMonitorRange()`
+. -snes_monitor_range viewer_specification - Activates `SNESMonitorRange()`
 
   Level: intermediate
 
@@ -563,7 +563,7 @@ PetscErrorCode SNESMonitorRange(SNES snes, PetscInt it, PetscReal rnorm, PetscVi
 - vf     - context of monitor
 
   Options Database Key:
-. -snes_monitor_ratio - activate this monitor
+. -snes_monitor_ratio viewer_specification - activate this monitor
 
   Level: intermediate
 
@@ -631,7 +631,7 @@ PetscErrorCode SNESMonitorRatioSetUp(SNES snes, PetscViewerAndFormat *vf)
 - vf     - the PetscViewer
 
   Options Database Key:
-. -snes_monitor_field - activate this monitor
+. -snes_monitor_field viewer_specification - activate this monitor
 
   Level: intermediate
 
@@ -699,13 +699,13 @@ PetscErrorCode SNESMonitorDefaultField(SNES snes, PetscInt its, PetscReal fgnorm
 
   Options Database Keys:
 + -snes_convergence_test default    - see `SNESSetFromOptions()`
-. -snes_stol                        - convergence tolerance in terms of the norm of the change in the solution between steps
+. -snes_stol stol                   - convergence tolerance in terms of the norm of the change in the solution between steps
 . -snes_atol abstol                 - absolute tolerance of residual norm
 . -snes_rtol rtol                   - relative decrease in tolerance norm from the initial 2-norm of the solution
 . -snes_divergence_tolerance divtol - if the residual goes above divtol*rnorm0, exit with divergence
 . -snes_max_funcs max_funcs         - maximum number of function evaluations, use `unlimited` for no maximum
 . -snes_max_fail max_fail           - maximum number of line search failures allowed before stopping, default is none
-- -snes_max_linear_solve_fail       - number of linear solver failures before `SNESSolve()` stops
+- -snes_max_linear_solve_fail n     - number of linear solver failures before `SNESSolve()` stops
 
   Level: developer
 

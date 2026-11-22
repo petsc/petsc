@@ -505,8 +505,8 @@ static PetscErrorCode PetscConvEstGetConvRateSNES_Private(PetscConvEst ce, Petsc
 . alpha - The convergence rate for each field
 
   Options Database Keys:
-+ -snes_convergence_estimate - Execute convergence estimation inside `SNESSolve()` and print out the rate
-- -ts_convergence_estimate   - Execute convergence estimation inside `TSSolve()` and print out the rate
++ -snes_convergence_estimate viewer_specification - Execute convergence estimation inside `SNESSolve()` and print out the rate
+- -ts_convergence_estimate viewer_specification   - Execute convergence estimation inside `TSSolve()` and print out the rate
 
   Level: intermediate
 
@@ -547,7 +547,7 @@ PetscErrorCode PetscConvEstGetConvRate(PetscConvEst ce, PetscReal alpha[])
 - viewer - the viewer to display the reason
 
   Options Database Key:
-. -snes_convergence_estimate - print the convergence rate
+. -snes_convergence_estimate viewer_specification - print the convergence rate
 
   Level: developer
 

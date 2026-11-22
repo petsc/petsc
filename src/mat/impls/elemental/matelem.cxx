@@ -1316,9 +1316,9 @@ static struct _MatOps MatOps_Values = {MatSetValues_Elemental,
   Use ./configure --download-elemental to install PETSc to use Elemental
 
    Options Database Keys:
-+ -mat_type elemental - sets the matrix type to "elemental" during a call to MatSetFromOptions()
++ -mat_type elemental                  - sets the matrix type to "elemental" during a call to MatSetFromOptions()
 . -pc_factor_mat_solver_type elemental - to use this direct solver with the option -pc_type lu
-- -mat_elemental_grid_height - sets Grid Height for 2D cyclic ordering of internal matrix
+- -mat_elemental_grid_height height    - sets Grid Height for 2D cyclic ordering of internal matrix
 
   Level: beginner
 

@@ -364,7 +364,7 @@ PetscErrorCode MatPartitioningApplyND(MatPartitioning matp, IS *partitioning)
 
   Options Database Keys:
 + -mat_partitioning_type (current|average|square|parmetis|chaco|party|ptscotch|hierarch) - set the partitioning package or algorithm to use, see `MatPartitioningType`
-- -mat_partitioning_view                                                                 - display information about the partitioning object
+- -mat_partitioning_view viewer_specification                                            - display information about the partitioning object
 
   Level: beginner
 
@@ -817,7 +817,7 @@ PetscErrorCode MatPartitioningSetType(MatPartitioning part, MatPartitioningType 
 
   Options Database Keys:
 + -mat_partitioning_type (current|average|square|parmetis|chaco|party|ptscotch|hierarch) - see `MatPartitioningType`
-- -mat_partitioning_nparts                                                               - number of subgraphs
+- -mat_partitioning_nparts nparts                                                        - number of subgraphs
 
   Level: beginner
 

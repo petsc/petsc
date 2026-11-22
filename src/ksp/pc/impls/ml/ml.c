@@ -1075,21 +1075,21 @@ static PetscErrorCode PCSetFromOptions_ML(PC pc, PetscOptionItems PetscOptionsOb
 -  -pc_mg_type (additive|multiplicative|full|kascade) - type of multgrid
 
    ML Options Database Key:
-+  -pc_ml_PrintLevel 0                                - Print level (`ML_Set_PrintLevel()`)
-.  -pc_ml_maxNlevels 10                               - Maximum number of levels (None)
-.  -pc_ml_maxCoarseSize 1                             - Maximum coarsest mesh size (`ML_Aggregate_Set_MaxCoarseSize()`)
-.  -pc_ml_CoarsenScheme (Uncoupled|Coupled|MIS|METIS) - aggregation coarsening scheme, default `Uncoupled`
-.  -pc_ml_DampingFactor 1.33333                       - P damping factor (`ML_Aggregate_Set_DampingFactor()`)
-.  -pc_ml_Threshold 0                                 - Smoother drop tol (`ML_Aggregate_Set_Threshold()`)
-.  -pc_ml_SpectralNormScheme_Anorm (true|false)       - Method used for estimating spectral radius (`ML_Set_SpectralNormScheme_Anorm()`)
-.  -pc_ml_repartition (true|false)                    - Allow ML to repartition levels of the hierarchy (`ML_Repartition_Activate()`)
-.  -pc_ml_repartitionMaxMinRatio 1.3                  - Acceptable ratio of repartitioned sizes (`ML_Repartition_Set_LargestMinMaxRatio()`)
-.  -pc_ml_repartitionMinPerProc 512                   - Smallest repartitioned size (`ML_Repartition_Set_MinPerProc()`)
-.  -pc_ml_repartitionPutOnSingleProc 5000             - Problem size automatically repartitioned to one processor (`ML_Repartition_Set_PutOnSingleProc()`)
-.  -pc_ml_repartitionType Zoltan                      - Repartitioning library to use (`ML_Repartition_Set_Partitioner()`)
-.  -pc_ml_repartitionZoltanScheme RCB                 - Repartitioning scheme to use (None)
-.  -pc_ml_Aux (true|false)                            - Aggregate using auxiliary coordinate-based Laplacian (None)
--  -pc_ml_AuxThreshold 0.0                            - Auxiliary smoother drop tol (None)
++  -pc_ml_PrintLevel level                                         - Print level (`ML_Set_PrintLevel()`) (default: 0)
+.  -pc_ml_maxNlevels levels                                        - Maximum number of levels (default: 10)
+.  -pc_ml_maxCoarseSize size                                       - Maximum coarsest mesh size (`ML_Aggregate_Set_MaxCoarseSize()`) (default: 1)
+.  -pc_ml_CoarsenScheme (uncoupled|coupled|mis|metis)              - aggregation coarsening scheme (default: `uncoupled`)
+.  -pc_ml_DampingFactor damping                                    - P damping factor (`ML_Aggregate_Set_DampingFactor()`) (default: 4/3)
+.  -pc_ml_Threshold threshold                                      - Smoother drop tol (`ML_Aggregate_Set_Threshold()`) (default: 0.0)
+.  -pc_ml_SpectralNormScheme_Anorm (true|false)                    - Method used for estimating spectral radius (`ML_Set_SpectralNormScheme_Anorm()`)
+.  -pc_ml_repartition (true|false)                                 - Allow ML to repartition levels of the hierarchy (`ML_Repartition_Activate()`)
+.  -pc_ml_repartitionMaxMinRatio ratio                             - Acceptable ratio of repartitioned sizes (`ML_Repartition_Set_LargestMinMaxRatio()`) (default: 1.3)
+.  -pc_ml_repartitionMinPerProc size                               - Smallest repartitioned size (`ML_Repartition_Set_MinPerProc()`) (default: 512)
+.  -pc_ml_repartitionPutOnSingleProc size                          - Problem size automatically repartitioned to one processor (`ML_Repartition_Set_PutOnSingleProc()`) (default: 5000)
+.  -pc_ml_repartitionType (zoltan|parmetis)                        - Repartitioning library to use (`ML_Repartition_Set_Partitioner()`) (default: `zoltan` if available)
+.  -pc_ml_repartitionZoltanScheme (rcb|hypergraph|fast_hypergraph) - Zoltan repartitioning scheme to use (default: `rcb`)
+.  -pc_ml_Aux (true|false)                                         - Aggregate using auxiliary coordinate-based Laplacian
+-  -pc_ml_AuxThreshold threshold                                   - Auxiliary smoother drop tol (default: 0.0)
 
    Level: intermediate
 

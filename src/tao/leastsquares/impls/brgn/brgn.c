@@ -733,8 +733,8 @@ static PetscErrorCode TaoBRGNSetRegularizerHessianRoutine_BRGN(Tao tao, Mat Hreg
 
   Options Database Keys:
 + -tao_brgn_regularization_type (user|l2prox|l2pure|l1dict|lm) - regularization type, default `l2prox`
-. -tao_brgn_regularizer_weight                                 - regularizer weight (default 1e-4)
-- -tao_brgn_l1_smooth_epsilon                                  - L1-norm smooth approximation parameter: $\|x\|_1 = \sum_i{\sqrt{x_i^2+\epsilon^2}-\epsilon}$ (default 1e-6)
+. -tao_brgn_regularizer_weight lambda                          - regularizer weight (default: 1e-4)
+- -tao_brgn_l1_smooth_epsilon epsilon                          - L1-norm smooth approximation parameter: $\|x\|_1 = \sum_i{\sqrt{x_i^2+\epsilon^2}-\epsilon}$ (default: 1e-6)
 
   Level: beginner
 

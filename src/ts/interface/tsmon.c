@@ -186,7 +186,7 @@ PetscErrorCode TSMonitorCancel(TS ts)
 - vf    - the viewer and format
 
   Options Database Key:
-. -ts_monitor - monitors the time integration
+. -ts_monitor viewer_specification - monitors the time integration
 
   Level: intermediate
 
@@ -282,7 +282,7 @@ PetscErrorCode TSMonitorWallClockTimeSetUp(TS ts, PetscViewerAndFormat *vf)
 - vf    - the viewer and format
 
   Options Database Key:
-. -ts_monitor_wall_clock_time - Monitor wall-clock time, KSP iterations, and SNES iterations per step.
+. -ts_monitor_wall_clock_time viewer_specification - Monitor wall-clock time, KSP iterations, and SNES iterations per step.
 
   Level: intermediate
 
@@ -385,13 +385,13 @@ PetscErrorCode TSMonitorExtreme(TS ts, PetscInt step, PetscReal ptime, Vec v, Pe
 . ctx - the context
 
   Options Database Keys:
-+ -ts_monitor_lg_timestep        - automatically sets line graph monitor
-. -ts_monitor_lg_timestep_log    - automatically sets line graph monitor
-. -ts_monitor_lg_solution        - monitor the solution (or certain values of the solution by calling `TSMonitorLGSetDisplayVariables()` or `TSMonitorLGCtxSetDisplayVariables()`)
-. -ts_monitor_lg_error           - monitor the error
-. -ts_monitor_lg_ksp_iterations  - monitor the number of `KSP` iterations needed for each timestep
-. -ts_monitor_lg_snes_iterations - monitor the number of `SNES` iterations needed for each timestep
-- -lg_use_markers (true|false)   - mark the data points (at each time step) on the plot; default is true
++ -ts_monitor_lg_timestep [interval]        - automatically sets line graph monitor
+. -ts_monitor_lg_timestep_log [interval]    - automatically sets line graph monitor
+. -ts_monitor_lg_solution [interval]        - monitor the solution (or certain values of the solution by calling `TSMonitorLGSetDisplayVariables()` or `TSMonitorLGCtxSetDisplayVariables()`)
+. -ts_monitor_lg_error [interval]           - monitor the error
+. -ts_monitor_lg_ksp_iterations [interval]  - monitor the number of `KSP` iterations needed for each timestep
+. -ts_monitor_lg_snes_iterations [interval] - monitor the number of `SNES` iterations needed for each timestep
+- -lg_use_markers (true|false)              - mark the data points (at each time step) on the plot (default: false)
 
   Level: intermediate
 
@@ -650,7 +650,7 @@ PetscErrorCode TSMonitorHGCtxDestroy(TSMonitorHGCtx *ctx)
 - ctx   - either a viewer or `NULL`
 
   Options Database Keys:
-+ -ts_monitor_draw_solution                      - draw the solution at each time-step
++ -ts_monitor_draw_solution [interval]           - draw the solution at each time-step
 - -ts_monitor_draw_solution_initial (true|false) - show initial solution as well as current solution
 
   Level: intermediate
@@ -807,7 +807,7 @@ PetscErrorCode TSMonitorDrawCtxDestroy(TSMonitorDrawCtx *ictx)
 . ctx - the monitor context
 
   Options Database Keys:
-+ -ts_monitor_draw_solution                      - draw the solution at each time-step
++ -ts_monitor_draw_solution [interval]           - draw the solution at each time-step
 - -ts_monitor_draw_solution_initial (true|false) - show initial solution as well as current solution
 
   Level: intermediate
@@ -847,7 +847,7 @@ PetscErrorCode TSMonitorDrawCtxCreate(MPI_Comm comm, const char host[], const ch
 - Ctx   - either a viewer or `NULL`
 
   Options Database Key:
-. -ts_monitor_draw_solution_function - Monitor error graphically, requires user to have provided `TSSetSolutionFunction()`
+. -ts_monitor_draw_solution_function [interval] - Monitor the solution graphically, requires the user to have provided `TSSetSolutionFunction()`
 
   Level: intermediate
 
@@ -886,7 +886,7 @@ PetscErrorCode TSMonitorDrawSolutionFunction(TS ts, PetscInt step, PetscReal pti
 - Ctx   - either a viewer or `NULL`
 
   Options Database Key:
-. -ts_monitor_draw_error - Monitor error graphically, requires user to have provided `TSSetSolutionFunction()`
+. -ts_monitor_draw_error [interval] - Monitor error graphically, requires the user to have provided `TSSetSolutionFunction()`
 
   Level: intermediate
 
@@ -1090,7 +1090,7 @@ PetscErrorCode TSMonitorSolutionVTKCtxCreate(const char *filenametemplate, TSMon
 - dctx  - the `TSMonitorLGCtx` object that contains all the options for the monitoring, this is created with `TSMonitorLGCtxCreate()`
 
   Options Database Key:
-. -ts_monitor_lg_solution_variables - enable monitor of lg solution variables
+. -ts_monitor_lg_solution_variables name0,name1,... - enable monitor of lg solution variables
 
   Level: intermediate
 
@@ -1420,7 +1420,7 @@ PetscErrorCode TSMonitorLGCtxSetTransform(TSMonitorLGCtx ctx, PetscErrorCode (*t
 - Ctx   - `TSMonitorLGCtx` object created with `TSMonitorLGCtxCreate()`
 
   Options Database Key:
-. -ts_monitor_lg_error - create a graphical monitor of error history
+. -ts_monitor_lg_error [interval] - create a graphical monitor of error history
 
   Level: intermediate
 
@@ -1661,7 +1661,7 @@ PetscErrorCode TSMonitorHGSwarmSolution(TS ts, PetscInt step, PetscReal ptime, V
 - vf    - unused context
 
   Options Database Key:
-. -ts_monitor_error - create a graphical monitor of error history
+. -ts_monitor_error viewer_specification - create a graphical monitor of error history
 
   Level: intermediate
 
@@ -1953,8 +1953,8 @@ PetscErrorCode TSMonitorEnvelopeCtxDestroy(TSMonitorEnvelopeCtx *ctx)
 - vf   - not used
 
   Options Database Key:
-+ -ts_dmswarm_monitor_moments          - Monitor moments of particle distribution
-- -ts_dmswarm_monitor_moments_interval - Interval of timesteps between monitor outputs
++ -ts_dmswarm_monitor_moments viewer_specification - Monitor moments of particle distribution
+- -ts_dmswarm_monitor_moments_interval interval    - Interval of timesteps between monitor outputs
 
   Level: intermediate
 

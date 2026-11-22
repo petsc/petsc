@@ -191,11 +191,11 @@ static PetscErrorCode SNESLineSearchApply_Bisection(SNESLineSearch linesearch)
    This line search seeks to find the root of the directional derivative, that is $F(x_k - \lambda Y_k) \cdot Y_k / \|Y_k\| = 0$, along the search direction $Y_k$ through bisection.
 
    Options Database Keys:
-+  -snes_linesearch_max_it 50   - maximum number of bisection iterations for the line search
-.  -snes_linesearch_damping 1.0 - initial `lambda` on entry to the line search
-.  -snes_linesearch_rtol 1e\-8  - relative tolerance for the directional derivative
-.  -snes_linesearch_atol 1e\-6  - absolute tolerance for the directional derivative
--  -snes_linesearch_ltol 1e\-6  - minimum absolute change in `lambda` allowed (this is an alternative to setting a maximum number of iterations)
++  -snes_linesearch_max_it maxit    - maximum number of bisection iterations for the line search (default: 50)
+.  -snes_linesearch_damping damping - initial `lambda` on entry to the line search (default: 1.0)
+.  -snes_linesearch_rtol rtol       - relative tolerance for the directional derivative (default: 1e-8)
+.  -snes_linesearch_atol atol       - absolute tolerance for the directional derivative (default: 1e-6)
+-  -snes_linesearch_ltol ltol       - minimum absolute change in `lambda` allowed (this is an alternative to setting a maximum number of iterations) (default: 1e-6)
 
    Level: intermediate
 

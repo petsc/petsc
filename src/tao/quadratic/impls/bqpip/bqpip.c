@@ -507,7 +507,7 @@ static PetscErrorCode TaoComputeDual_BQPIP(Tao tao, Vec DXL, Vec DXU)
             box constraints.
 
   Options Database Key:
-. -tao_bqpip_predcorr - use a predictor/corrector method
+. -tao_bqpip_predcorr predcorr - use a predictor/corrector method
 
   Level: beginner
 

@@ -122,7 +122,7 @@ PetscErrorCode TSMonitorLGCtxNetworkCreate(TS ts, const char host[], const char 
 - dctx  - the `TSMonitorLGCtxNetwork` object that contains all the options for the monitoring, this is created with `TSMonitorLGCtxCreateNetwork()`
 
   Options Database Key:
-. -ts_monitor_lg_solution_variables - monitor solution variables
+. -ts_monitor_lg_solution_variables name0,name1,... - monitor solution variables
 
   Level: intermediate
 

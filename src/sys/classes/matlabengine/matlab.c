@@ -24,9 +24,9 @@ PetscClassId MATLABENGINE_CLASSID = -1;
 . mengine - the resulting object
 
   Options Database Keys:
-+ -matlab_engine_graphics (true|false) - allow the MATLAB engine to display graphics
-. -matlab_engine_host hostname         - machine to run the MATLAB engine on
-- -info                                - print out all requests to MATLAB and all if its responses (for debugging)
++ -matlab_engine_graphics (true|false)               - allow the MATLAB engine to display graphics
+. -matlab_engine_host hostname                       - machine to run the MATLAB engine on
+- -info [filename][:[~]list,of,classnames[:[~]self]] - print out all requests to MATLAB and all of its responses (for debugging)
 
   Level: advanced
 

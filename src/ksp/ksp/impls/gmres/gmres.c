@@ -754,13 +754,13 @@ PetscErrorCode KSPGMRESSetBreakdownTolerance(KSP ksp, PetscReal tol)
    KSPGMRES - Implements the Generalized Minimal Residual method {cite}`saad.schultz:gmres` with restart for solving linear systems using `KSP`.
 
    Options Database Keys:
-+   -ksp_gmres_restart restart                                                  - the number of Krylov directions to orthogonalize against
-.   -ksp_gmres_haptol tol                                                       - sets the tolerance for happy breakdown (exact convergence) of `KSPGMRES`
-.   -ksp_gmres_preallocate                                                      - preallocate all the Krylov search directions initially (otherwise groups of
-                                                                                  vectors are allocated as needed), see `KSPGMRESSetPreAllocateVectors()`
-.   -ksp_gmres_vector_allocation_size n                                         - number of Krylov search vectors allocated at a time after the preallocated
-                                                                                  vectors, see `KSPGMRESSetVectorAllocationSize()`
--   -ksp_gmres_krylov_monitor (true|false)                                      - plot the Krylov space generated
++   -ksp_gmres_restart restart             - the number of Krylov directions to orthogonalize against
+.   -ksp_gmres_haptol tol                  - sets the tolerance for happy breakdown (exact convergence) of `KSPGMRES`
+.   -ksp_gmres_preallocate                 - preallocate all the Krylov search directions initially (otherwise groups of
+                                             vectors are allocated as needed), see `KSPGMRESSetPreAllocateVectors()`
+.   -ksp_gmres_vector_allocation_size n    - number of Krylov search vectors allocated at a time after the preallocated
+                                             vectors, see `KSPGMRESSetVectorAllocationSize()`
+-   -ksp_gmres_krylov_monitor (true|false) - plot the Krylov space generated
 
    Level: beginner
 

@@ -803,11 +803,11 @@ PetscErrorCode KSPMINRESGetUseQLP(KSP ksp, PetscBool *qlp)
    {cite}`liu2022newton` for solving linear systems using `KSP`.
 
    Options Database Keys:
-+   -ksp_minres_qlp (true|false)       - activates QLP code
-.   -ksp_minres_radius maxnorm         - maximum allowed solution norm
-.   -ksp_minres_trancond condthreshold - threshold on condition number to dynamically switch to QLP iterations when QLP has been activated
-.   -ksp_minres_monitor                - monitors convergence quantities
--   -ksp_minres_nutol tol              - inexactness tolerance (see https://arxiv.org/pdf/2208.07095.pdf)
++   -ksp_minres_qlp (true|false)             - activates QLP code
+.   -ksp_minres_radius maxnorm               - maximum allowed solution norm
+.   -ksp_minres_trancond condthreshold       - threshold on condition number to dynamically switch to QLP iterations when QLP has been activated
+.   -ksp_minres_monitor viewer_specification - monitors convergence quantities
+-   -ksp_minres_nutol tol                    - inexactness tolerance (see https://arxiv.org/pdf/2208.07095.pdf)
 
    Level: beginner
 

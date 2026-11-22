@@ -6027,7 +6027,7 @@ PETSC_INTERN PetscErrorCode DMClone_Plex(DM dm, DM *newdm)
 . -dm_refine_volume_limit_pre vol          - Cell volume limit after pre-refinement using generator
 . -dm_distribute (true|false)              - Distribute mesh across processes
 . -dm_distribute_overlap num               - Number of cells to overlap for distribution
-. -dm_refine                               - Refine mesh after distribution
+. -dm_refine n                             - Refine mesh after distribution
 . -dm_localize (true|false)                - Whether to localize coordinates for periodic meshes
 . -dm_sparse_localize (true|false)         - Whether to only localize cells on the periodic boundary
 . -dm_plex_hash_location (true|false)      - Use grid hashing for point location

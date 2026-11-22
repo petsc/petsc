@@ -76,8 +76,8 @@ PETSC_INTERN PetscErrorCode TaoTestGradient_Internal(Tao tao, Vec x, Vec g1, Pet
 - g1  - the user-supplied gradient at `x`
 
   Options Database Keys:
-+ -tao_test_gradient      - enable the comparison
-- -tao_test_gradient_view - display the user-supplied gradient, the finite-difference gradient, and their difference
++ -tao_test_gradient                           - enable the comparison
+- -tao_test_gradient_view viewer_specification - display the user-supplied gradient, the finite-difference gradient, and their difference
 
   Level: intermediate
 
@@ -142,8 +142,8 @@ PetscErrorCode TaoTestGradient(Tao tao, Vec x, Vec g1)
 . G - gradient vector
 
   Options Database Keys:
-+ -tao_test_gradient      - compare the user provided gradient with one compute via finite differences to check for errors
-- -tao_test_gradient_view - display the user provided gradient, the finite difference gradient and the difference between them to help users detect the location of errors in the user provided gradient
++ -tao_test_gradient                           - compare the user provided gradient with one computed via finite differences to check for errors
+- -tao_test_gradient_view viewer_specification - display the user provided gradient, the finite difference gradient and the difference between them to help users detect the location of errors in the user provided gradient
 
   Level: developer
 

@@ -940,30 +940,30 @@ PetscErrorCode MatMkl_PardisoSetCntl(Mat F, PetscInt icntl, PetscInt ival)
   Use `-pc_type lu` `-pc_factor_mat_solver_type mkl_pardiso` to use this direct solver
 
   Options Database Keys:
-+ -mat_mkl_pardiso_65 - Suggested number of threads to use within MKL PARDISO
-. -mat_mkl_pardiso_66 - Maximum number of factors with identical sparsity structure that must be kept in memory at the same time
-. -mat_mkl_pardiso_67 - Indicates the actual matrix for the solution phase
-. -mat_mkl_pardiso_68 - Message level information, use 1 to get detailed information on the solver options
-. -mat_mkl_pardiso_69 - Defines the matrix type. IMPORTANT: When you set this flag, iparm parameters are going to be set to the default ones for the matrix type
-. -mat_mkl_pardiso_1  - Use default values
-. -mat_mkl_pardiso_2  - Fill-in reducing ordering for the input matrix
-. -mat_mkl_pardiso_4  - Preconditioned CGS/CG
-. -mat_mkl_pardiso_5  - User permutation
-. -mat_mkl_pardiso_6  - Write solution on x
-. -mat_mkl_pardiso_8  - Iterative refinement step
-. -mat_mkl_pardiso_10 - Pivoting perturbation
-. -mat_mkl_pardiso_11 - Scaling vectors
-. -mat_mkl_pardiso_12 - Solve with transposed or conjugate transposed matrix A
-. -mat_mkl_pardiso_13 - Improved accuracy using (non-) symmetric weighted matching
-. -mat_mkl_pardiso_18 - Numbers of non-zero elements
-. -mat_mkl_pardiso_19 - Report number of floating point operations
-. -mat_mkl_pardiso_21 - Pivoting for symmetric indefinite matrices
-. -mat_mkl_pardiso_24 - Parallel factorization control
-. -mat_mkl_pardiso_25 - Parallel forward/backward solve control
-. -mat_mkl_pardiso_27 - Matrix checker
-. -mat_mkl_pardiso_31 - Partial solve and computing selected components of the solution vectors
-. -mat_mkl_pardiso_34 - Optimal number of threads for conditional numerical reproducibility (CNR) mode
-- -mat_mkl_pardiso_60 - Intel MKL PARDISO mode
++ -mat_mkl_pardiso_65 threads - Suggested number of threads to use within MKL PARDISO
+. -mat_mkl_pardiso_66 maxfct  - Maximum number of factors with identical sparsity structure that must be kept in memory at the same time
+. -mat_mkl_pardiso_67 mnum    - Indicates the actual matrix for the solution phase
+. -mat_mkl_pardiso_68 msglvl  - Message level information, use 1 to get detailed information on the solver options
+. -mat_mkl_pardiso_69 mtype   - Defines the matrix type. IMPORTANT: When you set this flag, iparm parameters are going to be set to the default ones for the matrix type
+. -mat_mkl_pardiso_1 ival     - Use default values
+. -mat_mkl_pardiso_2 ival     - Fill-in reducing ordering for the input matrix
+. -mat_mkl_pardiso_4 ival     - Preconditioned CGS/CG
+. -mat_mkl_pardiso_5 ival     - User permutation
+. -mat_mkl_pardiso_6 ival     - Write solution on x
+. -mat_mkl_pardiso_8 ival     - Iterative refinement step
+. -mat_mkl_pardiso_10 ival    - Pivoting perturbation
+. -mat_mkl_pardiso_11 ival    - Scaling vectors
+. -mat_mkl_pardiso_12 ival    - Solve with transposed or conjugate transposed matrix A
+. -mat_mkl_pardiso_13 ival    - Improved accuracy using (non-) symmetric weighted matching
+. -mat_mkl_pardiso_18 ival    - Number of nonzero elements
+. -mat_mkl_pardiso_19 ival    - Report number of floating point operations
+. -mat_mkl_pardiso_21 ival    - Pivoting for symmetric indefinite matrices
+. -mat_mkl_pardiso_24 ival    - Parallel factorization control
+. -mat_mkl_pardiso_25 ival    - Parallel forward/backward solve control
+. -mat_mkl_pardiso_27 ival    - Matrix checker
+. -mat_mkl_pardiso_31 ival    - Partial solve and computing selected components of the solution vectors
+. -mat_mkl_pardiso_34 ival    - Optimal number of threads for conditional numerical reproducibility (CNR) mode
+- -mat_mkl_pardiso_60 ival    - Intel MKL PARDISO mode
 
   Level: beginner
 

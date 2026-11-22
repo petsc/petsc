@@ -341,11 +341,11 @@ static PetscErrorCode KSPReset_PGMRES(KSP ksp)
    KSPPGMRES - Implements the Pipelined Generalized Minimal Residual method {cite}`ghyselsashbymeerbergenvanroose2013`. [](sec_pipelineksp)
 
    Options Database Keys:
-+   -ksp_gmres_restart restart                                                  - the number of Krylov directions to orthogonalize against
-.   -ksp_gmres_haptol tol                                                       - sets the tolerance for "happy breakdown" (exact convergence)
-.   -ksp_gmres_preallocate                                                      - preallocate all the Krylov search directions initially
-                                                                                  (otherwise groups of vectors are allocated as needed)
--   -ksp_gmres_krylov_monitor (true|false)                                      - plot the Krylov space generated
++   -ksp_gmres_restart restart             - the number of Krylov directions to orthogonalize against
+.   -ksp_gmres_haptol tol                  - sets the tolerance for "happy breakdown" (exact convergence)
+.   -ksp_gmres_preallocate                 - preallocate all the Krylov search directions initially
+                                             (otherwise groups of vectors are allocated as needed)
+-   -ksp_gmres_krylov_monitor (true|false) - plot the Krylov space generated
 
    Level: beginner
 

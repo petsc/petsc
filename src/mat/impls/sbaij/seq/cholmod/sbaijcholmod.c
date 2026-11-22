@@ -505,20 +505,20 @@ PETSC_INTERN PetscErrorCode MatGetInfo_CHOLMOD(Mat F, MatInfoType flag, MatInfo 
   which correspond to the options database keys below.
 
   Options Database Keys:
-+ -mat_cholmod_dbound 0             - Minimum absolute value of diagonal entries of D (None)
-. -mat_cholmod_grow0 1.2            - Global growth ratio when factors are modified (None)
-. -mat_cholmod_grow1 1.2            - Column growth ratio when factors are modified (None)
-. -mat_cholmod_grow2 5              - Affine column growth constant when factors are modified (None)
-. -mat_cholmod_maxrank 8            - Max rank of update, larger values are faster but use more memory [2,4,8] (None)
-. -mat_cholmod_factor AUTO          - (choose one of) `SIMPLICIAL`, `AUTO`, `SUPERNODAL`
-. -mat_cholmod_supernodal_switch 40 - flop/nnz_L threshold for switching to supernodal factorization (None)
-. -mat_cholmod_final_asis TRUE      - Leave factors "as is" (None)
-. -mat_cholmod_final_pack TRUE      - Pack the columns when finished (use FALSE if the factors will be updated later) (None)
-. -mat_cholmod_zrelax 0.8           - 3 real supernodal relaxed amalgamation parameters (None)
-. -mat_cholmod_nrelax 4             - 3 size_t supernodal relaxed amalgamation parameters (None)
-. -mat_cholmod_prefer_upper TRUE    - Work with upper triangular form (faster when using fill-reducing ordering, slower in natural ordering) (None)
-. -mat_cholmod_print 3              - Verbosity level (None)
-- -mat_ordering_type internal       - Use the ordering provided by Cholmod
++ -mat_cholmod_dbound dbound                       - Minimum absolute value of diagonal entries of D (default: 0)
+. -mat_cholmod_grow0 grow0                         - Global growth ratio when factors are modified (default: 1.2)
+. -mat_cholmod_grow1 grow1                         - Column growth ratio when factors are modified (default: 1.2)
+. -mat_cholmod_grow2 grow2                         - Affine column growth constant when factors are modified (default: 5)
+. -mat_cholmod_maxrank (2|4|8)                     - Max rank of update, larger values are faster but use more memory (default: 8)
+. -mat_cholmod_factor (simplicial|auto|supernodal) - factorization method (default: `auto`)
+. -mat_cholmod_supernodal_switch ratio             - flop/nnz_L threshold for switching to supernodal factorization (default: 40)
+. -mat_cholmod_final_asis (true|false)             - Leave factors "as is" (default: true)
+. -mat_cholmod_final_pack (true|false)             - Pack the columns when finished (use false if the factors will be updated later) (default: true)
+. -mat_cholmod_zrelax z0,z1,z2                     - 3 real supernodal relaxed amalgamation parameters (default: 0.8,0.1,0.05)
+. -mat_cholmod_nrelax n0,n1,n2                     - 3 size_t supernodal relaxed amalgamation parameters (default: 4,16,48)
+. -mat_cholmod_prefer_upper (true|false)           - Work with upper triangular form (faster when using fill-reducing ordering, slower in natural ordering) (default: true)
+. -mat_cholmod_print level                         - Verbosity level (default: 3)
+- -mat_ordering_type internal                      - Use the ordering provided by Cholmod
 
    Level: beginner
 

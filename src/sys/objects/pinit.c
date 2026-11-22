@@ -1378,9 +1378,9 @@ PetscErrorCode PetscSetMPIThreadRequiredType(PetscMPIInt required)
 . -error_output_none (true|false)                        - does not print the error messages (but handles errors in the same way as if this was not called)
 . -debugger_ranks rank1,rank2,...                        - Indicates MPI ranks to start in debugger
 . -debugger_pause secs                                   - Pauses debugger, use if it takes a long time for the debugger to start up on your system, `sleeptime` is number of seconds to sleep
-. -stop_for_debugger                                     - Print message on how to attach debugger manually to
+. -stop_for_debugger [(lldb|gdb|...)]                    - Print message on how to attach debugger manually to
                                                            process and wait (`-debugger_pause`) seconds for attachment
-. -malloc_dump                                           - prints a list of all unfreed memory at the end of the run
+. -malloc_dump [filename]                                - prints a list of all allocated memory that has not been freed at the end of the run
 . -malloc_test (true|false)                              - like `-malloc_dump` `-malloc_debug`, only active for debugging build, ignored in optimized build. Often set in `PETSC_OPTIONS` environmental variable
 . -malloc_view [filename]                                - show a list of all allocated memory during `PetscFinalize()`
 . -malloc_view_threshold logmin                          - only list memory allocations of size greater than `logmin` with `-malloc_view`
@@ -1423,7 +1423,7 @@ PetscErrorCode PetscSetMPIThreadRequiredType(PetscMPIInt required)
 . -viewfromoptions (true|false)                       - Enable or disable `XXXViewFromOptions()` calls, for applications with many small solves turn this off
 . -get_total_flops (true|false)                       - Returns total flops done by all processors
 . -memory_view (true|false)                           - Print memory usage at end of run
-- -check_pointer_intensity 0,1,2                      - if pointers are checked for validity (debug version only), using 0 will result in faster code
+- -check_pointer_intensity (0|1|2)                    - if pointers are checked for validity (debug version only), using 0 will result in faster code
 
   Options Database Keys for SAWs:
 + -saws_port portnumber               - port number to publish SAWs data, default is 8080

@@ -11,7 +11,7 @@
 . ksp - iterative context obtained from `KSPCreate()`
 
   Options Database Key:
-. -ksp_gmres_preallocate - Activates `KSPGmresSetPreAllocateVectors()`
+. -ksp_gmres_preallocate - Activates `KSPGMRESSetPreAllocateVectors()`
 
   Level: intermediate
 

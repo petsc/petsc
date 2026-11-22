@@ -174,7 +174,7 @@ static PetscErrorCode KSPSolve_CGNE(KSP ksp)
              without explicitly forming $A^T A$.
 
    Options Database Key:
-.   -ksp_cg_type <Hermitian or symmetric - (for complex matrices only) indicates the matrix is Hermitian or symmetric
+.   -ksp_cg_type (symmetric|hermitian) - (for complex matrices only) indicates the matrix is Hermitian or symmetric
 
    Level: beginner
 

@@ -377,21 +377,21 @@ static PetscErrorCode MatFactorGetSolverType_seqaij_umfpack(Mat A, MatSolverType
   which correspond to the options database keys below.
 
   Options Database Keys:
-+ -mat_umfpack_ordering                  - `CHOLMOD`, `AMD`, `GIVEN`, `METIS`, `BEST`, `NONE`
-. -mat_umfpack_prl                       - UMFPACK print level: Control[UMFPACK_PRL]
-. -mat_umfpack_strategy AUTO             - (choose one of) `AUTO`, `UNSYMMETRIC`, `SYMMETRIC 2BY2`
-. -mat_umfpack_dense_col alpha_c         - UMFPACK dense column threshold: Control[UMFPACK_DENSE_COL]
-. -mat_umfpack_dense_row 0.2             - Control[UMFPACK_DENSE_ROW]
-. -mat_umfpack_amd_dense 10              - Control[UMFPACK_AMD_DENSE]
-. -mat_umfpack_block_size bs             - UMFPACK block size for BLAS-Level 3 calls: Control[UMFPACK_BLOCK_SIZE]
-. -mat_umfpack_fixq 0                    - Control[UMFPACK_FIXQ]
-. -mat_umfpack_aggressive 1              - Control[UMFPACK_AGGRESSIVE]
-. -mat_umfpack_pivot_tolerance delta     - UMFPACK partial pivot tolerance: Control[UMFPACK_PIVOT_TOLERANCE]
-. -mat_umfpack_sym_pivot_tolerance 0.001 - Control[UMFPACK_SYM_PIVOT_TOLERANCE]
-. -mat_umfpack_scale NONE                - (choose one of) NONE SUM MAX
-. -mat_umfpack_alloc_init delta          - UMFPACK factorized matrix allocation modifier: Control[UMFPACK_ALLOC_INIT]
-. -mat_umfpack_droptol 0                 - Control[UMFPACK_DROPTOL]
-- -mat_umfpack_irstep 0                  - UMFPACK maximum number of iterative refinement steps: Control[UMFPACK_IRSTEP]
++ -mat_umfpack_ordering (cholmod|amd|given|metis|best|none|user) - UMFPACK ordering method: Control[UMFPACK_ORDERING]
+. -mat_umfpack_prl level                                         - UMFPACK print level: Control[UMFPACK_PRL]
+. -mat_umfpack_strategy (auto|unsymmetric|symmetric)             - UMFPACK ordering and pivoting strategy (default: `auto`)
+. -mat_umfpack_dense_col alpha_c                                 - UMFPACK dense column threshold: Control[UMFPACK_DENSE_COL]
+. -mat_umfpack_dense_row alpha_r                                 - UMFPACK dense row threshold: Control[UMFPACK_DENSE_ROW] (default: 0.2)
+. -mat_umfpack_amd_dense alpha                                   - Control[UMFPACK_AMD_DENSE] (default: 10)
+. -mat_umfpack_block_size bs                                     - UMFPACK block size for BLAS-Level 3 calls: Control[UMFPACK_BLOCK_SIZE]
+. -mat_umfpack_fixq fixq                                         - Control[UMFPACK_FIXQ] (default: 0)
+. -mat_umfpack_aggressive (0|1)                                  - Control[UMFPACK_AGGRESSIVE] (default: 1)
+. -mat_umfpack_pivot_tolerance delta                             - UMFPACK partial pivot tolerance: Control[UMFPACK_PIVOT_TOLERANCE]
+. -mat_umfpack_sym_pivot_tolerance delta                         - Control[UMFPACK_SYM_PIVOT_TOLERANCE] (default: 0.001)
+. -mat_umfpack_scale (none|sum|max)                              - UMFPACK row scaling: Control[UMFPACK_SCALE] (default: `sum`)
+. -mat_umfpack_alloc_init delta                                  - UMFPACK factorized matrix allocation modifier: Control[UMFPACK_ALLOC_INIT]
+. -mat_umfpack_droptol tol                                       - Control[UMFPACK_DROPTOL] (default: 0)
+- -mat_umfpack_irstep steps                                      - UMFPACK maximum number of iterative refinement steps: Control[UMFPACK_IRSTEP] (default: 0)
 
    Level: beginner
 

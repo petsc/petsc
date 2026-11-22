@@ -30,9 +30,6 @@ static PetscErrorCode MatDestroy_FFT(Mat A)
   Output Parameter:
 . A - the matrix
 
-  Options Database Key:
-. -mat_fft_type - set FFT type fft or seqcufft
-
   Level: intermediate
 
   Note:

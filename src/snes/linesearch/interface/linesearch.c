@@ -14,11 +14,6 @@ PetscLogEvent SNESLINESEARCH_Apply;
   Input Parameter:
 . ls - the `SNESLineSearch` context
 
-  Options Database Key:
-. -snes_linesearch_monitor_cancel - cancels all monitors that have been hardwired
-                                    into a code by calls to `SNESLineSearchMonitorSet()`, but does not cancel those
-                                    set via the options database
-
   Level: advanced
 
   Notes:
@@ -1200,12 +1195,12 @@ PetscErrorCode SNESLineSearchGetTolerances(SNESLineSearch linesearch, PetscReal 
 - max_it     - The maximum number of iterations of the line search
 
   Options Database Keys:
-+ -snes_linesearch_minlambda - The minimum `lambda` allowed
-. -snes_linesearch_maxlambda - The maximum `lambda` allowed
-. -snes_linesearch_rtol      - Relative tolerance for iterative line searches
-. -snes_linesearch_atol      - Absolute tolerance for iterative line searches
-. -snes_linesearch_ltol      - Change in `lambda` tolerance for iterative line searches
-- -snes_linesearch_max_it    - The number of iterations for iterative line searches
++ -snes_linesearch_minlambda minlambda - The minimum `lambda` allowed
+. -snes_linesearch_maxlambda maxlambda - The maximum `lambda` allowed
+. -snes_linesearch_rtol rtol           - Relative tolerance for iterative line searches
+. -snes_linesearch_atol atol           - Absolute tolerance for iterative line searches
+. -snes_linesearch_ltol ltol           - Change in `lambda` tolerance for iterative line searches
+- -snes_linesearch_max_it max_it       - The number of iterations for iterative line searches
 
   Level: intermediate
 

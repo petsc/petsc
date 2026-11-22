@@ -114,9 +114,6 @@ static PetscErrorCode MatDestroy_SeqCUFFT(Mat A)
   Output Parameter:
 . A - the matrix
 
-  Options Database Key:
-. -mat_cufft_plannerflags - set CuFFT planner flags
-
   Level: intermediate
 
 .seealso: [](ch_matrices), `Mat`, `MATSEQCUFFT`

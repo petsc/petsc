@@ -327,12 +327,12 @@ PetscErrorCode MatFDColoringSetFunction(MatFDColoring matfd, MatFDColoringFn *f,
 . matfd - the coloring context
 
   Options Database Keys:
-+ -mat_fd_coloring_err err           - Sets err (square root of relative error in the function)
-. -mat_fd_coloring_umin umin         - Sets umin, the minimum allowable u-value magnitude
-. -mat_fd_type (wp|ds)               - See `MATMFFD_WP` and `MATMFFD_DS`
-. -mat_fd_coloring_view              - Activates basic viewing
-. -mat_fd_coloring_view ::ascii_info - Activates viewing info
-- -mat_fd_coloring_view draw         - Activates drawing
++ -mat_fd_coloring_err err                   - Sets err (square root of relative error in the function)
+. -mat_fd_coloring_umin umin                 - Sets umin, the minimum allowable u-value magnitude
+. -mat_fd_type (wp|ds)                       - See `MATMFFD_WP` and `MATMFFD_DS`
+. -mat_fd_coloring_view viewer_specification - Activates basic viewing
+. -mat_fd_coloring_view ::ascii_info         - Activates viewing info
+- -mat_fd_coloring_view draw                 - Activates drawing
 
   Level: intermediate
 
@@ -378,7 +378,7 @@ PetscErrorCode MatFDColoringSetFromOptions(MatFDColoring matfd)
 - type  - either `MATMFFD_WP` or `MATMFFD_DS`
 
   Options Database Key:
-. -mat_fd_type - "wp" or "ds"
+. -mat_fd_type (wp|ds) - See `MATMFFD_WP` and `MATMFFD_DS`
 
   Level: intermediate
 
@@ -579,10 +579,10 @@ PetscErrorCode MatFDColoringGetPerturbedColumns(MatFDColoring coloring, PetscInt
 - sctx     - context required by function, if this is being used with the `SNES` solver then it is `SNES` object, otherwise it is `NULL`
 
   Options Database Keys:
-+ -mat_fd_type                       - "wp" or "ds"  (see `MATMFFD_WP` or `MATMFFD_DS`)
-. -mat_fd_coloring_view              - Activates basic viewing or coloring
-. -mat_fd_coloring_view draw         - Activates drawing of coloring
-- -mat_fd_coloring_view ::ascii_info - Activates viewing of coloring info
++ -mat_fd_type (wp|ds)                       - See `MATMFFD_WP` and `MATMFFD_DS`
+. -mat_fd_coloring_view viewer_specification - Activates basic viewing of coloring
+. -mat_fd_coloring_view draw                 - Activates drawing of coloring
+- -mat_fd_coloring_view ::ascii_info         - Activates viewing of coloring info
 
   Level: intermediate
 

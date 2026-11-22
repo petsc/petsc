@@ -73,7 +73,7 @@ PetscErrorCode VecCreate(MPI_Comm comm, Vec *vec)
 . vec - The vector object
 
   Options Database Keys:
-. -vec_type - see `VecType`, for example `seq`, `mpi`, `cuda`, defaults to `mpi`
+. -vec_type type - see `VecType`, for example `seq`, `mpi`, `cuda` (default: `seq` on one MPI process, `mpi` otherwise)
 
   Level: beginner
 

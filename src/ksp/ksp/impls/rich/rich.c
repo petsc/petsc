@@ -424,7 +424,7 @@ static PetscErrorCode KSPBuildResidual_Richardson(KSP ksp, Vec t, Vec v, Vec *V)
     KSPRICHARDSON - The preconditioned Richardson iterative method {cite}`richarson1911`
 
    Options Database Key:
-.   -ksp_richardson_scale - damping factor on the correction (defaults to 1.0)
+.   -ksp_richardson_scale scale - damping factor on the correction (default: 1.0)
 
    Level: beginner
 

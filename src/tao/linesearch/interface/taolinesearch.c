@@ -50,7 +50,7 @@ PetscErrorCode TaoLineSearchViewFromOptions(TaoLineSearch A, PetscObject obj, co
 - viewer - visualization context
 
   Options Database Key:
-. -tao_ls_view - Calls `TaoLineSearchView()` at the end of each line search
+. -tao_ls_view viewer_specification - Calls `TaoLineSearchView()` at the end of each line search
 
   Level: beginner
 
@@ -420,7 +420,7 @@ PetscErrorCode TaoLineSearchSetType(TaoLineSearch ls, TaoLineSearchType type)
 - step - the step length
 
   Options Database Key:
-. -tao_ls_monitor - Use the default monitor, which prints statistics to standard output
+. -tao_ls_monitor [filename] - Use the default monitor, which prints statistics to standard output
 
   Level: developer
 
@@ -465,7 +465,7 @@ PetscErrorCode TaoLineSearchMonitor(TaoLineSearch ls, PetscInt its, PetscReal f,
 . -tao_ls_stepmin step                                      - minimum steplength allowed
 . -tao_ls_stepmax step                                      - maximum steplength allowed
 . -tao_ls_max_funcs n                                       - maximum number of function evaluations allowed
-- -tao_ls_view                                              - display line-search results
+- -tao_ls_view viewer_specification                         - display line-search results
 
   Level: beginner
 

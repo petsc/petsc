@@ -120,7 +120,7 @@ PetscErrorCode TaoParametersInitialize(Tao tao)
 . newtao - the new `Tao` context
 
   Options Database Key:
-. -tao_type - select which method Tao should use
+. -tao_type type - select which method Tao should use
 
   Level: beginner
 
@@ -2700,7 +2700,7 @@ PetscErrorCode TaoGetType(Tao tao, TaoType *type)
 - steplength - multiple of the step direction added to the previous iterate.
 
   Options Database Key:
-. -tao_monitor - Use the default monitor, which prints statistics to standard output
+. -tao_monitor viewer_specification - Use the default monitor, which prints statistics to standard output
 
   Level: developer
 

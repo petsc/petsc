@@ -2752,8 +2752,8 @@ static PetscErrorCode SNESComputeFunction_FD(SNES snes, Vec Xin, Vec G)
 . snes - the `SNES` context
 
   Options Database Keys:
-+ -snes_test_function      - compare the user provided function with one compute via finite differences to check for errors.
-- -snes_test_function_view - display the user provided function, the finite difference function and the difference
++ -snes_test_function                           - compare the user provided function with one computed via finite differences to check for errors.
+- -snes_test_function_view viewer_specification - display the user provided function, the finite difference function and the difference
 
   Level: developer
 
@@ -2849,7 +2849,7 @@ PetscErrorCode SNESTestFunction(SNES snes)
 - diffNorm - the Frobenius norm of the difference of the computed and finite-difference Jacobians, or `NULL`
 
   Options Database Keys:
-+ -snes_test_jacobian [threshold]               - compare the user provided Jacobian with one compute via finite differences to check for errors.
++ -snes_test_jacobian [threshold]               - compare the user provided Jacobian with one computed via finite differences to check for errors.
                                                   If a threshold is given, display only those entries whose difference is greater than the threshold.
 - -snes_test_jacobian_view viewer_specification - display the user provided Jacobian, the finite difference Jacobian and the difference, see `PetscOptionsCreateViewer()` for the
                                                   format of `viewer_specification`
@@ -3016,7 +3016,7 @@ PetscErrorCode SNESTestJacobian(SNES snes, PetscReal *Jnorm, PetscReal *diffNorm
   Options Database Keys:
 + -snes_lag_preconditioner lag                  - how often to rebuild preconditioner
 . -snes_lag_jacobian lag                        - how often to rebuild Jacobian
-. -snes_test_jacobian [threshold]               - compare the user provided Jacobian with one compute via finite differences to check for errors.
+. -snes_test_jacobian [threshold]               - compare the user provided Jacobian with one computed via finite differences to check for errors.
                                                   If a threshold is given, display only those entries whose difference is greater than the threshold.
 . -snes_test_jacobian_view viewer_specification - display the user provided Jacobian, the finite difference Jacobian and the difference between them to help users detect the location of errors in the user provided Jacobian.
                                                   See `PetscOptionsCreateViewer()` for the format of `viewer_specification`
@@ -3027,8 +3027,8 @@ PetscErrorCode SNESTestJacobian(SNES snes, PetscReal *Jnorm, PetscReal *diffNorm
 . -snes_compare_coloring                        - compute the finite difference Jacobian using coloring and display norms of difference
 . -snes_compare_coloring_display                - compute the finite difference Jacobian using coloring and display verbose differences
 . -snes_compare_coloring_threshold              - display only those matrix entries that differ by more than a given threshold
-. -snes_compare_coloring_threshold_atol         - absolute tolerance for difference in matrix entries to be displayed by `-snes_compare_coloring_threshold`
-. -snes_compare_coloring_threshold_rtol         - relative tolerance for difference in matrix entries to be displayed by `-snes_compare_coloring_threshold`
+. -snes_compare_coloring_threshold_atol atol    - absolute tolerance for difference in matrix entries to be displayed by `-snes_compare_coloring_threshold`
+. -snes_compare_coloring_threshold_rtol rtol    - relative tolerance for difference in matrix entries to be displayed by `-snes_compare_coloring_threshold`
 . -snes_compare_coloring_draw                   - compute the finite difference Jacobian using coloring and draw differences
 - -snes_compare_coloring_draw_contour           - compute the finite difference Jacobian using coloring and show contours of matrices and differences
 
@@ -4370,10 +4370,10 @@ M*/
 - mctx  - the optional monitor context
 
   Options Database Keys:
-+ -snes_monitor                     - sets `SNESMonitorDefault()`
-. -snes_monitor draw::draw_lg       - sets line graph monitor
-- -snes_monitor_cancel (true|false) - cancels all monitors that have been hardwired into a code by calls to `SNESMonitorSet()`, but does not cancel those set via
-                                      the options database.
++ -snes_monitor viewer_specification - sets `SNESMonitorDefault()`
+. -snes_monitor draw::draw_lg        - sets line graph monitor
+- -snes_monitor_cancel (true|false)  - cancels all monitors that have been hardwired into a code by calls to `SNESMonitorSet()`, but does not cancel those set via
+                                       the options database.
 
   Level: intermediate
 
@@ -4484,7 +4484,7 @@ PetscErrorCode SNESSetConvergenceTest(SNES snes, PetscErrorCode (*func)(SNES sne
 . reason - negative value indicates diverged, positive value converged, see `SNESConvergedReason` for the individual convergence tests for complete lists
 
   Options Database Key:
-. -snes_converged_reason - prints the reason to standard out
+. -snes_converged_reason viewer_specification - prints the reason to standard out
 
   Level: intermediate
 
@@ -4718,8 +4718,8 @@ PetscErrorCode SNESSetUpdate(SNES snes, SNESUpdateFn *func)
 - viewer - the viewer to display the reason
 
   Options Database Keys:
-+ -snes_converged_reason          - print reason for converged or diverged, also prints number of iterations
-- -snes_converged_reason ::failed - only print reason and number of iterations when diverged
++ -snes_converged_reason viewer_specification - print reason for converged or diverged, also prints number of iterations
+- -snes_converged_reason ::failed             - only print reason and number of iterations when diverged
 
   Level: beginner
 
@@ -4798,7 +4798,7 @@ PetscErrorCode SNESConvergedReasonView(SNES snes, PetscViewer viewer)
 - vctx - [optional] context for private data for the function
 
   Options Database Keys:
-+ -snes_converged_reason                          - sets a default `SNESConvergedReasonView()`
++ -snes_converged_reason viewer_specification     - sets a default `SNESConvergedReasonView()`
 - -snes_converged_reason_view_cancel (true|false) - cancels all converged reason viewers that have been hardwired into a code by
                                                     calls to `SNESConvergedReasonViewSet()`, but does not cancel those set via the options database.
 
