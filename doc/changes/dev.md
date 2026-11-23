@@ -171,6 +171,7 @@
 - Implement `KSPSTCG` as a specialization of `KSPCG`, sharing trust-region norms, feasible Euclidean initial guesses, and objective targets
 - Add `-ksp_cg_radius radius` and `KSPCGGetTRSolutionNorm()` support to `KSPCG`
 - Add `KSPBuildSolutionFlexibleDefault()` for use by flexible `KSPType` implementations as their `buildsolution` operation
+- Deprecate `-recompute_w` in favor of `-ksp_pipeprcg_recompute_w` for `KSPPIPEPRCG`
 
 ```{rubric} SNES:
 ```
@@ -193,6 +194,7 @@
 
 - Add support for CUTEst unconstrained problems in TAO tutorials and tests
 - Map `TAOSNES` convergence and divergence reasons with the public `TaoConvergedReasonFromSNES()`, and add `TaoSNESGetSNES()` to access the underlying solver
+- Deprecate `-ssls_delta` and `-ssls_rho` in favor of `-tao_ssls_delta` and `-tao_ssls_rho` for `TAOSSILS`, `TAOSSFLS`, `TAOASILS`, and `TAOASFLS`
 
 ```{rubric} TaoTerm:
 ```

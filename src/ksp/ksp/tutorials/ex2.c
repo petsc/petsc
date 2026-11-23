@@ -358,7 +358,7 @@ int main(int argc, char **args)
 
    test:
       suffix: pipeprcg_rcw
-      args: -ksp_monitor -ksp_type pipeprcg -recompute_w false -m 9 -n 9
+      args: -ksp_monitor -ksp_type pipeprcg -ksp_pipeprcg_recompute_w false -m 9 -n 9
 
    test:
       suffix: pipecg2
