@@ -15,10 +15,12 @@ typedef struct {
   PetscBool       inplace;       /* flag indicating in-place factorization */
   PetscBool       reuseordering; /* reuses previous reordering computed */
   PetscBool       reusefill;     /* reuse fill from previous LU */
+  PetscBool       symbolicvalid; /* symbolic factorization succeeded */
 } PC_Factor;
 
 PETSC_INTERN PetscErrorCode PCFactorInitialize(PC, MatFactorType);
 PETSC_INTERN PetscErrorCode PCFactorGetMatrix_Factor(PC, Mat *);
+PETSC_INTERN PetscErrorCode PCFactorSetUpReuse_Private(PC, PetscBool *);
 
 PETSC_INTERN PetscErrorCode PCFactorSetZeroPivot_Factor(PC, PetscReal);
 PETSC_INTERN PetscErrorCode PCFactorGetZeroPivot_Factor(PC, PetscReal *);

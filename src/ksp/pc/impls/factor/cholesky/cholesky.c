@@ -57,8 +57,10 @@ static PetscErrorCode PCSetUp_Cholesky(PC pc)
     }
     ((PC_Factor *)dir)->fact = pc->pmat;
   } else {
-    MatInfo info;
+    MatInfo   info;
+    PetscBool reuse;
 
+    PetscCall(PCFactorSetUpReuse_Private(pc, &reuse));
     if (!pc->setupcalled) {
       PetscBool canuseordering;
 
@@ -90,7 +92,7 @@ static PetscErrorCode PCSetUp_Cholesky(PC pc)
       PetscCall(MatCholeskyFactorSymbolic(((PC_Factor *)dir)->fact, pc->pmat, dir->row, &((PC_Factor *)dir)->info));
       PetscCall(MatGetInfo(((PC_Factor *)dir)->fact, MAT_LOCAL, &info));
       dir->hdr.actualfill = info.fill_ratio_needed;
-    } else if (pc->flag != SAME_NONZERO_PATTERN) {
+    } else if (reuse == PETSC_FALSE) {
       PetscCall(MatDestroy(&((PC_Factor *)dir)->fact));
       PetscCall(PCFactorSetUpMatSolverType(pc));
       if (!dir->hdr.reuseordering) {
@@ -120,14 +122,9 @@ static PetscErrorCode PCSetUp_Cholesky(PC pc)
       PetscCall(MatCholeskyFactorSymbolic(((PC_Factor *)dir)->fact, pc->pmat, dir->row, &((PC_Factor *)dir)->info));
       PetscCall(MatGetInfo(((PC_Factor *)dir)->fact, MAT_LOCAL, &info));
       dir->hdr.actualfill = info.fill_ratio_needed;
-    } else {
-      PetscCall(MatFactorGetError(((PC_Factor *)dir)->fact, &err));
-      if (err == MAT_FACTOR_NUMERIC_ZEROPIVOT) {
-        PetscCall(MatFactorClearError(((PC_Factor *)dir)->fact));
-        pc->failedreason = PC_NOERROR;
-      }
     }
     PetscCall(MatFactorGetError(((PC_Factor *)dir)->fact, &err));
+    dir->hdr.symbolicvalid = (PetscBool)(err == MAT_FACTOR_NOERROR);
     if (err) { /* FactorSymbolic() fails */
       pc->failedreason = (PCFailedReason)err;
       PetscFunctionReturn(PETSC_SUCCESS);
@@ -154,6 +151,7 @@ static PetscErrorCode PCReset_Cholesky(PC pc)
   PC_Cholesky *dir = (PC_Cholesky *)pc->data;
 
   PetscFunctionBegin;
+  dir->hdr.symbolicvalid = PETSC_FALSE;
   if (!dir->hdr.inplace && ((PC_Factor *)dir)->fact) PetscCall(MatDestroy(&((PC_Factor *)dir)->fact));
   PetscCall(ISDestroy(&dir->row));
   PetscCall(ISDestroy(&dir->col));
