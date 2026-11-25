@@ -946,6 +946,11 @@ Otherwise you need a different combination of C, C++, and Fortran compilers")
           lib = next(argIter)
           self.logPrint('Skipping Apple LLVM linker option -lto_library '+lib)
           continue
+        # Open MPI on Darwin needs a flat namespace to recognize Fortran sentinel arguments by address.
+        if arg in ('-flat_namespace', '-Wl,-flat_namespace') and self.setCompilers.isDarwin(self.log):
+          arg = '-Wl,-flat_namespace'
+          if arg not in flibs: flibs.append(arg)
+          continue
         # Check for full library name
         m = re.match(r'^/.*\.a$', arg)
         if m:

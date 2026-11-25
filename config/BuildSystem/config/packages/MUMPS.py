@@ -22,7 +22,7 @@ class Configure(config.package.Package):
     import nargs
     config.package.Package.setupHelp(self, help)
     help.addArgument('MUMPS', '-download-mumps-openmp', nargs.ArgBool(None, 1, 'Let MUMPS use OpenMP if available'))
-    help.addArgument('MUMPS', '-download-mumps-avoid-mpi-in-place', nargs.ArgBool(None, 0, 'Let MUMPS not use MPI_IN_PLACE. Since MUMPS-5.6.2, it can be used to avoid a bug in MPICH older than 4.0b1'))
+    help.addArgument('MUMPS', '-download-mumps-avoid-mpi-in-place', nargs.ArgBool(None, 0, 'Build MUMPS 5.6.2 or newer with separate MPI send and receive buffers. This works around Fortran MPI_IN_PLACE issues with Open MPI on macOS. Enabled by default for MPICH older than 4.0b1'))
     return
 
   def setupDependencies(self, framework):
@@ -172,14 +172,14 @@ class Configure(config.package.Package):
         g.write('LIBS += '+self.libraries.toString(self.hwloc.lib)+'\n')
         g.write('OPTF += -DUSE_LIBHWLOC\n')
         g.write('OPTC += -DUSE_LIBHWLOC\n')
-      # To avoid a bug related to MPI_IN_PLACE and old MPICH releases, see MR 4410
+      # MPICH before 4.0b1 mishandles MPI_IN_PLACE (MR 4410).
       self.avoid_mpi_in_place = 0
       if 'download-mumps-avoid-mpi-in-place' in self.framework.clArgDB: # user-provided value takes precedence
         self.avoid_mpi_in_place = self.framework.clArgDB['download-mumps-avoid-mpi-in-place']
       elif hasattr(self.mpi, 'mpich_numversion') and int(self.mpi.mpich_numversion) < 40000101:
         self.avoid_mpi_in_place = 1
       if self.avoid_mpi_in_place:
-        g.write('OPTF += -DAVOID_MPI_IN_PLACE\n') # only take effect since mumps-5.6.2
+        g.write('OPTF += -DAVOID_MPI_IN_PLACE\n')
         self.addDefine('HAVE_MUMPS_AVOID_MPI_IN_PLACE', 1)
     g.close()
     if self.installNeeded('Makefile.inc'):
