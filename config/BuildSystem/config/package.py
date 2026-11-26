@@ -1949,6 +1949,20 @@ class CMakePackage(Package):
       self.cmake.maxminCmakeVersion = max(self.minCmakeVersion,self.cmake.maxminCmakeVersion)
     return
 
+  def formCMakeCompilerArgs(self, lang, compiler):
+    '''Return the -DCMAKE_<LANG>_COMPILER arguments. CMake needs a full path in
+       CMAKE_<LANG>_COMPILER, so the arguments of a compiler wrapper such as
+       "mpicc -cc=icx" are passed separately in CMAKE_<LANG>_COMPILER_ARG1'''
+    import shlex
+    parts = shlex.split(compiler) if compiler else []
+    resultName = 'cmake'+lang+'CompilerFullPath'
+    if len(parts) > 1 and self.getExecutable(parts[0], getFullPath=1, resultName=resultName, setMakeMacro=0):
+      args = ['-DCMAKE_'+lang+'_COMPILER="'+getattr(self, resultName)+'"',
+              '-DCMAKE_'+lang+'_COMPILER_ARG1="'+' '.join(parts[1:])+'"']
+    else:
+      args = ['-DCMAKE_'+lang+'_COMPILER="'+compiler+'"']
+    return args
+
   def formCMakeConfigureArgs(self):
     import os
     import shlex
@@ -1970,7 +1984,7 @@ class CMakePackage(Package):
       args.append('-DCMAKE_BUILD_TYPE=Release')
     args.append('-DCMAKE_AR="'+self.setCompilers.AR+'"')
     self.framework.pushLanguage('C')
-    args.append('-DCMAKE_C_COMPILER="'+self.framework.getCompiler()+'"')
+    args.extend(self.formCMakeCompilerArgs('C', self.framework.getCompiler()))
     # bypass CMake findMPI() bug that can find compilers later in the PATH before the first one in the PATH.
     # relevant lines of findMPI() begins with if(_MPI_BASE_DIR)
     self.getExecutable(self.framework.getCompiler(), getFullPath=1, resultName='mpi_C',setMakeMacro=0)
@@ -1984,7 +1998,7 @@ class CMakePackage(Package):
     self.framework.popLanguage()
     if hasattr(self.compilers, 'CXX'):
       lang = self.framework.pushLanguage('Cxx').lower()
-      args.append('-DCMAKE_CXX_COMPILER="'+self.framework.getCompiler()+'"')
+      args.extend(self.formCMakeCompilerArgs('CXX', self.framework.getCompiler()))
       # bypass CMake findMPI() bug that can find compilers later in the PATH before the first one in the PATH.
       # relevant lines of findMPI() begins with if(_MPI_BASE_DIR)
       self.getExecutable(self.framework.getCompiler(), getFullPath=1, resultName='mpi_CC',setMakeMacro=0)
@@ -2008,7 +2022,7 @@ class CMakePackage(Package):
 
     if hasattr(self.compilers, 'FC'):
       self.framework.pushLanguage('FC')
-      args.append('-DCMAKE_Fortran_COMPILER="'+self.framework.getCompiler()+'"')
+      args.extend(self.formCMakeCompilerArgs('Fortran', self.framework.getCompiler()))
       # bypass CMake findMPI() bug that can find compilers later in the PATH before the first one in the PATH.
       # relevant lines of findMPI() begins with if(_MPI_BASE_DIR)
       self.getExecutable(self.framework.getCompiler(), getFullPath=1, resultName='mpi_FC',setMakeMacro=0)
@@ -2040,7 +2054,7 @@ class CMakePackage(Package):
     for package in self.deps + self.odeps:
       if package.found and package.name == 'CUDA':
         with self.Language('CUDA'):
-          args.append('-DCMAKE_CUDA_COMPILER='+self.getCompiler())
+          args.extend(self.formCMakeCompilerArgs('CUDA', self.getCompiler()))
           cuda_flags = self.updatePackageCUDAFlags(self.getCompilerFlags())
           args.append('-DCMAKE_CUDA_FLAGS:STRING="{}"'.format(cuda_flags))
           args.append('-DCMAKE_CUDA_FLAGS_DEBUG:STRING="{}"'.format(cuda_flags))

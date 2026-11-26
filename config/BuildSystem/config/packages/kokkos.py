@@ -124,7 +124,7 @@ class Configure(config.package.CMakePackage):
         args.append('-DCMAKE_CXX_FLAGS="'+cudaFlags.replace('-x cuda', '')+'"')
       else:
         args.append('-DKOKKOS_CUDA_OPTIONS="'+cudaFlags.replace(' ', ';')+'"')
-        args = self.rmArgsStartsWith(args,'-DCMAKE_CXX_COMPILER=')
+        args = self.rmArgsStartsWith(args,'-DCMAKE_CXX_COMPILER')
         # Kokkos passes the C++ compiler flags to nvcc which barfs with
         # nvcc fatal   : 'g': expected a number
         args = [a.replace('-Og', '-O1') if a.startswith('-DCMAKE_CXX_FLAG') else a for a in args]
@@ -175,7 +175,7 @@ class Configure(config.package.CMakePackage):
       self.getExecutable(petscHipc,getFullPath=1,resultName='systemHipc')
       if not hasattr(self,'systemHipc'):
         raise RuntimeError('HIP error: could not find path of hipcc')
-      args = self.rmArgsStartsWith(args,'-DCMAKE_CXX_COMPILER=')
+      args = self.rmArgsStartsWith(args,'-DCMAKE_CXX_COMPILER')
       args.append('-DCMAKE_CXX_COMPILER='+self.systemHipc)
       args = self.rmArgsStartsWith(args, '-DCMAKE_CXX_FLAGS')
       args.append('-DCMAKE_CXX_FLAGS="' + hipFlags + '"')
@@ -192,7 +192,7 @@ class Configure(config.package.CMakePackage):
       self.getExecutable(petscSyclc,getFullPath=1,resultName='systemSyclc')
       if not hasattr(self,'systemSyclc'):
         raise RuntimeError('SYCL error: could not find path of the sycl compiler')
-      args = self.rmArgsStartsWith(args,'-DCMAKE_CXX_COMPILER=')
+      args = self.rmArgsStartsWith(args,'-DCMAKE_CXX_COMPILER')
       args.append('-DCMAKE_CXX_COMPILER='+self.systemSyclc)
       args.append('-DCMAKE_CXX_EXTENSIONS=OFF')
       args.append('-DKokkos_ENABLE_DEPRECATED_CODE_3=OFF')
