@@ -7,7 +7,7 @@ import subprocess
 import pathlib
 
 # directories skipped when walking source trees for manual pages
-_SKIP_DIRS = ['tests', 'tutorials', 'doc', 'output', 'ftn-custom', 'ftn-auto', 'ftn-mod', 'binding', 'config', 'lib', '.git', 'share', 'systems']
+_SKIP_DIRS = ['.claude', 'tests', 'tutorials', 'doc', 'output', 'ftn-custom', 'ftn-auto', 'ftn-mod', 'binding', 'config', 'lib', '.git', 'share', 'systems']
 
 def findlmansec(file):
     mansec = None
