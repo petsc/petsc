@@ -533,55 +533,54 @@ secant condition. The limited-memory variants do not store the full
 explicit Jacobian, and instead compute forward products and inverse
 applications based on a fixed number of stored update vectors.
 
-```{eval-rst}
-.. list-table:: PETSc LMVM matrix implementations.
-  :name: tab_matlmvmimpl
-  :header-rows: 1
+```{list-table} PETSc LMVM matrix implementations.
+:name: tab_matlmvmimpl
+:header-rows: 1
 
-  * - Method
-    - PETSc Type
-    - Name
-    - Property
-  * - "Good" Broyden   :cite:`keyprefix-griewank2012broyden`
-    - ``MATLMVMBrdn``
-    - ``lmvmbrdn``
-    - Square
-  * - "Bad" Broyden :cite:`keyprefix-griewank2012broyden`
-    - ``MATLMVMBadBrdn``
-    - ``lmvmbadbrdn``
-    - Square
-  * - Symmetric Rank-1 :cite:`keyprefix-nocedal2006numerical`
-    - ``MATLMVMSR1``
-    - ``lmvmsr1``
-    - Symmetric
-  * - Davidon-Fletcher-Powell (DFP) :cite:`keyprefix-nocedal2006numerical`
-    - ``MATLMVMDFP``
-    - ``lmvmdfp``
-    - SPD
-  * - Dense Davidon-Fletcher-Powell (DFP) :cite:`keyprefix-ErwayMarcia2017`
-    - ``MATLMVMDDFP``
-    - ``lmvmddfp``
-    - SPD
-  * - Broyden-Fletcher-Goldfarb-Shanno (BFGS) :cite:`keyprefix-nocedal2006numerical`
-    - ``MATLMVMBFGS``
-    - ``lmvmbfgs``
-    - SPD
-  * - Dense Broyden-Fletcher-Goldfarb-Shanno (BFGS) :cite:`keyprefix-ErwayMarcia2017`
-    - ``MATLMVMDBFGS``
-    - ``lmvmdbfgs``
-    - SPD
-  * - Dense Quasi-Newton
-    - ``MATLMVMDQN``
-    - ``lmvmdqn``
-    - SPD
-  * - Restricted Broyden Family :cite:`keyprefix-erway2017solving`
-    - ``MATLMVMSymBrdn``
-    - ``lmvmsymbrdn``
-    - SPD
-  * - Restricted Broyden Family (full-memory diagonal)
-    - ``MATLMVMDiagBrdn``
-    - ``lmvmdiagbrdn``
-    - SPD
+* - Method
+  - PETSc Type
+  - Name
+  - Property
+* - "Good" Broyden   {cite}`keyprefix-griewank2012broyden`
+  - `MATLMVMBrdn`
+  - `lmvmbrdn`
+  - Square
+* - "Bad" Broyden {cite}`keyprefix-griewank2012broyden`
+  - `MATLMVMBadBrdn`
+  - `lmvmbadbrdn`
+  - Square
+* - Symmetric Rank-1 {cite}`keyprefix-nocedal2006numerical`
+  - `MATLMVMSR1`
+  - `lmvmsr1`
+  - Symmetric
+* - Davidon-Fletcher-Powell (DFP) {cite}`keyprefix-nocedal2006numerical`
+  - `MATLMVMDFP`
+  - `lmvmdfp`
+  - SPD
+* - Dense Davidon-Fletcher-Powell (DFP) {cite}`keyprefix-ErwayMarcia2017`
+  - `MATLMVMDDFP`
+  - `lmvmddfp`
+  - SPD
+* - Broyden-Fletcher-Goldfarb-Shanno (BFGS) {cite}`keyprefix-nocedal2006numerical`
+  - `MATLMVMBFGS`
+  - `lmvmbfgs`
+  - SPD
+* - Dense Broyden-Fletcher-Goldfarb-Shanno (BFGS) {cite}`keyprefix-ErwayMarcia2017`
+  - `MATLMVMDBFGS`
+  - `lmvmdbfgs`
+  - SPD
+* - Dense Quasi-Newton
+  - `MATLMVMDQN`
+  - `lmvmdqn`
+  - SPD
+* - Restricted Broyden Family {cite}`keyprefix-erway2017solving`
+  - `MATLMVMSymBrdn`
+  - `lmvmsymbrdn`
+  - SPD
+* - Restricted Broyden Family (full-memory diagonal)
+  - `MATLMVMDiagBrdn`
+  - `lmvmdiagbrdn`
+  - SPD
 ```
 
 PETSc implements seven different LMVM matrices listed in the
@@ -872,60 +871,58 @@ where `viewer` was obtained with `PetscViewerDrawOpen()`. Additional
 viewers and options are given in the `MatView()` man page and
 {any}`sec_viewers`.
 
-```{eval-rst}
-.. list-table:: PETSc Matrix Operations
-  :name: fig_matrixops
-  :header-rows: 1
+```{list-table} PETSc Matrix Operations
+:name: fig_matrixops
+:header-rows: 1
 
-  * - Function Name
-    - Operation
-  * - ``MatAXPY(Mat Y, PetscScalar a, Mat X, MatStructure s);``
-    - :math:`Y = Y + a*X`
-  * - ``MatAYPX(Mat Y, PetscScalar a, Mat X, MatStructure s);``
-    - :math:`Y = a*Y + X`
-  * - ``MatMult(Mat A,Vec x, Vec y);``
-    - :math:`y = A*x`
-  * - ``MatMultAdd(Mat A,Vec x, Vec y,Vec z);``
-    - :math:`z = y + A*x`
-  * - ``MatMultTranspose(Mat A,Vec x, Vec y);``
-    - :math:`y = A^{T}*x`
-  * - ``MatMultTransposeAdd(Mat A, Vec x, Vec y, Vec z);``
-    - :math:`z = y + A^{T}*x`
-  * - ``MatNorm(Mat A,NormType type, PetscReal *r);``
-    - :math:`r = A_{type}`
-  * - ``MatDiagonalScale(Mat A,Vec l,Vec r);``
-    - :math:`A = \text{diag}(l)*A*\text{diag}(r)`
-  * - ``MatScale(Mat A,PetscScalar a);``
-    - :math:`A = a*A`
-  * - ``MatConvert(Mat A, MatType type, Mat *B);``
-    - :math:`B = A`
-  * - ``MatCopy(Mat A, Mat B, MatStructure s);``
-    - :math:`B = A`
-  * - ``MatGetDiagonal(Mat A, Vec x);``
-    - :math:`x = \text{diag}(A)`
-  * - ``MatTranspose(Mat A, MatReuse, Mat* B);``
-    - :math:`B = A^{T}`
-  * - ``MatZeroEntries(Mat A);``
-    - :math:`A = 0`
-  * - ``MatShift(Mat Y, PetscScalar a);``
-    - :math:`Y =  Y + a*I`
+* - Function Name
+  - Operation
+* - `MatAXPY(Mat Y, PetscScalar a, Mat X, MatStructure s);`
+  - $Y = Y + a*X$
+* - `MatAYPX(Mat Y, PetscScalar a, Mat X, MatStructure s);`
+  - $Y = a*Y + X$
+* - `MatMult(Mat A,Vec x, Vec y);`
+  - $y = A*x$
+* - `MatMultAdd(Mat A,Vec x, Vec y,Vec z);`
+  - $z = y + A*x$
+* - `MatMultTranspose(Mat A,Vec x, Vec y);`
+  - $y = A^{T}*x$
+* - `MatMultTransposeAdd(Mat A, Vec x, Vec y, Vec z);`
+  - $z = y + A^{T}*x$
+* - `MatNorm(Mat A,NormType type, PetscReal *r);`
+  - $r = A_{type}$
+* - `MatDiagonalScale(Mat A,Vec l,Vec r);`
+  - $A = \text{diag}(l)*A*\text{diag}(r)$
+* - `MatScale(Mat A,PetscScalar a);`
+  - $A = a*A$
+* - `MatConvert(Mat A, MatType type, Mat *B);`
+  - $B = A$
+* - `MatCopy(Mat A, Mat B, MatStructure s);`
+  - $B = A$
+* - `MatGetDiagonal(Mat A, Vec x);`
+  - $x = \text{diag}(A)$
+* - `MatTranspose(Mat A, MatReuse, Mat* B);`
+  - $B = A^{T}$
+* - `MatZeroEntries(Mat A);`
+  - $A = 0$
+* - `MatShift(Mat Y, PetscScalar a);`
+  - $Y =  Y + a*I$
 ```
 
-```{eval-rst}
-.. list-table:: Values of MatStructure
-  :name: fig_matstructure
-  :header-rows: 1
+```{list-table} Values of MatStructure
+:name: fig_matstructure
+:header-rows: 1
 
-  * - Name
-    - Meaning
-  * - ``SAME_NONZERO_PATTERN``
-    - the matrices have an identical nonzero pattern
-  * - ``DIFFERENT_NONZERO_PATTERN``
-    - the matrices may have a different nonzero pattern
-  * - ``SUBSET_NONZERO_PATTERN``
-    - the second matrix has a subset of the nonzeros in the first matrix
-  * - ``UNKNOWN_NONZERO_PATTERN``
-    - there is nothing known about the relation between the nonzero patterns of the two matrices
+* - Name
+  - Meaning
+* - `SAME_NONZERO_PATTERN`
+  - the matrices have an identical nonzero pattern
+* - `DIFFERENT_NONZERO_PATTERN`
+  - the matrices may have a different nonzero pattern
+* - `SUBSET_NONZERO_PATTERN`
+  - the second matrix has a subset of the nonzeros in the first matrix
+* - `UNKNOWN_NONZERO_PATTERN`
+  - there is nothing known about the relation between the nonzero patterns of the two matrices
 ```
 
 The `NormType` argument to `MatNorm()` is one of `NORM_1`,
@@ -1218,32 +1215,31 @@ See {any}`sec_matsub` and {any}`sec_matmatproduct`.
 
 PETSc has four families of graph operations that treat sparse `Mat` as representing graphs.
 
-```{eval-rst}
-.. list-table::
-   :widths: auto
-   :align: center
-   :header-rows: 1
+```{list-table}
+:widths: auto
+:align: center
+:header-rows: 1
 
-   * - Operation
-     - Type
-     - Available methods
-     - User guide
-   * - Ordering to reduce fill
-     - N/A
-     - ``MatOrderingType``
-     - :any:`sec_matfactor`
-   * - Partitioning for parallelism
-     - ``MatPartitioning``
-     - ``MatPartitioningType``
-     - :any:`sec_partitioning`
-   * - Coloring for parallelism or Jacobians
-     - ``MatColoring``
-     - ``MatColoringType``
-     - :any:`sec_fdmatrix`
-   * - Coarsening for multigrid
-     - ``MatCoarsen``
-     - ``MatCoarsenType``
-     - :any:`sec_amg`
+* - Operation
+  - Type
+  - Available methods
+  - User guide
+* - Ordering to reduce fill
+  - N/A
+  - `MatOrderingType`
+  - {any}`sec_matfactor`
+* - Partitioning for parallelism
+  - `MatPartitioning`
+  - `MatPartitioningType`
+  - {any}`sec_partitioning`
+* - Coloring for parallelism or Jacobians
+  - `MatColoring`
+  - `MatColoringType`
+  - {any}`sec_fdmatrix`
+* - Coarsening for multigrid
+  - `MatCoarsen`
+  - `MatCoarsenType`
+  - {any}`sec_amg`
 ```
 
 (sec_partitioning)=
@@ -1366,9 +1362,8 @@ requires a great deal of time.
 See {any}`sec_fdmatrix` and {any}`sec_matfactor` for discussions on performing graph coloring and computing graph reorderings to
 reduce fill in sparse matrix factorizations.
 
-```{eval-rst}
-.. bibliography:: /petsc.bib
-   :filter: docname in docnames
-   :keyprefix: keyprefix-
-   :labelprefix: ref-
+```{bibliography} /petsc.bib
+:filter: docname in docnames
+:keyprefix: keyprefix-
+:labelprefix: ref-
 ```

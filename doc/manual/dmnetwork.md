@@ -213,8 +213,6 @@ The above example does not explicitly use the component key. It is
 used when different component types are set at different vertices. In
 this case, `compkey` is used to differentiate the component type.
 
-```{eval-rst}
-.. bibliography:: /petsc.bib
-    :filter: docname in docnames
-
+```{bibliography} /petsc.bib
+:filter: docname in docnames
 ```

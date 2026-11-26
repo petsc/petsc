@@ -75,23 +75,14 @@ size of 5. In addition to displaying the flop rates for matrix-vector
 products, we display them for triangular solves obtained from an ILU(0)
 factorization.
 
-```{eval-rst}
-+------------+------------+-------+-----------------+------------------+
-| Problem    | Block size | Basic | I-node version  | Fixed block size |
-+============+============+=======+=================+==================+
-| Matrix-Vector Product (Mflop/sec)                                    |
-+------------+------------+-------+-----------------+------------------+
-| Multiphase | 3          | 27    | 43              | 70               |
-+------------+------------+-------+-----------------+------------------+
-| Euler      | 5          | 28    | 58              | 90               |
-+------------+------------+-------+-----------------+------------------+
-| Triangular Solves from ILU(0) (Mflop/sec)                            |
-+------------+------------+-------+-----------------+------------------+
-| Multiphase | 3          | 22    | 31              | 49               |
-+------------+------------+-------+-----------------+------------------+
-| Euler      | 5          | 22    | 39              | 65               |
-+------------+------------+-------+-----------------+------------------+
-```
+| Problem    | Block size | Basic | I-node version | Fixed block size |
+| ---------- | ---------- | ----- | -------------- | ---------------- |
+| **Matrix-Vector Product (Mflop/sec)** | | | | |
+| Multiphase | 3          | 27    | 43             | 70               |
+| Euler      | 5          | 28    | 58             | 90               |
+| **Triangular Solves from ILU(0) (Mflop/sec)** | | | | |
+| Multiphase | 3          | 22    | 31             | 49               |
+| Euler      | 5          | 22    | 39             | 65               |
 
 These examples demonstrate that careful implementations of the basic
 sequential kernels in PETSc can dramatically improve overall floating

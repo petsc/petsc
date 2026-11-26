@@ -187,7 +187,6 @@ unfinished data transfers.
 Application kernels can use `PetscDeviceContextGetStreamHandle()` to obtain the
 native stream and submit work in the same order as PETSc operations.
 
-```{eval-rst}
-.. bibliography:: /petsc.bib
-   :filter: docname in docnames
+```{bibliography} /petsc.bib
+:filter: docname in docnames
 ```

@@ -1161,7 +1161,6 @@ Each PETSc source code library directory has the following subdirectories:
 
 [^debug-footnote]: Configure PETSc with `--with-debugging`.
 
-```{eval-rst}
-.. bibliography:: /petsc.bib
-   :filter: docname in docnames
+```{bibliography} /petsc.bib
+:filter: docname in docnames
 ```

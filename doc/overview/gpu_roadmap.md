@@ -20,41 +20,40 @@ backend implementations.
 The following backends provide vector and matrix operations. Coverage varies
 by operation and matrix type.
 
-```{eval-rst}
-.. list-table::
-   :widths: auto
-   :header-rows: 1
+```{list-table}
+:widths: auto
+:header-rows: 1
 
-   * - Programming Model
-     - Supporting Package
-     - ``Vec`` Status
-     - ``Mat`` Status
-     - Supported GPU types
-   * - CUDA
-     - cuBLAS/cuSPARSE
-     - SUPPORTED
-     - SUPPORTED
-     - NVIDIA GPUs
-   * - HIP
-     - ROCm
-     - SUPPORTED
-     - SUPPORTED
-     - AMD GPUs
-   * - SYCL
-     - Kokkos and Kokkos Kernels
-     - SUPPORTED via Kokkos
-     - SUPPORTED via Kokkos
-     - Intel GPUs
-   * - OpenCL
-     - ViennaCL
-     - LEGACY SUPPORT
-     - LEGACY SUPPORT
-     - NVIDIA, AMD, Intel GPUs
-   * - Kokkos
-     - Kokkos and Kokkos Kernels
-     - SUPPORTED
-     - SUPPORTED
-     - NVIDIA, AMD, Intel GPUs
+* - Programming Model
+  - Supporting Package
+  - `Vec` Status
+  - `Mat` Status
+  - Supported GPU types
+* - CUDA
+  - cuBLAS/cuSPARSE
+  - SUPPORTED
+  - SUPPORTED
+  - NVIDIA GPUs
+* - HIP
+  - ROCm
+  - SUPPORTED
+  - SUPPORTED
+  - AMD GPUs
+* - SYCL
+  - Kokkos and Kokkos Kernels
+  - SUPPORTED via Kokkos
+  - SUPPORTED via Kokkos
+  - Intel GPUs
+* - OpenCL
+  - ViennaCL
+  - LEGACY SUPPORT
+  - LEGACY SUPPORT
+  - NVIDIA, AMD, Intel GPUs
+* - Kokkos
+  - Kokkos and Kokkos Kernels
+  - SUPPORTED
+  - SUPPORTED
+  - NVIDIA, AMD, Intel GPUs
 ```
 
 ______________________________________________________________________

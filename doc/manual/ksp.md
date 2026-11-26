@@ -304,144 +304,142 @@ currently support it results in an error message of the form
 KSPSetUp_Richardson:No right preconditioning for KSPRICHARDSON
 ```
 
-```{eval-rst}
-.. list-table:: KSP Objects
-  :name: tab-kspdefaults
-  :header-rows: 1
+```{list-table} KSP Objects
+:name: tab-kspdefaults
+:header-rows: 1
 
-  * - Method
-    - KSPType
-    - Options Database
-  * - Richardson
-    - ``KSPRICHARDSON``
-    - ``richardson``
-  * - Chebyshev
-    - ``KSPCHEBYSHEV``
-    - ``chebyshev``
-  * - Conjugate Gradient :cite:`hs:52`
-    - ``KSPCG``
-    - ``cg``
-  * - Pipelined Conjugate Gradients :cite:`ghyselsvanroose2014`
-    - ``KSPPIPECG``
-    - ``pipecg``
-  * - Pipelined Conjugate Gradients (Gropp)
-    - ``KSPGROPPCG``
-    - ``groppcg``
-  * - Pipelined Conjugate Gradients with Residual Replacement
-    - ``KSPPIPECGRR``
-    - ``pipecgrr``
-  * - Conjugate Gradients for the Normal Equations
-    - ``KSPCGNE``
-    - ``cgne``
-  * - Flexible Conjugate Gradients :cite:`flexiblecg`
-    - ``KSPFCG``
-    - ``fcg``
-  * -  Pipelined, Flexible Conjugate Gradients :cite:`sananschneppmay2016`
-    - ``KSPPIPEFCG``
-    - ``pipefcg``
-  * - Conjugate Gradients for Least Squares
-    - ``KSPCGLS``
-    - ``cgls``
-  * - Conjugate Gradients with Constraint (1)
-    - ``KSPNASH``
-    - ``nash``
-  * - Conjugate Gradients with Constraint (2)
-    - ``KSPSTCG``
-    - ``stcg``
-  * - Conjugate Gradients with Constraint (3)
-    - ``KSPGLTR``
-    - ``gltr``
-  * - Conjugate Gradients with Constraint (4)
-    - ``KSPQCG``
-    - ``qcg``
-  * - BiConjugate Gradient
-    - ``KSPBICG``
-    - ``bicg``
-  * - BiCGSTAB :cite:`v:92`
-    - ``KSPBCGS``
-    - ``bcgs``
-  * - Improved BiCGSTAB
-    - ``KSPIBCGS``
-    - ``ibcgs``
-  * - QMRCGSTAB :cite:`chan1994qmrcgs`
-    - ``KSPQMRCGS``
-    - ``qmrcgs``
-  * - Flexible BiCGSTAB
-    - ``KSPFBCGS``
-    - ``fbcgs``
-  * - Flexible BiCGSTAB (variant)
-    - ``KSPFBCGSR``
-    - ``fbcgsr``
-  * - Enhanced BiCGSTAB(L)
-    - ``KSPBCGSL``
-    - ``bcgsl``
-  * - IDR(s) :cite:`gijzen:2011`
-    - ``KSPIDR``
-    - ``idr``
-  * - Minimal Residual Method :cite:`paige.saunders:solution`
-    - ``KSPMINRES``
-    - ``minres``
-  * - Generalized Minimal Residual :cite:`saad.schultz:gmres`
-    - ``KSPGMRES``
-    - ``gmres``
-  * - Flexible Generalized Minimal Residual :cite:`saad1993`
-    - ``KSPFGMRES``
-    - ``fgmres``
-  * - Deflated Generalized Minimal Residual
-    - ``KSPDGMRES``
-    - ``dgmres``
-  * - Pipelined Generalized Minimal Residual :cite:`ghyselsashbymeerbergenvanroose2013`
-    - ``KSPPGMRES``
-    - ``pgmres``
-  * - Pipelined, Flexible Generalized Minimal Residual :cite:`sananschneppmay2016`
-    - ``KSPPIPEFGMRES``
-    - ``pipefgmres``
-  * - Generalized Minimal Residual with Accelerated Restart
-    - ``KSPLGMRES``
-    - ``lgmres``
-  * - Extended Krylov Subspace Method for multiple shifted systems
-    - ``KSPEKSM``
-    - ``eksm``
-  * - Conjugate Residual :cite:`eisenstat1983variational`
-    - ``KSPCR``
-    - ``cr``
-  * - Generalized Conjugate Residual
-    - ``KSPGCR``
-    - ``gcr``
-  * - Pipelined Conjugate Residual
-    - ``KSPPIPECR``
-    - ``pipecr``
-  * - Pipelined, Flexible Conjugate Residual :cite:`sananschneppmay2016`
-    - ``KSPPIPEGCR``
-    - ``pipegcr``
-  * - FETI-DP
-    - ``KSPFETIDP``
-    - ``fetidp``
-  * - Conjugate Gradient Squared :cite:`so:89`
-    - ``KSPCGS``
-    - ``cgs``
-  * - Transpose-Free Quasi-Minimal Residual (1) :cite:`f:93`
-    - ``KSPTFQMR``
-    - ``tfqmr``
-  * - Transpose-Free Quasi-Minimal Residual (2)
-    - ``KSPTCQMR``
-    - ``tcqmr``
-  * - Least Squares Method
-    - ``KSPLSQR``
-    - ``lsqr``
-  * - Symmetric LQ Method :cite:`paige.saunders:solution`
-    - ``KSPSYMMLQ``
-    - ``symmlq``
-  * - TSIRM
-    - ``KSPTSIRM``
-    - ``tsirm``
-  * - Python Shell
-    - ``KSPPYTHON``
-    - ``python``
-  * - Shell for no ``KSP`` method
-    - ``KSPNONE``
-    - ``none``
-
+* - Method
+  - KSPType
+  - Options Database
+* - Richardson
+  - `KSPRICHARDSON`
+  - `richardson`
+* - Chebyshev
+  - `KSPCHEBYSHEV`
+  - `chebyshev`
+* - Conjugate Gradient {cite}`hs:52`
+  - `KSPCG`
+  - `cg`
+* - Pipelined Conjugate Gradients {cite}`ghyselsvanroose2014`
+  - `KSPPIPECG`
+  - `pipecg`
+* - Pipelined Conjugate Gradients (Gropp)
+  - `KSPGROPPCG`
+  - `groppcg`
+* - Pipelined Conjugate Gradients with Residual Replacement
+  - `KSPPIPECGRR`
+  - `pipecgrr`
+* - Conjugate Gradients for the Normal Equations
+  - `KSPCGNE`
+  - `cgne`
+* - Flexible Conjugate Gradients {cite}`flexiblecg`
+  - `KSPFCG`
+  - `fcg`
+* - Pipelined, Flexible Conjugate Gradients {cite}`sananschneppmay2016`
+  - `KSPPIPEFCG`
+  - `pipefcg`
+* - Conjugate Gradients for Least Squares
+  - `KSPCGLS`
+  - `cgls`
+* - Conjugate Gradients with Constraint (1)
+  - `KSPNASH`
+  - `nash`
+* - Conjugate Gradients with Constraint (2)
+  - `KSPSTCG`
+  - `stcg`
+* - Conjugate Gradients with Constraint (3)
+  - `KSPGLTR`
+  - `gltr`
+* - Conjugate Gradients with Constraint (4)
+  - `KSPQCG`
+  - `qcg`
+* - BiConjugate Gradient
+  - `KSPBICG`
+  - `bicg`
+* - BiCGSTAB {cite}`v:92`
+  - `KSPBCGS`
+  - `bcgs`
+* - Improved BiCGSTAB
+  - `KSPIBCGS`
+  - `ibcgs`
+* - QMRCGSTAB {cite}`chan1994qmrcgs`
+  - `KSPQMRCGS`
+  - `qmrcgs`
+* - Flexible BiCGSTAB
+  - `KSPFBCGS`
+  - `fbcgs`
+* - Flexible BiCGSTAB (variant)
+  - `KSPFBCGSR`
+  - `fbcgsr`
+* - Enhanced BiCGSTAB(L)
+  - `KSPBCGSL`
+  - `bcgsl`
+* - IDR(s) {cite}`gijzen:2011`
+  - `KSPIDR`
+  - `idr`
+* - Minimal Residual Method {cite}`paige.saunders:solution`
+  - `KSPMINRES`
+  - `minres`
+* - Generalized Minimal Residual {cite}`saad.schultz:gmres`
+  - `KSPGMRES`
+  - `gmres`
+* - Flexible Generalized Minimal Residual {cite}`saad1993`
+  - `KSPFGMRES`
+  - `fgmres`
+* - Deflated Generalized Minimal Residual
+  - `KSPDGMRES`
+  - `dgmres`
+* - Pipelined Generalized Minimal Residual {cite}`ghyselsashbymeerbergenvanroose2013`
+  - `KSPPGMRES`
+  - `pgmres`
+* - Pipelined, Flexible Generalized Minimal Residual {cite}`sananschneppmay2016`
+  - `KSPPIPEFGMRES`
+  - `pipefgmres`
+* - Generalized Minimal Residual with Accelerated Restart
+  - `KSPLGMRES`
+  - `lgmres`
+* - Extended Krylov Subspace Method for multiple shifted systems
+  - `KSPEKSM`
+  - `eksm`
+* - Conjugate Residual {cite}`eisenstat1983variational`
+  - `KSPCR`
+  - `cr`
+* - Generalized Conjugate Residual
+  - `KSPGCR`
+  - `gcr`
+* - Pipelined Conjugate Residual
+  - `KSPPIPECR`
+  - `pipecr`
+* - Pipelined, Flexible Conjugate Residual {cite}`sananschneppmay2016`
+  - `KSPPIPEGCR`
+  - `pipegcr`
+* - FETI-DP
+  - `KSPFETIDP`
+  - `fetidp`
+* - Conjugate Gradient Squared {cite}`so:89`
+  - `KSPCGS`
+  - `cgs`
+* - Transpose-Free Quasi-Minimal Residual (1) {cite}`f:93`
+  - `KSPTFQMR`
+  - `tfqmr`
+* - Transpose-Free Quasi-Minimal Residual (2)
+  - `KSPTCQMR`
+  - `tcqmr`
+* - Least Squares Method
+  - `KSPLSQR`
+  - `lsqr`
+* - Symmetric LQ Method {cite}`paige.saunders:solution`
+  - `KSPSYMMLQ`
+  - `symmlq`
+* - TSIRM
+  - `KSPTSIRM`
+  - `tsirm`
+* - Python Shell
+  - `KSPPYTHON`
+  - `python`
+* - Shell for no `KSP` method
+  - `KSPNONE`
+  - `none`
 ```
 
 Note: the bi-conjugate gradient method requires application of both the
@@ -721,62 +719,61 @@ PETSc provides several domain decomposition methods/preconditioners including
 multiple multigrid solvers/preconditioners including `PCMG`, `PCGAMG`, `PCHYPRE`,
 `PCML`, and `PCAIR`. See further discussion below.
 
-```{eval-rst}
-.. list-table:: PETSc Preconditioners (partial list)
-   :name: tab-pcdefaults
-   :header-rows: 1
+```{list-table} PETSc Preconditioners (partial list)
+:name: tab-pcdefaults
+:header-rows: 1
 
-   * - Method
-     - PCType
-     - Options Database
-   * - Jacobi
-     - ``PCJACOBI``
-     - ``jacobi``
-   * - Block Jacobi
-     - ``PCBJACOBI``
-     - ``bjacobi``
-   * - SOR (and SSOR)
-     - ``PCSOR``
-     - ``sor``
-   * - SOR with Eisenstat trick
-     - ``PCEISENSTAT``
-     - ``eisenstat``
-   * - Incomplete Cholesky
-     - ``PCICC``
-     - ``icc``
-   * - Incomplete LU
-     - ``PCILU``
-     - ``ilu``
-   * - Additive Schwarz
-     - ``PCASM``
-     - ``asm``
-   * - Generalized Additive Schwarz
-     - ``PCGASM``
-     - ``gasm``
-   * - Algebraic Multigrid
-     - ``PCGAMG``
-     - ``gamg``
-   * - Balancing Domain Decomposition by Constraints
-     - ``PCBDDC``
-     - ``bddc``
-   * - Linear solver
-     - ``PCKSP``
-     - ``ksp``
-   * - Combination of preconditioners
-     - ``PCCOMPOSITE``
-     - ``composite``
-   * - LU
-     - ``PCLU``
-     - ``lu``
-   * - Cholesky
-     - ``PCCHOLESKY``
-     - ``cholesky``
-   * - No preconditioning
-     - ``PCNONE``
-     - ``none``
-   * - Shell for user-defined ``PC``
-     - ``PCSHELL``
-     - ``shell``
+* - Method
+  - PCType
+  - Options Database
+* - Jacobi
+  - `PCJACOBI`
+  - `jacobi`
+* - Block Jacobi
+  - `PCBJACOBI`
+  - `bjacobi`
+* - SOR (and SSOR)
+  - `PCSOR`
+  - `sor`
+* - SOR with Eisenstat trick
+  - `PCEISENSTAT`
+  - `eisenstat`
+* - Incomplete Cholesky
+  - `PCICC`
+  - `icc`
+* - Incomplete LU
+  - `PCILU`
+  - `ilu`
+* - Additive Schwarz
+  - `PCASM`
+  - `asm`
+* - Generalized Additive Schwarz
+  - `PCGASM`
+  - `gasm`
+* - Algebraic Multigrid
+  - `PCGAMG`
+  - `gamg`
+* - Balancing Domain Decomposition by Constraints
+  - `PCBDDC`
+  - `bddc`
+* - Linear solver
+  - `PCKSP`
+  - `ksp`
+* - Combination of preconditioners
+  - `PCCOMPOSITE`
+  - `composite`
+* - LU
+  - `PCLU`
+  - `lu`
+* - Cholesky
+  - `PCCHOLESKY`
+  - `cholesky`
+* - No preconditioning
+  - `PCNONE`
+  - `none`
+* - Shell for user-defined `PC`
+  - `PCSHELL`
+  - `shell`
 ```
 
 Each preconditioner may have associated with it a set of options, which
@@ -2651,131 +2648,130 @@ To use these solvers, one may:
    `-ksp_type preonly -pc_type lu`
    `-pc_factor_mat_solver_type superlu_dist`.
 
-```{eval-rst}
-.. list-table:: Options for External Solvers
-   :name: tab-externaloptions
-   :header-rows: 1
+```{list-table} Options for External Solvers
+:name: tab-externaloptions
+:header-rows: 1
 
-   * - MatType
-     - PCType
-     - MatSolverType
-     - Package
-   * - ``seqaij``
-     - ``lu``
-     - ``MATSOLVERESSL``
-     - ``essl``
-   * - ``seqaij``
-     - ``lu``
-     - ``MATSOLVERLUSOL``
-     -  ``lusol``
-   * - ``seqaij``
-     - ``lu``
-     - ``MATSOLVERMATLAB``
-     - ``matlab``
-   * - ``aij``
-     - ``lu``
-     - ``MATSOLVERMUMPS``
-     - ``mumps``
-   * - ``aij``
-     - ``cholesky``
-     - -
-     - -
-   * - ``sbaij``
-     - ``cholesky``
-     - -
-     - -
-   * - ``seqaij``
-     - ``lu``
-     - ``MATSOLVERSUPERLU``
-     - ``superlu``
-   * - ``aij``
-     - ``lu``
-     - ``MATSOLVERSUPERLU_DIST``
-     - ``superlu_dist``
-   * - ``seqaij``
-     - ``lu``
-     - ``MATSOLVERUMFPACK``
-     - ``umfpack``
-   * - ``seqaij``
-     - ``cholesky``
-     - ``MATSOLVERCHOLMOD``
-     - ``cholmod``
-   * - ``seqaij``
-     - ``lu``
-     - ``MATSOLVERKLU``
-     -  ``klu``
-   * - ``dense``
-     - ``lu``
-     - ``MATSOLVERELEMENTAL``
-     -  ``elemental``
-   * - ``dense``
-     - ``cholesky``
-     - -
-     - -
-   * - ``seqaij``
-     - ``lu``
-     - ``MATSOLVERMKL_PARDISO``
-     - ``mkl_pardiso``
-   * - ``aij``
-     - ``lu``
-     - ``MATSOLVERMKL_CPARDISO``
-     - ``mkl_cpardiso``
-   * - ``aij``
-     - ``lu``
-     - ``MATSOLVERPASTIX``
-     -  ``pastix``
-   * - ``aij``
-     - ``cholesky``
-     - ``MATSOLVERBAS``
-     -  ``bas``
-   * - ``aijcusparse``
-     - ``lu``
-     - ``MATSOLVERCUSPARSE``
-     - ``cusparse``
-   * - ``aijcusparse``
-     - ``cholesky``
-     -  -
-     -  -
-   * - ``aij``
-     - ``lu``, ``cholesky``
-     - ``MATSOLVERPETSC``
-     - ``petsc``
-   * - ``baij``
-     - -
-     - -
-     - -
-   * - ``aijcrl``
-     - -
-     - -
-     - -
-   * - ``aijperm``
-     - -
-     - -
-     - -
-   * - ``seqdense``
-     - -
-     - -
-     - -
-   * - ``aij``
-     - -
-     - -
-     - -
-   * - ``baij``
-     - -
-     - -
-     - -
-   * - ``aijcrl``
-     - -
-     - -
-     - -
-   * - ``aijperm``
-     - -
-     - -
-     - -
-   * - ``seqdense``
-     - -
-     - -
-     - -
+* - MatType
+  - PCType
+  - MatSolverType
+  - Package
+* - `seqaij`
+  - `lu`
+  - `MATSOLVERESSL`
+  - `essl`
+* - `seqaij`
+  - `lu`
+  - `MATSOLVERLUSOL`
+  - `lusol`
+* - `seqaij`
+  - `lu`
+  - `MATSOLVERMATLAB`
+  - `matlab`
+* - `aij`
+  - `lu`
+  - `MATSOLVERMUMPS`
+  - `mumps`
+* - `aij`
+  - `cholesky`
+  - \-
+  - \-
+* - `sbaij`
+  - `cholesky`
+  - \-
+  - \-
+* - `seqaij`
+  - `lu`
+  - `MATSOLVERSUPERLU`
+  - `superlu`
+* - `aij`
+  - `lu`
+  - `MATSOLVERSUPERLU_DIST`
+  - `superlu_dist`
+* - `seqaij`
+  - `lu`
+  - `MATSOLVERUMFPACK`
+  - `umfpack`
+* - `seqaij`
+  - `cholesky`
+  - `MATSOLVERCHOLMOD`
+  - `cholmod`
+* - `seqaij`
+  - `lu`
+  - `MATSOLVERKLU`
+  - `klu`
+* - `dense`
+  - `lu`
+  - `MATSOLVERELEMENTAL`
+  - `elemental`
+* - `dense`
+  - `cholesky`
+  - \-
+  - \-
+* - `seqaij`
+  - `lu`
+  - `MATSOLVERMKL_PARDISO`
+  - `mkl_pardiso`
+* - `aij`
+  - `lu`
+  - `MATSOLVERMKL_CPARDISO`
+  - `mkl_cpardiso`
+* - `aij`
+  - `lu`
+  - `MATSOLVERPASTIX`
+  - `pastix`
+* - `aij`
+  - `cholesky`
+  - `MATSOLVERBAS`
+  - `bas`
+* - `aijcusparse`
+  - `lu`
+  - `MATSOLVERCUSPARSE`
+  - `cusparse`
+* - `aijcusparse`
+  - `cholesky`
+  - \-
+  - \-
+* - `aij`
+  - `lu`, `cholesky`
+  - `MATSOLVERPETSC`
+  - `petsc`
+* - `baij`
+  - \-
+  - \-
+  - \-
+* - `aijcrl`
+  - \-
+  - \-
+  - \-
+* - `aijperm`
+  - \-
+  - \-
+  - \-
+* - `seqdense`
+  - \-
+  - \-
+  - \-
+* - `aij`
+  - \-
+  - \-
+  - \-
+* - `baij`
+  - \-
+  - \-
+  - \-
+* - `aijcrl`
+  - \-
+  - \-
+  - \-
+* - `aijperm`
+  - \-
+  - \-
+  - \-
+* - `seqdense`
+  - \-
+  - \-
+  - \-
 ```
 
 The default and available input options for each external software can
@@ -2933,7 +2929,6 @@ See {any}`sec_pcmpi_study` for a study of the use of `PCMPI` on a specific PETSc
 ```{rubric} References
 ```
 
-```{eval-rst}
-.. bibliography:: /petsc.bib
-   :filter: docname in docnames
+```{bibliography} /petsc.bib
+:filter: docname in docnames
 ```

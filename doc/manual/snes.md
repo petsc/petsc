@@ -266,92 +266,90 @@ purpose. A complete list can be found by consulting the manual pages or
 by running a program with the `-help` option; we discuss just a few in
 the sections below.
 
-```{eval-rst}
-.. list-table:: PETSc Nonlinear Solvers
-   :name: tab-snesdefaults
-   :header-rows: 1
+```{list-table} PETSc Nonlinear Solvers
+:name: tab-snesdefaults
+:header-rows: 1
 
-   * - Method
-     - SNESType
-     - Options Name
-     - Default Line Search
-   * - Line Search Newton
-     - ``SNESNEWTONLS``
-     - ``newtonls``
-     - ``SNESLINESEARCHBT``
-   * - Trust region Newton
-     - ``SNESNEWTONTR``
-     - ``newtontr``
-     - —
-   * - Newton with Arc Length Continuation
-     - ``SNESNEWTONAL``
-     - ``newtonal``
-     - —
-   * - Nonlinear Richardson
-     - ``SNESNRICHARDSON``
-     - ``nrichardson``
-     - ``SNESLINESEARCHSECANT``
-   * - Nonlinear CG
-     - ``SNESNCG``
-     - ``ncg``
-     - ``SNESLINESEARCHCP``
-   * - Nonlinear GMRES
-     - ``SNESNGMRES``
-     - ``ngmres``
-     - ``SNESLINESEARCHSECANT``
-   * - Quasi-Newton
-     - ``SNESQN``
-     - ``qn``
-     - see :any:`tab-qndefaults`
-   * - Full Approximation Scheme
-     - ``SNESFAS``
-     - ``fas``
-     - —
-   * - Nonlinear ASM
-     - ``SNESNASM``
-     - ``nasm``
-     - –
-   * - ASPIN
-     - ``SNESASPIN``
-     - ``aspin``
-     - ``SNESLINESEARCHBT``
-   * - Nonlinear Gauss-Seidel
-     - ``SNESNGS``
-     - ``ngs``
-     - –
-   * - Anderson Mixing
-     - ``SNESANDERSON``
-     - ``anderson``
-     - –
-   * -  Newton with constraints (1)
-     - ``SNESVINEWTONRSLS``
-     - ``vinewtonrsls``
-     - ``SNESLINESEARCHBT``
-   * -  Newton with constraints (2)
-     - ``SNESVINEWTONSSLS``
-     - ``vinewtonssls``
-     - ``SNESLINESEARCHBT``
-   * - Multi-stage Smoothers
-     - ``SNESMS``
-     - ``ms``
-     - –
-   * - Composite
-     - ``SNESCOMPOSITE``
-     - ``composite``
-     - –
-   * - Linear solve only
-     - ``SNESKSPONLY``
-     - ``ksponly``
-     - –
-   * - Python Shell
-     - ``SNESPYTHON``
-     - ``python``
-     - –
-   * - Shell (user-defined)
-     - ``SNESSHELL``
-     - ``shell``
-     - –
-
+* - Method
+  - SNESType
+  - Options Name
+  - Default Line Search
+* - Line Search Newton
+  - `SNESNEWTONLS`
+  - `newtonls`
+  - `SNESLINESEARCHBT`
+* - Trust region Newton
+  - `SNESNEWTONTR`
+  - `newtontr`
+  - —
+* - Newton with Arc Length Continuation
+  - `SNESNEWTONAL`
+  - `newtonal`
+  - —
+* - Nonlinear Richardson
+  - `SNESNRICHARDSON`
+  - `nrichardson`
+  - `SNESLINESEARCHSECANT`
+* - Nonlinear CG
+  - `SNESNCG`
+  - `ncg`
+  - `SNESLINESEARCHCP`
+* - Nonlinear GMRES
+  - `SNESNGMRES`
+  - `ngmres`
+  - `SNESLINESEARCHSECANT`
+* - Quasi-Newton
+  - `SNESQN`
+  - `qn`
+  - see {any}`tab-qndefaults`
+* - Full Approximation Scheme
+  - `SNESFAS`
+  - `fas`
+  - —
+* - Nonlinear ASM
+  - `SNESNASM`
+  - `nasm`
+  - –
+* - ASPIN
+  - `SNESASPIN`
+  - `aspin`
+  - `SNESLINESEARCHBT`
+* - Nonlinear Gauss-Seidel
+  - `SNESNGS`
+  - `ngs`
+  - –
+* - Anderson Mixing
+  - `SNESANDERSON`
+  - `anderson`
+  - –
+* - Newton with constraints (1)
+  - `SNESVINEWTONRSLS`
+  - `vinewtonrsls`
+  - `SNESLINESEARCHBT`
+* - Newton with constraints (2)
+  - `SNESVINEWTONSSLS`
+  - `vinewtonssls`
+  - `SNESLINESEARCHBT`
+* - Multi-stage Smoothers
+  - `SNESMS`
+  - `ms`
+  - –
+* - Composite
+  - `SNESCOMPOSITE`
+  - `composite`
+  - –
+* - Linear solve only
+  - `SNESKSPONLY`
+  - `ksponly`
+  - –
+* - Python Shell
+  - `SNESPYTHON`
+  - `python`
+  - –
+* - Shell (user-defined)
+  - `SNESSHELL`
+  - `shell`
+  - –
 ```
 
 ### Line Search Newton
@@ -362,21 +360,34 @@ default, this technique employs cubic backtracking
 {cite}`dennis:83`. Alternative line search techniques are
 listed in Table {any}`tab-linesearches`.
 
-```{eval-rst}
-.. table:: PETSc Line Search Methods
-   :name: tab-linesearches
+```{list-table} PETSc Line Search Methods
+:name: tab-linesearches
+:header-rows: 1
 
-   ==================== =========================== ================
-   **Line Search**      **SNESLineSearchType**      **Options Name**
-   ==================== =========================== ================
-   Backtracking         ``SNESLINESEARCHBT``        ``bt``
-   (damped) step        ``SNESLINESEARCHNONE``      ``none``
-   Secant method        ``SNESLINESEARCHSECANT``    ``secant``
-   Critical point       ``SNESLINESEARCHCP``        ``cp``
-   Error-oriented       ``SNESLINESEARCHNLEQERR``   ``nleqerr``
-   Bisection            ``SNESLINESEARCHBISECTION`` ``bisection``
-   Shell                ``SNESLINESEARCHSHELL``     ``shell``
-   ==================== =========================== ================
+* - Line Search
+  - SNESLineSearchType
+  - Options Name
+* - Backtracking
+  - `SNESLINESEARCHBT`
+  - `bt`
+* - (damped) step
+  - `SNESLINESEARCHNONE`
+  - `none`
+* - Secant method
+  - `SNESLINESEARCHSECANT`
+  - `secant`
+* - Critical point
+  - `SNESLINESEARCHCP`
+  - `cp`
+* - Error-oriented
+  - `SNESLINESEARCHNLEQERR`
+  - `nleqerr`
+* - Bisection
+  - `SNESLINESEARCHBISECTION`
+  - `bisection`
+* - Shell
+  - `SNESLINESEARCHSHELL`
+  - `shell`
 ```
 
 Every `SNES` has a line search context of type `SNESLineSearch` that
@@ -669,27 +680,26 @@ This iteration is similar to the line search Newton methods.
 The quasi-Newton methods support the use of a nonlinear preconditioner that can be obtained with `SNESGetNPC()` and then configured; or that can be configured with
 `SNES`, `KSP`, and `PC` options using the options database prefix `-npc_`.
 
-```{eval-rst}
-.. list-table:: PETSc quasi-Newton solvers
-   :name: tab-qndefaults
-   :header-rows: 1
+```{list-table} PETSc quasi-Newton solvers
+:name: tab-qndefaults
+:header-rows: 1
 
-   * - QN Method
-     - ``SNESQNType``
-     - Options Name
-     - Default Line Search
-   * - L-BFGS
-     - ``SNES_QN_LBFGS``
-     - ``lbfgs``
-     - ``SNESLINESEARCHCP``
-   * - “Good” Broyden
-     - ``SNES_QN_BROYDEN``
-     - ``broyden``
-     - ``SNESLINESEARCHNONE``
-   * - “Bad” Broyden
-     - ``SNES_QN_BADBROYDEN``
-     - ``badbroyden``
-     - ``SNESLINESEARCHSECANT``
+* - QN Method
+  - `SNESQNType`
+  - Options Name
+  - Default Line Search
+* - L-BFGS
+  - `SNES_QN_LBFGS`
+  - `lbfgs`
+  - `SNESLINESEARCHCP`
+* - “Good” Broyden
+  - `SNES_QN_BROYDEN`
+  - `broyden`
+  - `SNESLINESEARCHNONE`
+* - “Bad” Broyden
+  - `SNES_QN_BADBROYDEN`
+  - `badbroyden`
+  - `SNESLINESEARCHSECANT`
 ```
 
 One may also control the form of the initial Jacobian approximation with
@@ -1136,19 +1146,18 @@ the options `-snes_mf` and `-user_precond` then it uses a
 matrix-free application of the matrix-vector multiple and a user
 provided matrix-free Jacobian.
 
-```{eval-rst}
-.. list-table:: Jacobian Options
-   :name: tab-jacobians
+```{list-table} Jacobian Options
+:name: tab-jacobians
 
-   * - Matrix Use
-     - Conventional Matrix Formats
-     - Matrix-free versions
-   * - Jacobian Matrix
-     - Create matrix with ``MatCreate()``:math:`^*`.  Assemble matrix with user-defined routine :math:`^\dagger`
-     - Create matrix with ``MatCreateShell()``.  Use ``MatShellSetOperation()`` to set various matrix actions, or use ``MatCreateMFFD()`` or ``MatCreateSNESMF()``.
-   * - Matrix used to construct the preconditioner
-     - Create matrix with ``MatCreate()``:math:`^*`.  Assemble matrix with user-defined routine :math:`^\dagger`
-     - Use ``SNESGetKSP()`` and ``KSPGetPC()`` to access the ``PC``, then use ``PCSetType(pc, PCSHELL)`` followed by ``PCShellSetApply()``.
+* - Matrix Use
+  - Conventional Matrix Formats
+  - Matrix-free versions
+* - Jacobian Matrix
+  - Create matrix with `MatCreate()`$^*$.  Assemble matrix with user-defined routine $^\dagger$
+  - Create matrix with `MatCreateShell()`.  Use `MatShellSetOperation()` to set various matrix actions, or use `MatCreateMFFD()` or `MatCreateSNESMF()`.
+* - Matrix used to construct the preconditioner
+  - Create matrix with `MatCreate()`$^*$.  Assemble matrix with user-defined routine $^\dagger$
+  - Use `SNESGetKSP()` and `KSPGetPC()` to access the `PC`, then use `PCSetType(pc, PCSHELL)` followed by `PCShellSetApply()`.
 ```
 
 $^*$ Use either the generic `MatCreate()` or a format-specific variant such as `MatCreateAIJ()`.
@@ -1237,42 +1246,41 @@ used.
 
 PETSc provides the following coloring algorithms, which can be selected using `MatColoringSetType()` or via the command line argument `-mat_coloring_type`.
 
-```{eval-rst}
-.. list-table::
-   :header-rows: 1
+```{list-table}
+:header-rows: 1
 
-   * - Algorithm
-     - ``MatColoringType``
-     - ``-mat_coloring_type``
-     - Parallel
-   * - smallest-last :cite:`more84`
-     - ``MATCOLORINGSL``
-     - ``sl``
-     - No
-   * - largest-first :cite:`more84`
-     - ``MATCOLORINGLF``
-     - ``lf``
-     - No
-   * - incidence-degree :cite:`more84`
-     - ``MATCOLORINGID``
-     - ``id``
-     - No
-   * - Jones-Plassmann :cite:`jp:pcolor`
-     - ``MATCOLORINGJP``
-     - ``jp``
-     - Yes
-   * - Greedy
-     - ``MATCOLORINGGREEDY``
-     - ``greedy``
-     - Yes
-   * - Natural (1 color per column)
-     - ``MATCOLORINGNATURAL``
-     - ``natural``
-     - Yes
-   * - Power (:math:`A^k` followed by 1-coloring)
-     - ``MATCOLORINGPOWER``
-     - ``power``
-     - Yes
+* - Algorithm
+  - `MatColoringType`
+  - `-mat_coloring_type`
+  - Parallel
+* - smallest-last {cite}`more84`
+  - `MATCOLORINGSL`
+  - `sl`
+  - No
+* - largest-first {cite}`more84`
+  - `MATCOLORINGLF`
+  - `lf`
+  - No
+* - incidence-degree {cite}`more84`
+  - `MATCOLORINGID`
+  - `id`
+  - No
+* - Jones-Plassmann {cite}`jp:pcolor`
+  - `MATCOLORINGJP`
+  - `jp`
+  - Yes
+* - Greedy
+  - `MATCOLORINGGREEDY`
+  - `greedy`
+  - Yes
+* - Natural (1 color per column)
+  - `MATCOLORINGNATURAL`
+  - `natural`
+  - Yes
+* - Power ($A^k$ followed by 1-coloring)
+  - `MATCOLORINGPOWER`
+  - `power`
+  - Yes
 ```
 
 As for the matrix-free computation of Jacobians ({any}`sec_nlmatrixfree`), two parameters affect the accuracy of the
@@ -1431,7 +1439,6 @@ and accessed with
 SNESCompositeGetSNES(SNES, PetscInt, SNES *);
 ```
 
-```{eval-rst}
-.. bibliography:: /petsc.bib
-   :filter: docname in docnames
+```{bibliography} /petsc.bib
+:filter: docname in docnames
 ```

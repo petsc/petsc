@@ -1151,187 +1151,163 @@ The Newton line search method can be selected by using the TAO solver
 gradient evaluations should be performed simultaneously when using this
 algorithm.
 
-> ```{eval-rst}
-> .. table:: Summary of ``nls`` options
->    :name: table_nlsoptions
+> :::{list-table} Summary of `nls` options
+> :name: table_nlsoptions
+> :header-rows: 1
 >
->    +--------------------------+----------------+--------------------+--------------------+
->    | Name  ``-tao_nls_``      | Value          | Default            | Description        |
->    +==========================+================+====================+====================+
->    |          ``ksp_type``    | cg, nash,      | stcg               | KSPType for        |
->    |                          | stcg, gltr     |                    | linear system      |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``pc_type``     | none, jacobi   | lmvm               | PCType for linear  |
->    |                          |                |                    | system             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``sval``        | real           | :math:`0`          | Initial            |
->    |                          |                |                    | perturbation       |
->    |                          |                |                    | value              |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``imin``        | real           | :math:`10^{-4}`    | Minimum            |
->    |                          |                |                    | initial            |
->    |                          |                |                    | perturbation       |
->    |                          |                |                    | value              |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``imax``        | real           | :math:`100`        | Maximum            |
->    |                          |                |                    | initial            |
->    |                          |                |                    | perturbation       |
->    |                          |                |                    | value              |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``imfac``       | real           | :math:`0.1`        | Gradient norm      |
->    |                          |                |                    | factor when        |
->    |                          |                |                    | initializing       |
->    |                          |                |                    | perturbation       |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``pmax``        | real           | :math:`100`        | Maximum            |
->    |                          |                |                    | perturbation       |
->    |                          |                |                    | when               |
->    |                          |                |                    | increasing         |
->    |                          |                |                    | value              |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``pgfac``       | real           | :math:`10`         | Perturbation growth|
->    |                          |                |                    | when               |
->    |                          |                |                    | increasing         |
->    |                          |                |                    | value              |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``pmgfac``      | real           | :math:`0.1`        | Gradient norm      |
->    |                          |                |                    | factor when        |
->    |                          |                |                    | increasing         |
->    |                          |                |                    | perturbation       |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``pmin``        | real           | :math:`10^{-12}`   | Minimum non-zero   |
->    |                          |                |                    | perturbation       |
->    |                          |                |                    | when               |
->    |                          |                |                    | decreasing         |
->    |                          |                |                    | value              |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``psfac``       | real           | :math:`0.4`        | Perturbation shrink|
->    |                          |                |                    | factor when        |
->    |                          |                |                    | decreasing         |
->    |                          |                |                    | value              |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``pmsfac``      | real           | :math:`0.1`        | Gradient norm      |
->    |                          |                |                    | factor when        |
->    |                          |                |                    | decreasing         |
->    |                          |                |                    | perturbation       |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``nu1``         | real           | 0.25               | :math:`\nu_1`      |
->    |                          |                |                    | in ``step``        |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``nu2``         | real           | 0.50               | :math:`\nu_2`      |
->    |                          |                |                    | in ``step``        |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``nu3``         | real           | 1.00               | :math:`\nu_3`      |
->    |                          |                |                    | in ``step``        |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``nu4``         | real           | 1.25               | :math:`\nu_4`      |
->    |                          |                |                    | in ``step``        |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``omega1``      | real           | 0.25               | :math:`\omega_1`   |
->    |                          |                |                    | in ``step``        |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``omega2``      | real           | 0.50               | :math:`\omega_2`   |
->    |                          |                |                    | in ``step``        |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``omega3``      | real           | 1.00               | :math:`\omega_3`   |
->    |                          |                |                    | in ``step``        |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``omega4``      | real           | 2.00               | :math:`\omega_4`   |
->    |                          |                |                    | in ``step``        |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``omega5``      | real           | 4.00               | :math:`\omega_5`   |
->    |                          |                |                    | in ``step``        |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``eta1``        | real           | :math:`10^{-4}`    | :math:`\eta_1`     |
->    |                          |                |                    | in                 |
->    |                          |                |                    | ``reduction``      |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``eta2``        | real           | 0.25               | :math:`\eta_2`     |
->    |                          |                |                    | in                 |
->    |                          |                |                    | ``reduction``      |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``eta3``        | real           | 0.50               | :math:`\eta_3`     |
->    |                          |                |                    | in                 |
->    |                          |                |                    | ``reduction``      |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``eta4``        | real           | 0.90               | :math:`\eta_4`     |
->    |                          |                |                    | in                 |
->    |                          |                |                    | ``reduction``      |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``alpha1``      | real           | 0.25               | :math:`\alpha_1`   |
->    |                          |                |                    | in                 |
->    |                          |                |                    | ``reduction``      |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``alpha2``      | real           | 0.50               | :math:`\alpha_2`   |
->    |                          |                |                    | in                 |
->    |                          |                |                    | ``reduction``      |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``alpha3``      | real           | 1.00               | :math:`\alpha_3`   |
->    |                          |                |                    | in                 |
->    |                          |                |                    | ``reduction``      |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``alpha4``      | real           | 2.00               | :math:`\alpha_4`   |
->    |                          |                |                    | in                 |
->    |                          |                |                    | ``reduction``      |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``alpha5``      | real           | 4.00               | :math:`\alpha_5`   |
->    |                          |                |                    | in                 |
->    |                          |                |                    | ``reduction``      |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``mu1``         | real           | 0.10               | :math:`\mu_1`      |
->    |                          |                |                    | in                 |
->    |                          |                |                    | ``interpolation``  |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``mu2``         | real           | 0.50               | :math:`\mu_2`      |
->    |                          |                |                    | in                 |
->    |                          |                |                    | ``interpolation``  |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``gamma1``      | real           | 0.25               | :math:`\gamma_1`   |
->    |                          |                |                    | in                 |
->    |                          |                |                    | ``interpolation``  |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``gamma2``      | real           | 0.50               | :math:`\gamma_2`   |
->    |                          |                |                    | in                 |
->    |                          |                |                    | ``interpolation``  |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``gamma3``      | real           | 2.00               | :math:`\gamma_3`   |
->    |                          |                |                    | in                 |
->    |                          |                |                    | ``interpolation``  |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``gamma4``      | real           | 4.00               | :math:`\gamma_4`   |
->    |                          |                |                    | in                 |
->    |                          |                |                    | ``interpolation``  |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
->    |          ``theta``       | real           | 0.05               | :math:`\theta`     |
->    |                          |                |                    | in                 |
->    |                          |                |                    | ``interpolation``  |
->    |                          |                |                    | update             |
->    +--------------------------+----------------+--------------------+--------------------+
-> ```
+> * - Name `-tao_nls_`
+>   - Value
+>   - Default
+>   - Description
+> * - `ksp_type`
+>   - cg, nash, stcg, gltr
+>   - stcg
+>   - KSPType for linear system
+> * - `pc_type`
+>   - none, jacobi
+>   - lmvm
+>   - PCType for linear system
+> * - `sval`
+>   - real
+>   - $0$
+>   - Initial perturbation value
+> * - `imin`
+>   - real
+>   - $10^{-4}$
+>   - Minimum initial perturbation value
+> * - `imax`
+>   - real
+>   - $100$
+>   - Maximum initial perturbation value
+> * - `imfac`
+>   - real
+>   - $0.1$
+>   - Gradient norm factor when initializing perturbation
+> * - `pmax`
+>   - real
+>   - $100$
+>   - Maximum perturbation when increasing value
+> * - `pgfac`
+>   - real
+>   - $10$
+>   - Perturbation growth when increasing value
+> * - `pmgfac`
+>   - real
+>   - $0.1$
+>   - Gradient norm factor when increasing perturbation
+> * - `pmin`
+>   - real
+>   - $10^{-12}$
+>   - Minimum non-zero perturbation when decreasing value
+> * - `psfac`
+>   - real
+>   - $0.4$
+>   - Perturbation shrink factor when decreasing value
+> * - `pmsfac`
+>   - real
+>   - $0.1$
+>   - Gradient norm factor when decreasing perturbation
+> * - `nu1`
+>   - real
+>   - 0.25
+>   - $\nu_1$ in `step` update
+> * - `nu2`
+>   - real
+>   - 0.50
+>   - $\nu_2$ in `step` update
+> * - `nu3`
+>   - real
+>   - 1.00
+>   - $\nu_3$ in `step` update
+> * - `nu4`
+>   - real
+>   - 1.25
+>   - $\nu_4$ in `step` update
+> * - `omega1`
+>   - real
+>   - 0.25
+>   - $\omega_1$ in `step` update
+> * - `omega2`
+>   - real
+>   - 0.50
+>   - $\omega_2$ in `step` update
+> * - `omega3`
+>   - real
+>   - 1.00
+>   - $\omega_3$ in `step` update
+> * - `omega4`
+>   - real
+>   - 2.00
+>   - $\omega_4$ in `step` update
+> * - `omega5`
+>   - real
+>   - 4.00
+>   - $\omega_5$ in `step` update
+> * - `eta1`
+>   - real
+>   - $10^{-4}$
+>   - $\eta_1$ in `reduction` update
+> * - `eta2`
+>   - real
+>   - 0.25
+>   - $\eta_2$ in `reduction` update
+> * - `eta3`
+>   - real
+>   - 0.50
+>   - $\eta_3$ in `reduction` update
+> * - `eta4`
+>   - real
+>   - 0.90
+>   - $\eta_4$ in `reduction` update
+> * - `alpha1`
+>   - real
+>   - 0.25
+>   - $\alpha_1$ in `reduction` update
+> * - `alpha2`
+>   - real
+>   - 0.50
+>   - $\alpha_2$ in `reduction` update
+> * - `alpha3`
+>   - real
+>   - 1.00
+>   - $\alpha_3$ in `reduction` update
+> * - `alpha4`
+>   - real
+>   - 2.00
+>   - $\alpha_4$ in `reduction` update
+> * - `alpha5`
+>   - real
+>   - 4.00
+>   - $\alpha_5$ in `reduction` update
+> * - `mu1`
+>   - real
+>   - 0.10
+>   - $\mu_1$ in `interpolation` update
+> * - `mu2`
+>   - real
+>   - 0.50
+>   - $\mu_2$ in `interpolation` update
+> * - `gamma1`
+>   - real
+>   - 0.25
+>   - $\gamma_1$ in `interpolation` update
+> * - `gamma2`
+>   - real
+>   - 0.50
+>   - $\gamma_2$ in `interpolation` update
+> * - `gamma3`
+>   - real
+>   - 2.00
+>   - $\gamma_3$ in `interpolation` update
+> * - `gamma4`
+>   - real
+>   - 4.00
+>   - $\gamma_4$ in `interpolation` update
+> * - `theta`
+>   - real
+>   - 0.05
+>   - $\theta$ in `interpolation` update
+> :::
 
 The system of equations is approximately solved by applying the
 conjugate gradient method, Nash conjugate gradient method,
@@ -1514,169 +1490,151 @@ options available for this solver are listed in
 gradient evaluations should be performed separately when using this
 algorithm.
 
-> ```{eval-rst}
-> .. table:: Summary of ``ntr`` options
->    :name: table_ntroptions
+> :::{list-table} Summary of `ntr` options
+> :name: table_ntroptions
+> :header-rows: 1
 >
->    +---------------------------+----------------+------------------+----------------------+
->    | Name ``-tao_ntr_``        | Value          | Default          | Description          |
->    +===========================+================+==================+======================+
->    | ``ksp_type``              | nash, stcg,    | stcg             | KSPType for          |
->    |                           | gltr           |                  | linear system        |
->    +---------------------------+----------------+------------------+----------------------+
->    | ``pc_type``               | none, jacobi   | lmvm             | PCType for linear    |
->    |                           |                |                  | system               |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``init_type``    | constant,      | interpolation    | Radius               |
->    |                           | direction,     |                  | initialization       |
->    |                           | interpolation  |                  | method               |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``mu1_i``        | real           | 0.35             | :math:`\mu_1`        |
->    |                           |                |                  | in                   |
->    |                           |                |                  | ``interpolation``    |
->    |                           |                |                  | init                 |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``mu2_i``        | real           | 0.50             | :math:`\mu_2`        |
->    |                           |                |                  | in                   |
->    |                           |                |                  | ``interpolation``    |
->    |                           |                |                  | init                 |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``gamma1_i``     | real           | 0.0625           | :math:`\gamma_1`     |
->    |                           |                |                  | in                   |
->    |                           |                |                  | ``interpolation``    |
->    |                           |                |                  | init                 |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``gamma2_i``     | real           | 0.50             | :math:`\gamma_2`     |
->    |                           |                |                  | in                   |
->    |                           |                |                  | ``interpolation``    |
->    |                           |                |                  | init                 |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``gamma3_i``     | real           | 2.00             | :math:`\gamma_3`     |
->    |                           |                |                  | in                   |
->    |                           |                |                  | ``interpolation``    |
->    |                           |                |                  | init                 |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``gamma4_i``     | real           | 5.00             | :math:`\gamma_4`     |
->    |                           |                |                  | in                   |
->    |                           |                |                  | ``interpolation``    |
->    |                           |                |                  | init                 |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``theta_i``      | real           | 0.25             | :math:`\theta`       |
->    |                           |                |                  | in                   |
->    |                           |                |                  | ``interpolation``    |
->    |                           |                |                  | init                 |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``update_type``  | step,          | step             | Radius               |
->    |                           | reduction,     |                  | update method        |
->    |                           | interpolation  |                  |                      |
->    +---------------------------+----------------+------------------+----------------------+
->    | ``mu1_i``                 | real           | 0.35             | :math:`\mu_1`        |
->    |                           |                |                  | in                   |
->    |                           |                |                  | ``interpolation``    |
->    |                           |                |                  | init                 |
->    +---------------------------+----------------+------------------+----------------------+
->    | ``mu2_i``                 | real           | 0.50             | :math:`\mu_2`        |
->    |                           |                |                  | in                   |
->    |                           |                |                  | ``interpolation``    |
->    |                           |                |                  | init                 |
->    +---------------------------+----------------+------------------+----------------------+
->    | ``gamma1_i``              | real           | 0.0625           | :math:`\gamma_1`     |
->    |                           |                |                  | in                   |
->    |                           |                |                  | ``interpolation``    |
->    |                           |                |                  | init                 |
->    +---------------------------+----------------+------------------+----------------------+
->    | ``gamma2_i``              | real           | 0.50             | :math:`\gamma_2`     |
->    |                           |                |                  | in                   |
->    |                           |                |                  | ``interpolation``    |
->    |                           |                |                  | init                 |
->    +---------------------------+----------------+------------------+----------------------+
->    | ``gamma3_i``              | real           | 2.00             | :math:`\gamma_3`     |
->    |                           |                |                  | in                   |
->    |                           |                |                  | ``interpolation``    |
->    |                           |                |                  | init                 |
->    +---------------------------+----------------+------------------+----------------------+
->    | ``gamma4_i``              | real           | 5.00             | :math:`\gamma_4`     |
->    |                           |                |                  | in                   |
->    |                           |                |                  | ``interpolation``    |
->    |                           |                |                  | init                 |
->    +---------------------------+----------------+------------------+----------------------+
->    | ``theta_i``               | real           | 0.25             | :math:`\theta`       |
->    |                           |                |                  | in                   |
->    |                           |                |                  | ``interpolation``    |
->    |                           |                |                  | init                 |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``eta1``         | real           | :math:`10^{-4}`  | :math:`\eta_1`       |
->    |                           |                |                  | in ``reduction``     |
->    |                           |                |                  | update               |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``eta2``         | real           | 0.25             | :math:`\eta_2`       |
->    |                           |                |                  | in ``reduction``     |
->    |                           |                |                  | update               |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``eta3``         | real           | 0.50             | :math:`\eta_3`       |
->    |                           |                |                  | in ``reduction``     |
->    |                           |                |                  | update               |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``eta4``         | real           | 0.90             | :math:`\eta_4`       |
->    |                           |                |                  | in ``reduction``     |
->    |                           |                |                  | update               |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``alpha1``       | real           | 0.25             | :math:`\alpha_1`     |
->    |                           |                |                  | in ``reduction``     |
->    |                           |                |                  | update               |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``alpha2``       | real           | 0.50             | :math:`\alpha_2`     |
->    |                           |                |                  | in ``reduction``     |
->    |                           |                |                  | update               |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``alpha3``       | real           | 1.00             | :math:`\alpha_3`     |
->    |                           |                |                  | in ``reduction``     |
->    |                           |                |                  | update               |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``alpha4``       | real           | 2.00             | :math:`\alpha_4`     |
->    |                           |                |                  | in ``reduction``     |
->    |                           |                |                  | update               |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``alpha5``       | real           | 4.00             | :math:`\alpha_5`     |
->    |                           |                |                  | in ``reduction``     |
->    |                           |                |                  | update               |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``mu1``          | real           | 0.10             | :math:`\mu_1`        |
->    |                           |                |                  | in                   |
->    |                           |                |                  | ``interpolation``    |
->    |                           |                |                  | update               |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``mu2``          | real           | 0.50             | :math:`\mu_2`        |
->    |                           |                |                  | in                   |
->    |                           |                |                  | ``interpolation``    |
->    |                           |                |                  | update               |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``gamma1``       | real           | 0.25             | :math:`\gamma_1`     |
->    |                           |                |                  | in                   |
->    |                           |                |                  | ``interpolation``    |
->    |                           |                |                  | update               |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``gamma2``       | real           | 0.50             | :math:`\gamma_2`     |
->    |                           |                |                  | in                   |
->    |                           |                |                  | ``interpolation``    |
->    |                           |                |                  | update               |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``gamma3``       | real           | 2.00             | :math:`\gamma_3`     |
->    |                           |                |                  | in                   |
->    |                           |                |                  | ``interpolation``    |
->    |                           |                |                  | update               |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``gamma4``       | real           | 4.00             | :math:`\gamma_4`     |
->    |                           |                |                  | in                   |
->    |                           |                |                  | ``interpolation``    |
->    |                           |                |                  | update               |
->    +---------------------------+----------------+------------------+----------------------+
->    |          ``theta``        | real           | 0.05             | :math:`\theta`       |
->    |                           |                |                  | in                   |
->    |                           |                |                  | ``interpolation``    |
->    |                           |                |                  | update               |
->    +---------------------------+----------------+------------------+----------------------+
-> ```
+> * - Name `-tao_ntr_`
+>   - Value
+>   - Default
+>   - Description
+> * - `ksp_type`
+>   - nash, stcg, gltr
+>   - stcg
+>   - KSPType for linear system
+> * - `pc_type`
+>   - none, jacobi
+>   - lmvm
+>   - PCType for linear system
+> * - `init_type`
+>   - constant, direction, interpolation
+>   - interpolation
+>   - Radius initialization method
+> * - `mu1_i`
+>   - real
+>   - 0.35
+>   - $\mu_1$ in `interpolation` init
+> * - `mu2_i`
+>   - real
+>   - 0.50
+>   - $\mu_2$ in `interpolation` init
+> * - `gamma1_i`
+>   - real
+>   - 0.0625
+>   - $\gamma_1$ in `interpolation` init
+> * - `gamma2_i`
+>   - real
+>   - 0.50
+>   - $\gamma_2$ in `interpolation` init
+> * - `gamma3_i`
+>   - real
+>   - 2.00
+>   - $\gamma_3$ in `interpolation` init
+> * - `gamma4_i`
+>   - real
+>   - 5.00
+>   - $\gamma_4$ in `interpolation` init
+> * - `theta_i`
+>   - real
+>   - 0.25
+>   - $\theta$ in `interpolation` init
+> * - `update_type`
+>   - step, reduction, interpolation
+>   - step
+>   - Radius update method
+> * - `mu1_i`
+>   - real
+>   - 0.35
+>   - $\mu_1$ in `interpolation` init
+> * - `mu2_i`
+>   - real
+>   - 0.50
+>   - $\mu_2$ in `interpolation` init
+> * - `gamma1_i`
+>   - real
+>   - 0.0625
+>   - $\gamma_1$ in `interpolation` init
+> * - `gamma2_i`
+>   - real
+>   - 0.50
+>   - $\gamma_2$ in `interpolation` init
+> * - `gamma3_i`
+>   - real
+>   - 2.00
+>   - $\gamma_3$ in `interpolation` init
+> * - `gamma4_i`
+>   - real
+>   - 5.00
+>   - $\gamma_4$ in `interpolation` init
+> * - `theta_i`
+>   - real
+>   - 0.25
+>   - $\theta$ in `interpolation` init
+> * - `eta1`
+>   - real
+>   - $10^{-4}$
+>   - $\eta_1$ in `reduction` update
+> * - `eta2`
+>   - real
+>   - 0.25
+>   - $\eta_2$ in `reduction` update
+> * - `eta3`
+>   - real
+>   - 0.50
+>   - $\eta_3$ in `reduction` update
+> * - `eta4`
+>   - real
+>   - 0.90
+>   - $\eta_4$ in `reduction` update
+> * - `alpha1`
+>   - real
+>   - 0.25
+>   - $\alpha_1$ in `reduction` update
+> * - `alpha2`
+>   - real
+>   - 0.50
+>   - $\alpha_2$ in `reduction` update
+> * - `alpha3`
+>   - real
+>   - 1.00
+>   - $\alpha_3$ in `reduction` update
+> * - `alpha4`
+>   - real
+>   - 2.00
+>   - $\alpha_4$ in `reduction` update
+> * - `alpha5`
+>   - real
+>   - 4.00
+>   - $\alpha_5$ in `reduction` update
+> * - `mu1`
+>   - real
+>   - 0.10
+>   - $\mu_1$ in `interpolation` update
+> * - `mu2`
+>   - real
+>   - 0.50
+>   - $\mu_2$ in `interpolation` update
+> * - `gamma1`
+>   - real
+>   - 0.25
+>   - $\gamma_1$ in `interpolation` update
+> * - `gamma2`
+>   - real
+>   - 0.50
+>   - $\gamma_2$ in `interpolation` update
+> * - `gamma3`
+>   - real
+>   - 2.00
+>   - $\gamma_3$ in `interpolation` update
+> * - `gamma4`
+>   - real
+>   - 4.00
+>   - $\gamma_4$ in `interpolation` update
+> * - `theta`
+>   - real
+>   - 0.05
+>   - $\theta$ in `interpolation` update
+> :::
 
 The quadratic optimization problem is approximately solved by applying
 the Nash or Steihaug-Toint conjugate gradient methods or the generalized
@@ -3789,7 +3747,6 @@ directory.
 
 [^mpi]: For more on MPI and PETSc, see {any}`sec_running`.
 
-```{eval-rst}
-.. bibliography:: /petsc.bib
-   :filter: docname in docnames
+```{bibliography} /petsc.bib
+:filter: docname in docnames
 ```

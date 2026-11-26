@@ -657,60 +657,57 @@ See {any}`ch_network` for a discussion on setting vector values with `DMNETWORK`
 :::{container}
 :name: fig_vectorops
 
-```{eval-rst}
-.. table:: PETSc Vector Operations
+```{list-table} PETSc Vector Operations
+:header-rows: 1
 
-   +--------------------------------------------------------------+-----------------------------------+
-   | **Function Name**                                            | **Operation**                     |
-   +==============================================================+===================================+
-   | ``VecAXPY(Vec y, PetscScalar a, Vec x);``                    | :math:`y = y + a*x`               |
-   +--------------------------------------------------------------+-----------------------------------+
-   | ``VecAYPX(Vec y, PetscScalar a, Vec x);``                    | :math:`y = x + a*y`               |
-   +--------------------------------------------------------------+-----------------------------------+
-   | ``VecWAXPY(Vec  w, PetscScalar a, Vec x, Vec y);``           | :math:`w = a*x + y`               |
-   +--------------------------------------------------------------+-----------------------------------+
-   | ``VecAXPBY(Vec y, PetscScalar a, PetscScalar b, Vec x);``    | :math:`y = a*x + b*y`             |
-   +--------------------------------------------------------------+-----------------------------------+
-   | ``VecAXPBYPCZ(Vec z, PetscScalar a, PetscScalar b,           | :math:`z = a*x + b*y + c*z`       |
-   | PetscScalar c, Vec x, Vec y);``                              |                                   |
-   +--------------------------------------------------------------+-----------------------------------+
-   | ``VecScale(Vec x, PetscScalar a);``                          | :math:`x = a*x`                   |
-   +--------------------------------------------------------------+-----------------------------------+
-   | ``VecDot(Vec x, Vec y, PetscScalar *r);``                    | :math:`r = \bar{x}^T*y`           |
-   +--------------------------------------------------------------+-----------------------------------+
-   | ``VecTDot(Vec x, Vec y, PetscScalar *r);``                   | :math:`r = x'*y`                  |
-   +--------------------------------------------------------------+-----------------------------------+
-   | ``VecNorm(Vec x, NormType type, PetscReal *r);``             | :math:`r = \|x\|_{type}`          |
-   +--------------------------------------------------------------+-----------------------------------+
-   | ``VecSum(Vec x, PetscScalar *r);``                           | :math:`r = \sum x_{i}`            |
-   +--------------------------------------------------------------+-----------------------------------+
-   | ``VecCopy(Vec x, Vec y);``                                   | :math:`y = x`                     |
-   +--------------------------------------------------------------+-----------------------------------+
-   | ``VecSwap(Vec x, Vec y);``                                   | :math:`y = x` while               |
-   |                                                              | :math:`x = y`                     |
-   +--------------------------------------------------------------+-----------------------------------+
-   | ``VecPointwiseMult(Vec w, Vec x, Vec y);``                   | :math:`w_{i} = x_{i}*y_{i}`       |
-   +--------------------------------------------------------------+-----------------------------------+
-   | ``VecPointwiseDivide(Vec w, Vec x, Vec y);``                 | :math:`w_{i} = x_{i}/y_{i}`       |
-   +--------------------------------------------------------------+-----------------------------------+
-   | ``VecMDot(Vec x, PetscInt n, Vec y[], PetscScalar *r);``     | :math:`r[i] = \bar{x}^T*y[i]`     |
-   +--------------------------------------------------------------+-----------------------------------+
-   | ``VecMTDot(Vec x, PetscInt n, Vec y[], PetscScalar *r);``    | :math:`r[i] = x^T*y[i]`           |
-   +--------------------------------------------------------------+-----------------------------------+
-   | ``VecMAXPY(Vec y, PetscInt n, PetscScalar *a, Vec x[]);``    | :math:`y = y + \sum_i a_{i}*x[i]` |
-   +--------------------------------------------------------------+-----------------------------------+
-   | ``VecMax(Vec x, PetscInt *idx, PetscReal *r);``              | :math:`r = \max x_{i}`            |
-   +--------------------------------------------------------------+-----------------------------------+
-   | ``VecMin(Vec x, PetscInt *idx, PetscReal *r);``              | :math:`r = \min x_{i}`            |
-   +--------------------------------------------------------------+-----------------------------------+
-   | ``VecAbs(Vec x);``                                           | :math:`x_i = |x_{i}|`             |
-   +--------------------------------------------------------------+-----------------------------------+
-   | ``VecReciprocal(Vec x);``                                    | :math:`x_i = 1/x_{i}`             |
-   +--------------------------------------------------------------+-----------------------------------+
-   | ``VecShift(Vec x, PetscScalar s);``                          | :math:`x_i = s + x_{i}`           |
-   +--------------------------------------------------------------+-----------------------------------+
-   | ``VecSet(Vec x, PetscScalar alpha);``                        | :math:`x_i = \alpha`              |
-   +--------------------------------------------------------------+-----------------------------------+
+* - Function Name
+  - Operation
+* - `VecAXPY(Vec y, PetscScalar a, Vec x);`
+  - $y = y + a*x$
+* - `VecAYPX(Vec y, PetscScalar a, Vec x);`
+  - $y = x + a*y$
+* - `VecWAXPY(Vec w, PetscScalar a, Vec x, Vec y);`
+  - $w = a*x + y$
+* - `VecAXPBY(Vec y, PetscScalar a, PetscScalar b, Vec x);`
+  - $y = a*x + b*y$
+* - `VecAXPBYPCZ(Vec z, PetscScalar a, PetscScalar b, PetscScalar c, Vec x, Vec y);`
+  - $z = a*x + b*y + c*z$
+* - `VecScale(Vec x, PetscScalar a);`
+  - $x = a*x$
+* - `VecDot(Vec x, Vec y, PetscScalar *r);`
+  - $r = \bar{x}^T*y$
+* - `VecTDot(Vec x, Vec y, PetscScalar *r);`
+  - $r = x'*y$
+* - `VecNorm(Vec x, NormType type, PetscReal *r);`
+  - $r = \|x\|_{type}$
+* - `VecSum(Vec x, PetscScalar *r);`
+  - $r = \sum x_{i}$
+* - `VecCopy(Vec x, Vec y);`
+  - $y = x$
+* - `VecSwap(Vec x, Vec y);`
+  - $y = x$ while $x = y$
+* - `VecPointwiseMult(Vec w, Vec x, Vec y);`
+  - $w_{i} = x_{i}*y_{i}$
+* - `VecPointwiseDivide(Vec w, Vec x, Vec y);`
+  - $w_{i} = x_{i}/y_{i}$
+* - `VecMDot(Vec x, PetscInt n, Vec y[], PetscScalar *r);`
+  - $r[i] = \bar{x}^T*y[i]$
+* - `VecMTDot(Vec x, PetscInt n, Vec y[], PetscScalar *r);`
+  - $r[i] = x^T*y[i]$
+* - `VecMAXPY(Vec y, PetscInt n, PetscScalar *a, Vec x[]);`
+  - $y = y + \sum_i a_{i}*x[i]$
+* - `VecMax(Vec x, PetscInt *idx, PetscReal *r);`
+  - $r = \max x_{i}$
+* - `VecMin(Vec x, PetscInt *idx, PetscReal *r);`
+  - $r = \min x_{i}$
+* - `VecAbs(Vec x);`
+  - $x_i = |x_{i}|$
+* - `VecReciprocal(Vec x);`
+  - $x_i = 1/x_{i}$
+* - `VecShift(Vec x, PetscScalar s);`
+  - $x_i = s + x_{i}$
+* - `VecSet(Vec x, PetscScalar alpha);`
+  - $x_i = \alpha$
 ```
 :::
 
