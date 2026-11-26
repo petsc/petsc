@@ -247,7 +247,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::SetPreallocation_(Mat m, PetscDevice
   PetscCall(checkCupmBlasIntCast(ncols));
   PetscCall(GetHandlesFrom_(dctx, &stream));
   if (lda <= 0) lda = nrows;
-  if (!mcu->d_user_alloc) PetscCallCUPM(cupmFreeAsync(mcu->d_v, stream));
+  if (!mcu->d_user_alloc) PetscCall(PetscCUPMFreeAsync(&mcu->d_v, stream));
   if (user_device_array) {
     mcu->d_user_alloc = PETSC_TRUE;
     mcu->d_v          = user_device_array;
@@ -372,7 +372,7 @@ struct MatDense_Seq_CUPM<T>::SolveCommon {
     PetscCallCUPMSOLVER(cupmSolverComputeFactLwork(&lwork));
     if (lwork > mcu->d_fact_lwork) {
       mcu->d_fact_lwork = lwork;
-      PetscCallCUPM(cupmFreeAsync(mcu->d_fact_work, stream));
+      PetscCall(PetscCUPMFreeAsync(&mcu->d_fact_work, stream));
       PetscCall(PetscCUPMMallocAsync(&mcu->d_fact_work, lwork, stream));
     }
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -831,7 +831,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::MatMatSolve_Factored_Dispatch_(Mat A
     }
     PetscCall(PetscCUPMMemcpy2DAsync(x, ldx, y, ldy, k, nrhs, copy_mode, stream));
     if (!xiscupm) PetscCall(MatDenseRestoreArray(X, &x));
-    PetscCallCUPM(cupmFreeAsync(y, stream));
+    PetscCall(PetscCUPMFreeAsync(&y, stream));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1070,11 +1070,11 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::Reset(Mat A) noexcept
 
     PetscCheck(!mcu->unplacedarray, PETSC_COMM_SELF, PETSC_ERR_ORDER, "MatDense%sResetArray() must be called first", cupmNAME());
     PetscCall(GetHandles_(&stream));
-    if (!mcu->d_user_alloc) PetscCallCUPM(cupmFreeAsync(mcu->d_v, stream));
-    PetscCallCUPM(cupmFreeAsync(mcu->d_fact_tau, stream));
-    PetscCallCUPM(cupmFreeAsync(mcu->d_fact_ipiv, stream));
-    PetscCallCUPM(cupmFreeAsync(mcu->d_fact_info, stream));
-    PetscCallCUPM(cupmFreeAsync(mcu->d_fact_work, stream));
+    if (!mcu->d_user_alloc) PetscCall(PetscCUPMFreeAsync(&mcu->d_v, stream));
+    PetscCall(PetscCUPMFreeAsync(&mcu->d_fact_tau, stream));
+    PetscCall(PetscCUPMFreeAsync(&mcu->d_fact_ipiv, stream));
+    PetscCall(PetscCUPMFreeAsync(&mcu->d_fact_info, stream));
+    PetscCall(PetscCUPMFreeAsync(&mcu->d_fact_work, stream));
     PetscCall(VecDestroy(&mcu->workvec));
     PetscCall(PetscFree(A->spptr /* mcu */));
   }
@@ -1301,7 +1301,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::ReplaceArray(Mat A, const PetscScala
     cupmStream_t stream;
 
     PetscCall(GetHandles_(&stream));
-    PetscCallCUPM(cupmFreeAsync(mcu->d_v, stream));
+    PetscCall(PetscCUPMFreeAsync(&mcu->d_v, stream));
   }
   mcu->d_v          = const_cast<PetscScalar *>(array);
   mcu->d_user_alloc = PETSC_FALSE;
@@ -2130,7 +2130,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::InvertFactors(Mat A) noexcept
     PetscCallCUPMSOLVER(cupmSolverXpotri_bufferSize(handle, CUPMSOLVER_FILL_MODE_LOWER, n, da.cupmdata(), lda, &il));
     if (il > mcu->d_fact_lwork) {
       mcu->d_fact_lwork = il;
-      PetscCallCUPM(cupmFreeAsync(mcu->d_fact_work, stream));
+      PetscCall(PetscCUPMFreeAsync(&mcu->d_fact_work, stream));
       PetscCall(PetscCUPMMallocAsync(&mcu->d_fact_work, il, stream));
     }
     PetscCall(PetscLogGpuTimeBegin());

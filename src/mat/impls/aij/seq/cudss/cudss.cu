@@ -341,6 +341,8 @@ static PetscErrorCode MatFactorSymbolic_cuDSS(Mat F, Mat A, IS perm, cudssMatrix
   if (lu->handle == NULL) PetscCallCUDSS(cudssCreate(&lu->handle));
   if (lu->config == NULL) PetscCallCUDSS(cudssConfigCreate(&lu->config));
   PetscCall(MatSetFromOptions_cuDSS(F));
+  PetscCall(MatCUDSSGetContext(&dctx, &stream));
+  if (::Petsc::device::cupm::impl::Interface<::Petsc::device::cupm::DeviceType::CUDA>::memPoolsSupported == false) lu->mempool = PETSC_FALSE;
   PetscCall(MatCUDSSSetMemHandler(lu->handle, lu->mempool));
   PetscCallCUDSS(cudssDataCreate(lu->handle, &lu->data));
   PetscCall(MatApplyConfig_cuDSS(lu));
@@ -354,7 +356,6 @@ static PetscErrorCode MatFactorSymbolic_cuDSS(Mat F, Mat A, IS perm, cudssMatrix
     PetscCallCUDA(cudaMalloc((void **)&lu->d_values, nnz * sizeof(PetscScalar)));
   }
 
-  PetscCall(MatCUDSSGetContext(&dctx, &stream));
   PetscCallCUDSS(cudssSetStream(lu->handle, stream));
 
   PetscCall(MatEnsureOnDevice_cuDSS(A, lu, PETSC_FALSE, &d_row_32, &d_col_32, &d_row_pi, &d_col_pi, &d_val));
@@ -591,7 +592,7 @@ static PetscErrorCode MatSetPermutation_cuDSS(Mat F, IS perm)
 . -mat_cudss_use_matching (true|false)                                          - Enable bipartite matching for heavy-diagonal scaling and permutation, default is false
 . -mat_cudss_ir_n_steps nsteps                                                  - Number of iterative refinement steps, default is 0
 . -mat_cudss_deterministic (true|false)                                         - Enable bitwise-reproducible factorization and solve, default is false
-- -mat_cudss_mempool (true|false)                                               - Use a stream-ordered `cudaMemPool_t` for cuDSS device workspace allocations, default is true
+- -mat_cudss_mempool (true|false)                                               - Use a stream-ordered `cudaMemPool_t` for cuDSS device workspace allocations, default is true, ignored if the device does not support memory pools
 
   Level: intermediate
 

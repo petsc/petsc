@@ -70,6 +70,8 @@ public:
 template <DeviceType T>
 PetscErrorCode Device<T>::DeviceInternal::initialize() noexcept
 {
+  bool queryMemPools = true;
+
   PetscFunctionBegin;
   if (initialized()) PetscFunctionReturn(PETSC_SUCCESS);
   devInitialized_ = true;
@@ -83,6 +85,22 @@ PetscErrorCode Device<T>::DeviceInternal::initialize() noexcept
   if (cupmSetDevice(id()) != cupmErrorDeviceAlreadyInUse) PetscCallCUPM(cupmGetLastError());
   // and in case it doesn't, explicitly call init here
   PetscCallCUPM(cupmInit(0));
+  // Stream-ordered allocation is used only if every initialized device supports memory pools
+#if PetscDefined(HAVE_HIP)
+  #if PETSC_PKG_HIP_VERSION_LT(6, 2, 0)
+  // ROCm before 6.2 does not report memory pool support reliably, so assume support as earlier PETSc versions did
+  if (T == DeviceType::HIP) queryMemPools = false;
+  #endif
+#endif
+  if (queryMemPools == true) {
+    int memPools = 0;
+
+    PetscCallCUPM(cupmDeviceGetAttribute(&memPools, cupmDevAttrMemoryPoolsSupported, id()));
+    if (memPools == 0) {
+      impl::Interface<T>::memPoolsSupported = false;
+      PetscCall(PetscInfo(nullptr, "Device %d does not support memory pools, using synchronous %s allocation\n", id(), cupmName()));
+    }
+  }
 #if PetscDefined(HAVE_NVML)
   // nvmlInit() deprecated in NVML 5.319
   PetscCallNVML(nvmlInit_v2());
@@ -225,7 +243,7 @@ PetscErrorCode Device<T>::DeviceInternal::CUPMAwareMPI_(bool *awareness) noexcep
   if (!setjmp(cupmMPIAwareJumpBuffer) && !MPI_Allreduce(dbuf, dbuf + 1, 1, MPI_INT, MPI_SUM, PETSC_COMM_SELF)) *awareness = true;
   cupmMPIAwareJumpBufferSet = false;
   PetscCall(PetscPopSignalHandler());
-  PetscCallCUPM(cupmFree(dbuf));
+  PetscCall(PetscCUPMFree(&dbuf));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -115,7 +115,7 @@ template <typename U>
 inline PetscErrorCode DeviceAllocator<T, P>::deallocate(value_type *ptr, const StreamBase<U> *stream) noexcept
 {
   PetscFunctionBegin;
-  PetscCallCUPM(cupmFreeAsync(ptr, stream->get_stream()));
+  PetscCall(PetscCUPMFreeAsync(&ptr, stream->get_stream()));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

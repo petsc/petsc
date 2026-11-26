@@ -375,7 +375,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::GetLocalVector(Vec v, Vec w) noexcept
         cupmStream_t stream;
 
         PetscCall(GetHandles_(&stream));
-        PetscCallCUPM(cupmFreeAsync(device_array, stream));
+        PetscCall(PetscCUPMFreeAsync(&device_array, stream));
       }
       PetscCall(PetscFree(w->spptr /* wcu */));
     }
@@ -435,7 +435,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::RestoreLocalVector(Vec v, Vec w) noexcept
       cupmStream_t stream;
 
       PetscCall(GetHandles_(&stream));
-      PetscCallCUPM(cupmFreeAsync(VecCUPMCast(w)->array_d, stream));
+      PetscCall(PetscCUPMFreeAsync(&VecCUPMCast(w)->array_d, stream));
       PetscCall(PetscFree(w->spptr));
     }
   }
