@@ -362,7 +362,11 @@ static PetscErrorCode MatSeqAIJHIPSPARSEILUAnalysisAndCopyToGPU(Mat A)
     const PetscInt *r;
 
     PetscCall(ISGetIndices(isrow, &r));
+#if THRUST_VERSION >= 300100
+    hipsparseTriFactors->rpermIndices = new THRUSTINTARRAY(n, thrust::default_init);
+#else
     hipsparseTriFactors->rpermIndices = new THRUSTINTARRAY(n);
+#endif
     PetscCallHIP(hipMemcpyAsync(hipsparseTriFactors->rpermIndices->data().get(), r, (n) * sizeof(*r), hipMemcpyHostToDevice, stream));
     PetscCall(PetscDeviceContextSynchronize(dctx));
     PetscCall(ISRestoreIndices(isrow, &r));
@@ -375,7 +379,11 @@ static PetscErrorCode MatSeqAIJHIPSPARSEILUAnalysisAndCopyToGPU(Mat A)
     const PetscInt *c;
 
     PetscCall(ISGetIndices(isicol, &c));
+#if THRUST_VERSION >= 300100
+    hipsparseTriFactors->cpermIndices = new THRUSTINTARRAY(n, thrust::default_init);
+#else
     hipsparseTriFactors->cpermIndices = new THRUSTINTARRAY(n);
+#endif
     PetscCallHIP(hipMemcpyAsync(hipsparseTriFactors->cpermIndices->data().get(), c, (n) * sizeof(*c), hipMemcpyHostToDevice, stream));
     PetscCall(PetscDeviceContextSynchronize(dctx));
     PetscCall(ISRestoreIndices(isicol, &c));
@@ -606,9 +614,14 @@ static PetscErrorCode MatSeqAIJHIPSPARSEICCAnalysisAndCopyToGPU(Mat A)
     PetscCall(ISInvertPermutation(ip, PETSC_DECIDE, &iip));
     PetscCall(ISGetIndices(iip, &irip));
     PetscCall(ISGetIndices(ip, &rip));
+#if THRUST_VERSION >= 300100
+    hipsparseTriFactors->rpermIndices = new THRUSTINTARRAY(n, thrust::default_init);
+    hipsparseTriFactors->cpermIndices = new THRUSTINTARRAY(n, thrust::default_init);
+#else
     hipsparseTriFactors->rpermIndices = new THRUSTINTARRAY(n);
-    PetscCallHIP(hipMemcpyAsync(hipsparseTriFactors->rpermIndices->data().get(), rip, (n) * sizeof(*rip), hipMemcpyHostToDevice, stream));
     hipsparseTriFactors->cpermIndices = new THRUSTINTARRAY(n);
+#endif
+    PetscCallHIP(hipMemcpyAsync(hipsparseTriFactors->rpermIndices->data().get(), rip, (n) * sizeof(*rip), hipMemcpyHostToDevice, stream));
     PetscCallHIP(hipMemcpyAsync(hipsparseTriFactors->cpermIndices->data().get(), irip, (n) * sizeof(*irip), hipMemcpyHostToDevice, stream));
     PetscCall(PetscDeviceContextSynchronize(dctx));
     PetscCall(ISRestoreIndices(iip, &irip));
@@ -670,16 +683,26 @@ static PetscErrorCode MatSeqAIJHIPSPARSEFormExplicitTranspose(Mat A)
     PetscCallHIP(hipMemcpyAsync(matstructT->beta_one, &PETSC_HIPSPARSE_ONE, sizeof(PetscScalar), hipMemcpyHostToDevice, stream));
 
     if (hipsparsestruct->format == MAT_HIPSPARSE_CSR) {
-      CsrMatrix *matrixT      = new CsrMatrix;
-      matstructT->mat         = matrixT;
-      matrixT->num_rows       = A->cmap->n;
-      matrixT->num_cols       = A->rmap->n;
-      matrixT->num_entries    = a->nz;
+      CsrMatrix *matrixT   = new CsrMatrix;
+      matstructT->mat      = matrixT;
+      matrixT->num_rows    = A->cmap->n;
+      matrixT->num_cols    = A->rmap->n;
+      matrixT->num_entries = a->nz;
+#if THRUST_VERSION >= 300100
+      matrixT->row_offsets    = new THRUSTINTARRAY(matrixT->num_rows + 1, thrust::default_init);
+      matrixT->column_indices = new THRUSTINTARRAY(a->nz, thrust::default_init);
+      matrixT->values         = new THRUSTARRAY(a->nz, thrust::default_init);
+#else
       matrixT->row_offsets    = new THRUSTINTARRAY(matrixT->num_rows + 1);
       matrixT->column_indices = new THRUSTINTARRAY(a->nz);
       matrixT->values         = new THRUSTARRAY(a->nz);
+#endif
 
+#if THRUST_VERSION >= 300100
+      if (!hipsparsestruct->rowoffsets_gpu) hipsparsestruct->rowoffsets_gpu = new THRUSTINTARRAY(A->rmap->n + 1, thrust::default_init);
+#else
       if (!hipsparsestruct->rowoffsets_gpu) hipsparsestruct->rowoffsets_gpu = new THRUSTINTARRAY(A->rmap->n + 1);
+#endif
       PetscCallHIP(hipMemcpyAsync(hipsparsestruct->rowoffsets_gpu->data().get(), a->i, (A->rmap->n + 1) * sizeof(*a->i), hipMemcpyHostToDevice, stream));
       PetscCall(PetscDeviceContextSynchronize(dctx));
       PetscCallHIPSPARSE(hipsparseCreateCsr(&matstructT->matDescr, matrixT->num_rows, matrixT->num_cols, matrixT->num_entries, matrixT->row_offsets->data().get(), matrixT->column_indices->data().get(), matrixT->values->data().get(), csrRowOffsetsType, csrColIndType, indexBase, hipsparse_scalartype));
@@ -699,16 +722,29 @@ static PetscErrorCode MatSeqAIJHIPSPARSEFormExplicitTranspose(Mat A)
     PetscCheck(matrixT->column_indices, PETSC_COMM_SELF, PETSC_ERR_GPU, "Missing CsrMatrixT cols");
     PetscCheck(matrixT->values, PETSC_COMM_SELF, PETSC_ERR_GPU, "Missing CsrMatrixT values");
     if (!hipsparsestruct->rowoffsets_gpu) { /* this may be absent when we did not construct the transpose with csr2csc */
+#if THRUST_VERSION >= 300100
+      hipsparsestruct->rowoffsets_gpu = new THRUSTINTARRAY(A->rmap->n + 1, thrust::default_init);
+#else
       hipsparsestruct->rowoffsets_gpu = new THRUSTINTARRAY(A->rmap->n + 1);
+#endif
       PetscCallHIP(hipMemcpyAsync(hipsparsestruct->rowoffsets_gpu->data().get(), a->i, (A->rmap->n + 1) * sizeof(*a->i), hipMemcpyHostToDevice, stream));
       PetscCall(PetscDeviceContextSynchronize(dctx));
       PetscCall(PetscLogCpuToGpu((A->rmap->n + 1) * sizeof(PetscInt)));
     }
     if (!hipsparsestruct->csr2csc_i) { // not using hipsparseCsr2cscEx2() because it requires 32-bit indices
+#if THRUST_VERSION >= 300100
+      THRUSTINTARRAY row_indices(matrix->num_entries, thrust::default_init);
+#else
       THRUSTINTARRAY row_indices(matrix->num_entries);
+#endif
 
       // Transpose the matrix via COO, i.e., by putting the row indices in column_indices[] and the column indices in row_indices[]
-      hipsparsestruct->csr2csc_i = new THRUSTINTARRAY(matrix->num_entries); // will store the matrix to matrixT permutation, i.e., entry matrixT[i] is matrix[csr2csc_i[i]]
+#if THRUST_VERSION >= 300100
+      hipsparsestruct->csr2csc_i = new THRUSTINTARRAY(matrix->num_entries, thrust::default_init);
+#else
+      hipsparsestruct->csr2csc_i = new THRUSTINTARRAY(matrix->num_entries);
+#endif
+      // Entry i of the transpose comes from entry csr2csc_i[i] of the matrix
       PetscCallThrust(thrust::sequence(thrust::device.on(stream), hipsparsestruct->csr2csc_i->begin(), hipsparsestruct->csr2csc_i->end()));
       PetscCallThrust(thrust::for_each(thrust::device.on(stream), thrust::counting_iterator<PetscInt>(0), thrust::counting_iterator<PetscInt>(A->rmap->n), Csr2coo(hipsparsestruct->rowoffsets_gpu->data().get(), matrixT->column_indices->data().get())));
       PetscCallThrust(thrust::copy(thrust::device.on(stream), matrix->column_indices->begin(), matrix->column_indices->end(), row_indices.begin()));
@@ -1663,12 +1699,18 @@ PETSC_INTERN PetscErrorCode MatSeqAIJHIPSPARSECopyToGPU(Mat A)
           mat->num_rows    = m;
           mat->num_cols    = A->cmap->n;
           mat->num_entries = nnz;
+#if THRUST_VERSION >= 300100
+          PetscCallCXX(mat->row_offsets = new THRUSTINTARRAY(m + 1, thrust::default_init));
+          PetscCallCXX(mat->column_indices = new THRUSTINTARRAY(nnz, thrust::default_init));
+          if (a->a) PetscCallCXX(mat->values = new THRUSTARRAY(nnz, thrust::default_init));
+          else PetscCallCXX(mat->values = new THRUSTARRAY(nnz));
+#else
           PetscCallCXX(mat->row_offsets = new THRUSTINTARRAY(m + 1));
-          PetscCallHIP(hipMemcpyAsync(mat->row_offsets->data().get(), ii, (m + 1) * sizeof(*ii), hipMemcpyHostToDevice, stream));
           PetscCallCXX(mat->column_indices = new THRUSTINTARRAY(nnz));
-          PetscCallHIP(hipMemcpyAsync(mat->column_indices->data().get(), a->j, (nnz) * sizeof(*a->j), hipMemcpyHostToDevice, stream));
-
           PetscCallCXX(mat->values = new THRUSTARRAY(nnz));
+#endif
+          PetscCallHIP(hipMemcpyAsync(mat->row_offsets->data().get(), ii, (m + 1) * sizeof(*ii), hipMemcpyHostToDevice, stream));
+          PetscCallHIP(hipMemcpyAsync(mat->column_indices->data().get(), a->j, (nnz) * sizeof(*a->j), hipMemcpyHostToDevice, stream));
           if (a->a) PetscCallHIP(hipMemcpyAsync(mat->values->data().get(), a->a, (nnz) * sizeof(*a->a), hipMemcpyHostToDevice, stream));
 
           /* assign the pointer */
@@ -1682,8 +1724,13 @@ PETSC_INTERN PetscErrorCode MatSeqAIJHIPSPARSECopyToGPU(Mat A)
 
         /* assign the compressed row indices */
         if (a->compressedrow.use) {
+#if THRUST_VERSION >= 300100
+          PetscCallCXX(hipsparsestruct->workVector = new THRUSTARRAY(m, thrust::default_init));
+          PetscCallCXX(matstruct->cprowIndices = new THRUSTINTARRAY(m, thrust::default_init));
+#else
           PetscCallCXX(hipsparsestruct->workVector = new THRUSTARRAY(m));
           PetscCallCXX(matstruct->cprowIndices = new THRUSTINTARRAY(m));
+#endif
           PetscCallHIP(hipMemcpyAsync(matstruct->cprowIndices->data().get(), ridx, (m) * sizeof(*ridx), hipMemcpyHostToDevice, stream));
           tmp = m;
         } else {
@@ -1880,7 +1927,11 @@ static PetscErrorCode MatProductNumeric_SeqAIJHIPSPARSE_SeqDENSEHIP(Mat C)
       if (!matADescr) {
         if (compressed) {
           if (!cusp->rowoffsets_gpu) { /* the full row offsets may be absent when we did not construct the transpose with csr2csc */
-            cusp->rowoffsets_gpu = new THRUSTINTARRAY(A->rmap->n + 1);
+#if THRUST_VERSION >= 300100
+            PetscCallCXX(cusp->rowoffsets_gpu = new THRUSTINTARRAY(A->rmap->n + 1, thrust::default_init));
+#else
+            PetscCallCXX(cusp->rowoffsets_gpu = new THRUSTINTARRAY(A->rmap->n + 1));
+#endif
             PetscCallHIP(hipMemcpyAsync(cusp->rowoffsets_gpu->data().get(), a->i, (A->rmap->n + 1) * sizeof(*a->i), hipMemcpyHostToDevice, stream));
             PetscCall(PetscDeviceContextSynchronize(dctx));
             PetscCall(PetscLogCpuToGpu((A->rmap->n + 1) * sizeof(PetscInt)));
@@ -2207,8 +2258,13 @@ static PetscErrorCode MatProductSymbolic_SeqAIJHIPSPARSE_SeqAIJHIPSPARSE(Mat C)
       c->compressedrow.nrows = a->compressedrow.nrows;
       PetscCall(PetscMalloc2(c->compressedrow.nrows + 1, &c->compressedrow.i, c->compressedrow.nrows, &c->compressedrow.rindex));
       PetscCall(PetscArraycpy(c->compressedrow.rindex, a->compressedrow.rindex, c->compressedrow.nrows));
+#if THRUST_VERSION >= 300100
+      Ccusp->workVector  = new THRUSTARRAY(c->compressedrow.nrows, thrust::default_init);
+      Cmat->cprowIndices = new THRUSTINTARRAY(c->compressedrow.nrows, thrust::default_init);
+#else
       Ccusp->workVector  = new THRUSTARRAY(c->compressedrow.nrows);
       Cmat->cprowIndices = new THRUSTINTARRAY(c->compressedrow.nrows);
+#endif
       PetscCallHIP(hipMemcpyAsync(Cmat->cprowIndices->data().get(), c->compressedrow.rindex, (c->compressedrow.nrows) * sizeof(*c->compressedrow.rindex), hipMemcpyHostToDevice, stream));
     } else {
       c->compressedrow.nrows  = 0;
@@ -2255,7 +2311,11 @@ static PetscErrorCode MatProductSymbolic_SeqAIJHIPSPARSE_SeqAIJHIPSPARSE(Mat C)
       Bcsr->column_indices = cBcsr->column_indices;
       Bcsr->values         = cBcsr->values;
       if (!Bcusp->rowoffsets_gpu) {
+#if THRUST_VERSION >= 300100
+        Bcusp->rowoffsets_gpu = new THRUSTINTARRAY(B->rmap->n + 1, thrust::default_init);
+#else
         Bcusp->rowoffsets_gpu = new THRUSTINTARRAY(B->rmap->n + 1);
+#endif
         PetscCallHIP(hipMemcpyAsync(Bcusp->rowoffsets_gpu->data().get(), b->i, (B->rmap->n + 1) * sizeof(*b->i), hipMemcpyHostToDevice, stream));
         PetscCall(PetscLogCpuToGpu((B->rmap->n + 1) * sizeof(PetscInt)));
       }
@@ -2328,9 +2388,17 @@ static PetscErrorCode MatProductSymbolic_SeqAIJHIPSPARSE_SeqAIJHIPSPARSE(Mat C)
       PetscCallHIPSPARSE(hipsparseSpMatGetSize(Cmat->matDescr, &C_num_rows1, &C_num_cols1, &C_nnz1));
       PetscCall(PetscIntCast(C_nnz1, &c->nz));
       /* allocate matrix C */
+#if THRUST_VERSION >= 300100
+      Ccsr->column_indices = new THRUSTINTARRAY(c->nz, thrust::default_init);
+#else
       Ccsr->column_indices = new THRUSTINTARRAY(c->nz);
+#endif
       PetscCallHIP(hipPeekAtLastError()); /* catch out of memory errors */
+#if THRUST_VERSION >= 300100
+      Ccsr->values = new THRUSTARRAY(c->nz, thrust::default_init);
+#else
       Ccsr->values = new THRUSTARRAY(c->nz);
+#endif
       PetscCallHIP(hipPeekAtLastError()); /* catch out of memory errors */
       /* update matC with the new pointers */
       if (c->nz) { /* 5.5.1 has a bug with nz = 0, exposed by mat_tests_ex123_2_hypre */
@@ -3444,25 +3512,44 @@ PetscErrorCode MatSeqAIJHIPSPARSEMergeMats(Mat A, Mat B, MatReuse reuse, Mat *C)
     PetscCheck(Acusp->mat, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Mat_SeqAIJHIPSPARSEMultStruct");
     PetscCheck(Bcusp->mat, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing Mat_SeqAIJHIPSPARSEMultStruct");
 
-    Acsr                 = (CsrMatrix *)Acusp->mat->mat;
-    Bcsr                 = (CsrMatrix *)Bcusp->mat->mat;
-    Annz                 = (PetscInt)Acsr->column_indices->size();
-    Bnnz                 = (PetscInt)Bcsr->column_indices->size();
-    c->nz                = Annz + Bnnz;
-    Ccsr->row_offsets    = new THRUSTINTARRAY(m + 1);
+    Acsr              = (CsrMatrix *)Acusp->mat->mat;
+    Bcsr              = (CsrMatrix *)Bcusp->mat->mat;
+    Annz              = (PetscInt)Acsr->column_indices->size();
+    Bnnz              = (PetscInt)Bcsr->column_indices->size();
+    c->nz             = Annz + Bnnz;
+    Ccsr->row_offsets = new THRUSTINTARRAY(m + 1);
+#if THRUST_VERSION >= 300100
+    Ccsr->column_indices = new THRUSTINTARRAY(c->nz, thrust::default_init);
+    Ccsr->values         = new THRUSTARRAY(c->nz, thrust::default_init);
+#else
     Ccsr->column_indices = new THRUSTINTARRAY(c->nz);
     Ccsr->values         = new THRUSTARRAY(c->nz);
-    Ccsr->num_entries    = c->nz;
-    Ccusp->coords        = new THRUSTINTARRAY(c->nz);
+#endif
+    Ccsr->num_entries = c->nz;
+#if THRUST_VERSION >= 300100
+    Ccusp->coords = new THRUSTINTARRAY(c->nz, thrust::default_init);
+#else
+    Ccusp->coords = new THRUSTINTARRAY(c->nz);
+#endif
     if (c->nz) {
-      auto            Acoo = new THRUSTINTARRAY(Annz); // initialized with zeros
-      auto            Bcoo = new THRUSTINTARRAY(Bnnz);
-      auto            Ccoo = new THRUSTINTARRAY(c->nz);
+#if THRUST_VERSION >= 300100
+      auto Acoo = new THRUSTINTARRAY(Annz, thrust::default_init);
+      auto Bcoo = new THRUSTINTARRAY(Bnnz, thrust::default_init);
+      auto Ccoo = new THRUSTINTARRAY(c->nz, thrust::default_init);
+#else
+      auto Acoo = new THRUSTINTARRAY(Annz);
+      auto Bcoo = new THRUSTINTARRAY(Bnnz);
+      auto Ccoo = new THRUSTINTARRAY(c->nz);
+#endif
       THRUSTINTARRAY *Aroff, *Broff;
 
       if (a->compressedrow.use) { /* need full row offset */
         if (!Acusp->rowoffsets_gpu) {
+#if THRUST_VERSION >= 300100
+          Acusp->rowoffsets_gpu = new THRUSTINTARRAY(A->rmap->n + 1, thrust::default_init);
+#else
           Acusp->rowoffsets_gpu = new THRUSTINTARRAY(A->rmap->n + 1);
+#endif
           PetscCallHIP(hipMemcpyAsync(Acusp->rowoffsets_gpu->data().get(), a->i, (A->rmap->n + 1) * sizeof(*a->i), hipMemcpyHostToDevice, stream));
           PetscCall(PetscLogCpuToGpu((A->rmap->n + 1) * sizeof(PetscInt)));
         }
@@ -3470,7 +3557,11 @@ PetscErrorCode MatSeqAIJHIPSPARSEMergeMats(Mat A, Mat B, MatReuse reuse, Mat *C)
       } else Aroff = Acsr->row_offsets;
       if (b->compressedrow.use) { /* need full row offset */
         if (!Bcusp->rowoffsets_gpu) {
+#if THRUST_VERSION >= 300100
+          Bcusp->rowoffsets_gpu = new THRUSTINTARRAY(B->rmap->n + 1, thrust::default_init);
+#else
           Bcusp->rowoffsets_gpu = new THRUSTINTARRAY(B->rmap->n + 1);
+#endif
           PetscCallHIP(hipMemcpyAsync(Bcusp->rowoffsets_gpu->data().get(), b->i, (B->rmap->n + 1) * sizeof(*b->i), hipMemcpyHostToDevice, stream));
           PetscCall(PetscLogCpuToGpu((B->rmap->n + 1) * sizeof(PetscInt)));
         }
@@ -3486,14 +3577,18 @@ PetscErrorCode MatSeqAIJHIPSPARSEMergeMats(Mat A, Mat B, MatReuse reuse, Mat *C)
       auto Bperm = thrust::make_constant_iterator(0);
       auto Bcib  = thrust::make_transform_iterator(Bcsr->column_indices->begin(), Shift(A->cmap->n));
       auto Bcie  = thrust::make_transform_iterator(Bcsr->column_indices->end(), Shift(A->cmap->n));
+#if THRUST_VERSION >= 300100
+      auto wPerm = new THRUSTINTARRAY(Annz + Bnnz, thrust::default_init);
+#else
       auto wPerm = new THRUSTINTARRAY(Annz + Bnnz);
-      auto Azb   = thrust::make_zip_iterator(thrust::make_tuple(Acoo->begin(), Acsr->column_indices->begin(), Acsr->values->begin(), Aperm));
-      auto Aze   = thrust::make_zip_iterator(thrust::make_tuple(Acoo->end(), Acsr->column_indices->end(), Acsr->values->end(), Aperm));
-      auto Bzb   = thrust::make_zip_iterator(thrust::make_tuple(Bcoo->begin(), Bcib, Bcsr->values->begin(), Bperm)); // Use B column indices shifted by A->cmap->n
-      auto Bze   = thrust::make_zip_iterator(thrust::make_tuple(Bcoo->end(), Bcie, Bcsr->values->end(), Bperm));
-      auto Czb   = thrust::make_zip_iterator(thrust::make_tuple(Ccoo->begin(), Ccsr->column_indices->begin(), Ccsr->values->begin(), wPerm->begin()));
-      auto p1    = Ccusp->coords->begin();
-      auto p2    = Ccusp->coords->begin();
+#endif
+      auto Azb = thrust::make_zip_iterator(thrust::make_tuple(Acoo->begin(), Acsr->column_indices->begin(), Acsr->values->begin(), Aperm));
+      auto Aze = thrust::make_zip_iterator(thrust::make_tuple(Acoo->end(), Acsr->column_indices->end(), Acsr->values->end(), Aperm));
+      auto Bzb = thrust::make_zip_iterator(thrust::make_tuple(Bcoo->begin(), Bcib, Bcsr->values->begin(), Bperm)); // Use B column indices shifted by A->cmap->n
+      auto Bze = thrust::make_zip_iterator(thrust::make_tuple(Bcoo->end(), Bcie, Bcsr->values->end(), Bperm));
+      auto Czb = thrust::make_zip_iterator(thrust::make_tuple(Ccoo->begin(), Ccsr->column_indices->begin(), Ccsr->values->begin(), wPerm->begin()));
+      auto p1  = Ccusp->coords->begin();
+      auto p2  = Ccusp->coords->begin();
       thrust::advance(p2, Annz);
       PetscCallThrust(thrust::merge(thrust::device.on(stream), Azb, Aze, Bzb, Bze, Czb, IJCompare4())); // put nonzeros in A and B to C in sorted order (by row and then by column)
       auto cci = thrust::make_counting_iterator(zero);

@@ -364,7 +364,11 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     if (i) {
       if (!compressed && a->compressedrow.use) { /* need full row offset */
         if (!cusp->rowoffsets_gpu) {
+#if THRUST_VERSION >= 300100
+          cusp->rowoffsets_gpu = new THRUSTINTARRAY(A->rmap->n + 1, thrust::default_init);
+#else
           cusp->rowoffsets_gpu = new THRUSTINTARRAY(A->rmap->n + 1);
+#endif
           PetscCallCUPM(cupmMemcpyAsync(cusp->rowoffsets_gpu->data().get(), a->i, (A->rmap->n + 1) * sizeof(*a->i), cupmMemcpyHostToDevice, stream));
           PetscCall(PetscDeviceContextSynchronize(dctx));
           PetscCall(PetscLogCpuToGpu((A->rmap->n + 1) * sizeof(PetscInt)));
@@ -501,7 +505,11 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     dmem = PetscMemTypeDevice(mtype);
     PetscCall(GetArrayRead(A, &av));
     if (n && idx) {
+#if THRUST_VERSION >= 300100
+      THRUSTINTARRAY widx(n, thrust::default_init);
+#else
       THRUSTINTARRAY widx(n);
+#endif
       PetscCallCUPM(cupmMemcpyAsync(widx.data().get(), idx, n * sizeof(*idx), cupmMemcpyHostToDevice, stream));
       PetscCall(PetscLogCpuToGpu(n * sizeof(PetscInt)));
 
@@ -510,7 +518,11 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
       if (dmem) {
         dv = thrust::device_pointer_cast(v);
       } else {
-        w  = new THRUSTARRAY(n);
+#if THRUST_VERSION >= 300100
+        w = new THRUSTARRAY(n, thrust::default_init);
+#else
+        w = new THRUSTARRAY(n);
+#endif
         dv = w->data();
       }
       {
