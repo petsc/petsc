@@ -1548,8 +1548,11 @@ static PetscErrorCode MatPermute_MPIAIJ(Mat A, IS rowp, IS colp, Mat *B)
     PetscCall(PetscSFDestroy(&rowsf));
   }
 
-  PetscCall(MatCreateAIJ(PetscObjectComm((PetscObject)A), A->rmap->n, A->cmap->n, A->rmap->N, A->cmap->N, 0, tdnnz, 0, tonnz, &Aperm));
+  PetscCall(MatCreate(PetscObjectComm((PetscObject)A), &Aperm));
+  PetscCall(MatSetSizes(Aperm, A->rmap->n, A->cmap->n, A->rmap->N, A->cmap->N));
   PetscCall(MatSetBlockSizesFromMats(Aperm, A, A));
+  PetscCall(MatSetType(Aperm, ((PetscObject)A)->type_name));
+  PetscCall(MatMPIAIJSetPreallocation(Aperm, 0, tdnnz, 0, tonnz));
   PetscCall(MatSeqAIJGetArray(aA, &aa));
   PetscCall(MatSeqAIJGetArray(aB, &ba));
   for (i = 0; i < m; i++) {
