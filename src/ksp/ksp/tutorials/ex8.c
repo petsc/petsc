@@ -325,6 +325,13 @@ int main(int argc, char **args)
   */
 
   if (user_subdomains) {
+    PetscScalar lhs, rhs;
+
+    PetscCall(PCApply(pc, b, x));
+    PetscCall(VecTDot(u, x, &lhs));
+    PetscCall(PCApplyTranspose(pc, u, x));
+    PetscCall(VecTDot(x, b, &rhs));
+    PetscCheck(PetscAbsScalar(lhs - rhs) <= 100 * PETSC_MACHINE_EPSILON * PetscMax(1.0, PetscAbsScalar(lhs)), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Transpose mismatch %g", (double)PetscAbsScalar(lhs - rhs));
     for (i = 0; i < Nsub; i++) {
       PetscCall(ISDestroy(&is[i]));
       PetscCall(ISDestroy(&is_local[i]));
@@ -346,6 +353,11 @@ int main(int argc, char **args)
    test:
       suffix: 1
       args: -print_error
+
+   test:
+      suffix: transpose_local
+      args: -user_set_subdomains
+      output_file: output/empty.out
 
    test:
       suffix: weighted
