@@ -359,11 +359,11 @@ static PetscErrorCode MatSolve_SuperLU_DIST(Mat A, Vec b_mpi, Vec x)
 static PetscErrorCode MatMatSolve_SuperLU_DIST(Mat A, Mat B_mpi, Mat X)
 {
   Mat_SuperLU_DIST *lu = (Mat_SuperLU_DIST *)A->data;
-  PetscInt          m  = A->rmap->n, nrhs;
+  PetscInt          lda, nrhs;
   SuperLUStat_t     stat;
-  PetscReal         berr[1];
+  PetscReal        *berr;
   PetscScalar      *bptr;
-  int               info; /* SuperLU_Dist info code is ALWAYS an int, even with long long indices */
+  int               ldb, n, info; /* SuperLU_Dist info code is ALWAYS an int, even with long long indices */
   PetscBool         flg;
 
   PetscFunctionBegin;
@@ -389,16 +389,21 @@ static PetscErrorCode MatMatSolve_SuperLU_DIST(Mat A, Mat B_mpi, Mat X)
   if (X != B_mpi) PetscCall(MatCopy(B_mpi, X, SAME_NONZERO_PATTERN));
 
   PetscCall(MatGetSize(B_mpi, NULL, &nrhs));
+  PetscCall(MatDenseGetLDA(X, &lda));
+  PetscCall(PetscCIntCast(lda, &ldb));
+  PetscCall(PetscCIntCast(nrhs, &n));
+  PetscCall(PetscMalloc1(nrhs, &berr));
 
   PetscCallExternalVoid("SuperLU_DIST:PStatInit", PStatInit(&stat)); /* Initialize the statistics variables. */
   PetscCall(MatDenseGetArray(X, &bptr));
 
 #if PETSC_PKG_SUPERLU_DIST_VERSION_GE(9, 0, 0)
-  if (lu->use3d) PetscCallExternalVoid("SuperLU_DIST:pgssvx3d", pgssvx3d(&lu->options, &lu->A_sup, &lu->ScalePermstruct, CASTDOUBLECOMPLEX bptr, (int)m, (int)nrhs, &lu->grid3d, &lu->LUstruct, &lu->SOLVEstruct, berr, &stat, &info));
+  if (lu->use3d == PETSC_TRUE) PetscCallExternalVoid("SuperLU_DIST:pgssvx3d", pgssvx3d(&lu->options, &lu->A_sup, &lu->ScalePermstruct, CASTDOUBLECOMPLEX bptr, ldb, n, &lu->grid3d, &lu->LUstruct, &lu->SOLVEstruct, berr, &stat, &info));
   else
 #endif
-    PetscCallExternalVoid("SuperLU_DIST:pgssvx", pgssvx(&lu->options, &lu->A_sup, &lu->ScalePermstruct, CASTDOUBLECOMPLEX bptr, (int)m, (int)nrhs, &lu->grid, &lu->LUstruct, &lu->SOLVEstruct, berr, &stat, &info));
+    PetscCallExternalVoid("SuperLU_DIST:pgssvx", pgssvx(&lu->options, &lu->A_sup, &lu->ScalePermstruct, CASTDOUBLECOMPLEX bptr, ldb, n, &lu->grid, &lu->LUstruct, &lu->SOLVEstruct, berr, &stat, &info));
   PetscCheck(!info, PETSC_COMM_SELF, PETSC_ERR_LIB, "pdgssvx fails, info: %d", info);
+  PetscCall(PetscFree(berr));
   PetscCall(MatDenseRestoreArray(X, &bptr));
 
   if (lu->options.PrintStat) PetscCallExternalVoid("SuperLU_DIST:PStatPrint", PStatPrint(&lu->options, &stat, &lu->grid)); /* Print the statistics. */
