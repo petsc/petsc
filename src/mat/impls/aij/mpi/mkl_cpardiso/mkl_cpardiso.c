@@ -459,6 +459,7 @@ static PetscErrorCode MatMatSolve_MKL_CPARDISO(Mat A, Mat B, Mat X)
   const PetscScalar *barray;
 
   PetscFunctionBegin;
+  PetscCheck(B != X, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_IDN, "B and X must be different matrices");
   PetscCall(MatGetSize(B, NULL, (PetscInt *)&mat_mkl_cpardiso->nrhs));
 
   if (mat_mkl_cpardiso->nrhs > 0) {

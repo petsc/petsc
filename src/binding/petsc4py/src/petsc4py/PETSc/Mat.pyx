@@ -6362,7 +6362,7 @@ cdef class Mat(Object):
             The right-hand side matrix of type `Type.DENSE`. Can be of type
             `Type.AIJ` if using MUMPS.
         X
-            The output solution matrix, must be different than ``B``.
+            The output solution matrix.
 
         See Also
         --------
