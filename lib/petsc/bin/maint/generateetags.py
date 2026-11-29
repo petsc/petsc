@@ -95,6 +95,8 @@ def processDir(flist, dirpath, dirnames, filenames):
 def main(ctags):
   try: os.unlink('TAGS')
   except: pass
+  try: os.unlink('ETAGS')
+  except: pass
   etagfile = os.path.join(os.getcwd(),'ETAGS')
   if ctags:
     try: os.unlink('CTAGS')
