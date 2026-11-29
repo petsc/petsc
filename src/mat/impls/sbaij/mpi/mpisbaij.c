@@ -1498,8 +1498,9 @@ static PetscErrorCode MatDiagonalScale_MPISBAIJ(Mat mat, Vec ll, Vec rr)
   /* left diagonalscale the off-diagonal part */
   PetscUseTypeMethod(b, diagonalscale, ll, NULL);
 
-  /* scale the diagonal part */
-  PetscUseTypeMethod(a, diagonalscale, ll, rr);
+  /* for distinct vectors (e.g., a conjugate pair), MatDiagonalScale_SeqBAIJ() scales the stored blocks without expanding the implicit lower triangular part */
+  if (ll == rr) PetscUseTypeMethod(a, diagonalscale, ll, rr);
+  else PetscCall(MatDiagonalScale_SeqBAIJ(a, ll, rr));
 
   /* right diagonalscale the off-diagonal part */
   PetscCall(VecScatterEnd(baij->Mvctx, rr, baij->lvec, INSERT_VALUES, SCATTER_FORWARD));
