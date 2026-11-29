@@ -1619,6 +1619,219 @@ static PetscErrorCode MatAXPY_MPISBAIJ(Mat Y, PetscScalar a, Mat X, MatStructure
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+PetscErrorCode MatCreateSubMatricesMPI_MPISBAIJ_Local(Mat A, PetscInt n, const IS irow[], const IS icol[], const IS rows[], const IS cols[], PetscBool diagonal[], Mat *local[])
+{
+  IS       *r, *c;
+  Mat      *raw;
+  PetscInt  bs = A->rmap->bs, count = n;
+  PetscInt *mirror;
+  PetscBool sym = PETSC_TRUE;
+
+  PetscFunctionBegin;
+  PetscCall(PetscMalloc3(2 * n, &r, 2 * n, &c, n, &mirror));
+  for (PetscInt i = 0; i < n; ++i) {
+    PetscBool sorted = PETSC_FALSE;
+
+    r[i]      = rows[i];
+    c[i]      = cols[i];
+    mirror[i] = -1;
+    PetscCall(ISEqualUnsorted(irow[i], icol[i], diagonal + i));
+    if (diagonal[i] == PETSC_TRUE) {
+      PetscCall(ISSorted(cols[i], &sorted));
+      if (sorted == PETSC_FALSE) mirror[i] = i;
+    } else {
+      PetscMPIInt size;
+
+      mirror[i] = count;
+      PetscCall(ISOnComm(icol[i], PETSC_COMM_SELF, PETSC_USE_POINTER, r + count));
+      PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)irow[i]), &size));
+      if (size == 1) c[count] = rows[i];
+      else {
+        /* The gathered columns are private to this extraction and retained for MAT_REUSE_MATRIX. */
+        PetscCall(PetscObjectQuery((PetscObject)cols[i], "ISAllGather_other", (PetscObject *)(c + count)));
+        if (c[count] == NULL) {
+          IS allrows;
+
+          PetscCall(ISAllGather(irow[i], &allrows));
+          PetscCall(PetscObjectCompose((PetscObject)cols[i], "ISAllGather_other", (PetscObject)allrows));
+          c[count] = allrows;
+          PetscCall(ISDestroy(&allrows));
+        }
+      }
+      ++count;
+    }
+    if (mirror[i] >= 0) sym = PETSC_FALSE;
+  }
+  PetscCall(MatCreateSubMatrices_MPIBAIJ_Private(A, count, r, c, MAT_INITIAL_MATRIX, &raw, sym));
+  PetscCall(PetscMalloc1(n, local));
+  for (PetscInt i = 0; i < n; ++i) {
+    PetscMPIInt     size;
+    Mat             submat = NULL, reflected = mirror[i] >= 0 ? raw[mirror[i]] : NULL;
+    Mat_SeqBAIJ    *u = (Mat_SeqBAIJ *)raw[i]->data;
+    PetscInt        rstart;
+    PetscInt       *nnz, *ii = NULL, *jj = NULL;
+    PetscScalar    *aa   = NULL;
+    const PetscInt *ridx = NULL, *cidx = NULL;
+    PetscLayout     layout;
+    PetscBool       local_only;
+
+    PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)icol[i]), &size));
+    if (mirror[i] < 0 && (sym == PETSC_TRUE || size > 1)) {
+      (*local)[i] = raw[i];
+      PetscCall(PetscObjectReference((PetscObject)raw[i]));
+      continue;
+    }
+
+    local_only = (PetscBool)(size == 1);
+    PetscCall(ISGetLayout(irow[i], &layout));
+    PetscCall(PetscLayoutGetRange(layout, &rstart, NULL));
+    rstart /= bs;
+    if (size > 1 && diagonal[i] == PETSC_TRUE) {
+      const PetscInt *ranges, *idx;
+      PetscInt        max = -1;
+
+      PetscCall(PetscLayoutGetRanges(layout, &ranges));
+      PetscCall(ISGetIndices(cols[i], &idx));
+      local_only = PETSC_TRUE;
+      for (PetscMPIInt p = 0; p < size && local_only == PETSC_TRUE; ++p) {
+        const PetscInt prev = max;
+
+        for (PetscInt j = ranges[p]; j < ranges[p + 1]; j += bs) {
+          if (idx[j] < prev) {
+            local_only = PETSC_FALSE;
+            break;
+          }
+          max = PetscMax(max, idx[j]);
+        }
+      }
+      PetscCall(ISRestoreIndices(cols[i], &idx));
+    }
+    if (diagonal[i] == PETSC_FALSE) {
+      PetscCall(ISGetIndices(c[mirror[i]], &ridx));
+      PetscCall(ISGetIndices(icol[i], &cidx));
+    }
+    if (local_only == PETSC_FALSE) {
+      Mat_SeqBAIJ    *b = (Mat_SeqBAIJ *)reflected->data;
+      PetscInt        cstart, nroots, leaves = 0;
+      PetscInt       *slots, *sendcols;
+      const PetscInt *degree;
+      PetscSF         sf;
+      PetscSFNode    *remote;
+      PetscLayout     clayout;
+
+      PetscCall(ISGetLayout(icol[i], &clayout));
+      PetscCall(PetscLayoutGetRange(clayout, &cstart, NULL));
+      cstart /= bs;
+      PetscCall(PetscLayoutGetLocalSize(layout, &nroots));
+      nroots /= bs;
+      PetscCall(PetscMalloc1(b->nz, &remote));
+      PetscCall(PetscMalloc1(b->nz, &slots));
+      PetscCall(PetscMalloc1(b->nz, &sendcols));
+      for (PetscInt j = 0; j < b->mbs; ++j) {
+        for (PetscInt k = b->i[j]; k < b->i[j + 1]; ++k) {
+          const PetscInt row = b->j[k], col = cstart + j;
+          PetscMPIInt    owner;
+
+          if (diagonal[i] == PETSC_TRUE ? row >= col : ridx[bs * row] == cidx[bs * j]) continue;
+          PetscCall(PetscLayoutFindOwnerIndex(layout, row * bs, &owner, &remote[leaves].index));
+          remote[leaves].rank = owner;
+          remote[leaves].index /= bs;
+          slots[leaves++] = k;
+          sendcols[k]     = col;
+        }
+      }
+      PetscCall(PetscSFCreate(PetscObjectComm((PetscObject)icol[i]), &sf));
+      PetscCall(PetscSFSetGraph(sf, nroots, leaves, slots, PETSC_OWN_POINTER, remote, PETSC_OWN_POINTER));
+      PetscCall(PetscSFSetRankOrder(sf, PETSC_FALSE));
+      PetscCall(PetscSFComputeDegreeBegin(sf, &degree));
+      PetscCall(PetscSFComputeDegreeEnd(sf, &degree));
+      PetscCall(PetscMalloc1(nroots + 1, &ii));
+      ii[0] = 0;
+      for (PetscInt j = 0; j < nroots; ++j) ii[j + 1] = ii[j] + degree[j];
+      PetscCall(PetscMalloc1(ii[nroots], &jj));
+      PetscCall(PetscSFGatherBegin(sf, MPIU_INT, sendcols, jj));
+      PetscCall(PetscSFGatherEnd(sf, MPIU_INT, sendcols, jj));
+      PetscCall(PetscFree(sendcols));
+      if (A->structure_only == PETSC_FALSE) {
+        MPI_Datatype block;
+        PetscMPIInt  bs2;
+        PetscCount   values = (PetscCount)ii[nroots] * b->bs2;
+
+        PetscCall(PetscMPIIntCast(b->bs2, &bs2));
+        PetscCallMPI(MPI_Type_contiguous(bs2, MPIU_SCALAR, &block));
+        PetscCallMPI(MPI_Type_commit(&block));
+        PetscCall(PetscMalloc1(values, &aa));
+        PetscCall(PetscSFGatherBegin(sf, block, b->a, aa));
+        PetscCall(PetscSFGatherEnd(sf, block, b->a, aa));
+        PetscCallMPI(MPI_Type_free(&block));
+        if (PetscDefined(USE_COMPLEX) && A->hermitian == PETSC_BOOL3_TRUE)
+          for (PetscCount k = 0; k < values; ++k) aa[k] = PetscConj(aa[k]);
+      }
+      PetscCall(PetscSFDestroy(&sf));
+    }
+    PetscCall(PetscCalloc1(u->mbs, &nnz));
+    for (PetscInt pass = 0; pass < 2; ++pass) {
+      if (pass > 0) {
+        PetscCall(MatCreate(PETSC_COMM_SELF, &submat));
+        PetscCall(MatSetSizes(submat, raw[i]->rmap->n, raw[i]->cmap->n, PETSC_DETERMINE, PETSC_DETERMINE));
+        PetscCall(MatSetType(submat, size == 1 && diagonal[i] == PETSC_TRUE ? MATSEQSBAIJ : MATSEQBAIJ));
+        PetscCall(MatSetOption(submat, MAT_STRUCTURE_ONLY, A->structure_only));
+        PetscCall(MatSeqBAIJSetPreallocation(submat, bs, 0, nnz));
+        PetscCall(MatSeqSBAIJSetPreallocation(submat, bs, 0, nnz));
+      }
+      for (PetscInt t = 0; t < (reflected != NULL ? 2 : 1); ++t) {
+        const PetscBool    transpose = (PetscBool)(t && local_only == PETSC_TRUE);
+        Mat_SeqBAIJ       *b         = transpose == PETSC_TRUE ? (Mat_SeqBAIJ *)reflected->data : u;
+        const PetscInt    *ai = t && local_only == PETSC_FALSE ? ii : b->i, *aj = t && local_only == PETSC_FALSE ? jj : b->j;
+        const PetscScalar *av = t && local_only == PETSC_FALSE ? aa : b->a;
+
+        if (pass > 0 && transpose == PETSC_TRUE && PetscDefined(USE_COMPLEX) && A->structure_only == PETSC_FALSE && A->hermitian == PETSC_BOOL3_TRUE) PetscCall(MatConjugate(reflected));
+
+        if (pass > 0) PetscCall(MatSetOption(submat, MAT_ROW_ORIENTED, (PetscBool)t));
+        for (PetscInt j = 0; j < b->mbs; ++j) {
+          for (PetscInt k = ai[j]; k < ai[j + 1]; ++k) {
+            PetscInt row = transpose == PETSC_TRUE ? aj[k] - rstart : j, col = transpose == PETSC_TRUE ? rstart + j : aj[k];
+
+            if (diagonal[i] == PETSC_TRUE && col < rstart + row) continue;
+            if (transpose == PETSC_TRUE && (diagonal[i] == PETSC_TRUE ? rstart + row == col : ridx[bs * row] == cidx[bs * col])) continue;
+            if (pass == 0) ++nnz[row];
+            else PetscUseTypeMethod(submat, setvaluesblocked, 1, &row, 1, &col, A->structure_only == PETSC_TRUE ? NULL : av + (PetscCount)k * u->bs2, INSERT_VALUES);
+          }
+        }
+      }
+    }
+    PetscCall(MatSetOption(submat, MAT_ROW_ORIENTED, PETSC_TRUE));
+    PetscCall(MatAssemblyBegin(submat, MAT_FINAL_ASSEMBLY));
+    PetscCall(MatAssemblyEnd(submat, MAT_FINAL_ASSEMBLY));
+    if (diagonal[i] == PETSC_FALSE) {
+      PetscCall(ISRestoreIndices(icol[i], &cidx));
+      PetscCall(ISRestoreIndices(c[mirror[i]], &ridx));
+    }
+    PetscCall(PetscFree(ii));
+    PetscCall(PetscFree(jj));
+    PetscCall(PetscFree(aa));
+    PetscCall(PetscFree(nnz));
+    (*local)[i] = submat;
+    if (mirror[i] >= n) PetscCall(ISDestroy(r + mirror[i]));
+  }
+  PetscCall(MatDestroySubMatrices(count, &raw));
+  PetscCall(PetscFree3(r, c, mirror));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+static PetscErrorCode MatPermute_MPISBAIJ(Mat A, IS row, IS col, Mat *B)
+{
+  Mat *sub;
+
+  PetscFunctionBegin;
+  PetscCall(MatCreateSubMatricesMPI(A, 1, &row, &col, MAT_INITIAL_MATRIX, &sub));
+  *B = sub[0];
+  PetscCall(PetscFree(sub));
+  PetscCall(PetscObjectCompose((PetscObject)*B, "ISAllGather", NULL));
+  if (row == col) PetscCall(MatSelectVariableBlockSizes(*B, A, row));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 static PetscErrorCode MatCreateSubMatrices_MPISBAIJ(Mat A, PetscInt n, const IS irow[], const IS icol[], MatReuse scall, Mat *B[])
 {
   PetscBool action[3] = {PETSC_FALSE, PETSC_FALSE, PETSC_FALSE}; /* {convert to MATBAIJ, sort and permute with MPISBAIJ, all columns request} */
@@ -1946,7 +2159,7 @@ static struct _MatOps MatOps_Values = {MatSetValues_MPISBAIJ,
                                        /* 54*/ NULL,
                                        NULL,
                                        MatSetUnfactored_MPISBAIJ,
-                                       NULL,
+                                       MatPermute_MPISBAIJ,
                                        MatSetValuesBlocked_MPISBAIJ,
                                        /* 59*/ MatCreateSubMatrix_MPISBAIJ,
                                        NULL,
@@ -2007,7 +2220,7 @@ static struct _MatOps MatOps_Values = {MatSetValues_MPISBAIJ,
                                        NULL,
                                        NULL,
                                        NULL,
-                                       NULL,
+                                       MatCreateSubMatricesMPI_MPIBAIJ,
                                        /*119*/ NULL,
                                        NULL,
                                        NULL,
