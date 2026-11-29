@@ -148,6 +148,11 @@ int main(int argc, char **args)
     PetscCall(MatMultEqual(Cs, Cse, 5, &flg));
     PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatCopy(...DIFFERENT_NONZERO_PATTERN) %s -> %s: Matrices are NOT multequal", Ctype, Cstype);
 
+    PetscCall(MatZeroEntries(Cs));
+    PetscCall(MatAXPY(Cs, 1.0, Cse, SUBSET_NONZERO_PATTERN));
+    PetscCall(MatMultEqual(Cs, Cse, 5, &flg));
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatAXPY() from %s to %s lost entries", Ctype, Cstype);
+
     PetscCall(MatDestroy(&Cse));
     PetscCall(MatDestroy(&Cs));
   }

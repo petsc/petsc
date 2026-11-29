@@ -551,6 +551,7 @@ struct _p_Mat {
   Vec                  dot_vec;                 /* work vector used by MatADot_Default() */
 };
 
+PETSC_INTERN PetscErrorCode MatSBAIJCreateSymmetricStructure_Private(Mat, MatType, PetscBool, Mat *);
 PETSC_INTERN PetscErrorCode MatAXPY_Basic(Mat, PetscScalar, Mat, MatStructure);
 PETSC_INTERN PetscErrorCode MatAXPY_BasicWithPreallocation(Mat, Mat, PetscScalar, Mat, MatStructure);
 PETSC_INTERN PetscErrorCode MatAXPY_Basic_Preallocate(Mat, Mat, Mat *);
