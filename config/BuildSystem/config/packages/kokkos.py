@@ -1,5 +1,6 @@
 import config.package
 import os
+from config.utilities.parseVersion import parseVersion
 
 # Dev note: set the Kokkos env var KOKKOS_DISABLE_WARNINGS=1 at runtime to disable warnings in Kokkos initialization
 
@@ -51,12 +52,20 @@ class Configure(config.package.CMakePackage):
     self.sycl            = framework.require('config.packages.SYCL',self)
     self.hwloc           = framework.require('config.packages.hwloc',self)
     self.mpi             = framework.require('config.packages.MPI',self)
-    self.odeps           = [self.mpi,self.openmp,self.hwloc,self.cuda,self.hip]
+    self.desul           = framework.require('config.packages.desul',self)
+    self.odeps           = [self.mpi,self.openmp,self.hwloc,self.cuda,self.hip,self.desul]
     return
 
   def versionToStandardForm(self,ver):
     '''Converts from kokkos 30101 notation to standard notation 3.1.01'''
     return ".".join(map(str,[int(ver)//10000, int(ver)//100%100, int(ver)%100]))
+
+  def checkVersion(self):
+    config.package.CMakePackage.checkVersion(self)
+    # an external desul is matched only with Kokkos-5.x, so its use requires a confirmed version
+    if self.desul.found and (not self.foundversion or parseVersion(self.foundversion) < parseVersion('5.0.0')):
+      raise RuntimeError('An external desul requires Kokkos >= 5.0.0, but the Kokkos version is '+(self.foundversion or 'unknown')+'; Kokkos-4.x bundles its own desul')
+    return
 
   # duplicate from Trilinos.py
   def toString(self,string):
@@ -87,6 +96,17 @@ class Configure(config.package.CMakePackage):
     if self.hwloc.found:
       args.append('-DKokkos_ENABLE_HWLOC=ON')
       args.append('-DKokkos_HWLOC_DIR='+self.hwloc.directory)
+
+    if self.desul.found:
+      # an external desul is matched only with Kokkos-5.x, since 4.x bundles an older desul
+      try:
+        useExternalDesul = parseVersion(str(self.gitcommit)) >= parseVersion('5.0.0')
+      except ValueError: # not a version tag (branch or hash), so allow it. checkVersion() verifies the actual version
+        useExternalDesul = True
+      if not useExternalDesul:
+        raise RuntimeError('An external desul requires Kokkos >= 5.0.0, but --download-kokkos-commit='+str(self.gitcommit)+' is older; Kokkos-4.x bundles its own desul')
+      args.append('-DKokkos_ENABLE_DESUL_ATOMICS_EXTERNAL=ON')
+      args.append('-Ddesul_ROOT='+self.desul.directory)
 
     self.system = ['Serial']
     args.append('-DKokkos_ENABLE_SERIAL=ON')
@@ -124,7 +144,7 @@ class Configure(config.package.CMakePackage):
         args.append('-DCMAKE_CXX_FLAGS="'+cudaFlags.replace('-x cuda', '')+'"')
       else:
         args.append('-DKOKKOS_CUDA_OPTIONS="'+cudaFlags.replace(' ', ';')+'"')
-        args = self.rmArgsStartsWith(args,'-DCMAKE_CXX_COMPILER=')
+        args = self.rmArgsStartsWith(args,'-DCMAKE_CXX_COMPILER')
         # Kokkos passes the C++ compiler flags to nvcc which barfs with
         # nvcc fatal   : 'g': expected a number
         args = [a.replace('-Og', '-O1') if a.startswith('-DCMAKE_CXX_FLAG') else a for a in args]
@@ -175,7 +195,7 @@ class Configure(config.package.CMakePackage):
       self.getExecutable(petscHipc,getFullPath=1,resultName='systemHipc')
       if not hasattr(self,'systemHipc'):
         raise RuntimeError('HIP error: could not find path of hipcc')
-      args = self.rmArgsStartsWith(args,'-DCMAKE_CXX_COMPILER=')
+      args = self.rmArgsStartsWith(args,'-DCMAKE_CXX_COMPILER')
       args.append('-DCMAKE_CXX_COMPILER='+self.systemHipc)
       args = self.rmArgsStartsWith(args, '-DCMAKE_CXX_FLAGS')
       args.append('-DCMAKE_CXX_FLAGS="' + hipFlags + '"')
@@ -192,7 +212,7 @@ class Configure(config.package.CMakePackage):
       self.getExecutable(petscSyclc,getFullPath=1,resultName='systemSyclc')
       if not hasattr(self,'systemSyclc'):
         raise RuntimeError('SYCL error: could not find path of the sycl compiler')
-      args = self.rmArgsStartsWith(args,'-DCMAKE_CXX_COMPILER=')
+      args = self.rmArgsStartsWith(args,'-DCMAKE_CXX_COMPILER')
       args.append('-DCMAKE_CXX_COMPILER='+self.systemSyclc)
       args.append('-DCMAKE_CXX_EXTENSIONS=OFF')
       args.append('-DKokkos_ENABLE_DEPRECATED_CODE_3=OFF')

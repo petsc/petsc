@@ -15,6 +15,7 @@ if __name__ == '__main__':
     '--download-hypre=1',
     '--download-hwloc=1',
     '--download-kokkos=1',
+    '--download-desul=1',
     '--download-kokkos-kernels=1',
     'COPTFLAGS=-g -O',
     'FOPTFLAGS=-g -O',
