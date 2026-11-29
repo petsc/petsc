@@ -105,12 +105,15 @@ def main(ctags):
   else:
     ctagfile = None
   flist = []
-  if os.path.isdir('.git'):
-    output = subprocess.check_output(['git', 'ls-files', '--', ':!systems', ':!.claude', ':!.agents',
-                                      ':!share/petsc/datafiles', ':!*/output/*', ':!*.png', ':!*.pdf',
-                                      ':!*.ps', ':!*.ppt', ':!*.jpg'])
-    flist = output.decode(sys.getfilesystemencoding()).splitlines()
-  else:
+  if os.path.exists('.git'):
+    # walk the tree if git cannot use .git, for example a link to a pruned worktree
+    try:
+      output = subprocess.check_output(['git', 'ls-files', '--', ':!systems', ':!.claude', ':!.agents',
+                                        ':!share/petsc/datafiles', ':!*/output/*', ':!*.png', ':!*.pdf',
+                                        ':!*.ps', ':!*.ppt', ':!*.jpg'], stderr = subprocess.DEVNULL)
+      flist = output.decode(sys.getfilesystemencoding()).splitlines()
+    except (OSError, subprocess.CalledProcessError): pass
+  if not flist:
     for dirpath, dirnames, filenames in os.walk(os.getcwd()):
       processDir(flist, dirpath, dirnames, filenames)
   createTags(flist,etagfile,ctagfile)
