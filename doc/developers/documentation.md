@@ -57,105 +57,98 @@ Refer to Sphinx's [own documentation](https://www.sphinx-doc.org) for general in
 
 - Use the [literalinclude directive](https://www.sphinx-doc.org/en/master/usage/restructuredtext/directives.html#directive-literalinclude) to directly include pieces of source code. Use a path beginning with `/`, relative to the root for the Sphinx docs (where `conf.py` is found).
 
-  ```rst
-  .. literalinclude:: /../src/sys/error/err.c
-     :start-at: PetscErrorCode PetscError(
-     :end-at: return ierr;
-     :append: }
+  ````markdown
+  ```{literalinclude} /../src/sys/error/err.c
+  :start-at: PetscErrorCode PetscError(
+  :end-at: return ierr;
+  :append: }
   ```
+  ````
 
   For robustness to changes in the source files, Use `:start-at:` and related options when possible, noting that you can also use (positive) values of `:lines:` relative to this. Use the `:language:` option to appropriately highlight languages other than C.
 
 - Any invocable command line statements longer than a few words should be in
-  `.. code-block::` sections. Double backticks must enclose any such statements not in code-block statements"\`\`". For example `make all` is acceptable but
+  code blocks. Backticks must enclose any such statements not in code blocks. For example `make all` is acceptable but
 
   ```console
   $ make PETSC_DIR=/my/path/to/petsc PETSC_ARCH=my-petsc-arch all
   ```
 
-  should be in a `.. code-block::`.
+  should be in a code block.
 
-- All code blocks showing command line invocation must use the "console" block
-  directive. E.g.
+- All code blocks showing command line invocation must use the `console` language. E.g.
 
-  ```rst
-  .. code-block:: console
-
-     $ cd $PETSC_DIR/src/snes/interface
-     $ ./someprog
-     output1
-     output2
+  ````markdown
+  ```console
+  $ cd $PETSC_DIR/src/snes/interface
+  $ ./someprog
+  output1
+  output2
   ```
+  ````
 
   The only exception to this is when displaying raw output, i.e., with no preceding
-  commands. Then one may use just the "::" directive to improve visibility, e.g.,
+  commands. Then use the `none` language, e.g.,
 
-  ```rst
-  ::
-
-     output1
-     output2
+  ````markdown
+  ```none
+  output1
+  output2
   ```
+  ````
 
 - Any code blocks that show command line invocations must be preceded by `$`, e.g.
 
-  ```rst
-  .. code-block:: console
-
-     $ ./configure --some-args
-     $ make libs
-     $ make ./ex1
-     $ ./ex1 --some-args
+  ````markdown
+  ```console
+  $ ./configure --some-args
+  $ make libs
+  $ make ./ex1
+  $ ./ex1 --some-args
   ```
+  ````
 
 - Environment variables such as `$PETSC_DIR` or `$PATH` must be preceded by
-  `$` and be enclosed in double backticks, e.g.
+  `$` and be enclosed in backticks, e.g.
 
-  ```rst
-  Set ``$PETSC_DIR`` and ``$PETSC_ARCH``
+  ```markdown
+  Set `$PETSC_DIR` and `$PETSC_ARCH`
   ```
 
 - For internal links, use explicit labels, e.g
 
-  ```rst
-  .. _sec_short_name:
+  ```markdown
+  (sec_short_name)=
 
-  Section name
-  ============
+  ## Section name
   ```
 
   and elsewhere (in any document),
 
-  ```rst
-  See :ref:`link text <sec_short_name>`
+  ```markdown
+  See {ref}`link text <sec_short_name>`
   ```
 
 - For internal links in the manual with targets outside the manual, always provide alt text
   so that the text will be properly formatted in the {ref}`standalone PDF manual <sec_local_docs_latex>`, e.g.
 
-  > ```rst
-  > PETSc has :doc:`mailing lists </community/mailing>`.
-  > ```
+  ```markdown
+  PETSc has {doc}`mailing lists </community/mailing>`.
+  ```
 
 - We use the [sphinxcontrib-bibtex extension](https://sphinxcontrib-bibtex.readthedocs.io/en/latest/)
   to include citations from BibTeX files.
-  You must include `.. bibliography::` blocks at the bottom of a page, including citations ([example](https://gitlab.com/petsc/petsc/-/raw/main/doc/manual/ksp.md)).
+  You must include a `{bibliography}` directive at the bottom of a page, including citations ([example](https://gitlab.com/petsc/petsc/-/raw/main/doc/manual/ksp.md)).
   To cite the same reference on more than one page, use [this workaround](https://sphinxcontrib-bibtex.readthedocs.io/en/latest/usage.html#key-prefixing) on one of them ([example](https://gitlab.com/petsc/petsc/-/raw/main/doc/developers/articles.md)) [^bibtex-footnote].
 
 - See special instructions on {any}`docs_images`.
 
-- Prefer formatting styles that are easy to modify and maintain. In particular, the use of [list-table](https://docutils.sourceforge.io/docs/ref/rst/directives.html#list-table) is recommended.
+- Prefer formatting styles that are easy to modify and maintain. In particular, the use of [list-table](https://myst-parser.readthedocs.io/en/latest/syntax/tables.html#list-tables) is recommended.
 
-- When using external links with inline URLs, prefer to use [anonymous hyperlink references](https://docutils.sourceforge.io/docs/ref/rst/restructuredtext.html#anonymous-hyperlinks) with two trailing underscores, e.g.
+- For external links, use Markdown inline links, e.g.
 
-  ```rst
-  `link text <https://external.org>`__
-  ```
-
-- To pluralize something with inline markup, e.g. `DM`s, escape the trailing character to avoid `WARNING: Inline literal start-string without end-string`.
-
-  ```rst
-  ``DM``\s
+  ```markdown
+  [link text](https://external.org)
   ```
 
 - Use restraint in adding new Sphinx extensions, in particular, those which aren't
