@@ -76,8 +76,8 @@ def createTagsBlock(flist,ctagscmd,etagfile,ctagfile):
     cupmvalueregex = r"--regex='{c++}/[ \t]+static[ \t]+const\(expr\)?[ \t]+[^(;=]*[ \t*&]\(cupm[A-Za-z0-9_]*\)[ \t]*=/\2/'"
     cupmtyperegex = r"--regex='{c++}/[ \t]+using[ \t]+\(cupm[A-Za-z0-9_]*\)[ \t]*=/\1/'"
     etagsargs = ' -o '+shlex.quote(etagfile)+' '+' '.join(map(shlex.quote, srclist))
-    # Exuberant and Universal Ctags in etags mode reject the GNU etags --regex syntax
-    runEtags(['etags -a '+aliasregex+' '+cupmblasregex+' '+blasregex+' '+cupmregex+' '+cupmvalueregex+' '+cupmtyperegex+etagsargs, 'etags -a'+etagsargs])
+    # Exuberant and Universal Ctags in etags mode reject the GNU etags --regex syntax, so use their own options
+    runEtags(['etags -a '+aliasregex+' '+cupmblasregex+' '+blasregex+' '+cupmregex+' '+cupmvalueregex+' '+cupmtyperegex+etagsargs, 'etags -a '+ctagsopts+etagsargs])
   if mdlist:
     etagsargs = ' -o '+shlex.quote(etagfile)+' '+' '.join(map(shlex.quote, mdlist))
     # Exuberant and Universal Ctags in etags mode reject --language=none, so run them without it
