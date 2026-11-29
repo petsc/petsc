@@ -815,22 +815,17 @@ static inline PetscErrorCode PCHPDDMDeflate_Private(PC pc, Type x, Type y)
 }
 
 template <char trans = 'N', class Type = Mat, std::enable_if_t<std::is_same<Type, Mat>::value> * = nullptr>
-static inline PetscErrorCode PCHPDDMDeflate_Private(PC pc, Type X, Type Y)
+static inline PetscErrorCode PCHPDDMDeflate_Private(PC pc, Type X, Type Y, PetscBool add = PETSC_FALSE)
 {
   PC_HPDDM_Level *ctx;
-  PetscInt        N, ld[2];
 
   PetscFunctionBegin;
   PetscCall(PCShellGetContext(pc, static_cast<void *>(&ctx)));
-  PetscCall(MatGetSize(X, nullptr, &N));
-  PetscCall(MatDenseGetLDA(X, ld));
-  PetscCall(MatDenseGetLDA(Y, ld + 1));
-  PetscCheck(ld[0] == ld[1], PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Leading dimension of input Mat different than the one of output Mat");
   /* going from PETSc to HPDDM numbering */
   PetscCall(MatDenseScatter_Private(ctx->scatter, X, pc->matwork[0], INSERT_VALUES, SCATTER_FORWARD));
   PetscCall(ctx->P->deflation<false, trans>(pc->matwork[0], ctx->D)); /* Y = Q X */
   /* going from HPDDM to PETSc numbering */
-  PetscCall(MatZeroEntries(Y));
+  if (add == PETSC_FALSE) PetscCall(MatZeroEntries(Y));
   PetscCall(MatDenseScatter_Private(ctx->scatter, pc->matwork[0], Y, ADD_VALUES, SCATTER_REVERSE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -883,15 +878,20 @@ static PetscErrorCode PCApply_HPDDMShell(PC pc, Vec x, Vec y)
 template <bool transpose>
 static PetscErrorCode PCHPDDMMatApply_Private(PC_HPDDM_Level *ctx, Mat *V, Mat Y, PetscMemType *type, PetscBool *reset)
 {
-  Mat            A, *ptr;
+  Mat            A;
+  Mat           *ptr;
   PetscScalar   *array;
-  PetscInt       m, M = 0, N, prev = 0;
+  PetscInt       m, n, M = 0, N;
+  PetscBool      reuse     = PETSC_FALSE, product;
   PetscContainer container = nullptr;
 
   PetscFunctionBegin;
   PetscCall(KSPGetOperators(ctx->ksp, &A, nullptr));
   PetscCall(MatGetSize(Y, nullptr, &N));
-  PetscCall(PetscObjectQuery((PetscObject)A, "_HPDDM_MatProduct", (PetscObject *)&container));
+  PetscCall(MatGetLocalSize(Y, nullptr, &n));
+  if (V[0] != nullptr) PetscCall(MatGetSize(V[0], nullptr, &M));
+  product = static_cast<PetscBool>(ctx->parent->correction != PC_HPDDM_COARSE_CORRECTION_ADDITIVE || (V[1] != nullptr && M != N));
+  if (product == PETSC_TRUE) PetscCall(PetscObjectQuery((PetscObject)A, "_HPDDM_MatProduct", (PetscObject *)&container));
   *reset = static_cast<PetscBool>(container != nullptr);
   if (container) { /* MatProduct container already attached */
     PetscCall(PetscContainerGetPointer(container, static_cast<void *>(&ptr)));
@@ -902,9 +902,8 @@ static PetscErrorCode PCHPDDMMatApply_Private(PC_HPDDM_Level *ctx, Mat *V, Mat Y
         PetscCall(PetscObjectReference((PetscObject)V[m + 1]));
       }
   }
-  if (V[1] != nullptr) PetscCall(MatGetSize(V[1], nullptr, &prev));
-  if (V[0] != nullptr) PetscCall(MatGetSize(V[0], nullptr, &M));
-  if (N != prev || N != M) {
+  if (product == PETSC_TRUE && V[1] != nullptr) PetscCall(PetscLayoutCompare(V[1]->cmap, Y->cmap, &reuse));
+  if ((product == PETSC_TRUE && reuse == PETSC_FALSE) || N != M || V[0] == nullptr) {
     PetscCall(MatDestroy(V));
     PetscCall(MatDestroy(V + 5));
     PetscCall(VecGetLocalSize(ctx->v[0][0], &m));
@@ -940,13 +939,13 @@ static PetscErrorCode PCHPDDMMatApply_Private(PC_HPDDM_Level *ctx, Mat *V, Mat Y
     }
 #endif
     if (V[0] == nullptr) PetscCall(MatCreateDenseFromVecType(PETSC_COMM_SELF, A->defaultvectype, m, N, m, N, PETSC_DECIDE, nullptr, V));
-    if (N != prev) {
+    if (product == PETSC_TRUE && reuse == PETSC_FALSE) {
       PetscCall(MatDestroy(V + 1));
       PetscCall(MatDestroy(V + 2));
       PetscCall(MatGetLocalSize(Y, &m, nullptr));
       PetscCall(MatGetSize(Y, &M, nullptr));
       PetscCall(MatDenseGetArrayWriteAndMemType(V[0], &array, type));
-      PetscCall(MatCreateDenseWithMemType(PetscObjectComm((PetscObject)Y), *type, m, PETSC_DECIDE, M, N, PETSC_DECIDE, array, V + 1));
+      PetscCall(MatCreateDenseWithMemType(PetscObjectComm((PetscObject)Y), *type, m, n, M, N, PETSC_DECIDE, array, V + 1));
       PetscCall(MatDenseRestoreArrayWriteAndMemType(V[0], &array));
       PetscCall(MatDuplicate(V[1], MAT_DO_NOT_COPY_VALUES, V + 2));
       PetscCall(MatProductCreateWithMat(A, !transpose ? Y : V[2], nullptr, V[1]));
@@ -959,7 +958,7 @@ static PetscErrorCode PCHPDDMMatApply_Private(PC_HPDDM_Level *ctx, Mat *V, Mat Y
     }
     PetscCallCXX(ctx->P->start(N));
   }
-  if (N == prev || container) { /* when MatProduct container is attached, always need to MatProductReplaceMats() since KSPHPDDM may have replaced the Mat as well */
+  if (product == PETSC_TRUE && (reuse == PETSC_TRUE || container != nullptr)) { /* when MatProduct container is attached, always need to MatProductReplaceMats() since KSPHPDDM may have replaced the Mat as well */
     MatProductType ptype;
 
     PetscCall(MatProductReplaceMats(nullptr, transpose == PETSC_FALSE ? Y : V[2], nullptr, V[1]));
@@ -1013,8 +1012,13 @@ static PetscErrorCode PCMatApply_HPDDMShell(PC pc, Mat X, Mat Y)
     PetscCall(MatAXPY(Y, -1.0, V[2], SAME_NONZERO_PATTERN));
   } else {
     PetscCall(PCHPDDMMatApply_Private<false>(ctx, V, Y, &type, &reset));
-    PetscCall(PCHPDDMDeflate_Private(pc, X, Y));
-    if (ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_DEFLATED || ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_BALANCED) {
+    if (ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_ADDITIVE) {
+      PetscCall(PCMatApply(ctx->pc, X, Y));
+      PetscCall(PCHPDDMDeflate_Private(pc, X, Y, PETSC_TRUE));
+    } else {
+      PetscCheck(ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_DEFLATED || ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_BALANCED, PetscObjectComm((PetscObject)pc), PETSC_ERR_PLIB, "PCSHELL from PCHPDDM called with an unknown PCHPDDMCoarseCorrectionType %d",
+                 ctx->parent->correction);
+      PetscCall(PCHPDDMDeflate_Private(pc, X, Y));
       PetscCall(MatProductNumeric(V[1]));
       PetscCall(MatAXPY(V[1], -1.0, X, SAME_NONZERO_PATTERN));
       PetscCall(PCMatApply(ctx->pc, V[1], V[2]));
@@ -1026,10 +1030,6 @@ static PetscErrorCode PCMatApply_HPDDMShell(PC pc, Mat X, Mat Y)
         PetscCall(PCHPDDMDeflate_Private(pc, V[2], V[2]));
         PetscCall(MatAXPY(Y, 1.0, V[2], SAME_NONZERO_PATTERN));
       }
-    } else {
-      PetscCheck(ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_ADDITIVE, PetscObjectComm((PetscObject)pc), PETSC_ERR_PLIB, "PCSHELL from PCHPDDM called with an unknown PCHPDDMCoarseCorrectionType %d", ctx->parent->correction);
-      PetscCall(PCMatApply(ctx->pc, X, V[2]));
-      PetscCall(MatAXPY(Y, 1.0, V[2], SAME_NONZERO_PATTERN));
     }
   }
   if (reset == PETSC_TRUE) PetscCall(MatDenseResetArrayWithMemType(V[1], type));
@@ -1097,7 +1097,7 @@ static PetscErrorCode PCMatApplyTranspose_HPDDMShell(PC pc, Mat X, Mat Y)
   if (ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_NONE) PetscCall(PCMatApplyTranspose(ctx->pc, X, Y));
   else {
     PetscCall(PCHPDDMMatApply_Private<true>(ctx, V, Y, &type, &reset));
-    PetscCall(PCHPDDMDeflate_Private<'T'>(pc, X, Y));
+    if (ctx->parent->correction != PC_HPDDM_COARSE_CORRECTION_ADDITIVE) PetscCall(PCHPDDMDeflate_Private<'T'>(pc, X, Y));
     if (ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_DEFLATED) {
       PetscCall(PCMatApplyTranspose(ctx->pc, X, V[2]));
       PetscCall(MatAXPY(Y, 1.0, V[2], SAME_NONZERO_PATTERN));
@@ -1122,8 +1122,8 @@ static PetscErrorCode PCMatApplyTranspose_HPDDMShell(PC pc, Mat X, Mat Y)
         }
       } else {
         PetscCheck(ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_ADDITIVE, PetscObjectComm((PetscObject)pc), PETSC_ERR_PLIB, "PCSHELL from PCHPDDM called with an unknown PCHPDDMCoarseCorrectionType %d", ctx->parent->correction);
-        PetscCall(PCMatApplyTranspose(ctx->pc, X, V[2]));
-        PetscCall(MatAXPY(Y, 1.0, V[2], SAME_NONZERO_PATTERN));
+        PetscCall(PCMatApplyTranspose(ctx->pc, X, Y));
+        PetscCall(PCHPDDMDeflate_Private<'T'>(pc, X, Y, PETSC_TRUE));
       }
       if (reset == PETSC_TRUE) PetscCall(MatDenseResetArrayWithMemType(V[1], type));
     }

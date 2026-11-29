@@ -813,10 +813,11 @@ static PetscErrorCode MatMatSolve_SeqAIJ_inplace(Mat A, Mat B, Mat X)
   }
   PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, &adiag, NULL));
   PetscCall(MatSeqAIJGetArrayRead(A, &aa));
-  PetscCall(MatDenseGetArrayRead(B, &b));
   PetscCall(MatDenseGetLDA(B, &ldb));
-  PetscCall(MatDenseGetArray(X, &x));
   PetscCall(MatDenseGetLDA(X, &ldx));
+  PetscCall(MatDenseGetArray(X, &x));
+  if (B == X) b = x;
+  else PetscCall(MatDenseGetArrayRead(B, &b));
   PetscCall(ISGetIndices(isrow, &rout));
   r = rout;
   PetscCall(ISGetIndices(iscol, &cout));
@@ -848,7 +849,7 @@ static PetscErrorCode MatMatSolve_SeqAIJ_inplace(Mat A, Mat B, Mat X)
   PetscCall(MatSeqAIJRestoreArrayRead(A, &aa));
   PetscCall(ISRestoreIndices(isrow, &rout));
   PetscCall(ISRestoreIndices(iscol, &cout));
-  PetscCall(MatDenseRestoreArrayRead(B, &b));
+  if (B != X) PetscCall(MatDenseRestoreArrayRead(B, &b));
   PetscCall(MatDenseRestoreArray(X, &x));
   PetscCall(PetscLogFlops(B->cmap->n * (2.0 * a->nz - n)));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -876,10 +877,11 @@ PetscErrorCode MatMatSolve_SeqAIJ(Mat A, Mat B, Mat X)
   }
   PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, &adiag, NULL));
   PetscCall(MatSeqAIJGetArrayRead(A, &aa));
-  PetscCall(MatDenseGetArrayRead(B, &b));
   PetscCall(MatDenseGetLDA(B, &ldb));
-  PetscCall(MatDenseGetArray(X, &x));
   PetscCall(MatDenseGetLDA(X, &ldx));
+  PetscCall(MatDenseGetArray(X, &x));
+  if (B == X) b = x;
+  else PetscCall(MatDenseGetArrayRead(B, &b));
   PetscCall(ISGetIndices(isrow, &rout));
   r = rout;
   PetscCall(ISGetIndices(iscol, &cout));
@@ -912,7 +914,7 @@ PetscErrorCode MatMatSolve_SeqAIJ(Mat A, Mat B, Mat X)
   PetscCall(MatSeqAIJRestoreArrayRead(A, &aa));
   PetscCall(ISRestoreIndices(isrow, &rout));
   PetscCall(ISRestoreIndices(iscol, &cout));
-  PetscCall(MatDenseRestoreArrayRead(B, &b));
+  if (B != X) PetscCall(MatDenseRestoreArrayRead(B, &b));
   PetscCall(MatDenseRestoreArray(X, &x));
   PetscCall(PetscLogFlops(B->cmap->n * (2.0 * a->nz - n)));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -940,10 +942,11 @@ PetscErrorCode MatMatSolveTranspose_SeqAIJ(Mat A, Mat B, Mat X)
   }
   PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, &adiag, NULL));
   PetscCall(MatSeqAIJGetArrayRead(A, &aa));
-  PetscCall(MatDenseGetArrayRead(B, &b));
   PetscCall(MatDenseGetLDA(B, &ldb));
-  PetscCall(MatDenseGetArray(X, &x));
   PetscCall(MatDenseGetLDA(X, &ldx));
+  PetscCall(MatDenseGetArray(X, &x));
+  if (B == X) b = x;
+  else PetscCall(MatDenseGetArrayRead(B, &b));
   PetscCall(ISGetIndices(isrow, &rout));
   r = rout;
   PetscCall(ISGetIndices(iscol, &cout));
@@ -980,7 +983,7 @@ PetscErrorCode MatMatSolveTranspose_SeqAIJ(Mat A, Mat B, Mat X)
   PetscCall(MatSeqAIJRestoreArrayRead(A, &aa));
   PetscCall(ISRestoreIndices(isrow, &rout));
   PetscCall(ISRestoreIndices(iscol, &cout));
-  PetscCall(MatDenseRestoreArrayRead(B, &b));
+  if (B != X) PetscCall(MatDenseRestoreArrayRead(B, &b));
   PetscCall(MatDenseRestoreArray(X, &x));
   PetscCall(PetscLogFlops(B->cmap->n * (2.0 * a->nz - n)));
   PetscFunctionReturn(PETSC_SUCCESS);

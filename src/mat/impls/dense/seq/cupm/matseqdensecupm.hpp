@@ -775,7 +775,10 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::MatMatSolve_Factored_Dispatch_(Mat A
     PetscCall(MatDenseGetLDA(X, &n));
     PetscCall(PetscCUPMBlasIntCast(n, &ldx));
   }
-  {
+  if (B == X && xiscupm == PETSC_TRUE && ldx >= m) {
+    ldy = ldx;
+    y   = DeviceArrayReadWrite(dctx, X);
+  } else {
     // The logic here is to try to minimize the amount of memory copying:
     //
     // If we call MatDenseCUPMGetArrayRead(B, &b) every time biscupm and the data is not

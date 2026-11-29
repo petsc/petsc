@@ -329,8 +329,8 @@ PetscErrorCode KSPHPDDMConvergenceUpdate_Private(KSP ksp, PetscInt it, const Pet
 template <PetscMemType type = PETSC_MEMTYPE_HOST>
 static inline PetscErrorCode KSPSolve_HPDDM_Private(KSP ksp, const PetscScalar *b, PetscScalar *x, PetscInt n)
 {
-  KSP_HPDDM     *data = (KSP_HPDDM *)ksp->data;
-  const PetscInt N    = data->op->getDof() * n;
+  KSP_HPDDM       *data = (KSP_HPDDM *)ksp->data;
+  const PetscCount N    = static_cast<PetscCount>(data->op->getDof()) * n;
 #if !PetscDefined(USE_REAL_DOUBLE) || PetscDefined(HAVE_F2CBLASLAPACK___FLOAT128_BINDINGS)
   HPDDM::upscaled_type<PetscScalar> *high[2];
 #endif
@@ -400,13 +400,13 @@ static inline PetscErrorCode KSPSolve_HPDDM_Private(KSP ksp, const PetscScalar *
       PetscCall(PetscMalloc1(N, low));
       low[1] = reinterpret_cast<PetscDownscaled *>(x);
       std::copy_n(b, N, low[0]);
-      for (PetscInt i = 0; i < N; ++i) low[1][i] = x[i];
+      for (PetscCount i = 0; i < N; ++i) low[1][i] = x[i];
       PetscCall(HPDDM::IterativeMethod::solve(*data->op, low[0], low[1], n, PetscObjectComm((PetscObject)ksp)));
   #if !PetscDefined(USE_COMPLEX)
-      for (PetscInt i = N; i-- > 0;) x[i] = static_cast<PetscScalar>(low[1][i]);
+      for (PetscCount i = N; i-- > 0;) x[i] = static_cast<PetscScalar>(low[1][i]);
   #else
       x_r = reinterpret_cast<PetscAliasedReal *>(x), low_r = reinterpret_cast<PetscDownscaledReal *>(x_r);
-      for (PetscInt i = 2 * N; i-- > 0;) x_r[i] = static_cast<PetscReal>(low_r[i]);
+      for (PetscCount i = 2 * N; i-- > 0;) x_r[i] = static_cast<PetscReal>(low_r[i]);
   #endif
       PetscCall(PetscFree(low[0]));
     } else {

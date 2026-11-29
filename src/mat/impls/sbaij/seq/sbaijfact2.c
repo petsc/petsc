@@ -2082,13 +2082,14 @@ PetscErrorCode MatMatSolve_SeqSBAIJ_1_NaturalOrdering(Mat A, Mat B, Mat X)
     PetscCall(PetscObjectTypeCompare((PetscObject)X, MATSEQDENSE, &isdense));
     PetscCheck(isdense, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "X matrix must be a SeqDense matrix");
   }
-  PetscCall(MatDenseGetArrayRead(B, &b));
   PetscCall(MatDenseGetLDA(B, &ldb));
-  PetscCall(MatDenseGetArray(X, &x));
   PetscCall(MatDenseGetLDA(X, &ldx));
+  PetscCall(MatDenseGetArray(X, &x));
+  if (B == X) b = x;
+  else PetscCall(MatDenseGetArrayRead(B, &b));
   for (neq = 0; neq < B->cmap->n; neq++) {
     /* solve U^T*D*y = b by forward substitution */
-    PetscCall(PetscArraycpy(x, b, mbs));
+    if (B != X) PetscCall(PetscArraycpy(x, b, mbs));
     for (i = 0; i < mbs; i++) {
       v  = aa + ai[i];
       vj = aj + ai[i];
@@ -2109,7 +2110,7 @@ PetscErrorCode MatMatSolve_SeqSBAIJ_1_NaturalOrdering(Mat A, Mat B, Mat X)
     b += ldb;
     x += ldx;
   }
-  PetscCall(MatDenseRestoreArrayRead(B, &b));
+  if (B != X) PetscCall(MatDenseRestoreArrayRead(B, &b));
   PetscCall(MatDenseRestoreArray(X, &x));
   PetscCall(PetscLogFlops(B->cmap->n * (4.0 * a->nz - 3 * mbs)));
   PetscFunctionReturn(PETSC_SUCCESS);

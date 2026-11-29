@@ -387,6 +387,7 @@ static PetscErrorCode MatMatSolve_CHOLMOD(Mat F, Mat B, Mat X)
   cholmod_dense cholB, cholX, *X_handle, *Y_handle = NULL, *E_handle = NULL;
 
   PetscFunctionBegin;
+  PetscCheck(B != X, PetscObjectComm((PetscObject)F), PETSC_ERR_ARG_IDN, "B and X must be different matrices");
   static_F = F;
   PetscCall(MatDenseWrapCholmod(B, GET_ARRAY_READ, &cholB));
   PetscCall(MatDenseWrapCholmod(X, GET_ARRAY_WRITE, &cholX));

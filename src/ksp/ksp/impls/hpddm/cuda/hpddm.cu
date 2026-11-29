@@ -7,7 +7,7 @@
 
 PetscErrorCode KSPSolve_HPDDM_CUDA_Private(KSP_HPDDM *data, const PetscScalar *b, PetscScalar *x, PetscInt n, MPI_Comm comm)
 {
-  const PetscInt     N = data->op->getDof() * n;
+  const PetscCount   N = static_cast<PetscCount>(data->op->getDof()) * n;
   PetscDeviceContext dctx;
   cudaStream_t      *stream;
   using K = std::conditional_t<PetscDefined(USE_REAL_DOUBLE), HPDDM::downscaled_type<PetscScalar>, HPDDM::upscaled_type<PetscScalar>>;

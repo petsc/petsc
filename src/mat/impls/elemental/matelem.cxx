@@ -640,7 +640,7 @@ static PetscErrorCode MatMatSolve_Elemental(Mat A, Mat B, Mat X)
     x = (Mat_Elemental *)C->data;
   } else {
     x = (Mat_Elemental *)X->data;
-    El::Copy(*((Mat_Elemental *)B->data)->emat, *x->emat);
+    if (B != X) El::Copy(*((Mat_Elemental *)B->data)->emat, *x->emat);
   }
   switch (A->factortype) {
   case MAT_FACTOR_LU:

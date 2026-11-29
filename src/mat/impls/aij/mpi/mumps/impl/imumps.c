@@ -2143,15 +2143,15 @@ static PetscErrorCode MatMatSolve_MUMPS(Mat A, Mat B, Mat X)
     xarray = solalloc ? solalloc : array;
     ldrhs  = solalloc ? M : ldx;
     PetscCall(PetscMUMPSIntCast(ldrhs, &mumps->id.lrhs));
-    if (denseB) {
-      /* copy B to X */
-      PetscCall(MatDenseGetArrayRead(B, &barray));
+    if (denseB == PETSC_TRUE && (B != X || solalloc != NULL)) {
+      if (B == X) barray = array;
+      else PetscCall(MatDenseGetArrayRead(B, &barray));
       if (ldb == M && ldrhs == M) PetscCall(PetscArraycpy(xarray, barray, nrhsM));
       else {
         for (j = 0; j < nrhs; ++j) PetscCall(PetscArraycpy(xarray + (size_t)j * ldrhs, barray + (size_t)j * ldb, M));
       }
-      PetscCall(MatDenseRestoreArrayRead(B, &barray));
-    } else { /* sparse B */
+      if (B != X) PetscCall(MatDenseRestoreArrayRead(B, &barray));
+    } else if (denseB == PETSC_FALSE) { /* sparse B */
       PetscCall(MatSeqAIJGetArray(Bt, &aa));
       PetscCall(MatGetRowIJ(Bt, 1, PETSC_FALSE, PETSC_FALSE, &spnr, (const PetscInt **)&ia, (const PetscInt **)&ja, &flg));
       PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot get IJ structure");

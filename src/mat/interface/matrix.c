@@ -3902,7 +3902,7 @@ PetscErrorCode MatSolve(Mat mat, Vec b, Vec x)
 
 static PetscErrorCode MatMatSolve_Basic(Mat A, Mat B, Mat X, PetscBool trans)
 {
-  Vec      b, x;
+  Vec      b, x, work = NULL;
   PetscInt N;
   PetscErrorCode (*f)(Mat, Vec, Vec);
   PetscBool Abound, Bneedconv = PETSC_FALSE, Xneedconv = PETSC_FALSE;
@@ -3913,7 +3913,7 @@ static PetscErrorCode MatMatSolve_Basic(Mat A, Mat B, Mat X, PetscBool trans)
   PetscCall(MatBoundToCPU(A, &Abound));
   if (!Abound) {
     PetscCall(PetscObjectTypeCompareAny((PetscObject)B, &Bneedconv, MATSEQDENSE, MATMPIDENSE, ""));
-    PetscCall(PetscObjectTypeCompareAny((PetscObject)X, &Xneedconv, MATSEQDENSE, MATMPIDENSE, ""));
+    if (B != X) PetscCall(PetscObjectTypeCompareAny((PetscObject)X, &Xneedconv, MATSEQDENSE, MATMPIDENSE, ""));
   }
 #if PetscDefined(HAVE_CUDA)
   if (Bneedconv) PetscCall(MatConvert(B, MATDENSECUDA, MAT_INPLACE_MATRIX, &B));
@@ -3924,12 +3924,22 @@ static PetscErrorCode MatMatSolve_Basic(Mat A, Mat B, Mat X, PetscBool trans)
 #endif
   PetscCall(MatGetSize(B, NULL, &N));
   for (PetscInt i = 0; i < N; i++) {
-    PetscCall(MatDenseGetColumnVecRead(B, i, &b));
-    PetscCall(MatDenseGetColumnVecWrite(X, i, &x));
-    PetscCall((*f)(A, b, x));
-    PetscCall(MatDenseRestoreColumnVecWrite(X, i, &x));
-    PetscCall(MatDenseRestoreColumnVecRead(B, i, &b));
+    if (B == X) {
+      PetscCall(MatDenseGetColumnVec(X, i, &x));
+      // MatSolve() requires distinct RHS and solution vectors
+      if (work == NULL) PetscCall(VecDuplicate(x, &work));
+      PetscCall(VecCopy(x, work));
+      PetscCall((*f)(A, work, x));
+      PetscCall(MatDenseRestoreColumnVec(X, i, &x));
+    } else {
+      PetscCall(MatDenseGetColumnVecRead(B, i, &b));
+      PetscCall(MatDenseGetColumnVecWrite(X, i, &x));
+      PetscCall((*f)(A, b, x));
+      PetscCall(MatDenseRestoreColumnVecWrite(X, i, &x));
+      PetscCall(MatDenseRestoreColumnVecRead(B, i, &b));
+    }
   }
+  PetscCall(VecDestroy(&work));
   if (Bneedconv) PetscCall(MatConvert(B, MATDENSE, MAT_INPLACE_MATRIX, &B));
   if (Xneedconv) PetscCall(MatConvert(X, MATDENSE, MAT_INPLACE_MATRIX, &X));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -3950,8 +3960,8 @@ static PetscErrorCode MatMatSolve_Basic(Mat A, Mat B, Mat X, PetscBool trans)
   Level: developer
 
   Note:
-  If `B` is a `MATDENSE` matrix then one can call `MatMatSolve`(A,B,B) except with `MATSOLVERMKL_CPARDISO`;
-  otherwise, `B` and `X` cannot be the same.
+  If `B` is a `MATDENSE` matrix then one can call `MatMatSolve`(A,B,B) except with `MATSOLVERCHOLMOD`, `MATSOLVERMKL_CPARDISO`,
+  `MATSOLVERMKL_PARDISO`, `MATSOLVERSTRUMPACK`, and `MATSOLVERHTOOL` with a `MATNEST`; otherwise, `B` and `X` cannot be the same.
 
 .seealso: [](ch_matrices), `Mat`, [Matrix Factorization](sec_matfactor), `MatGetFactor()`, `MatSolve()`, `MatMatSolveTranspose()`, `MatLUFactor()`, `MatCholeskyFactor()`
 @*/

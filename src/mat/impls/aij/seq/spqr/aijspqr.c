@@ -160,6 +160,7 @@ static PetscErrorCode MatMatSolve_SPQR(Mat F, Mat B, Mat X)
   PetscFunctionBegin;
   PetscCall(MatDenseWrapCholmod(B, GET_ARRAY_READ, &cholB));
   PetscCall(MatSolve_SPQR_Internal(F, &cholB, &Y_handle));
+  PetscCall(MatDenseUnWrapCholmod(B, GET_ARRAY_READ, &cholB));
   PetscCall(MatDenseGetArrayWrite(X, &v));
   PetscCall(MatDenseGetLDA(X, &lda));
   if ((size_t)lda == Y_handle->d) {
@@ -169,7 +170,6 @@ static PetscErrorCode MatMatSolve_SPQR(Mat F, Mat B, Mat X)
   }
   PetscCall(MatDenseRestoreArrayWrite(X, &v));
   PetscCallExternal(!cholmod_l_free_dense, &Y_handle, chol->common);
-  PetscCall(MatDenseUnWrapCholmod(B, GET_ARRAY_READ, &cholB));
   PetscCall(MatScale(X, chol->scale));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -218,6 +218,7 @@ static PetscErrorCode MatMatSolveTranspose_SPQR(Mat F, Mat B, Mat X)
   PetscFunctionBegin;
   PetscCall(MatDenseWrapCholmod(B, GET_ARRAY_READ, &cholB));
   PetscCall(MatSolveTranspose_SPQR_Internal(F, &cholB, &Y_handle));
+  PetscCall(MatDenseUnWrapCholmod(B, GET_ARRAY_READ, &cholB));
   PetscCall(MatDenseGetArrayWrite(X, &v));
   PetscCall(MatDenseGetLDA(X, &lda));
   if ((size_t)lda == Y_handle->d) {
@@ -227,7 +228,6 @@ static PetscErrorCode MatMatSolveTranspose_SPQR(Mat F, Mat B, Mat X)
   }
   PetscCall(MatDenseRestoreArrayWrite(X, &v));
   PetscCallExternal(!cholmod_l_free_dense, &Y_handle, chol->common);
-  PetscCall(MatDenseUnWrapCholmod(B, GET_ARRAY_READ, &cholB));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
