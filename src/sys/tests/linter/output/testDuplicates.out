@@ -316,3 +316,6 @@
   116:   PetscAssertPointer(a, 1);
   117:   PetscAssertPointer(b, 2);
 <--- LEFT --->
+[31m[1m./src/sys/tests/linter/testDuplicates.c:141:16: error:[0m Visibility does not match previous declaration. Use PETSC_EXTERN or PETSC_INTERN consistently [-fvisibility-mismatch]
+
+./src/sys/tests/linter/testDuplicates.c:140:16 Note: previous attribute is here

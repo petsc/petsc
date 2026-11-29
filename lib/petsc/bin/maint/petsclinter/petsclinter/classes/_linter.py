@@ -128,7 +128,8 @@ class DiagnosticsContainer:
 @DiagnosticManager.register(
   ('duplicate-function', 'Check for duplicate function-calls on the same execution path'),
   ('static-function-candidate', 'Check for functions that are used only within a single TU, and make them static'),
-  ('parsing-error', 'Generic parsing errors')
+  ('parsing-error', 'Generic parsing errors'),
+  ('visibility-mismatch', 'Check that PETSC_EXTERN and PETSC_INTERN are used consistently on all declarations of a symbol')
 )
 class Linter:
   """
@@ -396,8 +397,42 @@ class Linter:
     tu = self.index.parse(str(filename), args=self.flags, options=self.clang_opts)
     if tu.diagnostics:
       self._vprint('\n'.join(map(str, tu.diagnostics)))
+      self._check_visibility_mismatch(tu)
     self.process(tu)
     return self
+
+  def _check_visibility_mismatch(self, tu: clx.TranslationUnit) -> None:
+    r"""Turn clang's visibility mismatch diagnostics into linter errors
+
+    Parameters
+    ----------
+    tu :
+      the translation unit whose clang diagnostics are checked
+
+    Notes
+    -----
+    Clang reports a declaration whose visibility (for example PETSC_EXTERN versus PETSC_INTERN)
+    differs from a previous declaration of the same symbol. The linter otherwise only prints clang
+    diagnostics in verbose mode, so without this check the mismatch does not fail the lint run.
+    """
+    vis_diag = self.diags.visibility_mismatch
+    for clang_diag in tu.diagnostics:
+      if 'visibility does not match previous declaration' not in clang_diag.spelling:
+        continue
+      location = clang_diag.location
+      if location.file is None:
+        continue
+      cursor = Cursor.cast(clx.Cursor.from_location(tu, location))
+      diag   = Diagnostic(
+        Diagnostic.Kind.ERROR, vis_diag,
+        'Visibility does not match previous declaration. Use PETSC_EXTERN or PETSC_INTERN consistently',
+        location
+      )
+      for child in clang_diag.children:
+        if child.location.file is not None:
+          diag.add_note(child.spelling, location=child.location)
+      self.add_diagnostic_from_cursor(cursor, diag)
+    return
 
   def parse_in_memory(self, src: str) -> clx.TranslationUnit:
     r"""Parse a particular source string in memory
