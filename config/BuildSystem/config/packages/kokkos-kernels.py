@@ -67,7 +67,7 @@ class Configure(config.package.CMakePackage):
         args.append('-DKokkosKernels_INST_COMPLEX_FLOAT=ON')
 
     if self.cuda.found:
-      args = self.rmArgsStartsWith(args,'-DCMAKE_CXX_COMPILER=')
+      args = self.rmArgsStartsWith(args,'-DCMAKE_CXX_COMPILER')
       if self.cuda.cudaclang:
         args.append('-DCMAKE_CXX_COMPILER='+self.getCompiler('CUDA'))
       else:
@@ -81,7 +81,7 @@ class Configure(config.package.CMakePackage):
         args.append('-DCUSPARSE_ROOT='+self.cuda.math_libs_dir)
         args.append('-DCUSOLVER_ROOT='+self.cuda.math_libs_dir)
     elif self.hip.found:
-      args = self.rmArgsStartsWith(args,'-DCMAKE_CXX_COMPILER=')
+      args = self.rmArgsStartsWith(args,'-DCMAKE_CXX_COMPILER')
       args.append('-DCMAKE_CXX_COMPILER='+self.getCompiler('HIP'))
       # TPL
       if self.argDB['with-kokkos-kernels-tpl'] and os.path.isdir(self.hip.rocBlasDir) and os.path.isdir(self.hip.rocSparseDir): # TPL is required either by default or by users
@@ -116,7 +116,7 @@ class Configure(config.package.CMakePackage):
         args.append('-DKokkosKernels_ENABLE_TPL_ROCSPARSE=OFF')
         args.append('-DKokkosKernels_ENABLE_TPL_ROCSOLVER=OFF')
     elif self.sycl.found:
-      args = self.rmArgsStartsWith(args,'-DCMAKE_CXX_COMPILER=')
+      args = self.rmArgsStartsWith(args,'-DCMAKE_CXX_COMPILER')
       args.append('-DCMAKE_CXX_COMPILER='+self.getCompiler('SYCL'))
       if self.argDB['with-kokkos-kernels-tpl']:
         if self.blasLapack.mkl: # KK uses them to find MKL
@@ -127,7 +127,7 @@ class Configure(config.package.CMakePackage):
     # These options will be taken from Kokkos configuration
     args = self.rmArgsStartsWith(args,'-DCMAKE_CXX_STANDARD=')
     args = self.rmArgsStartsWith(args,'-DCMAKE_CXX_FLAGS')
-    args = self.rmArgsStartsWith(args,'-DCMAKE_C_COMPILER=')
+    args = self.rmArgsStartsWith(args,'-DCMAKE_C_COMPILER')
     args = self.rmArgsStartsWith(args,'-DCMAKE_C_FLAGS')
     args = self.rmArgsStartsWith(args,'-DCMAKE_AR')
     args = self.rmArgsStartsWith(args,'-DCMAKE_RANLIB')
