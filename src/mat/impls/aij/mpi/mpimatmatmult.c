@@ -571,11 +571,14 @@ PETSC_INTERN PetscErrorCode MatMPIDenseScatterUpdateLDA_Private(VecScatter ctx, 
   if (contents->ondevice) PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &update, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)C)));
   if (update) {
     PetscCall(PetscInfo(C, "Setting up the scatter again for a dense input with leading dimension %" PetscInt_FMT " instead of %" PetscInt_FMT "\n", blda, contents->blda));
-    PetscCall(PetscSFDestroy(&contents->sf[0]));
-    PetscCall(PetscSFDestroy(&contents->sf[1]));
-    for (PetscInt i = 0; i < contents->nsends; i++) PetscCallMPI(MPI_Type_free(&contents->stype[i]));
-    PetscCall(MatDestroy(contents->packed));
-    PetscCall(MatDestroy(contents->packed + 1));
+    if (contents->ondevice == PETSC_TRUE) {
+      PetscCall(PetscSFDestroy(&contents->sf[0]));
+      PetscCall(PetscSFDestroy(&contents->sf[1]));
+      PetscCall(MatDestroy(contents->packed));
+      PetscCall(MatDestroy(contents->packed + 1));
+    } else {
+      for (PetscInt i = 0; i < contents->nsends; i++) PetscCallMPI(MPI_Type_free(&contents->stype[i]));
+    }
     contents->blda = blda;
     PetscCall(MatMPIDenseScatterSetUpLDA_Private(ctx, bs, B, contents));
   }

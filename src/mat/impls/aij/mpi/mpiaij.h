@@ -196,7 +196,7 @@ typedef struct {
   PetscInt      blda;
   PetscObjectId bid[2]; /* identities of dense inputs validated for the current strided PetscSF */
   Mat           packed[2], source;
-  PetscSF       sf[2]; /* strided scatters for ncols[0] = workB->cmap->n columns and ncols[1] = remainder columns of the batched path, NULL if unused */
+  PetscSF       sf[2]; /* strided scatters for full and remainder batches: device gathers or host SBAIJ reductions */
   PetscInt      ncols[2];
   PetscBool     ondevice; /* workB has a device type, use sf[] instead of the MPI derived datatypes */
   /* state of a split device scatter, held between MatMPIDenseScatterDeviceBegin_Private() and MatMPIDenseScatterDeviceEnd_Private() */

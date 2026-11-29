@@ -2895,7 +2895,7 @@ PETSC_INTERN PetscErrorCode MatConvert_MPIBAIJ_MPIAIJ(Mat A, MatType newtype, Ma
 .seealso: `Mat`, `MATBAIJ`, `MATSEQBAIJ`, `MatCreateBAIJ`
 M*/
 
-static PetscErrorCode MatMPIBAIJ_MPIDenseDestroy(PetscCtxRt ctx)
+PETSC_INTERN PetscErrorCode MatMPIBAIJ_MPIDenseDestroy(PetscCtxRt ctx)
 {
   MPIAIJ_MPIDense *data = *(MPIAIJ_MPIDense **)ctx;
 

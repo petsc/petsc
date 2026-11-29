@@ -2216,48 +2216,30 @@ static PetscErrorCode MatMPISBAIJSetPreallocationCSR_MPISBAIJ(Mat B, PetscInt bs
 .seealso: [](ch_matrices), `Mat`, `MATSBAIJ`, `MATBAIJ`, `MatCreateBAIJ()`, `MATSEQSBAIJ`, `MatType`
 M*/
 
-typedef struct {
-  MPIAIJ_MPIDense scatter;
-  PetscSF         sf[2];
-} MPISBAIJ_MPIDense;
-
-static PetscErrorCode MatMPISBAIJ_MPIDenseDestroy(PetscCtxRt ctx)
-{
-  MPISBAIJ_MPIDense *data = *(MPISBAIJ_MPIDense **)ctx;
-
-  PetscFunctionBegin;
-  PetscCall(PetscSFDestroy(&data->sf[0]));
-  PetscCall(PetscSFDestroy(&data->sf[1]));
-  PetscCall(MatDestroy(&data->scatter.source));
-  PetscCall(MatMPIDenseScatterDestroy_Private(&data->scatter));
-  PetscCall(PetscFree(data));
-  PetscFunctionReturn(PETSC_SUCCESS);
-}
-
 static PetscErrorCode MatMatMultNumeric_MPISBAIJ_MPIDense(Mat A, Mat B, Mat C)
 {
-  Mat_MPISBAIJ      *a = (Mat_MPISBAIJ *)A->data;
-  MPISBAIJ_MPIDense *data;
-  Mat                Cl;
-  PetscInt           bs, m = A->rmap->n, n = a->B->cmap->n, N = B->cmap->N, Bbn, ldc;
-  PetscBool          hermitian = (PetscBool)(PetscDefined(USE_COMPLEX) && A->hermitian == PETSC_BOOL3_TRUE);
+  Mat_MPISBAIJ    *a = (Mat_MPISBAIJ *)A->data;
+  MPIAIJ_MPIDense *data;
+  Mat              Cl;
+  PetscInt         bs, m = A->rmap->n, n = a->B->cmap->n, N = B->cmap->N, Bbn, ldc;
+  PetscBool        hermitian = (PetscBool)(PetscDefined(USE_COMPLEX) && A->hermitian == PETSC_BOOL3_TRUE);
 
   PetscFunctionBegin;
   MatCheckProduct(C, 3);
   PetscCheck(C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
   if (N == 0) PetscFunctionReturn(PETSC_SUCCESS);
-  data = (MPISBAIJ_MPIDense *)C->product->data;
+  data = (MPIAIJ_MPIDense *)C->product->data;
   PetscCall(MatGetBlockSize(A, &bs));
-  PetscCall(MatMPIDenseScatterUpdateLDA_Private(a->Mvctx, bs, B, C, &data->scatter));
-  Bbn = data->scatter.workB->cmap->n;
+  PetscCall(MatMPIDenseScatterUpdateLDA_Private(a->Mvctx, bs, B, C, data));
+  Bbn = data->workB->cmap->n;
   PetscCall(MatDenseGetLocalMatrix(B, &B));
   PetscCall(MatDenseGetLocalMatrix(C, &Cl));
   PetscCall(MatDenseGetLDA(Cl, &ldc));
-  if (data->scatter.source == NULL && (n > 0 || (m > 0 && Bbn > 1 && ldc != m))) PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, m, Bbn, NULL, &data->scatter.source));
+  if (data->source == NULL && (n > 0 || (m > 0 && Bbn > 1 && ldc != m))) PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, m, Bbn, NULL, &data->source));
   PetscCall(MatMatMultNumeric_SeqSBAIJ_SeqDense(a->A, B, Cl));
   for (PetscInt j = 0; j < N; j += Bbn) {
     const PetscInt cols = PetscMin(Bbn, N - j);
-    Mat            Bb = B, Cb = Cl, workB = data->scatter.workB, workC = n > 0 || (cols > 1 && ldc != m) ? data->scatter.source : NULL;
+    Mat            Bb = B, Cb = Cl, workB = data->workB, workC = n > 0 || (cols > 1 && ldc != m) ? data->source : NULL;
     Mat            root;
 
     if (cols != N) {
@@ -2265,10 +2247,10 @@ static PetscErrorCode MatMatMultNumeric_MPISBAIJ_MPIDense(Mat A, Mat B, Mat C)
       PetscCall(MatDenseGetSubMatrix(Cl, PETSC_DECIDE, PETSC_DECIDE, j, j + cols, &Cb));
     }
     if (cols < Bbn) {
-      PetscCall(MatDenseGetSubMatrix(data->scatter.workB, PETSC_DECIDE, PETSC_DECIDE, 0, cols, &workB));
-      if (workC != NULL) PetscCall(MatDenseGetSubMatrix(data->scatter.source, PETSC_DECIDE, PETSC_DECIDE, 0, cols, &workC));
+      PetscCall(MatDenseGetSubMatrix(data->workB, PETSC_DECIDE, PETSC_DECIDE, 0, cols, &workB));
+      if (workC != NULL) PetscCall(MatDenseGetSubMatrix(data->source, PETSC_DECIDE, PETSC_DECIDE, 0, cols, &workC));
     }
-    PetscCall(MatMPIDenseScatter_Private(a->Mvctx, n, bs, workB, &data->scatter, Bb, C));
+    PetscCall(MatMPIDenseScatter_Private(a->Mvctx, n, bs, workB, data, Bb, C));
     if (n > 0) {
       PetscCall(MatMatMultNumeric_SeqBAIJ_SeqDense(a->B, workB, workC));
       if (hermitian == PETSC_TRUE) PetscCall(MatHermitianTransposeMatMultNumeric_SeqBAIJ_SeqDense(a->B, Bb, workB));
@@ -2278,8 +2260,8 @@ static PetscErrorCode MatMatMultNumeric_MPISBAIJ_MPIDense(Mat A, Mat B, Mat C)
     PetscCall(MatDenseScatterWithSF_Private(data->sf[cols < Bbn], workB, root, MPIU_SUM, SCATTER_REVERSE, PETSC_FALSE));
     if (workC != NULL) PetscCall(MatAXPY(Cb, 1.0, workC, SAME_NONZERO_PATTERN));
     if (cols < Bbn) {
-      if (workC != NULL) PetscCall(MatDenseRestoreSubMatrix(data->scatter.source, &workC));
-      PetscCall(MatDenseRestoreSubMatrix(data->scatter.workB, &workB));
+      if (workC != NULL) PetscCall(MatDenseRestoreSubMatrix(data->source, &workC));
+      PetscCall(MatDenseRestoreSubMatrix(data->workB, &workB));
     }
     if (cols != N) {
       PetscCall(MatDenseRestoreSubMatrix(B, &Bb));
@@ -2291,9 +2273,9 @@ static PetscErrorCode MatMatMultNumeric_MPISBAIJ_MPIDense(Mat A, Mat B, Mat C)
 
 static PetscErrorCode MatMatMultSymbolic_MPISBAIJ_MPIDense(Mat A, Mat B, PetscReal fill, Mat C)
 {
-  Mat_MPISBAIJ      *a = (Mat_MPISBAIJ *)A->data;
-  MPISBAIJ_MPIDense *data;
-  PetscInt           bs, n = a->B->cmap->n, N = B->cmap->N;
+  Mat_MPISBAIJ    *a = (Mat_MPISBAIJ *)A->data;
+  MPIAIJ_MPIDense *data;
+  PetscInt         bs, n = a->B->cmap->n, N = B->cmap->N;
 
   PetscFunctionBegin;
   MatCheckProduct(C, 4);
@@ -2304,13 +2286,13 @@ static PetscErrorCode MatMatMultSymbolic_MPISBAIJ_MPIDense(Mat A, Mat B, PetscRe
     PetscInt Bbn;
 
     PetscCall(MatGetBlockSize(A, &bs));
-    PetscCall(MatMPIDenseScatterSetUp_Private(a->Mvctx, n, bs, PETSC_DETERMINE, B, C, &data->scatter, NULL, NULL));
-    Bbn = data->scatter.workB->cmap->n;
+    PetscCall(MatMPIDenseScatterSetUp_Private(a->Mvctx, n, bs, PETSC_DETERMINE, B, C, data, NULL, NULL));
+    Bbn = data->workB->cmap->n;
     PetscCall(PetscSFCreateStridedSF(a->Mvctx, Bbn, A->rmap->n, n, &data->sf[0]));
     if (N % Bbn > 0) PetscCall(PetscSFCreateStridedSF(a->Mvctx, N % Bbn, A->rmap->n, n, &data->sf[1]));
   }
   C->product->data       = data;
-  C->product->destroy    = MatMPISBAIJ_MPIDenseDestroy;
+  C->product->destroy    = MatMPIBAIJ_MPIDenseDestroy;
   C->ops->matmultnumeric = MatMatMultNumeric_MPISBAIJ_MPIDense;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
