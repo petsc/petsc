@@ -42,9 +42,15 @@ def createTags(flist,etagfile,ctagfile):
 
 def createTagsBlock(flist,etagfile,ctagfile):
   frlist = [os.path.relpath(path,os.getcwd()) for path in flist]
+  # GNU etags parses Markdown with its C fallback parser, so list Markdown files without parsing them
+  mdlist = [f for f in frlist if f.endswith('.md')]
+  srclist = [f for f in frlist if not f.endswith('.md')]
 
   try:
-    subprocess.run('etags -a -o '+shlex.quote(etagfile)+' '+' '.join(map(shlex.quote, frlist)), stdout = subprocess.PIPE, stderr = subprocess.PIPE, shell=True, check=True)
+    if srclist: subprocess.run('etags -a -o '+shlex.quote(etagfile)+' '+' '.join(map(shlex.quote, srclist)), stdout = subprocess.PIPE, stderr = subprocess.PIPE, shell=True, check=True)
+    if mdlist and subprocess.run('etags -a --language=none -o '+shlex.quote(etagfile)+' '+' '.join(map(shlex.quote, mdlist)), stdout = subprocess.PIPE, stderr = subprocess.PIPE, shell=True).returncode:
+      # Exuberant and Universal Ctags in etags mode reject --language=none, so run them without it
+      subprocess.run('etags -a -o '+shlex.quote(etagfile)+' '+' '.join(map(shlex.quote, mdlist)), stdout = subprocess.PIPE, stderr = subprocess.PIPE, shell=True, check=True)
   except subprocess.CalledProcessError:
     # do not raise exception since it spews a huge file list to the screen obscuring the problem
     print('Unable to run etags command. Likely it is not in your path. You may need to install etags or Emacs')
