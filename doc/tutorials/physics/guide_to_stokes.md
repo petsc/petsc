@@ -247,17 +247,16 @@ $ make -f ./gmakefile test search="snes_tutorials-ex69_p2p1" EXTRA_OPTIONS="-dm_
 
 which are show in the figure below.
 
-```{eval-rst}
-.. list-table::
+````{list-table}
+* - ```{figure} /images/tutorials/physics/ex69_sol_m_2_n_2_B_1.png
 
-  * - .. figure:: /images/tutorials/physics/ex69_sol_m_2_n_2_B_1.png
+    Solution for $m=2$, $n=2$, $B=1$
+    ```
+  - ```{figure} /images/tutorials/physics/ex69_sol_m_2_n_2_B_375.png
 
-         Solution for :math:`m=2`, :math:`n=2`, :math:`B=1`
-
-    - .. figure:: /images/tutorials/physics/ex69_sol_m_2_n_2_B_375.png
-
-         Solution for :math:`m=2`, :math:`n=2`, :math:`B=3.75`
-```
+    Solution for $m=2$, $n=2$, $B=3.75$
+    ```
+````
 
 ### Debugging
 
@@ -780,25 +779,24 @@ $ make -f ./gmakefile test search="snes_tutorials-ex69_p2p1" EXTRA_OPTIONS="-ksp
 $ make -f ./gmakefile test search="snes_tutorials-ex69_p2p1" EXTRA_OPTIONS="-dm_preallocate_only -mat_ignore_zero_entries -prec_mat_ignore_zero_entries -ksp_view_mat draw -prec_mat_view draw -draw_save $PETSC_DIR/mat_sparse.png"
 ```
 
-```{eval-rst}
-.. list-table::
+````{list-table}
+* - ```{figure} /images/tutorials/physics/stokes_p2p1_sys_mat.png
 
-  * - .. figure:: /images/tutorials/physics/stokes_p2p1_sys_mat.png
+    System matrix
+    ```
+  - ```{figure} /images/tutorials/physics/stokes_p2p1_sys_mat_sparse.png
 
-         System matrix
+    System matrix with sparse stencil
+    ```
+* - ```{figure} /images/tutorials/physics/stokes_p2p1_prec_mat.png
 
-    - .. figure:: /images/tutorials/physics/stokes_p2p1_sys_mat_sparse.png
+    Matrix used to construct the preconditioner
+    ```
+  - ```{figure} /images/tutorials/physics/stokes_p2p1_prec_mat_sparse.png
 
-         System matrix with sparse stencil
-
-  * - .. figure:: /images/tutorials/physics/stokes_p2p1_prec_mat.png
-
-         Matrix used to construct the preconditioner
-
-    - .. figure:: /images/tutorials/physics/stokes_p2p1_prec_mat_sparse.png
-
-         Matrix used to construct the preconditioner with sparse stencil
-```
+    Matrix used to construct the preconditioner with sparse stencil
+    ```
+````
 
 If we want to check the convergence of the solver, we can also do that using options. Both the linear and nonlinear solvers converge in a single iteration, which is exactly what we want. In order to have this happen, we must have the tolerance on both the outer KSP solver and the inner Schur complement solver be low enough. Notice that the sure complement solver is used twice, and converges in seven iterates each time.
 
@@ -1030,7 +1028,6 @@ Linear solve converged due to CONVERGED_ATOL iterations 3
 
 ## Bibliography
 
-```{eval-rst}
-.. bibliography:: /petsc.bib
-   :filter: docname in docnames
+```{bibliography} /petsc.bib
+:filter: docname in docnames
 ```

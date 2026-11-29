@@ -342,7 +342,6 @@ memory bandwidth. However, one should not expect the speedup to be near the tota
 
 [^memorymigration-footnote]: Data can also be migrated among different memory sockets during a computation by the OS, but we ignore this possibility in the discussion.
 
-```{eval-rst}
-.. bibliography:: /petsc.bib
-   :filter: docname in docnames
+```{bibliography} /petsc.bib
+:filter: docname in docnames
 ```

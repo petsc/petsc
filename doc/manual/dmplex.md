@@ -865,7 +865,6 @@ preserved under adaptation, respectively.
 
 [^meet-join-footnote]: The terms "meet" and "join" derive from the [operations](https://en.wikipedia.org/wiki/Join_and_meet) on a [lattice](https://en.wikipedia.org/wiki/Lattice_(order)). The Hasse diagram for a mesh can be viewed as a partially ordered set (a lattice), where the points are partially ordered by their depth.
 
-```{eval-rst}
-.. bibliography:: /petsc.bib
-    :filter: docname in docnames
+```{bibliography} /petsc.bib
+:filter: docname in docnames
 ```

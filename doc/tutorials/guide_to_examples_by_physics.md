@@ -16,18 +16,12 @@ $$
 is used to model electrostatics, steady-state diffusion, and other physical processes. Many PETSc examples solve this equation.
 
 > Finite Difference
-> : ```{eval-rst}
->
->   :2D: `SNES example 5 <PETSC_DOC_OUT_ROOT_PLACEHOLDER/src/snes/tutorials/ex5.c.html>`_
->   :3D: `KSP example 45 <PETSC_DOC_OUT_ROOT_PLACEHOLDER/src/ksp/ksp/tutorials/ex45.c.html>`_
->   ```
+> : :2D: <a href="PETSC_DOC_OUT_ROOT_PLACEHOLDER/src/snes/tutorials/ex5.c.html">SNES example 5</a>
+>   :3D: <a href="PETSC_DOC_OUT_ROOT_PLACEHOLDER/src/ksp/ksp/tutorials/ex45.c.html">KSP example 45</a>
 >
 > Finite Element
-> : ```{eval-rst}
->
->   :2D: `SNES example 12 <PETSC_DOC_OUT_ROOT_PLACEHOLDER/src/snes/tutorials/ex12.c.html>`_
->   :3D: `SNES example 12 <PETSC_DOC_OUT_ROOT_PLACEHOLDER/src/snes/tutorials/ex12.c.html>`_
->   ```
+> : :2D: <a href="PETSC_DOC_OUT_ROOT_PLACEHOLDER/src/snes/tutorials/ex12.c.html">SNES example 12</a>
+>   :3D: <a href="PETSC_DOC_OUT_ROOT_PLACEHOLDER/src/snes/tutorials/ex12.c.html">SNES example 12</a>
 
 ## Elastostatics
 
@@ -52,12 +46,9 @@ $$
 where $\bm u$ is the infinitesimal displacement of the body. The resulting discretizations use PETSc's nonlinear solvers
 
 Finite Element
-: ```{eval-rst}
-
-  :2D: `SNES example 17 <PETSC_DOC_OUT_ROOT_PLACEHOLDER/src/snes/tutorials/ex17.c.html>`_
-  :3D: `SNES example 17 <PETSC_DOC_OUT_ROOT_PLACEHOLDER/src/snes/tutorials/ex17.c.html>`_
-  :3D: `SNES example 56 <PETSC_DOC_OUT_ROOT_PLACEHOLDER/src/snes/tutorials/ex56.c.html>`_
-  ```
+: :2D: <a href="PETSC_DOC_OUT_ROOT_PLACEHOLDER/src/snes/tutorials/ex17.c.html">SNES example 17</a>
+  :3D: <a href="PETSC_DOC_OUT_ROOT_PLACEHOLDER/src/snes/tutorials/ex17.c.html">SNES example 17</a>
+  :3D: <a href="PETSC_DOC_OUT_ROOT_PLACEHOLDER/src/snes/tutorials/ex56.c.html">SNES example 56</a>
 
 If we allow finite strains in the body, we can express the stress-strain relation in terms of the Jacobian of the deformation gradient
 
@@ -101,11 +92,8 @@ $$
 is used to model heat flow, time-dependent diffusion, and other physical processes.
 
 > Finite Element
-> : ```{eval-rst}
->
->   :2D: `TS example 45 <PETSC_DOC_OUT_ROOT_PLACEHOLDER/src/ts/tutorials/ex45.c.html>`_
->   :3D: `TS example 45 <PETSC_DOC_OUT_ROOT_PLACEHOLDER/src/ts/tutorials/ex45.c.html>`_
->   ```
+> : :2D: <a href="PETSC_DOC_OUT_ROOT_PLACEHOLDER/src/ts/tutorials/ex45.c.html">TS example 45</a>
+>   :3D: <a href="PETSC_DOC_OUT_ROOT_PLACEHOLDER/src/ts/tutorials/ex45.c.html">TS example 45</a>
 
 ## Navier-Stokes
 
@@ -120,8 +108,5 @@ $$
 are appropriate for flow of an incompressible fluid at low to moderate Reynolds number.
 
 > Finite Element
-> : ```{eval-rst}
->
->   :2D: `TS example 46 <PETSC_DOC_OUT_ROOT_PLACEHOLDER/src/ts/tutorials/ex46.c.html>`_
->   :3D: `TS example 46 <PETSC_DOC_OUT_ROOT_PLACEHOLDER/src/ts/tutorials/ex46.c.html>`_
->   ```
+> : :2D: <a href="PETSC_DOC_OUT_ROOT_PLACEHOLDER/src/ts/tutorials/ex46.c.html">TS example 46</a>
+>   :3D: <a href="PETSC_DOC_OUT_ROOT_PLACEHOLDER/src/ts/tutorials/ex46.c.html">TS example 46</a>

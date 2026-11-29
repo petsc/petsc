@@ -223,7 +223,6 @@ A description of those features will be left to {any}`ch_unstructured`.
     point in the space, and just divide up points between processes.
     Conversely, `PetscSection` associates multiple unit vectors with every mesh point (one for each dof) and divides the mesh points between processes using a `PetscSF` to define the distribution.
 
-```{eval-rst}
-.. bibliography:: /petsc.bib
-    :filter: docname in docnames
+```{bibliography} /petsc.bib
+:filter: docname in docnames
 ```

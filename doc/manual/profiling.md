@@ -781,7 +781,6 @@ NODE 0;CONTEXT 0;THREAD 0:
 <hr>
 ```
 
-```{eval-rst}
-.. bibliography:: /petsc.bib
-   :filter: docname in docnames
+```{bibliography} /petsc.bib
+:filter: docname in docnames
 ```

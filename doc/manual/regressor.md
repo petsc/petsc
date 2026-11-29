@@ -119,17 +119,16 @@ One can see the list of regressor types in Table
 {any}`tab-regressordefaults`. Currently, we only support one type,
 `PETSCREGRESSORLINEAR`, although we plan to add several others in the near future.
 
-```{eval-rst}
-.. list-table:: PETSc Regressor
-   :name: tab-regressordefaults
-   :header-rows: 1
+```{list-table} PETSc Regressor
+:name: tab-regressordefaults
+:header-rows: 1
 
-   * - Method
-     - PetscRegressorType
-     - Options Name
-   * - Linear
-     - ``PETSCREGRESSORLINEAR``
-     - ``linear``
+* - Method
+  - PetscRegressorType
+  - Options Name
+* - Linear
+  - `PETSCREGRESSORLINEAR`
+  - `linear`
 ```
 
 If the particular method being employed is one that supports regularization,
@@ -154,23 +153,22 @@ By default, bound-constrained regularized Gauss-Newton `TAOBRGN` is used to solv
 Currently, linear regressor has three types, which are described
 in Table {any}`tab-lineartypes`.
 
-```{eval-rst}
-.. list-table:: Linear Regressor types
-   :name: tab-lineartypes
-   :header-rows: 1
+```{list-table} Linear Regressor types
+:name: tab-lineartypes
+:header-rows: 1
 
-   * - Linear method
-     - ``PetscRegressorLinearType``
-     - Options Name
-   * - Ordinary
-     - ``REGRESSOR_LINEAR_OLS``
-     - ``ols``
-   * - Lasso
-     - ``REGRESSOR_LINEAR_LASSO``
-     - ``lasso``
-   * - Ridge
-     - ``REGRESSOR_LINEAR_RIDGE``
-     - ``ridge``
+* - Linear method
+  - `PetscRegressorLinearType`
+  - Options Name
+* - Ordinary
+  - `REGRESSOR_LINEAR_OLS`
+  - `ols`
+* - Lasso
+  - `REGRESSOR_LINEAR_LASSO`
+  - `lasso`
+* - Ridge
+  - `REGRESSOR_LINEAR_RIDGE`
+  - `ridge`
 ```
 
 If one wishes, the user can (when appropriate) use `KSP` to solve the problem, instead of `Tao`,

@@ -364,161 +364,159 @@ Jacobians are specified.
 
 In PETSc, DAEs and ODEs are formulated as $F(t,u,\dot{u})=G(t,u)$, where $F()$ is meant to be integrated implicitly and $G()$ explicitly. An IMEX formulation such as $M\dot{u}=f(t,u)+g(t,u)$ requires the user to provide $M^{-1} g(t,u)$ or solve $g(t,u) - M x=0$ in place of $G(t,u)$. General cases such as $F(t,u,\dot{u})=G(t,u)$ are not amenable to IMEX Runge-Kutta, but can be solved by using fully implicit methods. Some use-case examples for `TSARKIMEX` are listed in {numref}`tab_DE_forms` and a list of methods with a summary of their properties is given in {any}`tab_IMEX_RK_PETSc`.
 
-```{eval-rst}
-.. list-table:: Use case examples for ``TSARKIMEX``
-   :name: tab_DE_forms
-   :widths: 40 40 80
+:::{list-table} Use case examples for `TSARKIMEX`
+:name: tab_DE_forms
+:widths: 40 40 80
 
-   * - :math:`\dot{u} = g(t,u)`
-     - nonstiff ODE
-     - :math:`\begin{aligned}F(t,u,\dot{u}) &= \dot{u} \\ G(t,u) &= g(t,u)\end{aligned}`
-   * - :math:`M \dot{u} = g(t,u)`
-     - nonstiff ODE with mass matrix
-     - :math:`\begin{aligned}F(t,u,\dot{u}) &= \dot{u} \\ G(t,u) &= M^{-1} g(t,u)\end{aligned}`
-   * - :math:`\dot{u} = f(t,u)`
-     - stiff ODE
-     - :math:`\begin{aligned}F(t,u,\dot{u}) &= \dot{u} - f(t,u) \\ G(t,u) &= 0\end{aligned}`
-   * - :math:`M \dot{u} = f(t,u)`
-     - stiff ODE with mass matrix
-     - :math:`\begin{aligned}F(t,u,\dot{u}) &= M \dot{u} - f(t,u) \\ G(t,u) &= 0\end{aligned}`
-   * - :math:`\dot{u} = f(t,u) + g(t,u)`
-     - stiff-nonstiff ODE
-     - :math:`\begin{aligned}F(t,u,\dot{u}) &= \dot{u} - f(t,u) \\ G(t,u) &= g(t,u)\end{aligned}`
-   * - :math:`M \dot{u} = f(t,u) + g(t,u)`
-     - stiff-nonstiff ODE with mass matrix
-     - :math:`\begin{aligned}F(t,u,\dot{u}) &= M\dot{u} - f(t,u) \\ G(t,u) &= M^{-1} g(t,u)\end{aligned}`
-   * - :math:`\begin{aligned}\dot{u} &= f(t,u,z) + g(t,u,z)\\0 &= h(t,y,z)\end{aligned}`
-     - semi-explicit index-1 DAE
-     - :math:`\begin{aligned}F(t,u,\dot{u}) &= \begin{pmatrix}\dot{u} - f(t,u,z)\\h(t, u, z)\end{pmatrix}\\G(t,u) &= g(t,u)\end{aligned}`
-   * - :math:`f(t,u,\dot{u})=0`
-     - fully implicit ODE/DAE
-     - :math:`\begin{aligned}F(t,u,\dot{u}) &= f(t,u,\dot{u})\\G(t,u) &= 0\end{aligned}`; the user needs to set ``TSSetEquationType()`` to ``TS_EQ_IMPLICIT`` or higher
-```
+* - $\dot{u} = g(t,u)$
+  - nonstiff ODE
+  - $\begin{aligned}F(t,u,\dot{u}) &= \dot{u} \\ G(t,u) &= g(t,u)\end{aligned}$
+* - $M \dot{u} = g(t,u)$
+  - nonstiff ODE with mass matrix
+  - $\begin{aligned}F(t,u,\dot{u}) &= \dot{u} \\ G(t,u) &= M^{-1} g(t,u)\end{aligned}$
+* - $\dot{u} = f(t,u)$
+  - stiff ODE
+  - $\begin{aligned}F(t,u,\dot{u}) &= \dot{u} - f(t,u) \\ G(t,u) &= 0\end{aligned}$
+* - $M \dot{u} = f(t,u)$
+  - stiff ODE with mass matrix
+  - $\begin{aligned}F(t,u,\dot{u}) &= M \dot{u} - f(t,u) \\ G(t,u) &= 0\end{aligned}$
+* - $\dot{u} = f(t,u) + g(t,u)$
+  - stiff-nonstiff ODE
+  - $\begin{aligned}F(t,u,\dot{u}) &= \dot{u} - f(t,u) \\ G(t,u) &= g(t,u)\end{aligned}$
+* - $M \dot{u} = f(t,u) + g(t,u)$
+  - stiff-nonstiff ODE with mass matrix
+  - $\begin{aligned}F(t,u,\dot{u}) &= M\dot{u} - f(t,u) \\ G(t,u) &= M^{-1} g(t,u)\end{aligned}$
+* - $\begin{aligned}\dot{u} &= f(t,u,z) + g(t,u,z)\\0 &= h(t,y,z)\end{aligned}$
+  - semi-explicit index-1 DAE
+  - $\begin{aligned}F(t,u,\dot{u}) &= \begin{pmatrix}\dot{u} - f(t,u,z)\\h(t, u, z)\end{pmatrix}\\G(t,u) &= g(t,u)\end{aligned}$
+* - $f(t,u,\dot{u})=0$
+  - fully implicit ODE/DAE
+  - $\begin{aligned}F(t,u,\dot{u}) &= f(t,u,\dot{u})\\G(t,u) &= 0\end{aligned}$; the user needs to set `TSSetEquationType()` to `TS_EQ_IMPLICIT` or higher
+:::
 
 {numref}`tab_IMEX_RK_PETSc` lists of the currently available IMEX Runge-Kutta schemes. For each method, it gives the `-ts_arkimex_type` name, the reference, the total number of stages/implicit stages, the order/stage-order, the implicit stability properties (IM), stiff accuracy (SA), the existence of an embedded scheme, and dense output (DO).
 
-```{eval-rst}
-.. list-table:: IMEX Runge-Kutta schemes
-  :name: tab_IMEX_RK_PETSc
-  :header-rows: 1
+```{list-table} IMEX Runge-Kutta schemes
+:name: tab_IMEX_RK_PETSc
+:header-rows: 1
 
-  * - Name
-    - Reference
-    - Stages (IM)
-    - Order (Stage)
-    - IM
-    - SA
-    - Embed
-    - DO
-    - Remarks
-  * - a2
-    - based on CN
-    - 2 (1)
-    - 2 (2)
-    - A-Stable
-    - yes
-    - yes (1)
-    - yes (2)
-    -
-  * - l2
-    - SSP2(2,2,2) :cite:`pareschi_2005`
-    - 2 (2)
-    - 2 (1)
-    - L-Stable
-    - yes
-    - yes (1)
-    - yes (2)
-    - SSP SDIRK
-  * - ars122
-    - ARS122 :cite:`ascher_1997`
-    - 2 (1)
-    - 3 (1)
-    - A-Stable
-    - yes
-    - yes (1)
-    - yes (2)
-    -
-  * - 2c
-    - :cite:`giraldo_2013`
-    - 3 (2)
-    - 2 (2)
-    - L-Stable
-    - yes
-    - yes (1)
-    - yes (2)
-    - SDIRK
-  * - 2d
-    - :cite:`giraldo_2013`
-    - 3 (2)
-    - 2 (2)
-    - L-Stable
-    - yes
-    - yes (1)
-    - yes (2)
-    - SDIRK
-  * -  2e
-    - :cite:`giraldo_2013`
-    - 3 (2)
-    - 2 (2)
-    - L-Stable
-    - yes
-    - yes (1)
-    - yes (2)
-    - SDIRK
-  * - prssp2
-    - PRS(3,3,2) :cite:`pareschi_2005`
-    - 3 (3)
-    - 3 (1)
-    - L-Stable
-    - yes
-    - no
-    - no
-    - SSP
-  * - 3
-    - :cite:`kennedy_2003`
-    - 4 (3)
-    - 3 (2)
-    - L-Stable
-    - yes
-    - yes (2)
-    - yes (2)
-    - SDIRK
-  * - bpr3
-    - :cite:`boscarino_tr2011`
-    - 5 (4)
-    - 3 (2)
-    - L-Stable
-    - yes
-    - no
-    - no
-    - SDIRK
-  * - ars443
-    - :cite:`ascher_1997`
-    - 5 (4)
-    - 3 (1)
-    - L-Stable
-    - yes
-    - no
-    - no
-    - SDIRK
-  * - 4
-    - :cite:`kennedy_2003`
-    - 6 (5)
-    - 4 (2)
-    - L-Stable
-    - yes
-    - yes (3)
-    - yes
-    - SDIRK
-  * - 5
-    - :cite:`kennedy_2003`
-    - 8 (7)
-    - 5 (2)
-    - L-Stable
-    - yes
-    - yes (4)
-    - yes (3)
-    - SDIRK
+* - Name
+  - Reference
+  - Stages (IM)
+  - Order (Stage)
+  - IM
+  - SA
+  - Embed
+  - DO
+  - Remarks
+* - a2
+  - based on CN
+  - 2 (1)
+  - 2 (2)
+  - A-Stable
+  - yes
+  - yes (1)
+  - yes (2)
+  -
+* - l2
+  - SSP2(2,2,2) {cite}`pareschi_2005`
+  - 2 (2)
+  - 2 (1)
+  - L-Stable
+  - yes
+  - yes (1)
+  - yes (2)
+  - SSP SDIRK
+* - ars122
+  - ARS122 {cite}`ascher_1997`
+  - 2 (1)
+  - 3 (1)
+  - A-Stable
+  - yes
+  - yes (1)
+  - yes (2)
+  -
+* - 2c
+  - {cite}`giraldo_2013`
+  - 3 (2)
+  - 2 (2)
+  - L-Stable
+  - yes
+  - yes (1)
+  - yes (2)
+  - SDIRK
+* - 2d
+  - {cite}`giraldo_2013`
+  - 3 (2)
+  - 2 (2)
+  - L-Stable
+  - yes
+  - yes (1)
+  - yes (2)
+  - SDIRK
+* - 2e
+  - {cite}`giraldo_2013`
+  - 3 (2)
+  - 2 (2)
+  - L-Stable
+  - yes
+  - yes (1)
+  - yes (2)
+  - SDIRK
+* - prssp2
+  - PRS(3,3,2) {cite}`pareschi_2005`
+  - 3 (3)
+  - 3 (1)
+  - L-Stable
+  - yes
+  - no
+  - no
+  - SSP
+* - 3
+  - {cite}`kennedy_2003`
+  - 4 (3)
+  - 3 (2)
+  - L-Stable
+  - yes
+  - yes (2)
+  - yes (2)
+  - SDIRK
+* - bpr3
+  - {cite}`boscarino_tr2011`
+  - 5 (4)
+  - 3 (2)
+  - L-Stable
+  - yes
+  - no
+  - no
+  - SDIRK
+* - ars443
+  - {cite}`ascher_1997`
+  - 5 (4)
+  - 3 (1)
+  - L-Stable
+  - yes
+  - no
+  - no
+  - SDIRK
+* - 4
+  - {cite}`kennedy_2003`
+  - 6 (5)
+  - 4 (2)
+  - L-Stable
+  - yes
+  - yes (3)
+  - yes
+  - SDIRK
+* - 5
+  - {cite}`kennedy_2003`
+  - 8 (7)
+  - 5 (2)
+  - L-Stable
+  - yes
+  - yes (4)
+  - yes (3)
+  - SDIRK
 ```
 
 ROSW are linearized implicit Runge-Kutta methods known as Rosenbrock
@@ -526,154 +524,153 @@ W-methods. They can accommodate inexact Jacobian matrices in their
 formulation. A series of methods are available in PETSc are listed in
 {numref}`tab_IMEX_RosW_PETSc` below. For each method, it gives the reference, the total number of stages and implicit stages, the scheme order and stage order, the implicit stability properties (IM), stiff accuracy (SA), the existence of an embedded scheme, dense output (DO), the capacity to use inexact Jacobian matrices (-W), and high order integration of differential algebraic equations (PDAE).
 
-```{eval-rst}
-.. list-table:: Rosenbrock W-schemes
-   :name: tab_IMEX_RosW_PETSc
-   :header-rows: 1
+```{list-table} Rosenbrock W-schemes
+:name: tab_IMEX_RosW_PETSc
+:header-rows: 1
 
-   * - TS
-     - Reference
-     - Stages (IM)
-     - Order (Stage)
-     - IM
-     - SA
-     - Embed
-     - DO
-     - -W
-     - PDAE
-     - Remarks
-   * - theta1
-     - classical
-     - 1(1)
-     - 1(1)
-     - L-Stable
-     - -
-     - -
-     - -
-     - -
-     - -
-     - -
-   * - theta2
-     - classical
-     - 1(1)
-     - 2(2)
-     - A-Stable
-     - -
-     - -
-     - -
-     - -
-     - -
-     - -
-   * - 2m
-     - Zoltan
-     - 2(2)
-     - 2(1)
-     - L-Stable
-     - No
-     - Yes(1)
-     - Yes(2)
-     - Yes
-     - No
-     - SSP
-   * - 2p
-     - Zoltan
-     - 2(2)
-     - 2(1)
-     - L-Stable
-     - No
-     - Yes(1)
-     - Yes(2)
-     - Yes
-     - No
-     - SSP
-   * - ra3pw
-     - :cite:`rang_2005`
-     - 3(3)
-     - 3(1)
-     - A-Stable
-     - No
-     - Yes
-     - Yes(2)
-     - No
-     - Yes(3)
-     - -
-   * - ra34pw2
-     - :cite:`rang_2005`
-     - 4(4)
-     - 3(1)
-     - L-Stable
-     - Yes
-     - Yes
-     - Yes(3)
-     - Yes
-     - Yes(3)
-     - -
-   * - rodas3
-     - :cite:`sandu_1997`
-     - 4(4)
-     - 3(1)
-     - L-Stable
-     - Yes
-     - Yes
-     - No
-     - No
-     - Yes
-     - -
-   * - sandu3
-     - :cite:`sandu_1997`
-     - 3(3)
-     - 3(1)
-     - L-Stable
-     - Yes
-     - Yes
-     - Yes(2)
-     - No
-     - No
-     - -
-   * - assp3p3s1c
-     - unpub.
-     - 3(2)
-     - 3(1)
-     - A-Stable
-     - No
-     - Yes
-     - Yes(2)
-     - Yes
-     - No
-     - SSP
-   * - lassp3p4s2c
-     - unpub.
-     - 4(3)
-     - 3(1)
-     - L-Stable
-     - No
-     - Yes
-     - Yes(3)
-     - Yes
-     - No
-     - SSP
-   * - lassp3p4s2c
-     - unpub.
-     - 4(3)
-     - 3(1)
-     - L-Stable
-     - No
-     - Yes
-     - Yes(3)
-     - Yes
-     - No
-     - SSP
-   * - ark3
-     - unpub.
-     - 4(3)
-     - 3(1)
-     - L-Stable
-     - No
-     - Yes
-     - Yes(3)
-     - Yes
-     - No
-     - IMEX-RK
+* - TS
+  - Reference
+  - Stages (IM)
+  - Order (Stage)
+  - IM
+  - SA
+  - Embed
+  - DO
+  - -W
+  - PDAE
+  - Remarks
+* - theta1
+  - classical
+  - 1(1)
+  - 1(1)
+  - L-Stable
+  - \-
+  - \-
+  - \-
+  - \-
+  - \-
+  - \-
+* - theta2
+  - classical
+  - 1(1)
+  - 2(2)
+  - A-Stable
+  - \-
+  - \-
+  - \-
+  - \-
+  - \-
+  - \-
+* - 2m
+  - Zoltan
+  - 2(2)
+  - 2(1)
+  - L-Stable
+  - No
+  - Yes(1)
+  - Yes(2)
+  - Yes
+  - No
+  - SSP
+* - 2p
+  - Zoltan
+  - 2(2)
+  - 2(1)
+  - L-Stable
+  - No
+  - Yes(1)
+  - Yes(2)
+  - Yes
+  - No
+  - SSP
+* - ra3pw
+  - {cite}`rang_2005`
+  - 3(3)
+  - 3(1)
+  - A-Stable
+  - No
+  - Yes
+  - Yes(2)
+  - No
+  - Yes(3)
+  - \-
+* - ra34pw2
+  - {cite}`rang_2005`
+  - 4(4)
+  - 3(1)
+  - L-Stable
+  - Yes
+  - Yes
+  - Yes(3)
+  - Yes
+  - Yes(3)
+  - \-
+* - rodas3
+  - {cite}`sandu_1997`
+  - 4(4)
+  - 3(1)
+  - L-Stable
+  - Yes
+  - Yes
+  - No
+  - No
+  - Yes
+  - \-
+* - sandu3
+  - {cite}`sandu_1997`
+  - 3(3)
+  - 3(1)
+  - L-Stable
+  - Yes
+  - Yes
+  - Yes(2)
+  - No
+  - No
+  - \-
+* - assp3p3s1c
+  - unpub.
+  - 3(2)
+  - 3(1)
+  - A-Stable
+  - No
+  - Yes
+  - Yes(2)
+  - Yes
+  - No
+  - SSP
+* - lassp3p4s2c
+  - unpub.
+  - 4(3)
+  - 3(1)
+  - L-Stable
+  - No
+  - Yes
+  - Yes(3)
+  - Yes
+  - No
+  - SSP
+* - lassp3p4s2c
+  - unpub.
+  - 4(3)
+  - 3(1)
+  - L-Stable
+  - No
+  - Yes
+  - Yes(3)
+  - Yes
+  - No
+  - SSP
+* - ark3
+  - unpub.
+  - 4(3)
+  - 3(1)
+  - L-Stable
+  - No
+  - Yes
+  - Yes(3)
+  - Yes
+  - No
+  - IMEX-RK
 ```
 
 ## IMEX Methods for fast-slow systems
@@ -795,74 +792,73 @@ y)_{n+1} - (\tilde{y} - y)_n]$.
 
 {numref}`tab_IMEX_GLEE_PETSc` lists currently available GL schemes with global error estimation {cite}`constantinescu_tr2016b`.
 
-```{eval-rst}
-.. list-table:: GL schemes with global error estimation
-   :name: tab_IMEX_GLEE_PETSc
-   :header-rows: 1
+```{list-table} GL schemes with global error estimation
+:name: tab_IMEX_GLEE_PETSc
+:header-rows: 1
 
-   * - TS
-     - Reference
-     - IM/EX
-     - :math:`(p,r,s)`
-     - :math:`\gamma`
-     - Form
-     - Notes
-   * - ``TSGLEEi1``
-     - ``BE1``
-     - IM
-     - :math:`(1,3,2)`
-     - :math:`0.5`
-     - :math:`y\varepsilon`
-     - Based on backward Euler
-   * - ``TSGLEE23``
-     - ``23``
-     - EX
-     - :math:`(2,3,2)`
-     - :math:`0`
-     - :math:`y\varepsilon`
-     -
-   * - ``TSGLEE24``
-     - ``24``
-     - EX
-     - :math:`(2,4,2)`
-     - :math:`0`
-     - :math:`y\tilde{y}`
-     -
-   * - ``TSGLEE25I``
-     - ``25i``
-     - EX
-     - :math:`(2,5,2)`
-     - :math:`0`
-     - :math:`y\tilde{y}`
-     -
-   * - ``TSGLEE35``
-     - ``35``
-     - EX
-     - :math:`(3,5,2)`
-     - :math:`0`
-     - :math:`y\tilde{y}`
-     -
-   * - ``TSGLEEEXRK2A``
-     - ``exrk2a``
-     - EX
-     - :math:`(2,6,2)`
-     - :math:`0.25`
-     - :math:`y\varepsilon`
-     -
-   * - ``TSGLEERK32G1``
-     - ``rk32g1``
-     - EX
-     - :math:`(3,8,2)`
-     - :math:`0`
-     - :math:`y\varepsilon`
-     -
-   * - ``TSGLEERK285EX``
-     - ``rk285ex``
-     - EX
-     - :math:`(2,9,2)`
-     - :math:`0.25`
-     - :math:`y\varepsilon`
-     -
+* - TS
+  - Reference
+  - IM/EX
+  - $(p,r,s)$
+  - $\gamma$
+  - Form
+  - Notes
+* - `TSGLEEi1`
+  - `BE1`
+  - IM
+  - $(1,3,2)$
+  - $0.5$
+  - $y\varepsilon$
+  - Based on backward Euler
+* - `TSGLEE23`
+  - `23`
+  - EX
+  - $(2,3,2)$
+  - $0$
+  - $y\varepsilon$
+  -
+* - `TSGLEE24`
+  - `24`
+  - EX
+  - $(2,4,2)$
+  - $0$
+  - $y\tilde{y}$
+  -
+* - `TSGLEE25I`
+  - `25i`
+  - EX
+  - $(2,5,2)$
+  - $0$
+  - $y\tilde{y}$
+  -
+* - `TSGLEE35`
+  - `35`
+  - EX
+  - $(3,5,2)$
+  - $0$
+  - $y\tilde{y}$
+  -
+* - `TSGLEEEXRK2A`
+  - `exrk2a`
+  - EX
+  - $(2,6,2)$
+  - $0.25$
+  - $y\varepsilon$
+  -
+* - `TSGLEERK32G1`
+  - `rk32g1`
+  - EX
+  - $(3,8,2)$
+  - $0$
+  - $y\varepsilon$
+  -
+* - `TSGLEERK285EX`
+  - `rk285ex`
+  - EX
+  - $(2,9,2)$
+  - $0.25$
+  - $y\varepsilon$
+  -
 ```
 
 ## Using fully implicit methods
@@ -980,27 +976,26 @@ changing the step size in order to maintain user specified absolute and
 relative tolerances. The PETSc object responsible with error control is
 `TSAdapt`. The available `TSAdapt` types are listed in the following table.
 
-```{eval-rst}
-.. list-table:: ``TSAdapt``: available adaptors
-   :name: tab_adaptors
-   :header-rows: 1
+:::{list-table} `TSAdapt`: available adaptors
+:name: tab_adaptors
+:header-rows: 1
 
-   * - ID
-     - Name
-     - Notes
-   * - ``TSADAPTNONE``
-     - ``none``
-     - no adaptivity
-   * - ``TSADAPTBASIC``
-     - ``basic``
-     - the default adaptor
-   * - ``TSADAPTGLEE``
-     - ``glee``
-     - extension of the basic adaptor to treat :math:`{\rm Tol}_{\rm A}` and :math:`{\rm Tol}_{\rm R}` as separate criteria. It can also control global errors if the integrator (e.g., ``TSGLEE``) provides this information
-   * - ``TSADAPTDSP``
-     - ``dsp``
-     - adaptive controller for time-stepping based on digital signal processing
-```
+* - ID
+  - Name
+  - Notes
+* - `TSADAPTNONE`
+  - `none`
+  - no adaptivity
+* - `TSADAPTBASIC`
+  - `basic`
+  - the default adaptor
+* - `TSADAPTGLEE`
+  - `glee`
+  - extension of the basic adaptor to treat ${\rm Tol}_{\rm A}$ and ${\rm Tol}_{\rm R}$ as separate criteria. It can also control global errors if the integrator (e.g., `TSGLEE`) provides this information
+* - `TSADAPTDSP`
+  - `dsp`
+  - adaptive controller for time-stepping based on digital signal processing
+:::
 
 When using `TSADAPTBASIC` (the default), the user typically provides a
 desired absolute ${\rm Tol}_{\rm A}$ or a relative
@@ -1583,8 +1578,6 @@ a constant timestep over the entire grid, or it varies with location.
 - For location-dependent pseudo-timestepping, the interface function
   has not yet been created.
 
-```{eval-rst}
-.. bibliography:: /petsc.bib
-   :filter: docname in docnames
-
+```{bibliography} /petsc.bib
+:filter: docname in docnames
 ```

@@ -334,7 +334,6 @@ so standard `-log_view` outputs will include assimilation breakdown.
 - {any}`ch_snes` outlines nonlinear solvers that often participate in observation or model operators.
 - {any}`ch_dmbase` provides background on distributed mesh infrastructure that can coexist with PetscDA-managed ensembles.
 
-```{eval-rst}
-.. bibliography:: /petsc.bib
-    :filter: docname in docnames
+```{bibliography} /petsc.bib
+:filter: docname in docnames
 ```

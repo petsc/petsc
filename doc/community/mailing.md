@@ -90,26 +90,25 @@ the problem. We suggest providing the following information:
 
 The following mailing lists, with public archives, are available.
 
-```{eval-rst}
-.. list-table::
-   :header-rows: 1
+```{list-table}
+:header-rows: 1
 
-   * - Name
-     - Purpose
-     - Subscribe
-     - Archive
-   * - petsc-announce@mcs.anl.gov
-     - For announcements regarding PETSc :ref:`releases <doc_download>`
-     - `subscribe/unsubscribe <https://mailman.cels.anl.gov/mailman3/lists/petsc-announce.lists.mcs.anl.gov/>`__
-     - `archives <https://mailman.cels.anl.gov/archives/list/petsc-announce@lists.mcs.anl.gov/>`__
-   * - petsc-users@mcs.anl.gov
-     - For PETSc users
-     - `subscribe/unsubscribe <https://mailman.cels.anl.gov/mailman3/lists/petsc-users.lists.mcs.anl.gov/>`__
-     - `archives <https://mailman.cels.anl.gov/archives/list/petsc-users@lists.mcs.anl.gov/>`__
-   * - petsc-dev@mcs.anl.gov
-     - For PETSc developers and others interested in the development process
-     - `subscribe/unsubscribe <https://mailman.cels.anl.gov/mailman3/lists/petsc-dev.lists.mcs.anl.gov/>`__
-     - `archives <https://mailman.cels.anl.gov/archives/list/petsc-dev@lists.mcs.anl.gov/>`__
+* - Name
+  - Purpose
+  - Subscribe
+  - Archive
+* - <petsc-announce@mcs.anl.gov>
+  - For announcements regarding PETSc {ref}`releases <doc_download>`
+  - [subscribe/unsubscribe](https://mailman.cels.anl.gov/mailman3/lists/petsc-announce.lists.mcs.anl.gov/)
+  - [archives](https://mailman.cels.anl.gov/archives/list/petsc-announce@lists.mcs.anl.gov/)
+* - <petsc-users@mcs.anl.gov>
+  - For PETSc users
+  - [subscribe/unsubscribe](https://mailman.cels.anl.gov/mailman3/lists/petsc-users.lists.mcs.anl.gov/)
+  - [archives](https://mailman.cels.anl.gov/archives/list/petsc-users@lists.mcs.anl.gov/)
+* - <petsc-dev@mcs.anl.gov>
+  - For PETSc developers and others interested in the development process
+  - [subscribe/unsubscribe](https://mailman.cels.anl.gov/mailman3/lists/petsc-dev.lists.mcs.anl.gov/)
+  - [archives](https://mailman.cels.anl.gov/archives/list/petsc-dev@lists.mcs.anl.gov/)
 ```
 
 :::{important}
