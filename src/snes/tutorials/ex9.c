@@ -271,6 +271,13 @@ PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, PetscScalar **au, Mat A, M
       args: -snes_grid_sequence 2 -snes_vi_monitor -snes_type vinewtonrsls
 
    test:
+      suffix: fischer
+      output_file: output/ex9_1.out
+      requires: !single
+      nsize: 1
+      args: -da_refine 1 -snes_monitor -snes_type vinewtonrsls -ksp_guess_type fischer
+
+   test:
       suffix: mg
       requires: !single
       nsize: 4
