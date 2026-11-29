@@ -1159,7 +1159,7 @@ algorithm.
 >    | Name  ``-tao_nls_``      | Value          | Default            | Description        |
 >    +==========================+================+====================+====================+
 >    |          ``ksp_type``    | cg, nash,      | stcg               | KSPType for        |
->    |                          |                |                    | linear system      |
+>    |                          | stcg, gltr     |                    | linear system      |
 >    +--------------------------+----------------+--------------------+--------------------+
 >    |          ``pc_type``     | none, jacobi   | lmvm               | PCType for linear  |
 >    |                          |                |                    | system             |
@@ -1521,8 +1521,8 @@ algorithm.
 >    +---------------------------+----------------+------------------+----------------------+
 >    | Name ``-tao_ntr_``        | Value          | Default          | Description          |
 >    +===========================+================+==================+======================+
->    | ``ksp_type``              | nash, stcg     | stcg             | KSPType for          |
->    |                           |                |                  | linear system        |
+>    | ``ksp_type``              | nash, stcg,    | stcg             | KSPType for          |
+>    |                           | gltr           |                  | linear system        |
 >    +---------------------------+----------------+------------------+----------------------+
 >    | ``pc_type``               | none, jacobi   | lmvm             | PCType for linear    |
 >    |                           |                |                  | system               |
@@ -1605,7 +1605,7 @@ algorithm.
 >    |                           |                |                  | ``interpolation``    |
 >    |                           |                |                  | init                 |
 >    +---------------------------+----------------+------------------+----------------------+
->    |          ``eta1``         | real           | :                | :math:`\eta_1`       |
+>    |          ``eta1``         | real           | :math:`10^{-4}`  | :math:`\eta_1`       |
 >    |                           |                |                  | in ``reduction``     |
 >    |                           |                |                  | update               |
 >    +---------------------------+----------------+------------------+----------------------+

@@ -25,7 +25,7 @@ on the algorithms.
      -
    * - Single linearization
      - ``SNESKSPONLY``
-     - Essentially one step of Newtwon without a line search
+     - Essentially one step of Newton without a line search
    * - Quasi-Newton method (BFGS)
      - ``SNESQN``
      -
@@ -41,7 +41,7 @@ on the algorithms.
    * - Nonlinear Richardson
      - ``SNESNRICHARDSON``
      -
-   * - Nonlinear Gauss-Siedel
+   * - Nonlinear Gauss-Seidel
      - ``SNESNGS``
      -
    * - Full Approximation Scheme (nonlinear multigrid)

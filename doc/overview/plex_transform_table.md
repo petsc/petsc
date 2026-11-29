@@ -23,7 +23,7 @@
    * - Alfeld Refinement
      - refine_alfeld
      - No
-     - Barycentric refinement for simplicies
+     - Barycentric refinement for simplices
    * - Skeleton-based Refinement (SBR)
      - refine_sbr
      - Yes

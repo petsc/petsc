@@ -94,7 +94,7 @@
      - :math:`1-2`
    * - irk
      - fully implicit Runge-Kutta
-     - Gauss-Legrendre
+     - Gauss-Legendre
      - implicit
      - :math:`2s`
 ```

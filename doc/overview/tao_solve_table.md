@@ -194,7 +194,7 @@ ______________________________________________________________________
      - X
      - X
      - Complementarity
-   * - Semismooth Infeasible Line Searchx
+   * - Semismooth Infeasible Line Search
      - ``TAOSSILS``
      -
      -

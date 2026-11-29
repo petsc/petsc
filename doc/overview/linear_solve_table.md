@@ -549,7 +549,7 @@ ______________________________________________________________________
      - ---
      - X
      - X
-   * - Steinhaug Conjugate Gradient with trust region constraint
+   * - Steihaug Conjugate Gradient with trust region constraint
      - ``KSPQCG``
      - ---
      - X

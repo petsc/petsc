@@ -34,7 +34,7 @@ If the submitter/assignee must take action, change the label to `workflow::Waiti
 
       * - MR state
         - Inactivity threshold
-      * - ``workflow:Pipeline-Testing``
+      * - ``workflow::Pipeline-Testing``
         - One week
       * - ``workflow::Review``
         - One week
