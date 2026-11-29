@@ -1239,7 +1239,7 @@ static PetscErrorCode VecBindToCPU_SeqAIJViennaCL(Vec V, PetscBool flg)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PETSC_EXTERN PetscErrorCode VecCreate_SeqViennaCL(Vec V)
+PETSC_INTERN PetscErrorCode VecCreate_SeqViennaCL(Vec V)
 {
   PetscMPIInt size;
 

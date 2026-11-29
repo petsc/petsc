@@ -217,7 +217,7 @@ static PetscErrorCode VecBindToCPU_MPIViennaCL(Vec vv, PetscBool bind)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PETSC_EXTERN PetscErrorCode VecCreate_MPIViennaCL(Vec vv)
+PETSC_INTERN PetscErrorCode VecCreate_MPIViennaCL(Vec vv)
 {
   PetscFunctionBegin;
   PetscCall(PetscLayoutSetUp(vv->map));
@@ -230,7 +230,7 @@ PETSC_EXTERN PetscErrorCode VecCreate_MPIViennaCL(Vec vv)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PETSC_EXTERN PetscErrorCode VecCreate_ViennaCL(Vec v)
+PETSC_INTERN PetscErrorCode VecCreate_ViennaCL(Vec v)
 {
   PetscMPIInt size;
 

@@ -663,7 +663,7 @@ PetscErrorCode VecCreate_MPI(Vec vv)
 .seealso: [](ch_vectors), `Vec`, `VecType`, `VecCreateSeq()`, `VecCreateMPI()`
 M*/
 
-PETSC_EXTERN PetscErrorCode VecCreate_Standard(Vec v)
+PETSC_INTERN PetscErrorCode VecCreate_Standard(Vec v)
 {
   PetscMPIInt size;
 

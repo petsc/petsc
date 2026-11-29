@@ -1,18 +1,18 @@
 #include <petscvec.h>
 #include <petsc/private/vecimpl.h>
-PETSC_EXTERN PetscErrorCode VecCreate_Seq(Vec);
-PETSC_EXTERN PetscErrorCode VecCreate_MPI(Vec);
-PETSC_EXTERN PetscErrorCode VecCreate_Standard(Vec);
-PETSC_EXTERN PetscErrorCode VecCreate_Shared(Vec);
+PETSC_INTERN PetscErrorCode VecCreate_Seq(Vec);
+PETSC_INTERN PetscErrorCode VecCreate_MPI(Vec);
+PETSC_INTERN PetscErrorCode VecCreate_Standard(Vec);
+PETSC_INTERN PetscErrorCode VecCreate_Shared(Vec);
 #if PetscDefined(HAVE_VIENNACL)
-PETSC_EXTERN PetscErrorCode VecCreate_SeqViennaCL(Vec);
-PETSC_EXTERN PetscErrorCode VecCreate_MPIViennaCL(Vec);
-PETSC_EXTERN PetscErrorCode VecCreate_ViennaCL(Vec);
+PETSC_INTERN PetscErrorCode VecCreate_SeqViennaCL(Vec);
+PETSC_INTERN PetscErrorCode VecCreate_MPIViennaCL(Vec);
+PETSC_INTERN PetscErrorCode VecCreate_ViennaCL(Vec);
 #endif
 #if PetscDefined(HAVE_KOKKOS_KERNELS)
-PETSC_EXTERN PetscErrorCode VecCreate_SeqKokkos(Vec);
-PETSC_EXTERN PetscErrorCode VecCreate_MPIKokkos(Vec);
-PETSC_EXTERN PetscErrorCode VecCreate_Kokkos(Vec);
+PETSC_INTERN PetscErrorCode VecCreate_SeqKokkos(Vec);
+PETSC_INTERN PetscErrorCode VecCreate_MPIKokkos(Vec);
+PETSC_INTERN PetscErrorCode VecCreate_Kokkos(Vec);
 #endif
 
 PetscBool VecRegisterAllCalled = PETSC_FALSE;
