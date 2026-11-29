@@ -83,6 +83,11 @@ _suspicious_patterns = set(
 _suspicious_colon_regex = re.compile(r'|'.join(f'{expr}:$' for expr in _suspicious_patterns))
 _suspicious_plain_regex = re.compile(r'|'.join(_suspicious_patterns - {'example'}), flags=re.MULTILINE)
 del _suspicious_patterns
+_url_regex = re.compile(r'\bhttps?://\S*[^\s:]')
+
+def _has_non_url_colon(line: str) -> bool:
+  r"""Return whether `line` contains a ':' outside any http or https URL"""
+  return ':' in _url_regex.sub('', line)
 
 _pragma_regex = re.compile(r'.*PetscClangLinter\s+pragma\s+(\w+):\s*(.*)')
 
@@ -371,7 +376,7 @@ class SectionManager:
     line      = line.strip()
     if not line or line.startswith(('+', '. ', '-', '$', '.vb', '.ve')):
       return Verdict.NOT_HEADING
-    if ':' in line:
+    if _has_non_url_colon(line):
       return handle_header_with_colon(line)
     return handle_header_without_colon(line, prev_line)
 
@@ -1016,10 +1021,7 @@ class PetscDocString(DocBase):
         # heading
         self.sections._print(ghfe)
         return Verdict.NOT_HEADING
-      if ':' in line:
-        mess = f'Line seems to be a section header but doesn\'t directly end with \':\', did you mean \'{match_title}\'?'
-      else:
-        mess = f'Line seems to be a section header but missing \':\', did you mean \'{match_title}:\'?'
+      mess = f'Line seems to be a section header but missing \':\', did you mean \'{match_title}:\'?'
       self.add_diagnostic_from_source_range(
         Diagnostic.Kind.ERROR, self.diags.section_header_maybe_header, mess,
         self.make_source_range(name, line, lineno)

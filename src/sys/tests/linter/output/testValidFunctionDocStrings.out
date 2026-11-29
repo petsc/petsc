@@ -816,6 +816,13 @@
        [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
   695: {
   696:   return PETSC_SUCCESS;
+[31m[1m./src/sys/tests/linter/testValidFunctionDocStrings.c:709:1: error:[0m Function 'testURLColonFalsePositive()' does not appear to be used anywhere outside of testValidFunctionDocStrings.c, and can be made static [-fstatic-function-candidate]:
+  707: .seealso: `Foo`
+  708: @*/
+> 709: [33m[1mPetscErrorCode testURLColonFalsePositive()[0m
+       [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  710: {
+  711:   return PETSC_SUCCESS;
 <--- LEFT --->
 [31m[1m./src/sys/tests/linter/testValidFunctionDocStrings.c:60:61: error:[0m Sowing treats all lines ending with ':' as header, are you sure 'qui officia deserunt mollit [...]' qualifies? Use '\:' to escape the colon if not [-fdoc-section-header-fishy-header]:
   58: Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut
