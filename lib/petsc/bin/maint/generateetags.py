@@ -27,7 +27,7 @@ def addFileNameTags(filename):
         removedefines = 1
       else: removedefines = 0
       line = os.path.basename(line)
-      g.write(line + b':^?' + line + b'^A,1\n')
+      g.write(line + b':\x7f' + line + b'\x01,1\n')
     line = f.readline()
   f.close()
   g.close()
