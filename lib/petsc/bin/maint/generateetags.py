@@ -10,6 +10,7 @@
 #
 import os
 import shlex
+import shutil
 import sys
 import subprocess
 
@@ -115,6 +116,9 @@ def main(ctags):
   except: pass
   try: os.unlink('ETAGS')
   except: pass
+  if ctags and not shutil.which('ctags'):
+    print('ctags not found, skipping CTAGS')
+    ctags = 0
   etagfile = os.path.join(os.getcwd(),'ETAGS')
   if ctags:
     try: os.unlink('CTAGS')
