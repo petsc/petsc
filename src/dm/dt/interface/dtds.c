@@ -3577,15 +3577,18 @@ PetscErrorCode PetscDSGetBoundary(PetscDS ds, PetscInt bd, PetscWeakForm *wf, DM
 }
 
 /*@
-  PetscDSUpdateBoundaryLabels - Update `DMLabel` in each boundary condition using the label name and the input `DM`
+  PetscDSUpdateBoundaryLabels - Update `DMLabel` in each boundary condition, represented in a `PetscDS`, using the label names in the `PetscDS` and their corresponding label in the `DM`
 
   Not Collective
 
   Input Parameters:
-+ ds - The source `PetscDS` object
++ ds - The `PetscDS` object containing boundary conditions
 - dm - The `DM` holding labels
 
   Level: intermediate
+
+  Note:
+  The pointwise functions in the weak form of each boundary remain in effect. This function moves each weak form key from the previous label to the new label.
 
 .seealso: `PetscDS`, `DMBoundary`, `DM`, `PetscDSCopyBoundary()`, `PetscDSCreate()`, `DMGetLabel()`
 @*/
@@ -3597,7 +3600,12 @@ PetscErrorCode PetscDSUpdateBoundaryLabels(PetscDS ds, DM dm)
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscValidHeaderSpecific(dm, DM_CLASSID, 2);
   for (b = ds->boundary; b; b = b->next) {
-    if (b->lname) PetscCall(DMGetLabel(dm, b->lname, &b->label));
+    DMLabel label;
+
+    if (b->lname == NULL) continue;
+    PetscCall(DMGetLabel(dm, b->lname, &label));
+    if (label != b->label && label != NULL) PetscCall(PetscWeakFormReplaceLabel(b->wf, label));
+    b->label = label;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -197,6 +197,7 @@
 ```{rubric} DT:
 ```
 
+- Change `PetscDSUpdateBoundaryLabels()` to also move the weak form keys of each boundary to the new `DMLabel`
 - Add `PetscQuadratureGetPermutations()` to allow caching of permutations
 
 ```{rubric} Fortran:
