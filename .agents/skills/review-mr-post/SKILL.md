@@ -24,6 +24,7 @@ Only post findings that have a **concrete, actionable fix** (a code change the a
 - Comments on code that was not changed in the MR (surrounding context is for understanding, not reviewing).
 - Commit findings: they describe commits, not lines of the diff. They stay in the report.
 - LOW findings: they stay in `ai-review-low.html`.
+- Entries in the Spelling and grammar section: they stay in the report.
 
 Explain the problem and concrete fix before any suggestion block.
 

@@ -1,6 +1,6 @@
 - Always write the report to `ai-review.html`, with a title, including when there are no findings.
 - Always write the LOW report that @review-procedure.md Section 5 describes to `ai-review-low.html`, with a title, including when there are no LOW findings.
-- In `ai-review.html`, give the Commits section from @review-procedure.md Section 5 its own heading.
+- In `ai-review.html`, give the Commits section and the Spelling and grammar section from @review-procedure.md Section 5 their own headings.
 - In `ai-review.html`, replace item 3 of the report order with only the LOW count, as a link to `ai-review-low.html`, for example `3 LOW findings`. Show the count even when it is 0.
 - Show each commit's Action as a colored label: green for `ok`, amber for `fix message`, and red for the rest.
 - Put each finding's patch in its own `<pre class="patch">` right after that finding, as an HTML-escaped diff that `git apply --check` accepts, with no other markup inside.
