@@ -396,7 +396,7 @@ pause-for-approval:
   artifacts:
     when: always
     paths:
-      - ai-review.*
+      - ai-review*
       # one glob for meta (always written) and findings (posting runs only), so the glob always matches and never warns
       - mr-*.json
       - mr-*-diff.txt

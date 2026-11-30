@@ -16,7 +16,7 @@
 - List the commits with `git log --reverse --stat --format=fuller <range>`, and read a commit's patch with `git show <sha>`. For a branch, `<range>` is `DEST..SRC_SHA`. **MR only:** first run `git fetch -q --no-tags origin refs/merge-requests/<MR_IID>/head`, then use `<base_sha>..<MR_HEAD_SHA>`, with `diff_refs.base_sha` from `mr-<MR_IID>-meta.json`. If the fetch fails, read the messages with `glab api projects/:id/merge_requests/<MR_IID>/commits` and report the per-commit structure as not covered. Skip the temporary CI commits identified above.
 - Check the structure against Sections 2 and 3 of [clean-commits](../clean-commits/SKILL.md): commit order (fixes and re-formats, then preparation, then features), a later commit that fixes or reformats an earlier one, orthogonal changes in one commit, commits split too finely, and whether one squashed commit fits better.
 - Check each message against Sections 4 and 5 of clean-commits and the writing rules in `AGENTS.md`: the subject, a body that lists the commit's significant changes accurately, line limits, and trailers.
-- A commit finding names the commit (short SHA and subject), the rule it breaks, and the fix: the restructuring, or the replacement message in full. It is Style when it breaks a stated rule, and LOW when it only improves wording.
+- A commit finding names the commit (short SHA and subject), the rule it breaks, and the fix: the restructuring, or the replacement message in full. It is Style when it breaks a stated rule, and LOW when it only improves wording. Report every commit finding in the Commits section, including LOW ones.
 
 #### Classify findings
 
@@ -24,7 +24,7 @@
 | --- | --- |
 | CRITICAL / HIGH / MEDIUM | A concrete trigger (an input, event, or MPI rank/partition condition) and a concrete impact: wrong result, crash, hang, leak, or slowdown of a named operation. Discard a trigger outside documented use unless the change breaks a guarantee documented for that case. |
 | Style (a review blocker, alongside MEDIUM) | For a convention violation, name the `AGENTS.md` clause, convention reference, style-guide section, or linter check; do not invent a trigger or impact. For factually wrong user-facing text, quote it and state what the code does; use a higher severity if following the text causes damage. |
-| LOW | Use LOW for confirmed issues whose impact is only awkward but accurate wording, lost convenience, or one cheap test/CI rerun, not a production solve. Count these; list them only when asked. |
+| LOW | Use LOW for confirmed issues whose impact is only awkward but accurate wording, lost convenience, or one cheap test/CI rerun, not a production solve. Count these, and list them only as Section 5 describes. List LOW commit findings in the Commits section instead, and leave them out of the count. |
 
 A design alternative is not a finding. Factually wrong user-facing text is never LOW.
 For example, a missing `VecRestoreArray()` on an `n == 0` normal return is MEDIUM if it leaves
@@ -46,10 +46,14 @@ and is proportionate to the impact.
 
 ### 5. Compose report
 
-- For each finding, explain the problem, required evidence, and suggested fix in complete prose. Include severity and every occurrence's `file:line` within the reviewed diff. Order CRITICAL → HIGH → MEDIUM → Style.
+- Write the report in this order:
+  1. Code findings, ordered CRITICAL → HIGH → MEDIUM → Style.
+  2. Coverage: files and lines reviewed, uncovered paths, and verification limitations. Include it even with no findings.
+  3. `(N LOW findings suppressed; ask to show them.)`, where `N` is the LOW count. Omit this line when `N` is 0.
+  4. **Commits**.
+- For each finding, explain the problem, required evidence, and suggested fix in complete prose. Include severity and every occurrence's `file:line` within the reviewed diff.
 - When a finding has a small, unambiguous fix, follow the explanation with a fenced `diff` block showing the minimal patch against the reviewed revision. Include necessary companion changes, or explicitly identify any omitted ones. Distinguish verification of the finding from testing the proposed patch; label untested patches. If the fix requires an unresolved design decision, explain the required change without inventing a patch.
-- Put commit findings in a separate **Commits** section at the end of the report, after the code review and its LOW count. Start with one line on squash or series. Then give a table with one row per commit in order and the columns Commit (short SHA and subject), Action, and Reason. Action is one of `ok`, `fix message`, `squash into <sha>`, `split`, or `reorder`. Reason names the rule broken. Put each replacement message in its own code block below the table. If any commit needs a change, end the section by suggesting the clean-commits skill to apply the fixes. If the series needs no change, say exactly that.
-- State files and lines reviewed, uncovered paths, and verification limitations, even with no findings.
-- **MR only:** include excluded temporary CI commits and any attribution limitations from Section 3, plus fetch warnings required by `identify.md`.
+- In **Commits**, start with one line on squash or series. Then give a table with one row per commit in order and the columns Commit (short SHA and subject), Action, and Reason. Action is one of `ok`, `fix message`, `squash into <sha>`, `split`, or `reorder`. Reason names the rule broken. Put each replacement message in its own code block below the table. If any commit needs a change, end the section by suggesting the clean-commits skill to apply the fixes. If the series needs no change, say exactly that.
+- List the LOW findings only in a LOW report that the calling skill asks for, or in a reply when the user asks for them. Include every LOW finding that the LOW count covers. State the count, then give each finding's `file:line`, the problem, and the suggested fix in complete prose. Add a `diff` block when the fix is small and unambiguous. If there are none, say exactly that.
+- **MR only:** in Coverage, include excluded temporary CI commits and any attribution limitations from Section 3, plus fetch warnings required by `identify.md`.
 - Include only findings, coverage, LOW counts, and information explicitly required by this procedure or the calling skill. Exclude praise, MR summaries, and design commentary. If there are no code findings at or above Style, say exactly that.
-- End the code review with `(N LOW findings suppressed; ask to show them.)` when `N > 0`.
