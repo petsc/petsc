@@ -34,13 +34,13 @@ def addFileNameTags(filename):
   g.close()
   return
 
-def createTags(flist,ctagscmd,etagfile,ctagfile):
+def createTags(flist,etags,universal,ctagscmd,etagfile,ctagfile):
   # call etags and ctags on blocks of 1000 files to keep the command lines short
   for i in range(0, len(flist), 1000):
-    createTagsBlock(flist[i:i+1000],ctagscmd,etagfile,ctagfile)
+    createTagsBlock(flist[i:i+1000],etags,universal,ctagscmd,etagfile,ctagfile)
   return
 
-def runEtags(cmds):
+def runEtags(etags,cmds):
   # GNU etags and Ctags in etags mode take different options, so run each command until one succeeds
   errors = b''
   for cmd in cmds:
@@ -49,10 +49,10 @@ def runEtags(cmds):
     errors += result.stderr
   # do not print the commands since their huge file lists obscure the problem
   sys.stderr.write(errors.decode(errors = 'replace'))
-  print('Unable to generate TAGS with etags')
+  print('Unable to generate TAGS with '+etags)
   sys.exit(1)
 
-def createTagsBlock(flist,ctagscmd,etagfile,ctagfile):
+def createTagsBlock(flist,etags,universal,ctagscmd,etagfile,ctagfile):
   frlist = [os.path.relpath(path,os.getcwd()) for path in flist]
   # GNU etags parses Markdown with its C fallback parser, so list Markdown files without parsing them
   mdlist = [f for f in frlist if f.endswith('.md')]
@@ -76,12 +76,13 @@ def createTagsBlock(flist,ctagscmd,etagfile,ctagfile):
     cupmvalueregex = r"--regex='{c++}/[ \t]+static[ \t]+const\(expr\)?[ \t]+[^(;=]*[ \t*&]\(cupm[A-Za-z0-9_]*\)[ \t]*=/\2/'"
     cupmtyperegex = r"--regex='{c++}/[ \t]+using[ \t]+\(cupm[A-Za-z0-9_]*\)[ \t]*=/\1/'"
     etagsargs = ' -o '+shlex.quote(etagfile)+' '+' '.join(map(shlex.quote, srclist))
+    gnucmd = etags+' -a '+aliasregex+' '+cupmblasregex+' '+blasregex+' '+cupmregex+' '+cupmvalueregex+' '+cupmtyperegex+etagsargs
     # Exuberant and Universal Ctags in etags mode reject the GNU etags --regex syntax, so use their own options
-    runEtags(['etags -a '+aliasregex+' '+cupmblasregex+' '+blasregex+' '+cupmregex+' '+cupmvalueregex+' '+cupmtyperegex+etagsargs, 'etags -a '+ctagsopts+etagsargs])
+    runEtags(etags, ([] if universal else [gnucmd])+[etags+' -a '+ctagsopts+etagsargs])
   if mdlist:
     etagsargs = ' -o '+shlex.quote(etagfile)+' '+' '.join(map(shlex.quote, mdlist))
     # Exuberant and Universal Ctags in etags mode reject --language=none, so run them without it
-    runEtags(['etags -a --language=none'+etagsargs, 'etags -a'+etagsargs])
+    runEtags(etags, ([] if universal else [etags+' -a --language=none'+etagsargs])+[etags+' -a'+etagsargs])
 
   # linux can use '--tag-relative=yes --langmap=c:+.cu'. For others [Mac,bsd] try running ctags in root directory - with relative path to file
   if ctagfile:
@@ -126,7 +127,7 @@ def processDir(flist, dirpath, dirnames, filenames):
   return
 
 def findCtags():
-  # return the first Universal Ctags in PATH, else the first Exuberant Ctags, else the first ctags
+  # return the first Universal Ctags in PATH, else the first Exuberant Ctags, else the first ctags, and whether it is Universal Ctags
   ectags = anyctags = None
   seen = set()
   for bindir in os.environ.get('PATH','').split(os.pathsep):
@@ -140,21 +141,29 @@ def findCtags():
       # skip a ctags that does not run, such as a script with a missing interpreter
       try: version = subprocess.run([path,'--version'],stdout = subprocess.PIPE, stderr = subprocess.PIPE).stdout
       except OSError: continue
-      if b'Universal Ctags' in version: return path
+      if b'Universal Ctags' in version: return path, True
       if not ectags and b'Exuberant Ctags' in version: ectags = path
       if not anyctags: anyctags = path
-  return ectags or anyctags
+  return ectags or anyctags, False
 
 def main(ctags):
   try: os.unlink('TAGS')
   except: pass
   try: os.unlink('ETAGS')
   except: pass
-  ctagspath = findCtags()
+  ctagspath, universal = findCtags()
+  # use Universal Ctags for TAGS so TAGS and CTAGS use the same rules
+  if universal:
+    # tag Fortran interface prototypes but not Markdown headings, as GNU etags does
+    ctagscmd = shlex.quote(ctagspath)+' --kinds-Fortran=+P --kinds-Markdown='
+    etags = ctagscmd+' -e'
+  else:
+    etags = 'etags'
+    if ctags: print("Warning: Universal Ctags not found in PATH, using 'etags' for TAGS. Prefer installing Universal Ctags (https://github.com/universal-ctags/ctags, e.g. 'brew install universal-ctags' on macOS or 'apt install universal-ctags' on Linux) so TAGS and CTAGS use the same rules")
+    ctagscmd = shlex.quote(ctagspath) if ctagspath else None
   if ctags and not ctagspath:
     print('ctags not found, skipping CTAGS')
     ctags = 0
-  ctagscmd = shlex.quote(ctagspath) if ctags else None
   etagfile = os.path.join(os.getcwd(),'ETAGS')
   if ctags:
     try: os.unlink('CTAGS')
@@ -174,10 +183,13 @@ def main(ctags):
   if not flist:
     for dirpath, dirnames, filenames in os.walk(os.getcwd()):
       processDir(flist, dirpath, dirnames, filenames)
-  createTags(flist,ctagscmd,etagfile,ctagfile)
+  createTags(flist,etags,universal,ctagscmd,etagfile,ctagfile)
   addFileNameTags(etagfile)
   try: os.unlink('ETAGS')
   except: pass
+  # tag the configure Python files separately in TAGS_PYTHON
+  pyfiles = [os.path.join(d,f) for d, _, files in os.walk('config') for f in files if f.endswith('.py')]
+  if pyfiles: runEtags(etags, [etags+' -o TAGS_PYTHON '+' '.join(map(shlex.quote, pyfiles))])
 
 if __name__ ==  '__main__':
     if (len(sys.argv) > 1 and sys.argv[1] == "-noctags"): ctags = 0
