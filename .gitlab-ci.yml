@@ -410,7 +410,7 @@ ai-review:
         AI_MODEL: [opus]
         AI_TIER: paid
       - AI_CLI: opencode
-        AI_MODEL: [alcf/beam, alcf/mistral, alcf/spark]
+        AI_MODEL: [alcf/beam, alcf/mistral, alcf/spark, alcf/inkling]
         AI_TIER: free
 
 #
