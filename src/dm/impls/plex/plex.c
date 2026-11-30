@@ -4837,15 +4837,43 @@ PetscErrorCode DMPlexComputeCellType_Internal(DM dm, PetscInt p, PetscInt pdepth
         }
         break;
       case 5:
-        ct = DM_POLYTOPE_PYRAMID;
+        switch (dim) {
+        case 2:
+          ct = DM_POLYTOPE_NGON;
+          break;
+        case 3:
+          ct = DM_POLYTOPE_PYRAMID;
+          break;
+        default:
+          break;
+        }
         break;
       case 6:
-        ct = preferTensor ? DM_POLYTOPE_TRI_PRISM_TENSOR : DM_POLYTOPE_TRI_PRISM;
+        switch (dim) {
+        case 2:
+          ct = DM_POLYTOPE_NGON;
+          break;
+        case 3:
+          ct = preferTensor ? DM_POLYTOPE_TRI_PRISM_TENSOR : DM_POLYTOPE_TRI_PRISM;
+          break;
+        default:
+          break;
+        }
         break;
       case 8:
-        ct = DM_POLYTOPE_HEXAHEDRON;
+        switch (dim) {
+        case 2:
+          ct = DM_POLYTOPE_NGON;
+          break;
+        case 3:
+          ct = DM_POLYTOPE_HEXAHEDRON;
+          break;
+        default:
+          break;
+        }
         break;
       default:
+        if (dim == 2 && coneSize > 4) ct = DM_POLYTOPE_NGON;
         break;
       }
     }
@@ -4865,6 +4893,9 @@ PetscErrorCode DMPlexComputeCellType_Internal(DM dm, PetscInt p, PetscInt pdepth
         break;
       case 2:
         switch (coneSize) {
+        case 1:
+        case 2:
+          break;
         case 3:
           ct = DM_POLYTOPE_TRIANGLE;
           break;
@@ -4872,6 +4903,7 @@ PetscErrorCode DMPlexComputeCellType_Internal(DM dm, PetscInt p, PetscInt pdepth
           ct = DM_POLYTOPE_QUADRILATERAL;
           break;
         default:
+          ct = DM_POLYTOPE_NGON;
           break;
         }
         break;
@@ -4907,6 +4939,8 @@ PetscErrorCode DMPlexComputeCellType_Internal(DM dm, PetscInt p, PetscInt pdepth
       }
     } else if (pheight > 0) {
       switch (coneSize) {
+      case 1:
+        break;
       case 2:
         ct = DM_POLYTOPE_SEGMENT;
         break;
@@ -4917,6 +4951,7 @@ PetscErrorCode DMPlexComputeCellType_Internal(DM dm, PetscInt p, PetscInt pdepth
         ct = DM_POLYTOPE_QUADRILATERAL;
         break;
       default:
+        ct = DM_POLYTOPE_NGON;
         break;
       }
     }
