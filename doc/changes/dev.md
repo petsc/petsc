@@ -136,6 +136,7 @@
 - Change interface to `PCPatchSetDiscretisationInfo()` to address subspace DoFs using `IS`s instead of with offsets and block sizes
 - Deprecate `-pc_turn_off_second_balancing` in favor of `-pc_nn_turn_off_second_balancing` for `PCNN`
 - Change the `PCNN` options `-pc_is_damp_fixed` and `-pc_is_set_damping_factor_floating` to take a positive shift amount as their value
+- Add `PCGASMSetSubMatType()`, `PCGASMGetSubMatType()`, and `-pc_gasm_sub_mat_type` to select the matrix type of `PCGASM` subdomain solves
 
 ```{rubric} KSP:
 ```
