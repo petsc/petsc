@@ -10,7 +10,6 @@
 #
 import os
 import shlex
-import shutil
 import sys
 import subprocess
 
@@ -35,10 +34,10 @@ def addFileNameTags(filename):
   g.close()
   return
 
-def createTags(flist,etagfile,ctagfile):
+def createTags(flist,ctagscmd,etagfile,ctagfile):
   # call etags and ctags on blocks of 1000 files to keep the command lines short
   for i in range(0, len(flist), 1000):
-    createTagsBlock(flist[i:i+1000],etagfile,ctagfile)
+    createTagsBlock(flist[i:i+1000],ctagscmd,etagfile,ctagfile)
   return
 
 def runEtags(cmds):
@@ -53,7 +52,7 @@ def runEtags(cmds):
   print('Unable to generate TAGS with etags')
   sys.exit(1)
 
-def createTagsBlock(flist,etagfile,ctagfile):
+def createTagsBlock(flist,ctagscmd,etagfile,ctagfile):
   frlist = [os.path.relpath(path,os.getcwd()) for path in flist]
   # GNU etags parses Markdown with its C fallback parser, so list Markdown files without parsing them
   mdlist = [f for f in frlist if f.endswith('.md')]
@@ -70,13 +69,11 @@ def createTagsBlock(flist,etagfile,ctagfile):
   # linux can use '--tag-relative=yes --langmap=c:+.cu'. For others [Mac,bsd] try running ctags in root directory - with relative path to file
   if ctagfile:
     ctagsargs = ' -a -f '+shlex.quote(ctagfile)+' '+' '.join(map(shlex.quote, frlist))
-    status = subprocess.call('ctags --fields=+l --tag-relative=yes --langmap=c:+.cu -I PeNS,PeOP'+ctagsargs, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    status = subprocess.call(ctagscmd+' --fields=+l --tag-relative=yes --langmap=c:+.cu -I PeNS,PeOP'+ctagsargs, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
     if status:
-      status = subprocess.call('/usr/local/bin/ctags'+ctagsargs, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+      status = subprocess.call(ctagscmd+ctagsargs, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
       if status:
-        status = subprocess.call('ctags'+ctagsargs, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
-        if status:
-          raise RuntimeError("Error running ctags")
+        raise RuntimeError("Error running ctags")
   return
 
 def processDir(flist, dirpath, dirnames, filenames):
@@ -111,14 +108,36 @@ def processDir(flist, dirpath, dirnames, filenames):
     dirnames.remove(rmname)
   return
 
+def findCtags():
+  # return the first Universal Ctags in PATH, else the first Exuberant Ctags, else the first ctags
+  ectags = anyctags = None
+  seen = set()
+  for bindir in os.environ.get('PATH','').split(os.pathsep):
+    if not bindir: continue
+    # Debian can install Universal Ctags as ctags-universal, and BSD packages as uctags
+    for name in ['ctags', 'ctags-universal', 'uctags']:
+      path = os.path.join(bindir,name)
+      realpath = os.path.realpath(path)
+      if realpath in seen or not (os.path.isfile(path) and os.access(path, os.X_OK)): continue
+      seen.add(realpath)
+      # skip a ctags that does not run, such as a script with a missing interpreter
+      try: version = subprocess.run([path,'--version'],stdout = subprocess.PIPE, stderr = subprocess.PIPE).stdout
+      except OSError: continue
+      if b'Universal Ctags' in version: return path
+      if not ectags and b'Exuberant Ctags' in version: ectags = path
+      if not anyctags: anyctags = path
+  return ectags or anyctags
+
 def main(ctags):
   try: os.unlink('TAGS')
   except: pass
   try: os.unlink('ETAGS')
   except: pass
-  if ctags and not shutil.which('ctags'):
+  ctagspath = findCtags()
+  if ctags and not ctagspath:
     print('ctags not found, skipping CTAGS')
     ctags = 0
+  ctagscmd = shlex.quote(ctagspath) if ctags else None
   etagfile = os.path.join(os.getcwd(),'ETAGS')
   if ctags:
     try: os.unlink('CTAGS')
@@ -138,7 +157,7 @@ def main(ctags):
   if not flist:
     for dirpath, dirnames, filenames in os.walk(os.getcwd()):
       processDir(flist, dirpath, dirnames, filenames)
-  createTags(flist,etagfile,ctagfile)
+  createTags(flist,ctagscmd,etagfile,ctagfile)
   addFileNameTags(etagfile)
   try: os.unlink('ETAGS')
   except: pass
