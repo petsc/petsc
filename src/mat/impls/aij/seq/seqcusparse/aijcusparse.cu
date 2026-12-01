@@ -2260,7 +2260,7 @@ finalizesym:
     c->nonzerorowcnt += (PetscInt)!!nn;
     c->rmax = PetscMax(c->rmax, nn);
   }
-  PetscCall(PetscMalloc1(c->nz, &c->a));
+  PetscCall(PetscCalloc1(c->nz, &c->a));
   Ccsr->num_entries = c->nz;
 
   C->nonzerostate++;
