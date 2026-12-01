@@ -2244,8 +2244,6 @@ PetscErrorCode KSPSetPC(KSP ksp, PC pc)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PETSC_INTERN PetscErrorCode PCCreate_MPI(PC);
-
 // PetscClangLinter pragma disable: -fdoc-internal-linkage
 /*@
   KSPCheckPCMPI - Checks if `-mpi_linear_solver_server` is active and the `PC` should be changed to `PCMPI`

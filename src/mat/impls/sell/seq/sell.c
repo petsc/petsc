@@ -2123,10 +2123,10 @@ PetscErrorCode MatSeqSELLGetVarSliceSize(Mat A, PetscReal *variance)
 }
 
 #if PetscDefined(HAVE_CUDA)
-PETSC_EXTERN PetscErrorCode MatConvert_SeqSELL_SeqSELLCUDA(Mat);
+PETSC_INTERN PetscErrorCode MatConvert_SeqSELL_SeqSELLCUDA(Mat);
 #endif
 #if PetscDefined(HAVE_HIP)
-PETSC_EXTERN PetscErrorCode MatConvert_SeqSELL_SeqSELLHIP(Mat);
+PETSC_INTERN PetscErrorCode MatConvert_SeqSELL_SeqSELLHIP(Mat);
 #endif
 
 PETSC_EXTERN PetscErrorCode MatCreate_SeqSELL(Mat B)
