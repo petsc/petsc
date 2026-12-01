@@ -141,7 +141,7 @@ int main(int argc, char **args)
         suffix: 3
         requires: !__float128
       test:
-        suffix: 3_fp128
+        suffix: 3___float128
         requires: __float128
         args: -tol 1e-14
 

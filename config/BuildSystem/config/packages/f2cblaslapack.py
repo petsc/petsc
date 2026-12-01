@@ -37,7 +37,7 @@ class Configure(config.package.Package):
     elif self.blis.found: make_target = 'blasaux_lib lapack_lib'
     else: make_target = 'blas_lib lapack_lib'
 
-    if self.argDB['with-f2cblaslapack-float128-bindings'] and self.defaultPrecision != '__fp128':
+    if self.argDB['with-f2cblaslapack-float128-bindings'] and self.defaultPrecision != '__float128':
       if not self.scalartypes.have__float128:
         raise RuntimeError('No __float128 support provided by the compiler, cannot use --with-f2cblaslapack-float128-bindings')
       if self.defaultPrecision == '__fp16':

@@ -328,7 +328,7 @@ int main(int argc, char **args)
 
    test:
       requires: mumps __float128 defined(PETSC_HAVE_MUMPS_MIXED_PRECISION)
-      suffix: mumps_fp128
+      suffix: mumps___float128
       nsize: 4
       # Use a small rtol that would fail the convergence test if PETSc is run in double
       args: -m 9 -n 12 -ksp_type fgmres -ksp_rtol 1e-20 -pc_type lu -pc_precision double
