@@ -6,7 +6,7 @@ argument-hint: <branch | commit-ref | empty for HEAD>
 
 1. `SRC` is the ref named in the request (`$ARGUMENTS`), else `HEAD`. Reject anything that isn't a single ref matching `^[A-Za-z0-9._/@][A-Za-z0-9._/@~^-]*$`.
 
-2. Run `python3 lib/petsc/bin/maint/ai_review_fetch.py branch <SRC>` (path relative to the repository root) as a single shell command with no shell metacharacters. This restriction applies to this command only. Stop and report if the command exits non-zero.
+2. Run `python3 lib/petsc/bin/maint/ai_review_fetch.py branch <SRC>` (path relative to the repository root) as a single shell command with no shell metacharacters. This restriction applies to this command only. Before reviewing, also read `.agents/skills/review-mr/review-procedure.md`, in parallel with the command if your agent supports it. Stop and report if the command exits non-zero.
 
 3. It writes `branch-review.txt`, and prints `SRC`, `SRC_SHA`, `DEST`, `SHORTSTAT`, `DIFF_FILE`, `FILES`, and `LINES`. Begin the report with `DEST` and `SHORTSTAT`.
 

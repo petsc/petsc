@@ -6,9 +6,10 @@ argument-hint: <MR_IID | empty for current branch>
 
 Reviews the **remote MR state**, not local `HEAD`.
 
-Read these files, with paths relative to the repository root:
-`.agents/skills/review-mr/identify.md`, `.agents/skills/review-mr/review-procedure.md`,
-`.agents/skills/review-mr/review-report.md`, and `.agents/skills/review-mr/patch.html`.
+Read these files, with paths relative to the repository root, in one batch at the start, not one
+file per step: `.agents/skills/review-mr/identify.md`,
+`.agents/skills/review-mr/review-procedure.md`, `.agents/skills/review-mr/review-report.md`, and
+`.agents/skills/review-mr/patch.html`.
 
 ## Identify and fetch
 Follow Sections 1–2 of `identify.md` to fetch the merge request, check for drift, and repeat its warnings.

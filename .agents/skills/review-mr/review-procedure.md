@@ -1,7 +1,13 @@
 ### 3. Read and review the diff
 
-- Read `DIFF_FILE` through line `LINES` and Sections 2–5 of `.agents/skills/clean-commits/SKILL.md`, which the commit checks below cite. Skip the clean-commits file if that skill is disabled. If a read is truncated, read the rest in large consecutive ranges. Do not regenerate the diff per file. Report binary files (`Binary files ... differ` lines) as not covered.
-- Review correctness, performance, source style, documentation, and error handling (for example calls missing `PetscCall()`) against `AGENTS.md`, its applicable convention references, and `doc/developers/style.md`.
+- Read `DIFF_FILE` through line `LINES` and Sections 2–5 of `.agents/skills/clean-commits/SKILL.md`, which the commit checks below cite, in as few file-read calls as possible. Skip the clean-commits file if that skill is disabled. If a read is truncated, read the rest in large consecutive ranges. Do not read the diff one file or hunk at a time, and do not regenerate it. Report binary files (`Binary files ... differ` lines) as not covered.
+- Minimize tool calls: each call resends the whole conversation, so the number of calls dominates review time. Batch independent lookups into one shell command (several `sed -n` ranges separated by newlines, or one grep whose pattern alternates the symbols) instead of one call per symbol, and do not issue searches whose answers are already in `DIFF_FILE` or in results you have.
+- Review correctness, performance, source style, documentation, and error handling (for example calls missing `PetscCall()`) against `AGENTS.md` and its applicable convention references.
+- Also review against the parts of `doc/developers/style.md` that cover the changed files. Read every applicable part and convention reference in one shell command, for example `sed -n '/^## Names/,/^## Formatted Comments/p' doc/developers/style.md`. Do not read the parts that no changed file needs.
+  - C, C++, CUDA, or HIP code: "Names" through "Usage of PETSc Functions and Macros"
+  - Docstrings and manual pages: "Formatted Comments" and "Manual Page Format"
+  - Makefiles: "Makefile formatting"
+  - Added prose: "Spelling and Capitalization"
 - In comments, documentation, and user-visible strings that the diff adds or changes, check for spelling and grammar errors. In identifiers that the diff adds, check for spelling errors. Do not flag correctly spelled domain terms, existing PETSc API names, or verbatim quotes such as compiler output or log messages. Report awkward but grammatical wording as LOW, not as a grammar error.
 - Never review `.out` contents. `DIFF_FILE` marks each changed `.out` file with `[.out reference; body omitted]` on its header line, so do not fetch their contents. Flag missing, unjustified, or orphaned expected-output updates.
 - Treat `PetscCall()`, `PetscCheck()`, and `SETERRQ` as terminal on error. Report resource errors on normal paths or before an error fires, not missing cleanup on fatal paths.
@@ -48,6 +54,10 @@ source is evidence only when it matches that revision and has no relevant uncomm
 
 Verify by reading source. Do not configure, build, or run PETSc tests during a review.
 Scripts that need no `PETSC_ARCH`, such as Python unit tests or a shell simulation, may run.
+
+Verify all candidates in a file in a single pass over its changed regions, not one lookup per
+candidate, and cover every finding's evidence before moving on, so no second verification
+round is needed.
 
 If a CodeGraph index is available but indexes another checkout, use it to locate relationships,
 then read the reviewed revision; this is necessary verification, not a duplicate read.
