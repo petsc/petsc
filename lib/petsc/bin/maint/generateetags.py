@@ -40,21 +40,31 @@ def createTags(flist,etagfile,ctagfile):
     createTagsBlock(flist[i:i+1000],etagfile,ctagfile)
   return
 
+def runEtags(cmds):
+  # GNU etags and Ctags in etags mode take different options, so run each command until one succeeds
+  errors = b''
+  for cmd in cmds:
+    result = subprocess.run(cmd, stdout = subprocess.PIPE, stderr = subprocess.PIPE, shell=True)
+    if not result.returncode: return
+    errors += result.stderr
+  # do not print the commands since their huge file lists obscure the problem
+  sys.stderr.write(errors.decode(errors = 'replace'))
+  print('Unable to generate TAGS with etags')
+  sys.exit(1)
+
 def createTagsBlock(flist,etagfile,ctagfile):
   frlist = [os.path.relpath(path,os.getcwd()) for path in flist]
   # GNU etags parses Markdown with its C fallback parser, so list Markdown files without parsing them
   mdlist = [f for f in frlist if f.endswith('.md')]
   srclist = [f for f in frlist if not f.endswith('.md')]
 
-  try:
-    if srclist: subprocess.run('etags -a -o '+shlex.quote(etagfile)+' '+' '.join(map(shlex.quote, srclist)), stdout = subprocess.PIPE, stderr = subprocess.PIPE, shell=True, check=True)
-    if mdlist and subprocess.run('etags -a --language=none -o '+shlex.quote(etagfile)+' '+' '.join(map(shlex.quote, mdlist)), stdout = subprocess.PIPE, stderr = subprocess.PIPE, shell=True).returncode:
-      # Exuberant and Universal Ctags in etags mode reject --language=none, so run them without it
-      subprocess.run('etags -a -o '+shlex.quote(etagfile)+' '+' '.join(map(shlex.quote, mdlist)), stdout = subprocess.PIPE, stderr = subprocess.PIPE, shell=True, check=True)
-  except subprocess.CalledProcessError:
-    # do not raise exception since it spews a huge file list to the screen obscuring the problem
-    print('Unable to run etags command. Likely it is not in your path. You may need to install etags or Emacs')
-    exit(1)
+  if srclist:
+    etagsargs = ' -o '+shlex.quote(etagfile)+' '+' '.join(map(shlex.quote, srclist))
+    runEtags(['etags -a'+etagsargs])
+  if mdlist:
+    etagsargs = ' -o '+shlex.quote(etagfile)+' '+' '.join(map(shlex.quote, mdlist))
+    # Exuberant and Universal Ctags in etags mode reject --language=none, so run them without it
+    runEtags(['etags -a --language=none'+etagsargs, 'etags -a'+etagsargs])
 
   # linux can use '--tag-relative=yes --langmap=c:+.cu'. For others [Mac,bsd] try running ctags in root directory - with relative path to file
   if ctagfile:
