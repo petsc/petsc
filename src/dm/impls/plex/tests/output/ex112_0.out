@@ -7,3 +7,9 @@ dm_interp in 2 dimensions:
 Labels:
   celltype: 3 strata with value/size (0 (55), 1 (55), 17 (11))
   depth: 3 strata with value/size (0 (55), 1 (55), 2 (11))
+Ngon Parameterizations:
+[rank] index: param count
+[0] 0: 5 11
+[1] 0: 5 1
+[1] 2: 6 10
+[2] 0: 6 10

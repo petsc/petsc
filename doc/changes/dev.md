@@ -192,6 +192,7 @@
 ```
 
 - Add `DM_POLYTOPE_NGON` for polygonal cells
+- Add `DMPlexGetPolytopeParameterizations()` and `DMPlexRestorePolytopeParameterizations()`
 
 ```{rubric} FE/FV:
 ```

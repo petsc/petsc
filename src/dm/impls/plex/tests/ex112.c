@@ -62,6 +62,17 @@ int main(int argc, char **argv)
   PetscCall(DMViewFromOptions(dm_interp, NULL, "-dm_view_interp"));
   PetscCall(DMSetFromOptions(dm_interp));
 
+  {
+    PetscInt        num_params;
+    const PetscInt *params;
+
+    PetscCall(DMPlexGetPolytopeParameterizations(dm_interp, DM_POLYTOPE_NGON, &num_params, &params));
+    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Ngon Parameterizations:\n"));
+    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "[rank] index: param count\n"));
+    PetscCall(PetscIntViewNumColumns(2 * num_params, 2, params, PETSC_VIEWER_STDOUT_WORLD));
+    PetscCall(DMPlexRestorePolytopeParameterizations(dm_interp, DM_POLYTOPE_NGON, &num_params, &params));
+  }
+
   PetscCall(PetscSectionDestroy(&my_cellSection));
   PetscCall(DMDestroy(&dm));
   PetscCall(DMDestroy(&dm_interp));
@@ -80,6 +91,5 @@ int main(int argc, char **argv)
     suffix: vtu
     nsize: 3
     args: -dm_view_interp vtk:ex112.vtu -petscpartitioner_type simple
-    output_file: output/empty.out
 
 TEST*/
