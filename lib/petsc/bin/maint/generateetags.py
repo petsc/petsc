@@ -9,6 +9,7 @@
 #   Walks through the PETSc tree generating the TAGS file
 #
 import os
+import shlex
 import sys
 import subprocess
 
@@ -43,7 +44,7 @@ def createTagsBlock(flist,etagfile,ctagfile):
   frlist = [os.path.relpath(path,os.getcwd()) for path in flist]
 
   try:
-    subprocess.run('etags -a -o '+etagfile+' '+' '.join(frlist), stdout = subprocess.PIPE, stderr = subprocess.PIPE, shell=True, check=True)
+    subprocess.run('etags -a -o '+shlex.quote(etagfile)+' '+' '.join(map(shlex.quote, frlist)), stdout = subprocess.PIPE, stderr = subprocess.PIPE, shell=True, check=True)
   except subprocess.CalledProcessError:
     # do not raise exception since it spews a huge file list to the screen obscuring the problem
     print('Unable to run etags command. Likely it is not in your path. You may need to install etags or Emacs')
@@ -51,11 +52,12 @@ def createTagsBlock(flist,etagfile,ctagfile):
 
   # linux can use '--tag-relative=yes --langmap=c:+.cu'. For others [Mac,bsd] try running ctags in root directory - with relative path to file
   if ctagfile:
-    status = subprocess.call('ctags --fields=+l --tag-relative=yes --langmap=c:+.cu -I PeNS,PeOP -a -f '+ctagfile+' '+' '.join(frlist), shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    ctagsargs = ' -a -f '+shlex.quote(ctagfile)+' '+' '.join(map(shlex.quote, frlist))
+    status = subprocess.call('ctags --fields=+l --tag-relative=yes --langmap=c:+.cu -I PeNS,PeOP'+ctagsargs, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
     if status:
-      status = subprocess.call('/usr/local/bin/ctags -a -f '+ctagfile+' '+' '.join(frlist), shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+      status = subprocess.call('/usr/local/bin/ctags'+ctagsargs, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
       if status:
-        status = subprocess.call('ctags -a -f '+ctagfile+' '+' '.join(frlist), shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+        status = subprocess.call('ctags'+ctagsargs, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
         if status:
           raise RuntimeError("Error running ctags")
   return
