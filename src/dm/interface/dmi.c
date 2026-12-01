@@ -275,6 +275,7 @@ static PetscErrorCode DMSelectFields_Private(DM dm, PetscSection section, PetscI
       }
       PetscCall(PetscDSCopyConstants(dm->probs[field].ds, (*subdm)->probs[0].ds));
       PetscCall(PetscDSCopyBoundary(dm->probs[field].ds, 1, fnum, (*subdm)->probs[0].ds));
+      PetscCall(PetscDSUpdateBoundaryLabels((*subdm)->probs[0].ds, *subdm));
       PetscCall(PetscDSSelectEquations(dm->probs[field].ds, 1, fnum, (*subdm)->probs[0].ds));
     }
     if ((*subdm)->nullspaceConstructors && (*subdm)->nullspaceConstructors[0] && is) {
@@ -364,6 +365,8 @@ static PetscErrorCode DMSelectFields_Private(DM dm, PetscSection section, PetscI
       PetscCall(PetscDSSelectDiscretizations(dm->probs[0].ds, numFields, fields, PETSC_DETERMINE, PETSC_DETERMINE, (*subdm)->probs[0].ds));
       PetscCall(PetscDSSelectEquations(dm->probs[0].ds, numFields, fields, (*subdm)->probs[0].ds));
     }
+    // Make the copied boundaries use the labels of the sub-DM instead of the labels of dm
+    for (PetscInt s = 0; s < (*subdm)->Nds; ++s) PetscCall(PetscDSUpdateBoundaryLabels((*subdm)->probs[s].ds, *subdm));
   }
   for (PetscInt f = 0; f < numFields; ++f) {
     if (dm->nullspaceConstructors) {
