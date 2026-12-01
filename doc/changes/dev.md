@@ -173,6 +173,7 @@
 - Add `-ksp_cg_radius radius` and `KSPCGGetTRSolutionNorm()` support to `KSPCG`
 - Add `KSPBuildSolutionFlexibleDefault()` for use by flexible `KSPType` implementations as their `buildsolution` operation
 - Deprecate `-recompute_w` in favor of `-ksp_pipeprcg_recompute_w` for `KSPPIPEPRCG`
+- Change `-ksp_gmres_preallocate` to a flag that takes no value. `-ksp_gmres_preallocate false` now preallocates the Krylov vectors instead of raising an error
 
 ```{rubric} SNES:
 ```
