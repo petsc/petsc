@@ -299,44 +299,54 @@ PetscErrorCode PetscLimiterCreate(MPI_Comm comm, PetscLimiter *lim)
   Level: beginner
 
   Note:
-  Limiters given in symmetric form following Berger, Aftosmis, and Murman 2005
-.vb
- The classical flux-limited formulation is psi(r) where
+  The limiters use the symmetric form of {cite}`bergeraftosmismurman2005`. The classical flux-limited formulation is $\psi(r)$, where
 
- r = (u[0] - u[-1]) / (u[1] - u[0])
+  $$
+  r = \frac{u_0 - u_{-1}}{u_1 - u_0}.
+  $$
 
- The second order TVD region is bounded by
+  The second-order TVD region is bounded by
 
- psi_minmod(r) = min(1,r)      and        psi_superbee(r) = min(2, 2r, max(1,r))
+  $$
+  \psi_{\text{minmod}}(r) = \min(1, r) \quad \text{and} \quad \psi_{\text{superbee}}(r) = \min(2, 2r, \max(1, r)),
+  $$
 
- where all limiters are implicitly clipped to be non-negative. A more convenient slope-limited form is
+  where all limiters are implicitly clipped to be non-negative. A more convenient slope-limited form is
 
- phi(r) = psi(r) 2/(1+r)
+  $$
+  \phi(r) = \frac{2 \psi(r)}{1 + r},
+  $$
 
- in which the reconstructed interface values are
+  in which the reconstructed interface values are
 
- u(v) = u[0] + phi(r) (grad u)[0] v
+  $$
+  u(v) = u_0 + \phi(r) \, (\nabla u)_0 \cdot v,
+  $$
 
- where v is the vector from centroid to quadrature point. In these variables, the extremal limiters become
+  where $v$ is the vector from the cell centroid to the quadrature point. In these variables, the extremal limiters become
 
- phi_minmod(r) = 2/(1+r) min(1, r)   phi_superbee(r) = 2/(1+r) min(2, 2r, max(1,r))
+  $$
+  \phi_{\text{minmod}}(r) = \frac{2 \min(1, r)}{1 + r} \quad \text{and} \quad \phi_{\text{superbee}}(r) = \frac{2 \min(2, 2r, \max(1, r))}{1 + r}.
+  $$
 
- For a nicer symmetric formulation, rewrite in terms of
+  For a symmetric formulation, rewrite in terms of
 
- f = (u[1] - u[0]) / (u[1] - u[-1])
+  $$
+  f = \frac{u_1 - u_0}{u_1 - u_{-1}},
+  $$
 
- where r(f) = (1-f)/f. Note that r(1-f) = f/(1-f) = 1/r(f) so the symmetry condition
+  where $r(f) = (1 - f)/f$. Because $r(1 - f) = f/(1 - f) = 1/r(f)$, the symmetry condition $\phi(r) = \phi(1/r)$ becomes $w(f) = w(1 - f)$.
+  The `PetscLimiter` implementations compute this final form
 
- phi(r) = phi(1/r)
+  $$
+  w(f) = \phi(r(f)) = 2 f \psi(r(f)).
+  $$
 
- becomes
+  The extremal methods are
 
- w(f) = w(1-f).
-
- The limiters below implement this final form w(f) = phi(r(f)) = 2f psi(r(f)). The extremal methods are
-
- w_minmod(f) = 2 min(f, 1-f)             w_superbee(f) = min(4 min(1-f, f), 2 max(1-f, f))
-.ve
+  $$
+  w_{\text{minmod}}(f) = 2 \min(f, 1 - f) \quad \text{and} \quad w_{\text{superbee}}(f) = \min(4 \min(f, 1 - f), 2 \max(f, 1 - f)).
+  $$
 
 .seealso: `PetscLimiter`, `PetscLimiterType`, `PetscLimiterSetType()`, `PetscLimiterCreate()`
 @*/
