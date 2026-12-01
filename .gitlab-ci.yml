@@ -396,7 +396,7 @@ pause-for-approval:
   artifacts:
     when: always
     paths:
-      - ai-review.*
+      - ai-review*
       # one glob for meta (always written) and findings (posting runs only), so the glob always matches and never warns
       - mr-*.json
       - mr-*-diff.txt
@@ -410,7 +410,7 @@ ai-review:
         AI_MODEL: [opus]
         AI_TIER: paid
       - AI_CLI: opencode
-        AI_MODEL: [alcf/beam, alcf/mistral, alcf/spark]
+        AI_MODEL: [alcf/beam, alcf/mistral, alcf/spark, alcf/inkling]
         AI_TIER: free
 
 #

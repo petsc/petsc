@@ -355,6 +355,7 @@ PetscErrorCode KSPGuessSetUp(KSPGuess guess)
   PetscCall(MatStateCompare(matstate, guess->omatstate, &same));
   if (M != oM || N != oN) {
     PetscCall(PetscInfo(guess, "Resetting KSPGuess since matrix sizes have changed (%" PetscInt_FMT " != %" PetscInt_FMT ", %" PetscInt_FMT " != %" PetscInt_FMT ")\n", oM, M, oN, N));
+    PetscTryTypeMethod(guess, reset);
   } else if (!reuse && !same) {
     PetscCall(PetscInfo(guess, "Resetting KSPGuess since %s has changed\n", matstate.id != guess->omatstate.id ? "matrix" : "matrix state"));
     PetscTryTypeMethod(guess, reset);

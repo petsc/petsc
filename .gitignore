@@ -191,7 +191,7 @@ configtest.mod
 *gcovr-report.json
 arch-*/gcovr/*
 *-arch/gcovr/*
-ai-review.*
+ai-review*
 branch-review.txt
 mr-*-meta.json
 mr-*-diff.txt
