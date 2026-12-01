@@ -17,11 +17,7 @@
 #define integer1 integer(kind=C_INT8_T)
 #define PetscBool logical(kind=C_BOOL)
 
-#if (PETSC_SIZEOF_VOID_P == 8)
-#define PetscFortranAddr integer8
-#else
-#define PetscFortranAddr integer4
-#endif
+#define PetscFortranAddr integer(kind=C_INTPTR_T)
 
 #if defined(PETSC_USE_64BIT_INDICES)
 #define PetscInt integer8
@@ -63,39 +59,33 @@
 #define PetscFortranFloat real(kind=C_FLOAT)
 #define PetscFortranDouble real(kind=C_DOUBLE)
 #define PetscFortranLongDouble real(kind=C_FLOAT128)
-#if defined(PETSC_USE_REAL_SINGLE)
-#define PetscComplex complex(kind=C_FLOAT_COMPLEX)
-#elif defined(PETSC_USE_REAL_DOUBLE)
-#define PetscComplex complex(kind=C_DOUBLE_COMPLEX)
-#elif defined(PETSC_USE_REAL___FLOAT128)
-#define PetscComplex complex(kind=C_FLOAT128_COMPLEX)
-#endif
 
-#if defined(PETSC_USE_COMPLEX)
-#define PETSC_SCALAR PETSC_COMPLEX
-#else
+!
+!     Fortran types and PETSc datatypes that match the configured real precision
+!
 #if defined(PETSC_USE_REAL_SINGLE)
-#define PETSC_SCALAR PETSC_FLOAT
-#elif defined(PETSC_USE_REAL___FLOAT128)
-#define PETSC_SCALAR PETSC___FLOAT128
-#else
-#define PETSC_SCALAR PETSC_DOUBLE
-#endif
-#endif
-#if defined(PETSC_USE_REAL_SINGLE)
-#define  PETSC_REAL  PETSC_FLOAT
+#define PETSC_FORTRAN_REAL PetscFortranFloat
+#define PETSC_REAL PETSC_FLOAT
+#define PetscComplex complex(kind=C_FLOAT_COMPLEX)
 #define PetscIntToReal(a) real(a,C_FLOAT)
-#elif defined(PETSC_USE_REAL___FLOAT128)
-#define PETSC_REAL PETSC___FLOAT128
-#define PetscIntToReal(a) real(a,C_FLOAT128)
-#else
-#define  PETSC_REAL  PETSC_DOUBLE
+#elif defined(PETSC_USE_REAL_DOUBLE)
+#define PETSC_FORTRAN_REAL PetscFortranDouble
+#define PETSC_REAL PETSC_DOUBLE
+#define PetscComplex complex(kind=C_DOUBLE_COMPLEX)
 #define PetscIntToReal(a) real(a,C_DOUBLE)
+#elif defined(PETSC_USE_REAL___FLOAT128)
+#define PETSC_FORTRAN_REAL PetscFortranLongDouble
+#define PETSC_REAL PETSC___FLOAT128
+#define PetscComplex complex(kind=C_FLOAT128_COMPLEX)
+#define PetscIntToReal(a) real(a,C_FLOAT128)
 #endif
+#define PetscReal PETSC_FORTRAN_REAL
+#define PetscReal2d type(tPetscReal2d)
 !
 !     Macro for templating between real and complex
 !
 #if defined(PETSC_USE_COMPLEX)
+#define PETSC_SCALAR PETSC_COMPLEX
 #define PetscScalar PetscComplex
 !
 ! F90 uses real(), conjg() when KIND parameter is used.
@@ -104,27 +94,12 @@
 #define PetscConj(a) conjg(a)
 #define PetscImaginaryPart(a) aimag(a)
 #else
-#if defined(PETSC_USE_REAL_SINGLE)
-#define PetscScalar PetscFortranFloat
-#elif defined(PETSC_USE_REAL___FLOAT128)
-#define PetscScalar PetscFortranLongDouble
-#elif defined(PETSC_USE_REAL_DOUBLE)
-#define PetscScalar PetscFortranDouble
-#endif
+#define PETSC_SCALAR PETSC_REAL
+#define PetscScalar PETSC_FORTRAN_REAL
 #define PetscRealPart(a) a
 #define PetscConj(a) a
 #define PetscImaginaryPart(a) 0.0
 #endif
-
-#if defined(PETSC_USE_REAL_SINGLE)
-#define PetscReal PetscFortranFloat
-#elif defined(PETSC_USE_REAL___FLOAT128)
-#define PetscReal PetscFortranLongDouble
-#elif defined(PETSC_USE_REAL_DOUBLE)
-#define PetscReal PetscFortranDouble
-#endif
-
-#define PetscReal2d type(tPetscReal2d)
 
 #define PETSC_FORTRAN_TYPE_INITIALIZE -2
 #define PetscObjectIsNull(obj) (obj%v == 0 .or. obj%v ==  PETSC_FORTRAN_TYPE_INITIALIZE .or. obj%v == -3)
