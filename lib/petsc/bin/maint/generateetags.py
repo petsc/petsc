@@ -43,7 +43,7 @@ def createTagsBlock(flist,etagfile,ctagfile):
   frlist = [os.path.relpath(path,os.getcwd()) for path in flist]
 
   try:
-    subprocess.run('etags -a -o '+etagfile+' '+' '.join(frlist), capture_output = True, shell=True, check=True)
+    subprocess.run('etags -a -o '+etagfile+' '+' '.join(frlist), stdout = subprocess.PIPE, stderr = subprocess.PIPE, shell=True, check=True)
   except subprocess.CalledProcessError:
     # do not raise exception since it spews a huge file list to the screen obscuring the problem
     print('Unable to run etags command. Likely it is not in your path. You may need to install etags or Emacs')
