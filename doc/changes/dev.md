@@ -179,6 +179,8 @@
 ```{rubric} DM:
 ```
 
+- Change `DMComputeL2GradientDiff()` to compare the full gradient when the direction `n` is `NULL`, and to insert the essential boundary values like `DMComputeL2Diff()`. With `n` equal to `NULL`, each function in `funcs` must return the full gradient, and the `DM` must not have a basis transform
+
 ```{rubric} DMSwarm:
 ```
 

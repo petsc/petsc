@@ -1621,11 +1621,13 @@ PetscErrorCode DMComputeL2GradientDiff_Plex(DM dm, PetscReal time, PetscErrorCod
   PetscCall(DMGetLocalSection(dm, &section));
   PetscCall(PetscSectionGetNumFields(section, &numFields));
   PetscCall(DMGetLocalVector(dm, &localX));
+  PetscCall(DMPlexInsertBoundaryValues(dm, PETSC_TRUE, localX, time, NULL, NULL, NULL));
   PetscCall(DMGlobalToLocalBegin(dm, X, INSERT_VALUES, localX));
   PetscCall(DMGlobalToLocalEnd(dm, X, INSERT_VALUES, localX));
   PetscCall(DMGetBasisTransformDM_Internal(dm, &tdm));
   PetscCall(DMGetBasisTransformVec_Internal(dm, &tv));
   PetscCall(DMHasBasisTransform(dm, &transform));
+  PetscCheck(!transform || n, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "A basis transform requires a direction n");
   for (field = 0; field < numFields; ++field) {
     PetscFE  fe;
     PetscInt Nc;
@@ -1638,7 +1640,7 @@ PetscErrorCode DMComputeL2GradientDiff_Plex(DM dm, PetscReal time, PetscErrorCod
   PetscCall(PetscQuadratureGetData(quad, NULL, &qNc, &Nq, NULL, &quadWeights));
   PetscCheck(!(qNc != 1) || !(qNc != numComponents), PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_SIZ, "Quadrature components %" PetscInt_FMT " != %" PetscInt_FMT " field components", qNc, numComponents);
   /* PetscCall(DMProjectFunctionLocal(dm, fe, funcs, INSERT_BC_VALUES, localX)); */
-  PetscCall(PetscMalloc6(numComponents, &funcVal, coordDim * (Nq + 1), &coords, coordDim * coordDim * Nq, &fegeom.J, coordDim * coordDim * Nq, &fegeom.invJ, numComponents * coordDim, &interpolant, Nq, &fegeom.detJ));
+  PetscCall(PetscMalloc6(numComponents * coordDim, &funcVal, coordDim * (Nq + 1), &coords, coordDim * coordDim * Nq, &fegeom.J, coordDim * coordDim * Nq, &fegeom.invJ, numComponents * coordDim, &interpolant, Nq, &fegeom.detJ));
   PetscCall(DMPlexGetSimplexOrBoxCells(dm, 0, &cStart, &cEnd));
   for (c = cStart; c < cEnd; ++c) {
     PetscScalar *x        = NULL;
@@ -1651,11 +1653,12 @@ PetscErrorCode DMComputeL2GradientDiff_Plex(DM dm, PetscReal time, PetscErrorCod
     for (field = 0, fieldOffset = 0; field < numFields; ++field) {
       PetscFE     fe;
       void *const ctx = ctxs ? ctxs[field] : NULL;
-      PetscInt    Nb, Nc, q, fc;
+      PetscInt    Nb, Nc, Nv, q, fc;
 
       PetscCall(DMGetField(dm, field, NULL, (PetscObject *)&fe));
       PetscCall(PetscFEGetDimension(fe, &Nb));
       PetscCall(PetscFEGetNumComponents(fe, &Nc));
+      Nv = n != NULL ? Nc : Nc * coordDim; // Without a direction the full gradient is compared
       if (debug) {
         char title[1024];
         PetscCall(PetscSNPrintf(title, 1023, "Solution for Field %" PetscInt_FMT, field));
@@ -1676,14 +1679,14 @@ PetscErrorCode DMComputeL2GradientDiff_Plex(DM dm, PetscReal time, PetscErrorCod
         } else {
           gcoords = &coords[coordDim * q];
         }
-        PetscCall(PetscArrayzero(funcVal, Nc));
+        PetscCall(PetscArrayzero(funcVal, Nv));
         ierr = (*funcs[field])(coordDim, time, gcoords, n, Nc, funcVal, ctx);
         if (ierr) {
           PetscCall(DMPlexVecRestoreClosure(dm, NULL, localX, c, NULL, &x));
           PetscCall(DMRestoreLocalVector(dm, &localX));
           PetscCall(PetscFree6(funcVal, coords, fegeom.J, fegeom.invJ, interpolant, fegeom.detJ));
         }
-        if (transform) PetscCall(DMPlexBasisTransformApply_Internal(dm, &coords[coordDim * q], PETSC_FALSE, Nc, funcVal, funcVal, dm->transformCtx));
+        if (transform == PETSC_TRUE) PetscCall(DMPlexBasisTransformApply_Internal(dm, &coords[coordDim * q], PETSC_FALSE, Nc, funcVal, funcVal, dm->transformCtx));
         PetscCall(PetscFEInterpolateGradient_Static(fe, 1, &x[fieldOffset], &qgeom, q, interpolant));
         /* Overwrite with the dot product if the normal is given */
         if (n) {
@@ -1693,8 +1696,8 @@ PetscErrorCode DMComputeL2GradientDiff_Plex(DM dm, PetscReal time, PetscErrorCod
             interpolant[fc] = sum;
           }
         }
-        for (fc = 0; fc < Nc; ++fc) {
-          const PetscReal wt = quadWeights[q * qNc + (qNc == 1 ? 0 : qc + fc)];
+        for (fc = 0; fc < Nv; ++fc) {
+          const PetscReal wt = quadWeights[q * qNc + (qNc == 1 ? 0 : qc + (n != NULL ? fc : fc / coordDim))];
           if (debug) PetscCall(PetscPrintf(PETSC_COMM_SELF, "    elem %" PetscInt_FMT " fieldDer %" PetscInt_FMT ",%" PetscInt_FMT " diff %g\n", c, field, fc, (double)(PetscSqr(PetscRealPart(interpolant[fc] - funcVal[fc])) * wt * fegeom.detJ[q])));
           elemDiff += PetscSqr(PetscRealPart(interpolant[fc] - funcVal[fc])) * wt * fegeom.detJ[q];
         }
