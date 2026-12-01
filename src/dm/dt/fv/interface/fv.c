@@ -305,7 +305,7 @@ PetscErrorCode PetscLimiterCreate(MPI_Comm comm, PetscLimiter *lim)
   r = \frac{u_1 - u_0}{u_0 - u_{-1}}.
   $$
 
-  The second-order TVD region is bounded by
+  This $r$ is the reciprocal of Sweby's ratio {cite}`sweby1984`. The second-order TVD region is bounded by
 
   $$
   \psi_{\text{minmod}}(r) = \min(1, r) \quad \text{and} \quad \psi_{\text{superbee}}(r) = \min(2, 2r, \max(1, r)),
@@ -335,14 +335,13 @@ PetscErrorCode PetscLimiterCreate(MPI_Comm comm, PetscLimiter *lim)
   f = \frac{u_0 - u_{-1}}{u_1 - u_{-1}},
   $$
 
-  where $r(f) = (1 - f)/f$. Because $r(1 - f) = f/(1 - f) = 1/r(f)$, the symmetry condition $\phi(r) = \phi(1/r)$ becomes $w(f) = w(1 - f)$.
-  The `PetscLimiter` implementations compute this final form
+  where $r(f) = (1 - f)/f$. The `PetscLimiter` implementations compute the final form
 
   $$
   w(f) = \phi(r(f)) = 2 f \psi(r(f)).
   $$
 
-  The extremal methods are
+  Because $r(1 - f) = f/(1 - f) = 1/r(f)$, the symmetry condition $\phi(r) = \phi(1/r)$ becomes $w(f) = w(1 - f)$. The extremal methods are
 
   $$
   w_{\text{minmod}}(f) = 2 \min(f, 1 - f) \quad \text{and} \quad w_{\text{superbee}}(f) = \min(4 \min(f, 1 - f), 2 \max(f, 1 - f)).
