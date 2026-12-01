@@ -593,7 +593,7 @@ inline PetscErrorCode SfInterface<T>::LinkMemcpy(PetscSFLink link, PetscMemType 
     } else {
       int stype = PetscMemTypeDevice(srcmtype) ? 1 : 0;
       int dtype = PetscMemTypeDevice(dstmtype) ? 1 : 0;
-      PetscCallCUPM(cupmMemcpyAsync(dst, src, n, kinds[stype][dtype], link->stream));
+      PetscCall(PetscCUPMMemcpyAsync(static_cast<char *>(dst), static_cast<const char *>(src), n, kinds[stype][dtype], link->stream, /* force async */ true));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);

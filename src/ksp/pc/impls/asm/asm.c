@@ -678,14 +678,20 @@ static PetscErrorCode PCApplyTranspose_ASM(PC pc, Vec x, Vec y)
   PetscCall(VecScatterBegin(restriction, x, osm->lx, INSERT_VALUES, forward));
   PetscCall(VecScatterEnd(restriction, x, osm->lx, INSERT_VALUES, forward));
 
-  /* restrict local RHS to the overlapping 0-block RHS */
-  if (osm->n_local > 1) {
-    PetscCall(VecScatterBegin(osm->lrestriction[0], osm->lx, osm->x[0], INSERT_VALUES, forward));
-    PetscCall(VecScatterEnd(osm->lrestriction[0], osm->lx, osm->x[0], INSERT_VALUES, forward));
-  }
-
   /* do the local solves */
   for (i = 0; i < n_local_true; ++i) {
+    if (osm->n_local > 1) {
+      VecScatter  scatter = osm->lrestriction[i];
+      ScatterMode mode    = SCATTER_FORWARD;
+
+      if (osm->lprolongation && !(type & PC_ASM_INTERPOLATE)) {
+        scatter = osm->lprolongation[i];
+        mode    = SCATTER_REVERSE;
+        PetscCall(VecZeroEntries(osm->x[i]));
+      }
+      PetscCall(VecScatterBegin(scatter, osm->lx, osm->x[i], INSERT_VALUES, mode));
+      PetscCall(VecScatterEnd(scatter, osm->lx, osm->x[i], INSERT_VALUES, mode));
+    }
     /* solve the overlapping i-block */
     if (osm->type == PC_ASM_WEIGHTED) PetscCall(VecPointwiseMult(osm->x[i], osm->scaling[i], osm->x[i]));
     PetscCall(PetscLogEventBegin(PC_ApplyTransposeOnBlocks, osm->ksp[i], osm->x[i], osm->y[i], 0));
@@ -694,19 +700,8 @@ static PetscErrorCode PCApplyTranspose_ASM(PC pc, Vec x, Vec y)
     PetscCall(PetscLogEventEnd(PC_ApplyTransposeOnBlocks, osm->ksp[i], osm->x[i], osm->y[i], 0));
     if (osm->n_local == 1) break;
 
-    if (osm->lprolongation && !(type & PC_ASM_RESTRICT)) { /* interpolate the non-overlapping i-block solution to the local solution */
-      PetscCall(VecScatterBegin(osm->lprolongation[i], osm->y[i], osm->ly, ADD_VALUES, forward));
-      PetscCall(VecScatterEnd(osm->lprolongation[i], osm->y[i], osm->ly, ADD_VALUES, forward));
-    } else { /* interpolate the overlapping i-block solution to the local solution */
-      PetscCall(VecScatterBegin(osm->lrestriction[i], osm->y[i], osm->ly, ADD_VALUES, reverse));
-      PetscCall(VecScatterEnd(osm->lrestriction[i], osm->y[i], osm->ly, ADD_VALUES, reverse));
-    }
-
-    if (i < n_local_true - 1) {
-      /* Restrict local RHS to the overlapping (i+1)-block RHS */
-      PetscCall(VecScatterBegin(osm->lrestriction[i + 1], osm->lx, osm->x[i + 1], INSERT_VALUES, forward));
-      PetscCall(VecScatterEnd(osm->lrestriction[i + 1], osm->lx, osm->x[i + 1], INSERT_VALUES, forward));
-    }
+    PetscCall(VecScatterBegin(osm->lrestriction[i], osm->y[i], osm->ly, ADD_VALUES, SCATTER_REVERSE));
+    PetscCall(VecScatterEnd(osm->lrestriction[i], osm->y[i], osm->ly, ADD_VALUES, SCATTER_REVERSE));
   }
   /* Add the local solution to the global solution including the ghost nodes */
   PetscCall(VecScatterBegin(prolongation, osm->ly, y, ADD_VALUES, reverse));
