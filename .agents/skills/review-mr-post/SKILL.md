@@ -18,11 +18,13 @@ Then continue below to filter and post.
 
 ## 7. Filter findings
 Only post findings that have a **concrete, actionable fix** (a code change the author can apply). Do NOT post:
-- Informational or observational notes ("just noting...", "no issue, but...")
-- Findings that acknowledge correctness but flag theoretical fragility
-- Style nits with no specific suggested change
-- Comments on code that was not changed in the MR (surrounding context is for understanding, not reviewing)
+- Informational or observational notes ("just noting...", "no issue, but...").
+- Findings that acknowledge correctness but flag theoretical fragility.
+- Style nits with no specific suggested change.
+- Comments on code that was not changed in the MR (surrounding context is for understanding, not reviewing).
 - Commit findings: they describe commits, not lines of the diff. They stay in the report.
+- LOW findings: they stay in `ai-review-low.html`.
+- Entries in the Spelling and grammar section: they stay in the report.
 
 Explain the problem and concrete fix before any suggestion block.
 
