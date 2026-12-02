@@ -276,6 +276,8 @@ PETSC_EXTERN PetscErrorCode PCGASMSetOverlap(PC, PetscInt);
 PETSC_EXTERN PetscErrorCode PCGASMSetUseDMSubdomains(PC, PetscBool);
 PETSC_EXTERN PetscErrorCode PCGASMGetUseDMSubdomains(PC, PetscBool *);
 PETSC_EXTERN PetscErrorCode PCGASMSetSortIndices(PC, PetscBool);
+PETSC_EXTERN PetscErrorCode PCGASMGetSubMatType(PC, MatType *);
+PETSC_EXTERN PetscErrorCode PCGASMSetSubMatType(PC, MatType);
 
 PETSC_EXTERN PetscErrorCode PCGASMSetType(PC, PCGASMType);
 PETSC_EXTERN PetscErrorCode PCGASMCreateSubdomains(Mat, PetscInt, PetscInt *, IS *[]);

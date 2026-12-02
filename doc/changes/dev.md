@@ -118,6 +118,8 @@
 - Add `MatGetRowSumAbs()` for `MATHYPRE`, on the host and the device, and device implementations of `MatGetRowSumAbs()` for `MATAIJCUSPARSE`, `MATAIJHIPSPARSE`, and `MATAIJKOKKOS`; previously the AIJ device types copied the matrix values to the host
 - Change `MatSetRandom()` to no longer assemble at the interface; `MATOP_SETRANDOM` implementations must leave the matrix assembled with increased state
 - Change `MatCreateSubMatricesMPI()` to return parallel submatrices of the same `MATAIJ` subtype as the input matrix, for example `MATAIJCUSPARSE`, instead of always `MATMPIAIJ`
+- Add `MatCreateSubMatricesMPI()` support for `MATMPIBAIJ` and `MATMPISBAIJ`
+- Add `MatPermute()` support for `MATMPISBAIJ`
 - Add device support for `MATPRODUCT_AtB` with a `MATMPIAIJCUSPARSE`, `MATMPIAIJHIPSPARSE`, or `MATMPIAIJKOKKOS` matrix and a `MATMPIDENSECUDA` or `MATMPIDENSEHIP` matrix, also with `-matproduct_batch_size`; previously a `MATMAIJ` product copied the dense matrices to the host
 - Change `MATPRODUCT_AtB` of a `MATDIAGONAL` matrix and a `MATDENSECUDA` or `MATDENSEHIP` matrix to scale the rows on the device; previously it looped `MatMultTranspose()` over the columns
 - Make `MatKAIJGetS()`, `MatKAIJGetT()`, `MatKAIJRestoreS()`, and `MatKAIJRestoreT()` logically collective, so every process must call them
@@ -134,6 +136,7 @@
 - Change interface to `PCPatchSetDiscretisationInfo()` to address subspace DoFs using `IS`s instead of with offsets and block sizes
 - Deprecate `-pc_turn_off_second_balancing` in favor of `-pc_nn_turn_off_second_balancing` for `PCNN`
 - Change the `PCNN` options `-pc_is_damp_fixed` and `-pc_is_set_damping_factor_floating` to take a positive shift amount as their value
+- Add `PCGASMSetSubMatType()`, `PCGASMGetSubMatType()`, and `-pc_gasm_sub_mat_type` to select the matrix type of `PCGASM` subdomain solves
 
 ```{rubric} KSP:
 ```

@@ -1875,6 +1875,8 @@ static PetscErrorCode MatCreateSubMatrix_MPIBAIJ(Mat mat, IS isrow, IS iscol, Ma
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+static PetscErrorCode MatSetSubMatrixFromSeq_MPIBAIJ(MPI_Comm comm, IS isrow, Mat Mreuse, PetscInt csize, MatType type, MatReuse call, Mat *newmat);
+
 /*
   Not great since it makes two copies of the submatrix, first an SeqBAIJ
   in local and then by concatenating the local matrices the end result.
@@ -1883,20 +1885,10 @@ static PetscErrorCode MatCreateSubMatrix_MPIBAIJ(Mat mat, IS isrow, IS iscol, Ma
 */
 PetscErrorCode MatCreateSubMatrix_MPIBAIJ_Private(Mat mat, IS isrow, IS iscol, PetscInt csize, MatReuse call, Mat *newmat, PetscBool sym)
 {
-  PetscMPIInt  rank, size;
-  PetscInt     i, m, n, rstart, row, rend, nz, j, bs, nlocal, dlen, olen, jend, mglobal;
-  PetscInt    *cwork, *ii, *jj, *dlens, *olens;
-  Mat          M, Mreuse;
-  MatScalar   *vwork, *aa;
-  MPI_Comm     comm;
-  IS           isrow_new, iscol_new;
-  PetscBool    nooffprocentries, roworiented;
-  Mat_SeqBAIJ *aij;
+  Mat Mreuse;
+  IS  isrow_new, iscol_new;
 
   PetscFunctionBegin;
-  PetscCall(PetscObjectGetComm((PetscObject)mat, &comm));
-  PetscCallMPI(MPI_Comm_rank(comm, &rank));
-  PetscCallMPI(MPI_Comm_size(comm, &size));
   /* The compression and expansion should be avoided. Doesn't point
      out errors, might change the indices, hence buggey */
   PetscCall(ISCompressIndicesGeneral(mat->rmap->N, mat->rmap->n, mat->rmap->bs, 1, &isrow, &isrow_new));
@@ -1914,12 +1906,33 @@ PetscErrorCode MatCreateSubMatrix_MPIBAIJ_Private(Mat mat, IS isrow, IS iscol, P
   }
   PetscCall(ISDestroy(&isrow_new));
   PetscCall(ISDestroy(&iscol_new));
+  PetscCall(MatSetSubMatrixFromSeq_MPIBAIJ(PetscObjectComm((PetscObject)mat), isrow, Mreuse, csize, sym == PETSC_TRUE ? ((PetscObject)mat)->type_name : MATMPIBAIJ, call, newmat));
+  if (call == MAT_INITIAL_MATRIX) {
+    PetscCall(PetscObjectCompose((PetscObject)*newmat, "SubMatrix", (PetscObject)Mreuse));
+    PetscCall(MatDestroy(&Mreuse));
+  }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+static PetscErrorCode MatSetSubMatrixFromSeq_MPIBAIJ(MPI_Comm comm, IS isrow, Mat Mreuse, PetscInt csize, MatType type, MatReuse call, Mat *newmat)
+{
+  PetscMPIInt  rank, size;
+  PetscInt     i, m, n, rstart, row, rend, nz, j, bs, nlocal, dlen, olen, jend, mglobal;
+  PetscInt    *cwork, *ii, *jj, *dlens, *olens;
+  Mat          M;
+  MatScalar   *vwork, *aa;
+  PetscBool    nooffprocentries, roworiented;
+  Mat_SeqBAIJ *aij;
+
+  PetscFunctionBegin;
+  PetscCallMPI(MPI_Comm_rank(comm, &rank));
+  PetscCallMPI(MPI_Comm_size(comm, &size));
   /*
       m - number of local rows
       n - number of columns (same on all processors)
       rstart - first row in new global matrix generated
   */
-  PetscCall(MatGetBlockSize(mat, &bs));
+  PetscCall(MatGetBlockSize(Mreuse, &bs));
   PetscCall(MatGetSize(Mreuse, &m, &n));
   m = m / bs;
   n = n / bs;
@@ -1945,9 +1958,13 @@ PetscErrorCode MatCreateSubMatrix_MPIBAIJ_Private(Mat mat, IS isrow, IS iscol, P
     } else {
       nlocal = csize / bs;
     }
-    PetscCallMPI(MPI_Scan(&nlocal, &rend, 1, MPIU_INT, MPI_SUM, comm));
-    rstart = rend - nlocal;
-    PetscCheck(rank != size - 1 || rend == n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Local column sizes %" PetscInt_FMT " do not add up to total number of columns %" PetscInt_FMT, rend, n);
+    PetscCall(MatCreate(comm, &M));
+    PetscCall(MatSetSizes(M, bs * m, bs * nlocal, PETSC_DECIDE, bs * n));
+    PetscCall(MatSetType(M, type));
+    PetscCall(MatSetBlockSize(M, bs));
+    PetscCall(PetscLayoutSetUp(M->cmap));
+    rstart = M->cmap->rstart / bs;
+    rend   = M->cmap->rend / bs;
 
     /* next, compute all the lengths */
     PetscCall(PetscMalloc2(m + 1, &dlens, m + 1, &olens));
@@ -1963,10 +1980,7 @@ PetscErrorCode MatCreateSubMatrix_MPIBAIJ_Private(Mat mat, IS isrow, IS iscol, P
       olens[i] = olen;
       dlens[i] = dlen;
     }
-    PetscCall(MatCreate(comm, &M));
-    PetscCall(MatSetSizes(M, bs * m, bs * nlocal, PETSC_DECIDE, bs * n));
-    PetscCall(MatSetType(M, sym ? ((PetscObject)mat)->type_name : MATMPIBAIJ));
-    PetscCall(MatSetOption(M, MAT_STRUCTURE_ONLY, mat->structure_only));
+    PetscCall(MatSetOption(M, MAT_STRUCTURE_ONLY, Mreuse->structure_only));
     PetscCall(MatMPIBAIJSetPreallocation(M, bs, 0, dlens, 0, olens));
     PetscCall(MatMPISBAIJSetPreallocation(M, bs, 0, dlens, 0, olens));
     PetscCall(PetscFree2(dlens, olens));
@@ -1975,12 +1989,9 @@ PetscErrorCode MatCreateSubMatrix_MPIBAIJ_Private(Mat mat, IS isrow, IS iscol, P
 
     M = *newmat;
     PetscCall(MatGetLocalSize(M, &ml, &nl));
-    PetscCheck(ml == m * bs, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Previous matrix must be same size/layout as request");
-    PetscCall(MatZeroEntries(M));
-    /*
-         The next two lines are needed so we may call MatSetValues_MPIAIJ() below directly,
-       rather than the slower MatSetValues().
-    */
+    PetscCheck(ml == m * bs && (csize == PETSC_DECIDE || nl == csize), PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Previous matrix must be same size/layout as request");
+    if (M->structure_only == PETSC_FALSE) PetscCall(MatZeroEntries(M));
+    /* Prepare for direct blocked insertion into the assembled matrix */
     M->was_assembled = PETSC_TRUE;
     M->assembled     = PETSC_FALSE;
   }
@@ -2008,12 +2019,80 @@ PetscErrorCode MatCreateSubMatrix_MPIBAIJ_Private(Mat mat, IS isrow, IS iscol, P
   PetscCall(MatAssemblyEnd(M, MAT_FINAL_ASSEMBLY));
   M->nooffprocentries = nooffprocentries;
   *newmat             = M;
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
 
-  /* save submatrix used in processor for next request */
-  if (call == MAT_INITIAL_MATRIX) {
-    PetscCall(PetscObjectCompose((PetscObject)M, "SubMatrix", (PetscObject)Mreuse));
-    PetscCall(PetscObjectDereference((PetscObject)Mreuse));
+PetscErrorCode MatCreateSubMatricesMPI_MPIBAIJ(Mat A, PetscInt n, const IS isrow[], const IS iscol[], MatReuse reuse, Mat *submat[])
+{
+  IS        *rows, *cols;
+  Mat       *local;
+  PetscInt   bs       = A->rmap->bs;
+  PetscBool  issbaij  = PETSC_FALSE;
+  PetscBool *diagonal = NULL;
+
+  PetscFunctionBegin;
+  if (reuse == MAT_REUSE_MATRIX && A->structure_only == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
+  for (PetscInt i = 0; i < n; ++i) {
+    PetscCheckSameComm(isrow[i], 3, iscol[i], 4);
+    for (PetscInt k = 0; k < 2; ++k) {
+      IS              is = k > 0 ? iscol[i] : isrow[i];
+      PetscInt        m, j, N = k > 0 ? A->cmap->N : A->rmap->N;
+      const PetscInt *idx;
+
+      PetscCall(ISGetLocalSize(is, &m));
+      PetscCheck(m % bs == 0, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Index set must contain complete blocks of size %" PetscInt_FMT, bs);
+      PetscCall(ISGetIndices(is, &idx));
+      for (j = 0; j < m; ++j) {
+        if (idx[j] < 0 || idx[j] >= N || (j % bs ? idx[j] != idx[j - 1] + 1 : idx[j] % bs)) break;
+      }
+      PetscCall(ISRestoreIndices(is, &idx));
+      PetscCheck(j == m, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Index set must select complete in-range blocks of size %" PetscInt_FMT, bs);
+    }
   }
+  PetscCall(PetscMalloc2(n, &rows, n, &cols));
+  for (PetscInt i = 0; i < n; ++i) {
+    PetscMPIInt size;
+
+    PetscCall(ISOnComm(isrow[i], PETSC_COMM_SELF, PETSC_USE_POINTER, rows + i));
+    PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)iscol[i]), &size));
+    if (size == 1) PetscCall(ISOnComm(iscol[i], PETSC_COMM_SELF, PETSC_USE_POINTER, cols + i));
+    else if (reuse == MAT_INITIAL_MATRIX) PetscCall(ISAllGather(iscol[i], cols + i));
+    else {
+      PetscCall(PetscObjectQuery((PetscObject)(*submat)[i], "ISAllGather", (PetscObject *)(cols + i)));
+      PetscCheck(cols[i] != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Submatrix passed in was not used before, cannot reuse");
+      PetscCall(PetscObjectReference((PetscObject)cols[i]));
+    }
+  }
+  /* Extract all local rows in one collective on the parent, including on ranks with no submatrices */
+  if (A->rmap->N == A->cmap->N && (A->symmetric == PETSC_BOOL3_TRUE || A->hermitian == PETSC_BOOL3_TRUE)) PetscCall(PetscObjectTypeCompare((PetscObject)A, MATMPISBAIJ, &issbaij));
+  if (issbaij == PETSC_TRUE) {
+    PetscCall(PetscMalloc1(n, &diagonal));
+    PetscCall(MatCreateSubMatricesMPI_MPISBAIJ_Local(A, n, isrow, iscol, rows, cols, diagonal, &local));
+  } else PetscCall(MatCreateSubMatrices_MPIBAIJ_Private(A, n, rows, cols, MAT_INITIAL_MATRIX, &local, PETSC_FALSE));
+  if (reuse == MAT_INITIAL_MATRIX) PetscCall(PetscMalloc1(n, submat));
+  for (PetscInt i = 0; i < n; ++i) {
+    MPI_Comm    comm = PetscObjectComm((PetscObject)isrow[i]);
+    PetscMPIInt size;
+    PetscInt    csize;
+
+    PetscCallMPI(MPI_Comm_size(comm, &size));
+    PetscCall(ISGetLocalSize(iscol[i], &csize));
+    if (size > 1) {
+      PetscCall(MatSetSubMatrixFromSeq_MPIBAIJ(comm, isrow[i], local[i], csize, diagonal != NULL && diagonal[i] == PETSC_TRUE ? MATMPISBAIJ : MATMPIBAIJ, reuse, *submat + i));
+      if (reuse == MAT_INITIAL_MATRIX) PetscCall(PetscObjectCompose((PetscObject)(*submat)[i], "ISAllGather", (PetscObject)cols[i]));
+    } else if (reuse == MAT_INITIAL_MATRIX) {
+      PetscCall(PetscObjectReference((PetscObject)local[i]));
+      (*submat)[i] = local[i];
+    } else PetscCall(MatCopy(local[i], (*submat)[i], SAME_NONZERO_PATTERN));
+    if (PetscDefined(USE_COMPLEX) && diagonal != NULL && diagonal[i] == PETSC_TRUE && A->hermitian == PETSC_BOOL3_TRUE) PetscCall(MatSetOption((*submat)[i], MAT_HERMITIAN, PETSC_TRUE));
+    PetscCall(ISDestroy(rows + i));
+    PetscCall(ISDestroy(cols + i));
+  }
+  if (issbaij == PETSC_TRUE) {
+    PetscCall(MatDestroyMatrices(n, &local));
+    PetscCall(PetscFree(diagonal));
+  } else PetscCall(MatDestroySubMatrices(n, &local));
+  PetscCall(PetscFree2(rows, cols));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2558,7 +2637,7 @@ static struct _MatOps MatOps_Values = {MatSetValues_MPIBAIJ,
                                        MatGetColumnReductions_MPIBAIJ,
                                        MatInvertBlockDiagonal_MPIBAIJ,
                                        NULL,
-                                       NULL,
+                                       MatCreateSubMatricesMPI_MPIBAIJ,
                                        /*119*/ NULL,
                                        NULL,
                                        NULL,
@@ -2895,7 +2974,7 @@ PETSC_INTERN PetscErrorCode MatConvert_MPIBAIJ_MPIAIJ(Mat A, MatType newtype, Ma
 .seealso: `Mat`, `MATBAIJ`, `MATSEQBAIJ`, `MatCreateBAIJ`
 M*/
 
-static PetscErrorCode MatMPIBAIJ_MPIDenseDestroy(PetscCtxRt ctx)
+PETSC_INTERN PetscErrorCode MatMPIBAIJ_MPIDenseDestroy(PetscCtxRt ctx)
 {
   MPIAIJ_MPIDense *data = *(MPIAIJ_MPIDense **)ctx;
 

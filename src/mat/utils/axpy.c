@@ -224,6 +224,16 @@ PetscErrorCode MatAXPY_Basic_Preallocate(Mat Y, Mat X, Mat *B)
 PetscErrorCode MatAXPY_Basic(Mat Y, PetscScalar a, Mat X, MatStructure str)
 {
   PetscFunctionBegin;
+  if (X->ops->getrowuppertriangular != NULL && Y->ops->getrowuppertriangular == NULL) {
+    Mat full;
+
+    /* MatGetRow() on MATSBAIJ only returns the upper triangular part */
+    if (Y->structure_only == PETSC_TRUE) PetscCall(MatSBAIJCreateSymmetricStructure_Private(X, MATAIJ, PETSC_TRUE, &full));
+    else PetscCall(MatConvert(X, MATAIJ, MAT_INITIAL_MATRIX, &full));
+    PetscCall(MatAXPY(Y, a, full, str));
+    PetscCall(MatDestroy(&full));
+    PetscFunctionReturn(PETSC_SUCCESS);
+  }
   if (str == DIFFERENT_NONZERO_PATTERN || str == UNKNOWN_NONZERO_PATTERN) {
     PetscBool isdense;
 

@@ -254,7 +254,7 @@ cleanup:
    test:
       suffix: block_size
       nsize: 4
-      args: -total_subdomains 2 -m 6 -mat_block_size {{2 3}} -permute_indices {{false true}}
+      args: -total_subdomains 2 -m 6 -mat_type {{aij baij sbaij}} -mat_block_size {{2 3}} -permute_indices {{false true}}
       filter: grep Submatrices
       output_file: output/ex183_block_size.out
 

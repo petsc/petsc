@@ -317,6 +317,7 @@ PetscErrorCode AssembleMatrix(Mat A, PetscInt m, PetscInt n)
   }
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
+  PetscCall(MatSetOption(A, MAT_SYMMETRIC, PETSC_TRUE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -366,6 +367,13 @@ PetscErrorCode AssembleMatrix(Mat A, PetscInt m, PetscInt n)
       nsize: 4
       requires: superlu_dist
       args: -M 7 -N 9 -print_error -pc_gasm_total_subdomains 2 -pc_gasm_print_subdomains -sub_pc_type lu -sub_pc_factor_mat_solver_type superlu_dist
+
+   test:
+      suffix: sub_mat_type
+      nsize: {{1 2}}
+      requires: mumps
+      args: -mat_type {{baij sbaij}} -pc_gasm_total_subdomains 1 -pc_gasm_sub_mat_type sbaij -sub_pc_type cholesky -sub_pc_factor_mat_solver_type mumps -ksp_error_if_not_converged
+      output_file: output/empty.out
 
    test:
       suffix: gasm_view

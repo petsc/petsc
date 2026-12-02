@@ -7,10 +7,51 @@ static char help[] = "Tests MatPermute() in parallel.\n\n";
    Parallel:
    - mpiaij:   correct permutation
    - mpibaij:  correct permutation
-   - mpisbaij: permutation not supported for this MATTYPE
+   - mpisbaij: correct permutation
  */
 
 #include <petscmat.h>
+
+/* Compare MatPermute() of a symmetric MATSBAIJ matrix with MatPermute() of its MATAIJ copy, for equal and for different row and column permutations */
+static PetscErrorCode TestSBAIJ(void)
+{
+  const PetscInt perm[2][8] = {
+    {5, 3, 6, 1, 7, 2, 0, 4},
+    {2, 7, 0, 4, 6, 1, 5, 3}
+  };
+  Mat       A, Aaij, B, Baij;
+  IS        is[2];
+  PetscInt  rstart, rend;
+  PetscBool equal;
+
+  PetscFunctionBeginUser;
+  PetscCall(MatCreateSBAIJ(PETSC_COMM_WORLD, 1, PETSC_DECIDE, PETSC_DECIDE, 8, 8, 3, NULL, 2, NULL, &A));
+  PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
+  for (PetscInt i = rstart; i < rend; i++) {
+    PetscCall(MatSetValue(A, i, i, 4.0 + i, INSERT_VALUES));
+    if (i + 1 < 8) PetscCall(MatSetValue(A, i, i + 1, -1.0 - i, INSERT_VALUES));
+    if (i + 3 < 8) PetscCall(MatSetValue(A, i, i + 3, 0.5 + i, INSERT_VALUES));
+  }
+  PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
+  PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
+  PetscCall(MatConvert(A, MATAIJ, MAT_INITIAL_MATRIX, &Aaij));
+  for (PetscInt k = 0; k < 2; k++) {
+    PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, rend - rstart, perm[k] + rstart, PETSC_USE_POINTER, is + k));
+    PetscCall(ISSetPermutation(is[k]));
+  }
+  for (PetscInt k = 0; k < 2; k++) {
+    PetscCall(MatPermute(A, is[0], is[k], &B));
+    PetscCall(MatPermute(Aaij, is[0], is[k], &Baij));
+    PetscCall(MatMultEqual(B, Baij, 3, &equal));
+    PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatPermute() of MATSBAIJ and MATAIJ differ");
+    PetscCall(MatDestroy(&B));
+    PetscCall(MatDestroy(&Baij));
+  }
+  for (PetscInt k = 0; k < 2; k++) PetscCall(ISDestroy(is + k));
+  PetscCall(MatDestroy(&Aaij));
+  PetscCall(MatDestroy(&A));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
 
 int main(int argc, char **argv)
 {
@@ -32,7 +73,7 @@ int main(int argc, char **argv)
   PetscInt       i, rstart, rend, cstart, cend;
   IS             isrow, iscol;
   PetscViewer    viewer;
-  PetscBool      view_sparse;
+  PetscBool      view_sparse, test_sbaij = PETSC_FALSE;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
@@ -71,6 +112,9 @@ int main(int argc, char **argv)
   PetscCall(PetscViewerASCIIPrintf(viewer, "Column permutation\n"));
   PetscCall(ISView(iscol, viewer));
 
+  PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_sbaij", &test_sbaij, NULL));
+  if (test_sbaij) PetscCall(TestSBAIJ());
+
   /* Free data structures */
   PetscCall(ISDestroy(&isrow));
   PetscCall(ISDestroy(&iscol));
@@ -92,7 +136,7 @@ int main(int argc, char **argv)
    test:
       suffix: 2
       nsize: 2
-      args: -view_sparse
+      args: -view_sparse -test_sbaij
 
    test:
       suffix: 2b
@@ -102,7 +146,7 @@ int main(int argc, char **argv)
    test:
       suffix: 3
       nsize: 3
-      args: -view_sparse
+      args: -view_sparse -test_sbaij
 
    test:
       suffix: 3b

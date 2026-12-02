@@ -36,6 +36,7 @@ typedef struct {
   Mat        permutationP;
   Mat        pcmat;
   Vec        pcx, pcy;
+  MatType    sub_mat_type;
 } PC_GASM;
 
 static PetscErrorCode PCGASMComputeGlobalSubdomainNumbering_Private(PC pc, PetscInt **numbering, PetscInt **permutation)
@@ -303,7 +304,8 @@ static PetscErrorCode PCSetUp_GASM(PC pc)
   PC_GASM        *osm = (PC_GASM *)pc->data;
   PetscInt        nInnerIndices, nTotalInnerIndices;
   PetscMPIInt     rank, size;
-  MatReuse        scall = MAT_REUSE_MATRIX;
+  MatReuse        scall  = MAT_REUSE_MATRIX;
+  MatNullSpace   *nullsp = NULL;
   KSP             ksp;
   PC              subpc;
   const char     *prefix, *pprefix;
@@ -546,38 +548,39 @@ static PetscErrorCode PCSetUp_GASM(PC pc)
     PetscCall(PetscFree(subdomain_names));
     scall = MAT_INITIAL_MATRIX;
   } else { /* if (pc->setupcalled) */
-    /*
-       Destroy the submatrices from the previous iteration
-    */
-    if (pc->flag == DIFFERENT_NONZERO_PATTERN) {
-      PetscCall(MatDestroyMatrices(osm->n, &osm->pmat));
-      scall = MAT_INITIAL_MATRIX;
-    }
+    if (pc->flag == DIFFERENT_NONZERO_PATTERN) scall = MAT_INITIAL_MATRIX;
     if (osm->permutationIS) {
       PetscCall(MatCreateSubMatrix(pc->pmat, osm->permutationIS, osm->permutationIS, scall, &osm->permutationP));
       PetscCall(PetscObjectReference((PetscObject)osm->permutationP));
       osm->pcmat = pc->pmat;
       pc->pmat   = osm->permutationP;
     }
+    /* Cannot reuse submatrices converted to another MatType */
+    if (scall == MAT_INITIAL_MATRIX || osm->sub_mat_type != NULL) {
+      if (osm->sub_mat_type != NULL && osm->n > 0) PetscCall(MatGetNullSpaces(osm->n, osm->pmat, &nullsp));
+      if (size > 1) PetscCall(MatDestroyMatrices(osm->n, &osm->pmat));
+      else PetscCall(MatDestroySubMatrices(osm->n, &osm->pmat));
+      scall = MAT_INITIAL_MATRIX;
+    }
   }
 
-  /*
-     Extract the submatrices.
-  */
+  /* Extract the submatrices */
   if (size > 1) PetscCall(MatCreateSubMatricesMPI(pc->pmat, osm->n, osm->ois, osm->ois, scall, &osm->pmat));
   else PetscCall(MatCreateSubMatrices(pc->pmat, osm->n, osm->ois, osm->ois, scall, &osm->pmat));
   if (scall == MAT_INITIAL_MATRIX) {
     PetscCall(PetscObjectGetOptionsPrefix((PetscObject)pc->pmat, &pprefix));
-    for (PetscInt i = 0; i < osm->n; i++) PetscCall(PetscObjectSetOptionsPrefix((PetscObject)osm->pmat[i], pprefix));
+    for (PetscInt i = 0; i < osm->n; i++) {
+      if (osm->sub_mat_type != NULL) PetscCall(MatConvert(osm->pmat[i], osm->sub_mat_type, MAT_INPLACE_MATRIX, &osm->pmat[i]));
+      PetscCall(PetscObjectSetOptionsPrefix((PetscObject)osm->pmat[i], pprefix));
+    }
+    if (nullsp != NULL) PetscCall(MatRestoreNullSpaces(osm->n, osm->pmat, &nullsp));
   }
 
   /* Return control to the user so that the submatrices can be modified (e.g., to apply
      different boundary conditions for the submatrices than for the global problem) */
   PetscCall(PCModifySubMatrices(pc, osm->n, osm->ois, osm->ois, osm->pmat, pc->modifysubmatricesP));
 
-  /*
-     Loop over submatrices putting them into local ksps
-  */
+  /* Loop over submatrices putting them into local KSPs */
   for (PetscInt i = 0; i < osm->n; i++) {
     PetscCall(KSPSetOperators(osm->ksp[i], osm->pmat[i], osm->pmat[i]));
     PetscCall(KSPGetOptionsPrefix(osm->ksp[i], &prefix));
@@ -932,7 +935,10 @@ static PetscErrorCode PCDestroy_GASM(PC pc)
   PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCGASMSetOverlap_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCGASMSetType_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCGASMSetSortIndices_C", NULL));
+  PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCGASMGetSubMatType_C", NULL));
+  PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCGASMSetSubMatType_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCGASMGetSubKSP_C", NULL));
+  PetscCall(PetscFree(osm->sub_mat_type));
   PetscCall(PetscFree(pc->data));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -943,6 +949,7 @@ static PetscErrorCode PCSetFromOptions_GASM(PC pc, PetscOptionItems PetscOptions
   PetscInt   blocks, ovl;
   PetscBool  flg;
   PCGASMType gasmtype;
+  char       sub_mat_type[256];
 
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "Generalized additive Schwarz options");
@@ -957,6 +964,8 @@ static PetscErrorCode PCSetFromOptions_GASM(PC pc, PetscOptionItems PetscOptions
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsEnum("-pc_gasm_type", "Type of restriction/extension", "PCGASMSetType", PCGASMTypes, (PetscEnum)osm->type, (PetscEnum *)&gasmtype, &flg));
   if (flg) PetscCall(PCGASMSetType(pc, gasmtype));
+  PetscCall(PetscOptionsFList("-pc_gasm_sub_mat_type", "Matrix type for subdomain solves", "PCGASMSetSubMatType", MatList, osm->sub_mat_type, sub_mat_type, sizeof(sub_mat_type), &flg));
+  if (flg == PETSC_TRUE) PetscCall(PCGASMSetSubMatType(pc, sub_mat_type));
   PetscCall(PetscOptionsBool("-pc_gasm_use_hierachical_partitioning", "use hierarchical partitioning", NULL, osm->hierarchicalpartitioning, &osm->hierarchicalpartitioning, &flg));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1085,6 +1094,31 @@ static PetscErrorCode PCGASMSetSortIndices_GASM(PC pc, PetscBool doSort)
 
   PetscFunctionBegin;
   osm->sort_indices = doSort;
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+static PetscErrorCode PCGASMGetSubMatType_GASM(PC pc, MatType *sub_mat_type)
+{
+  PC_GASM *osm = (PC_GASM *)pc->data;
+
+  PetscFunctionBegin;
+  *sub_mat_type = osm->sub_mat_type;
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+static PetscErrorCode PCGASMSetSubMatType_GASM(PC pc, MatType sub_mat_type)
+{
+  PC_GASM  *osm = (PC_GASM *)pc->data;
+  PetscBool same;
+  char     *type;
+
+  PetscFunctionBegin;
+  PetscCall(PetscStrcmp(osm->sub_mat_type, sub_mat_type, &same));
+  if (same == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
+  PetscCall(PetscStrallocpy(sub_mat_type, &type));
+  PetscCall(PetscFree(osm->sub_mat_type));
+  osm->sub_mat_type = type;
+  PetscCall(MatStateInvalidate(pc->matstate));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1267,6 +1301,60 @@ PetscErrorCode PCGASMSetSortIndices(PC pc, PetscBool doSort)
 }
 
 /*@
+  PCGASMGetSubMatType - Gets the matrix type requested for `PCGASM` subdomain solves.
+
+  Not Collective
+
+  Input Parameter:
+. pc - the preconditioner context
+
+  Output Parameter:
+. sub_mat_type - the requested matrix type, or `NULL` if none was specified
+
+  Level: advanced
+
+  Note:
+  The string belongs to `pc` and is valid until the requested type changes or `pc` is destroyed.
+
+.seealso: [](ch_ksp), `PCGASM`, `PCGASMSetSubMatType()`, `PCGASMGetSubmatrices()`, `MatType`
+@*/
+PetscErrorCode PCGASMGetSubMatType(PC pc, MatType *sub_mat_type)
+{
+  PetscFunctionBegin;
+  PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
+  PetscAssertPointer(sub_mat_type, 2);
+  PetscUseMethod(pc, "PCGASMGetSubMatType_C", (PC, MatType *), (pc, sub_mat_type));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+/*@
+  PCGASMSetSubMatType - Sets the matrix type for `PCGASM` subdomain solves.
+
+  Logically Collective
+
+  Input Parameters:
++ pc           - the preconditioner context
+- sub_mat_type - the requested matrix type, or `NULL` to use the type produced by submatrix extraction
+
+  Options Database Key:
+. -pc_gasm_sub_mat_type type - the matrix type for subdomain solves
+
+  Level: advanced
+
+  Note:
+  A base type such as `MATSBAIJ` selects its sequential or parallel implementation on each subdomain communicator.
+
+.seealso: [](ch_ksp), `PCGASM`, `PCGASMGetSubMatType()`, `PCGASMGetSubmatrices()`, `MatType`
+@*/
+PetscErrorCode PCGASMSetSubMatType(PC pc, MatType sub_mat_type)
+{
+  PetscFunctionBegin;
+  PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
+  PetscTryMethod(pc, "PCGASMSetSubMatType_C", (PC, MatType), (pc, sub_mat_type));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+/*@
   PCGASMGetSubKSP - Gets the local `KSP` contexts for all subdomains on this MPI process.
 
   Collective iff first_local is requested
@@ -1312,6 +1400,7 @@ PetscErrorCode PCGASMGetSubKSP(PC pc, PetscInt *n_local, PetscInt *first_local, 
 .  -pc_gasm_view_subdomains (true|false)           - activates the printing of subdomain indices in `PCView()`, -ksp_view or -snes_view
 .  -pc_gasm_print_subdomains                       - activates the printing of subdomain indices in `PCSetUp()`
 .  -pc_gasm_overlap ovl                            - Sets overlap by which to (automatically) extend local subdomains
+.  -pc_gasm_sub_mat_type type                      - Matrix type for subdomain solves
 -  -pc_gasm_type (basic|restrict|interpolate|none) - Sets `PCGASMType`
 
    Level: beginner
@@ -1330,7 +1419,7 @@ PetscErrorCode PCGASMGetSubKSP(PC pc, PetscInt *n_local, PetscInt *first_local, 
    See {cite}`dryja1987additive` and {cite}`1sbg` for details on additive Schwarz algorithms
 
 .seealso: [](ch_ksp), `PCCreate()`, `PCSetType()`, `PCType`, `PC`, `PCASM`, `PCGASMType`, `PCGASMSetType()`,
-          `PCBJACOBI`, `PCGASMGetSubKSP()`, `PCGASMSetSubdomains()`,
+          `PCBJACOBI`, `PCGASMGetSubKSP()`, `PCGASMSetSubdomains()`, `PCGASMSetSubMatType()`,
           `PCSetModifySubMatrices()`, `PCGASMSetOverlap()`, `PCASMSetType()`
 M*/
 
@@ -1384,6 +1473,8 @@ PETSC_EXTERN PetscErrorCode PCCreate_GASM(PC pc)
   PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCGASMSetOverlap_C", PCGASMSetOverlap_GASM));
   PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCGASMSetType_C", PCGASMSetType_GASM));
   PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCGASMSetSortIndices_C", PCGASMSetSortIndices_GASM));
+  PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCGASMGetSubMatType_C", PCGASMGetSubMatType_GASM));
+  PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCGASMSetSubMatType_C", PCGASMSetSubMatType_GASM));
   PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCGASMGetSubKSP_C", PCGASMGetSubKSP_GASM));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

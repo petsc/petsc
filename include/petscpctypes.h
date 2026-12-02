@@ -531,7 +531,7 @@ typedef enum {
 .ve
     The options of Pmat^-1 = pc(Pmat) are prefixed by `-pc_hpddm_levels_1_pc_`. $Z$ is a tall-and-skinny matrix assembled by HPDDM. The number of processes on which $E$ is aggregated is set via `-pc_hpddm_coarse_p`.
     The options of (Z^H Pmat Z)^-1 = ksp(Z^H Pmat Z) are prefixed by `-pc_hpddm_coarse_` (`KSPPREONLY` and `PCCHOLESKY` by default), unless a multilevel correction is turned on, in which case, the correction above is applied recursively at each level except the coarsest one.
-    For `PCApply()`, corrections (1), (2), and (5) visit the next coarser level once per application, while (3) visits it twice. For `PCApplyTranspose()`, (1) and (5) visit it once, and (2) and (3) twice.
+    For both `PCApply()` and `PCApplyTranspose()`, corrections (1), (2), and (5) visit the next coarser level once per application. Correction (3) visits it twice and correction (4) skips it.
     Corrections (2) and (5) are not symmetric even when both Amat and Pmat are symmetric.
 
 .seealso: [](sec_pc), `PCHPDDM`, `PC`, `PCSetType()`, `PCApply()`, `PCApplyTranspose()`, `PCHPDDMSetCoarseCorrectionType()`, `PCHPDDMGetCoarseCorrectionType()`

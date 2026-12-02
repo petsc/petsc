@@ -452,48 +452,43 @@ static PetscErrorCode MatMPIDenseScatterSetUpLDA_Private(VecScatter ctx, PetscIn
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* MatMPIDenseGetBatchSize_Private - Gets the number of columns of B to process at a time, to reduce the memory of a work matrix with nrows rows
+/* MatMPIDenseGetBatchSize_Private - Gets the number of columns of `B` to process at a time, to reduce the memory of a work matrix with `nrows` rows
 
    Collective
 
    Input Parameters:
 +  nrows - number of rows of the work matrix on this process
-.  Am    - number of local rows of the sparse matrix A of the product
-.  B     - the MATMPIDENSE input matrix
--  C     - the product matrix, whose prefix is used for -matproduct_batch_size
+.  Am    - number of local rows of the sparse matrix A of the product, or `PETSC_DETERMINE` on every process for the full-width default
+.  B     - the `MATMPIDENSE` input matrix
+-  C     - the product matrix, whose prefix is used for `-matproduct_batch_size`
 
    Output Parameters:
-+  batchSize  - number of columns of B per batch; 0 or the number of columns of B means all the columns are processed at once
--  numBatches - number of full batches, or 0 if B is not split into batches; a smaller last batch holds the remaining columns
++  batchSize  - number of columns of `B` per batch; 0 or the number of columns of `B` means all the columns are processed at once
+-  numBatches - number of full batches, or 0 if `B` is not split into batches; a smaller last batch holds the remaining columns
 
    Level: developer
 
    Note:
-   Each process chooses a batch size that keeps its work matrix to about twice the memory of Am rows with all the columns of B,
-   rounded down to a multiple of the column block size of B. A process with no work rows chooses all the columns. The largest
-   choice over all processes is used, so B is split only if every process wants it split, unless -matproduct_batch_size gives another size.
+   Each process chooses a batch size that keeps its work matrix to about twice the memory of `Am` rows with all the columns of `B`,
+   rounded down to a multiple of the column block size of `B`. A process with no work rows chooses all the columns. The largest
+   choice over all processes is used, so `B` is split only if every process wants it split, unless `-matproduct_batch_size` gives another size.
 
 .seealso: `MatMPIDenseScatterSetUp_Private()`, `MatTransposeMatMultSymbolic_MPIAIJ_MPIDense()`
 */
 PETSC_INTERN PetscErrorCode MatMPIDenseGetBatchSize_Private(PetscInt nrows, PetscInt Am, Mat B, Mat C, PetscInt *batchSize, PetscInt *numBatches)
 {
-  PetscInt BN = B->cmap->N, Bbn, Bbs, numBb;
+  PetscInt BN = B->cmap->N, Bbn = BN, numBb;
   MPI_Comm comm;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)C, &comm));
-  if (nrows > 0) {
-    Bbn = 2 * Am * BN / nrows;
-    if (Bbn == 0) Bbn = 1;
-  } else Bbn = BN;
-  Bbs = B->cmap->bs;
-  Bbn = Bbn / Bbs * Bbs;
-  if (Bbn > BN) Bbn = BN;
-  PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &Bbn, 1, MPIU_INT, MPI_MAX, comm));
-
-  /* Enable runtime option for Bbn */
   PetscOptionsBegin(comm, ((PetscObject)C)->prefix, "MatProduct", "Mat");
   PetscCall(PetscOptionsDeprecated("-matmatmult_Bbn", "-matproduct_batch_size", "3.25", NULL));
+  if (Am != PETSC_DETERMINE) {
+    if (nrows > 0) Bbn = PetscMax(2 * Am * BN / nrows, 1);
+    Bbn = PetscMin(Bbn / B->cmap->bs * B->cmap->bs, BN);
+    PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &Bbn, 1, MPIU_INT, MPI_MAX, comm));
+  }
   PetscCall(PetscOptionsBoundedInt("-matproduct_batch_size", "Number of dense columns per batch", "MatProduct", Bbn, &Bbn, NULL, 0));
   PetscOptionsEnd();
   Bbn = PetscMin(Bbn, BN);
@@ -576,11 +571,14 @@ PETSC_INTERN PetscErrorCode MatMPIDenseScatterUpdateLDA_Private(VecScatter ctx, 
   if (contents->ondevice) PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &update, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)C)));
   if (update) {
     PetscCall(PetscInfo(C, "Setting up the scatter again for a dense input with leading dimension %" PetscInt_FMT " instead of %" PetscInt_FMT "\n", blda, contents->blda));
-    PetscCall(PetscSFDestroy(&contents->sf[0]));
-    PetscCall(PetscSFDestroy(&contents->sf[1]));
-    for (PetscInt i = 0; i < contents->nsends; i++) PetscCallMPI(MPI_Type_free(&contents->stype[i]));
-    PetscCall(MatDestroy(contents->packed));
-    PetscCall(MatDestroy(contents->packed + 1));
+    if (contents->ondevice == PETSC_TRUE) {
+      PetscCall(PetscSFDestroy(&contents->sf[0]));
+      PetscCall(PetscSFDestroy(&contents->sf[1]));
+      PetscCall(MatDestroy(contents->packed));
+      PetscCall(MatDestroy(contents->packed + 1));
+    } else {
+      for (PetscInt i = 0; i < contents->nsends; i++) PetscCallMPI(MPI_Type_free(&contents->stype[i]));
+    }
     contents->blda = blda;
     PetscCall(MatMPIDenseScatterSetUpLDA_Private(ctx, bs, B, contents));
   }

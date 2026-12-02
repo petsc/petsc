@@ -6,6 +6,7 @@ int main(int argc, char **args)
 {
   Vec         x, y, u, s1, s2;
   Mat         A, sA, sB;
+  MatInfo     info;
   PetscRandom rctx;
   PetscReal   r1, r2, rnorm, tol = PETSC_SQRT_MACHINE_EPSILON;
   PetscScalar one = 1.0, neg_one = -1.0, value[3], four = 4.0, alpha = 0.1;
@@ -115,10 +116,10 @@ int main(int argc, char **args)
     /* off-diagonal blocks */
     value[0] = -1.0;
     for (i = 0; i < (n / bs - 1) * bs; i++) {
-      col[0] = i + bs;
+      col[0] = (i / bs + 1) * bs + (i + 1) % bs;
+      row    = col[0];
       PetscCall(MatSetValues(A, 1, &i, 1, col, value, INSERT_VALUES));
       col[0] = i;
-      row    = i + bs;
       PetscCall(MatSetValues(A, 1, &row, 1, col, value, INSERT_VALUES));
     }
   }
@@ -128,6 +129,11 @@ int main(int argc, char **args)
 
   /* Get SBAIJ matrix sA from A */
   PetscCall(MatConvert(A, MATSBAIJ, MAT_INITIAL_MATRIX, &sA));
+
+  PetscCall(MatGetInfo(sA, MAT_LOCAL, &info));
+  PetscCheck(info.nz_unneeded == 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Upper-triangular conversion overallocated %g entries", (double)info.nz_unneeded);
+  PetscCall(MatZeroEntries(sA));
+  PetscCall(MatConvert(A, MATSBAIJ, MAT_REUSE_MATRIX, &sA));
 
   /* Test MatGetSize(), MatGetLocalSize() */
   PetscCall(MatGetSize(sA, &i, &j));

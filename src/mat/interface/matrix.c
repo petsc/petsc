@@ -5860,7 +5860,7 @@ PetscErrorCode MatIsHermitianTranspose(Mat A, Mat B, PetscReal tol, PetscBool *f
   Note:
   The index sets map from `row`/`col` of permuted matrix to `row`/`col` of original matrix.
   The index sets should be on the same communicator as mat and have the same local sizes.
-  `MATSEQSBAIJ` inputs may produce a `MATSEQBAIJ` matrix when the permutation does not preserve symmetry.
+  For `MATSBAIJ` inputs, row and column permutations that differ produce a `MATBAIJ` matrix.
 
   Developer Note:
   If you want to implement `MatPermute()` for a matrix type, and your approach doesn't
@@ -7840,8 +7840,12 @@ PetscErrorCode MatCreateSubMatrices(Mat mat, PetscInt n, const IS irow[], const 
 
   Level: advanced
 
-  Note:
+  Notes:
   This is used by `PCGASM`
+
+  For `MATMPIBAIJ` and `MATMPISBAIJ`, the row and column index sets must select complete blocks, with the entries within each block in order.
+  The submatrices retain the block size of `mat`. For a square `MATMPISBAIJ` parent that is symmetric or Hermitian,
+  matching row and column indices in the same order produce `MATSBAIJ` submatrices. Other selections and rectangular parents produce `MATBAIJ` submatrices.
 
 .seealso: [](ch_matrices), `Mat`, `PCGASM`, `MatCreateSubMatrices()`, `MatCreateSubMatrix()`, `MatGetRow()`, `MatGetDiagonal()`, `MatReuse`
 @*/
@@ -7871,9 +7875,11 @@ PetscErrorCode MatCreateSubMatricesMPI(Mat mat, PetscInt n, const IS irow[], con
   PetscCall(PetscLogEventBegin(MAT_CreateSubMats, mat, 0, 0, 0));
   PetscUseTypeMethod(mat, createsubmatricesmpi, n, irow, icol, scall, submat);
   PetscCall(PetscLogEventEnd(MAT_CreateSubMats, mat, 0, 0, 0));
-  for (i = 0; i < n; i++) {
-    PetscCall(ISEqualUnsorted(irow[i], icol[i], &eq));
-    if (eq) PetscCall(MatPropagateSymmetryOptions(mat, (*submat)[i]));
+  if (mat->rmap->N == mat->cmap->N) {
+    for (i = 0; i < n; i++) {
+      PetscCall(ISEqualUnsorted(irow[i], icol[i], &eq));
+      if (eq == PETSC_TRUE) PetscCall(MatPropagateSymmetryOptions(mat, (*submat)[i]));
+    }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

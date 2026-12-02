@@ -522,12 +522,8 @@ static PetscErrorCode MatIncreaseOverlap_MPIBAIJ_Receive(Mat C, PetscInt nrqr, P
 
 PetscErrorCode MatCreateSubMatrices_MPIBAIJ(Mat C, PetscInt ismax, const IS isrow[], const IS iscol[], MatReuse scall, Mat *submat[])
 {
-  IS          *isrow_block, *iscol_block;
-  Mat_MPIBAIJ *c = (Mat_MPIBAIJ *)C->data;
-  PetscInt     nmax, nstages, i, pos, max_no, N = C->cmap->N, bs = C->rmap->bs;
-  Mat_SeqBAIJ *subc;
-  Mat_SubSppt *smat;
-  PetscBool    sym = PETSC_FALSE, flg[2];
+  PetscInt  nmax;
+  PetscBool sym = PETSC_FALSE, flg[2];
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)C, MATMPISBAIJ, flg));
@@ -535,7 +531,7 @@ PetscErrorCode MatCreateSubMatrices_MPIBAIJ(Mat C, PetscInt ismax, const IS isro
     if (isrow == iscol) sym = PETSC_TRUE;
     else {
       flg[0] = flg[1] = PETSC_TRUE;
-      for (i = 0; i < ismax; i++) {
+      for (PetscInt i = 0; i < ismax; i++) {
         if (isrow[i] != iscol[i]) flg[0] = PETSC_FALSE;
         PetscCall(ISGetLocalSize(iscol[0], &nmax));
         if (nmax == C->cmap->N && flg[1]) PetscCall(ISIdentity(iscol[0], flg + 1));
@@ -543,6 +539,19 @@ PetscErrorCode MatCreateSubMatrices_MPIBAIJ(Mat C, PetscInt ismax, const IS isro
       sym = (PetscBool)(flg[0] || flg[1]);
     }
   }
+  PetscCall(MatCreateSubMatrices_MPIBAIJ_Private(C, ismax, isrow, iscol, scall, submat, sym));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+PetscErrorCode MatCreateSubMatrices_MPIBAIJ_Private(Mat C, PetscInt ismax, const IS isrow[], const IS iscol[], MatReuse scall, Mat *submat[], PetscBool sym)
+{
+  IS          *isrow_block, *iscol_block;
+  Mat_MPIBAIJ *c = (Mat_MPIBAIJ *)C->data;
+  PetscInt     nmax, nstages, i, pos, max_no, N = C->cmap->N, bs = C->rmap->bs;
+  Mat_SeqBAIJ *subc;
+  Mat_SubSppt *smat;
+
+  PetscFunctionBegin;
   /* The compression and expansion should be avoided. Doesn't point
      out errors, might change the indices, hence buggey */
   PetscCall(PetscMalloc2(ismax, &isrow_block, ismax, &iscol_block));

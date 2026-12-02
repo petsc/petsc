@@ -2074,7 +2074,8 @@ PetscErrorCode PCASMGetSubMatType(PC pc, MatType *sub_mat_type)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  PetscTryMethod(pc, "PCASMGetSubMatType_C", (PC, MatType *), (pc, sub_mat_type));
+  PetscAssertPointer(sub_mat_type, 2);
+  PetscUseMethod(pc, "PCASMGetSubMatType_C", (PC, MatType *), (pc, sub_mat_type));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2088,8 +2089,8 @@ PetscErrorCode PCASMGetSubMatType(PC pc, MatType *sub_mat_type)
 - sub_mat_type - the `MatType`
 
   Options Database Key:
-. -pc_asm_sub_mat_type sub_mat_type - Sets the matrix type used for subsolves, for example, seqaijviennacl.
-                                      If you specify a base name like aijviennacl, the corresponding sequential type is assumed.
+. -pc_asm_sub_mat_type sub_mat_type - Sets the matrix type used for subsolves, for example, `seqaijviennacl`.
+                                      If you specify a base name like `aijviennacl`, the corresponding sequential type is assumed.
 
   Note:
   See `MatType` for available types
