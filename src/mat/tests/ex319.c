@@ -190,6 +190,15 @@ int main(int argc, char **args)
   PetscCall(PetscLogEventBegin(event, 0, 0, 0, 0));
   PetscCall(Product(A, B, MAT_REUSE_MATRIX, transpose, &C));
   PetscCall(PetscLogEventEnd(event, 0, 0, 0, 0));
+  if (size > 1) {
+    Mat            Cloc;
+    MatProductType type;
+
+    PetscCall(MatProductClear(C));
+    PetscCall(MatDenseGetLocalMatrix(C, &Cloc));
+    PetscCall(MatProductGetType(Cloc, &type));
+    PetscCheck(type == MATPRODUCT_UNSPECIFIED, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatProductClear() left a product on the local block of C");
+  }
   PetscCall(CheckProduct(C, Ch, "MAT_REUSE_MATRIX again"));
 
 #if PetscDefined(HAVE_DEVICE)

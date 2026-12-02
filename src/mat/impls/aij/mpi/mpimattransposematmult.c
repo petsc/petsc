@@ -7,6 +7,7 @@
 
 // The work matrix for A_o^T B_loc and the strided PetscSFs, kept on C so that they are set up only once
 typedef struct {
+  Mat      cloc;  // holds the product with the diagonal block of A
   Mat      workC; // A_o^T times one batch of columns of B_loc
   PetscSF  sf[2]; // reductions for batches of ncols[0] columns and for a smaller last batch of ncols[1] columns, NULL if unused
   PetscInt ncols[2];
@@ -19,6 +20,8 @@ static PetscErrorCode MatProductCtxDestroy_MPIXAIJ_MPIDense_AtB(PetscCtxRt ctx)
   MPIXAIJ_MPIDense_AtB *data = *(MPIXAIJ_MPIDense_AtB **)ctx;
 
   PetscFunctionBegin;
+  if (data->cloc != NULL) PetscCall(MatProductClear(data->cloc));
+  PetscCall(MatDestroy(&data->cloc));
   PetscCall(MatDestroy(&data->workC));
   PetscCall(MatDestroy(&data->rootC));
   PetscCall(PetscSFDestroy(&data->sf[0]));
@@ -91,6 +94,8 @@ PETSC_INTERN PetscErrorCode MatTransposeMatMultSymbolic_MPIXAIJ_MPIDense(Mat A, 
     PetscCall(MatProductSetType(cloc, MATPRODUCT_AtB));
     PetscCall(MatProductSetFromOptions(cloc));
     PetscCall(MatProductSymbolic(cloc));
+    PetscCall(PetscObjectReference((PetscObject)cloc));
+    data->cloc = cloc;
   }
   C->product->data    = data;
   C->product->destroy = MatProductCtxDestroy_MPIXAIJ_MPIDense_AtB;
@@ -105,7 +110,7 @@ static PetscErrorCode MatTransposeMatMultNumeric_MPIXAIJ_MPIDense(Mat A, Mat B, 
   Mat                   bloc = ((Mat_MPIDense *)B->data)->A, cloc = ((Mat_MPIDense *)C->data)->A;
   MPIXAIJ_MPIDense_AtB *data;
   PetscInt              BN = B->cmap->N, nz = aij->B->cmap->n, n, clda;
-  PetscBool             clear = PETSC_FALSE;
+  PetscBool             clear;
 
   PetscFunctionBegin;
   MatCheckProduct(C, 3);
@@ -114,13 +119,7 @@ static PetscErrorCode MatTransposeMatMultNumeric_MPIXAIJ_MPIDense(Mat A, Mat B, 
   if (BN == 0) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCheck(data->workC->rmap->n == nz, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Number of rows of workC %" PetscInt_FMT " not equal to columns of off-diagonal block %" PetscInt_FMT, data->workC->rmap->n, nz);
   PetscCall(MatDenseGetLDA(C, &clda));
-  if (PetscDefined(HAVE_CUPM)) {
-    PetscBool host;
-
-    PetscCall(PetscObjectTypeCompare((PetscObject)C, MATMPIDENSE, &host));
-    if (host) PetscCall(PetscObjectTypeCompareAny((PetscObject)A, &host, MATMPIAIJ, MATMPIBAIJ, MATMPIBAIJLIBXSMM, ""));
-    clear = (PetscBool)!host;
-  }
+  PetscCall(MatMPIXAIJ_MPIDenseGetProductClear_Private(A, B, C, &clear));
   // A_d^T B_loc overwrites the whole local block of C, so the reductions below can add to it
   PetscCall(MatMPIXAIJ_MPIDenseProductNumeric_Private(aij->A, bloc, cloc, MATPRODUCT_AtB, clear));
   n = data->workC->cmap->n;
