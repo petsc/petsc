@@ -8905,7 +8905,7 @@ PetscErrorCode DMComputeL2Diff(DM dm, PetscReal time, PetscErrorCode (**funcs)(P
 }
 
 /*@
-  DMComputeL2GradientDiff - This function computes the L_2 difference between the gradient of a function u and an FEM interpolant solution grad u_h.
+  DMComputeL2GradientDiff - This function computes the $L_2$ difference between the gradient of a function $u$ and the gradient of an FEM interpolant solution $u_h$.
 
   Collective
 
@@ -8915,12 +8915,19 @@ PetscErrorCode DMComputeL2Diff(DM dm, PetscReal time, PetscErrorCode (**funcs)(P
 . funcs - The gradient functions to evaluate for each field component
 . ctxs  - Optional array of contexts to pass to each function, or `NULL`.
 . X     - The coefficient vector u_h, a global vector
-- n     - The vector to project along
+- n     - The vector to project along, or `NULL` to compare the full gradient
 
   Output Parameter:
-. diff - The diff ||(grad u - grad u_h) . n||_2
+. diff - The diff $||(\nabla u - \nabla u_h) \cdot n||_2$, or $||\nabla u - \nabla u_h||_2$ when `n` is `NULL`
 
   Level: developer
+
+  Notes:
+  Each function in `funcs` receives `n`. If `n` is given, it returns the `Nc` components of $\nabla u \cdot n$. If `n` is
+  `NULL`, it returns the full gradient as `Nc * cdim` values, where `cdim` is the coordinate dimension. Entry `c * cdim + d`
+  is the derivative of component `c` in direction `d`. A `DM` with a basis transform requires `n`.
+
+  As in `DMComputeL2Diff()`, the essential boundary values are inserted into the local vector before the comparison.
 
   Developer Notes:
   This API is specific to only particular usage of `DM`
