@@ -41,7 +41,7 @@ PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugpro
 /*
   DMPlexGetRawFaces_Internal - Gets groups of vertices that correspond to faces for the given cone
 */
-PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscInt cone[], PetscInt *numFaces, const DMPolytopeType *faceTypes[], const PetscInt *faceSizes[], const PetscInt *faces[])
+PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscInt cone[], PetscInt cone_size, PetscInt *numFaces, const DMPolytopeType *faceTypes[], const PetscInt *faceSizes[], const PetscInt *faces[])
 {
   DMPolytopeType *typesTmp = NULL;
   PetscInt       *sizesTmp = NULL, *facesTmp = NULL;
@@ -161,6 +161,30 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
       facesTmp[6] = cone[3];
       facesTmp[7] = cone[0];
       *faces      = facesTmp;
+    }
+    break;
+  case DM_POLYTOPE_NGON:
+    PetscCheck(cone_size >= 3, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "NGON cell must have at least 3 vertices, got %" PetscInt_FMT, cone_size);
+    PetscCheck(cone_size <= maxSize, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "NGON cone size %" PetscInt_FMT " exceeds maxSize %" PetscInt_FMT, cone_size, maxSize);
+    // The vertices in the cone traverse the boundary of the cell in order
+    if (numFaces != NULL) *numFaces = cone_size;
+    if (faceTypes != NULL) {
+      for (PetscInt f = 0; f < cone_size; f++) typesTmp[f] = DM_POLYTOPE_SEGMENT;
+      *faceTypes = typesTmp;
+    }
+    if (faceSizes != NULL) {
+      for (PetscInt f = 0; f < cone_size; f++) sizesTmp[f] = 2;
+      *faceSizes = sizesTmp;
+    }
+    if (faces != NULL) {
+      for (PetscInt f = 0; f < cone_size - 1; f++) {
+        facesTmp[f * 2 + 0] = cone[f + 0];
+        facesTmp[f * 2 + 1] = cone[f + 1];
+      }
+      // The last segment connects the last vertex to the first vertex
+      facesTmp[(cone_size - 1) * 2 + 0] = cone[cone_size - 1];
+      facesTmp[(cone_size - 1) * 2 + 1] = cone[0];
+      *faces                            = facesTmp;
     }
     break;
   case DM_POLYTOPE_SEG_PRISM_TENSOR:
@@ -470,6 +494,7 @@ PetscErrorCode DMPlexGetRawFaces_Internal(DM dm, DMPolytopeType ct, const PetscI
     }
     break;
   default:
+    if (numFaces != NULL) *numFaces = -1; // Avoid a maybe-uninitialized warning in callers
     SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "No face description for cell type %s", DMPolytopeTypes[ct]);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -522,7 +547,7 @@ PetscErrorCode DMPlexInterpolateFaces_Internal(DM dm, PetscInt cellDepth, DM idm
     PetscCall(DMPlexGetConeSize(dm, c, &coneSize));
     for (PetscInt j = 0; j < coneSize; j++) minCone = PetscMin(cone[j], minCone);
     // Ignore faces since they are interpolated
-    if (ct != DM_POLYTOPE_SEGMENT && ct != DM_POLYTOPE_POINT_PRISM_TENSOR) PetscCall(DMPlexGetRawFaces_Internal(dm, ct, cone, &numFaces, NULL, NULL, NULL));
+    if (ct != DM_POLYTOPE_SEGMENT && ct != DM_POLYTOPE_POINT_PRISM_TENSOR) PetscCall(DMPlexGetRawFaces_Internal(dm, ct, cone, coneSize, &numFaces, NULL, NULL, NULL));
     cntFaces += numFaces;
   }
   // Encode so that we can use 0 as an excluded value, instead of PETSC_INT_MAX
@@ -535,13 +560,14 @@ PetscErrorCode DMPlexInterpolateFaces_Internal(DM dm, PetscInt cellDepth, DM idm
     const PetscInt       *cone, *faceSizes, *faces;
     const DMPolytopeType *faceTypes;
     DMPolytopeType        ct;
-    PetscInt              numFaces, foff = 0;
+    PetscInt              numFaces, foff = 0, coneSize;
 
     PetscCall(DMPlexGetCellType(dm, c, &ct));
     PetscCall(DMPlexGetCone(dm, c, &cone));
+    PetscCall(DMPlexGetConeSize(dm, c, &coneSize));
     // Ignore faces since they are interpolated
     if (ct != DM_POLYTOPE_SEGMENT && ct != DM_POLYTOPE_POINT_PRISM_TENSOR) {
-      PetscCall(DMPlexGetRawFaces_Internal(dm, ct, cone, &numFaces, &faceTypes, &faceSizes, &faces));
+      PetscCall(DMPlexGetRawFaces_Internal(dm, ct, cone, coneSize, &numFaces, &faceTypes, &faceSizes, &faces));
     } else {
       numFaces = 0;
     }
@@ -586,12 +612,13 @@ PetscErrorCode DMPlexInterpolateFaces_Internal(DM dm, PetscInt cellDepth, DM idm
         const PetscInt       *cone, *faceSizes, *faces;
         const DMPolytopeType *faceTypes;
         DMPolytopeType        ct;
-        PetscInt              numFaces, foff = 0;
+        PetscInt              numFaces, foff = 0, coneSize;
 
         PetscCall(DMPlexGetCellType(dm, c, &ct));
         PetscCall(DMPlexGetCone(dm, c, &cone));
+        PetscCall(DMPlexGetConeSize(dm, c, &coneSize));
         if (ct != DM_POLYTOPE_SEGMENT && ct != DM_POLYTOPE_POINT_PRISM_TENSOR) {
-          PetscCall(DMPlexGetRawFaces_Internal(dm, ct, cone, &numFaces, &faceTypes, &faceSizes, &faces));
+          PetscCall(DMPlexGetRawFaces_Internal(dm, ct, cone, coneSize, &numFaces, &faceTypes, &faceSizes, &faces));
         } else {
           numFaces = 0;
         }
@@ -652,20 +679,21 @@ PetscErrorCode DMPlexInterpolateFaces_Internal(DM dm, PetscInt cellDepth, DM idm
   }
   cntFaces = 0;
   for (PetscInt c = cStart; c < cEnd; ++c) {
-    const PetscInt       *cone, *faceSizes;
+    const PetscInt       *cone, *faceSizes = NULL;
     const DMPolytopeType *faceTypes;
     DMPolytopeType        ct;
-    PetscInt              numFaces, poff = 0;
+    PetscInt              numFaces = 0, poff = 0, coneSize;
 
     PetscCall(DMPlexGetCellType(dm, c, &ct));
     PetscCall(DMPlexGetCone(dm, c, &cone));
+    PetscCall(DMPlexGetConeSize(dm, c, &coneSize));
     if (c >= fStart) poff = fEnd - fStart;
     if (ct == DM_POLYTOPE_SEGMENT || ct == DM_POLYTOPE_POINT_PRISM_TENSOR) {
       PetscCall(DMPlexSetCellType(idm, c + poff, ct));
       PetscCall(DMPlexSetConeSize(idm, c + poff, 2));
       continue;
     }
-    PetscCall(DMPlexGetRawFaces_Internal(dm, ct, cone, &numFaces, &faceTypes, &faceSizes, NULL));
+    PetscCall(DMPlexGetRawFaces_Internal(dm, ct, cone, coneSize, &numFaces, &faceTypes, &faceSizes, NULL));
     PetscCall(DMPlexSetCellType(idm, c + poff, ct));
     PetscCall(DMPlexSetConeSize(idm, c + poff, numFaces));
     for (PetscInt cf = 0; cf < numFaces; ++cf) {
@@ -735,7 +763,7 @@ PetscErrorCode DMPlexInterpolateFaces_Internal(DM dm, PetscInt cellDepth, DM idm
         PetscCall(DMPlexSetConeOrientation(idm, c + poff, cone));
         continue;
       }
-      PetscCall(DMPlexGetRawFaces_Internal(dm, ct, cone, &numFaces, &faceTypes, &faceSizes, &faces));
+      PetscCall(DMPlexGetRawFaces_Internal(dm, ct, cone, coneSize, &numFaces, &faceTypes, &faceSizes, &faces));
       for (PetscInt cf = 0; cf < numFaces; foff += faceSizes[cf], ++cf) {
         DMPolytopeType  faceType = faceTypes[cf];
         const PetscInt  faceSize = faceSizes[cf];
@@ -754,7 +782,7 @@ PetscErrorCode DMPlexInterpolateFaces_Internal(DM dm, PetscInt cellDepth, DM idm
           PetscCall(DMPlexGetCone(idm, f, &fcone2));
           PetscCheck(coneSize == faceSize, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid number of face vertices %" PetscInt_FMT " for face %" PetscInt_FMT " should be %" PetscInt_FMT, coneSize, f, faceSize);
           /* Notice that we have to use vertices here because the lower dimensional faces have not been created yet */
-          PetscCall(DMPolytopeGetVertexOrientation(faceType, fcone2, face, &ornt));
+          PetscCall(DMPolytopeGetVertexOrientation(faceType, coneSize, fcone2, face, &ornt));
           PetscCall(DMPlexInsertConeOrientation(idm, c + poff, cf, ornt));
         }
         cntFaces++;
@@ -911,7 +939,7 @@ PetscErrorCode DMPlexOrientInterface_Internal(DM dm)
       }
       if (debug) PetscCall(PetscSynchronizedPrintf(comm, " mainCone=[%4" PetscInt_FMT " %4" PetscInt_FMT " %4" PetscInt_FMT " %4" PetscInt_FMT "]\n", mainCone[0], mainCone[1], mainCone[2], mainCone[3]));
       /* Set the desired order of p's cone points and fix orientations accordingly */
-      PetscCall(DMPolytopeGetOrientation(ct, cone, mainCone, &o));
+      PetscCall(DMPolytopeGetOrientation(ct, coneSize, cone, mainCone, &o));
       PetscCall(DMPlexOrientPoint(dm, p, o));
     } else if (debug) PetscCall(PetscSynchronizedPrintf(comm, " ==\n"));
   }

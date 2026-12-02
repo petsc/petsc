@@ -23,6 +23,19 @@ typedef struct _PetscHashAuxKey {
 
 PETSC_HASH_MAP(HMapAux, PetscHashAuxKey, Vec, PetscHashAuxKeyHash, PetscHashAuxKeyEqual, PETSC_NULLPTR)
 
+// Linked list that caches the arrangements of a parameterized cell type, such as DM_POLYTOPE_NGON
+typedef struct _DMPolytopeOrientation *DMPolytopeOrientation;
+struct _DMPolytopeOrientation {
+  DMPolytopeType        ct;
+  PetscInt              param;
+  PetscInt             *arrangements;
+  PetscInt             *vertex_arrangements;
+  DMPolytopeOrientation next;
+};
+
+PETSC_INTERN DMPolytopeOrientation DMPolytopeParameterizedOrientations;
+PETSC_INTERN PetscErrorCode        DMPolytopeParameterizedOrientationsDestroy_Private(void);
+
 struct _n_DMGeneratorFunctionList {
   PetscErrorCode (*generate)(DM, PetscBool, DM *);
   PetscErrorCode (*refine)(DM, PetscReal *, DM *);

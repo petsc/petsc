@@ -1,75 +1,158 @@
 #include <petsc/private/dmpleximpl.h> /*I   "petscdmplex.h"   I*/
 #include <../src/sys/classes/viewer/impls/vtk/vtkvimpl.h>
 
-PetscErrorCode DMPlexVTKGetCellType_Internal(DM dm, PetscInt dim, PetscInt corners, PetscInt *cellType)
+// Copied from `Common/DataModel/vtkCellType.h` in the VTK library, changed from enum to #define
+// Linear cells
+#define VTK_EMPTY_CELL       0
+#define VTK_VERTEX           1
+#define VTK_POLY_VERTEX      2
+#define VTK_LINE             3
+#define VTK_POLY_LINE        4
+#define VTK_TRIANGLE         5
+#define VTK_TRIANGLE_STRIP   6
+#define VTK_POLYGON          7
+#define VTK_PIXEL            8
+#define VTK_QUAD             9
+#define VTK_TETRA            10
+#define VTK_VOXEL            11
+#define VTK_HEXAHEDRON       12
+#define VTK_WEDGE            13
+#define VTK_PYRAMID          14
+#define VTK_PENTAGONAL_PRISM 15
+#define VTK_HEXAGONAL_PRISM  16
+
+// Quadratic, isoparametric cells
+#define VTK_QUADRATIC_EDGE                   21
+#define VTK_QUADRATIC_TRIANGLE               22
+#define VTK_QUADRATIC_QUAD                   23
+#define VTK_QUADRATIC_POLYGON                36
+#define VTK_QUADRATIC_TETRA                  24
+#define VTK_QUADRATIC_HEXAHEDRON             25
+#define VTK_QUADRATIC_WEDGE                  26
+#define VTK_QUADRATIC_PYRAMID                27
+#define VTK_BIQUADRATIC_QUAD                 28
+#define VTK_TRIQUADRATIC_HEXAHEDRON          29
+#define VTK_TRIQUADRATIC_PYRAMID             37
+#define VTK_QUADRATIC_LINEAR_QUAD            30
+#define VTK_QUADRATIC_LINEAR_WEDGE           31
+#define VTK_BIQUADRATIC_QUADRATIC_WEDGE      32
+#define VTK_BIQUADRATIC_QUADRATIC_HEXAHEDRON 33
+#define VTK_BIQUADRATIC_TRIANGLE             34
+
+// Polyhedron cell (consisting of polygonal faces)
+#define VTK_POLYHEDRON 42
+
+PetscErrorCode DMPlexVTKGetCellType_Internal(DMPolytopeType dm_polytope, PetscInt closure_size, PetscInt *cellType)
 {
   PetscFunctionBegin;
-  *cellType = -1;
-  switch (dim) {
-  case 0:
-    switch (corners) {
-    case 1:
-      *cellType = 1; /* VTK_VERTEX */
-      break;
-    default:
-      break;
-    }
+  switch (dm_polytope) {
+  case DM_POLYTOPE_POINT:
+    *cellType = VTK_VERTEX;
     break;
-  case 1:
-    switch (corners) {
+  case DM_POLYTOPE_POINT_PRISM_TENSOR:
+  case DM_POLYTOPE_SEGMENT:
+    switch (closure_size) {
     case 2:
-      *cellType = 3; /* VTK_LINE */
+      *cellType = VTK_LINE;
       break;
     case 3:
-      *cellType = 21; /* VTK_QUADRATIC_EDGE */
+      *cellType = VTK_QUADRATIC_EDGE;
       break;
     default:
-      break;
+      goto unsupported_combo;
     }
     break;
-  case 2:
-    switch (corners) {
+  case DM_POLYTOPE_TRIANGLE:
+    switch (closure_size) {
     case 3:
-      *cellType = 5; /* VTK_TRIANGLE */
-      break;
-    case 4:
-      *cellType = 9; /* VTK_QUAD */
+      *cellType = VTK_TRIANGLE;
       break;
     case 6:
-      *cellType = 22; /* VTK_QUADRATIC_TRIANGLE */
-      break;
-    case 9:
-      *cellType = 23; /* VTK_QUADRATIC_QUAD */
+      *cellType = VTK_QUADRATIC_TRIANGLE;
       break;
     default:
-      break;
+      goto unsupported_combo;
     }
     break;
-  case 3:
-    switch (corners) {
+  case DM_POLYTOPE_QUADRILATERAL:
+  case DM_POLYTOPE_SEG_PRISM_TENSOR:
+    switch (closure_size) {
     case 4:
-      *cellType = 10; /* VTK_TETRA */
-      break;
-    case 5:
-      *cellType = 14; /* VTK_PYRAMID */
-      break;
-    case 6:
-      *cellType = 13; /* VTK_WEDGE */
+      *cellType = VTK_QUAD;
       break;
     case 8:
-      *cellType = 12; /* VTK_HEXAHEDRON */
+      *cellType = VTK_QUADRATIC_QUAD;
       break;
-    case 10:
-      *cellType = 24; /* VTK_QUADRATIC_TETRA */
-      break;
-    case 27:
-      *cellType = 29; /* VTK_QUADRATIC_HEXAHEDRON */
+    case 9:
+      *cellType = VTK_BIQUADRATIC_QUAD;
       break;
     default:
-      break;
+      goto unsupported_combo;
     }
+    break;
+  case DM_POLYTOPE_NGON:
+    *cellType = VTK_POLYGON;
+    break;
+  case DM_POLYTOPE_TETRAHEDRON:
+    switch (closure_size) {
+    case 4:
+      *cellType = VTK_TETRA;
+      break;
+    case 10:
+      *cellType = VTK_QUADRATIC_TETRA;
+      break;
+    default:
+      goto unsupported_combo;
+    }
+    break;
+  case DM_POLYTOPE_QUAD_PRISM_TENSOR:
+  case DM_POLYTOPE_HEXAHEDRON:
+    switch (closure_size) {
+    case 8:
+      *cellType = VTK_HEXAHEDRON;
+      break;
+    case 20:
+      *cellType = VTK_QUADRATIC_HEXAHEDRON;
+      break;
+    case 27:
+      *cellType = VTK_TRIQUADRATIC_HEXAHEDRON;
+      break;
+    default:
+      goto unsupported_combo;
+    }
+    break;
+  case DM_POLYTOPE_TRI_PRISM_TENSOR:
+  case DM_POLYTOPE_TRI_PRISM:
+    switch (closure_size) {
+    case 6:
+      *cellType = VTK_WEDGE;
+      break;
+    default:
+      goto unsupported_combo;
+    }
+    break;
+  case DM_POLYTOPE_PYRAMID:
+    switch (closure_size) {
+    case 5:
+      *cellType = VTK_PYRAMID;
+      break;
+    case 13:
+      *cellType = VTK_QUADRATIC_PYRAMID;
+      break;
+    case 19:
+      *cellType = VTK_TRIQUADRATIC_PYRAMID;
+      break;
+    default:
+      goto unsupported_combo;
+    }
+    break;
+  default:
+    goto unsupported_combo;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
+
+unsupported_combo:
+  SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "No VTK cell type for %s with %" PetscInt_FMT " nodes", DMPolytopeTypes[dm_polytope], closure_size);
 }
 
 /*@

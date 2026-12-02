@@ -2784,6 +2784,7 @@ static PetscErrorCode DMPlexComputeGeometryFVM_2D_Internal(DM dm, PetscInt dim, 
   PetscFunctionBegin;
   /* Must check for hybrid cells because prisms have a different orientation scheme */
   PetscCall(DMPlexGetCellType(dm, cell, &ct));
+  PetscCheck(ct != DM_POLYTOPE_NGON, PETSC_COMM_SELF, PETSC_ERR_SUP, "NGON not supported for FVM computation");
   switch (ct) {
   case DM_POLYTOPE_SEG_PRISM_TENSOR:
     fv[2] = 3;
@@ -2848,7 +2849,7 @@ static PetscErrorCode DMPlexComputeGeometryFVM_3D_Internal(DM dm, PetscInt dim, 
   const PetscInt       *cone, *faceSizes, *faces;
   const DMPolytopeType *faceTypes;
   PetscBool             isHybrid = PETSC_FALSE;
-  PetscInt              numFaces, f, fOff = 0, p, d;
+  PetscInt              numFaces, f, fOff = 0, p, d, orderSize;
 
   PetscFunctionBegin;
   PetscCheck(dim <= 3, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "No support for dim %" PetscInt_FMT " > 3", dim);
@@ -2869,7 +2870,9 @@ static PetscErrorCode DMPlexComputeGeometryFVM_3D_Internal(DM dm, PetscInt dim, 
   PetscCall(DMPlexGetCone(dm, cell, &cone));
 
   // Using the closure of faces for coordinates does not work in periodic geometries, so we index into the cell coordinates
-  PetscCall(DMPlexGetRawFaces_Internal(dm, ct, order, &numFaces, &faceTypes, &faceSizes, &faces));
+  PetscCheck(ct != DM_POLYTOPE_NGON, PETSC_COMM_SELF, PETSC_ERR_SUP, "NGON not supported for FVM computation");
+  PetscCall(PetscIntCast(PETSC_STATIC_ARRAY_LENGTH(order), &orderSize));
+  PetscCall(DMPlexGetRawFaces_Internal(dm, ct, order, orderSize, &numFaces, &faceTypes, &faceSizes, &faces));
   PetscCall(DMPlexGetCellCoordinates(dm, cell, &isDG, &coordSize, &array, &coords));
   for (f = 0; f < numFaces; ++f) {
     PetscBool flip = isHybrid && f == 0 ? PETSC_TRUE : PETSC_FALSE; /* The first hybrid face is reversed */

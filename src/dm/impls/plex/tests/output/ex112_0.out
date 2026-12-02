@@ -1,0 +1,15 @@
+DM Object: dm_interp 3 MPI processes
+  type: plex
+dm_interp in 2 dimensions:
+  Number of 0-cells per rank: 55 45 40
+  Number of 1-cells per rank: 55 55 50
+  Number of 2-cells per rank: 11 11 10
+Labels:
+  celltype: 3 strata with value/size (0 (55), 1 (55), 17 (11))
+  depth: 3 strata with value/size (0 (55), 1 (55), 2 (11))
+Ngon Parameterizations:
+[rank] index: param count
+[0] 0: 5 11
+[1] 0: 5 1
+[1] 2: 6 10
+[2] 0: 6 10

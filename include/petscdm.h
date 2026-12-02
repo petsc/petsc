@@ -462,6 +462,21 @@ PETSC_EXTERN PetscErrorCode DMMonitorCancel(DM);
 PETSC_EXTERN PetscErrorCode DMMonitorSetFromOptions(DM, const char[], const char[], const char[], PetscErrorCode (*)(DM, PetscCtx), PetscErrorCode (*)(DM, PetscViewerAndFormat *), PetscBool *);
 PETSC_EXTERN PetscErrorCode DMMonitor(DM);
 
+/*@
+  DMPolytopeTypeIsHybrid - Whether the cell type is a tensor product prism (hybrid) cell
+
+  Not Collective; No Fortran support
+
+  Input Parameter:
+. ct - The `DMPolytopeType`
+
+  Level: advanced
+
+  Note:
+  The hybrid cell types are `DM_POLYTOPE_POINT_PRISM_TENSOR`, `DM_POLYTOPE_SEG_PRISM_TENSOR`, `DM_POLYTOPE_TRI_PRISM_TENSOR`, and `DM_POLYTOPE_QUAD_PRISM_TENSOR`.
+
+.seealso: [](ch_dmbase), `DMPolytopeType`, `DMPolytopeTypeGetDim()`
+@*/
 static inline PetscBool DMPolytopeTypeIsHybrid(DMPolytopeType ct)
 {
   switch (ct) {
@@ -475,6 +490,21 @@ static inline PetscBool DMPolytopeTypeIsHybrid(DMPolytopeType ct)
   }
 }
 
+/*@
+  DMPolytopeTypeGetDim - Returns the topological dimension of a cell type
+
+  Not Collective; No Fortran support
+
+  Input Parameter:
+. ct - The `DMPolytopeType`
+
+  Level: advanced
+
+  Note:
+  Returns -1 for `DM_POLYTOPE_UNKNOWN` and other cell types without a defined dimension.
+
+.seealso: [](ch_dmbase), `DMPolytopeType`, `DMPolytopeTypeGetConeSize()`, `DMPolytopeTypeGetNumVertices()`, `DMPolytopeTypeSimpleShape()`
+@*/
 static inline PetscInt DMPolytopeTypeGetDim(DMPolytopeType ct)
 {
   switch (ct) {
@@ -487,6 +517,7 @@ static inline PetscInt DMPolytopeTypeGetDim(DMPolytopeType ct)
   case DM_POLYTOPE_QUADRILATERAL:
   case DM_POLYTOPE_SEG_PRISM_TENSOR:
   case DM_POLYTOPE_UNKNOWN_FACE:
+  case DM_POLYTOPE_NGON:
     return 2;
   case DM_POLYTOPE_TETRAHEDRON:
   case DM_POLYTOPE_HEXAHEDRON:
@@ -501,6 +532,24 @@ static inline PetscInt DMPolytopeTypeGetDim(DMPolytopeType ct)
   }
 }
 
+/*@
+  DMPolytopeTypeGetConeSize - Returns the cone size of a cell type
+
+  Not Collective; No Fortran support
+
+  Input Parameter:
+. ct - The `DMPolytopeType`
+
+  Level: advanced
+
+  Notes:
+  The cone size is the number of faces of dimension one less than the cell type.
+  Returns -1 for cell types without a fixed cone size.
+
+  To get the cone size for normal and parameterized cell types (such as `DM_POLYTOPE_NGON`), see `DMPolytopeTypeParameterizedGetConeSize()`.
+
+.seealso: [](ch_dmbase), `DMPolytopeType`, `DM_POLYTOPE_NGON`, `DMPolytopeTypeGetNumVertices()`, `DMPolytopeTypeGetArrangement()`, `DMPolytopeTypeParameterizedGetConeSize()`
+@*/
 static inline PetscInt DMPolytopeTypeGetConeSize(DMPolytopeType ct)
 {
   switch (ct) {
@@ -533,6 +582,23 @@ static inline PetscInt DMPolytopeTypeGetConeSize(DMPolytopeType ct)
   }
 }
 
+/*@
+  DMPolytopeTypeGetNumVertices - Returns the number of vertices of a cell type
+
+  Not Collective; No Fortran support
+
+  Input Parameter:
+. ct - The `DMPolytopeType`
+
+  Level: advanced
+
+  Notes:
+  Returns -1 for cell types without a fixed number of vertices.
+
+  To get the number of vertices for normal and parameterized cell types (such as `DM_POLYTOPE_NGON`), see `DMPolytopeTypeParameterizedGetNumVertices()`.
+
+.seealso: [](ch_dmbase), `DMPolytopeType`, `DM_POLYTOPE_NGON`, `DMPolytopeTypeGetConeSize()`, `DMPolytopeTypeGetVertexArrangement()`, `DMPolytopeTypeParameterizedGetNumVertices()`
+@*/
 static inline PetscInt DMPolytopeTypeGetNumVertices(DMPolytopeType ct)
 {
   switch (ct) {
@@ -565,11 +631,46 @@ static inline PetscInt DMPolytopeTypeGetNumVertices(DMPolytopeType ct)
   }
 }
 
+/*@
+  DMPolytopeTypeSimpleShape - Returns the simplex or tensor product cell type of a given dimension
+
+  Not Collective; No Fortran support
+
+  Input Parameters:
++ dim     - The topological dimension, from 0 to 3
+- simplex - `PETSC_TRUE` for a simplex, `PETSC_FALSE` for a tensor product cell
+
+  Level: advanced
+
+  Note:
+  Returns `DM_POLYTOPE_POINT` for `dim` 0 and `DM_POLYTOPE_SEGMENT` for `dim` 1, regardless of `simplex`.
+  For `dim` 2 it returns `DM_POLYTOPE_TRIANGLE` or `DM_POLYTOPE_QUADRILATERAL`, and for `dim` 3 it returns `DM_POLYTOPE_TETRAHEDRON` or `DM_POLYTOPE_HEXAHEDRON`.
+  Returns `DM_POLYTOPE_UNKNOWN` for any other `dim`.
+
+.seealso: [](ch_dmbase), `DMPolytopeType`, `DMPolytopeTypeGetDim()`
+@*/
 static inline DMPolytopeType DMPolytopeTypeSimpleShape(PetscInt dim, PetscBool simplex)
 {
   return dim == 0 ? DM_POLYTOPE_POINT : (dim == 1 ? DM_POLYTOPE_SEGMENT : (dim == 2 ? (simplex ? DM_POLYTOPE_TRIANGLE : DM_POLYTOPE_QUADRILATERAL) : (dim == 3 ? (simplex ? DM_POLYTOPE_TETRAHEDRON : DM_POLYTOPE_HEXAHEDRON) : DM_POLYTOPE_UNKNOWN)));
 }
 
+/*@
+  DMPolytopeTypeGetNumArrangements - Returns the number of arrangements (orientations) of a cell type
+
+  Not Collective; No Fortran support
+
+  Input Parameter:
+. ct - The `DMPolytopeType`
+
+  Level: advanced
+
+  Notes:
+  To get the number of arrangements for normal and parameterized cell types (such as `DM_POLYTOPE_NGON`), see `DMPolytopeTypeParameterizedGetNumArrangements()`.
+
+  Orientations of `ct` run from -n/2 to n/2 - 1, where n is the returned value.
+
+.seealso: [](ch_dmbase), `DMPolytopeType`, `DM_POLYTOPE_NGON`, `DMPolytopeTypeIsParameterized()`, `DMPolytopeTypeParameterizedGetArrangement()`, `DMPolytopeTypeParameterizedComposeOrientation()`
+@*/
 static inline PetscInt DMPolytopeTypeGetNumArrangements(DMPolytopeType ct)
 {
   switch (ct) {
@@ -602,7 +703,24 @@ static inline PetscInt DMPolytopeTypeGetNumArrangements(DMPolytopeType ct)
   }
 }
 
-/* An arrangement is a face order combined with an orientation for each face */
+/*@
+  DMPolytopeTypeGetArrangement - Get the arrangement of the cone for a cell type in a specific orientation
+
+  Not Collective; No Fortran support
+
+  Input Parameters:
++ ct - Polytope to get arrangements for
+- o  - Orientation to get arrangements of
+
+  Level: advanced
+
+  Notes:
+  The returned pointer is to static data that should not be freed. The points and point orientations of the cone of `ct` in the `o` orientation are interleaved as pairs [p0, o0, p1, o1, ...]. The array size is 2 * `DMPolytopeTypeGetConeSize()`.
+
+  To get arrangements for normal and parameterized cell types (such as `DM_POLYTOPE_NGON`), see `DMPolytopeTypeParameterizedGetArrangement()`.
+
+.seealso: [](ch_unstructured), `DM`, `DMPLEX`, `DM_POLYTOPE_NGON`, `DMPolytopeTypeGetVertexArrangement()`, `DMPolytopeTypeGetConeSize()`, `DMPolytopeTypeParameterizedGetArrangement()`
+@*/
 static inline const PetscInt *DMPolytopeTypeGetArrangement(DMPolytopeType ct, PetscInt o)
 {
   static const PetscInt pntArr[1 * 2] = {0, 0};
@@ -805,7 +923,24 @@ static inline const PetscInt *DMPolytopeTypeGetArrangement(DMPolytopeType ct, Pe
   }
 }
 
-/* A vertex arrangement is a vertex order */
+/*@
+  DMPolytopeTypeGetVertexArrangement - Get the vertex arrangement for a cell type in a specific orientation
+
+  Not Collective; No Fortran support
+
+  Input Parameters:
++ ct - Polytope to get arrangements for
+- o  - Orientation to get arrangements of
+
+  Level: advanced
+
+  Notes:
+  The returned pointer is to static data that should not be freed. The array size is `DMPolytopeTypeGetNumVertices()`.
+
+  To get vertex arrangements for normal and parameterized cell types (such as `DM_POLYTOPE_NGON`), see `DMPolytopeTypeParameterizedGetVertexArrangement()`.
+
+.seealso: [](ch_unstructured), `DM`, `DMPLEX`, `DM_POLYTOPE_NGON`, `DMPolytopeTypeGetArrangement()`, `DMPolytopeTypeGetNumVertices()`, `DMPolytopeTypeParameterizedGetVertexArrangement()`
+@*/
 static inline const PetscInt *DMPolytopeTypeGetVertexArrangement(DMPolytopeType ct, PetscInt o)
 {
   static const PetscInt pntVerts[1]      = {0};
@@ -976,7 +1111,23 @@ static inline const PetscInt *DMPolytopeTypeGetVertexArrangement(DMPolytopeType 
   }
 }
 
-/* This is orientation o1 acting on orientation o2 */
+/*@
+  DMPolytopeTypeComposeOrientation - Returns the orientation of a cell type that results from orientation `o1` acting on orientation `o2`
+
+  Not Collective; No Fortran support
+
+  Input Parameters:
++ ct - The `DMPolytopeType`
+. o1 - The orientation that acts
+- o2 - The orientation acted on
+
+  Level: advanced
+
+  Note:
+  To compose orientations for normal and parameterized cell types (such as `DM_POLYTOPE_NGON`), see `DMPolytopeTypeParameterizedComposeOrientation()`.
+
+.seealso: [](ch_dmbase), `DMPolytopeType`, `DM_POLYTOPE_NGON`, `DMPolytopeTypeComposeOrientationInv()`, `DMPolytopeTypeGetNumArrangements()`, `DMPolytopeTypeParameterizedComposeOrientation()`
+@*/
 static inline PetscInt DMPolytopeTypeComposeOrientation(DMPolytopeType ct, PetscInt o1, PetscInt o2)
 {
   static const PetscInt segMult[2 * 2]   = {0, -1, -1, 0};
@@ -1097,7 +1248,23 @@ static inline PetscInt DMPolytopeTypeComposeOrientation(DMPolytopeType ct, Petsc
   }
 }
 
-/* This is orientation o1 acting on orientation o2^{-1} */
+/*@
+  DMPolytopeTypeComposeOrientationInv - Returns the orientation of a cell type that results from orientation `o1` acting on the inverse of orientation `o2`
+
+  Not Collective; No Fortran support
+
+  Input Parameters:
++ ct - The `DMPolytopeType`
+. o1 - The orientation that acts
+- o2 - The orientation whose inverse is acted on
+
+  Level: advanced
+
+  Note:
+  To compose orientations for normal and parameterized cell types (such as `DM_POLYTOPE_NGON`), see `DMPolytopeTypeParameterizedComposeOrientationInv()`.
+
+.seealso: [](ch_dmbase), `DMPolytopeType`, `DM_POLYTOPE_NGON`, `DMPolytopeTypeComposeOrientation()`, `DMPolytopeTypeGetNumArrangements()`, `DMPolytopeTypeParameterizedComposeOrientationInv()`
+@*/
 static inline PetscInt DMPolytopeTypeComposeOrientationInv(DMPolytopeType ct, PetscInt o1, PetscInt o2)
 {
   static const PetscInt triInv[6]    = {-3, -2, -1, 0, 2, 1};
@@ -1137,8 +1304,168 @@ static inline PetscInt DMPolytopeTypeComposeOrientationInv(DMPolytopeType ct, Pe
   }
 }
 
-PETSC_EXTERN PetscErrorCode DMPolytopeMatchOrientation(DMPolytopeType, const PetscInt[], const PetscInt[], PetscInt *, PetscBool *);
-PETSC_EXTERN PetscErrorCode DMPolytopeMatchVertexOrientation(DMPolytopeType, const PetscInt[], const PetscInt[], PetscInt *, PetscBool *);
-PETSC_EXTERN PetscErrorCode DMPolytopeGetOrientation(DMPolytopeType, const PetscInt[], const PetscInt[], PetscInt *);
-PETSC_EXTERN PetscErrorCode DMPolytopeGetVertexOrientation(DMPolytopeType, const PetscInt[], const PetscInt[], PetscInt *);
+PETSC_EXTERN PetscErrorCode DMPolytopeTypeParameterizedGetArrangement(DMPolytopeType, PetscInt, PetscInt, const PetscInt **);
+PETSC_EXTERN PetscErrorCode DMPolytopeTypeParameterizedGetVertexArrangement(DMPolytopeType, PetscInt, PetscInt, const PetscInt **);
+
+/*@
+  DMPolytopeTypeIsParameterized - Whether the cell type may have a parameter associated with it
+
+  Not Collective; No Fortran support
+
+  Input Parameter:
+. ct - The `DMPolytopeType`
+
+  Level: advanced
+
+  Note:
+  A parameterized cell type needs an extra parameter to define its topology completely.
+  For example, `DM_POLYTOPE_NGON` represents arbitrary-sided polygons and needs a parameter to represent which kind of polygon (that is, how many sides or vertices it has).
+
+.seealso: [](ch_dmbase), `DMPolytopeType`, `DM_POLYTOPE_NGON`, `DMPolytopeTypeParameterizedGetNumVertices()`, `DMPolytopeTypeParameterizedGetNumArrangements()`
+@*/
+static inline PetscBool DMPolytopeTypeIsParameterized(DMPolytopeType ct)
+{
+  return ct == DM_POLYTOPE_NGON ? PETSC_TRUE : PETSC_FALSE;
+}
+
+/*@
+  DMPolytopeTypeParameterizedGetConeSize - Returns the cone size of a cell type
+
+  Not Collective; No Fortran support
+
+  Input Parameters:
++ ct    - The `DMPolytopeType`
+- param - Parameter for parameterized cell types (e.g. `DM_POLYTOPE_NGON`), otherwise ignored
+
+  Level: advanced
+
+  Note:
+  This is identical to `DMPolytopeTypeGetConeSize()`, but also valid for parameterized cell types.
+
+.seealso: [](ch_dmbase), `DMPolytopeType`, `DM_POLYTOPE_NGON`, `DMPolytopeTypeIsParameterized()`, `DMPolytopeTypeParameterizedGetNumVertices()`, `DMPolytopeTypeParameterizedGetNumArrangements()`
+@*/
+static inline PetscInt DMPolytopeTypeParameterizedGetConeSize(DMPolytopeType ct, PetscInt param)
+{
+  if (ct != DM_POLYTOPE_NGON) return DMPolytopeTypeGetConeSize(ct);
+
+  return param;
+}
+
+/*@
+  DMPolytopeTypeParameterizedGetNumVertices - Returns the number of vertices of a cell type
+
+  Not Collective; No Fortran support
+
+  Input Parameters:
++ ct    - The `DMPolytopeType`
+- param - Parameter for parameterized cell types (e.g. `DM_POLYTOPE_NGON`), otherwise ignored
+
+  Level: advanced
+
+  Note:
+  This is identical to `DMPolytopeTypeGetNumVertices()`, but also valid for parameterized cell types.
+
+.seealso: [](ch_dmbase), `DMPolytopeType`, `DM_POLYTOPE_NGON`, `DMPolytopeTypeIsParameterized()`, `DMPolytopeTypeParameterizedGetConeSize()`, `DMPolytopeTypeParameterizedGetVertexArrangement()`
+@*/
+static inline PetscInt DMPolytopeTypeParameterizedGetNumVertices(DMPolytopeType ct, PetscInt param)
+{
+  if (ct != DM_POLYTOPE_NGON) return DMPolytopeTypeGetNumVertices(ct);
+
+  return param;
+}
+
+/*@
+  DMPolytopeTypeParameterizedGetNumArrangements - Returns the number of arrangements (orientations) of a cell type
+
+  Not Collective; No Fortran support
+
+  Input Parameters:
++ ct    - The `DMPolytopeType`
+- param - Parameter for parameterized cell types (e.g. `DM_POLYTOPE_NGON`), otherwise ignored
+
+  Level: advanced
+
+  Notes:
+  This is identical to `DMPolytopeTypeGetNumArrangements()`, but also valid for parameterized cell types.
+
+  Orientations of `ct` run from -n/2 to n/2 - 1, where n is the returned value.
+
+.seealso: [](ch_dmbase), `DMPolytopeType`, `DM_POLYTOPE_NGON`, `DMPolytopeTypeIsParameterized()`, `DMPolytopeTypeParameterizedGetArrangement()`, `DMPolytopeTypeParameterizedComposeOrientation()`
+@*/
+static inline PetscInt DMPolytopeTypeParameterizedGetNumArrangements(DMPolytopeType ct, PetscInt param)
+{
+  if (ct != DM_POLYTOPE_NGON) return DMPolytopeTypeGetNumArrangements(ct);
+
+  return param * 2;
+}
+
+/*@
+  DMPolytopeTypeParameterizedComposeOrientation - Returns the orientation of a cell type that results from orientation `o_a` acting on orientation `o_b`
+
+  Not Collective; No Fortran support
+
+  Input Parameters:
++ ct    - The `DMPolytopeType`
+. param - Parameter for parameterized cell types (e.g. `DM_POLYTOPE_NGON`), otherwise ignored
+. o_a   - The orientation that acts
+- o_b   - The orientation acted on
+
+  Level: advanced
+
+  Note:
+  This is identical to `DMPolytopeTypeComposeOrientation()`, but also valid for parameterized cell types.
+
+.seealso: [](ch_dmbase), `DMPolytopeType`, `DM_POLYTOPE_NGON`, `DMPolytopeTypeIsParameterized()`, `DMPolytopeTypeParameterizedComposeOrientationInv()`, `DMPolytopeTypeParameterizedGetNumArrangements()`
+@*/
+static inline PetscInt DMPolytopeTypeParameterizedComposeOrientation(DMPolytopeType ct, PetscInt param, PetscInt o_a, PetscInt o_b)
+{
+  PetscInt r_a, r_b;
+
+  if (ct != DM_POLYTOPE_NGON) return DMPolytopeTypeComposeOrientation(ct, o_a, o_b);
+
+  // Get the rotation from orientation
+  r_a = o_a >= 0 ? o_a : (-o_a) - 1;
+  r_b = o_b >= 0 ? o_b : (-o_b) - 1;
+
+  if (o_a >= 0) {
+    if (o_b >= 0) return PetscModuloInt(r_a + r_b, param); // r_a r_b
+    else return -PetscModuloInt(r_b - r_a, param) - 1;     // r_a s_b
+  } else {
+    if (o_b >= 0) return -PetscModuloInt((r_a + r_b), param) - 1; // s_a, r_b
+    else return PetscModuloInt(r_b - r_a, param);                 // s_a, s_b
+  }
+}
+
+/*@
+  DMPolytopeTypeParameterizedComposeOrientationInv - Returns the orientation of a cell type that results from orientation `o_a` acting on the inverse of orientation `o_b`
+
+  Not Collective; No Fortran support
+
+  Input Parameters:
++ ct    - The `DMPolytopeType`
+. param - Parameter for parameterized cell types (e.g. `DM_POLYTOPE_NGON`), otherwise ignored
+. o_a   - The orientation that acts
+- o_b   - The orientation whose inverse is acted on
+
+  Level: advanced
+
+  Note:
+  This is identical to `DMPolytopeTypeComposeOrientationInv()`, but also valid for parameterized cell types.
+
+.seealso: [](ch_dmbase), `DMPolytopeType`, `DM_POLYTOPE_NGON`, `DMPolytopeTypeIsParameterized()`, `DMPolytopeTypeParameterizedComposeOrientation()`, `DMPolytopeTypeParameterizedGetNumArrangements()`
+@*/
+static inline PetscInt DMPolytopeTypeParameterizedComposeOrientationInv(DMPolytopeType ct, PetscInt param, PetscInt o_a, PetscInt o_b)
+{
+  if (ct != DM_POLYTOPE_NGON) return DMPolytopeTypeComposeOrientationInv(ct, o_a, o_b);
+
+  // For a pure rotation, the inverse completes the full rotation
+  if (o_b >= 0) o_b = PetscModuloInt((param - o_b), param);
+  // A flip is its own inverse, so o_b stays unchanged
+  return DMPolytopeTypeParameterizedComposeOrientation(ct, param, o_a, o_b);
+}
+
+PETSC_EXTERN PetscErrorCode DMPolytopeMatchOrientation(DMPolytopeType, PetscInt, const PetscInt[], const PetscInt[], PetscInt *, PetscBool *);
+PETSC_EXTERN PetscErrorCode DMPolytopeMatchVertexOrientation(DMPolytopeType, PetscInt, const PetscInt[], const PetscInt[], PetscInt *, PetscBool *);
+PETSC_EXTERN PetscErrorCode DMPolytopeGetOrientation(DMPolytopeType, PetscInt, const PetscInt[], const PetscInt[], PetscInt *);
+PETSC_EXTERN PetscErrorCode DMPolytopeGetVertexOrientation(DMPolytopeType, PetscInt, const PetscInt[], const PetscInt[], PetscInt *);
 PETSC_EXTERN PetscErrorCode DMPolytopeInCellTest(DMPolytopeType, const PetscReal[], PetscBool *);

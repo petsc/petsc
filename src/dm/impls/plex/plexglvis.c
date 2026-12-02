@@ -524,6 +524,16 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
   PetscCall(DMPlexGetCellTypeStratum(dm, DM_POLYTOPE_FV_GHOST, &p, NULL));
   if (p >= 0) cEnd = p;
+  {
+    static const DMPolytopeType banned_cells[] = {DM_POLYTOPE_NGON, DM_POLYTOPE_UNKNOWN, DM_POLYTOPE_UNKNOWN_FACE, DM_POLYTOPE_UNKNOWN_CELL};
+
+    for (size_t i = 0; i < PETSC_STATIC_ARRAY_LENGTH(banned_cells); i++) {
+      PetscInt bStart, bEnd;
+
+      PetscCall(DMPlexGetCellTypeStratum(dm, banned_cells[i], &bStart, &bEnd));
+      PetscCheck(bStart >= bEnd, PETSC_COMM_SELF, PETSC_ERR_SUP, "GLVis does not support %s elements", DMPolytopeTypes[banned_cells[i]]);
+    }
+  }
   PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
   PetscCall(DMGetCoordinatesLocalized(dm, &localized));
   PetscCall(DMGetCoordinateSection(dm, &coordSection));
@@ -964,7 +974,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
           /* vertex ids */
           PetscCall(DMPlexGetCellType(dm, cell, &cellType));
           PetscCall(DMPlexGetPointMFEMVertexIDs_Internal(dm, cell, (localized && !hovec) ? coordSection : NULL, &nv, vids));
-          PetscCall(DMPlexGetRawFaces_Internal(dm, cellType, vids, NULL, &faceTypes, &faceSizes, (const PetscInt **)&faces));
+          PetscCall(DMPlexGetRawFaces_Internal(dm, cellType, vids, nv, NULL, &faceTypes, &faceSizes, (const PetscInt **)&faces));
           st = 0;
           for (i = 0; i < cl; i++) st += faceSizes[i];
           PetscCall(DMPlexInvertCell(faceTypes[cl], faces + st));

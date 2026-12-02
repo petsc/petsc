@@ -162,6 +162,9 @@ PETSC_EXTERN PetscErrorCode DMPlexComputeCellTypes(DM);
 PETSC_EXTERN PetscErrorCode DMPlexInvertCell(DMPolytopeType, PetscInt[]);
 PETSC_EXTERN PetscErrorCode DMPlexReorderCell(DM, PetscInt, PetscInt[]);
 
+PETSC_EXTERN PetscErrorCode DMPlexGetPolytopeParameterizations(DM, DMPolytopeType, PetscInt *, const PetscInt *[]);
+PETSC_EXTERN PetscErrorCode DMPlexRestorePolytopeParameterizations(DM, DMPolytopeType, PetscInt *, const PetscInt *[]);
+
 /* Topological Operations */
 PETSC_EXTERN PetscErrorCode DMPlexGetMeet(DM, PetscInt, const PetscInt[], PetscInt *, const PetscInt *[]);
 PETSC_EXTERN PetscErrorCode DMPlexGetFullMeet(DM, PetscInt, const PetscInt[], PetscInt *, const PetscInt *[]);

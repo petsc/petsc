@@ -70,7 +70,7 @@ static PetscErrorCode DMPlexGetVTKConnectivity(DM dm, PetscBool localized, Piece
   countcell = 0;
   countconn = 0;
   for (c = cStart; c < cEnd; ++c) {
-    PetscInt nverts, dof = 0, celltype, startoffset, nC = 0;
+    PetscInt dof = 0, celltype, startoffset, nC = 0;
 
     if (hasLabel) {
       PetscInt value;
@@ -105,8 +105,13 @@ static PetscErrorCode DMPlexGetVTKConnectivity(DM dm, PetscBool localized, Piece
     }
     PetscCall(PetscVTKIntCast(countconn, &offsets[countcell]));
 
-    nverts = countconn - startoffset;
-    PetscCall(DMPlexVTKGetCellType_Internal(dm, dim, nverts, &celltype));
+    {
+      PetscInt       nverts = countconn - startoffset;
+      DMPolytopeType dm_polytope;
+
+      PetscCall(DMPlexGetCellType(dm, c, &dm_polytope));
+      PetscCall(DMPlexVTKGetCellType_Internal(dm_polytope, nverts, &celltype));
+    }
 
     types[countcell] = (PetscVTKType)celltype;
     countcell++;

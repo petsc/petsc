@@ -60,6 +60,7 @@
 - Reject `None` in petsc4py `DeviceContext.setCurrent()`, assignments to `DeviceContext.current`, and `DeviceContext.waitFor()`, and reject `None` entries in `DeviceContext.join()` lists. Use `DeviceContext.getDefault()` for the default-stream context; to restore a previous current context, save it with `DeviceContext.getCurrent()` and pass it to `DeviceContext.setCurrent()`
 - Add an alignment argument before the output pointer to `PetscDeviceMalloc()` and `PetscDeviceCalloc()`; pass `PETSC_DECIDE` to retain inferred alignment, or a positive power of two to request stronger alignment
 - Add `PetscDeviceContextDelay()` to queue a timed host callback for testing CUDA and HIP stream ordering
+- Add `PetscModuloInt()`
 
 ```{rubric} Event Logging:
 ```
@@ -183,12 +184,18 @@
 ```
 
 - Change `DMComputeL2GradientDiff()` to compare the full gradient when the direction `n` is `NULL`, and to insert the essential boundary values like `DMComputeL2Diff()`. With `n` equal to `NULL`, each function in `funcs` must return the full gradient, and the `DM` must not have a basis transform
+- Add a parameter argument to `DMPolytopeMatchOrientation()`, `DMPolytopeMatchVertexOrientation()`, `DMPolytopeGetOrientation()`, and `DMPolytopeGetVertexOrientation()`. Pass the cone size for `DM_POLYTOPE_NGON` and `PETSC_DECIDE` for other cell types
+- Add `DMPolytopeTypeIsParameterized()`, `DMPolytopeTypeParameterizedGetArrangement()`, `DMPolytopeTypeParameterizedGetVertexArrangement()`, `DMPolytopeTypeParameterizedGetConeSize()`, `DMPolytopeTypeParameterizedGetNumVertices()`, `DMPolytopeTypeParameterizedGetNumArrangements()`, `DMPolytopeTypeParameterizedComposeOrientation()`, and `DMPolytopeTypeParameterizedComposeOrientationInv()` for parameterized cell types
 
 ```{rubric} DMSwarm:
 ```
 
 ```{rubric} DMPlex:
 ```
+
+- Add `DM_POLYTOPE_NGON` for polygonal cells
+- Add `DMPlexGetPolytopeParameterizations()` and `DMPlexRestorePolytopeParameterizations()`
+- Add `-dm_plex_cell_ngon_sides` to set the number of sides of a `DM_POLYTOPE_NGON` reference cell
 
 ```{rubric} FE/FV:
 ```

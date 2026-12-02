@@ -4618,7 +4618,7 @@ static PetscErrorCode DMPlexCreateDIIIDMesh_Internal(DM dm)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode DMPlexCreateReferenceCell_Internal(DM rdm, DMPolytopeType ct)
+static PetscErrorCode DMPlexCreateReferenceCell_Internal(DM rdm, DMPolytopeType ct, PetscInt coneSize_ct)
 {
   PetscFunctionBegin;
   switch (ct) {
@@ -4671,6 +4671,26 @@ static PetscErrorCode DMPlexCreateReferenceCell_Internal(DM rdm, DMPolytopeType 
 
     PetscCall(DMSetDimension(rdm, 2));
     PetscCall(DMPlexCreateFromDAG(rdm, 1, numPoints, coneSize, cones, coneOrientations, vertexCoords));
+  } break;
+  case DM_POLYTOPE_NGON: {
+    PetscInt     numPoints[2] = {coneSize_ct, 1};
+    PetscInt    *coneSize, *cones, *coneOrientations;
+    PetscScalar *vertexCoords;
+
+    PetscCheck(coneSize_ct >= 3, PETSC_COMM_SELF, PETSC_ERR_SUP, "NGON must have at least 3 sides, got %" PetscInt_FMT, coneSize_ct);
+    PetscCall(PetscMalloc4(coneSize_ct + 1, &coneSize, coneSize_ct, &cones, coneSize_ct, &coneOrientations, 2 * coneSize_ct, &vertexCoords));
+    coneSize[0] = coneSize_ct;
+    for (PetscInt s = 1; s < coneSize_ct + 1; s++) coneSize[s] = 0;
+    for (PetscInt s = 0; s < coneSize_ct; s++) {
+      cones[s]                = s + 1;
+      coneOrientations[s]     = 0;
+      vertexCoords[2 * s + 0] = PetscCosReal(2 * PETSC_PI * s / coneSize_ct);
+      vertexCoords[2 * s + 1] = PetscSinReal(2 * PETSC_PI * s / coneSize_ct);
+    }
+
+    PetscCall(DMSetDimension(rdm, 2));
+    PetscCall(DMPlexCreateFromDAG(rdm, 1, numPoints, coneSize, cones, coneOrientations, vertexCoords));
+    PetscCall(PetscFree4(coneSize, cones, coneOrientations, vertexCoords));
   } break;
   case DM_POLYTOPE_SEG_PRISM_TENSOR: {
     PetscInt    numPoints[2]        = {4, 1};
@@ -4773,14 +4793,19 @@ static PetscErrorCode DMPlexCreateReferenceCell_Internal(DM rdm, DMPolytopeType 
 
   Level: intermediate
 
+  Note:
+  `DM_POLYTOPE_NGON` is not supported because this function cannot receive the number of sides.
+  To create an NGON reference cell, use `DMSetFromOptions()` with `-dm_plex_reference_cell_domain`, `-dm_plex_cell ngon`, and `-dm_plex_cell_ngon_sides n`.
+
 .seealso: [](ch_unstructured), `DM`, `DMPLEX`, `DMPlexCreateBoxMesh()`
 @*/
 PetscErrorCode DMPlexCreateReferenceCell(MPI_Comm comm, DMPolytopeType ct, DM *refdm)
 {
   PetscFunctionBegin;
+  PetscCheck(ct != DM_POLYTOPE_NGON, comm, PETSC_ERR_SUP, "Create an NGON reference cell with -dm_plex_reference_cell_domain -dm_plex_cell ngon -dm_plex_cell_ngon_sides n");
   PetscCall(DMCreate(comm, refdm));
   PetscCall(DMSetType(*refdm, DMPLEX));
-  PetscCall(DMPlexCreateReferenceCell_Internal(*refdm, ct));
+  PetscCall(DMPlexCreateReferenceCell_Internal(*refdm, ct, -1));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -4853,9 +4878,9 @@ const char *const DMPlexShapes[] = {"box", "box_surface", "ball", "sphere", "cyl
 
 static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOptionsObject, PetscBool *useCoordSpace, DM dm)
 {
-  DMPlexShape    shape   = DM_SHAPE_BOX;
-  DMPolytopeType cell    = DM_POLYTOPE_TRIANGLE;
-  PetscInt       dim     = 2;
+  DMPlexShape    shape = DM_SHAPE_BOX;
+  DMPolytopeType cell  = DM_POLYTOPE_TRIANGLE;
+  PetscInt       dim = 2, ngon_sides = 5;
   PetscBool      simplex = PETSC_TRUE, interpolate = PETSC_TRUE, orient = PETSC_FALSE, adjCone = PETSC_FALSE, adjClosure = PETSC_TRUE, refDomain = PETSC_FALSE;
   PetscBool      flg, flg2, fflg, strflg, bdfflg, nameflg;
   MPI_Comm       comm;
@@ -4873,6 +4898,7 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
   PetscCall(PetscOptionsString("-dm_plex_boundary_filename", "File containing a mesh boundary", "DMPlexCreateFromFile", bdFilename, bdFilename, sizeof(bdFilename), &bdfflg));
   PetscCall(PetscOptionsString("-dm_plex_name", "Name of the mesh in the file", "DMPlexCreateFromFile", plexname, plexname, sizeof(plexname), &nameflg));
   PetscCall(PetscOptionsEnum("-dm_plex_cell", "Cell shape", "", DMPolytopeTypes, (PetscEnum)cell, (PetscEnum *)&cell, NULL));
+  PetscCall(PetscOptionsBoundedInt("-dm_plex_cell_ngon_sides", "Number of sides for ngon", "", ngon_sides, &ngon_sides, NULL, 3));
   PetscCall(PetscOptionsBool("-dm_plex_reference_cell_domain", "Use a reference cell domain", "", refDomain, &refDomain, NULL));
   PetscCall(PetscOptionsEnum("-dm_plex_shape", "Shape for built-in mesh", "", DMPlexShapes, (PetscEnum)shape, (PetscEnum *)&shape, &flg));
   PetscCall(PetscOptionsBoundedInt("-dm_plex_dim", "Topological dimension of the mesh", "DMGetDimension", dim, &dim, &flg, 0));
@@ -4908,7 +4934,7 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
     PetscCall(DMPlexCopy_Internal(dm, PETSC_FALSE, PETSC_FALSE, dmnew));
     PetscCall(DMPlexReplace_Internal(dm, &dmnew));
   } else if (refDomain) {
-    PetscCall(DMPlexCreateReferenceCell_Internal(dm, cell));
+    PetscCall(DMPlexCreateReferenceCell_Internal(dm, cell, ngon_sides));
   } else if (bdfflg) {
     DM          bdm, dmnew;
     const char *name;
