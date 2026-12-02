@@ -610,7 +610,7 @@ int main(int argc, char **args)
         requires: !__float128
         suffix: mumps_3_nest
       test:
-        suffix: mumps_3_nest_fp128
+        suffix: mumps_3_nest___float128
         requires: __float128
         args: -tol 1e-8
 
@@ -631,7 +631,7 @@ int main(int argc, char **args)
         requires: !__float128
         suffix: mumps_4_nest
       test:
-        suffix: mumps_4_nest_fp128
+        suffix: mumps_4_nest___float128
         requires: __float128
         args: -tol 1e-8
 
@@ -652,7 +652,7 @@ int main(int argc, char **args)
         requires: !__float128
         suffix: mumps_5_nest
       test:
-        suffix: mumps_5_nest_fp128
+        suffix: mumps_5_nest___float128
         requires: __float128
         args: -tol 1e-8
 
@@ -666,7 +666,7 @@ int main(int argc, char **args)
         requires: !__float128
         suffix: mumps_6
       test:
-        suffix: mumps_6_fp128
+        suffix: mumps_6___float128
         requires: __float128
         args: -tol 1e-8
 
