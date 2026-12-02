@@ -136,3 +136,6 @@ PetscErrorCode testNoDuplicatesIfElseIfElse(PetscInt *a, PetscScalar *b, PetscBo
   }
   return 0;
 }
+
+__attribute__((visibility("hidden"))) PetscErrorCode  testVisibilityMismatch(void);
+__attribute__((visibility("default"))) PetscErrorCode testVisibilityMismatch(void);

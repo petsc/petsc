@@ -33,7 +33,7 @@ PetscErrorCode VecDuplicate_Shared(Vec win, Vec *v)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PETSC_EXTERN PetscErrorCode VecCreate_Shared(Vec vv)
+PETSC_INTERN PetscErrorCode VecCreate_Shared(Vec vv)
 {
   PetscScalar *array;
 
@@ -138,7 +138,7 @@ PetscErrorCode PetscSharedMalloc(MPI_Comm comm, PetscInt llen, PetscInt len, voi
 
 #else
 
-PETSC_EXTERN PetscErrorCode VecCreate_Shared(Vec vv)
+PETSC_INTERN PetscErrorCode VecCreate_Shared(Vec vv)
 {
   PetscMPIInt size;
 

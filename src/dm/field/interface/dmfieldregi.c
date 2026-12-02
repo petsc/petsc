@@ -1,8 +1,8 @@
 #include <petsc/private/dmfieldimpl.h> /*I  "petscdmfield.h"  I*/
 
-PETSC_EXTERN PetscErrorCode DMFieldCreate_DA(DMField);
-PETSC_EXTERN PetscErrorCode DMFieldCreate_DS(DMField);
-PETSC_EXTERN PetscErrorCode DMFieldCreate_Shell(DMField);
+PETSC_INTERN PetscErrorCode DMFieldCreate_DA(DMField);
+PETSC_INTERN PetscErrorCode DMFieldCreate_DS(DMField);
+PETSC_INTERN PetscErrorCode DMFieldCreate_Shell(DMField);
 
 PetscFunctionList DMFieldList;
 

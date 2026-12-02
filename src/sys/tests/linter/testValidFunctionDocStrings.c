@@ -695,3 +695,18 @@ PetscErrorCode testNoteFalsePositive()
 {
   return PETSC_SUCCESS;
 }
+
+/*@
+  testURLColonFalsePositive - a colon inside a URL does not make a line a heading
+
+  Level: beginner
+
+  Notes:
+  The reference manual is at https://petsc.org/release/manual/
+
+.seealso: `Foo`
+@*/
+PetscErrorCode testURLColonFalsePositive()
+{
+  return PETSC_SUCCESS;
+}
