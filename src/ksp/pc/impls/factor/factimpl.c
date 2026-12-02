@@ -1,5 +1,16 @@
 #include <../src/ksp/pc/impls/factor/factor.h> /*I "petscpc.h"  I*/
 
+PetscErrorCode PCFactorSetUpReuse_Private(PC pc, PetscBool *reuse)
+{
+  PC_Factor *factor = (PC_Factor *)pc->data;
+
+  PetscFunctionBegin;
+  *reuse = (PetscBool)(pc->setupcalled == PETSC_TRUE && pc->flag == SAME_NONZERO_PATTERN && factor->symbolicvalid == PETSC_TRUE);
+  if (*reuse == PETSC_TRUE) PetscCall(MatFactorClearError(factor->fact));
+  else factor->symbolicvalid = PETSC_FALSE;
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 PetscErrorCode PCFactorSetUpMatSolverType_Factor(PC pc)
 {
   PC_Factor *icc = (PC_Factor *)pc->data;

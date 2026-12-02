@@ -564,6 +564,7 @@ static inline PetscErrorCode PetscCallMumps_Private(XMUMPS_STRUC_C *outer)
 typedef struct Mat_MUMPS Mat_MUMPS;
 struct Mat_MUMPS {
   XMUMPS_STRUC_C id;
+  MatFactorError symbolicerror;
 
   MatStructure   matstruc;
   PetscMPIInt    myid, petsc_size;
@@ -2526,12 +2527,14 @@ static PetscErrorCode MatFactorNumeric_MUMPS(Mat F, Mat A, PETSC_UNUSED const Ma
   Mat_MUMPS *mumps = (Mat_MUMPS *)F->data;
 
   PetscFunctionBegin;
-  if (mumps->id.INFOG(1) < 0 && !(mumps->id.INFOG(1) == -16 && mumps->id.INFOG(1) == 0)) {
+  if (mumps->symbolicerror) {
+    F->factorerrortype = mumps->symbolicerror;
     if (mumps->id.INFOG(1) == -6) PetscCall(PetscInfo(A, "MatFactorNumeric is called with singular matrix structure, INFOG(1)=%d, INFO(2)=%d\n", mumps->id.INFOG(1), mumps->id.INFO(2)));
     PetscCall(PetscInfo(A, "MatFactorNumeric is called after analysis phase fails, INFOG(1)=%d, INFO(2)=%d\n", mumps->id.INFOG(1), mumps->id.INFO(2)));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
+  PetscCall(MatFactorClearError(F));
   PetscCall((*mumps->ConvertToTriples)(A, 1, MAT_REUSE_MATRIX, mumps));
   PetscCall(MatMumpsGatherNonzerosOnMaster(MAT_REUSE_MATRIX, mumps));
   PetscCall(MatMumpsEnsureSchurArray_Private(F));
@@ -2898,6 +2901,7 @@ static PetscErrorCode MatSetFromOptions_MUMPS(Mat F, Mat A)
 static PetscErrorCode MatFactorSymbolic_MUMPS_ReportIfError(Mat F, Mat A, PETSC_UNUSED const MatFactorInfo *info, Mat_MUMPS *mumps)
 {
   PetscFunctionBegin;
+  PetscCall(MatFactorClearError(F));
   if (mumps->id.INFOG(1) < 0) {
     PetscCheck(!A->erroriffailure, PETSC_COMM_SELF, PETSC_ERR_LIB, "MUMPS error in analysis: INFOG(1)=%d, INFO(2)=%d " MUMPS_MANUALS, mumps->id.INFOG(1), mumps->id.INFO(2));
     if (mumps->id.INFOG(1) == -6) {
@@ -2912,6 +2916,7 @@ static PetscErrorCode MatFactorSymbolic_MUMPS_ReportIfError(Mat F, Mat A, PETSC_
     }
   }
   if (!mumps->id.n) F->factorerrortype = MAT_FACTOR_NOERROR;
+  mumps->symbolicerror = F->factorerrortype;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
