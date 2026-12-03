@@ -2070,6 +2070,41 @@ class CMakePackage(Package):
       args.append('-DCMAKE_POLICY_VERSION_MINIMUM=3.5')
     return args
 
+  def getCMakeDependencyFlags(self, package):
+    """Return CMake lists of include directories and link arguments for a configured dependency."""
+    import os
+    import shlex
+
+    includes = [inc[2:] if inc.startswith('-I') else inc for inc in package.include + package.dinclude]
+    includes = list(dict.fromkeys(os.path.abspath(inc) for inc in includes if inc and not inc.startswith('-')))
+    libdirs = [lib[2:] for lib in package.dlib if lib.startswith('-L')]
+    libs = []
+    for lib in package.dlib:
+      if os.path.isabs(lib):
+        libs.append(lib)
+      elif lib.startswith('-l:'):
+        # TriBITS uses IMPORTED_LIBNAME, which cannot represent GNU exact-name link flags.
+        name = lib[3:]
+        paths = (os.path.join(directory, name) for directory in libdirs)
+        path = next((path for path in paths if os.path.isfile(path)), None)
+        if path is None:
+          oldLibs = self.compilers.LIBS
+          try:
+            self.compilers.LIBS = ' '.join([shlex.quote('-L'+directory) for directory in libdirs]+[shlex.quote(lib), '-Wl,-t', oldLibs])
+            with self.Language('C'):
+              output, _ = self.outputLink('', '')
+          finally:
+            self.compilers.LIBS = oldLibs
+          # The trace can identify the file even if the probe cannot link its dependencies.
+          paths = (line.strip() for line in output.splitlines())
+          path = next((path for path in paths if path.endswith(os.sep+name) and os.path.isfile(path)), None)
+        if path is None:
+          raise RuntimeError('Unable to locate '+lib+' for the CMake build of '+self.package)
+        libs.append(os.path.abspath(path))
+      else:
+        libs.extend(self.libraries.getLibArgumentList(lib, with_rpath=False))
+    return includes, libs
+
   def updateControlFiles(self):
     # Override to change build control files
     return
