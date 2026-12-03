@@ -1,0 +1,5 @@
+PetscInitialize() replaced application handler: yes
+Pushed handler caught signal: yes
+Pop restored PETSc handler: yes
+Nested push and pop kept floating point trap handler: yes
+Pop restored application handler: yes

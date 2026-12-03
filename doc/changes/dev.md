@@ -37,6 +37,7 @@
 - Add `PETSC_TLS` to declare a variable thread-local when configured with `--with-threadsafety=1`
 - Maintain a separate `PetscStack` for each thread when configured with `--with-debugging=1 --with-threadsafety=1`
 - Add topology-aware GPU binding using `hwloc`; Requires `hwloc` version 2.0 or later
+- Change `PetscPopSignalHandler()` to restore the signal handlers that the matching `PetscPushSignalHandler()` replaced, including handlers installed before `PetscInitialize()`, instead of resetting the signals to their default action
 - Add `PetscCommCreateNonempty()` and `PetscCommDestroyNonempty()` for external libraries, such as ParMETIS and PT-SCOTCH, that require every process of their communicator to own data
 - Change `PETSC_PI`, `PETSC_PHI`, `PETSC_SQRT2`, `PETSC_E`, `PETSC_MAX_REAL`, `PETSC_REAL_MIN`, `PETSC_MACHINE_EPSILON`, `PETSC_SQRT_MACHINE_EPSILON`, and `PETSC_SMALL` from macros to `static const PetscReal` objects, `constexpr` in C++ so they can be used in constant expressions and device code, and likewise `PETSC_MIN_REAL`, `PETSC_INFINITY`, and `PETSC_NINFINITY` except in C with the Microsoft, Intel classic, and NVHPC compilers, where they remain macros
 - Change `PETSC_REAL_MIN` in double precision from the largest subnormal value to `DBL_MIN`, its documented smallest positive normalized value

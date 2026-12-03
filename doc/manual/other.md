@@ -518,9 +518,8 @@ in the ~./petscrc file, or with the call
 PetscCall(PetscOptionsSetValue(NULL, "-no_signal_handler", "true"));
 ```
 
-Once the first PETSc signal handler has been pushed it is impossible to go back to
-to a signal handler that was set directly by the user with the UNIX signal handler API or by
-the loader.
+Each call to `PetscPushSignalHandler()` saves the signal handlers it replaces, including handlers set directly
+by the user with `signal()` or `sigaction()`, by the loader, or by other libraries. `PetscPopSignalHandler()` restores them.
 
 Some Fortran compilers/loaders cause, by default, a traceback of the Fortran call stack when a
 segmentation violation occurs to be printed. This is handled by them setting a special signal handler
