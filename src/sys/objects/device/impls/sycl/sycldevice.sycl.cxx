@@ -1,4 +1,5 @@
 #include "sycldevice.hpp"
+#include "syclutils.hpp"
 #include <limits>  // for std::numeric_limits
 #include <csetjmp> // for MPI sycl device awareness
 #include <csignal> // SIGSEGV
@@ -25,7 +26,7 @@ static std::jmp_buf MPISyclAwareJumpBuffer;
 static bool         MPISyclAwareJumpBufferSet;
 
 // Follow get_sycl_devices() at https://github.com/kokkos/kokkos/blob/develop/core/src/SYCL/Kokkos_SYCL.cpp
-static std::vector<sycl::device> get_level_zero_gpus()
+std::vector<sycl::device> get_level_zero_gpus()
 {
   std::vector<sycl::device> devices = sycl::device::get_devices(sycl::info::device_type::gpu);
   sycl::backend             backend = sycl::backend::ext_oneapi_level_zero;
