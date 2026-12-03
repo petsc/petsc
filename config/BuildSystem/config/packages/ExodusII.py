@@ -27,6 +27,7 @@ class Configure(config.package.CMakePackage):
 
   def formCMakeConfigureArgs(self):
     import os
+    import shlex
     import sys
     if not self.cmake.found:
       raise RuntimeError('CMake > 2.5 is needed to build ExodusII\nSuggest adding --download-cmake to ./configure arguments')
@@ -38,7 +39,6 @@ class Configure(config.package.CMakePackage):
     args.append('-DPYTHON_EXECUTABLE:PATH='+sys.executable)
     args.append('-DPythonInterp_FIND_VERSION:STRING={0}.{1}'.format(sys.version_info[0],sys.version_info[1]))
     args.append('-DACCESSDIR:PATH='+self.installDir)
-    args.append('-DCMAKE_INSTALL_RPATH:PATH='+os.path.join(self.installDir,'lib'))
     args.append('-DSeacas_ENABLE_SEACASExodus:BOOL=ON')
     if self.argDB['with-exodusii-fortran-bindings'] and hasattr(self.setCompilers, 'FC'):
       args.append('-DSeacas_ENABLE_Fortran:BOOL=ON')
@@ -62,16 +62,15 @@ class Configure(config.package.CMakePackage):
     args.append('-DTPL_ENABLE_Pamgen:BOOL=OFF')
     args.append('-DTPL_ENABLE_CGNS:BOOL=OFF')
     args.append('-DTPL_ENABLE_fmt=OFF')
-    if not self.netcdf.directory:
-      raise RuntimeError('NetCDF dir is not known! ExodusII requires explicit path to NetCDF. Suggest using --with-netcdf-dir or --download-netcdf')
-    else:
-      args.append('-DNetCDF_DIR:PATH='+self.netcdf.directory)
-    args.append('-DHDF5_DIR:PATH='+self.hdf5.directory)
-    if not self.pnetcdf.directory:
-      raise RuntimeError('PNetCDF dir is not known! ExodusII requires explicit path to PNetCDF. Suggest using --with-pnetcdf-dir or --download-pnetcdf')
-    else:
-      args.append('-DPnetcdf_LIBRARY_DIRS:PATH='+os.path.join(self.pnetcdf.directory,'lib'))
-      args.append('-DPnetcdf_INCLUDE_DIRS:PATH='+os.path.join(self.pnetcdf.directory,'include'))
+    rpaths = [os.path.join(self.installDir, 'lib')]
+    for name, package in [('HDF5', self.hdf5), ('Netcdf', self.netcdf), ('Pnetcdf', self.pnetcdf)]:
+      includes, libs = self.getCMakeDependencyFlags(package)
+      args.append(shlex.quote('-DTPL_'+name+'_LIBRARIES:STRING='+';'.join(libs)))
+      if includes:
+        args.append(shlex.quote('-DTPL_'+name+'_INCLUDE_DIRS:STRING='+';'.join(includes)))
+      rpaths.extend(lib[2:] for lib in libs if lib.startswith('-L') and os.path.isabs(lib[2:]))
+    # TriBITS passes -L entries as link flags, which CMake does not include in the runtime path.
+    args.append(shlex.quote('-DCMAKE_INSTALL_RPATH:STRING='+';'.join(dict.fromkeys(rpaths))))
     if self.checkSharedLibrariesEnabled():
       args.append('-DSEACASExodus_ENABLE_SHARED:BOOL=ON')
     return args
