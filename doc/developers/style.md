@@ -360,11 +360,18 @@ Even with the use of `clang-format` there are still many decisions about code fo
 
 06. Compare pointers and `PetscBool` values explicitly instead of relying on an implicit truth test. For a pointer, use `if (v == NULL)` or `if (v != NULL)`, not `if (!v)` or `if (v)`. For a `PetscBool`, use `if (flg == PETSC_TRUE)` or `if (flg == PETSC_FALSE)`, not `if (flg)` or `if (!flg)`.
 
-07. Avoid `#ifdef` or `#ifndef` when possible. Rather, use `#if defined` or `#if
-    !defined`. Better, use `PetscDefined()` (see below). The only exception to this
-    rule is for header guards, where the `#ifndef` form is preferred (see below).
+07. In C and C++ code, avoid `#ifdef` or `#ifndef` when possible. Rather, use `#if defined`
+    or `#if !defined`. Better, use `PetscDefined()` (see below). For header guards, use
+    `#pragma once` (see 08).
 
-08. Header guard macros should be done using `#pragma once`. This must be the very first
+    Fortran sources and headers use a different rule. Use `#if defined` to test that a
+    macro is defined, and `#ifndef` to test that it is not defined. Do not use `#ifdef` or
+    `!defined`. To combine a not-defined test with other tests, nest an `#ifndef` block.
+    The Fortran dependency scanner of CMake's Makefile generator does not recognize
+    `#if !defined` header guards. Before CMake 4.2, the include cycles of the `finclude`
+    headers make it hang.
+
+08. C and C++ headers use `#pragma once` as the header guard. This must be the very first
     non-comment line of the file. There must be no leading or trailing empty (non-comment)
     lines in the header. For example, do
 
@@ -408,6 +415,9 @@ Even with the use of `clang-format` there are still many decisions about code fo
 
     #pragma once
     ```
+
+    Fortran headers that need a guard, such as the `finclude` headers, use `#ifndef` and
+    `#define` instead of `#pragma once` (see 07).
 
 09. Never use system random number generators such as `rand()` in PETSc
     code or examples because these can produce different results on

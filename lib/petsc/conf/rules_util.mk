@@ -191,8 +191,12 @@ checkbadSource:
 	-@git ls-files *.cu *.kokkos.cxx | xargs -I{} sh -c 'basename "{}"' | sort | uniq -d  >> checkbadSource.out;true
 	-@echo "----- #if [!]defined with a trailing white space -------------------" >> checkbadSource.out
 	-@git --no-pager grep -n "^[ ]*#if [!]\{0,1\}defined " -- ${GITFSRC} ${GITSRC} >> checkbadSource.out;true
-	-@echo "----- #if[n]def should use #if [!]defined() ------------------------" >> checkbadSource.out
-	-@git --no-pager grep -n "^[ ]*#if[n]\{0,1\}def " -- ${GITFSRC} ${GITSRC} >> checkbadSource.out;true
+	-@echo "----- C/C++: #if[n]def should use #if [!]defined() -----------------" >> checkbadSource.out
+	-@git --no-pager grep -n "^[ ]*#if[n]\{0,1\}def " -- ${GITSRC} ':!*.[hF]90' ':!*/finclude/*.h' ':!*mpiunifdef.h' >> checkbadSource.out;true
+	-@echo "----- Fortran: !defined() should use #ifndef -----------------------" >> checkbadSource.out
+	-@git --no-pager grep -n "^[ ]*#.*!defined" -- ${GITFSRC} '*mpiunifdef.h' >> checkbadSource.out;true
+	-@echo "----- Fortran: #ifdef should use #if defined() ---------------------" >> checkbadSource.out
+	-@git --no-pager grep -n "^[ ]*#ifdef " -- ${GITFSRC} '*mpiunifdef.h' >> checkbadSource.out;true
 	-@echo "----- #if defined(PETSC_FOO) instead of #if PetscDefined(FOO) ------" >> checkbadSource.out
 	-@git --no-pager grep -n -P "^[ ]*#.*(?:if )?[ (!]defined\(PETSC_(?!(?:USE_DEBUGGER|HAVE_PACKAGES|SIZEOF_LONG_LONG|ARCH|LIB_NAME_SUFFIX|PYTHON_(LIB|EXE)|SILENCE_WSTRINGOP_TRUNCATION_BEGIN|CUPM(BLAS_FP_TYPE_U|_DEVICE_NONE)|HOST_DECL|PCBDDC_MAXLEVELS|GMSH_EXE|PKG[A-Z0-9_]+|APPLE_FRAMEWORK|PETSC4PY_INSTALL_PATH|BLASLAPACK_SUFFIX|SIGNAL_CAST|HAVE_MSMPI_VERSION|NECMPI_VERSION_(MAJOR|MINOR))\))" -- ${GITSRC} ':!*.[hF]90' ':!*/finclude/*.h' ':!include/petscmacros.h' ':!include/petscversion.h' ':!include/petsc/mpiuni/mpi.h' >> checkbadSource.out;true
 	-@echo "----- Use PetscTryTypeMethod() instead -----------------------------" >> checkbadSource.out
@@ -207,7 +211,7 @@ checkbadSource:
 	-@git --no-pager grep -n -P "[a-zA-Z0-9_:]*PetscOption.+\"[a-zA-Z0-9_]+\(\)\"" -- ${GITCFSRC} | grep -v PETSC_DEPRECATED >> checkbadSource.out;true
 	-@echo "----- Missing space after comma in Synopsis ------------------------" >> checkbadSource.out
 	-@git ls-files -z ${GITCFSRC} | xargs -0 awk 'FNR==1 { insyn=0; p1="" } { if ($$0 ~ /^[ \t]*#include[ \t]*<[^>]+>/ && p1 ~ /^[ \t]*Synopsis:/) insyn=1; else if (insyn && $$0 ~ /^[ \t]*$$/) insyn=0; else if (insyn && ($$0 ~ /,[^ ]/ || $$0 ~ /,  +/)) print FILENAME ":" FNR " " $$0; p1=$$0 }' >> checkbadSource.out;true
-	@a=`cat checkbadSource.out | wc -l`; l=`expr $$a - 52` ;\
+	@a=`cat checkbadSource.out | wc -l`; l=`expr $$a - 54` ;\
          if [ $$l -gt 0 ] ; then \
            echo $$l " files with errors detected in source code formatting" ;\
            cat checkbadSource.out ;\
