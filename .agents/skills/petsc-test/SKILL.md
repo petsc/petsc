@@ -73,6 +73,9 @@ $ make PETSC_ARCH=arch-name print-test gmakesearch='snes_tutorials-ex19% vec_vec
 $ make PETSC_ARCH=arch-name help-test
 ```
 
+`make test` and `print-test` stop with an error on an unknown lowercase variable, such as
+`globsearch=`. The error message lists the accepted selectors.
+
 After inspecting a selection, run it with the same selectors, for example:
 
 ```console

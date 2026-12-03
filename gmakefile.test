@@ -415,6 +415,16 @@ else # No filter - run them all, but delete the executables as we go
   endif
 endif
 
+# Reject unknown lowercase command-line variables. A misspelled selector would otherwise select the full suite.
+testvars := gmakesearch gs gmakesearchin argsearch search s searchin i test-fail query queryval q qv pkgs
+ifneq ($(filter test print-test,$(MAKECMDGOALS)),)
+  uppercase := A B C D E F G H I J K L M N O P Q R S T U V W X Y Z
+  unknowntestvars := $(filter-out $(testvars),$(foreach var,$(.VARIABLES),$(if $(filter command line,$(origin $(var))),$(if $(strip $(foreach c,$(uppercase),$(findstring $(c),$(var)))),,$(var)))))
+  ifneq ($(unknowntestvars),)
+    $(error Unknown variable(s) $(unknowntestvars). Known variables are: $(testvars). See "make help-test")
+  endif
+endif
+
 .PHONY: report_tests print-test
 
 print-test:
