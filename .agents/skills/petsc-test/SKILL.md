@@ -66,6 +66,9 @@ $ ./config/query_tests.py --use-source --petsc-dir=. requires '*GPU_AWARE*'
 # Query /*TEST*/ args (leading option dashes are omitted)
 $ make PETSC_ARCH=arch-name print-test query='args' queryval='*pc_type*bddc*'
 
+# Reproduce a CI job's TEST_SEARCH, which uses space-separated % patterns
+$ make PETSC_ARCH=arch-name print-test gmakesearch='snes_tutorials-ex19% vec_vec_tests-ex6%'
+
 # Show all harness options
 $ make PETSC_ARCH=arch-name help-test
 ```
@@ -106,8 +109,8 @@ Several failure modes look like a pass:
 - `# No test results` means that no test ran: the selection matched nothing, or the generated test
   list is stale. Check the selection with `print-test`. If it is correct but empty, run
   `make PETSC_ARCH=arch-name cleantest` and rerun.
-- `s=` (or `search=`) takes one glob, and a glob that matches nothing reports success. Run one
-  `make test` per glob and confirm the expected test names appear.
+- `s=` (or `search=`) takes one `*` glob, and a glob that matches nothing reports success. Run one
+  `make test` per glob and confirm the expected test names appear. `%` matches nothing in `s=`.
 - Tests with unmet `requires:` are excluded silently at generation time.
 
 ## Diagnose failures

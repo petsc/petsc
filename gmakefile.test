@@ -540,6 +540,8 @@ help-test:
 	-@echo "    ${OMAKE} test q='requires' qv='*MPI_PROCESS_SHARED_MEMORY*'"
 	-@echo "  To filter results from other searches, use searchin"
 	-@echo "    ${OMAKE} test s='src/sys/tests/' searchin='*options*'"
+	-@echo "  To match target names with space-separated % patterns, as CI TEST_SEARCH does, use gmakesearch"
+	-@echo "    ${OMAKE} test gmakesearch='snes_tutorials-ex19% vec_vec_tests-ex6%'"
 	-@echo
 	-@echo "  To re-run the last tests which failed:"
 	-@echo "    ${OMAKE} test test-fail='1'"
