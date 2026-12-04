@@ -2463,14 +2463,14 @@ static PetscErrorCode MatProductSymbolic_SeqAIJCUSPARSE_SeqAIJCUSPARSE(Mat C)
       c->nonzerorowcnt += (PetscInt)!!nn;
       c->rmax = PetscMax(c->rmax, nn);
     }
-    PetscCall(PetscMalloc1(c->nz, &c->a));
+    PetscCall(PetscCalloc1(c->nz, &c->a));
     Ccsr->num_entries = c->nz;
 
     C->nonzerostate++;
     PetscCall(PetscLayoutSetUp(C->rmap));
     PetscCall(PetscLayoutSetUp(C->cmap));
     Ccusp->nonzerostate = C->nonzerostate;
-    C->offloadmask      = PETSC_OFFLOAD_UNALLOCATED;
+    C->offloadmask      = PETSC_OFFLOAD_GPU; // Not UNALLOCATED, see issue #2018
     C->preallocated     = PETSC_TRUE;
     C->assembled        = PETSC_FALSE;
     C->was_assembled    = PETSC_FALSE;

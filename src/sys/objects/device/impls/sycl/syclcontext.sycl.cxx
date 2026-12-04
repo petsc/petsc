@@ -1,4 +1,5 @@
 #include "sycldevice.hpp"
+#include "syclutils.hpp"
 #include <sycl/sycl.hpp>
 #include <chrono>
 
@@ -77,7 +78,7 @@ public:
 #endif
     PetscCall(PetscDeviceContextGetDevice(dctx, &dev));
     PetscCall(PetscDeviceGetDeviceId(dev, &id));
-    const sycl::device &syclDevice = (id == PETSC_SYCL_DEVICE_HOST) ? sycl::device(sycl::cpu_selector_v) : sycl::device::get_devices(sycl::info::device_type::gpu)[id];
+    const sycl::device &syclDevice = (id == PETSC_SYCL_DEVICE_HOST) ? sycl::device(sycl::cpu_selector_v) : get_level_zero_gpus()[id];
 
     static_cast<PetscDeviceContext_SYCL *>(dctx->data)->queue = sycl::queue(syclDevice, sycl::property::queue::in_order());
     PetscFunctionReturn(PETSC_SUCCESS);
