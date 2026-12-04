@@ -12,5 +12,12 @@
     GIT_INDEX_FILE=<tmp> git apply --cached --check <patch>
     ```
 - Compose each report fully before writing it, and write it once; do not re-read a written report and edit it repeatedly.
-- Copy `patch.html` verbatim into each report's `<head>`. Its script colors the lines and adds a Copy button to each patch.
-- Add a footnote to each report. In it, give the agent, version, model, and effort level actually used for this review, and the current date and time. Also give `MR_IID` from the fetch output, and the `CI_PIPELINE_ID` and `CI_JOB_ID` environment variables. Read the two variables with `echo $CI_PIPELINE_ID $CI_JOB_ID`. Omit unavailable values. Use `$CLAUDE_EFFORT` only when Claude performed the review. Do not infer the agent or model from installed executables or unrelated environment settings.
+- Write each report as a complete HTML document with `<head>` and `<body>`. Do not add styling or scripts for the patches, or a footnote: the finalize step below adds them.
+- After writing both reports, run this as a single shell command, with the values actually used for this review:
+  ```
+  python3 lib/petsc/bin/maint/ai_review_finalize.py --agent '<agent and version>' --model '<model>' --effort '<effort>' --mr <MR_IID>
+  ```
+  - Omit an option whose value is unknown.
+  - Pass `--effort "$CLAUDE_EFFORT"` only when Claude performed the review.
+  - Do not infer the agent or model from installed executables or unrelated environment settings.
+  - The script adds the styling and script of `patch.html`, which color the patch lines and add a Copy button to each patch. It also adds a footnote with these values, the date and time, and the `CI_PIPELINE_ID` and `CI_JOB_ID` environment variables.
