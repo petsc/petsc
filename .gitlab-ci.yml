@@ -404,6 +404,7 @@ pause-for-approval:
       # one glob for meta (always written) and findings (posting runs only), so the glob always matches and never warns
       - mr-*.json
       - mr-*-diff.txt
+      - mr-*-commits.txt
     expire_in: one week
 
 ai-review:

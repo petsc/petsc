@@ -1,6 +1,6 @@
 ### 3. Read and review the diff
 
-- Read `DIFF_FILE` through line `LINES` and Sections 2–5 of `.agents/skills/clean-commits/SKILL.md`, which the commit checks below cite, in as few file-read calls as possible. Skip the clean-commits file if that skill is disabled. If a read is truncated, read the rest in large consecutive ranges. Do not read the diff one file or hunk at a time, and do not regenerate it. Report binary files (`Binary files ... differ` lines) as not covered.
+- Read `DIFF_FILE` through line `LINES`, `COMMITS_FILE`, and Sections 2–5 of `.agents/skills/clean-commits/SKILL.md`, which the commit checks below cite, in as few file-read calls as possible. Skip the clean-commits file if that skill is disabled. If a read is truncated, read the rest in large consecutive ranges. Do not read the diff one file or hunk at a time, and do not regenerate it. Report binary files (`Binary files ... differ` lines) as not covered.
 - Minimize tool calls: each call resends the whole conversation, so the number of calls dominates review time. Batch independent lookups into one shell command (several `sed -n` ranges separated by newlines, or one grep whose pattern alternates the symbols) instead of one call per symbol, and do not issue searches whose answers are already in `DIFF_FILE` or in results you have.
 - Review correctness, performance, source style, documentation, and error handling (for example calls missing `PetscCall()`) against `AGENTS.md` and its applicable convention references.
 - Also review against the parts of `doc/developers/style.md` that cover the changed files. Read every applicable part and convention reference in one shell command, for example `sed -n '/^## Names/,/^## Formatted Comments/p' doc/developers/style.md`. Do not read the parts that no changed file needs.
@@ -15,12 +15,12 @@
 #### MR only: Revision and temporary CI commits
 
 - Before reviewing, check that metadata `sha` equals `diff_refs.head_sha`. If they differ, refetch diff and metadata together; stop and report if the mismatch persists.
-- Identify temporary `runjobs.py` changes from the MR commit list and patches: subjects start with `DRAFT: CI: Temporary commit, remove before merge!`, and `.gitlab-ci.yml` contains the generated-command header. A mention of `runjobs` is insufficient.
+- The fetch output names each temporary `runjobs.py` commit in a `TEMP_CI_COMMIT=` line: its subject starts with `DRAFT: CI: Temporary commit, remove before merge!`, and its `.gitlab-ci.yml` has the generated-command header. Treat no other commit as temporary, even one that mentions `runjobs`.
 - Exclude only changes attributable to those commits from findings, LOW counts, and comments. Record each excluded SHA and title. Review independent CI changes and `runjobs.py` itself; report unclear attribution as a coverage limitation. Preserve `DIFF_FILE`, the reviewed head SHA, and posting anchors.
 
 #### Commit series
 
-- List the commits with `git log --reverse --stat --format=fuller <range>`, and read a commit's patch with `git show <sha>`. For a branch, `<range>` is `DEST..SRC_SHA`. **MR only:** first run `git fetch -q --no-tags origin refs/merge-requests/<MR_IID>/head`, then use `<base_sha>..<MR_HEAD_SHA>` with `diff_refs.base_sha` from `mr-<MR_IID>-meta.json`, skip the temporary CI commits identified above, and if the fetch fails, read the messages with `glab api projects/:id/merge_requests/<MR_IID>/commits` and report the per-commit structure as not covered.
+- `COMMITS_FILE` lists all the commits (`COMMITS` gives how many) with `git log --reverse --stat --format=fuller`, then gives the patches of each file that more than one commit changes, excluding `.out` files. When those patches are too large, it names the files and gives a command instead. Run that command only for a file whose `--stat` lines suggest that a later commit fixes or reformats an earlier one. Do not read other commit patches: for a file that only one commit changes, that commit's patch is its part of `DIFF_FILE`. **MR only:** skip the temporary CI commits identified above, and if a `WARNING:` line says the commits are not available locally, report the per-commit structure as not covered, because `COMMITS_FILE` then holds only their messages.
 - Check the structure against Sections 2 and 3 of clean-commits:
   - commit order: fixes and re-formats, then preparation, then features
   - a later commit that fixes or reformats an earlier one

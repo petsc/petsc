@@ -193,8 +193,10 @@ arch-*/gcovr/*
 *-arch/gcovr/*
 ai-review*
 branch-review.txt
+branch-review-commits.txt
 mr-*-meta.json
 mr-*-diff.txt
+mr-*-commits.txt
 mr-*-findings.json
 /.codegraph/
 /.codex/
