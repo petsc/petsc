@@ -48,15 +48,6 @@ int main(int argc, char **argv)
 
   PetscCall(DMPlexCreateFromCellSectionParallel(PETSC_COMM_WORLD, 2, my_numcell, my_numvertex, PETSC_DECIDE, my_cellSection, PETSC_FALSE, &connectivity[my_connectivity_offset], 3, &coords[my_vertexStart * 3], NULL, NULL, &dm));
 
-  { // We must manually set cell type to be NGON
-    PetscInt cStart, cEnd;
-
-    PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
-    for (PetscInt c = cStart; c < cEnd; c++) {
-      PetscCall(DMPlexSetCellType(dm, c, DM_POLYTOPE_NGON));
-    }
-  }
-
   PetscCall(DMPlexInterpolate(dm, &dm_interp));
   PetscCall(PetscObjectSetName((PetscObject)dm_interp, "dm_interp"));
   PetscCall(DMViewFromOptions(dm_interp, NULL, "-dm_view_interp"));
