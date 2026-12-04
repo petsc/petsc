@@ -1,9 +1,9 @@
 ### 3. Read and review the diff
 
-- Read `DIFF_FILE` through line `LINES`; do not regenerate the diff per file. Report binary files as not covered.
+- Read `DIFF_FILE` through line `LINES` and Sections 2–5 of `.agents/skills/clean-commits/SKILL.md`, which the commit checks below cite. Skip the clean-commits file if that skill is disabled. If a read is truncated, read the rest in large consecutive ranges. Do not regenerate the diff per file. Report binary files (`Binary files ... differ` lines) as not covered.
 - Review correctness, performance, source style, documentation, and error handling (for example calls missing `PetscCall()`) against `AGENTS.md`, its applicable convention references, and `doc/developers/style.md`.
 - In comments, documentation, and user-visible strings that the diff adds or changes, check for spelling and grammar errors. In identifiers that the diff adds, check for spelling errors. Do not flag correctly spelled domain terms, existing PETSc API names, or verbatim quotes such as compiler output or log messages. Report awkward but grammatical wording as LOW, not as a grammar error.
-- Never review `.out` contents. Flag missing, unjustified, or orphaned expected-output updates.
+- Never review `.out` contents. `DIFF_FILE` marks each changed `.out` file with `[.out reference; body omitted]` on its header line, so do not fetch their contents. Flag missing, unjustified, or orphaned expected-output updates.
 - Treat `PetscCall()`, `PetscCheck()`, and `SETERRQ` as terminal on error. Report resource errors on normal paths or before an error fires, not missing cleanup on fatal paths.
 
 #### MR only: Revision and temporary CI commits
@@ -14,8 +14,8 @@
 
 #### Commit series
 
-- List the commits with `git log --reverse --stat --format=fuller <range>`, and read a commit's patch with `git show <sha>`. For a branch, `<range>` is `DEST..SRC_SHA`. **MR only:** first run `git fetch -q --no-tags origin refs/merge-requests/<MR_IID>/head`, then use `<base_sha>..<MR_HEAD_SHA>`, with `diff_refs.base_sha` from `mr-<MR_IID>-meta.json`. If the fetch fails, read the messages with `glab api projects/:id/merge_requests/<MR_IID>/commits` and report the per-commit structure as not covered. Skip the temporary CI commits identified above.
-- Check the structure against Sections 2 and 3 of [clean-commits](../clean-commits/SKILL.md):
+- List the commits with `git log --reverse --stat --format=fuller <range>`, and read a commit's patch with `git show <sha>`. For a branch, `<range>` is `DEST..SRC_SHA`. **MR only:** first run `git fetch -q --no-tags origin refs/merge-requests/<MR_IID>/head`, then use `<base_sha>..<MR_HEAD_SHA>` with `diff_refs.base_sha` from `mr-<MR_IID>-meta.json`, skip the temporary CI commits identified above, and if the fetch fails, read the messages with `glab api projects/:id/merge_requests/<MR_IID>/commits` and report the per-commit structure as not covered.
+- Check the structure against Sections 2 and 3 of clean-commits:
   - commit order: fixes and re-formats, then preparation, then features
   - a later commit that fixes or reformats an earlier one
   - orthogonal changes in one commit
@@ -45,8 +45,12 @@ such an error with the table above. Do not also list it in the Spelling and gram
 Report only verified, actionable findings, including in the LOW count. Use `DIFF_FILE` and any
 needed source, callees, macros, or declarations at `SRC_SHA` or `MR_HEAD_SHA`. Working-tree
 source is evidence only when it matches that revision and has no relevant uncommitted changes.
-If CodeGraph indexes another checkout, use it to locate relationships, then read the reviewed
-revision; this is necessary verification, not a duplicate read.
+
+Verify by reading source. Do not configure, build, or run PETSc tests during a review.
+Scripts that need no `PETSC_ARCH`, such as Python unit tests or a shell simulation, may run.
+
+If a CodeGraph index is available but indexes another checkout, use it to locate relationships,
+then read the reviewed revision; this is necessary verification, not a duplicate read.
 
 Discard candidates that verification disproves or that lack the evidence Section 3 requires.
 If necessary context is unavailable, record the path and missing evidence as a coverage
@@ -61,10 +65,10 @@ and is proportionate to the impact.
   3. `(N LOW findings suppressed; ask to show them.)`, where `N` is the LOW count. Omit this line when `N` is 0.
   4. **Spelling and grammar**.
   5. **Commits**.
-- For each finding, explain the problem, required evidence, and suggested fix in complete prose. Include severity and every occurrence's `file:line` within the reviewed diff.
+- For each finding, explain the problem, required evidence, and suggested fix in complete prose. Include severity and every occurrence's `file:line` within the reviewed diff. Number lines as in the file at `SRC_SHA` or `MR_HEAD_SHA` (the new side of the diff), not as in `DIFF_FILE`.
 - When a finding has a small, unambiguous fix, follow the explanation with a fenced `diff` block showing the minimal patch against the reviewed revision. Include necessary companion changes, or explicitly identify any omitted ones. Distinguish verification of the finding from testing the proposed patch; label untested patches. If the fix requires an unresolved design decision, explain the required change without inventing a patch.
-- In **Spelling and grammar**, give each error's `file:line`, the incorrect text, and the correction. Do not include these errors in the LOW count. If there are none, say exactly that.
-- In **Commits**, start with one line on squash or series. Then give a table with one row per commit in order and the columns Commit (short SHA and subject), Action, and Reason. Action is one of `ok`, `fix message`, `squash into <sha>`, `split`, or `reorder`. Reason names the rule broken. Put each replacement message in its own code block below the table. If any commit needs a change, end the section by suggesting the clean-commits skill to apply the fixes. If the series needs no change, say exactly that.
+- In **Spelling and grammar**, give each error's `file:line`, numbered the same way, the incorrect text, and the correction. Do not include these errors in the LOW count. If there are none, say exactly that.
+- In **Commits**, start with one line that recommends one squashed commit or a series. Then give a table with one row per commit in order and the columns Commit (short SHA and subject), Action, and Reason. Action is one of `ok`, `fix message`, `squash into <sha>`, `split`, or `reorder`. Reason names the rule broken. Put each replacement message in its own code block below the table. If any commit needs a change, end the section by suggesting the clean-commits skill to apply the fixes. If the series needs no change, say exactly that.
 - List the LOW findings only in a LOW report that the calling skill asks for, or in a reply when the user asks for them. Include every LOW finding that the LOW count covers. State the count, then give each finding's `file:line`, the problem, and the suggested fix in complete prose. Add a `diff` block when the fix is small and unambiguous. If there are none, say exactly that.
 - **MR only:** in Coverage, include excluded temporary CI commits and any attribution limitations from Section 3, plus fetch warnings required by `identify.md`.
 - Include only findings, coverage, LOW counts, and information explicitly required by this procedure or the calling skill. Exclude praise, MR summaries, and design commentary. If there are no code findings at or above Style, say exactly that.

@@ -4,15 +4,19 @@ description: Review a PETSc GitLab merge request and post the findings back as i
 argument-hint: <MR_IID | empty for current branch>
 ---
 
+Read these files, with paths relative to the repository root:
+`.agents/skills/review-mr/identify.md`, `.agents/skills/review-mr/review-procedure.md`,
+`.agents/skills/review-mr/review-report.md`, and `.agents/skills/review-mr/patch.html`.
+
 ## Identify and fetch
-Follow @../review-mr/identify.md (Sections 1–2) to fetch the merge request, check for drift, and repeat its warnings.
+Follow Sections 1–2 of `identify.md` to fetch the merge request, check for drift, and repeat its warnings.
 
 ## Review
-Follow @../review-mr/review-procedure.md (Sections 3–5) to read the diff, classify findings,
+Follow Sections 3–5 of `review-procedure.md` to read the diff, classify findings,
 verify each one, and compose the report.
 
 ## 6. Write report
-Follow @../review-mr/review-report.md.
+Follow `review-report.md`.
 
 Then continue below to filter and post.
 

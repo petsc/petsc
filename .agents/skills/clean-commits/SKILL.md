@@ -21,7 +21,8 @@ argument-hint: <upstream ref | empty to detect origin/main or origin/release>
 
 - Stop if `git status --porcelain --untracked-files=no` prints anything. Ask the user to commit
   or stash those changes. `git reset BASE` and `git checkout -- .` would commit or discard them.
-- `UPSTREAM` is `$ARGUMENTS`, or else the output of `lib/petsc/bin/maint/check-merge-branch.sh`.
+- `UPSTREAM` is the upstream ref named in the request (`$ARGUMENTS`), or else the output of
+  `lib/petsc/bin/maint/check-merge-branch.sh`.
 - `BASE` is `git merge-base UPSTREAM HEAD`.
 - Keep `BASE` as parent. Do not rebase onto a newer upstream.
 - If the series already meets Sections 2 and 5, say so, rewrite nothing, and ask only about
