@@ -1,6 +1,6 @@
 ---
 name: review-mr
-description: Review code changes in a PETSc GitLab merge request and report findings to stdout and ai-review.html, and LOW findings to ai-review-low.html. Use when the user asks to "review this MR", "review MR <number>", or "look at MR !N", and wants the review printed (not posted as comments).
+description: Review code changes in a PETSc GitLab merge request, write findings to ai-review.html and LOW findings to ai-review-low.html, and print a summary to stdout. Use when the user asks to "review this MR", "review MR <number>", or "look at MR !N", and wants a report (not posted comments).
 argument-hint: <MR_IID | empty for current branch>
 ---
 

@@ -21,3 +21,8 @@
   - Pass `--effort "$CLAUDE_EFFORT"` only when Claude performed the review.
   - Do not infer the agent or model from installed executables or unrelated environment settings.
   - The script adds the styling and script of `patch.html`, which color the patch lines and add a Copy button to each patch. It also adds a footnote with these values, the date and time, and the `CI_PIPELINE_ID` and `CI_JOB_ID` environment variables.
+- Print only a summary to stdout, not the full report:
+  - one line per code finding, with its severity, `file:line`, and problem
+  - one line per commit whose Action is not `ok`
+  - the LOW count
+  - the paths of both reports
