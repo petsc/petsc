@@ -158,6 +158,7 @@ struct PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL InterfaceImpl<DeviceType::CUDA> 
   static const auto cupmMemPoolAttrReleaseThreshold = cudaMemPoolAttrReleaseThreshold;
   static const auto cupmDevAttrClockRate            = cudaDevAttrClockRate;
   static const auto cupmDevAttrMemoryClockRate      = cudaDevAttrMemoryClockRate;
+  static const auto cupmDevAttrMemoryPoolsSupported = cudaDevAttrMemoryPoolsSupported;
 
   // error functions
   PETSC_CUPM_ALIAS_FUNCTION(cupmGetErrorName, cudaGetErrorName)
@@ -281,6 +282,7 @@ struct PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL InterfaceImpl<DeviceType::HIP> :
   static const auto cupmMemPoolAttrReleaseThreshold = hipMemPoolAttrReleaseThreshold;
   static const auto cupmDevAttrClockRate            = hipDeviceAttributeClockRate;
   static const auto cupmDevAttrMemoryClockRate      = hipDeviceAttributeMemoryClockRate;
+  static const auto cupmDevAttrMemoryPoolsSupported = hipDeviceAttributeMemoryPoolsSupported;
 
   // error functions
   PETSC_CUPM_ALIAS_FUNCTION(cupmGetErrorName, hipGetErrorName)
@@ -409,6 +411,7 @@ struct PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL InterfaceImpl<DeviceType::HIP> :
   using ::Petsc::device::cupm::impl::InterfaceImpl<T>::cupmMemPoolAttrReleaseThreshold; \
   using ::Petsc::device::cupm::impl::InterfaceImpl<T>::cupmDevAttrClockRate; \
   using ::Petsc::device::cupm::impl::InterfaceImpl<T>::cupmDevAttrMemoryClockRate; \
+  using ::Petsc::device::cupm::impl::InterfaceImpl<T>::cupmDevAttrMemoryPoolsSupported; \
   /* functions */ \
   using ::Petsc::device::cupm::impl::InterfaceImpl<T>::cupmGetErrorName; \
   using ::Petsc::device::cupm::impl::InterfaceImpl<T>::cupmGetErrorString; \
@@ -443,6 +446,8 @@ struct PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL InterfaceImpl<DeviceType::HIP> :
   using ::Petsc::device::cupm::impl::InterfaceImpl<T>::cupmGetSymbolAddress; \
   using ::Petsc::device::cupm::impl::InterfaceImpl<T>::cupmMalloc; \
   using ::Petsc::device::cupm::impl::InterfaceImpl<T>::cupmMallocAsync; \
+  using ::Petsc::device::cupm::impl::InterfaceImpl<T>::cupmFree; \
+  using ::Petsc::device::cupm::impl::InterfaceImpl<T>::cupmFreeAsync; \
   using ::Petsc::device::cupm::impl::InterfaceImpl<T>::cupmMemcpy; \
   using ::Petsc::device::cupm::impl::InterfaceImpl<T>::cupmMemcpyAsync; \
   using ::Petsc::device::cupm::impl::InterfaceImpl<T>::cupmMallocHost; \
@@ -472,6 +477,9 @@ public:
 
   using cupmReal_t   = util::conditional_t<PetscDefined(USE_REAL_SINGLE), float, double>;
   using cupmScalar_t = util::conditional_t<PetscDefined(USE_COMPLEX), cupmComplex_t, cupmReal_t>;
+
+  // False if an initialized device does not support stream-ordered memory pools, for example in Windows TCC mode
+  static bool memPoolsSupported;
 
   PETSC_NODISCARD PETSC_GCC_LINKER_UNDEFINED_REFERENCE_BUG_WORKAROUND static constexpr cupmScalar_t cupmScalarCast(PetscScalar s) noexcept
   {
@@ -553,11 +561,8 @@ public:
       // TLD;DR: cudaMallocAsync() does not work with NVIDIA GPUDirect which OPENMPI uses to
       // underpin its cuda-aware MPI implementation, so we cannot just async allocate
       // blindly...
-      if (stream) {
-        PetscCallCUPM(cupmMallocAsync(reinterpret_cast<void **>(ptr), bytes, stream));
-      } else {
-        PetscCallCUPM(cupmMalloc(reinterpret_cast<void **>(ptr), bytes));
-      }
+      if (stream != nullptr && memPoolsSupported == true) PetscCallCUPM(cupmMallocAsync(reinterpret_cast<void **>(ptr), bytes, stream));
+      else PetscCallCUPM(cupmMalloc(reinterpret_cast<void **>(ptr), bytes));
     }
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -567,6 +572,30 @@ public:
   {
     PetscFunctionBegin;
     PetscCall(PetscCUPMMallocAsync(ptr, n));
+    PetscFunctionReturn(PETSC_SUCCESS);
+  }
+
+  // Frees device memory and sets *ptr to nullptr. Uses cupmFreeAsync() only if memory pools are supported.
+  template <typename M>
+  static PetscErrorCode PetscCUPMFreeAsync(M **ptr, cupmStream_t stream) noexcept
+  {
+    static_assert(!std::is_const<M>::value, "");
+
+    PetscFunctionBegin;
+    PetscAssertPointer(ptr, 1);
+    if (*ptr != nullptr) {
+      if (memPoolsSupported == true) PetscCallCUPM(cupmFreeAsync(*ptr, stream));
+      else PetscCallCUPM(cupmFree(*ptr));
+      *ptr = nullptr;
+    }
+    PetscFunctionReturn(PETSC_SUCCESS);
+  }
+
+  template <typename M>
+  static PetscErrorCode PetscCUPMFree(M **ptr) noexcept
+  {
+    PetscFunctionBegin;
+    PetscCall(PetscCUPMFreeAsync(ptr, nullptr));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
@@ -701,31 +730,6 @@ public:
 
   // these we can transparently wrap, no need to namespace it to Petsc
   template <typename M>
-  PETSC_NODISCARD static cupmError_t cupmFreeAsync(M &ptr, cupmStream_t stream = nullptr) noexcept
-  {
-    static_assert(std::is_pointer<util::decay_t<M>>::value, "");
-    static_assert(!std::is_const<M>::value, "");
-
-    if (ptr) {
-      auto cerr = interface_type::cupmFreeAsync(std::forward<M>(ptr), stream);
-
-      ptr = nullptr;
-      if (PetscUnlikely(cerr != cupmSuccess)) return cerr;
-    }
-    return cupmSuccess;
-  }
-
-  PETSC_NODISCARD static cupmError_t cupmFreeAsync(std::nullptr_t ptr, cupmStream_t stream = nullptr) { return interface_type::cupmFreeAsync(ptr, stream); }
-
-  template <typename M>
-  PETSC_NODISCARD static cupmError_t cupmFree(M &ptr) noexcept
-  {
-    return cupmFreeAsync(ptr);
-  }
-
-  PETSC_NODISCARD static cupmError_t cupmFree(std::nullptr_t ptr) { return cupmFreeAsync(ptr); }
-
-  template <typename M>
   PETSC_NODISCARD static cupmError_t cupmFreeHost(M &ptr) noexcept
   {
     static_assert(std::is_pointer<util::decay_t<M>>::value, "");
@@ -845,18 +849,21 @@ private:
   using ::Petsc::device::cupm::impl::Interface<T>::PetscCUPMMemsetAsync; \
   using ::Petsc::device::cupm::impl::Interface<T>::PetscCUPMMalloc; \
   using ::Petsc::device::cupm::impl::Interface<T>::PetscCUPMMallocAsync; \
+  using ::Petsc::device::cupm::impl::Interface<T>::PetscCUPMFree; \
+  using ::Petsc::device::cupm::impl::Interface<T>::PetscCUPMFreeAsync; \
   using ::Petsc::device::cupm::impl::Interface<T>::PetscCUPMMallocHost; \
   using ::Petsc::device::cupm::impl::Interface<T>::PetscCUPMMemcpy; \
   using ::Petsc::device::cupm::impl::Interface<T>::PetscCUPMMemcpyAsync; \
   using ::Petsc::device::cupm::impl::Interface<T>::PetscCUPMMemcpy2D; \
   using ::Petsc::device::cupm::impl::Interface<T>::PetscCUPMMemcpy2DAsync; \
   using ::Petsc::device::cupm::impl::Interface<T>::PetscCUPMMemset2DAsync; \
-  using ::Petsc::device::cupm::impl::Interface<T>::cupmFree; \
-  using ::Petsc::device::cupm::impl::Interface<T>::cupmFreeAsync; \
   using ::Petsc::device::cupm::impl::Interface<T>::cupmFreeHost; \
   using ::Petsc::device::cupm::impl::Interface<T>::cupmLaunchKernel; \
   using ::Petsc::device::cupm::impl::Interface<T>::PetscCUPMLaunchKernel1D; \
   using ::Petsc::device::cupm::impl::Interface<T>::PetscDeviceCopyModeToCUPMMemcpyKind
+
+template <DeviceType T>
+bool Interface<T>::memPoolsSupported = true;
 
 #if PetscDefined(HAVE_CUDA)
 extern template struct PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL Interface<DeviceType::CUDA>;

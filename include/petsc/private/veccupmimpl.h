@@ -305,7 +305,7 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::ResetAllocatedDevicePtr_(PetscDeviceCo
       cupmStream_t stream;
 
       PetscCall(GetHandlesFrom_(dctx, &stream));
-      PetscCallCUPM(cupmFreeAsync(device_array, stream));
+      PetscCall(PetscCUPMFreeAsync(&device_array, stream));
     }
   }
   device_array = new_value;
@@ -1125,8 +1125,8 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::ResetPreallocationCOO_CUPMBase(Vec v, 
     // clang-format on
 
     PetscCall(GetHandlesFrom_(dctx, &stream));
-    for (auto &&ptr : cntptrs) PetscCallCUPM(cupmFreeAsync(ptr.get(), stream));
-    for (auto &&ptr : util::make_array(std::ref(vcu->sendbuf_d), std::ref(vcu->recvbuf_d))) PetscCallCUPM(cupmFreeAsync(ptr.get(), stream));
+    for (auto &&ptr : cntptrs) PetscCall(PetscCUPMFreeAsync(&ptr.get(), stream));
+    for (auto &&ptr : util::make_array(std::ref(vcu->sendbuf_d), std::ref(vcu->recvbuf_d))) PetscCall(PetscCUPMFreeAsync(&ptr.get(), stream));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

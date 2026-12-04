@@ -316,8 +316,10 @@ inline PetscErrorCode DeviceContext<T>::initialize(PetscDevice device) noexcept
     cupmMemPool_t mempool;
 
     initialized_ = true;
-    PetscCallCUPM(cupmDeviceGetMemPool(&mempool, static_cast<int>(device->deviceId)));
-    PetscCallCUPM(cupmMemPoolSetAttribute(mempool, cupmMemPoolAttrReleaseThreshold, &threshold));
+    if (Interface<T>::memPoolsSupported == true) {
+      PetscCallCUPM(cupmDeviceGetMemPool(&mempool, static_cast<int>(device->deviceId)));
+      PetscCallCUPM(cupmMemPoolSetAttribute(mempool, cupmMemPoolAttrReleaseThreshold, &threshold));
+    }
     blashandles_.fill(nullptr);
     solverhandles_.fill(nullptr);
     sparsehandles_.fill(nullptr);
@@ -579,13 +581,13 @@ inline PetscErrorCode DeviceContext<T>::memFree(PetscDeviceContext dctx, PetscMe
       if (registered) {
         PetscCallCUPM(cupmFreeHost(*ptr));
       } else if (managed) {
-        PetscCallCUPM(cupmFreeAsync(*ptr, stream.get_stream()));
+        PetscCall(PetscCUPMFreeAsync(ptr, stream.get_stream()));
       }
     }
   } else {
     PetscCall(default_pool_<DeviceAllocator<T>>().deallocate(reinterpret_cast<char **>(ptr), &stream));
     // if ptr still exists the pool didn't own it
-    if (*ptr) PetscCallCUPM(cupmFreeAsync(*ptr, stream.get_stream()));
+    if (*ptr != nullptr) PetscCall(PetscCUPMFreeAsync(ptr, stream.get_stream()));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

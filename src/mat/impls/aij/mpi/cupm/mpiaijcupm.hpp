@@ -122,19 +122,19 @@ struct MatMPIAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
 
     PetscFunctionBegin;
     PetscCall(PetscSFDestroy(&coo->sf));
-    PetscCallCUPM(cupmFree(coo->Ajmap1));
-    PetscCallCUPM(cupmFree(coo->Aperm1));
-    PetscCallCUPM(cupmFree(coo->Bjmap1));
-    PetscCallCUPM(cupmFree(coo->Bperm1));
-    PetscCallCUPM(cupmFree(coo->Aimap2));
-    PetscCallCUPM(cupmFree(coo->Ajmap2));
-    PetscCallCUPM(cupmFree(coo->Aperm2));
-    PetscCallCUPM(cupmFree(coo->Bimap2));
-    PetscCallCUPM(cupmFree(coo->Bjmap2));
-    PetscCallCUPM(cupmFree(coo->Bperm2));
-    PetscCallCUPM(cupmFree(coo->Cperm1));
-    PetscCallCUPM(cupmFree(coo->sendbuf));
-    PetscCallCUPM(cupmFree(coo->recvbuf));
+    PetscCall(PetscCUPMFree(&coo->Ajmap1));
+    PetscCall(PetscCUPMFree(&coo->Aperm1));
+    PetscCall(PetscCUPMFree(&coo->Bjmap1));
+    PetscCall(PetscCUPMFree(&coo->Bperm1));
+    PetscCall(PetscCUPMFree(&coo->Aimap2));
+    PetscCall(PetscCUPMFree(&coo->Ajmap2));
+    PetscCall(PetscCUPMFree(&coo->Aperm2));
+    PetscCall(PetscCUPMFree(&coo->Bimap2));
+    PetscCall(PetscCUPMFree(&coo->Bjmap2));
+    PetscCall(PetscCUPMFree(&coo->Bperm2));
+    PetscCall(PetscCUPMFree(&coo->Cperm1));
+    PetscCall(PetscCUPMFree(&coo->sendbuf));
+    PetscCall(PetscCUPMFree(&coo->recvbuf));
     PetscCall(PetscFree(coo));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -303,7 +303,7 @@ struct MatMPIAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     if (PetscMemTypeHost(memtype)) {
       void *v1_device = (void *)v1;
 
-      PetscCallCUPM(cupmFreeAsync(v1_device, stream));
+      PetscCall(PetscCUPMFreeAsync(&v1_device, stream));
     }
     PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
     mat->offloadmask = PETSC_OFFLOAD_GPU;

@@ -228,8 +228,8 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     MatCOOStruct_SeqAIJ *coo = *(MatCOOStruct_SeqAIJ **)ctx;
 
     PetscFunctionBegin;
-    PetscCallCUPM(cupmFree(coo->perm));
-    PetscCallCUPM(cupmFree(coo->jmap));
+    PetscCall(PetscCUPMFree(&coo->perm));
+    PetscCall(PetscCUPMFree(&coo->jmap));
     PetscCall(PetscFree(coo));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -484,7 +484,7 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     if (PetscMemTypeHost(memtype)) {
       void *v1_device = (void *)v1;
 
-      PetscCallCUPM(cupmFreeAsync(v1_device, stream));
+      PetscCall(PetscCUPMFreeAsync(&v1_device, stream));
     }
     PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
     PetscFunctionReturn(PETSC_SUCCESS);
