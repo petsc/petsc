@@ -51,6 +51,10 @@ $ git diff BASE HEAD -- . ':(exclude)*.out'   # the final tree's changes, read o
 - Prefer incremental commits. Do not over-split.
 - Group related changes (e.g., same fix in two functions with its test).
 - Keep orthogonal changes separate: no formatting hunks with logic.
+- A separate format-only commit, for example re-wrapping text or turning prose into a list, is
+  not over-splitting. Put it before the changes that edit the same text. Then the later diffs show
+  only those changes. Keep the formatting in the change's commit when it mostly touches the lines
+  that the change rewrites anyway.
 - A test added by commit N must not exercise behavior that arrives in commit N+1. Splitting a
   feature across commits splits its test block and expected output too.
 
