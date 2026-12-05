@@ -12,7 +12,8 @@ class Configure(config.package.CMakePackage):
     self.functions        = []
     self.includes         = ['amgx_c.h']
     self.liblist          = [['libamgx.a']]
-    self.precisions       = ['double']
+    self.precisions       = ['single','double']
+    self.complex          = 0
     self.cxx              = 1
     self.requires32bitint = 1
     self.maxCxxVersion    = 'c++17' # https://github.com/NVIDIA/AMGX/issues/231

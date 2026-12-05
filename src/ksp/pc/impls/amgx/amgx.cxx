@@ -16,6 +16,9 @@
 #include <map>
 #include <numeric>
 
+// AmgX device mode with 32-bit indices, and vectors and matrices in the precision of PetscScalar
+static constexpr AMGX_Mode amgx_mode = PetscDefined(USE_REAL_SINGLE) ? AMGX_mode_dFFI : AMGX_mode_dDDI;
+
 enum class AmgXSmoother {
   PCG,
   PCGF,
@@ -252,10 +255,10 @@ static PetscErrorCode PCSetUp_AMGX(PC pc)
     }
 
     PetscCheck(!amgx->solve_state_init, amgx->comm, PETSC_ERR_PLIB, "AmgX solve state initialisation already called.");
-    PetscCallAmgX(AMGX_matrix_create(&amgx->A, amgx->rsrc, AMGX_mode_dDDI));
-    PetscCallAmgX(AMGX_vector_create(&amgx->sol, amgx->rsrc, AMGX_mode_dDDI));
-    PetscCallAmgX(AMGX_vector_create(&amgx->rhs, amgx->rsrc, AMGX_mode_dDDI));
-    PetscCallAmgX(AMGX_solver_create(&amgx->solver, amgx->rsrc, AMGX_mode_dDDI, amgx->cfg));
+    PetscCallAmgX(AMGX_matrix_create(&amgx->A, amgx->rsrc, amgx_mode));
+    PetscCallAmgX(AMGX_vector_create(&amgx->sol, amgx->rsrc, amgx_mode));
+    PetscCallAmgX(AMGX_vector_create(&amgx->rhs, amgx->rsrc, amgx_mode));
+    PetscCallAmgX(AMGX_solver_create(&amgx->solver, amgx->rsrc, amgx_mode, amgx->cfg));
     amgx->solve_state_init = true;
 
     // Extract the CSR data
