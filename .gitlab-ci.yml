@@ -367,7 +367,7 @@ pause-for-approval:
       if [ "$AI_TIER" = "free" ] || [ -z "$GRAFANA_CLOUD_OTLP_ENDPOINT" ] || [ -z "$GRAFANA_CLOUD_OTLP_TOKEN" ]; then
         echo "Disabling telemetry: free model, or Grafana OTLP variables not set"
         unset CLAUDE_CODE_ENABLE_TELEMETRY OTEL_METRICS_EXPORTER OTEL_EXPORTER_OTLP_ENDPOINT OTEL_EXPORTER_OTLP_HEADERS
-        unset OPENCODE_ENABLE_TELEMETRY OPENCODE_OTLP_ENDPOINT OPENCODE_OTLP_HEADERS
+        unset OPENCODE_ENABLE_TELEMETRY OPENCODE_OTLP_ENDPOINT OPENCODE_OTLP_HEADERS GRAFANA_CLOUD_OTLP_TOKEN
       fi
       if echo "$CI_MERGE_REQUEST_LABELS" | grep -qF 'Post AI review'; then
         test -n "$GITLAB_TOKEN" || { echo "GITLAB_TOKEN not set"; exit 1; }
