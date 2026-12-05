@@ -2,7 +2,7 @@
 !  Manually maintained part of the base include file for Fortran use of PETSc.
 !  Note: This file should contain only define statements
 !
-#if !defined(PETSCSYSBASEDEF_H)
+#ifndef PETSCSYSBASEDEF_H
 #define PETSCSYSBASEDEF_H
 #include "petscconf.h"
 #if defined(PETSC_HAVE_MPIUNI)
@@ -128,7 +128,7 @@
 #define PetscCheckA(err, c, ierr, s) if (.not.(err)) then; SETERRA(c, ierr, s); endif
 #define PetscCheck(err, c, ierr, s) if (.not.(err)) then; SETERRQ(c, ierr, s); endif
 
-#if !defined(PetscFlush)
+#ifndef PetscFlush
 #if defined(PETSC_HAVE_FORTRAN_FLUSH)
 #define PetscFlush(a)    flush(a)
 #elif defined(PETSC_HAVE_FORTRAN_FLUSH_)

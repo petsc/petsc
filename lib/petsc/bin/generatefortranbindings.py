@@ -550,7 +550,7 @@ def main(petscdir,slepcdir,petscarch,mpi_f08 = 'Unknown'):
     if i.endswith('types.h') or i in skipinc: continue
     with open(os.path.join(dir, i),'w') as fd:
       dname = pkgname.upper() + i.upper()[0:-2] + 'DEF_H'
-      fd.write('#if !defined(' + dname + ')\n#define ' + dname + '\n\n')
+      fd.write('#ifndef ' + dname + '\n#define ' + dname + '\n\n')
       fb = os.path.join('include', pkgname, 'finclude',i.replace('.h','base.h'))
       if os.path.isfile(fb):
         fd.write('#include "' + os.path.join(pkgname,'finclude',i.replace('.h','base.h')) + '"\n')
