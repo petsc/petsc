@@ -15,7 +15,12 @@
 #### Commit series
 
 - List the commits with `git log --reverse --stat --format=fuller <range>`, and read a commit's patch with `git show <sha>`. For a branch, `<range>` is `DEST..SRC_SHA`. **MR only:** first run `git fetch -q --no-tags origin refs/merge-requests/<MR_IID>/head`, then use `<base_sha>..<MR_HEAD_SHA>`, with `diff_refs.base_sha` from `mr-<MR_IID>-meta.json`. If the fetch fails, read the messages with `glab api projects/:id/merge_requests/<MR_IID>/commits` and report the per-commit structure as not covered. Skip the temporary CI commits identified above.
-- Check the structure against Sections 2 and 3 of [clean-commits](../clean-commits/SKILL.md): commit order (fixes and re-formats, then preparation, then features), a later commit that fixes or reformats an earlier one, orthogonal changes in one commit, commits split too finely, and whether one squashed commit fits better.
+- Check the structure against Sections 2 and 3 of [clean-commits](../clean-commits/SKILL.md):
+  - commit order: fixes and re-formats, then preparation, then features
+  - a later commit that fixes or reformats an earlier one
+  - orthogonal changes in one commit
+  - commits split too finely
+  - whether one squashed commit fits better
 - Check each message against Sections 4 and 5 of clean-commits and the writing rules in `AGENTS.md`: the subject, a body that lists the commit's significant changes accurately, line limits, and trailers.
 - A commit finding names the commit (short SHA and subject), the rule it breaks, and the fix: the restructuring, or the replacement message in full. It is Style when it breaks a stated rule, and LOW when it only improves wording. Report every commit finding in the Commits section, including LOW ones and spelling or grammar errors in commit messages.
 

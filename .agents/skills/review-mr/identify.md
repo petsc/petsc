@@ -8,7 +8,11 @@ Run `python3 lib/petsc/bin/maint/ai_review_fetch.py mr <MR_IID>`, omitting `<MR_
 - Exit status 3: it cannot pick the merge request on its own. Ask which IID, then rerun with it.
 - Any other non-zero exit status: stop and report.
 
-It writes `mr-<MR_IID>-meta.json` and `mr-<MR_IID>-diff.txt`, and prints `MR_IID`, `SOURCE_BRANCH`, `MR_HEAD_SHA`, `DIFF_FILE`, `FILES`, `LINES`, `DRIFT`, and a `WARNING:` line per non-fatal condition. Use those values; do not re-derive them. The diff is reviewed in @review-procedure.md Section 3.
+It writes `mr-<MR_IID>-meta.json` and `mr-<MR_IID>-diff.txt`, and prints:
+- `MR_IID`, `SOURCE_BRANCH`, `MR_HEAD_SHA`, `DIFF_FILE`, `FILES`, `LINES`, and `DRIFT`
+- a `WARNING:` line per non-fatal condition
+
+Use those values; do not re-derive them. The diff is reviewed in @review-procedure.md Section 3.
 
 ### 2. Drift and warnings
 If it printed `DRIFT=yes`, warn that the local branch and the MR head diverge and recommend `/review-branch` (`DRIFT=unknown` just means the source branch has no local ref, the usual case in CI; continue). Repeat every `WARNING:` line in the report.
