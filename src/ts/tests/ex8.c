@@ -127,4 +127,11 @@ PetscErrorCode TSFunctionI(TS ts, PetscReal t, Vec UV, Vec UVdot, Vec F, void *a
       suffix: 2
       args: -snes_lag_jacobian 2 -ts_view
 
+    test:
+      suffix: ros4
+      requires: !single
+      args: -ts_rosw_type {{grk4t shamp4 veldd4 4l}separate output} -ts_view
+      filter: grep Abscissa
+      diff_args: -j
+
 TEST*/
