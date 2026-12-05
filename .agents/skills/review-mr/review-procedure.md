@@ -1,6 +1,8 @@
 ### 3. Read and review the diff
 
 - Read `DIFF_FILE` through line `LINES`, `COMMITS_FILE`, and Sections 2–5 of `.agents/skills/clean-commits/SKILL.md`, which the commit checks below cite, in as few file-read calls as possible. Skip the clean-commits file if that skill is disabled. If a read is truncated, read the rest in large consecutive ranges. Do not read the diff one file or hunk at a time, and do not regenerate it. Report binary files (`Binary files ... differ` lines) as not covered.
+- If you reviewed an earlier revision of the same branch or merge request in this conversation, and its diff is still in your context, read only `git diff <earlier SHA> <new SHA>` and `COMMITS_FILE` instead of all of `DIFF_FILE`. Report this in Coverage.
+- Do the review yourself. Do not start sub-agents, because each one reads the diff again.
 - Minimize tool calls: each call resends the whole conversation, so the number of calls dominates review time. Batch independent lookups into one shell command (several `sed -n` ranges separated by newlines, or one grep whose pattern alternates the symbols) instead of one call per symbol, and do not issue searches whose answers are already in `DIFF_FILE` or in results you have.
 - Review correctness, performance, source style, documentation, and error handling (for example calls missing `PetscCall()`) against `AGENTS.md` and its applicable convention references.
 - Also review against the parts of `doc/developers/style.md` that cover the changed files. Read every applicable part and convention reference in one shell command, for example `sed -n '/^## Names/,/^## Formatted Comments/p' doc/developers/style.md`. Do not read the parts that no changed file needs.
@@ -53,6 +55,7 @@ needed source, callees, macros, or declarations at `SRC_SHA` or `MR_HEAD_SHA`. W
 source is evidence only when it matches that revision and has no relevant uncommitted changes.
 
 Verify by reading source. Do not configure, build, or run PETSc tests during a review.
+Do not read files outside the repository.
 Scripts that need no `PETSC_ARCH`, such as Python unit tests or a shell simulation, may run.
 
 Verify all candidates in a file in a single pass over its changed regions, not one lookup per
