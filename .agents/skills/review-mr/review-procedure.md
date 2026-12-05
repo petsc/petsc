@@ -27,7 +27,7 @@
   - orthogonal changes in one commit
   - commits split too finely
   - whether one squashed commit fits better
-- Check each message against Sections 4 and 5 of clean-commits and the writing rules in `AGENTS.md`: the subject, a body that lists the commit's significant changes accurately, line limits, and trailers.
+- Check each message against Sections 4 and 5 of clean-commits and the writing rules in `AGENTS.md`: the subject, a body that gives the important notes on the changes accurately, line limits, and trailers. Do not flag a body for omitting a trivial detail.
 - A commit finding names the commit (short SHA and subject), the rule it breaks, and the fix: the restructuring, or the replacement message in full. It is Style when it breaks a stated rule, and LOW when it only improves wording. Report every commit finding in the Commits section, including LOW ones and spelling or grammar errors in commit messages.
 
 #### Classify findings

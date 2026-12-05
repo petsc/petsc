@@ -120,8 +120,9 @@ Component: imperative one-line summary
 ```
 
 - Subject: component and imperative ("Fix bug", not "Fixed bug"). Omit body when subject suffices.
-- Body: bullets for significant changes only, one per user-visible change or per file, not per
-  edit. Reuse original wording. Keep log blocks verbatim. State impact of interface changes.
+- Body: bullets with only the important notes on the changes. Leave out trivial details that the
+  diff shows, such as wording fixes, renames, or small refactors. Reuse original wording. Keep log
+  blocks verbatim. State impact of interface changes.
 - Capitalize "Git". Commands in lowercase.
 - Follow `AGENTS.md` writing rules.
 
