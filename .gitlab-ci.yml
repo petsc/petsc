@@ -367,7 +367,7 @@ pause-for-approval:
       if [ "$AI_TIER" = "free" ] || [ -z "$GRAFANA_CLOUD_OTLP_ENDPOINT" ] || [ -z "$GRAFANA_CLOUD_OTLP_TOKEN" ]; then
         echo "Disabling telemetry: free model, or Grafana OTLP variables not set"
         unset CLAUDE_CODE_ENABLE_TELEMETRY OTEL_METRICS_EXPORTER OTEL_EXPORTER_OTLP_ENDPOINT OTEL_EXPORTER_OTLP_HEADERS
-        unset OPENCODE_ENABLE_TELEMETRY OPENCODE_OTLP_ENDPOINT OPENCODE_OTLP_HEADERS
+        unset OPENCODE_ENABLE_TELEMETRY OPENCODE_OTLP_ENDPOINT OPENCODE_OTLP_HEADERS GRAFANA_CLOUD_OTLP_TOKEN
       fi
       if echo "$CI_MERGE_REQUEST_LABELS" | grep -qF 'Post AI review'; then
         test -n "$GITLAB_TOKEN" || { echo "GITLAB_TOKEN not set"; exit 1; }
@@ -377,8 +377,14 @@ pause-for-approval:
         REVIEW_SKILL="review-mr"
       fi
       if [ "$AI_CLI" = "opencode" ]; then
-        # stderr is dropped, not captured: it is very verbose and dumps the environment.
-        opencode run --model "$AI_MODEL" --auto "Review MR $CI_MERGE_REQUEST_IID using the skill $REVIEW_SKILL" 2> /dev/null
+        # stderr can print secrets. Redact them before the log reaches the disk.
+        mkdir -p "$HOME/builds/opencode-logs"
+        stderr_log="$HOME/builds/opencode-logs/mr$CI_MERGE_REQUEST_IID-$CI_JOB_ID.log"
+        { opencode run --model "$AI_MODEL" --auto "Review MR $CI_MERGE_REQUEST_IID using the skill $REVIEW_SKILL"; } 2> >(python3 lib/petsc/bin/maint/ai_review_redact.py > "$stderr_log") || true
+        # With the braces, this shell starts the filter and sets $! to its PID. Wait for it so that the log is complete.
+        wait $! || true
+        # opencode can exit 1 after a retried model call, or 0 before the review finishes. Pass only if ai-review.html has the marker that ai_review_finalize.py adds after both reports exist.
+        grep -qsF '<!-- finished by ai_review_finalize.py -->' ai-review.html || exit 1
       elif [ "$AI_CLI" = "claude" ]; then
         # 200 turns: large MRs hit the 30-turn default before the review finished.
         claude -p "/${REVIEW_SKILL} ${CI_MERGE_REQUEST_IID}" --model "$AI_MODEL" --dangerously-skip-permissions --max-turns 200
@@ -400,6 +406,7 @@ pause-for-approval:
       # one glob for meta (always written) and findings (posting runs only), so the glob always matches and never warns
       - mr-*.json
       - mr-*-diff.txt
+      - mr-*-commits.txt
     expire_in: one week
 
 ai-review:

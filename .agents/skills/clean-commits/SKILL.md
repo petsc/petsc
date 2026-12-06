@@ -21,7 +21,8 @@ argument-hint: <upstream ref | empty to detect origin/main or origin/release>
 
 - Stop if `git status --porcelain --untracked-files=no` prints anything. Ask the user to commit
   or stash those changes. `git reset BASE` and `git checkout -- .` would commit or discard them.
-- `UPSTREAM` is `$ARGUMENTS`, or else the output of `lib/petsc/bin/maint/check-merge-branch.sh`.
+- `UPSTREAM` is the upstream ref named in the request (`$ARGUMENTS`), or else the output of
+  `lib/petsc/bin/maint/check-merge-branch.sh`.
 - `BASE` is `git merge-base UPSTREAM HEAD`.
 - Keep `BASE` as parent. Do not rebase onto a newer upstream.
 - If the series already meets Sections 2 and 5, say so, rewrite nothing, and ask only about
@@ -30,8 +31,14 @@ argument-hint: <upstream ref | empty to detect origin/main or origin/release>
 ```console
 $ git log --stat BASE..HEAD          # subjects, authors, trailers, touched files
 $ git rev-parse HEAD                 # record as OLD
+$ git diff BASE HEAD -- . ':(exclude)*.out'   # the final tree's changes, read once
 ```
 
+- Run the status check, the commands that set `UPSTREAM` and `BASE`, and the commands above in
+  one shell command.
+- Section 3 rebuilds from the final tree, so read its diff, not each commit's patch. The `--stat`
+  listing shows which commit changed which file, `.out` files included. Read the patches of a file
+  that several commits change only when the plan needs their original grouping.
 - Preserve author, trailers, and any message content not reconstructable from the diff.
 
 ## 2. Choose squash or series, then order the commits
@@ -44,6 +51,10 @@ $ git rev-parse HEAD                 # record as OLD
 - Prefer incremental commits. Do not over-split.
 - Group related changes (e.g., same fix in two functions with its test).
 - Keep orthogonal changes separate: no formatting hunks with logic.
+- A separate format-only commit, for example re-wrapping text or turning prose into a list, is
+  not over-splitting. Put it before the changes that edit the same text. Then the later diffs show
+  only those changes. Keep the formatting in the change's commit when it mostly touches the lines
+  that the change rewrites anyway.
 - A test added by commit N must not exercise behavior that arrives in commit N+1. Splitting a
   feature across commits splits its test block and expected output too.
 
@@ -70,6 +81,8 @@ $ git commit
 - To split one file across commits, commit its intermediate state, then restore the final state
   with `git restore --source=OLD -- <file>`. Do not use `git checkout OLD -- <file>`, which also
   stages the file.
+- Write each message to a temporary file first. Then run the backup, the reset, every commit, and
+  the check below in one shell command that stops at the first failure (`set -e`).
 
 Then prove nothing was lost or gained:
 
@@ -82,7 +95,8 @@ $ git diff OLD HEAD                  # empty unless step 3 below changed the fin
   2. Give the failing commit an intermediate state that a later commit replaces.
   3. Change the final tree, only if the same failure occurs at `OLD`. Report that diff.
 - Steps 1 and 2 must leave `git diff OLD HEAD` empty. Fold each change into the commit of the new
-  series that introduced the problem, then re-verify:
+  series that introduced the problem, then re-verify from that commit onward. The rebase keeps
+  the earlier commits and their results:
 
   ```console
   $ git commit --fixup=<sha>
@@ -106,33 +120,46 @@ Component: imperative one-line summary
 ```
 
 - Subject: component and imperative ("Fix bug", not "Fixed bug"). Omit body when subject suffices.
-- Body: bullets for significant changes only, one per user-visible change or per file, not per
-  edit. Reuse original wording. Keep log blocks verbatim. State impact of interface changes.
+- Body: bullets with only the important notes on the changes. Leave out trivial details that the
+  diff shows, such as wording fixes, renames, or small refactors. Reuse original wording. Keep log
+  blocks verbatim. State impact of interface changes.
 - Capitalize "Git". Commands in lowercase.
 - Follow `AGENTS.md` writing rules.
 
 ## 6. Verify commits
 
 - Verify each commit with the checks the user approved in Section 2.
-- For a commit that needs a build, check it out and run the chain below. Configure once.
-  Re-run configure only for `configure` or `config/` changes. See
-  [petsc-configure](../petsc-configure/SKILL.md) and [petsc-build](../petsc-build/SKILL.md).
+- Run the checks of all commits that need no build, such as documentation-only or CI-only
+  commits, in one shell command. Read their files with `git show <sha>:<path>` instead of checking
+  each commit out.
+- For the commits that need a build, run the chain below. Configure once. Re-run configure only
+  for `configure` or `config/` changes. Read [petsc-configure](../petsc-configure/SKILL.md) and
+  [petsc-build](../petsc-build/SKILL.md) only when a step fails.
 
 ```console
 $ ./configure PETSC_ARCH=arch-name
+$ make PETSC_ARCH=arch-name checkbadSource      # every commit, before any build
+$ make PETSC_ARCH=arch-name checkclangformat    # every commit, before any build
 $ make PETSC_ARCH=arch-name fortranbindings     # after every checkout, arch-name/ftn/** is stale
 $ make PETSC_ARCH=arch-name all
 $ make PETSC_ARCH=arch-name check               # smoke test only, see Section 7
-$ make PETSC_ARCH=arch-name checkbadSource
-$ make PETSC_ARCH=arch-name checkclangformat
 ```
 
-- Run `make PETSC_ARCH=arch-name cleantest` between checkouts to remove stale test artifacts
-  (`$PETSC_ARCH/tests/` and generated test files).
-- Verify in order in one tree (incremental builds). For many compiled-code commits, use up to 3
-  sub-agents in parallel, each in its own worktree
-  (`git worktree add --detach ../petsc-check-N <commit>`) with its own `arch-name`. Remove the
-  worktrees when done.
+- After configure, run `checkbadSource` and `checkclangformat` on every commit in one shell loop,
+  before any build. They take seconds, so their failures are fixed before the builds start.
+- Then build and check all the commits in order, in one tree (incremental builds), in one shell
+  loop that stops at the first failure. Do not use one shell command per commit.
+- In the loop, for each commit:
+  - Check it out and run `make PETSC_ARCH=arch-name cleantest` to remove stale test artifacts.
+  - Send each step's output to a log file, and print one line for the commit.
+  - On a failure, print the log path and the first errors (`grep -n -m 20 -i error <log>`). Read
+    more of the log only when those lines do not explain the failure.
+- If the loop can run longer than the command timeout of your agent, run it in the background and
+  wait for its completion notice. Do not poll its output.
+- For many compiled-code commits, divide them among up to 3 worktrees
+  (`git worktree add --detach ../petsc-check-N <commit>`), each with its own `arch-name`. Run
+  one loop per worktree as a parallel background job. Use sub-agents only when your agent cannot
+  run background jobs. Remove the worktrees when done.
 - `checkclangformat` reformats files in place and fails if any file changed. Handle the failure as
   Section 3 describes, then run `git checkout -- .` before the next checkout. See
   [petsc-lint](../petsc-lint/SKILL.md).
@@ -164,11 +191,15 @@ For a commit where the user approved tests, add the checks for each trigger:
   [petsc-test](../petsc-test/SKILL.md#petsc4py-tests) describes.
 - Tests or tutorials changed: run the selection in `arch-name`. Several failure modes look like a
   pass, so read the result as [petsc-test](../petsc-test/SKILL.md#read-the-result) describes.
-  Always pass `TIMEOUT=600` to `make test`:
+  Always pass `TIMEOUT=600` to `make test`. Each test reports a run and a `diff-` result. Send the
+  output of `make test` to a log file, and print only the failure lines and the count of passed
+  results:
 
   ```console
   $ make PETSC_ARCH=arch-name TIMEOUT=600 test search='*pattern*'   # a glob over the test path
-  $ make PETSC_ARCH=arch-name TIMEOUT=600 test search='*mat*tests*ex254*'   # example
+  $ make PETSC_ARCH=arch-name TIMEOUT=600 test search='*mat*tests*ex254*' > test.log 2>&1
+  $ grep '^ *ok ' test.log | grep -vc '# SKIP'  # pass lines start with a space
+  $ grep -E '^not ok|^# (FAILED|No test results)' test.log
   ```
 
 ## 8. Report
