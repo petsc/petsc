@@ -210,21 +210,21 @@ PetscErrorCode TSSetFromOptions(TS ts)
     ctx->semilogy = PETSC_TRUE;
   }
 
-  PetscCall(PetscOptionsName("-ts_monitor_lg_snes_iterations", "Monitor number nonlinear iterations for each timestep graphically", "TSMonitorLGSNESIterations", &opt));
+  PetscCall(PetscOptionsName("-ts_monitor_lg_snes_iterations", "Monitor number of nonlinear iterations for each timestep graphically", "TSMonitorLGSNESIterations", &opt));
   if (opt) {
     TSMonitorLGCtx ctx;
     PetscInt       howoften = 1;
 
-    PetscCall(PetscOptionsInt("-ts_monitor_lg_snes_iterations", "Monitor number nonlinear iterations for each timestep graphically", "TSMonitorLGSNESIterations", howoften, &howoften, NULL));
+    PetscCall(PetscOptionsInt("-ts_monitor_lg_snes_iterations", "Monitor number of nonlinear iterations for each timestep graphically", "TSMonitorLGSNESIterations", howoften, &howoften, NULL));
     PetscCall(TSMonitorLGCtxCreate(PetscObjectComm((PetscObject)ts), NULL, NULL, PETSC_DECIDE, PETSC_DECIDE, 400, 300, howoften, &ctx));
     PetscCall(TSMonitorSet(ts, TSMonitorLGSNESIterations, ctx, (PetscCtxDestroyFn *)TSMonitorLGCtxDestroy));
   }
-  PetscCall(PetscOptionsName("-ts_monitor_lg_ksp_iterations", "Monitor number nonlinear iterations for each timestep graphically", "TSMonitorLGKSPIterations", &opt));
+  PetscCall(PetscOptionsName("-ts_monitor_lg_ksp_iterations", "Monitor number of linear iterations for each timestep graphically", "TSMonitorLGKSPIterations", &opt));
   if (opt) {
     TSMonitorLGCtx ctx;
     PetscInt       howoften = 1;
 
-    PetscCall(PetscOptionsInt("-ts_monitor_lg_ksp_iterations", "Monitor number nonlinear iterations for each timestep graphically", "TSMonitorLGKSPIterations", howoften, &howoften, NULL));
+    PetscCall(PetscOptionsInt("-ts_monitor_lg_ksp_iterations", "Monitor number of linear iterations for each timestep graphically", "TSMonitorLGKSPIterations", howoften, &howoften, NULL));
     PetscCall(TSMonitorLGCtxCreate(PetscObjectComm((PetscObject)ts), NULL, NULL, PETSC_DECIDE, PETSC_DECIDE, 400, 300, howoften, &ctx));
     PetscCall(TSMonitorSet(ts, TSMonitorLGKSPIterations, ctx, (PetscCtxDestroyFn *)TSMonitorLGCtxDestroy));
   }

@@ -226,8 +226,8 @@ static PetscErrorCode PCView_PARMS(PC pc, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "  amount of fill-in for schur: %d\n", parms->lfil[4]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  amount of fill-in for ILUT L and U: %d\n", parms->lfil[5]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  drop tolerance for L, U, L^{-1}F and EU^{-1}: %g\n", parms->droptol[0]));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  drop tolerance for schur complement at each level: %g\n", parms->droptol[4]));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  drop tolerance for ILUT in last level schur complement: %g\n", parms->droptol[5]));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "  drop tolerance for Schur complement at each level: %g\n", parms->droptol[4]));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "  drop tolerance for ILUT in last level Schur complement: %g\n", parms->droptol[5]));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -288,9 +288,9 @@ static PetscErrorCode PCSetFromOptions_PARMS(PC pc, PetscOptionItems PetscOption
   PetscCall(PetscOptionsInt("-pc_parms_lfil_ilut_L_U", "amount of fill-in for ILUT L and U", "PCPARMSSetFill", parms->lfil[5], &parms->lfil[5], &flag));
   if (flag) parms->lfil[6] = parms->lfil[5];
   PetscCall(PetscOptionsReal("-pc_parms_droptol_factors", "drop tolerance for L, U, L^{-1}F and EU^{-1}", "None", parms->droptol[0], &parms->droptol[0], NULL));
-  PetscCall(PetscOptionsReal("-pc_parms_droptol_schur_compl", "drop tolerance for schur complement at each level", "None", parms->droptol[4], &parms->droptol[4], &flag));
+  PetscCall(PetscOptionsReal("-pc_parms_droptol_schur_compl", "drop tolerance for Schur complement at each level", "None", parms->droptol[4], &parms->droptol[4], &flag));
   if (flag) parms->droptol[1] = parms->droptol[2] = parms->droptol[3] = parms->droptol[0];
-  PetscCall(PetscOptionsReal("-pc_parms_droptol_last_schur", "drop tolerance for ILUT in last level schur complement", "None", parms->droptol[5], &parms->droptol[5], &flag));
+  PetscCall(PetscOptionsReal("-pc_parms_droptol_last_schur", "drop tolerance for ILUT in last level Schur complement", "None", parms->droptol[5], &parms->droptol[5], &flag));
   if (flag) parms->droptol[6] = parms->droptol[5];
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
