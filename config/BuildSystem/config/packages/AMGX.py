@@ -1,4 +1,5 @@
 import config.package
+import os
 
 class Configure(config.package.CMakePackage):
   def __init__(self, framework):
@@ -36,4 +37,6 @@ class Configure(config.package.CMakePackage):
     if not hasattr(self.cuda, 'cudaDir'):
       raise RuntimeError('CUDA directory not detected! Mail configure.log to petsc-maint@mcs.anl.gov.')
     args.append('-DCUDAToolkit_ROOT=' + self.cuda.cudaDir)
+    if hasattr(self.cuda, 'math_libs_dir'): # FindCUDAToolkit in older CMake (e.g. 3.26) does not find the NVHPC math libraries
+      args.append('-DCMAKE_LIBRARY_PATH=' + os.path.join(self.cuda.math_libs_dir, 'lib64'))
     return args
