@@ -149,6 +149,7 @@
 - Add `MatMFFDSetVariableScale()` to specify a typical magnitude for each variable in `MATMFFD_DS`
 - Add `MatMFFDGetHHistory()` to retrieve the array of recorded differencing steps and the number of valid entries
 - Allow `MatMFFDSetFunction()` to clear the differencing function by passing `NULL`
+- Deprecate `-mat_superlu_ilu_droprull` in favor of `-mat_superlu_ilu_droprule` for `MATSOLVERSUPERLU`
 
 ```{rubric} MatCoarsen:
 ```

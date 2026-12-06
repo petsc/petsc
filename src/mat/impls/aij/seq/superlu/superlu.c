@@ -439,7 +439,8 @@ static PetscErrorCode MatLUFactorSymbolic_SuperLU(Mat F, Mat A, IS r, IS c, cons
   if (flg) lu->options.ILU_FillTol = (double)real_input;
   PetscCall(PetscOptionsReal("-mat_superlu_ilu_fillfactor", "ILU_FillFactor", "None", lu->options.ILU_FillFactor, &real_input, &flg));
   if (flg) lu->options.ILU_FillFactor = (double)real_input;
-  PetscCall(PetscOptionsInt("-mat_superlu_ilu_droprull", "ILU_DropRule", "None", lu->options.ILU_DropRule, &lu->options.ILU_DropRule, NULL));
+  PetscCall(PetscOptionsDeprecated("-mat_superlu_ilu_droprull", "-mat_superlu_ilu_droprule", "3.27", NULL));
+  PetscCall(PetscOptionsInt("-mat_superlu_ilu_droprule", "ILU_DropRule", "None", lu->options.ILU_DropRule, &lu->options.ILU_DropRule, NULL));
   PetscCall(PetscOptionsInt("-mat_superlu_ilu_norm", "ILU_Norm", "None", lu->options.ILU_Norm, &indx, &flg));
   if (flg) lu->options.ILU_Norm = (norm_t)indx;
   PetscCall(PetscOptionsInt("-mat_superlu_ilu_milu", "ILU_MILU", "None", lu->options.ILU_MILU, &indx, &flg));
@@ -523,7 +524,7 @@ static PetscErrorCode MatFactorGetSolverType_seqaij_superlu(Mat A, MatSolverType
 . -mat_superlu_ilu_droptol tol                                - ILU_DropTol
 . -mat_superlu_ilu_filltol tol                                - ILU_FillTol
 . -mat_superlu_ilu_fillfactor fill                            - ILU_FillFactor
-. -mat_superlu_ilu_droprull rule                              - ILU_DropRule
+. -mat_superlu_ilu_droprule rule                              - ILU_DropRule
 . -mat_superlu_ilu_norm norm                                  - ILU_Norm
 - -mat_superlu_ilu_milu milu                                  - ILU_MILU
 
