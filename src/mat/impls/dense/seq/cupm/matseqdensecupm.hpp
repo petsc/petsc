@@ -2035,7 +2035,9 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::GetColumnVec(Mat A, PetscInt col, Ve
   mimpl->vecinuse = col + 1;
   if (!mimpl->cvec) PetscCall(MatDenseCreateColumnVec_Private(A, &mimpl->cvec));
   PetscCall(GetHandles_(&dctx));
-  PetscCall(GetArray<PETSC_MEMTYPE_DEVICE, access>(A, const_cast<PetscScalar **>(&mimpl->ptrinuse), dctx));
+  // Writing one column must preserve the other columns on the device
+  if (access == PETSC_MEMORY_ACCESS_WRITE && A->cmap->n > 1) PetscCall(GetArray<PETSC_MEMTYPE_DEVICE, PETSC_MEMORY_ACCESS_READ_WRITE>(A, const_cast<PetscScalar **>(&mimpl->ptrinuse), dctx));
+  else PetscCall(GetArray<PETSC_MEMTYPE_DEVICE, access>(A, const_cast<PetscScalar **>(&mimpl->ptrinuse), dctx));
   PetscCall(PlaceColumnVecArray(mimpl->cvec, const_cast<PetscScalar *>(mimpl->ptrinuse) + static_cast<std::size_t>(col) * static_cast<std::size_t>(mimpl->lda)));
   if (access == PETSC_MEMORY_ACCESS_READ) PetscCall(VecLockReadPush(mimpl->cvec));
   *v = mimpl->cvec;
@@ -2169,13 +2171,19 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::GetSubMatrix(Mat A, PetscInt rbegin,
   mimpl->matinuse = cbegin + 1;
 
   PetscCall(GetHandles_(&dctx));
-  PetscCall(HostToDevice_(A, dctx));
+  if (n == A->rmap->n && m == A->cmap->n && A->offloadmask == PETSC_OFFLOAD_CPU) {
+    // a complete view can defer the transfer until its device values are actually read
+    if (MatCUPMCast(A)->d_v == NULL) PetscCall(SetPreallocation(A, dctx, nullptr));
+    A->offloadmask = PETSC_OFFLOAD_CPU;
+  } else PetscCall(HostToDevice_(A, dctx));
 
   if (cmat && ((m != cmat->cmap->N) || (n != cmat->rmap->N))) PetscCall(MatDestroy(&cmat));
   {
     const auto device_array = array_offset(MatCUPMCast(A)->d_v);
 
     if (cmat) {
+      // discard the cached view's old contents before borrowing the parent's arrays
+      cmat->offloadmask = PETSC_OFFLOAD_GPU;
       PetscCall(PlaceArray(cmat, device_array));
     } else {
       PetscCall(MatCreateSeqDenseCUPM<T>(PetscObjectComm(PetscObjectCast(A)), n, m, device_array, &cmat, dctx));
@@ -2200,7 +2208,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::RestoreSubMatrix(Mat A, Mat *m) noex
   const auto mimpl = MatIMPLCast(A);
   const auto cmat  = mimpl->cmat;
   const auto reset = static_cast<bool>(mimpl->v);
-  bool       copy, was_offload_host;
+  bool       copy, full_host_view;
 
   PetscFunctionBegin;
   PetscCheck(mimpl->matinuse, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Need to call MatDenseGetSubMatrix() first");
@@ -2209,14 +2217,12 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::RestoreSubMatrix(Mat A, Mat *m) noex
   mimpl->matinuse = 0;
 
   // calls to ResetArray may change it, so save it here
-  was_offload_host = cmat->offloadmask == PETSC_OFFLOAD_CPU;
-  if (was_offload_host && !reset) {
-    copy = true;
-    PetscCall(MatSeqDenseSetPreallocation(A, nullptr));
-  } else {
-    copy = false;
-  }
+  copy           = cmat->offloadmask == PETSC_OFFLOAD_CPU && !reset;
+  full_host_view = cmat->offloadmask == PETSC_OFFLOAD_CPU && reset && cmat->rmap->n == A->rmap->n && cmat->cmap->n == A->cmap->n;
+  if (copy) PetscCall(MatSeqDenseSetPreallocation(A, nullptr));
 
+  // only a full view can make the entire parent host-current without updating its device array
+  if (full_host_view) cmat->offloadmask = PETSC_OFFLOAD_GPU;
   PetscCall(ResetArray(cmat));
   if (reset) PetscCall(MatDenseResetArray(cmat));
   if (copy) {
@@ -2224,9 +2230,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::RestoreSubMatrix(Mat A, Mat *m) noex
 
     PetscCall(GetHandles_(&dctx));
     PetscCall(DeviceToHost_(A, dctx));
-  } else {
-    A->offloadmask = was_offload_host ? PETSC_OFFLOAD_CPU : PETSC_OFFLOAD_GPU;
-  }
+  } else A->offloadmask = full_host_view ? PETSC_OFFLOAD_CPU : PETSC_OFFLOAD_GPU;
 
   cmat->offloadmask = PETSC_OFFLOAD_UNALLOCATED;
   *m                = nullptr;

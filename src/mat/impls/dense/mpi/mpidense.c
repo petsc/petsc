@@ -2120,7 +2120,7 @@ static PetscErrorCode MatTransposeMatMultNumeric_MPIDense_MPIDense(Mat A, Mat B,
     Mat                atb_alloc = NULL;
     Mat                c_local   = c->A;
     Mat                c_alloc   = NULL;
-    PetscMemType       atb_memtype, c_memtype;
+    PetscMemType       atb_memtype, c_memtype = PETSC_MEMTYPE_HOST;
     const PetscScalar *atb_array = NULL;
     MPI_Datatype       vector_type;
     PetscScalar       *c_array = NULL;
@@ -2136,6 +2136,7 @@ static PetscErrorCode MatTransposeMatMultNumeric_MPIDense_MPIDense(Mat A, Mat B,
       atb_local = atb_alloc;
     }
 
+    if (a->Mvctx == NULL) PetscCall(MatSetUpMultiply_MPIDense(A));
     if (rank == 0) {
       PetscCall(MatDenseGetLDA(c_local, &c_lda));
       if (c_lda != C->rmap->N) {
@@ -2143,11 +2144,10 @@ static PetscErrorCode MatTransposeMatMultNumeric_MPIDense_MPIDense(Mat A, Mat B,
         PetscCall(MatDuplicate(c_local, MAT_DO_NOT_COPY_VALUES, &c_alloc));
         c_local = c_alloc;
       }
-      PetscCall(MatZeroEntries(c_local));
+      if (a->Mvctx->use_gpu_aware_mpi == PETSC_TRUE) PetscCall(MatZeroEntries(c_local));
     }
     /* atb_local and c_local have nrows = lda = A->cmap->N and ncols =
      * B->cmap->N: use the a->Mvctx to use the best reduction method */
-    if (!a->Mvctx) PetscCall(MatSetUpMultiply_MPIDense(A));
     vector_type = MPIU_SCALAR;
     if (B->cmap->N > 1) {
       PetscMPIInt mpi_N;
@@ -2157,10 +2157,16 @@ static PetscErrorCode MatTransposeMatMultNumeric_MPIDense_MPIDense(Mat A, Mat B,
       PetscCallMPI(MPI_Type_commit(&vector_type));
     }
     PetscCall(MatDenseGetArrayReadAndMemType(atb_local, &atb_array, &atb_memtype));
-    PetscCall(MatDenseGetArrayWriteAndMemType(c_local, &c_array, &c_memtype));
+    if (a->Mvctx->use_gpu_aware_mpi == PETSC_TRUE) PetscCall(MatDenseGetArrayWriteAndMemType(c_local, &c_array, &c_memtype));
+    else {
+      // keep the host-staged reduction result on the host until a device operation needs it
+      PetscCall(MatDenseGetArrayWrite(c_local, &c_array));
+      if (rank == 0) PetscCall(PetscArrayzero(c_array, (PetscCount)C->rmap->N * C->cmap->N));
+    }
     PetscCall(PetscSFReduceWithMemTypeBegin(a->Mvctx, vector_type, atb_memtype, atb_array, c_memtype, c_array, MPIU_SUM));
     PetscCall(PetscSFReduceEnd(a->Mvctx, vector_type, atb_array, c_array, MPIU_SUM));
-    PetscCall(MatDenseRestoreArrayWriteAndMemType(c_local, &c_array));
+    if (a->Mvctx->use_gpu_aware_mpi == PETSC_TRUE) PetscCall(MatDenseRestoreArrayWriteAndMemType(c_local, &c_array));
+    else PetscCall(MatDenseRestoreArrayWrite(c_local, &c_array));
     PetscCall(MatDenseRestoreArrayReadAndMemType(atb_local, &atb_array));
     if (rank == 0 && c_local != c->A) PetscCall(MatCopy(c_local, c->A, DIFFERENT_NONZERO_PATTERN));
     if (B->cmap->N > 1) PetscCallMPI(MPI_Type_free(&vector_type));
@@ -2486,15 +2492,16 @@ static PetscErrorCode MatMatMultNumeric_MPIDense_MPIDense(Mat A, Mat B, Mat C)
     if (ranges[1] == ranges[size]) {
       // optimize for the case where the B matrix is broadcast from rank 0
       PetscInt           b_lda, be_lda;
-      Mat                b_local  = b->A;
-      Mat                b_alloc  = NULL;
-      Mat                be_local = ab->Be;
-      Mat                be_alloc = NULL;
-      PetscMemType       b_memtype, be_memtype;
-      const PetscScalar *b_array = NULL;
+      Mat                b_local   = b->A;
+      Mat                b_alloc   = NULL;
+      Mat                be_local  = ab->Be;
+      Mat                be_alloc  = NULL;
+      PetscMemType       b_memtype = PETSC_MEMTYPE_HOST, be_memtype;
+      const PetscScalar *b_array   = NULL;
       MPI_Datatype       vector_type;
       PetscScalar       *be_array = NULL;
       PetscMPIInt        rank;
+      PetscBool          b_host = PETSC_FALSE;
 
       PetscCallMPI(MPI_Comm_rank(comm, &rank));
       PetscCall(MatDenseGetLDA(be_local, &be_lda));
@@ -2519,12 +2526,17 @@ static PetscErrorCode MatMatMultNumeric_MPIDense_MPIDense(Mat A, Mat B, Mat C)
         PetscCallMPI(MPI_Type_contiguous(mpi_N, MPIU_SCALAR, &vector_type));
         PetscCallMPI(MPI_Type_commit(&vector_type));
       }
-      PetscCall(MatDenseGetArrayReadAndMemType(b_local, &b_array, &b_memtype));
+#if PetscDefined(HAVE_DEVICE)
+      b_host = (PetscBool)(mdn->Mvctx->use_gpu_aware_mpi == PETSC_FALSE && (b_local->offloadmask & PETSC_OFFLOAD_CPU));
+#endif
+      if (b_host == PETSC_TRUE) PetscCall(MatDenseGetArrayRead(b_local, &b_array));
+      else PetscCall(MatDenseGetArrayReadAndMemType(b_local, &b_array, &b_memtype));
       PetscCall(MatDenseGetArrayWriteAndMemType(be_local, &be_array, &be_memtype));
       PetscCall(PetscSFBcastWithMemTypeBegin(mdn->Mvctx, vector_type, b_memtype, b_array, be_memtype, be_array, MPI_REPLACE));
       PetscCall(PetscSFBcastEnd(mdn->Mvctx, vector_type, b_array, be_array, MPI_REPLACE));
       PetscCall(MatDenseRestoreArrayWriteAndMemType(be_local, &be_array));
-      PetscCall(MatDenseRestoreArrayReadAndMemType(b_local, &b_array));
+      if (b_host == PETSC_TRUE) PetscCall(MatDenseRestoreArrayRead(b_local, &b_array));
+      else PetscCall(MatDenseRestoreArrayReadAndMemType(b_local, &b_array));
       if (be_local != ab->Be) PetscCall(MatCopy(be_local, ab->Be, DIFFERENT_NONZERO_PATTERN));
       if (B->cmap->N > 1) PetscCallMPI(MPI_Type_free(&vector_type));
       PetscCall(MatDestroy(&be_alloc));
@@ -2710,17 +2722,47 @@ static PetscErrorCode MatDenseScatterCtxDestroy_Private(PetscCtxRt ptr)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-// The communication of MatDenseScatter_Private(), for a caller that already has a PetscSF for the layouts of X and Y
+/* MatDenseScatterWithSF_Private - Scatters the columns of the dense matrix `X` into the dense matrix `Y` using an existing `PetscSF`
+
+   Collective on `vsf`
+
+   Input Parameters:
++  vsf       - star forest whose indices account for all participating columns and the local leading dimensions of `X` and `Y`
+.  X         - source dense matrix
+.  op        - MPI operation used to combine values at the destination, such as `MPI_REPLACE` or `MPIU_SUM`
+.  smode     - `SCATTER_FORWARD` broadcasts roots in `X` to leaves in `Y`, and `SCATTER_REVERSE` reduces leaves in `X` to roots in `Y`
+-  writeonly - `PETSC_TRUE` if the previous contents of `Y` on this rank may be discarded, including padding.
+               Use `PETSC_FALSE` when accumulating into `Y` or preserving untouched entries.
+
+   Output Parameter:
+.  Y - destination dense matrix
+
+   Level: developer
+
+.seealso: `MatDenseScatter_Private()`, `PetscSFCreateStridedSF()`
+*/
 PetscErrorCode MatDenseScatterWithSF_Private(PetscSF vsf, Mat X, Mat Y, MPI_Op op, ScatterMode smode, PetscBool writeonly)
 {
   const PetscScalar *in;
   PetscScalar       *out;
-  PetscMemType       mtype[2];
+  Mat                local[2];
+  PetscBool          bound[2];
+  PetscMemType       mtype[2] = {PETSC_MEMTYPE_HOST, PETSC_MEMTYPE_HOST};
 
   PetscFunctionBegin;
-  PetscCall(MatDenseGetArrayReadAndMemType(X, &in, &mtype[0]));
-  if (writeonly == PETSC_TRUE) PetscCall(MatDenseGetArrayWriteAndMemType(Y, &out, &mtype[1]));
-  else PetscCall(MatDenseGetArrayAndMemType(Y, &out, &mtype[1]));
+  // access the sequential local blocks because padding and leaf coverage can differ between processes
+  PetscCall(MatDenseGetLocalMatrix(X, local));
+  PetscCall(MatDenseGetLocalMatrix(Y, local + 1));
+  for (PetscInt i = 0; i < 2; ++i) PetscCall(MatBoundToCPU(local[i], bound + i));
+  if (bound[0] == PETSC_TRUE) PetscCall(MatDenseGetArrayRead(local[0], &in));
+  else PetscCall(MatDenseGetArrayReadAndMemType(local[0], &in, &mtype[0]));
+  if (writeonly == PETSC_TRUE) {
+    if (bound[1] == PETSC_TRUE) PetscCall(MatDenseGetArrayWrite(local[1], &out));
+    else PetscCall(MatDenseGetArrayWriteAndMemType(local[1], &out, &mtype[1]));
+  } else {
+    if (bound[1] == PETSC_TRUE) PetscCall(MatDenseGetArray(local[1], &out));
+    else PetscCall(MatDenseGetArrayAndMemType(local[1], &out, &mtype[1]));
+  }
   if (smode == SCATTER_FORWARD) {
     PetscCall(PetscSFBcastWithMemTypeBegin(vsf, vsf->vscat.unit, mtype[0], in, mtype[1], out, op));
     PetscCall(PetscSFBcastEnd(vsf, vsf->vscat.unit, in, out, op));
@@ -2728,18 +2770,26 @@ PetscErrorCode MatDenseScatterWithSF_Private(PetscSF vsf, Mat X, Mat Y, MPI_Op o
     PetscCall(PetscSFReduceWithMemTypeBegin(vsf, vsf->vscat.unit, mtype[0], in, mtype[1], out, op));
     PetscCall(PetscSFReduceEnd(vsf, vsf->vscat.unit, in, out, op));
   }
-  if (writeonly == PETSC_TRUE) PetscCall(MatDenseRestoreArrayWriteAndMemType(Y, &out));
-  else PetscCall(MatDenseRestoreArrayAndMemType(Y, &out));
-  PetscCall(MatDenseRestoreArrayReadAndMemType(X, &in));
+  if (writeonly == PETSC_TRUE) {
+    if (bound[1] == PETSC_TRUE) PetscCall(MatDenseRestoreArrayWrite(local[1], &out));
+    else PetscCall(MatDenseRestoreArrayWriteAndMemType(local[1], &out));
+  } else {
+    if (bound[1] == PETSC_TRUE) PetscCall(MatDenseRestoreArray(local[1], &out));
+    else PetscCall(MatDenseRestoreArrayAndMemType(local[1], &out));
+  }
+  if (bound[0] == PETSC_TRUE) PetscCall(MatDenseRestoreArrayRead(local[0], &in));
+  else PetscCall(MatDenseRestoreArrayReadAndMemType(local[0], &in));
+  if (local[1] != Y) PetscCall(PetscObjectStateIncrease((PetscObject)Y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 // Copies the local rows of the dense matrix A to a new sequential dense matrix B with leading dimension lda
 PetscErrorCode MatDenseDuplicateLocalWithLDA_Private(Mat A, PetscInt lda, Mat *B)
 {
-  Mat      Al;
-  MatType  type;
-  PetscInt m, n;
+  Mat       Al;
+  MatType   type;
+  PetscInt  m, n;
+  PetscBool bound;
 
   PetscFunctionBegin;
   PetscCall(MatDenseGetLocalMatrix(A, &Al));
@@ -2750,27 +2800,31 @@ PetscErrorCode MatDenseDuplicateLocalWithLDA_Private(Mat A, PetscInt lda, Mat *B
   PetscCall(MatSetType(*B, type));
   PetscCall(MatDenseSetLDA(*B, lda));
   PetscCall(MatSetUp(*B));
+  PetscCall(MatBoundToCPU(Al, &bound));
+  PetscCall(MatBindToCPU(*B, bound));
   PetscCall(MatCopy(Al, *B, SAME_NONZERO_PATTERN));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* MatDenseScatter_Private - Scatters the columns of the dense matrix X into the dense matrix Y
+/* MatDenseScatter_Private - Scatters the columns of the dense matrix `X` into the dense matrix `Y`
 
    Collective
 
    Input Parameters:
-+  sf    - the PetscSF for one column
++  sf    - the `PetscSF` for one column
 .  X     - the matrix to read
-.  Y     - the matrix to update
-.  mode  - INSERT_VALUES, ADD_VALUES, MAX_VALUES, or MIN_VALUES
--  smode - SCATTER_FORWARD for a broadcast from X to Y, or SCATTER_REVERSE for a reduction from X to Y
+.  mode  - `INSERT_VALUES`, `ADD_VALUES`, `MAX_VALUES`, or `MIN_VALUES`
+-  smode - `SCATTER_FORWARD` for a broadcast from `X` to `Y`, or `SCATTER_REVERSE` for a reduction from `X` to `Y`
+
+   Output Parameter:
+.  Y - the matrix to update
 
    Level: developer
 
    Note:
    With more than one column, the strided `PetscSF` is cached on `sf` until the graph is reset or the number of columns changes.
    A matrix with another leading dimension is copied to a local work matrix with the cached one, because only all
-   processes together can rebuild the cached PetscSF.
+   processes together can rebuild the cached `PetscSF`.
 
 .seealso: `MatDenseScatterWithSF_Private()`, `PetscSFCreateStridedSF()`
 */
@@ -2836,7 +2890,7 @@ PetscErrorCode MatDenseScatter_Private(PetscSF sf, Mat X, Mat Y, InsertMode mode
 
     PetscCall(MatDenseGetLocalMatrix(Y, &Yl));
     PetscCall(MatCopy(Yw, Yl, SAME_NONZERO_PATTERN));
-    PetscCall(PetscObjectStateIncrease((PetscObject)Y));
+    if (Yl != Y) PetscCall(PetscObjectStateIncrease((PetscObject)Y));
   }
   PetscCall(MatDestroy(&Xw));
   PetscCall(MatDestroy(&Yw));
