@@ -2697,7 +2697,7 @@ static PetscErrorCode MatProductSetFromOptions_MPIDense(Mat C)
 
 typedef struct {
   PetscSF  sf;
-  PetscInt N, rld, lld, nr, nl;
+  PetscInt N, rld, lld;
 } MatDenseScatterCtx;
 
 static PetscErrorCode MatDenseScatterCtxDestroy_Private(PetscCtxRt ptr)
@@ -2768,7 +2768,7 @@ PetscErrorCode MatDenseDuplicateLocalWithLDA_Private(Mat A, PetscInt lda, Mat *B
    Level: developer
 
    Note:
-   With more than one column, a strided PetscSF is cached on sf. It is rebuilt if the number of columns changes.
+   With more than one column, the strided `PetscSF` is cached on `sf` until the graph is reset or the number of columns changes.
    A matrix with another leading dimension is copied to a local work matrix with the cached one, because only all
    processes together can rebuild the cached PetscSF.
 
@@ -2801,15 +2801,12 @@ PetscErrorCode MatDenseScatter_Private(PetscSF sf, Mat X, Mat Y, InsertMode mode
   /* get cached or create new strided PetscSF when the number of columns is greater than one */
   if (N > 1) {
     MatDenseScatterCtx *ctx;
-    PetscInt            nr, nl;
 
-    PetscCall(PetscSFGetGraph(sf, &nr, &nl, NULL, NULL));
     PetscCall(PetscObjectContainerQuery((PetscObject)sf, "_MatDenseScatter_StridedSF", &ctx));
     if (ctx && ctx->N != N) {
       PetscCall(PetscObjectCompose((PetscObject)sf, "_MatDenseScatter_StridedSF", NULL));
       ctx = NULL;
     }
-    PetscCheck(ctx == NULL || (ctx->nr == nr && ctx->nl == nl), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "The cached strided SF has a different graph; the calling function must destroy it first on all processes with PetscObjectCompose((PetscObject)sf, \"_MatDenseScatter_StridedSF\", NULL)");
     if (ctx != NULL) {
       if (rld != ctx->rld) PetscCall(MatDenseDuplicateLocalWithLDA_Private(smode == SCATTER_FORWARD ? X : Y, ctx->rld, smode == SCATTER_FORWARD ? &Xw : &Yw));
       if (lld != ctx->lld) PetscCall(MatDenseDuplicateLocalWithLDA_Private(smode == SCATTER_FORWARD ? Y : X, ctx->lld, smode == SCATTER_FORWARD ? &Yw : &Xw));
@@ -2820,8 +2817,6 @@ PetscErrorCode MatDenseScatter_Private(PetscSF sf, Mat X, Mat Y, InsertMode mode
       ctx->N   = N;
       ctx->rld = rld;
       ctx->lld = lld;
-      ctx->nr  = nr;
-      ctx->nl  = nl;
       PetscCall(PetscObjectContainerCompose((PetscObject)sf, "_MatDenseScatter_StridedSF", ctx, MatDenseScatterCtxDestroy_Private));
     }
     vsf = ctx->sf;

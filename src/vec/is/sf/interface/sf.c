@@ -111,7 +111,9 @@ PetscErrorCode PetscSFReset(PetscSF sf)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 1);
   PetscTryTypeMethod(sf, Reset);
+  PetscCall(PetscObjectCompose((PetscObject)sf, "_MatDenseScatter_StridedSF", NULL));
   PetscCall(PetscSFDestroy(&sf->rankssf));
+  PetscCall(PetscSFDestroy(&sf->vscat.lsf));
 
   sf->nroots   = -1;
   sf->nleaves  = -1;
@@ -234,7 +236,6 @@ PetscErrorCode PetscSFDestroy(PetscSF *sf)
   }
   PetscCall(PetscSFReset(*sf));
   PetscTryTypeMethod(*sf, Destroy);
-  PetscCall(PetscSFDestroy(&(*sf)->vscat.lsf));
   if ((*sf)->vscat.bs > 1) PetscCallMPI(MPI_Type_free(&(*sf)->vscat.unit));
 #if PetscDefined(HAVE_CUDA) && PetscDefined(HAVE_MPIX_STREAM)
   if ((*sf)->use_stream_aware_mpi) {
