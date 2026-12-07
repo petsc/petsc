@@ -3,7 +3,7 @@ import config.package
 class Configure(config.package.Package):
   def __init__(self, framework):
     config.package.Package.__init__(self, framework)
-    self.gitcommit              = '2dad24d28366a5be42a4ad5b368ec7a5d6771bd7' # jolivet/sync-petsc nov-26-2026
+    self.gitcommit              = '870dd274a9ad25033b19dfd81d0b482bd3d89e71' # main dec-06-2026
     #self.gitcommit             = 'v'+self.version
     self.download               = ['git://https://gitlab.com/slepc/slepc.git','https://gitlab.com/slepc/slepc/-/archive/'+self.gitcommit+'/slepc-'+self.gitcommit+'.tar.gz']
     self.functions              = []
