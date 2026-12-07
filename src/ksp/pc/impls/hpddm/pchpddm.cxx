@@ -843,9 +843,8 @@ static PetscErrorCode PCApply_HPDDMShell(PC pc, Vec x, Vec y)
   else if (ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_DEFLATED_REVERSED) {
     PetscCall(PCApply(ctx->pc, x, y)); /* y = M^-1 x */
     PetscCall(MatMult(A, y, ctx->v[1][0]));
-    PetscCall(VecWAXPY(ctx->v[1][1], -1.0, ctx->v[1][0], x));          /* z = (I - A M^-1) x            */
-    PetscCall(PCHPDDMDeflate_Private(pc, ctx->v[1][1], ctx->v[1][0])); /* z = Q (I - A M^-1) x          */
-    PetscCall(VecAXPY(y, 1.0, ctx->v[1][0]));                          /* y = M^-1 x + Q (I - A M^-1) x */
+    PetscCall(VecAYPX(ctx->v[1][0], -1.0, x));
+    PetscCall(PCHPDDMDeflate_Private(pc, ctx->v[1][0], y, PETSC_TRUE)); /* y += Q (x - A y) */
   } else {
     PetscCall(PCHPDDMDeflate_Private(pc, x, y)); /* y = Q x */
     if (ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_DEFLATED || ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_BALANCED) {
@@ -1006,10 +1005,9 @@ static PetscErrorCode PCMatApply_HPDDMShell(PC pc, Mat X, Mat Y)
     PetscCall(PCMatApply(ctx->pc, X, Y));
     PetscCall(PCHPDDMMatApply_Private<false>(ctx, V, Y, &type, &reset));
     PetscCall(MatProductNumeric(V[1]));
-    PetscCall(MatCopy(V[1], V[2], SAME_NONZERO_PATTERN));
-    PetscCall(MatAXPY(V[2], -1.0, X, SAME_NONZERO_PATTERN));
-    PetscCall(PCHPDDMDeflate_Private(pc, V[2], V[2]));
-    PetscCall(MatAXPY(Y, -1.0, V[2], SAME_NONZERO_PATTERN));
+    PetscCall(MatCopy(X, V[2], SAME_NONZERO_PATTERN));
+    PetscCall(MatAXPY(V[2], -1.0, V[1], SAME_NONZERO_PATTERN));
+    PetscCall(PCHPDDMDeflate_Private(pc, V[2], Y, PETSC_TRUE));
   } else {
     PetscCall(PCHPDDMMatApply_Private<false>(ctx, V, Y, &type, &reset));
     if (ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_ADDITIVE) {
