@@ -8,7 +8,8 @@
 #include <petscsection.h>
 
 typedef struct {
-  PC pc; /* The linear patch preconditioner */
+  PC  pc;      /* The linear patch preconditioner */
+  Vec zerorhs; /* zero right-hand side passed to the patch preconditioner, used when a NULL RHS was passed to SNESSolve() */
 } SNES_Patch;
 
 static PetscErrorCode SNESPatchComputeResidual_Private(SNES snes, Vec x, Vec F, PetscCtx ctx)
@@ -206,6 +207,7 @@ static PetscErrorCode SNESReset_Patch(SNES snes)
 
   PetscFunctionBegin;
   PetscCall(PCReset(patch->pc));
+  PetscCall(VecDestroy(&patch->zerorhs));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -261,6 +263,14 @@ static PetscErrorCode SNESSolve_Patch(SNES snes)
   PetscCall(SNESGetSolution(snes, &state));
   PetscCall(SNESGetSolutionUpdate(snes, &update));
   PetscCall(SNESGetRhs(snes, &rhs));
+  /* PCApply() needs a right-hand side vector, so a zero one stands in when SNESSolve() received none */
+  if (!rhs) {
+    if (!patch->zerorhs) {
+      PetscCall(VecDuplicate(state, &patch->zerorhs));
+      PetscCall(VecZeroEntries(patch->zerorhs));
+    }
+    rhs = patch->zerorhs;
+  }
 
   PetscCall(SNESGetFunction(snes, &residual, NULL, NULL));
   PetscCall(SNESGetLineSearch(snes, &ls));
