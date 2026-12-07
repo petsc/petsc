@@ -1,4 +1,5 @@
 import config.package
+import os
 
 class Configure(config.package.CMakePackage):
   def __init__(self, framework):
@@ -12,7 +13,8 @@ class Configure(config.package.CMakePackage):
     self.functions        = []
     self.includes         = ['amgx_c.h']
     self.liblist          = [['libamgx.a']]
-    self.precisions       = ['double']
+    self.precisions       = ['single','double']
+    self.complex          = 0
     self.cxx              = 1
     self.requires32bitint = 1
     self.maxCxxVersion    = 'c++17' # https://github.com/NVIDIA/AMGX/issues/231
@@ -35,4 +37,6 @@ class Configure(config.package.CMakePackage):
     if not hasattr(self.cuda, 'cudaDir'):
       raise RuntimeError('CUDA directory not detected! Mail configure.log to petsc-maint@mcs.anl.gov.')
     args.append('-DCUDAToolkit_ROOT=' + self.cuda.cudaDir)
+    if hasattr(self.cuda, 'math_libs_dir'): # FindCUDAToolkit in older CMake (e.g. 3.26) does not find the NVHPC math libraries
+      args.append('-DCMAKE_LIBRARY_PATH=' + os.path.join(self.cuda.math_libs_dir, 'lib64'))
     return args

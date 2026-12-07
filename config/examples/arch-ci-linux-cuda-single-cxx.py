@@ -22,6 +22,7 @@ if __name__ == '__main__':
     '--with-single-library=0',
     '--with-visibility=1',
     '--download-hpddm',
+    '--download-amgx',
     '--with-strict-petscerrorcode',
   ]
 
