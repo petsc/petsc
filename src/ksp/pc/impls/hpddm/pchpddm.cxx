@@ -1171,7 +1171,7 @@ static inline PetscErrorCode PCApply_Schur_Private(PC pc, std::tuple<KSP, VecSca
   PetscFunctionBegin;
   PetscCall(PCMatWorkSetUp(pc, 2, X->cmap->N));
   B = pc->matwork;
-  if (B[0] == nullptr) PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, factor->mat->rmap->n, X->cmap->N, nullptr, B));
+  if (B[0] == nullptr) PetscCall(MatCreateDenseFromVecType(PetscObjectComm((PetscObject)factor), factor->mat->defaultvectype, factor->mat->rmap->n, PETSC_DECIDE, factor->mat->rmap->N, X->cmap->N, PETSC_DECIDE, nullptr, B));
   if (B[1] == nullptr) PetscCall(MatDuplicate(B[0], MAT_DO_NOT_COPY_VALUES, B + 1));
   PetscCall(MatDenseScatter_Private(std::get<1>(*p), X, B[0], INSERT_VALUES, SCATTER_REVERSE));
   PetscCall(PCMatApply(factor, B[0], B[1]));
