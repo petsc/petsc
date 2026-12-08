@@ -933,6 +933,22 @@ char assert_aligned[(sizeof(struct mystruct)==16)*2-1];
     self.addDefine('ARCH','"'+self.installdir.petscArch+'"')
     return
 
+  def configureDynamicLoading(self):
+    '''Select POSIX (dlopen/dlclose/dlsym) or Microsoft Windows (LoadLibrary/FreeLibrary/GetProcAddress) dynamic loading'''
+    has_dlopen = (self.headers.haveHeader('dlfcn.h')
+                  and self.functions.haveFunction('dlopen')
+                  and self.functions.haveFunction('dlsym')
+                  and self.functions.haveFunction('dlclose'))
+    has_loadlibrary = all(d in self.defines for d in ('HAVE_WINDOWS_H', 'HAVE_LOADLIBRARY', 'HAVE_GETPROCADDRESS', 'HAVE_FREELIBRARY'))
+    is_cygwin_posix = self.setCompilers.isCygwin(self.log) and self.checkCompile('#if !defined(__CYGWIN__)\n#error "__CYGWIN__ not defined"\n#endif\n')
+    if is_cygwin_posix and has_dlopen:
+      self.addDefine('USE_DLOPEN_POSIX', 1)
+    elif has_loadlibrary:
+      self.addDefine('USE_LOADLIBRARY_WINDOWS', 1)
+    elif has_dlopen:
+      self.addDefine('USE_DLOPEN_POSIX', 1)
+    return
+
   def configureCoverageForLang(self, log_printer_cls, lang, extra_coverage_flags=None, extra_debug_flags=None):
     """
     Check that a compiler accepts code-coverage flags. If the compiler does accept code-coverage flags
@@ -1397,6 +1413,7 @@ char assert_aligned[(sizeof(struct mystruct)==16)*2-1];
     self.executeTest(self.configureLinux)
     self.executeTest(self.configureDarwin)
     self.executeTest(self.configureWin32)
+    self.executeTest(self.configureDynamicLoading)
     self.executeTest(self.configureCygwinBrokenPipe)
     self.executeTest(self.configureDefaultArch)
     self.executeTest(self.configureScript)
