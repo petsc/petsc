@@ -29,6 +29,7 @@
 - Require HIP/ROCm 5.2.0 or later
 - Remove the `PETSC_HAVE_CUDA_VERSION_11PLUS` configure macro; all supported CUDA versions are 11.4 or later
 - Replace the prebuilt `win32fe.exe` used with Microsoft and Intel compilers on Microsoft Windows with a Python port that needs Cygwin `python3`; the `win32fe_*` wrapper names and options do not change. See `$PETSC_DIR/lib/petsc/bin/win32fe/python/README.md` for the changes from the C++ version
+- With GNU compilers on Cygwin, application code that declares its own functions or variables with `PETSC_EXTERN` must now use `PETSC_EXTERN_EXPORT` when `PetscDLSym()` looks them up, or plain declarations between `EXTERN_C_BEGIN` and `EXTERN_C_END` for direct C/C++ references
 
 ```{rubric} Sys:
 ```

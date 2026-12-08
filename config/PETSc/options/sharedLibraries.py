@@ -46,7 +46,7 @@ class Configure(config.base.Configure):
     '''Checks whether shared libraries should be used, for which you must
       - Specify --with-shared-libraries
       - Have found a working shared linker
-    Defines PETSC_USE_SHARED_LIBRARIES if they are used, and PETSC_DLL_EXPORTS for Windows DLLs'''
+    Defines PETSC_USE_SHARED_LIBRARIES if they are used, PETSC_DLL_EXPORTS for Microsoft Windows DLLs, and PETSC_USE_DECLSPEC_VISIBILITY for Microsoft Windows and Cygwin DLLs'''
     import sys
 
     self.useShared = self.framework.argDB['with-shared-libraries'] and not self.setCompilers.staticLibraries
@@ -81,6 +81,13 @@ class Configure(config.base.Configure):
         if config.setCompilers.Configure.isMINGW(self.framework.getCompiler(),self.log):
           self.addMakeMacro('PETSC_DLL_EXPORTS', '1')
           self.addDefine('DLL_EXPORTS', 1)
+        elif config.setCompilers.Configure.isCygwin(self.log):
+          self.addMakeMacro('PETSC_DLL_EXPORTS', '1')
+          # GNU ld exports only dllexport symbols when any exist. Fortran module symbols have no dllexport.
+          if hasattr(self.setCompilers, 'FC') and self.framework.argDB['with-fortran-bindings'] and self.setCompilers.checkLinkerFlag('-Wl,--export-all-symbols'):
+            self.addMakeMacro('SL_LINKER_FUNCTION', self.getMakeMacro('SL_LINKER_FUNCTION') + ' -Wl,--export-all-symbols')
+      if self.getMakeMacro('PETSC_DLL_EXPORTS') == '1':
+        self.addDefine('USE_DECLSPEC_VISIBILITY', 1)
       self.addMakeMacro('BUILDSHAREDLIB','yes')
     else:
       self.addMakeRule('shared_arch','')
