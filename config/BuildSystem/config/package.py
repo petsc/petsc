@@ -679,7 +679,7 @@ Now rerun configure''' % (self.installDirProvider.dir, '--download-'+self.packag
         raise RuntimeError('Use --with-'+self.package+'-include; not --with-'+self.package+'-include-dir')
 
     if 'with-'+self.package+'-include' in self.argDB or 'with-'+self.package+'-lib' in self.argDB:
-      if self.liblist and self.liblist[0]:
+      if 'with-'+self.package+'-lib' in self.argDB:
         libs  = self.argDB['with-'+self.package+'-lib']
         slibs = str(self.argDB['with-'+self.package+'-lib'])
       else:
