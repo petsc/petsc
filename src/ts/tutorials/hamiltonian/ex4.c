@@ -93,8 +93,7 @@ static char help[] = "Two-level system for Landau Damping using Vlasov-Poisson e
 #include "petscdm.h"
 #include "petscdmlabel.h"
 
-PETSC_EXTERN PetscErrorCode stream(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar[], void *);
-PETSC_EXTERN PetscErrorCode line(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar[], void *);
+PETSC_EXTERN_EXPORT PetscErrorCode line(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar[], void *);
 
 const char *EMTypes[] = {"primal", "mixed", "coulomb", "none", "EMType", "EM_", NULL};
 typedef enum {

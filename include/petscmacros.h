@@ -107,6 +107,29 @@ void assert_never_put_petsc_headers_inside_an_extern_c(double);
 #endif
 
 /*MC
+  PETSC_EXTERN_EXPORT - Declares a symbol with external linkage and export visibility
+
+  Synopsis:
+  #include <petscmacros.h>
+  PETSC_EXTERN_EXPORT PetscErrorCode MyFunction(PetscInt);
+
+  Level: developer
+
+  Note:
+  Use this on declarations of functions or variables that must be found by `PetscDLSym()`.
+  It provides C linkage when compiled with C++. `PETSC_EXTERN` is not appropriate because it may mark
+  the symbol as imported from a shared library. Use `PETSC_DLLEXPORT` on the corresponding definition
+  when a separate definition is needed.
+
+.seealso: `PetscDLSym()`
+M*/
+#if defined(__cplusplus)
+  #define PETSC_EXTERN_EXPORT extern "C" PETSC_DLLEXPORT
+#else
+  #define PETSC_EXTERN_EXPORT extern PETSC_DLLEXPORT
+#endif
+
+/*MC
   PETSC_TLS - Marks a variable as thread-local when PETSc is configured with thread safety
 
   Synopsis:

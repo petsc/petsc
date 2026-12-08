@@ -10,5 +10,7 @@ typedef struct {
   PetscInt *coo;      /* offset into the matrices COO array for the start of each element stiffness */
 } FEStruct;
 
-PETSC_EXTERN PetscErrorCode FillMatrixKokkosCOO(FEStruct *, Mat);
-PETSC_EXTERN PetscErrorCode FillMatrixCUDACOO(FEStruct *, Mat);
+EXTERN_C_BEGIN
+PetscErrorCode FillMatrixKokkosCOO(FEStruct *, Mat);
+PetscErrorCode FillMatrixCUDACOO(FEStruct *, Mat);
+EXTERN_C_END

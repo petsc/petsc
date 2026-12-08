@@ -15,6 +15,8 @@ struct AppCtx {
   PetscErrorCode (*mms_forcing)(AppCtx *, const DMDACoor2d *, PetscScalar *);
 };
 
-PETSC_EXTERN PetscErrorCode FormFunctionLocalVec(DMDALocalInfo *info, Vec x, Vec f, AppCtx *user);
-PETSC_EXTERN PetscErrorCode FormObjectiveLocalVec(DMDALocalInfo *info, Vec x, PetscReal *obj, AppCtx *user);
-PETSC_EXTERN PetscErrorCode FormJacobianLocalVec(DMDALocalInfo *info, Vec x, Mat jac, Mat jacpre, AppCtx *user);
+EXTERN_C_BEGIN
+PetscErrorCode FormFunctionLocalVec(DMDALocalInfo *, Vec, Vec, AppCtx *);
+PetscErrorCode FormObjectiveLocalVec(DMDALocalInfo *, Vec, PetscReal *, AppCtx *);
+PetscErrorCode FormJacobianLocalVec(DMDALocalInfo *, Vec, Mat, Mat, AppCtx *);
+EXTERN_C_END

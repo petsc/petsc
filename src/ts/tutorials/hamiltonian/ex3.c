@@ -25,8 +25,7 @@ static char help[] = "Landau Damping test using Vlasov-Poisson equations\n";
 #include "petscdm.h"
 #include "petscdmlabel.h"
 
-PETSC_EXTERN PetscErrorCode stream(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar[], void *);
-PETSC_EXTERN PetscErrorCode line(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar[], void *);
+PETSC_EXTERN_EXPORT PetscErrorCode line(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar[], void *);
 
 typedef enum {
   V0,
