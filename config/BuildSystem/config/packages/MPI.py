@@ -60,6 +60,7 @@ class Configure(config.package.Package):
     self.mpiexecExecutable = None
     self.mpiexecseq        = None
     self.mpiexec_tail      = None
+    self.mpiexecRuns       = 0
     return
 
   def setupHelp(self, help):
@@ -383,6 +384,7 @@ Unable to run hostname to check the network')
     try:
       ok = self.checkRun(includes, body, executor = self.mpiexecseq, timeout = 120, threads = 1)
       if not ok: raise RuntimeError(error_message)
+      self.mpiexecRuns = 1
     except RuntimeError as e:
       if str(e).find('Runaway process exceeded time limit') > -1:
         raise RuntimeError('Timeout: %s' % error_message)
@@ -720,8 +722,9 @@ Unable to run hostname to check the network')
 
   def configureIO(self):
     '''Check for the functions in MPI/IO
-       - Define HAVE_MPIIO if they are present
-       - Some older MPI 1 implementations are missing these'''
+       - Define HAVE_MPIIO if they are present and, when configure can run MPI programs, work at run time
+       - Some older MPI 1 implementations are missing these
+       - Some systems (for example Cygwin) link MPI_File_* but fail when running them'''
     # MSWIN has buggy MPI IO
     if 'HAVE_MSMPI' in self.defines: return
     oldFlags = self.compilers.CPPFLAGS
@@ -737,6 +740,20 @@ Unable to run hostname to check the network')
       self.compilers.LIBS = oldLibs
       self.compilers.CPPFLAGS = oldFlags
       return
+    if self.mpiexecRuns:
+      if not self.checkRun('#include <mpi.h>\n', '''int buf = 42;
+MPI_Status status;
+MPI_File fh;
+MPI_Init(0, 0);
+if (MPI_File_open(MPI_COMM_SELF, "petscconfmpiio", MPI_MODE_CREATE | MPI_MODE_WRONLY | MPI_MODE_DELETE_ON_CLOSE, MPI_INFO_NULL, &fh)) { MPI_Finalize(); return 1; }
+if (MPI_File_write(fh, &buf, 1, MPI_INT, &status)) { MPI_File_close(&fh); MPI_Finalize(); return 1; }
+if (MPI_File_close(&fh)) { MPI_Finalize(); return 1; }
+MPI_Finalize();
+return 0;''', executor = self.mpiexecseq, timeout = 120, threads = 1):
+        self.logPrintWarning('MPI-IO links but does not run with '+self.mpiexecseq+', so configure does not define HAVE_MPIIO')
+        self.compilers.LIBS = oldLibs
+        self.compilers.CPPFLAGS = oldFlags
+        return
     self.addDefine('HAVE_MPIIO', 1)
     self.compilers.LIBS = oldLibs
     self.compilers.CPPFLAGS = oldFlags
