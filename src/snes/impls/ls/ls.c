@@ -234,9 +234,9 @@ static PetscErrorCode SNESSolve_NEWTONLS(SNES snes)
     PetscCall(SNESLineSearchApply(linesearch, X, F, &fnorm, Y));
     if (snes->reason) break;
     PetscCall(SNESLineSearchGetNorms(linesearch, &xnorm, &fnorm, &ynorm));
+    PetscCall(SNESLineSearchGetReason(linesearch, &lsreason));
     PetscCall(PetscInfo(snes, "fnorm=%18.16e, gnorm=%18.16e, ynorm=%18.16e, lsreason=%d\n", (double)gnorm, (double)fnorm, (double)ynorm, (int)lsreason));
     SNESCheckFunctionDomainError(snes, fnorm);
-    PetscCall(SNESLineSearchGetReason(linesearch, &lsreason));
     if (lsreason) {
       if (snes->stol * xnorm > ynorm) {
         snes->reason = SNES_CONVERGED_SNORM_RELATIVE;
