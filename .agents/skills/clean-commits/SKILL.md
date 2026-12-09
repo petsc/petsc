@@ -103,14 +103,28 @@ $ git diff OLD HEAD                  # empty unless step 3 below changed the fin
   $ GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash BASE
   ```
 
-## 4. Preserve authorship
+## 4. Preserve authorship and trailers
 
-- Keep the original author (`--author='Name <email>'`) and all trailers through splits and
-  squashes. Change an LLM `Co-authored-by:` to `Assisted-by:`, as `AGENTS.md` requires.
-- Check that change with `python3 lib/petsc/bin/maint/check_commit_trailers.py BASE..HEAD`.
-  The script does not check authors or other trailers.
+- Keep the original author (`--author='Name <email>'`) when you split or squash commits.
+- Preserve every trailer and its value. Make one exception: if a `Co-authored-by:` trailer credits
+  an LLM, replace its key with `Assisted-by:`. Keep the value unchanged. Preserve human
+  `Co-authored-by:` trailers.
+- Check the rewritten range with:
+
+  ```console
+  $ python3 lib/petsc/bin/maint/check_commit_trailers.py BASE..HEAD
+  ```
+
+  The script checks only LLM `Co-authored-by:` trailers. It does not check authors or other
+  trailers.
 
 ## 5. Write the messages
+
+`AGENTS.md` is the authority for contribution writing. The rules below make its commit-message
+requirements explicit for this skill. If the two texts differ, follow `AGENTS.md` and report the
+difference.
+
+Use this structure when the commit needs a body:
 
 ```none
 Component: imperative one-line summary
@@ -119,12 +133,41 @@ Component: imperative one-line summary
 - significant change
 ```
 
-- Subject: component and imperative ("Fix bug", not "Fixed bug"). Omit body when subject suffices.
-- Body: bullets with only the important notes on the changes. Leave out trivial details that the
-  diff shows, such as wording fixes, renames, or small refactors. Reuse original wording. Keep log
-  blocks verbatim. State impact of interface changes.
-- Capitalize "Git". Commands in lowercase.
-- Follow `AGENTS.md` writing rules.
+### Subject
+
+- Write one line of about 50 characters. Do not exceed 72 characters.
+- Start with the affected component or package, followed by a colon and a space.
+- Use the imperative after the prefix: `Fix bug`, not `Fixed bug`.
+- Omit the body when the subject completely explains one self-contained change. A bug fix always
+  needs a body for its console excerpt.
+
+### Body
+
+- Use a body when the change needs rationale, user impact, verification, or limitations that the
+  subject cannot contain.
+- List significant changes as bullets. Do not write paragraphs.
+- Wrap body text at 72 characters. A bullet may use up to 90 characters to stay on one line.
+- Explain the result and why it matters. Do not assume that the reader saw the original discussion.
+- State the effect of a public API or behavior change on users.
+- For a bug fix, include a short console excerpt that shows the failure. Include the relevant
+  configure or build options, compiler commands, compiler diagnostics, run commands, or runtime
+  errors. Put the excerpt in an indented block below the bullet that describes the fix. Keep it
+  verbatim and omit unrelated output.
+- Omit mechanical edits, such as formatting, renames, or comment rewording, unless they are the
+  purpose of the commit.
+- Do not add a bullet for an edit to a changelog file (`doc/changes/dev.md` or
+  `src/binding/petsc4py/CHANGES.rst`).
+- Preserve accurate original wording when it explains the change. Rewrite text that violates these
+  rules.
+- Do not break trailers, URLs, commands, code blocks, or tables to meet the wrapping limit.
+- Keep compiler output and other logs verbatim. The bullet and wrapping rules do not apply to them.
+
+### Other style rules
+
+- Write `Git` with an uppercase G. Preserve case in literal commands and code.
+- Write in plain structure: active voice, one idea per sentence, no semicolons, no phrasal verbs.
+- Credit LLM assistance with an `Assisted-by:` trailer that names the tool and model. Never use
+  `Co-authored-by:` for an LLM.
 
 ## 6. Verify commits
 
