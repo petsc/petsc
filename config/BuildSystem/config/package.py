@@ -957,14 +957,14 @@ To use currently downloaded (local) git snapshot - use: --download-'+self.packag
     self.headers.popLanguage()
     return ret
 
-  def checkMacros(self, timeout = 600.0):
+  def checkMacros(self):
     if not len(self.macros):
       return
-    self.headers.pushLanguage(self.buildLanguages[0]) # default is to use the first language in checking
     self.logPrint('Checking for macros ' + str(self.macros) + ' in ' + str(self.includes))
-    for macro in self.macros:
-      self.executeTest(self.headers.checkInclude, [self.include, self.includes], {'macro' : macro, 'timeout' : timeout})
-    self.headers.popLanguage()
+    includes = list(dict.fromkeys(self.include + self.dinclude))
+    with self.headers.Language(self.buildLanguages[0]):
+      for macro in self.macros:
+        self.executeTest(self.headers.checkInclude, [includes, self.includes], {'macro' : macro})
     return
 
   def checkPackageLink(self, includes, body, cleanup = 1, codeBegin = None, codeEnd = None, shared = 0):
@@ -1122,7 +1122,7 @@ To use currently downloaded (local) git snapshot - use: --download-'+self.packag
           dinc = []
           [dinc.append(inc) for inc in incl+self.dinclude if inc not in dinc and os.path.exists(inc)]
           self.dinclude = dinc
-          self.checkMacros(timeout = 60.0)
+          self.checkMacros()
           if not hasattr(self.framework, 'packages'):
             self.framework.packages = []
           self.directory = directory

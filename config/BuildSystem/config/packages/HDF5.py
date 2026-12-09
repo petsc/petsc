@@ -12,6 +12,7 @@ class Configure(config.package.CMakePackage):
 #   getpwuid from the test for ac_func in gethostname getpwuid getrusage lstat
     self.functions        = ['H5T_init']
     self.includes         = ['hdf5.h']
+    self.macros           = ['H5_HAVE_ZLIB_H', 'H5_HAVE_SZLIB_H', 'H5_HAVE_PARALLEL']
     self.liblist          = [['libhdf5_hl.a', 'libhdf5.a']]
     self.hastests         = 1
     self.precisions       = ['single','double']
@@ -78,16 +79,7 @@ class Configure(config.package.CMakePackage):
       self.liblist = [['libhdf5_hl_cpp.a','libhdf5_cpp.a'] + libs for libs in self.liblist] + self.liblist
     config.package.GNUPackage.configureLibrary(self)
 
-    for i in ['ZLIB_H','SZLIB_H','PARALLEL']:
-      oldFlags = self.compilers.CPPFLAGS
-      self.compilers.CPPFLAGS += ' '+self.headers.toString(self.include)
-      try:
-        output = self.outputPreprocess('#include "H5pubconf.h"\n#if defined(H5_HAVE_'+i+')\nfoundbeast\n#endif\n')
-      except:
-        self.log.write('Unable to run preprocessor to obtain '+i+' information\n')
-        self.compilers.CPPFLAGS = oldFlags
-        return
-      self.compilers.CPPFLAGS = oldFlags
-      if output.find('foundbeast') > -1:
-        if i.endswith('_H'): i = i[0:-2]
-        self.addDefine('HDF5_HAVE_'+i, 1)
+    for macro in self.macros:
+      if self.headers.getDefineMacro(macro) in self.headers.defines:
+        name = macro[3:-2] if macro.endswith('_H') else macro[3:]
+        self.addDefine('HDF5_'+name, 1)
