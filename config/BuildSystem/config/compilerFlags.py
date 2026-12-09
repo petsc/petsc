@@ -69,13 +69,12 @@ class Configure(config.base.Configure):
 
   def getOptionsObject(self):
     '''Get a configure object which will return default options for each compiler'''
-    options = None
     try:
       mod     = __import__(self.argDB['optionsModule'], locals(), globals(), ['CompilerOptions'])
       options = mod.CompilerOptions(self.framework)
       options.setup()
-    except ImportError:
-      self.logPrint('ERROR: Failed to load user options module '+str(self.argDB['optionsModule']))
+    except ImportError as e:
+      raise RuntimeError('Failed to load options module '+str(self.argDB['optionsModule'])+': '+str(e))
     return options
 
   def configureCompilerFlags(self):
@@ -88,8 +87,6 @@ class Configure(config.base.Configure):
       bopts.append('O')
 
     options = self.getOptionsObject()
-    if not options:
-      return
     for language, compiler in [('C', 'CC'), ('Cxx', 'CXX'), ('FC', 'FC'), ('CUDA', 'CUDAC'), ('HIP', 'HIPC'), ('SYCL', 'SYCLC')]:
       if not hasattr(self.setCompilers, compiler):
         continue

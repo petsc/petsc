@@ -5,19 +5,16 @@
 #define PETSC_DESIRE_FEATURE_TEST_MACROS /* for dlopen() */
 #include <petsc/private/petscimpl.h>
 
-#if PetscDefined(HAVE_WINDOWS_H)
+#if PetscDefined(USE_LOADLIBRARY_WINDOWS)
   #include <windows.h>
 #endif
-#if PetscDefined(HAVE_DLFCN_H)
+#if PetscDefined(USE_DLOPEN_POSIX) || PetscDefined(HAVE_DLADDR)
   #include <dlfcn.h>
 #endif
 
-#if PetscDefined(HAVE_WINDOWS_H)
+#if PetscDefined(USE_LOADLIBRARY_WINDOWS)
 typedef HMODULE dlhandle_t;
 typedef FARPROC dlsymbol_t;
-#elif PetscDefined(HAVE_DLFCN_H)
-typedef void *dlhandle_t;
-typedef void *dlsymbol_t;
 #else
 typedef void *dlhandle_t;
 typedef void *dlsymbol_t;
@@ -58,7 +55,7 @@ PetscErrorCode PetscDLOpen(const char name[], PetscDLMode mode, PetscDLHandle *h
   /*
      --- LoadLibrary ---
   */
-#if PetscDefined(HAVE_WINDOWS_H) && PetscDefined(HAVE_LOADLIBRARY)
+#if PetscDefined(USE_LOADLIBRARY_WINDOWS)
   dlhandle = LoadLibrary(name);
   if (!dlhandle) {
     /* TODO: Seem to need fixing, why not just return with an error with SETERRQ() */
@@ -78,7 +75,7 @@ PetscErrorCode PetscDLOpen(const char name[], PetscDLMode mode, PetscDLHandle *h
   /*
      --- dlopen ---
   */
-#elif PetscDefined(HAVE_DLFCN_H) && PetscDefined(HAVE_DLOPEN)
+#elif PetscDefined(USE_DLOPEN_POSIX)
   /*
       Mode indicates symbols required by symbol loaded with dlsym()
      are only loaded when required (not all together) also indicates
@@ -140,38 +137,34 @@ PetscErrorCode PetscDLClose(PetscDLHandle *handle)
   /*
      --- FreeLibrary ---
   */
-#if PetscDefined(HAVE_WINDOWS_H)
-  #if PetscDefined(HAVE_FREELIBRARY)
+#if PetscDefined(USE_LOADLIBRARY_WINDOWS)
   if (FreeLibrary((dlhandle_t)*handle) == 0) {
-    #if PetscDefined(HAVE_GETLASTERROR)
+  #if PetscDefined(HAVE_GETLASTERROR)
     char *buff = NULL;
     DWORD erc  = GetLastError();
     FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, erc, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (LPSTR)&buff, 0, NULL);
     PetscCall(PetscErrorPrintf("Error closing dynamic library:\n  Error message from FreeLibrary() %s\n", buff));
     LocalFree(buff);
-    #else
+  #else
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, "Error closing dynamic library:\n  Error message from FreeLibrary() %s", "unavailable");
-    #endif
+  #endif
   }
-  #endif /* !PETSC_HAVE_FREELIBRARY */
 
   /*
      --- dclose ---
   */
-#elif PetscDefined(HAVE_DLFCN_H)
-  #if PetscDefined(HAVE_DLCLOSE)
-    #if PetscDefined(HAVE_DLERROR)
+#elif PetscDefined(USE_DLOPEN_POSIX)
+  #if PetscDefined(HAVE_DLERROR)
   dlerror(); /* clear any previous error */
-    #endif
+  #endif
   if (dlclose((dlhandle_t)*handle) < 0) {
-    #if PetscDefined(HAVE_DLERROR)
+  #if PetscDefined(HAVE_DLERROR)
     const char *errmsg = dlerror();
-    #else
+  #else
     const char *errmsg = "unavailable";
-    #endif
+  #endif
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, "Error closing dynamic library:\n  Error message from dlclose() %s", errmsg);
   }
-  #endif /* !PETSC_HAVE_DLCLOSE */
 
   /*
      --- unimplemented ---
@@ -223,69 +216,59 @@ PetscErrorCode PetscDLSym(PetscDLHandle handle, const char symbol[], void **valu
   /*
      --- GetProcAddress ---
   */
-  #if PetscDefined(HAVE_WINDOWS_H)
-    #if PetscDefined(HAVE_GETPROCADDRESS)
-      if (handle) dlhandle = (dlhandle_t)handle;
-      else dlhandle = (dlhandle_t)GetCurrentProcess();
-      dlsymbol = (dlsymbol_t)GetProcAddress(dlhandle, symbol);
-      #if PetscDefined(HAVE_SETLASTERROR)
-        SetLastError((DWORD)0); /* clear any previous error */
-      #endif /* PETSC_HAVE_SETLASTERROR */
-    #endif /* !PETSC_HAVE_GETPROCADDRESS */
+  #if PetscDefined(USE_LOADLIBRARY_WINDOWS)
+    if (handle) dlhandle = (dlhandle_t)handle;
+    else dlhandle = (dlhandle_t)GetCurrentProcess();
+    dlsymbol = (dlsymbol_t)GetProcAddress(dlhandle, symbol);
+    #if PetscDefined(HAVE_SETLASTERROR)
+      SetLastError((DWORD)0); /* clear any previous error */
+    #endif /* PETSC_HAVE_SETLASTERROR */
 
   /*
      --- dlsym ---
   */
-  #elif PetscDefined(HAVE_DLFCN_H) /* PETSC_HAVE_WINDOWS_H */
-    #if PetscDefined(HAVE_DLSYM)
-      if (handle) dlhandle = (dlhandle_t)handle;
-      else {
-        #if PetscDefined(HAVE_DLOPEN)
-          /* Attempt to retrieve the main executable's dlhandle. */
-          {
-            #if !PetscDefined(HAVE_RTLD_DEFAULT)
-            int dlflags1 = 0, dlflags2 = 0;
-              #if PetscDefined(HAVE_RTLD_LAZY)
-              dlflags1 = RTLD_LAZY;
-              #endif /* PETSC_HAVE_RTLD_LAZY */
-              #if PetscDefined(HAVE_RTLD_NOW)
-              if (!dlflags1) dlflags1 = RTLD_NOW;
-              #endif /* PETSC_HAVE_RTLD_NOW */
-              #if PetscDefined(HAVE_RTLD_LOCAL)
-              dlflags2 = RTLD_LOCAL;
-              #endif /* PETSC_HAVE_RTLD_LOCAL */
-              #if PetscDefined(HAVE_RTLD_GLOBAL)
-              if (!dlflags2) dlflags2 = RTLD_GLOBAL;
-              #endif /* PETSC_HAVE_RTLD_GLOBAL */
-            #endif /* !PETSC_HAVE_RTLD_DEFAULT */
-            #if PetscDefined(HAVE_DLERROR)
-              if (!PETSC_RUNNING_ON_VALGRIND) dlerror(); /* clear any previous error, valgrind does not like this */
-            #endif /* PETSC_HAVE_DLERROR */
-            #if PetscDefined(HAVE_RTLD_DEFAULT)
-              dlhandle = RTLD_DEFAULT;
-            #else /* PETSC_HAVE_RTLD_DEFAULT */
-              /* Attempt to open the main executable as a dynamic library. */
-              dlhandle = dlopen(NULL, dlflags1 | dlflags2);
-              #if PetscDefined(HAVE_DLERROR)
-                {
-                  const char *e = (const char *)dlerror();
-                  PetscCheck(!e, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Error opening main executable as a dynamic library: error message from dlopen(): '%s'", e);
-                }
-              #endif /* PETSC_HAVE_DLERROR */
-            #endif /* !PETSC_HAVE_RTLD_DEFAULT */
-          }
-        #endif /* PETSC_HAVE_DLOPEN */
-      }
+  #elif PetscDefined(USE_DLOPEN_POSIX) /* PETSC_USE_LOADLIBRARY_WINDOWS */
+    if (handle) dlhandle = (dlhandle_t)handle;
+    else {
+      /* Attempt to retrieve the main executable's dlhandle. */
+      #if !PetscDefined(HAVE_RTLD_DEFAULT)
+      int dlflags1 = 0, dlflags2 = 0;
+        #if PetscDefined(HAVE_RTLD_LAZY)
+        dlflags1 = RTLD_LAZY;
+        #endif /* PETSC_HAVE_RTLD_LAZY */
+        #if PetscDefined(HAVE_RTLD_NOW)
+        if (!dlflags1) dlflags1 = RTLD_NOW;
+        #endif /* PETSC_HAVE_RTLD_NOW */
+        #if PetscDefined(HAVE_RTLD_LOCAL)
+        dlflags2 = RTLD_LOCAL;
+        #endif /* PETSC_HAVE_RTLD_LOCAL */
+        #if PetscDefined(HAVE_RTLD_GLOBAL)
+        if (!dlflags2) dlflags2 = RTLD_GLOBAL;
+        #endif /* PETSC_HAVE_RTLD_GLOBAL */
+      #endif /* !PETSC_HAVE_RTLD_DEFAULT */
       #if PetscDefined(HAVE_DLERROR)
-        dlerror(); /* clear any previous error */
+        if (!PETSC_RUNNING_ON_VALGRIND) dlerror(); /* clear any previous error, valgrind does not like this */
       #endif /* PETSC_HAVE_DLERROR */
-      dlsymbol = (dlsymbol_t)dlsym(dlhandle, symbol);
-    #else /* PETSC_HAVE_DLSYM */
-      SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP_SYS, "Cannot use dynamic libraries on this platform");
-    #endif /* PETSC_HAVE_DLSYM */
-  #else /* PETSC_HAVE_DLFCN_H */
+      #if PetscDefined(HAVE_RTLD_DEFAULT)
+        dlhandle = RTLD_DEFAULT;
+      #else /* PETSC_HAVE_RTLD_DEFAULT */
+        /* Attempt to open the main executable as a dynamic library. */
+        dlhandle = dlopen(NULL, dlflags1 | dlflags2);
+        #if PetscDefined(HAVE_DLERROR)
+          {
+            const char *e = (const char *)dlerror();
+            PetscCheck(!e, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Error opening main executable as a dynamic library: error message from dlopen(): '%s'", e);
+          }
+        #endif /* PETSC_HAVE_DLERROR */
+      #endif /* !PETSC_HAVE_RTLD_DEFAULT */
+    }
+    #if PetscDefined(HAVE_DLERROR)
+      dlerror(); /* clear any previous error */
+    #endif /* PETSC_HAVE_DLERROR */
+    dlsymbol = (dlsymbol_t)dlsym(dlhandle, symbol);
+  #else /* PETSC_USE_DLOPEN_POSIX */
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP_SYS, "Cannot use dynamic libraries on this platform");
-  #endif /* PETSC_HAVE_WINDOWS_H */
+  #endif /* PETSC_USE_LOADLIBRARY_WINDOWS */
   // clang-format on
 
   *value = *((void **)&dlsymbol);

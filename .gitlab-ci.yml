@@ -1262,7 +1262,8 @@ mswin-gnu:
     MAKE_CFLAGS: -Werror
     MAKE_CXXFLAGS: -Werror
     MAKE_FFLAGS: -Werror
-    DISABLE_TESTS: 1
+    # Run a subset of tests because Cygwin runs are slow. Skip the tests that fail on Cygwin.
+    TEST_OPTS: query=name,name,name,name,name,name,name,name,name,name,name,name,name,name,name queryval=sys_tests-*,dm_impls_plex_tests-ex69_*,dm_impls_plex_tests-ex44_hex_*,dm_impls_swarm_tests-ex5_bsi_2d_*,dm_impls_swarm_tests-ex6_bsi_2d_*,snes_tutorials-ex6_*,ts_tutorials_hamiltonian-ex*_*,snes_tutorials-ex5f_[!6]*,snes_tutorials-ex1*,ksp_ksp_tutorials-ex7*,ksp_ksp_tutorials-ex4*,ts_tutorials-ex2*,dm_impls_plex_tutorials-ex1*,dm_impls_plex_tests-ex1*,mat_tests-ex1* searchin=!sys_tests-ex47_3_empty
 
 #mswin-intel:
 #  extends:

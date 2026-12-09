@@ -94,7 +94,7 @@ This is also possible with the automated path
 #include <petscviewerhdf5.h>
 #include <petscbag.h>
 
-PETSC_EXTERN PetscErrorCode SetupMixed(DMAdaptor, DM);
+PETSC_EXTERN_EXPORT PetscErrorCode SetupMixed(DMAdaptor, DM);
 
 typedef enum {
   SOL_QUADRATIC,

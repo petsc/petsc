@@ -5,8 +5,10 @@ static char help[] = "Tests for creation of cohesive meshes by transforms\n\n";
 
 #include <petsc/private/dmpleximpl.h>
 
-PETSC_EXTERN char tri_2_cv[];
-char              tri_2_cv[] = "\
+PETSC_EXTERN_EXPORT char tri_2_cv[];
+PETSC_EXTERN_EXPORT char tri_3x3_cv[];
+
+PETSC_DLLEXPORT char tri_2_cv[] = "\
 2 4 6 3 1\n\
 0 2 1\n\
 1 2 3\n\
@@ -19,8 +21,7 @@ char              tri_2_cv[] = "\
 -2.0  1.0 0.0  1\n\
 -1.0  2.0 0.0 -1";
 
-PETSC_EXTERN char tri_3x3_cv[];
-char              tri_3x3_cv[] = "\
+PETSC_DLLEXPORT char tri_3x3_cv[] = "\
 2 18 16 3 0\n\
 0 1 5\n\
 0 5 4\n\

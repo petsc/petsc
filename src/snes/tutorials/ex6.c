@@ -6,11 +6,11 @@ This example employs a user-defined reasonview routine.\n\n";
 /*
    User-defined routines
 */
-PETSC_EXTERN PetscErrorCode FormJacobian(SNES, Vec, Mat, Mat, void *);
-PETSC_EXTERN PetscErrorCode FormFunction(SNES, Vec, Vec, void *);
-PETSC_EXTERN PetscErrorCode FormInitialGuess(Vec);
-PETSC_EXTERN PetscErrorCode MySNESConvergedReasonView(SNES, void *);
-PETSC_EXTERN PetscErrorCode MyKSPConvergedReasonView(KSP, void *);
+PetscErrorCode FormJacobian(SNES, Vec, Mat, Mat, void *);
+PetscErrorCode FormFunction(SNES, Vec, Vec, void *);
+PetscErrorCode FormInitialGuess(Vec);
+PetscErrorCode MySNESConvergedReasonView(SNES, void *);
+PetscErrorCode MyKSPConvergedReasonView(KSP, void *);
 
 /*
    User-defined context for monitoring

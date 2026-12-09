@@ -10,7 +10,7 @@ typedef struct {
   PetscBool testForest;                  /* Convert the mesh to a forest and back */
 } AppCtx;
 
-PETSC_EXTERN PetscErrorCode pyramidNormal(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar[], void *);
+PETSC_EXTERN_EXPORT PetscErrorCode pyramidNormal(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar[], void *);
 
 /* The pyramid apex is at (0.5, 0.5, -1) */
 PetscErrorCode pyramidNormal(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt r, PetscScalar u[], PetscCtx ctx)

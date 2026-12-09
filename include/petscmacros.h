@@ -69,7 +69,7 @@ void assert_never_put_petsc_headers_inside_an_extern_c(double);
 #define PETSC_INLINE        PETSC_DEPRECATED_MACRO(3, 17, 0, "inline", ) inline
 #define PETSC_STATIC_INLINE PETSC_DEPRECATED_MACRO(3, 17, 0, "static inline", ) static inline
 
-#if defined(PETSC_DLL_EXPORTS) /* For Win32 shared libraries */
+#if defined(PETSC_USE_DECLSPEC_VISIBILITY) /* For Win32/Cygwin shared libraries */
   #define PETSC_DLLEXPORT __declspec(dllexport)
   #define PETSC_DLLIMPORT __declspec(dllimport)
   #define PETSC_VISIBILITY_INTERNAL
@@ -104,6 +104,29 @@ void assert_never_put_petsc_headers_inside_an_extern_c(double);
   #define PETSC_EXTERN extern PETSC_VISIBILITY_PUBLIC
   #define PETSC_EXTERN_TYPEDEF
   #define PETSC_INTERN extern PETSC_VISIBILITY_INTERNAL
+#endif
+
+/*MC
+  PETSC_EXTERN_EXPORT - Declares a symbol with external linkage and export visibility
+
+  Synopsis:
+  #include <petscmacros.h>
+  PETSC_EXTERN_EXPORT PetscErrorCode MyFunction(PetscInt);
+
+  Level: developer
+
+  Note:
+  Use this on declarations of functions or variables that must be found by `PetscDLSym()`.
+  It provides C linkage when compiled with C++. `PETSC_EXTERN` is not appropriate because it may mark
+  the symbol as imported from a shared library. Use `PETSC_DLLEXPORT` on the corresponding definition
+  when a separate definition is needed.
+
+.seealso: `PetscDLSym()`
+M*/
+#if defined(__cplusplus)
+  #define PETSC_EXTERN_EXPORT extern "C" PETSC_DLLEXPORT
+#else
+  #define PETSC_EXTERN_EXPORT extern PETSC_DLLEXPORT
 #endif
 
 /*MC

@@ -473,7 +473,7 @@ static PetscErrorCode PetscOptionsFilename(MPI_Comm comm, const char file[], cha
 static PetscErrorCode PetscOptionsInsertFilePetsc(MPI_Comm comm, PetscOptions options, const char file[], PetscBool require)
 {
   char       *string, *vstring = NULL, *astring = NULL, *packed = NULL;
-  const char *tokens[4];
+  const char *tokens[4] = {NULL};
   size_t      len;
   PetscCount  bytes;
   FILE       *fd;
@@ -486,7 +486,6 @@ static PetscErrorCode PetscOptionsInsertFilePetsc(MPI_Comm comm, PetscOptions op
   PetscBool   isdir, alias = PETSC_FALSE, valid;
 
   PetscFunctionBegin;
-  PetscCall(PetscMemzero(tokens, sizeof(tokens)));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   if (rank == 0) {
     char fpath[PETSC_MAX_PATH_LEN];
