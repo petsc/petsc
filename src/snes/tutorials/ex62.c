@@ -132,7 +132,7 @@ static PetscErrorCode TestPatchOuterFunction(SNES snes, Vec x, Vec f, PetscCtx c
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode TestPatchFacetResidual(void)
+static PetscErrorCode TestPatchFacetResidual(PetscBool nullRhs)
 {
   const PetscInt    faces[2]          = {2, 1};
   const PetscInt    nodesPerCellValue = 4;
@@ -205,7 +205,7 @@ static PetscErrorCode TestPatchFacetResidual(void)
   PetscCall(SNESSetTolerances(snes, PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT, 1, PETSC_CURRENT));
   PetscCall(PetscOptionsSetValue(NULL, "-sub_snes_max_it", "1"));
   PetscCall(SNESSetFromOptions(snes));
-  PetscCall(SNESSolve(snes, rhs, x));
+  PetscCall(SNESSolve(snes, nullRhs ? NULL : rhs, x));
   PetscCheck(test.numInteriorFacetCalls > 0, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Interior facet callback was not called");
   PetscCheck(test.numExteriorFacetCalls > 0, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Exterior facet callback was not called");
   PetscCall(SNESDestroy(&snes));
@@ -792,12 +792,13 @@ int main(int argc, char **argv)
   DM        dm;
   Vec       u;
   AppCtx    user;
-  PetscBool testPatchFacetResidual = PETSC_FALSE;
+  PetscBool testPatchFacetResidual = PETSC_FALSE, testPatchNullRhs = PETSC_FALSE;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_patch_facet_residual", &testPatchFacetResidual, NULL));
-  if (testPatchFacetResidual) PetscCall(TestPatchFacetResidual());
+  PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_patch_null_rhs", &testPatchNullRhs, NULL));
+  if (testPatchFacetResidual) PetscCall(TestPatchFacetResidual(testPatchNullRhs));
   else {
     PetscCall(ProcessOptions(PETSC_COMM_WORLD, &user));
     PetscCall(CreateMesh(PETSC_COMM_WORLD, &user, &dm));
@@ -1099,6 +1100,10 @@ int main(int argc, char **argv)
   test:
     suffix: patch_facet_residual
     args: -test_patch_facet_residual
+    output_file: output/empty.out
+  test:
+    suffix: patch_facet_residual_null_rhs
+    args: -test_patch_facet_residual -test_patch_null_rhs
     output_file: output/empty.out
   test:
     suffix: 2d_q1_p0_vanka
