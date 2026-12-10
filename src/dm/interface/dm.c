@@ -5911,7 +5911,7 @@ PetscErrorCode DMGetRegionDS(DM dm, DMLabel label, IS *fields, PetscDS *ds, Pets
 
   Note:
   If the label has a `PetscDS` defined, it will be replaced. Otherwise, it will be added to the `DM`. If the `PetscDS` is replaced,
-  the fields argument is ignored.
+  the fields argument is ignored. The `DM` keeps its own references to `ds` and `dsIn`, so the caller may destroy its references.
 
 .seealso: [](ch_dmbase), `DM`, `DMGetRegionDS()`, `DMSetRegionNumDS()`, `DMGetDS()`, `DMGetCellDS()`
 @*/
@@ -5927,6 +5927,8 @@ PetscErrorCode DMSetRegionDS(DM dm, DMLabel label, IS fields, PetscDS ds, PetscD
   if (dsIn) PetscValidHeaderSpecific(dsIn, PETSCDS_CLASSID, 5);
   for (s = 0; s < Nds; ++s) {
     if (dm->probs[s].label == label) {
+      PetscCall(PetscObjectReference((PetscObject)ds));
+      PetscCall(PetscObjectReference((PetscObject)dsIn));
       PetscCall(PetscDSDestroy(&dm->probs[s].ds));
       PetscCall(PetscDSDestroy(&dm->probs[s].dsIn));
       dm->probs[s].ds   = ds;
