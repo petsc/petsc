@@ -2704,24 +2704,24 @@ static PetscErrorCode DMPlexComputeGeometryFVM_0D_Internal(DM dm, PetscInt dim, 
   if (normal) {
     const PetscInt *support, *cones;
     PetscInt        supportSize;
-    PetscReal       norm, sign;
+    PetscReal       norm, sign, supportCentroid[3];
 
     /* compute the norm based upon the support centroids */
     PetscCall(DMPlexGetSupportSize(dm, cell, &supportSize));
     PetscCall(DMPlexGetSupport(dm, cell, &support));
-    PetscCall(DMPlexComputeCellGeometryFVM(dm, support[0], NULL, normal, NULL));
+    PetscCall(DMPlexComputeCellGeometryFVM(dm, support[0], NULL, supportCentroid, NULL));
 
     /* Take the normal from the centroid of the support to the vertex*/
     PetscCall(PetscSectionGetDof(coordSection, cell, &dof));
     PetscCall(PetscSectionGetOffset(coordSection, cell, &off));
-    for (d = 0; d < dof; d++) normal[d] -= PetscRealPart(coords[off + d]);
+    for (d = 0; d < dof; d++) normal[d] = supportCentroid[d] - PetscRealPart(coords[off + d]);
 
     /* Determine the sign of the normal based upon its location in the support */
     PetscCall(DMPlexGetCone(dm, support[0], &cones));
     sign = cones[0] == cell ? 1.0 : -1.0;
 
-    norm = DMPlex_NormD_Internal(dim, normal);
-    for (d = 0; d < dim; ++d) normal[d] /= (norm * sign);
+    norm = DMPlex_NormD_Internal(dof, normal);
+    for (d = 0; d < dof; ++d) normal[d] /= (norm * sign);
   }
   if (vol) *vol = 1.0;
   PetscCall(VecRestoreArrayRead(coordinates, &coords));
@@ -2969,8 +2969,10 @@ static PetscErrorCode DMPlexComputeGeometryFVM_3D_Internal(DM dm, PetscInt dim, 
 
   Level: advanced
 
-  Note:
+  Notes:
   Local coordinates must be available before calling this routine in a noncollective loop. If needed, call `DMGetCoordinatesLocalSetUp()` and, when using cellwise coordinates, `DMGetCellCoordinatesLocalSetUp()` collectively beforehand.
+
+  For vertices (i.e. 0D cells), the volume is always 1.0, the centroid is the vertex coordinate, and the normal is aligned with the first edge in the vertex's support.
 
 .seealso: `DMPLEX`, `DMGetCoordinateSection()`, `DMGetCoordinates()`
 @*/
