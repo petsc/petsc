@@ -201,6 +201,7 @@
 - Add `DMPlexGetPolytopeParameterizations()` and `DMPlexRestorePolytopeParameterizations()`
 - Add `-dm_plex_cell_ngon_sides` to set the number of sides of a `DM_POLYTOPE_NGON` reference cell
 - Change `DMPlexComputeCellTypes()` to infer `DM_POLYTOPE_NGON` for 2D cells with more than 4 vertices or edges
+- Add `DM_POLYTOPE_NGON` support to `DMPlexComputeCellGeometryFVM()`
 
 ```{rubric} FE/FV:
 ```

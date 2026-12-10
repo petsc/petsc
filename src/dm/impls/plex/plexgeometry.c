@@ -2778,13 +2778,19 @@ static PetscErrorCode DMPlexComputeGeometryFVM_2D_Internal(DM dm, PetscInt dim, 
   PetscScalar       *coords = NULL;
   PetscInt           coordSize;
   PetscBool          isDG;
-  PetscInt           fv[4] = {0, 1, 2, 3};
+  PetscInt           fv4[4] = {0, 1, 2, 3};
+  PetscInt          *fv;
   PetscInt           cdim, numCorners, p, d;
 
   PetscFunctionBegin;
-  /* Must check for hybrid cells because prisms have a different orientation scheme */
   PetscCall(DMPlexGetCellType(dm, cell, &ct));
-  PetscCheck(ct != DM_POLYTOPE_NGON, PETSC_COMM_SELF, PETSC_ERR_SUP, "NGON not supported for FVM computation");
+  PetscCall(DMPlexGetConeSize(dm, cell, &numCorners));
+  if (DMPolytopeTypeIsParameterized(ct) == PETSC_TRUE) {
+    PetscCall(DMGetWorkArray(dm, numCorners, MPIU_INT, &fv));
+    for (PetscInt i = 0; i < numCorners; i++) fv[i] = i;
+  } else fv = fv4;
+
+  /* Must check for hybrid cells because prisms have a different orientation scheme */
   switch (ct) {
   case DM_POLYTOPE_SEG_PRISM_TENSOR:
     fv[2] = 3;
@@ -2794,7 +2800,6 @@ static PetscErrorCode DMPlexComputeGeometryFVM_2D_Internal(DM dm, PetscInt dim, 
     break;
   }
   PetscCall(DMGetCoordinateDim(dm, &cdim));
-  PetscCall(DMPlexGetConeSize(dm, cell, &numCorners));
   PetscCall(DMPlexGetCellCoordinates(dm, cell, &isDG, &coordSize, &array, &coords));
   {
     PetscReal c[3] = {0., 0., 0.}, n[3] = {0., 0., 0.}, origin[3] = {0., 0., 0.}, cn[3][3] = {{0.}}, norm;
@@ -2833,6 +2838,7 @@ static PetscErrorCode DMPlexComputeGeometryFVM_2D_Internal(DM dm, PetscInt dim, 
     if (centroid != NULL) PetscCall(PetscArraycpy(centroid, c, cdim));
     if (normal != NULL) PetscCall(PetscArraycpy(normal, n, cdim));
   }
+  if (DMPolytopeTypeIsParameterized(ct) == PETSC_TRUE) PetscCall(DMRestoreWorkArray(dm, numCorners, MPIU_INT, &fv));
   PetscCall(DMPlexRestoreCellCoordinates(dm, cell, &isDG, &coordSize, &array, &coords));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2871,7 +2877,6 @@ static PetscErrorCode DMPlexComputeGeometryFVM_3D_Internal(DM dm, PetscInt dim, 
   PetscCall(DMPlexGetCone(dm, cell, &cone));
 
   // Using the closure of faces for coordinates does not work in periodic geometries, so we index into the cell coordinates
-  PetscCheck(ct != DM_POLYTOPE_NGON, PETSC_COMM_SELF, PETSC_ERR_SUP, "NGON not supported for FVM computation");
   PetscCall(PetscIntCast(PETSC_STATIC_ARRAY_LENGTH(order), &orderSize));
   PetscCall(DMPlexGetRawFaces_Internal(dm, ct, order, orderSize, &numFaces, &faceTypes, &faceSizes, &faces));
   PetscCall(DMPlexGetCellCoordinates(dm, cell, &isDG, &coordSize, &array, &coords));
