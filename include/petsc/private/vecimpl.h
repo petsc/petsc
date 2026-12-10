@@ -112,6 +112,7 @@ struct _VecOps {
   PetscErrorCode (*maxpby)(Vec, PetscInt, const PetscScalar *, PetscScalar, Vec *); /* y = beta y + alpha[j] x[j] */
   PetscErrorCode (*setstdbasis)(Vec, PetscInt);
   PetscErrorCode (*getarrayandmemtypeasync)(Vec, PetscMemoryAccessMode, PetscScalar **, PetscMemType *);
+  PetscErrorCode (*setnoisy)(Vec); /* x[i] = deterministic hash of the global index i */
 };
 
 #if defined(offsetof) && (defined(__cplusplus) || (PETSC_C_VERSION >= 23))
@@ -489,6 +490,25 @@ PETSC_INTERN PetscErrorCode VecWAXPYAsync_Private(Vec, PetscScalar, Vec, Vec, Pe
     const size_t s = (alignment) / sizeof(PetscScalar); \
     *(lda)         = ((n + s - 1) / s) * s; \
   } while (0)
+
+/* Deterministic stand-in for a random value in [-1, 1), from the global index i alone. Division by 2^31 is
+   exact in double, so the value does not depend on the floating-point unit. Callable on host and device, so a
+   device vector is filled in device memory and every vector type produces the same entries. */
+#if defined(__CUDACC__) || defined(__HIPCC__)
+  #define VEC_NOISY_HASH_DECL __host__ __device__ static inline
+#else
+  #define VEC_NOISY_HASH_DECL static inline
+#endif
+VEC_NOISY_HASH_DECL PetscScalar VecNoisyHash_Private(PetscInt xx)
+{
+  unsigned int x = (unsigned int)xx;
+  x              = ((x >> 16) ^ x) * 0x45d9f3b;
+  x              = ((x >> 16) ^ x) * 0x45d9f3b;
+  x              = ((x >> 16) ^ x);
+  return (PetscScalar)(((PetscInt64)x - 2147483648) / 2147483648.0);
+}
+
+PETSC_EXTERN PetscErrorCode VecSetNoisy_Private(Vec);
 
 #define VecSignZeroToZero_Private(y) (((y) > 0) - ((y) < 0))
 

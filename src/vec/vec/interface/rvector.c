@@ -605,6 +605,33 @@ PetscErrorCode VecSetStdBasis(Vec x, PetscInt i)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+/*
+  VecSetNoisy_Private - Fill a vector with VecNoisyHash_Private() of each entry's global index, a
+  deterministic, partition-independent stand-in for a random vector
+
+  A vector type that can fill itself in its own memory space provides setnoisy. Any other type is
+  filled on the host.
+*/
+PetscErrorCode VecSetNoisy_Private(Vec x)
+{
+  PetscFunctionBegin;
+  PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
+  PetscCall(VecSetErrorIfLocked(x, 1));
+  if (x->ops->setnoisy != NULL) PetscUseTypeMethod(x, setnoisy);
+  else {
+    PetscScalar *a;
+    PetscInt     n, istart;
+
+    PetscCall(VecGetOwnershipRange(x, &istart, NULL));
+    PetscCall(VecGetLocalSize(x, &n));
+    PetscCall(VecGetArrayWrite(x, &a));
+    for (PetscInt i = 0; i < n; ++i) a[i] = VecNoisyHash_Private(i + istart);
+    PetscCall(VecRestoreArrayWrite(x, &a));
+  }
+  PetscCall(PetscObjectStateIncrease((PetscObject)x));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 PetscErrorCode VecAXPYAsync_Private(Vec y, PetscScalar alpha, Vec x, PetscDeviceContext dctx)
 {
   PetscFunctionBegin;

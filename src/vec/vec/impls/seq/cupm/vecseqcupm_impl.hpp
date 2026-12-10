@@ -959,6 +959,46 @@ inline PetscErrorCode VecSeq_CUPM<T>::SetStdBasis(Vec s, PetscInt i) noexcept
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+namespace detail
+{
+struct noisy_functor {
+  PETSC_NODISCARD PETSC_HOSTDEVICE_INLINE_DECL PetscScalar operator()(const PetscInt &i) const noexcept { return VecNoisyHash_Private(i); }
+};
+} // namespace detail
+
+// v->ops->setnoisy
+template <device::cupm::DeviceType T>
+inline PetscErrorCode VecSeq_CUPM<T>::SetNoisy(Vec s) noexcept
+{
+  PetscDeviceContext dctx;
+  cupmStream_t       stream;
+
+  PetscFunctionBegin;
+  PetscCall(GetHandles_(&dctx, &stream));
+  {
+    const auto nl   = s->map->n;
+    const auto nit  = thrust::make_counting_iterator(PetscInt{s->map->rstart});
+    const auto sptr = thrust::device_pointer_cast(DeviceArrayWrite(dctx, s).data());
+
+    PetscCall(PetscLogGpuTimeBegin());
+    // clang-format off
+    PetscCallThrust(
+      THRUST_CALL(
+        thrust::transform,
+        stream,
+        nit,
+        nit + nl,
+        sptr,
+        detail::noisy_functor{}
+      )
+    );
+    // clang-format on
+    PetscCall(PetscLogGpuTimeEnd());
+    PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
+  }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 namespace kernels
 {
 
