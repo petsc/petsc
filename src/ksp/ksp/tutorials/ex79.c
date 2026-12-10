@@ -221,7 +221,7 @@ int main(int argc, char **args)
       test:
          suffix: 2_transpose
          output_file: output/empty.out
-         args: -ksp_type preonly
+         args: -ksp_type preonly -pc_asm_local_blocks {{1 2}shared output}
       test:
          suffix: 2_hpddm_transpose
          output_file: output/empty.out

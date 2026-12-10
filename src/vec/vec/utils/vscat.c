@@ -61,9 +61,8 @@ PetscErrorCode VecScatterSynchronizeKokkos_Private(VecScatter sf, Vec x, Vec y, 
 
 static PetscErrorCode VecScatterBegin_Internal(VecScatter sf, Vec x, Vec y, InsertMode addv, ScatterMode mode)
 {
-  PetscSF      wsf = NULL; /* either sf or its local part */
-  MPI_Op       mop = MPI_OP_NULL;
-  PetscMPIInt  size;
+  PetscSF      wsf    = NULL; /* either sf or its local part */
+  MPI_Op       mop    = MPI_OP_NULL;
   PetscMemType xmtype = PETSC_MEMTYPE_HOST, ymtype = PETSC_MEMTYPE_HOST;
 
   PetscFunctionBegin;
@@ -73,13 +72,8 @@ static PetscErrorCode VecScatterBegin_Internal(VecScatter sf, Vec x, Vec y, Inse
   PetscCall(VecLockWriteSet(y, PETSC_TRUE));
 
   /* SCATTER_FORWARD_LOCAL indicates ignoring inter-process communication */
-  PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)sf), &size));
-  if ((mode & SCATTER_FORWARD_LOCAL) && size > 1) { /* Lazy creation of sf->vscat.lsf since SCATTER_FORWARD_LOCAL is uncommon */
-    if (!sf->vscat.lsf) PetscCall(PetscSFCreateLocalSF_Private(sf, &sf->vscat.lsf));
-    wsf = sf->vscat.lsf;
-  } else {
-    wsf = sf;
-  }
+  if (mode & SCATTER_FORWARD_LOCAL) PetscCall(PetscSFGetLocalSF_Private(sf, &wsf));
+  else wsf = sf;
 
   /* Note xdata/ydata is always recorded on sf (not lsf) above */
   if (addv == INSERT_VALUES) mop = MPI_REPLACE;
@@ -99,14 +93,12 @@ static PetscErrorCode VecScatterBegin_Internal(VecScatter sf, Vec x, Vec y, Inse
 
 static PetscErrorCode VecScatterEnd_Internal(VecScatter sf, Vec x, Vec y, InsertMode addv, ScatterMode mode)
 {
-  PetscSF     wsf = NULL;
-  MPI_Op      mop = MPI_OP_NULL;
-  PetscMPIInt size;
+  PetscSF wsf = NULL;
+  MPI_Op  mop = MPI_OP_NULL;
 
   PetscFunctionBegin;
-  /* SCATTER_FORWARD_LOCAL indicates ignoring inter-process communication */
-  PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)sf), &size));
-  wsf = ((mode & SCATTER_FORWARD_LOCAL) && size > 1) ? sf->vscat.lsf : sf;
+  if (mode & SCATTER_FORWARD_LOCAL) PetscCall(PetscSFGetLocalSF_Private(sf, &wsf));
+  else wsf = sf;
 
   if (addv == INSERT_VALUES) mop = MPI_REPLACE;
   else if (addv == ADD_VALUES) mop = MPIU_SUM;

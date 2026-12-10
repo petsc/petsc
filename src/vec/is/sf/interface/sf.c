@@ -111,7 +111,9 @@ PetscErrorCode PetscSFReset(PetscSF sf)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 1);
   PetscTryTypeMethod(sf, Reset);
+  PetscCall(PetscObjectCompose((PetscObject)sf, "_MatDenseScatter_StridedSF", NULL));
   PetscCall(PetscSFDestroy(&sf->rankssf));
+  PetscCall(PetscSFDestroy(&sf->vscat.lsf));
 
   sf->nroots   = -1;
   sf->nleaves  = -1;
@@ -234,7 +236,6 @@ PetscErrorCode PetscSFDestroy(PetscSF *sf)
   }
   PetscCall(PetscSFReset(*sf));
   PetscTryTypeMethod(*sf, Destroy);
-  PetscCall(PetscSFDestroy(&(*sf)->vscat.lsf));
   if ((*sf)->vscat.bs > 1) PetscCallMPI(MPI_Type_free(&(*sf)->vscat.unit));
 #if PetscDefined(HAVE_CUDA) && PetscDefined(HAVE_MPIX_STREAM)
   if ((*sf)->use_stream_aware_mpi) {
@@ -2273,7 +2274,7 @@ PetscErrorCode PetscSFComposeInverse(PetscSF sfA, PetscSF sfB, PetscSF *sfBA)
 }
 
 /*
-  PetscSFCreateLocalSF_Private - Creates a local `PetscSF` that only has intra-process edges of the global `PetscSF`
+  PetscSFGetLocalSF_Private - Gets a borrowed local `PetscSF` that only has intra-process edges of the global `PetscSF`
 
   Input Parameter:
 . sf - The global `PetscSF`
@@ -2283,10 +2284,10 @@ PetscErrorCode PetscSFComposeInverse(PetscSF sfA, PetscSF sfB, PetscSF *sfBA)
 
 .seealso: [](sec_petscsf), `PetscSF`, `PetscSFCreate()`
  */
-PetscErrorCode PetscSFCreateLocalSF_Private(PetscSF sf, PetscSF *out)
+PetscErrorCode PetscSFGetLocalSF_Private(PetscSF sf, PetscSF *out)
 {
   MPI_Comm           comm;
-  PetscMPIInt        myrank;
+  PetscMPIInt        myrank, size;
   const PetscInt    *ilocal;
   const PetscSFNode *iremote;
   PetscInt           i, j, nroots, nleaves, lnleaves, *lilocal;
@@ -2295,12 +2296,17 @@ PetscErrorCode PetscSFCreateLocalSF_Private(PetscSF sf, PetscSF *out)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 1);
-  if (sf->ops->CreateLocalSF) PetscUseTypeMethod(sf, CreateLocalSF, out);
+  PetscCall(PetscObjectGetComm((PetscObject)sf, &comm));
+  PetscCallMPI(MPI_Comm_size(comm, &size));
+  if (size == 1 || sf->vscat.lsf != NULL) {
+    *out = size == 1 ? sf : sf->vscat.lsf;
+    PetscFunctionReturn(PETSC_SUCCESS);
+  }
+  if (sf->ops->CreateLocalSF != NULL) PetscUseTypeMethod(sf, CreateLocalSF, &lsf);
   else {
     PetscMPIInt irank;
 
     /* Could use PetscSFCreateEmbeddedLeafSF, but since we know the comm is PETSC_COMM_SELF, we can make it fast */
-    PetscCall(PetscObjectGetComm((PetscObject)sf, &comm));
     PetscCallMPI(MPI_Comm_rank(comm, &myrank));
 
     /* Find out local edges and build a local SF */
@@ -2325,8 +2331,11 @@ PetscErrorCode PetscSFCreateLocalSF_Private(PetscSF sf, PetscSF *out)
     PetscCall(PetscSFSetFromOptions(lsf));
     PetscCall(PetscSFSetGraph(lsf, nroots, lnleaves, lilocal, PETSC_OWN_POINTER, liremote, PETSC_OWN_POINTER));
     PetscCall(PetscSFSetUp(lsf));
-    *out = lsf;
   }
+  if (sf->vscat.bs > 1) PetscCallMPI(MPI_Type_dup(sf->vscat.unit, &lsf->vscat.unit));
+  lsf->vscat.bs = sf->vscat.bs;
+  sf->vscat.lsf = lsf;
+  *out          = lsf;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

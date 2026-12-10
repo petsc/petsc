@@ -12,6 +12,10 @@
 
 #include <petsc/private/pcasmimpl.h> /*I "petscpc.h" I*/
 #include <petsc/private/matimpl.h>
+#include <petsc/private/sfimpl.h>
+
+static PetscErrorCode PCMatApply_ASM(PC, Mat, Mat);
+static PetscErrorCode PCMatApplyTranspose_ASM(PC, Mat, Mat);
 
 static PetscErrorCode PCView_ASM(PC pc, PetscViewer viewer)
 {
@@ -444,6 +448,9 @@ static PetscErrorCode PCSetUp_ASM(PC pc)
     PetscCall(PetscFree(cis));
   }
 
+  pc->ops->matapply          = osm->n_local == 1 || osm->loctype == PC_COMPOSITE_ADDITIVE ? PCMatApply_ASM : NULL;
+  pc->ops->matapplytranspose = osm->n_local == 1 || osm->loctype == PC_COMPOSITE_ADDITIVE ? PCMatApplyTranspose_ASM : NULL;
+
   /* Return control to the user so that the submatrices can be modified (e.g., to apply
      different boundary conditions for the submatrices than for the global problem) */
   PetscCall(PCModifySubMatrices(pc, osm->n_local_true, osm->is, osm->is, osm->pmat, pc->modifysubmatricesP));
@@ -487,9 +494,18 @@ static PetscErrorCode PCASMGetVecScatters_Private(PC pc, PetscBool transpose, Ve
   VecScatter forward, reverse;
 
   PetscFunctionBegin;
-  PetscCheck(osm->loctype == PC_COMPOSITE_MULTIPLICATIVE || osm->loctype == PC_COMPOSITE_ADDITIVE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Invalid local composition type: %s", PCCompositeTypes[osm->loctype]);
-  forward       = type & PC_ASM_RESTRICT ? osm->restriction : osm->lrestriction[0];
-  reverse       = type & PC_ASM_INTERPOLATE ? osm->restriction : (osm->lprolongation != NULL ? osm->lprolongation[0] : osm->lrestriction[0]);
+  PetscCheck(osm->loctype == PC_COMPOSITE_ADDITIVE || (osm->n_local == 1 && osm->loctype == PC_COMPOSITE_MULTIPLICATIVE), PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Set the local composition %s before PCSetUp() when using multiple subdomains per process",
+             PCCompositeTypes[osm->loctype]);
+  if (osm->n_local == 1) {
+    forward = osm->lrestriction[0];
+    reverse = osm->lprolongation != NULL ? osm->lprolongation[0] : forward;
+  } else {
+    forward = osm->restriction;
+    if (type != PC_ASM_BASIC) PetscCall(PetscSFGetLocalSF_Private(osm->restriction, &forward));
+    reverse = forward;
+  }
+  if (type & PC_ASM_RESTRICT) forward = osm->restriction;
+  if (type & PC_ASM_INTERPOLATE) reverse = osm->restriction;
   *restriction  = transpose == PETSC_TRUE ? reverse : forward;
   *prolongation = transpose == PETSC_TRUE ? forward : reverse;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -570,17 +586,17 @@ static PetscErrorCode PCApply_ASM(PC pc, Vec x, Vec y)
 }
 
 /*
-  PCMatWorkGet_ASM - Gets the dense right-hand side and solution matrices for the local subdomain solve.
+  PCMatWorkGet_ASM - Gets the dense right-hand side and solution matrices for the process-local subdomain solves.
 
   Collective on `pc`
 
   Input Parameters:
-+ pc - `PCASM` after `PCSetUp()`, with one local subdomain per process
++ pc - `PCASM` after `PCSetUp()`
 - N  - global number of right-hand sides
 
   Output Parameters:
-+ Z - subdomain right-hand side matrix, or `NULL` if not needed
-- W - subdomain solution matrix
++ Z - right-hand side matrix with the layout of all local subdomains, or `NULL` if not needed
+- W - solution matrix with the layout of `Z`
 
   Level: developer
 
@@ -594,9 +610,8 @@ PetscErrorCode PCMatWorkGet_ASM(PC pc, PetscInt N, Mat *Z, Mat *W)
   PC_ASM *osm = (PC_ASM *)pc->data;
 
   PetscFunctionBegin;
-  PetscCheck(osm->n_local == 1, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Not yet implemented");
-  PetscCall(PCMatWorkSetUp(pc, 2, N));
-  PetscCall(PCMatWorkCreate(osm->x[0], N, N, &pc->matwork[0]));
+  PetscCall(PCMatWorkSetUp(pc, osm->n_local == 1 ? 2 : 2 + 2 * osm->n_local, N));
+  PetscCall(PCMatWorkCreate(osm->lx, N, N, &pc->matwork[0]));
   if (pc->matwork[1] == NULL) PetscCall(MatDuplicate(pc->matwork[0], MAT_DO_NOT_COPY_VALUES, &pc->matwork[1]));
   if (Z != NULL) *Z = pc->matwork[0];
   *W = pc->matwork[1];
@@ -607,7 +622,6 @@ static PetscErrorCode PCMatApply_ASM_Private(PC pc, Mat X, Mat Y, PetscBool tran
 {
   PC_ASM    *osm = (PC_ASM *)pc->data;
   Mat        Z, W;
-  PetscBool  nonzero;
   VecScatter restriction, prolongation;
   PetscInt   N;
 
@@ -616,17 +630,40 @@ static PetscErrorCode PCMatApply_ASM_Private(PC pc, Mat X, Mat Y, PetscBool tran
   PetscCall(PCASMGetVecScatters_Private(pc, transpose, &restriction, &prolongation));
   PetscCall(MatGetSize(X, NULL, &N));
   PetscCall(PCMatWorkGet_ASM(pc, N, &Z, &W));
-  PetscCall(KSPGetInitialGuessNonzero(osm->ksp[0], &nonzero));
   if (restriction != osm->restriction) PetscCall(MatZeroEntries(Z));
   PetscCall(MatDenseScatter_Private(restriction, X, Z, INSERT_VALUES, SCATTER_FORWARD));
-  if (nonzero == PETSC_TRUE) PetscCall(MatZeroEntries(W));
-  if (transpose == PETSC_TRUE && osm->type == PC_ASM_WEIGHTED) PetscCall(MatDiagonalScale(Z, osm->scaling[0], NULL));
-  PetscCall(PetscLogEventBegin(transpose == PETSC_TRUE ? PC_ApplyTransposeOnBlocks : PC_ApplyOnBlocks, osm->ksp[0], Z, W, 0));
-  if (transpose == PETSC_TRUE) PetscCall(KSPMatSolveTranspose(osm->ksp[0], Z, W));
-  else PetscCall(KSPMatSolve(osm->ksp[0], Z, W));
-  PetscCall(PetscLogEventEnd(transpose == PETSC_TRUE ? PC_ApplyTransposeOnBlocks : PC_ApplyOnBlocks, osm->ksp[0], Z, W, 0));
-  PetscCall(KSPCheckMatSolve(osm->ksp[0], pc, W));
-  if (transpose == PETSC_FALSE && osm->type == PC_ASM_WEIGHTED) PetscCall(MatDiagonalScale(W, osm->scaling[0], NULL));
+  if (osm->n_local > 1) PetscCall(MatZeroEntries(W));
+  for (PetscInt i = 0; i < osm->n_local_true; ++i) {
+    Mat        rhs = Z, sol = W;
+    VecScatter scatter = osm->lprolongation != NULL && !(osm->type & PC_ASM_INTERPOLATE) ? osm->lprolongation[i] : NULL;
+    PetscBool  nonzero;
+
+    if (osm->n_local > 1) {
+      Mat *work = pc->matwork + 2 + 2 * i;
+
+      PetscCall(PCMatWorkCreate(osm->x[i], N, N, work));
+      if (work[1] == NULL) PetscCall(MatDuplicate(work[0], MAT_DO_NOT_COPY_VALUES, work + 1));
+      rhs = work[0];
+      sol = work[1];
+      if (transpose == PETSC_TRUE && scatter != NULL) {
+        PetscCall(MatZeroEntries(rhs));
+        PetscCall(MatDenseScatter_Private(scatter, Z, rhs, INSERT_VALUES, SCATTER_REVERSE));
+      } else PetscCall(MatDenseScatter_Private(osm->lrestriction[i], Z, rhs, INSERT_VALUES, SCATTER_FORWARD));
+    }
+    PetscCall(KSPGetInitialGuessNonzero(osm->ksp[i], &nonzero));
+    if (nonzero == PETSC_TRUE) PetscCall(MatZeroEntries(sol));
+    if (transpose == PETSC_TRUE && osm->type == PC_ASM_WEIGHTED) PetscCall(MatDiagonalScale(rhs, osm->scaling[i], NULL));
+    PetscCall(PetscLogEventBegin(transpose == PETSC_TRUE ? PC_ApplyTransposeOnBlocks : PC_ApplyOnBlocks, osm->ksp[i], rhs, sol, 0));
+    if (transpose == PETSC_TRUE) PetscCall(KSPMatSolveTranspose(osm->ksp[i], rhs, sol));
+    else PetscCall(KSPMatSolve(osm->ksp[i], rhs, sol));
+    PetscCall(PetscLogEventEnd(transpose == PETSC_TRUE ? PC_ApplyTransposeOnBlocks : PC_ApplyOnBlocks, osm->ksp[i], rhs, sol, 0));
+    PetscCall(KSPCheckMatSolve(osm->ksp[i], pc, sol));
+    if (transpose == PETSC_FALSE && osm->type == PC_ASM_WEIGHTED) PetscCall(MatDiagonalScale(sol, osm->scaling[i], NULL));
+    if (osm->n_local > 1) {
+      if (transpose == PETSC_FALSE && scatter != NULL) PetscCall(MatDenseScatter_Private(scatter, sol, W, ADD_VALUES, SCATTER_FORWARD));
+      else PetscCall(MatDenseScatter_Private(osm->lrestriction[i], sol, W, ADD_VALUES, SCATTER_REVERSE));
+    }
+  }
   PetscCall(MatZeroEntries(Y));
   PetscCall(MatDenseScatter_Private(prolongation, W, Y, ADD_VALUES, SCATTER_REVERSE));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1560,17 +1597,15 @@ PETSC_EXTERN PetscErrorCode PCCreate_ASM(PC pc)
   osm->dm_subdomains = PETSC_FALSE;
   osm->sub_mat_type  = NULL;
 
-  pc->data                   = (void *)osm;
-  pc->ops->apply             = PCApply_ASM;
-  pc->ops->matapply          = PCMatApply_ASM;
-  pc->ops->applytranspose    = PCApplyTranspose_ASM;
-  pc->ops->matapplytranspose = PCMatApplyTranspose_ASM;
-  pc->ops->setup             = PCSetUp_ASM;
-  pc->ops->reset             = PCReset_ASM;
-  pc->ops->destroy           = PCDestroy_ASM;
-  pc->ops->setfromoptions    = PCSetFromOptions_ASM;
-  pc->ops->setuponblocks     = PCSetUpOnBlocks_ASM;
-  pc->ops->view              = PCView_ASM;
+  pc->data                = (void *)osm;
+  pc->ops->apply          = PCApply_ASM;
+  pc->ops->applytranspose = PCApplyTranspose_ASM;
+  pc->ops->setup          = PCSetUp_ASM;
+  pc->ops->reset          = PCReset_ASM;
+  pc->ops->destroy        = PCDestroy_ASM;
+  pc->ops->setfromoptions = PCSetFromOptions_ASM;
+  pc->ops->setuponblocks  = PCSetUpOnBlocks_ASM;
+  pc->ops->view           = PCView_ASM;
 
   PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCASMSetLocalSubdomains_C", PCASMSetLocalSubdomains_ASM));
   PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCASMSetTotalSubdomains_C", PCASMSetTotalSubdomains_ASM));
