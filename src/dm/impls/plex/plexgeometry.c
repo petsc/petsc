@@ -2797,7 +2797,7 @@ static PetscErrorCode DMPlexComputeGeometryFVM_2D_Internal(DM dm, PetscInt dim, 
   PetscCall(DMPlexGetConeSize(dm, cell, &numCorners));
   PetscCall(DMPlexGetCellCoordinates(dm, cell, &isDG, &coordSize, &array, &coords));
   {
-    PetscReal c[3] = {0., 0., 0.}, n[3] = {0., 0., 0.}, origin[3] = {0., 0., 0.}, norm;
+    PetscReal c[3] = {0., 0., 0.}, n[3] = {0., 0., 0.}, origin[3] = {0., 0., 0.}, cn[3][3] = {{0.}}, norm;
 
     for (d = 0; d < cdim; d++) origin[d] = PetscRealPart(coords[d]);
     for (p = 0; p < numCorners - 2; ++p) {
@@ -2809,28 +2809,29 @@ static PetscErrorCode DMPlexComputeGeometryFVM_2D_Internal(DM dm, PetscInt dim, 
       const PetscReal dx = e0[1] * e1[2] - e0[2] * e1[1];
       const PetscReal dy = e0[2] * e1[0] - e0[0] * e1[2];
       const PetscReal dz = e0[0] * e1[1] - e0[1] * e1[0];
-      const PetscReal a  = PetscSqrtReal(dx * dx + dy * dy + dz * dz);
 
       n[0] += dx;
       n[1] += dy;
       n[2] += dz;
-      for (d = 0; d < cdim; d++) c[d] += a * PetscRealPart(origin[d] + coords[cdim * fv[p + 1] + d] + coords[cdim * fv[p + 2] + d]) / 3.;
+      for (d = 0; d < cdim; d++) {
+        PetscReal triangleCentroid = PetscRealPart(origin[d] + coords[cdim * fv[p + 1] + d] + coords[cdim * fv[p + 2] + d]) / 3.;
+
+        cn[d][0] += dx * triangleCentroid;
+        cn[d][1] += dy * triangleCentroid;
+        cn[d][2] += dz * triangleCentroid;
+      }
     }
-    norm = PetscSqrtReal(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+    norm = DMPlex_NormD_Internal(3, n);
     // Allow zero volume cells
     if (norm != 0) {
+      for (d = 0; d < cdim; d++) c[d] = DMPlex_DotRealD_Internal(3, cn[d], n) / PetscSqr(norm);
       n[0] /= norm;
       n[1] /= norm;
       n[2] /= norm;
-      c[0] /= norm;
-      c[1] /= norm;
-      c[2] /= norm;
     }
     if (vol) *vol = 0.5 * norm;
-    if (centroid)
-      for (d = 0; d < cdim; ++d) centroid[d] = c[d];
-    if (normal)
-      for (d = 0; d < cdim; ++d) normal[d] = n[d];
+    if (centroid != NULL) PetscCall(PetscArraycpy(centroid, c, cdim));
+    if (normal != NULL) PetscCall(PetscArraycpy(normal, n, cdim));
   }
   PetscCall(DMPlexRestoreCellCoordinates(dm, cell, &isDG, &coordSize, &array, &coords));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2971,6 +2972,8 @@ static PetscErrorCode DMPlexComputeGeometryFVM_3D_Internal(DM dm, PetscInt dim, 
 
   Notes:
   Local coordinates must be available before calling this routine in a noncollective loop. If needed, call `DMGetCoordinatesLocalSetUp()` and, when using cellwise coordinates, `DMGetCellCoordinatesLocalSetUp()` collectively beforehand.
+
+  For 2D cells, the volume (i.e. area), centroid, and normal are computed assuming the points of the cell are coplanar.
 
   For vertices (i.e. 0D cells), the volume is always 1.0, the centroid is the vertex coordinate, and the normal is aligned with the first edge in the vertex's support.
 
