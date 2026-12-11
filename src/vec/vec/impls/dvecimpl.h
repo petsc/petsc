@@ -56,6 +56,7 @@ PETSC_INTERN PetscErrorCode VecDestroy_Seq(Vec);
 PETSC_INTERN PetscErrorCode VecCopy_Seq(Vec, Vec);
 PETSC_INTERN PetscErrorCode VecSwap_Seq(Vec, Vec);
 PETSC_INTERN PetscErrorCode VecConjugate_Seq(Vec);
+PETSC_INTERN PetscErrorCode VecReplaceZeros_Seq(Vec, PetscScalar, PetscCount *);
 PETSC_INTERN PetscErrorCode VecSetRandom_Seq(Vec, PetscRandom);
 PETSC_INTERN PetscErrorCode VecPointwiseMult_Seq(Vec, Vec, Vec);
 PETSC_INTERN PetscErrorCode VecPointwiseDivide_Seq(Vec, Vec, Vec);

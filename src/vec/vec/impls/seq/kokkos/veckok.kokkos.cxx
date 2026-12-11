@@ -235,6 +235,35 @@ PetscErrorCode VecSum_SeqKokkos(Vec xin, PetscScalar *sum)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+/* x[i] = alpha where x[i] == 0, counting the replacements if count is not NULL */
+PetscErrorCode VecReplaceZeros_SeqKokkos(Vec xin, PetscScalar alpha, PetscCount *count)
+{
+  PetscScalarKokkosView xv;
+
+  PetscFunctionBegin;
+  PetscCall(PetscLogGpuTimeBegin());
+  PetscCall(VecGetKokkosView(xin, &xv));
+  if (count != nullptr) {
+    PetscCallCXX(Kokkos::parallel_reduce(
+      "VecReplaceZeros", Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, xin->map->n),
+      KOKKOS_LAMBDA(const PetscInt &i, PetscCount &replaced) {
+        if (xv(i) == PetscScalar(0.0)) {
+          xv(i) = alpha;
+          ++replaced;
+        }
+      },
+      *count));
+  } else {
+    PetscCallCXX(Kokkos::parallel_for(
+      "VecReplaceZeros", Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, xin->map->n), KOKKOS_LAMBDA(const PetscInt &i) {
+        if (xv(i) == PetscScalar(0.0)) xv(i) = alpha;
+      }));
+  }
+  PetscCall(VecRestoreKokkosView(xin, &xv));
+  PetscCall(PetscLogGpuTimeEnd());
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 PetscErrorCode VecShift_SeqKokkos(Vec xin, PetscScalar shift)
 {
   PetscScalarKokkosView xv;
@@ -1877,6 +1906,7 @@ static PetscErrorCode VecCreate_SeqKokkos_Common(Vec v)
   v->ops->pointwisedivide = VecPointwiseDivide_SeqKokkos;
   v->ops->setrandom       = VecSetRandom_SeqKokkos;
   v->ops->setnoisy        = VecSetNoisy_SeqKokkos;
+  v->ops->replacezeros    = VecReplaceZeros_SeqKokkos;
 
   v->ops->dot   = VecDot_SeqKokkos;
   v->ops->tdot  = VecTDot_SeqKokkos;

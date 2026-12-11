@@ -241,6 +241,21 @@ static PetscErrorCode VecReciprocal_Nest(Vec x)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+static PetscErrorCode VecReplaceZeros_Nest(Vec x, PetscScalar alpha, PetscCount *count)
+{
+  Vec_Nest  *bx      = (Vec_Nest *)x->data;
+  PetscCount count_i = 0, replaced = 0;
+
+  PetscFunctionBegin;
+  for (PetscInt i = 0; i < bx->nb; i++) {
+    PetscCall(VecReplaceZeros(bx->v[i], alpha, count != NULL ? &count_i : NULL));
+    replaced += count_i;
+  }
+  if (count != NULL) *count = replaced;
+  PetscCall(PetscObjectStateIncrease((PetscObject)x));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 static PetscErrorCode VecNorm_Nest(Vec xin, NormType type, PetscReal *z)
 {
   Vec_Nest *bx = (Vec_Nest *)xin->data;
@@ -790,6 +805,7 @@ static PetscErrorCode VecNestSetOps_Private(struct _VecOps *ops)
   ops->mdot_local             = VecMDot_Nest;
   ops->mtdot_local            = VecMTDot_Nest;
   ops->reciprocal             = VecReciprocal_Nest;
+  ops->replacezeros           = VecReplaceZeros_Nest;
   ops->conjugate              = VecConjugate_Nest;
   ops->maxpointwisedivide     = VecMaxPointwiseDivide_Nest;
   ops->dotnorm2               = VecDotNorm2_Nest;

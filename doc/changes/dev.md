@@ -99,6 +99,7 @@
 - Change `VecGetState()` to return a `VecState` and add `VecStateCompare()`, `VecStateCompareUpdate()`, and `VecStateInvalidate()`
 - Make `VecStrideMin()` and `VecStrideMax()` propagate NaNs with the smallest global NaN index, handle IEEE infinities with empty ranks, and return the same value with or without an index
 - Add `VecGetArrayAndMemTypeAsync()`, `VecGetArrayReadAndMemTypeAsync()`, and `VecGetArrayWriteAndMemTypeAsync()` to acquire vector storage for read/write, read-only, and write-only access, respectively, without waiting for CUDA and HIP transfers on the current device context
+- Add `VecReplaceZeros()` to set every zero entry of a vector to a given value and optionally return the global number of entries replaced
 
 ```{rubric} PetscSection:
 ```

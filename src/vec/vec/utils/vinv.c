@@ -1287,6 +1287,38 @@ PetscErrorCode VecReciprocal_Default(Vec v)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+/*@
+  VecReplaceZeros - Set every zero entry of a vector to a given value
+
+  Collective
+
+  Input Parameters:
++ v     - the vector
+- alpha - the value that replaces each zero entry
+
+  Output Parameter:
+. count - the number of entries replaced, summed over all processes, or `NULL` if not needed
+
+  Level: developer
+
+  Notes:
+  CUDA, HIP, and Kokkos vectors do the replacement on the device without a copy to the host.
+
+  The count needs a reduction, so pass `count` as `NULL` on all processes or on none.
+
+.seealso: [](ch_vectors), `Vec`, `VecReciprocal()`, `VecSet()`, `VecShift()`
+@*/
+PetscErrorCode VecReplaceZeros(Vec v, PetscScalar alpha, PetscCount *count)
+{
+  PetscFunctionBegin;
+  PetscValidHeaderSpecific(v, VEC_CLASSID, 1);
+  PetscValidLogicalCollectiveScalar(v, alpha, 2);
+  if (count != NULL) PetscAssertPointer(count, 3);
+  PetscCall(VecSetErrorIfLocked(v, 1));
+  PetscUseTypeMethod(v, replacezeros, alpha, count);
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 static PetscScalar ScalarExp_Function(PetscScalar x)
 {
   return PetscExpScalar(x);

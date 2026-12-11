@@ -384,6 +384,7 @@ PETSC_EXTERN PetscErrorCode VecPointwiseSign(Vec, Vec, VecSignMode);
 PETSC_EXTERN PetscErrorCode VecMaxPointwiseDivide(Vec, Vec, PetscReal *);
 PETSC_EXTERN PetscErrorCode VecShift(Vec, PetscScalar);
 PETSC_EXTERN PetscErrorCode VecReciprocal(Vec);
+PETSC_EXTERN PetscErrorCode VecReplaceZeros(Vec, PetscScalar, PetscCount *);
 PETSC_EXTERN PetscErrorCode VecPermute(Vec, IS, PetscBool);
 PETSC_EXTERN PetscErrorCode VecSqrtAbs(Vec);
 PETSC_EXTERN PetscErrorCode VecLog(Vec);

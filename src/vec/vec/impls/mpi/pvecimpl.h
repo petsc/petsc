@@ -86,6 +86,7 @@ PETSC_INTERN PetscErrorCode VecTDot_MPI(Vec, Vec, PetscScalar *);
 PETSC_INTERN PetscErrorCode VecNorm_MPI(Vec, NormType, PetscReal *);
 PETSC_INTERN PetscErrorCode VecMax_MPI(Vec, PetscInt *, PetscReal *);
 PETSC_INTERN PetscErrorCode VecMin_MPI(Vec, PetscInt *, PetscReal *);
+PETSC_INTERN PetscErrorCode VecReplaceZeros_MPI(Vec, PetscScalar, PetscCount *);
 PETSC_INTERN PetscErrorCode VecMaxPointwiseDivide_MPI(Vec, Vec, PetscReal *);
 PETSC_INTERN PetscErrorCode VecPlaceArray_MPI(Vec, const PetscScalar *);
 PETSC_INTERN PetscErrorCode VecResetArray_MPI(Vec);
@@ -144,6 +145,14 @@ static inline PetscErrorCode VecDotNorm2_MPI_Default(Vec s, Vec t, PetscScalar *
     *dp = sum[0];
     *nm = sum[1];
   }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+static inline PetscErrorCode VecReplaceZeros_MPI_Default(Vec xin, PetscScalar alpha, PetscCount *count, PetscErrorCode (*VecReplaceZeros_SeqFn)(Vec, PetscScalar, PetscCount *))
+{
+  PetscFunctionBegin;
+  PetscCall(VecReplaceZeros_SeqFn(xin, alpha, count));
+  if (count != NULL) PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, count, 1, MPIU_COUNT, MPI_SUM, PetscObjectComm((PetscObject)xin)));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
