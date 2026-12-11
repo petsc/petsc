@@ -1,0 +1,2 @@
+4374 rows, 1293732 nonzeros
+DMCreateMatrix() and closure preallocation give the same number of nonzeros
