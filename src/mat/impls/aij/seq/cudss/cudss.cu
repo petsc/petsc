@@ -35,6 +35,7 @@ typedef struct {
   PetscInt  nnz;
   PetscBool ownDeviceCSR;
 
+  cudssMatrixType_t    mtype;
   cudssReorderingAlg_t reorderAlg;
   cudssPivotType_t     pivotType;
   double               pivotThreshold; // cuDSS expects double for CUDSS_CONFIG_PIVOT_THRESHOLD
@@ -335,8 +336,9 @@ static PetscErrorCode MatFactorSymbolic_cuDSS(Mat F, Mat A, IS perm, cudssMatrix
   PetscCheck(m == n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "cuDSS requires a square matrix, got %" PetscInt_FMT "x%" PetscInt_FMT, m, n);
   if (m == 0) PetscFunctionReturn(PETSC_SUCCESS);
 
-  lu->n   = n;
-  lu->nnz = nnz;
+  lu->n     = n;
+  lu->nnz   = nnz;
+  lu->mtype = mtype;
 
   if (lu->handle == NULL) PetscCallCUDSS(cudssCreate(&lu->handle));
   if (lu->config == NULL) PetscCallCUDSS(cudssConfigCreate(&lu->config));
@@ -414,11 +416,32 @@ static PetscErrorCode MatCholeskyFactorSymbolic_cuDSS(Mat F, Mat A, IS perm, con
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+static PetscErrorCode MatFactorSetSolveMode_cuDSS(Mat F, bool transpose, PetscBool *conjugate)
+{
+  Mat_cuDSS *lu = (Mat_cuDSS *)F->data;
+
+  PetscFunctionBegin;
+  *conjugate = (PetscBool)(PetscDefined(USE_COMPLEX) && transpose && (lu->mtype == CUDSS_MTYPE_HERMITIAN || lu->mtype == CUDSS_MTYPE_HPD));
+  if (lu->mtype == CUDSS_MTYPE_GENERAL) {
+#if CUDSS_VERSION_MAJOR >= 1
+    const cudssSolveMode_t mode = transpose ? CUDSS_SOLVE_MODE_TRANSPOSE : CUDSS_SOLVE_MODE_NORMAL;
+
+    PetscCheck(transpose == PETSC_FALSE || (lu->reorderAlg != CUDSS_REORDERING_ALG_BTF_COLAMD && lu->reorderAlg != CUDSS_REORDERING_ALG_COLAMD), PetscObjectComm((PetscObject)F), PETSC_ERR_SUP, "cuDSS does not support transpose solves with %s reordering", MatCUDSSReorderAlgs[lu->reorderAlg]);
+    PetscCallCUDSS(cudssConfigSet(lu->config, CUDSS_CONFIG_SOLVE_MODE, &mode, sizeof(mode)));
+#else
+    PetscCheck(transpose == PETSC_FALSE, PetscObjectComm((PetscObject)F), PETSC_ERR_SUP, "LU transpose solves require cuDSS 1.0 or later");
+#endif
+  }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+template <bool transpose>
 static PetscErrorCode MatSolve_cuDSS(Mat F, Vec b, Vec x)
 {
   Mat_cuDSS         *lu = (Mat_cuDSS *)F->data;
   const PetscScalar *barray;
   PetscScalar       *xarray;
+  PetscBool          conjugate;
   PetscMemType       bmtype, xmtype;
   Vec                bcu = NULL, xcu = NULL;
   PetscDeviceContext dctx;
@@ -426,21 +449,25 @@ static PetscErrorCode MatSolve_cuDSS(Mat F, Vec b, Vec x)
 
   PetscFunctionBegin;
   if (F->rmap->n == 0) PetscFunctionReturn(PETSC_SUCCESS);
-  /* Accept any vector whose array is device-resident (VECCUDA, VECKOKKOS on a CUDA
-     backend, etc.) directly without a temporary Vec or device-to-device copy. */
+  PetscCall(MatFactorSetSolveMode_cuDSS(F, transpose, &conjugate));
+  // use device-resident RHS arrays directly unless the solve requires a conjugated copy
   PetscCall(VecGetArrayReadAndMemType(b, &barray, &bmtype));
-  if (!PetscMemTypeDevice(bmtype)) {
+  if (conjugate == PETSC_TRUE || PetscMemTypeDevice(bmtype) == PETSC_FALSE) {
     PetscCall(VecRestoreArrayReadAndMemType(b, &barray));
-    PetscCall(PetscInfo(F, "Copying b from host to temporary VECCUDA; consider using a device Vec for better performance\n"));
-    PetscCall(VecCreate(PetscObjectComm((PetscObject)b), &bcu));
-    PetscCall(VecSetSizes(bcu, b->map->n, b->map->N));
-    PetscCall(VecSetType(bcu, VECCUDA));
+    if (PetscMemTypeDevice(bmtype) == PETSC_TRUE) PetscCall(VecDuplicate(b, &bcu)); // keep the conjugated copy on the device
+    else {
+      PetscCall(PetscInfo(F, "Copying b from host to temporary VECCUDA; consider using a device Vec for better performance\n"));
+      PetscCall(VecCreate(PetscObjectComm((PetscObject)b), &bcu));
+      PetscCall(VecSetSizes(bcu, b->map->n, b->map->N));
+      PetscCall(VecSetType(bcu, VECCUDA));
+    }
     PetscCall(VecCopy(b, bcu));
-    PetscCall(VecCUDAGetArrayRead(bcu, &barray));
+    if (conjugate == PETSC_TRUE) PetscCall(VecConjugate(bcu));
+    PetscCall(VecGetArrayReadAndMemType(bcu, &barray, NULL));
   }
-  PetscCall(VecGetArrayAndMemType(x, &xarray, &xmtype));
+  PetscCall(VecGetArrayWriteAndMemType(x, &xarray, &xmtype));
   if (!PetscMemTypeDevice(xmtype)) {
-    PetscCall(VecRestoreArrayAndMemType(x, &xarray));
+    PetscCall(VecRestoreArrayWriteAndMemType(x, &xarray));
     PetscCall(VecCreate(PetscObjectComm((PetscObject)x), &xcu));
     PetscCall(VecSetSizes(xcu, x->map->n, x->map->N));
     PetscCall(VecSetType(xcu, VECCUDA));
@@ -453,38 +480,44 @@ static PetscErrorCode MatSolve_cuDSS(Mat F, Vec b, Vec x)
   PetscCallCUDSS(cudssExecute(lu->handle, CUDSS_PHASE_SOLVE, lu->config, lu->data, lu->cudss_A, lu->cudss_x, lu->cudss_b));
   PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
   if (bcu != NULL) {
-    PetscCall(VecCUDARestoreArrayRead(bcu, &barray));
+    PetscCall(VecRestoreArrayReadAndMemType(bcu, &barray));
     PetscCall(VecDestroy(&bcu));
   } else PetscCall(VecRestoreArrayReadAndMemType(b, &barray));
+  if (xcu != NULL) PetscCall(VecCUDARestoreArrayWrite(xcu, &xarray));
+  else PetscCall(VecRestoreArrayWriteAndMemType(x, &xarray));
+  if (conjugate == PETSC_TRUE) PetscCall(VecConjugate(xcu != NULL ? xcu : x));
   if (xcu != NULL) {
-    PetscCall(VecCUDARestoreArrayWrite(xcu, &xarray));
     PetscCall(VecCopy(xcu, x));
     PetscCall(VecDestroy(&xcu));
-  } else PetscCall(VecRestoreArrayAndMemType(x, &xarray));
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode MatMatSolve_cuDSS(Mat F, Mat B, Mat X)
+template <bool transpose>
+static PetscErrorCode MatMatSolve_cuDSS(Mat F, Mat B, Mat Y)
 {
   Mat_cuDSS         *lu = (Mat_cuDSS *)F->data;
   const PetscScalar *barray;
   PetscScalar       *xarray;
   PetscInt           n, nrhs, nX, nrhsX, ldb, ldx, ncol;
   cudssMatrix_t      cudss_B = NULL, cudss_X = NULL;
-  Mat                Bcuda = NULL, Xcuda = NULL;
-  PetscBool          BisCUDA = PETSC_FALSE, XisCUDA = PETSC_FALSE;
+  Mat                X = Y, Bcuda = NULL, Xcuda = NULL;
+  PetscBool          BisCUDA = PETSC_FALSE, XisCUDA = PETSC_FALSE, conjugate;
   PetscDeviceContext dctx;
   cudaStream_t       stream;
 
   PetscFunctionBegin;
-  if (F->rmap->n == 0) PetscFunctionReturn(PETSC_SUCCESS);
+  if (F->rmap->n == 0 || B->cmap->N == 0) PetscFunctionReturn(PETSC_SUCCESS);
+  PetscCall(MatFactorSetSolveMode_cuDSS(F, transpose, &conjugate));
+  if (transpose && B->cmap->N < Y->cmap->N) PetscCall(MatDenseGetSubMatrix(Y, PETSC_DECIDE, PETSC_DECIDE, 0, B->cmap->N, &X));
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATSEQDENSECUDA, &BisCUDA));
   PetscCall(PetscObjectTypeCompare((PetscObject)X, MATSEQDENSECUDA, &XisCUDA));
   if (BisCUDA == PETSC_FALSE) {
     PetscCall(PetscInfo(F, "Converting B from host to MATDENSECUDA; consider using MATSEQDENSECUDA for better performance\n"));
     PetscCall(MatConvert(B, MATDENSECUDA, MAT_INITIAL_MATRIX, &Bcuda));
-  } else if (B == X) PetscCall(MatDuplicate(B, MAT_COPY_VALUES, &Bcuda)); // solve out of place from a copy of B
+  } else if (B == X || conjugate == PETSC_TRUE) PetscCall(MatDuplicate(B, MAT_COPY_VALUES, &Bcuda)); // copy B to solve out of place or to conjugate it
   else Bcuda = B;
+  if (conjugate == PETSC_TRUE) PetscCall(MatConjugate(Bcuda));
   if (XisCUDA == PETSC_FALSE) {
     PetscInt m_x, n_x, M_x, N_x;
 
@@ -515,10 +548,12 @@ static PetscErrorCode MatMatSolve_cuDSS(Mat F, Mat B, Mat X)
   PetscCall(MatDenseCUDARestoreArrayRead(Bcuda, &barray));
   PetscCall(MatDenseCUDARestoreArrayWrite(Xcuda, &xarray));
   if (Bcuda != B) PetscCall(MatDestroy(&Bcuda));
+  if (conjugate == PETSC_TRUE) PetscCall(MatConjugate(Xcuda));
   if (XisCUDA == PETSC_FALSE) {
     PetscCall(MatCopy(Xcuda, X, SAME_NONZERO_PATTERN));
     PetscCall(MatDestroy(&Xcuda));
   }
+  if (X != Y) PetscCall(MatDenseRestoreSubMatrix(Y, &X));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -599,15 +634,17 @@ static PetscErrorCode MatSetPermutation_cuDSS(Mat F, IS perm)
   Notes:
     Registered for both `MATSEQAIJ` (host) and `MATSEQAIJCUSPARSE` (device) matrix types.
     When the input matrix is `MATSEQAIJ`, the matrix data is transparently copied to the GPU.
-    `MatSolveTranspose()` is not supported. The `bunch_kaufman` value of `-mat_cudss_pivot_type`
-    applies to symmetric or Hermitian indefinite matrices.
+    The `bunch_kaufman` value of `-mat_cudss_pivot_type` applies to symmetric or Hermitian indefinite matrices.
 
     By default cuDSS performs its own internal reordering (`MATORDERINGEXTERNAL`) during the symbolic phase,
     selectable via `-mat_cudss_reorder_alg default`. A PETSc ordering can be selected with
     `-pc_factor_mat_ordering_type` or `PCFactorSetMatOrderingType()`, or by passing a non-`NULL` `IS`
     to `MatLUFactorSymbolic()` or `MatCholeskyFactorSymbolic()`.
 
-    `MatSolve()` and `MatMatSolve()` operate on the GPU. Host right-hand-side and solution
+    `MatSolveTranspose()` and `MatMatSolveTranspose()` reuse the factorization. For LU, transpose solves
+    require cuDSS 1.0 or later and a reordering other than `btf_colamd` or `colamd`.
+
+    `MatSolve()`, `MatMatSolve()`, and their transpose variants operate on the GPU. Host right-hand-side and solution
     objects (`VECSEQ` vectors, `MATSEQDENSE` matrices) are accepted and transparently copied
     to and from the device, but this incurs extra copies; for best performance supply
     device vectors (e.g., `VECCUDA` or `VECKOKKOS`) and `MATSEQDENSECUDA` matrices.
@@ -640,11 +677,13 @@ static PetscErrorCode MatGetFactor_seqaij_cudss(Mat A, MatFactorType ftype, Mat 
 
   if (ftype == MAT_FACTOR_LU) B->ops->lufactorsymbolic = MatLUFactorSymbolic_cuDSS;
   else B->ops->choleskyfactorsymbolic = MatCholeskyFactorSymbolic_cuDSS;
-  B->ops->solve    = MatSolve_cuDSS;
-  B->ops->matsolve = MatMatSolve_cuDSS;
-  B->ops->destroy  = MatDestroy_cuDSS;
-  B->ops->view     = MatView_cuDSS;
-  B->ops->getinfo  = MatGetInfo_External;
+  B->ops->solve             = MatSolve_cuDSS<false>;
+  B->ops->solvetranspose    = MatSolve_cuDSS<true>;
+  B->ops->matsolve          = MatMatSolve_cuDSS<false>;
+  B->ops->matsolvetranspose = MatMatSolve_cuDSS<true>;
+  B->ops->destroy           = MatDestroy_cuDSS;
+  B->ops->view              = MatView_cuDSS;
+  B->ops->getinfo           = MatGetInfo_External;
 
   PetscCall(PetscFree(B->solvertype));
   PetscCall(PetscStrallocpy(MATSOLVERCUDSS, &B->solvertype));

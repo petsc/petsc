@@ -12,6 +12,7 @@ Example: mpiexec -n <np> ./ex125 -f <matrix binary file> -nrhs 4 -mat_solver_typ
 */
 
 #include <petscmat.h>
+#include <petscpkg_version.h>
 
 PetscErrorCode CreateRandom(PetscInt n, PetscInt m, Mat *A)
 {
@@ -299,9 +300,13 @@ int main(int argc, char **args)
   if (match == PETSC_TRUE) {
     if (chol == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " cuDSS CHOLESKY:\n"));
     else PetscCall(PetscPrintf(PETSC_COMM_WORLD, " cuDSS LU:\n"));
-    matsolvexx               = PETSC_TRUE;
-    testMatSolveTranspose    = PETSC_FALSE; // cuDSS does not support MatSolveTranspose()
-    testMatMatSolveTranspose = PETSC_FALSE;
+    matsolvexx = PETSC_TRUE;
+  #if PETSC_PKG_CUDSS_VERSION_LT(1, 0, 0)
+    if (chol == PETSC_FALSE) { // LU transpose solves require cuDSS 1.0 or later
+      testMatSolveTranspose    = PETSC_FALSE;
+      testMatMatSolveTranspose = PETSC_FALSE;
+    }
+  #endif
   }
 #endif
   PetscCall(PetscStrcmp(pack, MATSOLVERPETSC, &match));
@@ -733,6 +738,12 @@ int main(int argc, char **args)
       suffix: cudss_deterministic
       requires: cuda cudss !complex
       args: -mat_type aijcusparse -mat_solver_type cudss -mat_cudss_deterministic
+      output_file: output/ex125_cudss_cholesky-0.out
+
+   test:
+      suffix: cudss_nonsymmetric
+      requires: cuda cudss datafilespath double !complex !defined(PETSC_USE_64BIT_INDICES)
+      args: -f ${DATAFILESPATH}/matrices/medium -mat_type aijcusparse -mat_solver_type cudss
       output_file: output/ex125_cudss_cholesky-0.out
 
    testset:
