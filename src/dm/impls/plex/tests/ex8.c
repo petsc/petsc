@@ -491,6 +491,16 @@ static PetscErrorCode TestQuadrilateral(MPI_Comm comm, PetscBool transform)
     PetscCall(ChangeCoordinates(dm, 3, vertexCoords));
     PetscCall(CheckCell(dm, 0, transform, v0Ex, JEx, invJEx, detJEx, centroidEx, normalEx, volEx, NULL, NULL, NULL));
   }
+  // Non-convex (dart) quadrilateral: the centroid is the reflex vertex
+  {
+    PetscScalar vertexCoords[12] = {-1.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0, -1.0, 0.0, 0.0, 1.0, 0.0};
+    PetscReal   centroidEx[3]    = {0.0, 0.0, 0.0};
+    PetscReal   normalEx[3]      = {0.0, 0.0, 1.0};
+    PetscReal   volEx            = 1.0;
+
+    PetscCall(ChangeCoordinates(dm, 3, vertexCoords));
+    PetscCall(CheckFVMGeometry(dm, 0, 3, centroidEx, normalEx, volEx));
+  }
   /* Cleanup */
   PetscCall(DMDestroy(&dm));
   PetscFunctionReturn(PETSC_SUCCESS);

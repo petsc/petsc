@@ -2704,24 +2704,24 @@ static PetscErrorCode DMPlexComputeGeometryFVM_0D_Internal(DM dm, PetscInt dim, 
   if (normal) {
     const PetscInt *support, *cones;
     PetscInt        supportSize;
-    PetscReal       norm, sign;
+    PetscReal       norm, sign, supportCentroid[3];
 
     /* compute the norm based upon the support centroids */
     PetscCall(DMPlexGetSupportSize(dm, cell, &supportSize));
     PetscCall(DMPlexGetSupport(dm, cell, &support));
-    PetscCall(DMPlexComputeCellGeometryFVM(dm, support[0], NULL, normal, NULL));
+    PetscCall(DMPlexComputeCellGeometryFVM(dm, support[0], NULL, supportCentroid, NULL));
 
     /* Take the normal from the centroid of the support to the vertex*/
     PetscCall(PetscSectionGetDof(coordSection, cell, &dof));
     PetscCall(PetscSectionGetOffset(coordSection, cell, &off));
-    for (d = 0; d < dof; d++) normal[d] -= PetscRealPart(coords[off + d]);
+    for (d = 0; d < dof; d++) normal[d] = supportCentroid[d] - PetscRealPart(coords[off + d]);
 
     /* Determine the sign of the normal based upon its location in the support */
     PetscCall(DMPlexGetCone(dm, support[0], &cones));
     sign = cones[0] == cell ? 1.0 : -1.0;
 
-    norm = DMPlex_NormD_Internal(dim, normal);
-    for (d = 0; d < dim; ++d) normal[d] /= (norm * sign);
+    norm = DMPlex_NormD_Internal(dof, normal);
+    for (d = 0; d < dof; ++d) normal[d] /= (norm * sign);
   }
   if (vol) *vol = 1.0;
   PetscCall(VecRestoreArrayRead(coordinates, &coords));
@@ -2778,13 +2778,19 @@ static PetscErrorCode DMPlexComputeGeometryFVM_2D_Internal(DM dm, PetscInt dim, 
   PetscScalar       *coords = NULL;
   PetscInt           coordSize;
   PetscBool          isDG;
-  PetscInt           fv[4] = {0, 1, 2, 3};
+  PetscInt           fv4[4] = {0, 1, 2, 3};
+  PetscInt          *fv;
   PetscInt           cdim, numCorners, p, d;
 
   PetscFunctionBegin;
-  /* Must check for hybrid cells because prisms have a different orientation scheme */
   PetscCall(DMPlexGetCellType(dm, cell, &ct));
-  PetscCheck(ct != DM_POLYTOPE_NGON, PETSC_COMM_SELF, PETSC_ERR_SUP, "NGON not supported for FVM computation");
+  PetscCall(DMPlexGetConeSize(dm, cell, &numCorners));
+  if (DMPolytopeTypeIsParameterized(ct) == PETSC_TRUE) {
+    PetscCall(DMGetWorkArray(dm, numCorners, MPIU_INT, &fv));
+    for (PetscInt i = 0; i < numCorners; i++) fv[i] = i;
+  } else fv = fv4;
+
+  /* Must check for hybrid cells because prisms have a different orientation scheme */
   switch (ct) {
   case DM_POLYTOPE_SEG_PRISM_TENSOR:
     fv[2] = 3;
@@ -2794,10 +2800,9 @@ static PetscErrorCode DMPlexComputeGeometryFVM_2D_Internal(DM dm, PetscInt dim, 
     break;
   }
   PetscCall(DMGetCoordinateDim(dm, &cdim));
-  PetscCall(DMPlexGetConeSize(dm, cell, &numCorners));
   PetscCall(DMPlexGetCellCoordinates(dm, cell, &isDG, &coordSize, &array, &coords));
   {
-    PetscReal c[3] = {0., 0., 0.}, n[3] = {0., 0., 0.}, origin[3] = {0., 0., 0.}, norm;
+    PetscReal c[3] = {0., 0., 0.}, n[3] = {0., 0., 0.}, origin[3] = {0., 0., 0.}, cn[3][3] = {{0.}}, norm;
 
     for (d = 0; d < cdim; d++) origin[d] = PetscRealPart(coords[d]);
     for (p = 0; p < numCorners - 2; ++p) {
@@ -2809,29 +2814,31 @@ static PetscErrorCode DMPlexComputeGeometryFVM_2D_Internal(DM dm, PetscInt dim, 
       const PetscReal dx = e0[1] * e1[2] - e0[2] * e1[1];
       const PetscReal dy = e0[2] * e1[0] - e0[0] * e1[2];
       const PetscReal dz = e0[0] * e1[1] - e0[1] * e1[0];
-      const PetscReal a  = PetscSqrtReal(dx * dx + dy * dy + dz * dz);
 
       n[0] += dx;
       n[1] += dy;
       n[2] += dz;
-      for (d = 0; d < cdim; d++) c[d] += a * PetscRealPart(origin[d] + coords[cdim * fv[p + 1] + d] + coords[cdim * fv[p + 2] + d]) / 3.;
+      for (d = 0; d < cdim; d++) {
+        PetscReal triangleCentroid = PetscRealPart(origin[d] + coords[cdim * fv[p + 1] + d] + coords[cdim * fv[p + 2] + d]) / 3.;
+
+        cn[d][0] += dx * triangleCentroid;
+        cn[d][1] += dy * triangleCentroid;
+        cn[d][2] += dz * triangleCentroid;
+      }
     }
-    norm = PetscSqrtReal(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+    norm = DMPlex_NormD_Internal(3, n);
     // Allow zero volume cells
     if (norm != 0) {
+      for (d = 0; d < cdim; d++) c[d] = DMPlex_DotRealD_Internal(3, cn[d], n) / PetscSqr(norm);
       n[0] /= norm;
       n[1] /= norm;
       n[2] /= norm;
-      c[0] /= norm;
-      c[1] /= norm;
-      c[2] /= norm;
     }
     if (vol) *vol = 0.5 * norm;
-    if (centroid)
-      for (d = 0; d < cdim; ++d) centroid[d] = c[d];
-    if (normal)
-      for (d = 0; d < cdim; ++d) normal[d] = n[d];
+    if (centroid != NULL) PetscCall(PetscArraycpy(centroid, c, cdim));
+    if (normal != NULL) PetscCall(PetscArraycpy(normal, n, cdim));
   }
+  if (DMPolytopeTypeIsParameterized(ct) == PETSC_TRUE) PetscCall(DMRestoreWorkArray(dm, numCorners, MPIU_INT, &fv));
   PetscCall(DMPlexRestoreCellCoordinates(dm, cell, &isDG, &coordSize, &array, &coords));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2870,7 +2877,6 @@ static PetscErrorCode DMPlexComputeGeometryFVM_3D_Internal(DM dm, PetscInt dim, 
   PetscCall(DMPlexGetCone(dm, cell, &cone));
 
   // Using the closure of faces for coordinates does not work in periodic geometries, so we index into the cell coordinates
-  PetscCheck(ct != DM_POLYTOPE_NGON, PETSC_COMM_SELF, PETSC_ERR_SUP, "NGON not supported for FVM computation");
   PetscCall(PetscIntCast(PETSC_STATIC_ARRAY_LENGTH(order), &orderSize));
   PetscCall(DMPlexGetRawFaces_Internal(dm, ct, order, orderSize, &numFaces, &faceTypes, &faceSizes, &faces));
   PetscCall(DMPlexGetCellCoordinates(dm, cell, &isDG, &coordSize, &array, &coords));
@@ -2969,8 +2975,12 @@ static PetscErrorCode DMPlexComputeGeometryFVM_3D_Internal(DM dm, PetscInt dim, 
 
   Level: advanced
 
-  Note:
+  Notes:
   Local coordinates must be available before calling this routine in a noncollective loop. If needed, call `DMGetCoordinatesLocalSetUp()` and, when using cellwise coordinates, `DMGetCellCoordinatesLocalSetUp()` collectively beforehand.
+
+  For 2D cells, the volume (i.e. area), centroid, and normal are computed assuming the points of the cell are coplanar.
+
+  For vertices (i.e. 0D cells), the volume is always 1.0, the centroid is the vertex coordinate, and the normal is aligned with the first edge in the vertex's support.
 
 .seealso: `DMPLEX`, `DMGetCoordinateSection()`, `DMGetCoordinates()`
 @*/

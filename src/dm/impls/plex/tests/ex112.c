@@ -4,6 +4,8 @@ static char help[] = "Create a polygonal grid (of a soccer ball) in parallel\n";
 #include <petscdmplex.h>
 #include <petscsection.h>
 
+#include <petsc/private/dmpleximpl.h>
+
 int main(int argc, char **argv)
 {
   DM           dm, dm_interp;
@@ -62,6 +64,29 @@ int main(int argc, char **argv)
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "[rank] index: param count\n"));
     PetscCall(PetscIntViewNumColumns(2 * num_params, 2, params, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(DMPlexRestorePolytopeParameterizations(dm_interp, DM_POLYTOPE_NGON, &num_params, &params));
+  }
+
+  { // Test FVM geometry
+    PetscInt cStart, cEnd, vStart, vEnd;
+
+    PetscCall(DMPlexGetDepthStratum(dm_interp, 0, &vStart, &vEnd));
+    for (PetscInt v = vStart; v < vEnd; v++) {
+      PetscReal normal[3], norm;
+
+      PetscCall(DMPlexComputeCellGeometryFVM(dm_interp, v, NULL, NULL, normal));
+      norm = DMPlex_NormD_Internal(3, normal);
+      PetscCheck(PetscAbsReal(norm - 1) <= PETSC_SMALL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Vertex %" PetscInt_FMT ", invalid normal length %g != 1", v, (double)norm);
+    }
+    PetscCall(DMPlexGetHeightStratum(dm_interp, 0, &cStart, &cEnd));
+    for (PetscInt c = cStart; c < cEnd; c++) {
+      PetscReal centroid[3], normal[3], dot_value;
+
+      PetscCall(DMPlexComputeCellGeometryFVM(dm_interp, c, NULL, centroid, normal));
+
+      // The normal points from the centroid to the origin. The tolerance matches the 5 accurate digits of the mesh coordinates.
+      dot_value = DMPlex_DotRealD_Internal(3, centroid, normal) / DMPlex_NormD_Internal(3, centroid);
+      PetscCheck(PetscAbsReal(dot_value + 1) <= 1e-5, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cell %" PetscInt_FMT ", invalid normal direction %g != -1", c, (double)dot_value);
+    }
   }
 
   PetscCall(PetscSectionDestroy(&my_cellSection));
