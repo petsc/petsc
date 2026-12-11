@@ -510,8 +510,8 @@ static PetscErrorCode MatMatSolve_cuDSS(Mat F, Mat B, Mat Y)
   if (F->rmap->n == 0 || B->cmap->N == 0) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(MatFactorSetSolveMode_cuDSS(F, transpose, &conjugate));
   if (transpose && B->cmap->N < Y->cmap->N) PetscCall(MatDenseGetSubMatrix(Y, PETSC_DECIDE, PETSC_DECIDE, 0, B->cmap->N, &X));
-  PetscCall(PetscObjectTypeCompare((PetscObject)B, MATSEQDENSECUDA, &BisCUDA));
-  PetscCall(PetscObjectTypeCompare((PetscObject)X, MATSEQDENSECUDA, &XisCUDA));
+  if (B->boundtocpu == PETSC_FALSE) PetscCall(PetscObjectTypeCompare((PetscObject)B, MATSEQDENSECUDA, &BisCUDA));
+  if (X->boundtocpu == PETSC_FALSE) PetscCall(PetscObjectTypeCompare((PetscObject)X, MATSEQDENSECUDA, &XisCUDA));
   if (BisCUDA == PETSC_FALSE) {
     PetscCall(PetscInfo(F, "Converting B from host to MATDENSECUDA; consider using MATSEQDENSECUDA for better performance\n"));
     PetscCall(MatConvert(B, MATDENSECUDA, MAT_INITIAL_MATRIX, &Bcuda));
