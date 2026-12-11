@@ -6424,6 +6424,10 @@ PetscErrorCode MatAssemblyBegin(Mat mat, MatAssemblyType type)
 
   Level: advanced
 
+  Note:
+  Since this routine is not collective, it only indicates if locally the matrix is assembled. Other MPI processes may have,
+  for example, made `MatSetValues()` calls and thus may be in an unassembled state.
+
 .seealso: [](ch_matrices), `Mat`, `MatAssemblyEnd()`, `MatSetValues()`, `MatAssemblyBegin()`
 @*/
 PetscErrorCode MatAssembled(Mat mat, PetscBool *assembled)
