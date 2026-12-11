@@ -17,6 +17,7 @@ Development
 - Change ``Device.Type.DEFAULT`` to the class method ``Device.Type.DEFAULT()``
 - Add ``TS.ConvergedReason.FORWARD_DIVERGED_LINEAR_SOLVE``, ``TS.ConvergedReason.ADJOINT_DIVERGED_LINEAR_SOLVE``, and ``SNES.ConvergedReason.BREAKOUT_INNER_ITER``
 - Add ``DM.PolytopeType.NGON``
+- Add ``Mat.getFactorOrdering()`` to get the ordering of a factorization after the symbolic phase
 
 
 Release 3.26.0

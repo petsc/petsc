@@ -10,11 +10,11 @@ int main(int argc, char **args)
   PetscMPIInt    rank;
   PetscScalar    value[3];
   PetscReal      norm, tol = 100 * PETSC_MACHINE_EPSILON;
-  IS             perm, iperm;
+  IS             perm = NULL, iperm = NULL;
   MatFactorInfo  info;
   MatFactorError error;
   MatFactorType  facttype = MAT_FACTOR_LU;
-  PetscBool      recovery = PETSC_FALSE, workspace = PETSC_FALSE;
+  PetscBool      recovery = PETSC_FALSE, workspace = PETSC_FALSE, canuseordering;
   char           solvertype[64];
   char           factortype[64];
 
@@ -70,8 +70,7 @@ int main(int argc, char **args)
 
   if (recovery == PETSC_TRUE) PetscCall(MatSetErrorIfFailure(A[0], PETSC_FALSE));
   PetscCall(MatGetFactor(A[0], solvertype, facttype, &F));
-  /* test mumps options */
-  PetscCall(MatMumpsSetIcntl(F, 7, 5));
+  PetscCall(MatFactorGetCanUseOrdering(F, &canuseordering));
   if (workspace == PETSC_TRUE) PetscCall(MatMumpsSetIcntl(F, 14, relaxation));
   PetscCall(PetscStrncpy(factortype, MatFactorTypes[facttype], sizeof(factortype)));
   PetscCall(PetscStrtoupper(solvertype));
@@ -80,7 +79,7 @@ int main(int argc, char **args)
 
   PetscCall(MatFactorInfoInitialize(&info));
   info.fill = 5.0;
-  PetscCall(MatGetOrdering(A[0], MATORDERINGNATURAL, &perm, &iperm));
+  if (canuseordering) PetscCall(MatGetOrdering(A[0], MATORDERINGNATURAL, &perm, &iperm));
   switch (facttype) {
   case MAT_FACTOR_LU:
     PetscCall(MatLUFactorSymbolic(F, A[0], perm, iperm, &info));

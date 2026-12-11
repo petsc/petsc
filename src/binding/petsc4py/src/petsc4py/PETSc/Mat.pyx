@@ -6221,6 +6221,26 @@ cdef class Mat(Object):
         CHKERR(MatMumpsGetRinfog(self.mat, _icntl, &val))
         return toReal(val)
 
+    def getFactorOrdering(self) -> IS:
+        """Return the ordering of a factored matrix.
+
+        Not collective.
+
+        Returns
+        -------
+        IS
+            The ordering. For MUMPS, it is on the first process only and
+            empty on the others.
+
+        See Also
+        --------
+        petsc.MatFactorGetOrdering
+
+        """
+        cdef IS iset = IS()
+        CHKERR(MatFactorGetOrdering(self.mat, &iset.iset))
+        return iset
+
     # solve
 
     def solveForward(self, Vec b, Vec x) -> None:

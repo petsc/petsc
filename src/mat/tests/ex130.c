@@ -10,9 +10,9 @@ int main(int argc, char **args)
   PetscMPIInt   rank, size;
   PetscInt      m, n, nfact, ipack = 0;
   PetscReal     norm, tol = 1.e-12, Anorm;
-  IS            perm, iperm;
+  IS            perm = NULL, iperm = NULL;
   MatFactorInfo info;
-  PetscBool     flg, testMatSolve = PETSC_TRUE;
+  PetscBool     flg, canuseordering, testMatSolve = PETSC_TRUE;
   PetscViewer   fd;                       /* viewer */
   char          file[PETSC_MAX_PATH_LEN]; /* input file name */
 
@@ -41,8 +41,6 @@ int main(int argc, char **args)
   PetscCall(VecDuplicate(x, &u)); /* save the true solution */
 
   /* Test LU Factorization */
-  PetscCall(MatGetOrdering(A, MATORDERINGNATURAL, &perm, &iperm));
-
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-mat_solver_type", &ipack, NULL));
   switch (ipack) {
   case 1:
@@ -55,17 +53,17 @@ int main(int argc, char **args)
 #if PetscDefined(HAVE_MUMPS)
     if (rank == 0) printf(" MUMPS LU:\n");
     PetscCall(MatGetFactor(A, MATSOLVERMUMPS, MAT_FACTOR_LU, &F));
-    {
-      /* test mumps options */
-      PetscInt icntl_7 = 5;
-      PetscCall(MatMumpsSetIcntl(F, 7, icntl_7));
-    }
     break;
 #endif
   default:
     if (rank == 0) printf(" PETSC LU:\n");
     PetscCall(MatGetFactor(A, MATSOLVERPETSC, MAT_FACTOR_LU, &F));
   }
+
+  PetscCall(MatFactorGetCanUseOrdering(F, &canuseordering));
+  if (canuseordering) PetscCall(MatGetOrdering(A, MATORDERINGNATURAL, &perm, &iperm));
+  // MUMPS rejects an external ordering together with ICNTL(7)
+  else if (ipack == 2) PetscCall(MatMumpsSetIcntl(F, 7, 5));
 
   info.fill = 5.0;
   PetscCall(MatLUFactorSymbolic(F, A, perm, iperm, &info));

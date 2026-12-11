@@ -129,6 +129,8 @@
 - Make `MatKAIJGetS()`, `MatKAIJGetT()`, `MatKAIJRestoreS()`, and `MatKAIJRestoreT()` logically collective, so every process must call them
 - Add `MatCreateKAIJAB()`, `MatKAIJSetB()`, and `MatKAIJGetB()` for a `MATKAIJ` matrix of the form $(A \otimes T) + (B \otimes S)$
 - Deprecate `MatKAIJGetAIJ()` and `MatKAIJSetAIJ()` in favor of `MatKAIJGetA()` and `MatKAIJSetA()`
+- Add `MatFactorGetOrdering()` and petsc4py `Mat.getFactorOrdering()` to get the ordering of a factorization after the symbolic phase; currently only `MATSOLVERMUMPS` provides it
+- Change `MatLUFactorSymbolic()` and `MatCholeskyFactorSymbolic()` with `MATSOLVERMUMPS` to use an external ordering on one MPI process, to error when the ordering is given in parallel, to turn off block compression (`-mat_mumps_icntl_15`) when it uses the ordering, and to ignore the ordering when a Schur complement is requested
 
 ```{rubric} MatCoarsen:
 ```

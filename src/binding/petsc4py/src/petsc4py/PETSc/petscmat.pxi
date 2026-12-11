@@ -530,6 +530,7 @@ cdef extern from * nogil:
     PetscErrorCode MatMumpsGetInfog(PetscMat, PetscInt, PetscInt*)
     PetscErrorCode MatMumpsGetRinfo(PetscMat, PetscInt, PetscReal*)
     PetscErrorCode MatMumpsGetRinfog(PetscMat, PetscInt, PetscReal*)
+    PetscErrorCode MatFactorGetOrdering(PetscMat, PetscIS*)
 
     PetscErrorCode MatForwardSolve(PetscMat, PetscVec, PetscVec)
     PetscErrorCode MatBackwardSolve(PetscMat, PetscVec, PetscVec)

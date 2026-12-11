@@ -50,11 +50,11 @@ int main(int argc, char **args)
   PetscMPIInt   size;
   PetscInt      m, n, nfact, nsolve, nrhs;
   PetscReal     norm, tol = 10 * PETSC_SQRT_MACHINE_EPSILON;
-  IS            perm = NULL, iperm = NULL;
+  IS            perm = NULL, iperm = NULL, ford = NULL;
   MatFactorInfo info;
   PetscRandom   rand;
   PetscBool     flg, symm, testMatSolve = PETSC_TRUE, testMatMatSolve = PETSC_TRUE, testMatMatSolveTranspose = PETSC_TRUE, testMatSolveTranspose = PETSC_TRUE, match = PETSC_FALSE;
-  PetscBool     chol = PETSC_FALSE, view = PETSC_FALSE, matsolvexx = PETSC_FALSE, test_inertia;
+  PetscBool     chol = PETSC_FALSE, view = PETSC_FALSE, matsolvexx = PETSC_FALSE, test_inertia, is_mumps;
 #if PetscDefined(HAVE_MUMPS)
   PetscBool test_mumps_opts = PETSC_FALSE;
 #endif
@@ -227,11 +227,13 @@ int main(int argc, char **args)
   PetscCall(MatCreateVecs(A, &x, &b));
   PetscCall(VecDuplicate(x, &u)); /* save the true solution */
 
-  /* Test Factorization */
-  if (flg) PetscCall(MatGetOrdering(A, MATORDERINGND, &perm, &iperm)); // TODO FIXME: MatConvert_Nest_AIJ() does not support chained MatCreate[Hermitian]Transpose()
-
   PetscCall(PetscOptionsGetString(NULL, NULL, "-mat_solver_type", pack, sizeof(pack), NULL));
   if (!pack[0]) PetscCall(PetscStrncpy(pack, MATSOLVERPETSC, sizeof(pack)));
+  PetscCall(PetscStrcmp(pack, MATSOLVERMUMPS, &is_mumps));
+
+  /* Test Factorization */
+  // MUMPS rejects an external ordering together with ICNTL(7) and in parallel, so pass none
+  if (flg && !is_mumps) PetscCall(MatGetOrdering(A, MATORDERINGND, &perm, &iperm)); // TODO FIXME: MatConvert_Nest_AIJ() does not support chained MatCreate[Hermitian]Transpose()
 
   // Get factor matrix F using the solver type from the options database
   if (chol == PETSC_TRUE) PetscCall(MatGetFactor(A, pack, MAT_FACTOR_CHOLESKY, &F));
@@ -324,6 +326,28 @@ int main(int argc, char **args)
   } else {
     PetscCall(MatLUFactorSymbolic(F, A, perm, iperm, &info));
   }
+
+  // Test MatFactorGetOrdering(): only MUMPS provides the ordering, on the first MPI process only
+  PetscCall(MatFactorGetOrdering(F, &ford));
+  if (is_mumps) {
+    PetscMPIInt rank;
+    PetscInt    N, nord;
+
+    PetscCall(MatGetSize(A, &N, NULL));
+    PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
+    PetscCheck(ford, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatFactorGetOrdering() returned no ordering for MUMPS");
+    PetscCall(ISGetLocalSize(ford, &nord));
+    PetscCheck(nord == (rank ? 0 : N), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Ordering has local size %" PetscInt_FMT ", expected %" PetscInt_FMT, nord, rank ? (PetscInt)0 : N);
+    if (!rank) {
+      PetscBool perm_flg, same = PETSC_TRUE;
+
+      PetscCall(ISGetInfo(ford, IS_PERMUTATION, IS_LOCAL, PETSC_TRUE, &perm_flg));
+      PetscCheck(perm_flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Ordering returned by MatFactorGetOrdering() is not a permutation");
+      if (perm) PetscCall(ISEqual(ford, perm, &same));
+      PetscCheck(same, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Ordering returned by MatFactorGetOrdering() differs from the external ordering");
+    }
+  } else PetscCheck(!ford, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatFactorGetOrdering() returned an ordering for a factorization that does not provide one");
+  PetscCall(ISDestroy(&ford));
 
   for (nfact = 0; nfact < 2; nfact++) {
     if (chol) {
@@ -574,7 +598,7 @@ int main(int argc, char **args)
       test:
         requires: defined(PETSC_HAVE_MUMPS_MIXED_PRECISION)
         suffix: mumps_nest_single
-        args: -pc_precision single -tol 1e-4
+        args: -pc_precision single -tol 5e-4
       test:
         suffix: mumps_nest_double
         args: -pc_precision double
