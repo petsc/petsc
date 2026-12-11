@@ -4,7 +4,7 @@ import os
 class Configure(config.package.GNUPackage):
   def __init__(self, framework):
     config.package.GNUPackage.__init__(self, framework)
-    self.version           = '2.8'
+    self.version           = '2.9'
     self.versionname       = "GSL_MAJOR_VERSION.GSL_MINOR_VERSION"
     self.download          = ['https://ftp.gnu.org/gnu/gsl/gsl-'+self.version+'.tar.gz',
                               'https://mirrors.kernel.org/gnu/gsl/gsl-'+self.version+'.tar.gz']
