@@ -846,8 +846,8 @@ static PetscErrorCode PCApply_HPDDMShell(PC pc, Vec x, Vec y)
     PetscCall(VecAYPX(ctx->v[1][0], -1.0, x));
     PetscCall(PCHPDDMDeflate_Private(pc, ctx->v[1][0], y, PETSC_TRUE)); /* y += Q (x - A y) */
   } else {
-    PetscCall(PCHPDDMDeflate_Private(pc, x, y)); /* y = Q x */
     if (ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_DEFLATED || ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_BALANCED) {
+      PetscCall(PCHPDDMDeflate_Private(pc, x, y));                                                       /* y = Q x */
       if (!ctx->parent->normal || ctx != ctx->parent->levels[0]) PetscCall(MatMult(A, y, ctx->v[1][0])); /* y = A Q x */
       else {
         /* KSPLSQR and finest level */
@@ -867,8 +867,8 @@ static PetscErrorCode PCApply_HPDDMShell(PC pc, Vec x, Vec y)
       } else PetscCall(VecAXPY(y, 1.0, ctx->v[1][0]));                         /* y = M^-1 (I - A Q) x + Q x */
     } else {
       PetscCheck(ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_ADDITIVE, PetscObjectComm((PetscObject)pc), PETSC_ERR_PLIB, "PCSHELL from PCHPDDM called with an unknown PCHPDDMCoarseCorrectionType %d", ctx->parent->correction);
-      PetscCall(PCApply(ctx->pc, x, ctx->v[1][0]));
-      PetscCall(VecAXPY(y, 1.0, ctx->v[1][0])); /* y = M^-1 x + Q x */
+      PetscCall(PCApply(ctx->pc, x, y));
+      PetscCall(PCHPDDMDeflate_Private(pc, x, y, PETSC_TRUE)); /* y += Q x */
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1025,8 +1025,7 @@ static PetscErrorCode PCMatApply_HPDDMShell(PC pc, Mat X, Mat Y)
         PetscCall(MatProductReplaceMats(nullptr, V[2], nullptr, V[1]));
         PetscCall(MatProductNumeric(V[1]));
         PetscCall(MatCopy(V[1], V[2], SAME_NONZERO_PATTERN));
-        PetscCall(PCHPDDMDeflate_Private(pc, V[2], V[2]));
-        PetscCall(MatAXPY(Y, 1.0, V[2], SAME_NONZERO_PATTERN));
+        PetscCall(PCHPDDMDeflate_Private(pc, V[2], Y, PETSC_TRUE));
       }
     }
   }
@@ -1050,6 +1049,9 @@ static PetscErrorCode PCApplyTranspose_HPDDMShell(PC pc, Vec x, Vec y)
     PetscCall(MatMultTranspose(A, y, ctx->v[1][0]));
     PetscCall(VecAYPX(ctx->v[1][0], -1.0, x));
     PetscCall(PCHPDDMDeflate_Private<'T'>(pc, ctx->v[1][0], y, PETSC_TRUE)); /* y += Q^T (x - A^T y) */
+  } else if (ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_ADDITIVE) {
+    PetscCall(PCApplyTranspose(ctx->pc, x, y));
+    PetscCall(PCHPDDMDeflate_Private<'T'>(pc, x, y, PETSC_TRUE)); /* y += Q^T x */
   } else {
     PetscCall(PCHPDDMDeflate_Private<'T'>(pc, x, y)); /* y = Q^T x */
     if (ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_BALANCED) {
@@ -1060,12 +1062,11 @@ static PetscErrorCode PCApplyTranspose_HPDDMShell(PC pc, Vec x, Vec y)
       PetscCall(PCHPDDMDeflate_Private<'T'>(pc, ctx->v[1][1], ctx->v[1][1])); /* z = Q^T z                   */
       PetscCall(VecAXPBYPCZ(y, -1.0, 1.0, 1.0, ctx->v[1][1], ctx->v[1][0]));  /* y = (I - Q^T A^T) y + Q^T x */
     } else {
-      if (ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_DEFLATED_REVERSED) {
-        PetscCall(MatMultTranspose(A, y, ctx->v[1][0]));
-        PetscCall(VecWAXPY(ctx->v[1][1], -1.0, ctx->v[1][0], x));
-      } else PetscCheck(ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_ADDITIVE, PetscObjectComm((PetscObject)pc), PETSC_ERR_PLIB, "PCSHELL from PCHPDDM called with an unknown PCHPDDMCoarseCorrectionType %d", ctx->parent->correction);
-      PetscCall(PCApplyTranspose(ctx->pc, ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_ADDITIVE ? x : ctx->v[1][1], ctx->v[1][0]));
-      PetscCall(VecAXPY(y, 1.0, ctx->v[1][0])); /* y = M^-T x + Q^T x or M^-T (I - A^T Q^T) x + Q^T x */
+      PetscCheck(ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_DEFLATED_REVERSED, PetscObjectComm((PetscObject)pc), PETSC_ERR_PLIB, "PCSHELL from PCHPDDM called with an unknown PCHPDDMCoarseCorrectionType %d", ctx->parent->correction);
+      PetscCall(MatMultTranspose(A, y, ctx->v[1][0]));
+      PetscCall(VecWAXPY(ctx->v[1][1], -1.0, ctx->v[1][0], x));
+      PetscCall(PCApplyTranspose(ctx->pc, ctx->v[1][1], ctx->v[1][0]));
+      PetscCall(VecAXPY(y, 1.0, ctx->v[1][0])); /* y = M^-T (I - A^T Q^T) x + Q^T x */
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1117,8 +1118,7 @@ static PetscErrorCode PCMatApplyTranspose_HPDDMShell(PC pc, Mat X, Mat Y)
         if (ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_BALANCED) {
           PetscCall(MatProductNumeric(V[1]));
           PetscCall(MatCopy(V[1], V[2], SAME_NONZERO_PATTERN));
-          PetscCall(PCHPDDMDeflate_Private<'T'>(pc, V[2], V[2]));
-          PetscCall(MatAXPY(Y, 1.0, V[2], SAME_NONZERO_PATTERN));
+          PetscCall(PCHPDDMDeflate_Private<'T'>(pc, V[2], Y, PETSC_TRUE));
         }
       } else {
         PetscCheck(ctx->parent->correction == PC_HPDDM_COARSE_CORRECTION_ADDITIVE, PetscObjectComm((PetscObject)pc), PETSC_ERR_PLIB, "PCSHELL from PCHPDDM called with an unknown PCHPDDMCoarseCorrectionType %d", ctx->parent->correction);

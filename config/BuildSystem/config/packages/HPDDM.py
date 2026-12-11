@@ -3,8 +3,8 @@ import config.package
 class Configure(config.package.Package):
   def __init__(self,framework):
     config.package.Package.__init__(self,framework)
-    self.version                = '2.4.1'
-    self.gitcommit              = '9738797de72cd04c489742b7be3af0f29569cbed' # main dec-09-2026
+    self.version                = '2.4.2'
+    self.gitcommit              = 'v'+self.version # '1708d927349ad471f2cbeb46b9bf036ad3736bf3' # main dec-11-2026
     self.download               = ['git://https://github.com/hpddm/hpddm','https://github.com/hpddm/hpddm/archive/'+self.gitcommit+'.tar.gz']
     self.minversion             = '2.4.0'
     self.versionname            = 'HPDDM_VERSION'
