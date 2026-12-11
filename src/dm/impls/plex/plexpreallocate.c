@@ -674,6 +674,8 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
       }
       for (q = 0; q < anDof; q++, i++) cols[aoff + i] = anchorAdj[anOff + q];
       PetscCheck(i == adof, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid number of entries %" PetscInt_FMT " != %" PetscInt_FMT " for dof %" PetscInt_FMT " (point %" PetscInt_FMT ")", i, adof, d, p);
+      // Sorted columns let MatSetValues() append each entry instead of shifting the row
+      PetscCall(PetscSortInt(adof, &cols[aoff]));
     }
   }
   PetscCall(PetscSectionDestroy(&anchorSectionAdj));
