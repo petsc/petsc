@@ -594,8 +594,7 @@ class Framework(config.base.Configure, script.LanguageProcessor):
       # Multiple gfortran libraries present
       lines = [s for s in lines if s.find('may conflict with libgfortran') < 0]
       # macOS libraries built for different macOS versions
-      lines = [s for s in lines if s.find(' was built for newer macOS version') < 0]
-      lines = [s for s in lines if s.find(' was built for newer OSX version') < 0]
+      lines = [s for s in lines if s.find(' was built for newer ') < 0]
       lines = [s for s in lines if s.find(' stack subq instruction is too different from dwarf stack size') < 0]
       lines = [s for s in lines if s.find('could not create compact unwind') < 0]
       lines = [s for s in lines if s.find('ld: warning: -undefined dynamic_lookup may not work with chained fixups') < 0]

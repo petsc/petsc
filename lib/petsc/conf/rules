@@ -86,7 +86,7 @@ clean:: clean-legacy
           grep -v "may result in errors or" | \
           grep -v "is deprecated" | \
           grep -v " -Werror" | \
-          grep -v " was built for newer macOS version " | \
+          grep -v " was built for newer " | \
           grep -v "duplicate -rpath" | \
           grep -v "only the last is used because nvcc can only accept a single optimization setting" | \
          grep -E -i '(Error|warning|Can|Unresolved)' >> /dev/null;\
@@ -136,7 +136,7 @@ clean:: clean-legacy
           grep -v "IPO Error: unresolved" | \
           grep -v "warning multiple definitions of symbol _matdensegetarray_" | \
           grep -v " -Werror" | \
-          grep -v " was built for newer macOS version " | \
+          grep -v " was built for newer " | \
           grep -v "duplicate -rpath" | \
          grep -E -i '(Error|warning|Can|Unresolved)'  >> /dev/null ; \
          if [ "$$?" != 1 ]; then \
