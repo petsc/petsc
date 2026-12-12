@@ -3062,23 +3062,313 @@ static PetscErrorCode DMPforestGetTransferSF(DM dmA, DM dmB, const PetscInt dofP
     #pragma GCC diagnostic push
     #pragma GCC diagnostic ignored "-Wclobbered"
   #endif
-static PetscErrorCode DMPforestLabelsInitialize(DM dm, DM plex)
+// Map each point p of the plex of a forest to the point of the base DM it lies in, basePoints[p - pStart], or -1 if no cell contains p
+static PetscErrorCode DMPforestGetBasePoints(DM dm, DM plex, PetscInt basePoints[])
 {
   DM_Forest         *forest  = (DM_Forest *)dm->data;
   DM_Forest_pforest *pforest = (DM_Forest_pforest *)forest->data;
   PetscInt           cLocalStart, cLocalEnd, cStart, cEnd, fStart, fEnd, eStart, eEnd, vStart, vEnd;
   PetscInt           cStartBase, cEndBase, fStartBase, fEndBase, vStartBase, vEndBase, eStartBase, eEndBase;
-  PetscInt           pStart, pEnd, pStartBase, pEndBase, p;
+  PetscInt           pStart, pEnd, p;
   DM                 base;
   PetscInt          *star      = NULL, starSize;
-  DMLabelLink        next      = dm->labels;
   PetscInt           guess     = 0;
   p4est_topidx_t     num_trees = pforest->topo->conn->num_trees;
 
   PetscFunctionBegin;
+  cLocalStart = pforest->cLocalStart;
+  cLocalEnd   = pforest->cLocalEnd;
+  PetscCall(DMForestGetBaseDM(dm, &base));
+  PetscCall(DMPlexGetSimplexOrBoxCells(base, 0, &cStartBase, &cEndBase));
+  PetscCall(DMPlexGetSimplexOrBoxCells(base, 1, &fStartBase, &fEndBase));
+  PetscCall(DMPlexGetSimplexOrBoxCells(base, P4EST_DIM - 1, &eStartBase, &eEndBase));
+  PetscCall(DMPlexGetDepthStratum(base, 0, &vStartBase, &vEndBase));
+
+  PetscCall(DMPlexGetSimplexOrBoxCells(plex, 0, &cStart, &cEnd));
+  PetscCall(DMPlexGetSimplexOrBoxCells(plex, 1, &fStart, &fEnd));
+  PetscCall(DMPlexGetSimplexOrBoxCells(plex, P4EST_DIM - 1, &eStart, &eEnd));
+  PetscCall(DMPlexGetDepthStratum(plex, 0, &vStart, &vEnd));
+
+  PetscCall(DMPlexGetChart(plex, &pStart, &pEnd));
+  for (p = pStart; p < pEnd; p++) basePoints[p - pStart] = -1;
+  /* go through the mesh: use star to find a quadrant that borders a point.  Use the closure to determine the
+   * orientation of the quadrant relative to that point.  Use that to relate the point to the numbering in the base
+   * mesh (since the base mesh is redundantly distributed, it can be found locally). */
+  for (p = pStart; p < pEnd; p++) {
+    PetscInt          s, c = -1, l;
+    PetscInt         *closure = NULL, closureSize;
+    p4est_quadrant_t *ghosts  = (p4est_quadrant_t *)pforest->ghost->ghosts.array;
+    p4est_tree_t     *trees   = (p4est_tree_t *)pforest->forest->trees->array;
+    p4est_quadrant_t *q;
+    PetscInt          t;
+    PetscBool         zerosupportpoint = PETSC_FALSE;
+
+    PetscCall(DMPlexGetTransitiveClosure(plex, p, PETSC_FALSE, &starSize, &star));
+    for (s = 0; s < starSize; s++) {
+      PetscInt point = star[2 * s];
+
+      if (cStart <= point && point < cEnd) {
+        PetscCall(DMPlexGetTransitiveClosure(plex, point, PETSC_TRUE, &closureSize, &closure));
+        for (l = 0; l < closureSize; l++) {
+          PetscInt qParent = closure[2 * l], q, pp = p, pParent = p;
+          do { /* check parents of q */
+            q = qParent;
+            if (q == p) {
+              c = point;
+              break;
+            }
+            PetscCall(DMPlexGetTreeParent(plex, q, &qParent, NULL));
+          } while (qParent != q);
+          if (c != -1) break;
+          PetscCall(DMPlexGetTreeParent(plex, pp, &pParent, NULL));
+          q = closure[2 * l];
+          while (pParent != pp) { /* check parents of p */
+            pp = pParent;
+            if (pp == q) {
+              c = point;
+              break;
+            }
+            PetscCall(DMPlexGetTreeParent(plex, pp, &pParent, NULL));
+          }
+          if (c != -1) break;
+        }
+        PetscCall(DMPlexRestoreTransitiveClosure(plex, point, PETSC_TRUE, NULL, &closure));
+        if (l < closureSize) break;
+      } else {
+        PetscInt supportSize;
+
+        PetscCall(DMPlexGetSupportSize(plex, point, &supportSize));
+        zerosupportpoint = (PetscBool)(zerosupportpoint || !supportSize);
+      }
+    }
+    if (c < 0) {
+      const char *prefix;
+      PetscBool   print = PETSC_FALSE;
+
+      PetscCall(PetscObjectGetOptionsPrefix((PetscObject)dm, &prefix));
+      PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, prefix, "-dm_forest_print_label_error", &print, NULL));
+      if (print) {
+        PetscInt i;
+
+        PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] Failed to find cell with point %" PetscInt_FMT " in its closure (starSize %" PetscInt_FMT ")\n", PetscGlobalRank, p, starSize));
+        for (i = 0; i < starSize; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  star[%" PetscInt_FMT "] = %" PetscInt_FMT ",%" PetscInt_FMT "\n", i, star[2 * i], star[2 * i + 1]));
+      }
+      PetscCall(DMPlexRestoreTransitiveClosure(plex, p, PETSC_FALSE, NULL, &star));
+      if (zerosupportpoint) continue;
+      else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Failed to find cell with point %" PetscInt_FMT " in its closure. Rerun with -dm_forest_print_label_error for more information", p);
+    }
+    PetscCall(DMPlexRestoreTransitiveClosure(plex, p, PETSC_FALSE, NULL, &star));
+
+    if (c < cLocalStart) {
+      /* get from the beginning of the ghost layer */
+      q = &ghosts[c];
+      t = (PetscInt)q->p.which_tree;
+    } else if (c < cLocalEnd) {
+      PetscInt lo = 0, hi = num_trees;
+      /* get from local quadrants: have to find the right tree */
+
+      c -= cLocalStart;
+
+      do {
+        p4est_tree_t *tree;
+
+        PetscCheck(guess >= lo && guess < num_trees && lo < hi, PETSC_COMM_SELF, PETSC_ERR_PLIB, "failed binary search");
+        tree = &trees[guess];
+        if (c < tree->quadrants_offset) {
+          hi = guess;
+        } else if (c < tree->quadrants_offset + (PetscInt)tree->quadrants.elem_count) {
+          q = &((p4est_quadrant_t *)tree->quadrants.array)[c - (PetscInt)tree->quadrants_offset];
+          t = guess;
+          break;
+        } else {
+          lo = guess + 1;
+        }
+        guess = lo + (hi - lo) / 2;
+      } while (1);
+    } else {
+      /* get from the end of the ghost layer */
+      c -= (cLocalEnd - cLocalStart);
+
+      q = &ghosts[c];
+      t = (PetscInt)q->p.which_tree;
+    }
+
+    if (l == 0) { /* cell */
+      basePoints[p - pStart] = t + cStartBase;
+    } else if (l >= 1 && l < 1 + P4EST_FACES) { /* facet */
+      p4est_quadrant_t nq;
+      int              isInside;
+
+      l = PetscFaceToP4estFace[l - 1];
+      PetscCallP4est(p4est_quadrant_face_neighbor, q, l, &nq);
+      PetscCallP4estReturn(isInside, p4est_quadrant_is_inside_root, &nq);
+      if (isInside) {
+        /* this facet is in the interior of a tree, so it inherits the label of the tree */
+        basePoints[p - pStart] = t + cStartBase;
+      } else {
+        PetscInt f = pforest->topo->tree_face_to_uniq[P4EST_FACES * t + l];
+
+        basePoints[p - pStart] = f + fStartBase;
+      }
+  #if defined(P4_TO_P8)
+    } else if (l >= 1 + P4EST_FACES && l < 1 + P4EST_FACES + P8EST_EDGES) { /* edge */
+      p4est_quadrant_t nq;
+      int              isInside;
+
+      l = PetscEdgeToP4estEdge[l - (1 + P4EST_FACES)];
+      PetscCallP4est(p8est_quadrant_edge_neighbor, q, l, &nq);
+      PetscCallP4estReturn(isInside, p4est_quadrant_is_inside_root, &nq);
+      if (isInside) {
+        /* this edge is in the interior of a tree, so it inherits the label of the tree */
+        basePoints[p - pStart] = t + cStartBase;
+      } else {
+        int isOutsideFace;
+
+        PetscCallP4estReturn(isOutsideFace, p4est_quadrant_is_outside_face, &nq);
+        if (isOutsideFace) {
+          PetscInt f;
+
+          if (nq.x < 0) {
+            f = 0;
+          } else if (nq.x >= P4EST_ROOT_LEN) {
+            f = 1;
+          } else if (nq.y < 0) {
+            f = 2;
+          } else if (nq.y >= P4EST_ROOT_LEN) {
+            f = 3;
+          } else if (nq.z < 0) {
+            f = 4;
+          } else {
+            f = 5;
+          }
+          f                      = pforest->topo->tree_face_to_uniq[P4EST_FACES * t + f];
+          basePoints[p - pStart] = f + fStartBase;
+        } else { /* the quadrant edge corresponds to the tree edge */
+          PetscInt e = pforest->topo->conn->tree_to_edge[P8EST_EDGES * t + l];
+
+          basePoints[p - pStart] = e + eStartBase;
+        }
+      }
+  #endif
+    } else { /* vertex */
+      p4est_quadrant_t nq;
+      int              isInside;
+
+  #if defined(P4_TO_P8)
+      l = PetscVertToP4estVert[l - (1 + P4EST_FACES + P8EST_EDGES)];
+  #else
+      l = PetscVertToP4estVert[l - (1 + P4EST_FACES)];
+  #endif
+      PetscCallP4est(p4est_quadrant_corner_neighbor, q, l, &nq);
+      PetscCallP4estReturn(isInside, p4est_quadrant_is_inside_root, &nq);
+      if (isInside) {
+        basePoints[p - pStart] = t + cStartBase;
+      } else {
+        int isOutside;
+
+        PetscCallP4estReturn(isOutside, p4est_quadrant_is_outside_face, &nq);
+        if (isOutside) {
+          PetscInt f = -1;
+
+          if (nq.x < 0) {
+            f = 0;
+          } else if (nq.x >= P4EST_ROOT_LEN) {
+            f = 1;
+          } else if (nq.y < 0) {
+            f = 2;
+          } else if (nq.y >= P4EST_ROOT_LEN) {
+            f = 3;
+  #if defined(P4_TO_P8)
+          } else if (nq.z < 0) {
+            f = 4;
+          } else {
+            f = 5;
+  #endif
+          }
+          f                      = pforest->topo->tree_face_to_uniq[P4EST_FACES * t + f];
+          basePoints[p - pStart] = f + fStartBase;
+          continue;
+        }
+  #if defined(P4_TO_P8)
+        PetscCallP4estReturn(isOutside, p8est_quadrant_is_outside_edge, &nq);
+        if (isOutside) {
+          /* outside edge */
+          PetscInt e = -1;
+
+          if (nq.x >= 0 && nq.x < P4EST_ROOT_LEN) {
+            if (nq.z < 0) {
+              if (nq.y < 0) {
+                e = 0;
+              } else {
+                e = 1;
+              }
+            } else {
+              if (nq.y < 0) {
+                e = 2;
+              } else {
+                e = 3;
+              }
+            }
+          } else if (nq.y >= 0 && nq.y < P4EST_ROOT_LEN) {
+            if (nq.z < 0) {
+              if (nq.x < 0) {
+                e = 4;
+              } else {
+                e = 5;
+              }
+            } else {
+              if (nq.x < 0) {
+                e = 6;
+              } else {
+                e = 7;
+              }
+            }
+          } else {
+            if (nq.y < 0) {
+              if (nq.x < 0) {
+                e = 8;
+              } else {
+                e = 9;
+              }
+            } else {
+              if (nq.x < 0) {
+                e = 10;
+              } else {
+                e = 11;
+              }
+            }
+          }
+
+          e                      = pforest->topo->conn->tree_to_edge[P8EST_EDGES * t + e];
+          basePoints[p - pStart] = e + eStartBase;
+          continue;
+        }
+  #endif
+        {
+          /* outside vertex: same corner as quadrant corner */
+          PetscInt v = pforest->topo->conn->tree_to_corner[P4EST_CHILDREN * t + l];
+
+          basePoints[p - pStart] = v + vStartBase;
+        }
+      }
+    }
+  }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+static PetscErrorCode DMPforestLabelsInitialize(DM dm, DM plex)
+{
+  DM_Forest         *forest  = (DM_Forest *)dm->data;
+  DM_Forest_pforest *pforest = (DM_Forest_pforest *)forest->data;
+  PetscInt           cLocalStart, pStart, pEnd, pStartBase, pEndBase, p, defVal;
+  PetscInt          *basePoints = NULL, *baseValues = NULL, *values = NULL;
+  PetscBool          haveBasePoints = PETSC_FALSE;
+  DM                 base;
+  DMLabelLink        next = dm->labels;
+
+  PetscFunctionBegin;
   pforest->labelsFinalized = PETSC_TRUE;
   cLocalStart              = pforest->cLocalStart;
-  cLocalEnd                = pforest->cLocalEnd;
   PetscCall(DMForestGetBaseDM(dm, &base));
   if (!base) {
     if (pforest->ghostName) { /* insert a label to make the boundaries, with stratum values denoting which face of the element touches the boundary */
@@ -3129,21 +3419,9 @@ static PetscErrorCode DMPforestLabelsInitialize(DM dm, DM plex)
     }
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  PetscCall(DMPlexGetSimplexOrBoxCells(base, 0, &cStartBase, &cEndBase));
-  PetscCall(DMPlexGetSimplexOrBoxCells(base, 1, &fStartBase, &fEndBase));
-  PetscCall(DMPlexGetSimplexOrBoxCells(base, P4EST_DIM - 1, &eStartBase, &eEndBase));
-  PetscCall(DMPlexGetDepthStratum(base, 0, &vStartBase, &vEndBase));
-
-  PetscCall(DMPlexGetSimplexOrBoxCells(plex, 0, &cStart, &cEnd));
-  PetscCall(DMPlexGetSimplexOrBoxCells(plex, 1, &fStart, &fEnd));
-  PetscCall(DMPlexGetSimplexOrBoxCells(plex, P4EST_DIM - 1, &eStart, &eEnd));
-  PetscCall(DMPlexGetDepthStratum(plex, 0, &vStart, &vEnd));
-
   PetscCall(DMPlexGetChart(plex, &pStart, &pEnd));
   PetscCall(DMPlexGetChart(base, &pStartBase, &pEndBase));
-  /* go through the mesh: use star to find a quadrant that borders a point.  Use the closure to determine the
-   * orientation of the quadrant relative to that point.  Use that to relate the point to the numbering in the base
-   * mesh, and extract a label value (since the base mesh is redundantly distributed, can be found locally). */
+  /* transfer the labels of the base: each point gets the value of the base point it lies in */
   while (next) {
     DMLabel     baseLabel;
     DMLabel     label = next->label;
@@ -3178,321 +3456,21 @@ static PetscErrorCode DMPforestLabelsInitialize(DM dm, DM plex)
         next = next->next;
         continue;
       }
-      PetscCall(DMLabelCreateIndex(baseLabel, pStartBase, pEndBase));
     } else baseLabel = NULL;
-
-    for (p = pStart; p < pEnd; p++) {
-      PetscInt          s, c = -1, l;
-      PetscInt         *closure = NULL, closureSize;
-      p4est_quadrant_t *ghosts  = (p4est_quadrant_t *)pforest->ghost->ghosts.array;
-      p4est_tree_t     *trees   = (p4est_tree_t *)pforest->forest->trees->array;
-      p4est_quadrant_t *q;
-      PetscInt          t, val;
-      PetscBool         zerosupportpoint = PETSC_FALSE;
-
-      PetscCall(DMPlexGetTransitiveClosure(plex, p, PETSC_FALSE, &starSize, &star));
-      for (s = 0; s < starSize; s++) {
-        PetscInt point = star[2 * s];
-
-        if (cStart <= point && point < cEnd) {
-          PetscCall(DMPlexGetTransitiveClosure(plex, point, PETSC_TRUE, &closureSize, &closure));
-          for (l = 0; l < closureSize; l++) {
-            PetscInt qParent = closure[2 * l], q, pp = p, pParent = p;
-            do { /* check parents of q */
-              q = qParent;
-              if (q == p) {
-                c = point;
-                break;
-              }
-              PetscCall(DMPlexGetTreeParent(plex, q, &qParent, NULL));
-            } while (qParent != q);
-            if (c != -1) break;
-            PetscCall(DMPlexGetTreeParent(plex, pp, &pParent, NULL));
-            q = closure[2 * l];
-            while (pParent != pp) { /* check parents of p */
-              pp = pParent;
-              if (pp == q) {
-                c = point;
-                break;
-              }
-              PetscCall(DMPlexGetTreeParent(plex, pp, &pParent, NULL));
-            }
-            if (c != -1) break;
-          }
-          PetscCall(DMPlexRestoreTransitiveClosure(plex, point, PETSC_TRUE, NULL, &closure));
-          if (l < closureSize) break;
-        } else {
-          PetscInt supportSize;
-
-          PetscCall(DMPlexGetSupportSize(plex, point, &supportSize));
-          zerosupportpoint = (PetscBool)(zerosupportpoint || !supportSize);
-        }
-      }
-      if (c < 0) {
-        const char *prefix;
-        PetscBool   print = PETSC_FALSE;
-
-        PetscCall(PetscObjectGetOptionsPrefix((PetscObject)dm, &prefix));
-        PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, prefix, "-dm_forest_print_label_error", &print, NULL));
-        if (print) {
-          PetscInt i;
-
-          PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] Failed to find cell with point %" PetscInt_FMT " in its closure for label %s (starSize %" PetscInt_FMT ")\n", PetscGlobalRank, p, baseLabel ? ((PetscObject)baseLabel)->name : "_forest_base_subpoint_map", starSize));
-          for (i = 0; i < starSize; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  star[%" PetscInt_FMT "] = %" PetscInt_FMT ",%" PetscInt_FMT "\n", i, star[2 * i], star[2 * i + 1]));
-        }
-        PetscCall(DMPlexRestoreTransitiveClosure(plex, p, PETSC_FALSE, NULL, &star));
-        if (zerosupportpoint) continue;
-        else
-          SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Failed to find cell with point %" PetscInt_FMT " in its closure for label %s. Rerun with -dm_forest_print_label_error for more information", p, baseLabel ? ((PetscObject)baseLabel)->name : "_forest_base_subpoint_map");
-      }
-      PetscCall(DMPlexRestoreTransitiveClosure(plex, p, PETSC_FALSE, NULL, &star));
-
-      if (c < cLocalStart) {
-        /* get from the beginning of the ghost layer */
-        q = &ghosts[c];
-        t = (PetscInt)q->p.which_tree;
-      } else if (c < cLocalEnd) {
-        PetscInt lo = 0, hi = num_trees;
-        /* get from local quadrants: have to find the right tree */
-
-        c -= cLocalStart;
-
-        do {
-          p4est_tree_t *tree;
-
-          PetscCheck(guess >= lo && guess < num_trees && lo < hi, PETSC_COMM_SELF, PETSC_ERR_PLIB, "failed binary search");
-          tree = &trees[guess];
-          if (c < tree->quadrants_offset) {
-            hi = guess;
-          } else if (c < tree->quadrants_offset + (PetscInt)tree->quadrants.elem_count) {
-            q = &((p4est_quadrant_t *)tree->quadrants.array)[c - (PetscInt)tree->quadrants_offset];
-            t = guess;
-            break;
-          } else {
-            lo = guess + 1;
-          }
-          guess = lo + (hi - lo) / 2;
-        } while (1);
-      } else {
-        /* get from the end of the ghost layer */
-        c -= (cLocalEnd - cLocalStart);
-
-        q = &ghosts[c];
-        t = (PetscInt)q->p.which_tree;
-      }
-
-      if (l == 0) { /* cell */
-        if (baseLabel) {
-          PetscCall(DMLabelGetValue(baseLabel, t + cStartBase, &val));
-        } else {
-          val = t + cStartBase;
-        }
-        PetscCall(DMLabelSetValue(label, p, val));
-      } else if (l >= 1 && l < 1 + P4EST_FACES) { /* facet */
-        p4est_quadrant_t nq;
-        int              isInside;
-
-        l = PetscFaceToP4estFace[l - 1];
-        PetscCallP4est(p4est_quadrant_face_neighbor, q, l, &nq);
-        PetscCallP4estReturn(isInside, p4est_quadrant_is_inside_root, &nq);
-        if (isInside) {
-          /* this facet is in the interior of a tree, so it inherits the label of the tree */
-          if (baseLabel) {
-            PetscCall(DMLabelGetValue(baseLabel, t + cStartBase, &val));
-          } else {
-            val = t + cStartBase;
-          }
-          PetscCall(DMLabelSetValue(label, p, val));
-        } else {
-          PetscInt f = pforest->topo->tree_face_to_uniq[P4EST_FACES * t + l];
-
-          if (baseLabel) {
-            PetscCall(DMLabelGetValue(baseLabel, f + fStartBase, &val));
-          } else {
-            val = f + fStartBase;
-          }
-          PetscCall(DMLabelSetValue(label, p, val));
-        }
-  #if defined(P4_TO_P8)
-      } else if (l >= 1 + P4EST_FACES && l < 1 + P4EST_FACES + P8EST_EDGES) { /* edge */
-        p4est_quadrant_t nq;
-        int              isInside;
-
-        l = PetscEdgeToP4estEdge[l - (1 + P4EST_FACES)];
-        PetscCallP4est(p8est_quadrant_edge_neighbor, q, l, &nq);
-        PetscCallP4estReturn(isInside, p4est_quadrant_is_inside_root, &nq);
-        if (isInside) {
-          /* this edge is in the interior of a tree, so it inherits the label of the tree */
-          if (baseLabel) {
-            PetscCall(DMLabelGetValue(baseLabel, t + cStartBase, &val));
-          } else {
-            val = t + cStartBase;
-          }
-          PetscCall(DMLabelSetValue(label, p, val));
-        } else {
-          int isOutsideFace;
-
-          PetscCallP4estReturn(isOutsideFace, p4est_quadrant_is_outside_face, &nq);
-          if (isOutsideFace) {
-            PetscInt f;
-
-            if (nq.x < 0) {
-              f = 0;
-            } else if (nq.x >= P4EST_ROOT_LEN) {
-              f = 1;
-            } else if (nq.y < 0) {
-              f = 2;
-            } else if (nq.y >= P4EST_ROOT_LEN) {
-              f = 3;
-            } else if (nq.z < 0) {
-              f = 4;
-            } else {
-              f = 5;
-            }
-            f = pforest->topo->tree_face_to_uniq[P4EST_FACES * t + f];
-            if (baseLabel) {
-              PetscCall(DMLabelGetValue(baseLabel, f + fStartBase, &val));
-            } else {
-              val = f + fStartBase;
-            }
-            PetscCall(DMLabelSetValue(label, p, val));
-          } else { /* the quadrant edge corresponds to the tree edge */
-            PetscInt e = pforest->topo->conn->tree_to_edge[P8EST_EDGES * t + l];
-
-            if (baseLabel) {
-              PetscCall(DMLabelGetValue(baseLabel, e + eStartBase, &val));
-            } else {
-              val = e + eStartBase;
-            }
-            PetscCall(DMLabelSetValue(label, p, val));
-          }
-        }
-  #endif
-      } else { /* vertex */
-        p4est_quadrant_t nq;
-        int              isInside;
-
-  #if defined(P4_TO_P8)
-        l = PetscVertToP4estVert[l - (1 + P4EST_FACES + P8EST_EDGES)];
-  #else
-        l = PetscVertToP4estVert[l - (1 + P4EST_FACES)];
-  #endif
-        PetscCallP4est(p4est_quadrant_corner_neighbor, q, l, &nq);
-        PetscCallP4estReturn(isInside, p4est_quadrant_is_inside_root, &nq);
-        if (isInside) {
-          if (baseLabel) {
-            PetscCall(DMLabelGetValue(baseLabel, t + cStartBase, &val));
-          } else {
-            val = t + cStartBase;
-          }
-          PetscCall(DMLabelSetValue(label, p, val));
-        } else {
-          int isOutside;
-
-          PetscCallP4estReturn(isOutside, p4est_quadrant_is_outside_face, &nq);
-          if (isOutside) {
-            PetscInt f = -1;
-
-            if (nq.x < 0) {
-              f = 0;
-            } else if (nq.x >= P4EST_ROOT_LEN) {
-              f = 1;
-            } else if (nq.y < 0) {
-              f = 2;
-            } else if (nq.y >= P4EST_ROOT_LEN) {
-              f = 3;
-  #if defined(P4_TO_P8)
-            } else if (nq.z < 0) {
-              f = 4;
-            } else {
-              f = 5;
-  #endif
-            }
-            f = pforest->topo->tree_face_to_uniq[P4EST_FACES * t + f];
-            if (baseLabel) {
-              PetscCall(DMLabelGetValue(baseLabel, f + fStartBase, &val));
-            } else {
-              val = f + fStartBase;
-            }
-            PetscCall(DMLabelSetValue(label, p, val));
-            continue;
-          }
-  #if defined(P4_TO_P8)
-          PetscCallP4estReturn(isOutside, p8est_quadrant_is_outside_edge, &nq);
-          if (isOutside) {
-            /* outside edge */
-            PetscInt e = -1;
-
-            if (nq.x >= 0 && nq.x < P4EST_ROOT_LEN) {
-              if (nq.z < 0) {
-                if (nq.y < 0) {
-                  e = 0;
-                } else {
-                  e = 1;
-                }
-              } else {
-                if (nq.y < 0) {
-                  e = 2;
-                } else {
-                  e = 3;
-                }
-              }
-            } else if (nq.y >= 0 && nq.y < P4EST_ROOT_LEN) {
-              if (nq.z < 0) {
-                if (nq.x < 0) {
-                  e = 4;
-                } else {
-                  e = 5;
-                }
-              } else {
-                if (nq.x < 0) {
-                  e = 6;
-                } else {
-                  e = 7;
-                }
-              }
-            } else {
-              if (nq.y < 0) {
-                if (nq.x < 0) {
-                  e = 8;
-                } else {
-                  e = 9;
-                }
-              } else {
-                if (nq.x < 0) {
-                  e = 10;
-                } else {
-                  e = 11;
-                }
-              }
-            }
-
-            e = pforest->topo->conn->tree_to_edge[P8EST_EDGES * t + e];
-            if (baseLabel) {
-              PetscCall(DMLabelGetValue(baseLabel, e + eStartBase, &val));
-            } else {
-              val = e + eStartBase;
-            }
-            PetscCall(DMLabelSetValue(label, p, val));
-            continue;
-          }
-  #endif
-          {
-            /* outside vertex: same corner as quadrant corner */
-            PetscInt v = pforest->topo->conn->tree_to_corner[P4EST_CHILDREN * t + l];
-
-            if (baseLabel) {
-              PetscCall(DMLabelGetValue(baseLabel, v + vStartBase, &val));
-            } else {
-              val = v + vStartBase;
-            }
-            PetscCall(DMLabelSetValue(label, p, val));
-          }
-        }
-      }
+    if (!haveBasePoints) {
+      PetscCall(PetscMalloc3(pEnd - pStart, &basePoints, pEndBase - pStartBase, &baseValues, pEnd - pStart, &values));
+      PetscCall(DMPforestGetBasePoints(dm, plex, basePoints));
+      haveBasePoints = PETSC_TRUE;
     }
+    if (baseLabel) {
+      PetscCall(DMLabelGetValues(baseLabel, pStartBase, pEndBase, baseValues));
+      PetscCall(DMLabelGetDefaultValue(label, &defVal));
+      for (p = pStart; p < pEnd; p++) values[p - pStart] = basePoints[p - pStart] >= 0 ? baseValues[basePoints[p - pStart] - pStartBase] : defVal;
+      PetscCall(DMLabelSetValues(label, pStart, pEnd, values));
+    } else PetscCall(DMLabelSetValues(label, pStart, pEnd, basePoints));
     next = next->next;
   }
+  PetscCall(PetscFree3(basePoints, baseValues, values));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
   #if defined(__GNUC__) && !defined(__clang__)
@@ -3589,7 +3567,7 @@ static PetscErrorCode DMPforestLabelsFinalize(DM dm, DM plex)
       }
       /* label was created earlier */
       PetscCall(DMGetLabel(dm, name, &label));
-      for (p = pStartA; p < pEndA; p++) PetscCall(DMLabelGetValue(nextLabel, p, &adaptValues[p]));
+      PetscCall(DMLabelGetValues(nextLabel, pStartA, pEndA, adaptValues));
       for (p = pStart; p < pEnd; p++) values[p] = PETSC_INT_MIN;
 
       if (transferForward) PetscCall(PetscSFBcastBegin(transferForward, MPIU_INT, adaptValues, values, MPI_REPLACE));
@@ -3611,7 +3589,7 @@ static PetscErrorCode DMPforestLabelsFinalize(DM dm, DM plex)
       PetscCall(PetscSFBcastBegin(pointSF, MPIU_INT, values, values, MPI_REPLACE));
       PetscCall(PetscSFBcastEnd(pointSF, MPIU_INT, values, values, MPI_REPLACE));
 
-      for (p = pStart; p < pEnd; p++) PetscCall(DMLabelSetValue(label, p, values[p]));
+      PetscCall(DMLabelSetValues(label, pStart, pEnd, values));
       next = next->next;
     }
     PetscCall(PetscFree2(values, adaptValues));

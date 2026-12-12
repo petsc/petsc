@@ -15,6 +15,51 @@ static PetscErrorCode AddIdentityLabel(DM dm)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+/* Label "multi" puts odd points in two strata. Label "single" has the value DMLabelGetValue() gives for "multi". */
+static PetscErrorCode AddMultiStrataLabels(DM forest)
+{
+  DM       plex;
+  DMLabel  multi, single;
+  PetscInt pStart, pEnd;
+
+  PetscFunctionBegin;
+  PetscCall(DMConvert(forest, DMPLEX, &plex));
+  PetscCall(DMPlexGetChart(plex, &pStart, &pEnd));
+  PetscCall(DMDestroy(&plex));
+  PetscCall(DMCreateLabel(forest, "multi"));
+  PetscCall(DMCreateLabel(forest, "single"));
+  PetscCall(DMGetLabel(forest, "multi", &multi));
+  PetscCall(DMGetLabel(forest, "single", &single));
+  for (PetscInt p = pStart; p < pEnd; p++) {
+    PetscCall(DMLabelSetValue(multi, p, p % 3));
+    if (p % 2) PetscCall(DMLabelSetValue(multi, p, 3 + p % 4));
+  }
+  for (PetscInt p = pStart; p < pEnd; p++) {
+    PetscInt val;
+
+    PetscCall(DMLabelGetValue(multi, p, &val));
+    PetscCall(DMLabelSetValue(single, p, val));
+  }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+/* An adapted forest transfers the value DMLabelGetValue() gives, so "multi" and "single" must agree */
+static PetscErrorCode CheckMultiStrataLabels(DM forest)
+{
+  DM        plex;
+  DMLabel   multi, single;
+  PetscBool same;
+
+  PetscFunctionBegin;
+  PetscCall(DMConvert(forest, DMPLEX, &plex)); // the labels of an adapted forest are filled when its plex is built
+  PetscCall(DMDestroy(&plex));
+  PetscCall(DMGetLabel(forest, "multi", &multi));
+  PetscCall(DMGetLabel(forest, "single", &single));
+  PetscCall(DMLabelCompare(PetscObjectComm((PetscObject)forest), multi, single, &same, NULL));
+  PetscCall(PetscPrintf(PetscObjectComm((PetscObject)forest), "Label transfer %s.\n", same ? "passes" : "fails"));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 static PetscErrorCode CreateAdaptivityLabel(DM forest, DMLabel *adaptLabel)
 {
   DMLabel  identLabel;
@@ -144,6 +189,7 @@ int main(int argc, char **argv)
   PetscBool   conv                  = PETSC_FALSE;
   PetscBool   transfer_from_base[2] = {PETSC_TRUE, PETSC_FALSE};
   PetscBool   use_bcs               = PETSC_TRUE;
+  PetscBool   test_labels           = PETSC_FALSE;
   bc_func_ctx bcCtx;
   DMLabel     adaptLabel;
 
@@ -159,6 +205,7 @@ int main(int argc, char **argv)
   transfer_from_base[1] = transfer_from_base[0];
   PetscCall(PetscOptionsBool("-transfer_from_base_steps", "Transfer a vector from base DM to the latest DMForest after the adaptivity steps", "ex2.c", transfer_from_base[1], &transfer_from_base[1], NULL));
   PetscCall(PetscOptionsBool("-use_bcs", "Use dirichlet boundary conditions", "ex2.c", use_bcs, &use_bcs, NULL));
+  PetscCall(PetscOptionsBool("-test_labels", "Test the transfer of a label with points in several strata", "ex2.c", test_labels, &test_labels, NULL));
   PetscCall(PetscOptionsBoundedInt("-adapt_steps", "Number of adaptivity steps", "ex2.c", adaptSteps, &adaptSteps, NULL, 0));
   PetscOptionsEnd();
 
@@ -231,6 +278,7 @@ int main(int argc, char **argv)
   PetscCall(DMSetFromOptions(preForest));
   PetscCall(DMSetUp(preForest));
   PetscCall(DMViewFromOptions(preForest, NULL, "-dm_pre_view"));
+  if (test_labels) PetscCall(AddMultiStrataLabels(preForest));
 
   /* the pre adaptivity field */
   PetscCall(DMCreateGlobalVector(preForest, &preVec));
@@ -276,6 +324,7 @@ int main(int argc, char **argv)
     PetscCall(DMLabelDestroy(&adaptLabel));
     PetscCall(DMSetUp(postForest));
     PetscCall(DMViewFromOptions(postForest, NULL, "-dm_post_view"));
+    if (test_labels) PetscCall(CheckMultiStrataLabels(postForest));
 
     /* transfer */
     PetscCall(DMCreateGlobalVector(postForest, &postVecTransfer));
@@ -410,6 +459,13 @@ int main(int argc, char **argv)
       suffix: p4est_3d_deg2_steps3_L2_periodic
       args: -dm_plex_dim 3 -petscspace_degree 2 -petscdualspace_lagrange_continuity 0 -coords -adapt_steps 3 -dm_plex_box_bd periodic,periodic,periodic -use_bcs 0
       nsize: 3
+      requires: p4est !single
+
+    test:
+      output_file: output/ex2_labels.out
+      suffix: p4est_labels
+      args: -dm_plex_dim {{2 3}} -petscspace_degree 1 -adapt_steps 2 -test_labels
+      nsize: {{1 2}}
       requires: p4est !single
 
     test:
