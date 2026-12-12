@@ -289,6 +289,50 @@ static inline PetscErrorCode DMLabelLookupAddStratum(DMLabel label, PetscInt val
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+/* Append strata for distinct values that the label does not have yet, with a single reallocation */
+static PetscErrorCode DMLabelAppendStrata_Private(DMLabel label, PetscInt numNew, const PetscInt newValues[])
+{
+  PetscInt    numOld = label->numStrata, num = numOld + numNew;
+  PetscInt   *tmpV, *tmpS;
+  PetscHSetI *tmpH;
+  IS         *tmpP;
+  PetscBool  *tmpB;
+
+  PetscFunctionBegin;
+  if (!numNew) PetscFunctionReturn(PETSC_SUCCESS);
+  PetscCall(PetscMalloc1(num, &tmpV));
+  PetscCall(PetscMalloc1(num, &tmpS));
+  PetscCall(PetscCalloc1(num, &tmpH));
+  PetscCall(PetscCalloc1(num, &tmpP));
+  PetscCall(PetscMalloc1(num, &tmpB));
+  PetscCall(PetscArraycpy(tmpV, label->stratumValues, numOld));
+  PetscCall(PetscArraycpy(tmpS, label->stratumSizes, numOld));
+  PetscCall(PetscArraycpy(tmpH, label->ht, numOld));
+  PetscCall(PetscArraycpy(tmpP, label->points, numOld));
+  PetscCall(PetscArraycpy(tmpB, label->validIS, numOld));
+  PetscCall(PetscFree(label->stratumValues));
+  PetscCall(PetscFree(label->stratumSizes));
+  PetscCall(PetscFree(label->ht));
+  PetscCall(PetscFree(label->points));
+  PetscCall(PetscFree(label->validIS));
+  for (PetscInt v = numOld; v < num; ++v) {
+    PetscCall(PetscHSetICreate(&tmpH[v]));
+    PetscCall(ISCreateStride(PETSC_COMM_SELF, 0, 0, 1, &tmpP[v]));
+    PetscCall(PetscHMapISet(label->hmap, newValues[v - numOld], v));
+    tmpV[v] = newValues[v - numOld];
+    tmpS[v] = 0;
+    tmpB[v] = PETSC_TRUE;
+  }
+  label->numStrata     = num;
+  label->stratumValues = tmpV;
+  label->stratumSizes  = tmpS;
+  label->ht            = tmpH;
+  label->points        = tmpP;
+  label->validIS       = tmpB;
+  PetscCall(PetscObjectStateIncrease((PetscObject)label));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 PetscErrorCode DMLabelGetStratumSize_Private(DMLabel label, PetscInt v, PetscInt *size)
 {
   PetscFunctionBegin;
@@ -340,7 +384,7 @@ PetscErrorCode DMLabelAddStratum(DMLabel label, PetscInt value)
 @*/
 PetscErrorCode DMLabelAddStrata(DMLabel label, PetscInt numStrata, const PetscInt stratumValues[])
 {
-  PetscInt *values, v;
+  PetscInt *values, numNew = 0;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
@@ -349,39 +393,13 @@ PetscErrorCode DMLabelAddStrata(DMLabel label, PetscInt numStrata, const PetscIn
   PetscCall(PetscMalloc1(numStrata, &values));
   PetscCall(PetscArraycpy(values, stratumValues, numStrata));
   PetscCall(PetscSortRemoveDupsInt(&numStrata, values));
-  if (!label->numStrata) { /* Fast preallocation */
-    PetscInt   *tmpV;
-    PetscInt   *tmpS;
-    PetscHSetI *tmpH, ht;
-    IS         *tmpP, is;
-    PetscBool  *tmpB;
-    PetscHMapI  hmap = label->hmap;
+  for (PetscInt v = 0; v < numStrata; ++v) {
+    PetscInt index;
 
-    PetscCall(PetscMalloc1(numStrata, &tmpV));
-    PetscCall(PetscMalloc1(numStrata, &tmpS));
-    PetscCall(PetscCalloc1(numStrata, &tmpH));
-    PetscCall(PetscCalloc1(numStrata, &tmpP));
-    PetscCall(PetscMalloc1(numStrata, &tmpB));
-    label->numStrata     = numStrata;
-    label->stratumValues = tmpV;
-    label->stratumSizes  = tmpS;
-    label->ht            = tmpH;
-    label->points        = tmpP;
-    label->validIS       = tmpB;
-    for (v = 0; v < numStrata; ++v) {
-      PetscCall(PetscHSetICreate(&ht));
-      PetscCall(ISCreateStride(PETSC_COMM_SELF, 0, 0, 1, &is));
-      PetscCall(PetscHMapISet(hmap, values[v], v));
-      tmpV[v] = values[v];
-      tmpS[v] = 0;
-      tmpH[v] = ht;
-      tmpP[v] = is;
-      tmpB[v] = PETSC_TRUE;
-    }
-    PetscCall(PetscObjectStateIncrease((PetscObject)label));
-  } else {
-    for (v = 0; v < numStrata; ++v) PetscCall(DMLabelAddStratum(label, values[v]));
+    PetscCall(PetscHMapIGet(label->hmap, values[v], &index));
+    if (index < 0) values[numNew++] = values[v];
   }
+  PetscCall(DMLabelAppendStrata_Private(label, numNew, values));
   PetscCall(PetscFree(values));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1110,6 +1128,109 @@ PetscErrorCode DMLabelSetValue(DMLabel label, PetscInt point, PetscInt value)
   /* Set key */
   PetscCall(DMLabelMakeInvalid_Private(label, v));
   PetscCall(PetscHSetIAdd(label->ht[v], point));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+/*@
+  DMLabelGetValues - Return the values a label assigns to a contiguous range of points
+
+  Not Collective
+
+  Input Parameters:
++ label  - the `DMLabel`
+. pStart - the first point
+- pEnd   - one past the last point
+
+  Output Parameter:
+. values - array of length `pEnd - pStart`, where `values[p - pStart]` is the value of point `p`
+
+  Level: intermediate
+
+  Note:
+  Each point gets the value that `DMLabelGetValue()` returns, or the default value. The cost is linear in the number of
+  points and labeled points, whereas `DMLabelGetValue()` searches the strata one by one.
+
+.seealso: `DMLabel`, `DM`, `DMLabelGetValue()`, `DMLabelSetValues()`, `DMLabelGetDefaultValue()`
+@*/
+PetscErrorCode DMLabelGetValues(DMLabel label, PetscInt pStart, PetscInt pEnd, PetscInt values[])
+{
+  PetscFunctionBegin;
+  PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
+  if (pEnd > pStart) PetscAssertPointer(values, 4);
+  for (PetscInt p = pStart; p < pEnd; ++p) values[p - pStart] = label->defaultValue;
+  // A point in several strata gets the value of the first one, as in DMLabelGetValue()
+  for (PetscInt v = label->numStrata - 1; v >= 0; --v) {
+    IS              is;
+    const PetscInt *points;
+    PetscInt        n;
+
+    PetscCall(DMLabelMakeValid_Private(label, v));
+    PetscUseTypeMethod(label, getstratumis, v, &is);
+    PetscCall(ISGetLocalSize(is, &n));
+    PetscCall(ISGetIndices(is, &points));
+    for (PetscInt i = 0; i < n; ++i)
+      if (points[i] >= pStart && points[i] < pEnd) values[points[i] - pStart] = label->stratumValues[v];
+    PetscCall(ISRestoreIndices(is, &points));
+    PetscCall(ISDestroy(&is));
+  }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+/*@
+  DMLabelSetValues - Set the values a label assigns to a contiguous range of points
+
+  Not Collective
+
+  Input Parameters:
++ label  - the `DMLabel`
+. pStart - the first point
+. pEnd   - one past the last point
+- values - array of length `pEnd - pStart`, where `values[p - pStart]` is the value of point `p`
+
+  Level: intermediate
+
+  Note:
+  This has the same effect as `DMLabelSetValue()` for each point in turn, so a point whose value is the label's default
+  value is skipped. All missing strata are created at once, so the cost is linear in the number of points, even when
+  the label gets one stratum per point.
+
+.seealso: `DMLabel`, `DM`, `DMLabelSetValue()`, `DMLabelGetValues()`, `DMLabelAddStrata()`
+@*/
+PetscErrorCode DMLabelSetValues(DMLabel label, PetscInt pStart, PetscInt pEnd, const PetscInt values[])
+{
+  PetscHSetI added;
+  PetscInt  *newValues, numNew = 0;
+
+  PetscFunctionBegin;
+  PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
+  if (pEnd <= pStart) PetscFunctionReturn(PETSC_SUCCESS);
+  PetscAssertPointer(values, 4);
+  PetscCheck(!label->readonly, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
+  // Create the missing strata in order of first appearance, as DMLabelSetValue() would
+  PetscCall(PetscHSetICreate(&added));
+  PetscCall(PetscMalloc1(pEnd - pStart, &newValues));
+  for (PetscInt p = pStart; p < pEnd; ++p) {
+    const PetscInt value = values[p - pStart];
+    PetscInt       v;
+    PetscBool      missing;
+
+    if (value == label->defaultValue) continue;
+    PetscCall(PetscHMapIGet(label->hmap, value, &v));
+    if (v >= 0) continue;
+    PetscCall(PetscHSetIQueryAdd(added, value, &missing));
+    if (missing) newValues[numNew++] = value;
+  }
+  PetscCall(DMLabelAppendStrata_Private(label, numNew, newValues));
+  PetscCall(PetscFree(newValues));
+  PetscCall(PetscHSetIDestroy(&added));
+  for (PetscInt p = pStart; p < pEnd; ++p) {
+    PetscInt v;
+
+    if (values[p - pStart] == label->defaultValue) continue;
+    PetscCall(PetscHMapIGet(label->hmap, values[p - pStart], &v));
+    PetscCall(DMLabelMakeInvalid_Private(label, v));
+    PetscCall(PetscHSetIAdd(label->ht[v], p));
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
