@@ -852,13 +852,6 @@ static PetscErrorCode DMSetUp_pforest(DM dm)
         PetscCall(DMLabelGetDefaultValue(label, &defVal));
         PetscCall(DMLabelSetDefaultValue(labelNew, defVal));
       }
-      /* map dm points (internal plex) to base
-         we currently create the subpoint_map for the entire hierarchy, starting from the finest forest
-         and propagating back to the coarsest
-         This is not an optimal approach, since we need the map only on the coarsest level
-         during DMForestTransferVecFromBase */
-      PetscCall(DMForestGetMinimumRefinement(dm, &l));
-      if (!l) PetscCall(DMCreateLabel(dm, "_forest_base_subpoint_map"));
     }
   } else { /* construct from topology name */
     DMFTopology_pforest *topo;
@@ -3425,7 +3418,7 @@ static PetscErrorCode DMPforestLabelsInitialize(DM dm, DM plex)
   while (next) {
     DMLabel     baseLabel;
     DMLabel     label = next->label;
-    PetscBool   isDepth, isCellType, isGhost, isVTK, isSpmap;
+    PetscBool   isDepth, isCellType, isGhost, isVTK;
     const char *name;
 
     PetscCall(PetscObjectGetName((PetscObject)label, &name));
@@ -3449,25 +3442,20 @@ static PetscErrorCode DMPforestLabelsInitialize(DM dm, DM plex)
       next = next->next;
       continue;
     }
-    PetscCall(PetscStrcmp(name, "_forest_base_subpoint_map", &isSpmap));
-    if (!isSpmap) {
-      PetscCall(DMGetLabel(base, name, &baseLabel));
-      if (!baseLabel) {
-        next = next->next;
-        continue;
-      }
-    } else baseLabel = NULL;
+    PetscCall(DMGetLabel(base, name, &baseLabel));
+    if (!baseLabel) {
+      next = next->next;
+      continue;
+    }
     if (!haveBasePoints) {
       PetscCall(PetscMalloc3(pEnd - pStart, &basePoints, pEndBase - pStartBase, &baseValues, pEnd - pStart, &values));
       PetscCall(DMPforestGetBasePoints(dm, plex, basePoints));
       haveBasePoints = PETSC_TRUE;
     }
-    if (baseLabel) {
-      PetscCall(DMLabelGetValues(baseLabel, pStartBase, pEndBase, baseValues));
-      PetscCall(DMLabelGetDefaultValue(label, &defVal));
-      for (p = pStart; p < pEnd; p++) values[p - pStart] = basePoints[p - pStart] >= 0 ? baseValues[basePoints[p - pStart] - pStartBase] : defVal;
-      PetscCall(DMLabelSetValues(label, pStart, pEnd, values));
-    } else PetscCall(DMLabelSetValues(label, pStart, pEnd, basePoints));
+    PetscCall(DMLabelGetValues(baseLabel, pStartBase, pEndBase, baseValues));
+    PetscCall(DMLabelGetDefaultValue(label, &defVal));
+    for (p = pStart; p < pEnd; p++) values[p - pStart] = basePoints[p - pStart] >= 0 ? baseValues[basePoints[p - pStart] - pStartBase] : defVal;
+    PetscCall(DMLabelSetValues(label, pStart, pEnd, values));
     next = next->next;
   }
   PetscCall(PetscFree3(basePoints, baseValues, values));
@@ -4510,7 +4498,6 @@ static PetscErrorCode DMForestTransferVecFromBase_pforest(DM dm, Vec vecIn, Vec 
   PetscSF   sfRed = NULL;
   PetscDS   ds;
   Vec       vecInLocal, vecOutLocal;
-  DMLabel   subpointMap;
   PetscInt  minLevel, mh, n_hi, i;
   PetscBool hiforest, *hierarchy_forest;
 
@@ -4609,9 +4596,6 @@ static PetscErrorCode DMForestTransferVecFromBase_pforest(DM dm, Vec vecIn, Vec 
     PetscCheck(gncells[0] == gncells[1], PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Invalid number of base cells! Expected %" PetscInt_FMT ", found %" PetscInt_FMT, gncells[0] + 1, gncells[1] + 1);
   }
 
-  PetscCall(DMGetLabel(dmIn, "_forest_base_subpoint_map", &subpointMap));
-  PetscCheck(subpointMap, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing _forest_base_subpoint_map label");
-
   PetscCall(DMPlexGetMaxProjectionHeight(base, &mh));
   PetscCall(DMPlexSetMaxProjectionHeight(plex, mh));
 
@@ -4630,7 +4614,7 @@ static PetscErrorCode DMForestTransferVecFromBase_pforest(DM dm, Vec vecIn, Vec 
   { /* get degrees of freedom ordered onto dmIn */
     PetscSF            basetocoarse;
     PetscInt           bStart, bEnd, nroots;
-    PetscInt           iStart, iEnd, nleaves, leaf;
+    PetscInt           iStart, iEnd, nleaves, leaf, *basePoints;
     PetscMPIInt        rank;
     PetscSFNode       *remotes;
     PetscSection       secIn, secOut;
@@ -4646,13 +4630,13 @@ static PetscErrorCode DMForestTransferVecFromBase_pforest(DM dm, Vec vecIn, Vec 
     nleaves = PetscMax(iEnd - iStart, 0);
 
     PetscCall(PetscMalloc1(nleaves, &remotes));
+    PetscCall(PetscMalloc1(nleaves, &basePoints));
+    PetscCall(DMPforestGetBasePoints(dmIn, plex, basePoints));
     for (leaf = iStart; leaf < iEnd; leaf++) {
-      PetscInt index;
-
-      remotes[leaf - iStart].rank = rank;
-      PetscCall(DMLabelGetValue(subpointMap, leaf, &index));
-      remotes[leaf - iStart].index = index;
+      remotes[leaf - iStart].rank  = rank;
+      remotes[leaf - iStart].index = basePoints[leaf - iStart];
     }
+    PetscCall(PetscFree(basePoints));
 
     PetscCall(PetscSFCreate(PetscObjectComm((PetscObject)basec), &basetocoarse));
     PetscCall(PetscSFSetGraph(basetocoarse, nroots, nleaves, NULL, PETSC_OWN_POINTER, remotes, PETSC_OWN_POINTER));
