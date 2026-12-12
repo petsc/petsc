@@ -45,7 +45,7 @@ clean:: clean-legacy
 .cu.PETSc .hip.cxx.PETSc .kokkos.cxx.PETSc .c.PETSc .cxx.PETSc:
 	-@if [ "$V" = "1" ]; then echo "** Building $* in $${PWD}"; fi
 	-+@${OMAKE}  PETSC_ARCH=${PETSC_ARCH}  $* > trashz 2>&1
-	-@grep -v clog trashz | grep -v "information sections" | \
+	-@sed -e "s|${PETSC_DIR}||g" -e "s|${PETSC_ARCH}||g" trashz | grep -v clog | grep -v "information sections" | \
           grep -v "warning C4003: not enough actual parameters for macro 'PETSC_PASTE3_" | \
           grep -v "(aka 'long \*') doesn't match specified 'MPI' type tag that requires 'long long \*'" | \
           grep -v "note: expanded from macro" |\
@@ -100,7 +100,7 @@ clean:: clean-legacy
 .F.PETSc .F90.PETSc:
 	-@if [ "$V" = "1" ]; then echo "** Building $* in $${PWD}"; fi
 	-+@${OMAKE}  PETSC_ARCH=${PETSC_ARCH}  $* > trashz 2>&1
-	-@grep -v EXTERNAL trashz | grep -v Wall | \
+	-@sed -e "s|${PETSC_DIR}||g" -e "s|${PETSC_ARCH}||g" trashz | grep -v EXTERNAL | grep -v Wall | \
           grep -v "warning: In-place macro substitution leaves line truncated" | \
           grep -v "Warning: Same actual argument associated with INTENT(IN) argument 'errorcode' and INTENT(OUT) argument 'ierror' at (1)" | \
           grep -v "Unused external reference" | \
