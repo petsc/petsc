@@ -36,6 +36,7 @@
 
 - Add `PETSC_DRAW_SDL3`, a `PetscDraw` graphics device implemented with the SDL3 and SDL3_ttf libraries, and `PetscDrawOpenSDL3()`; `PetscDrawSetFromOptions()` selects it by default when neither Microsoft Windows graphics nor X Windows is available
 - Add `PETSC_TLS` to declare a variable thread-local when configured with `--with-threadsafety=1`
+- Change `PetscObjectRegisterDestroy()` so that destroying a registered object directly, for example `PETSC_VIEWER_STDOUT_SELF` with `PetscViewerDestroy()`, generates an error
 - Add `PETSC_EXTERN_EXPORT` to declare application-defined symbols with C linkage and export visibility for `PetscDLSym()`
 - Maintain a separate `PetscStack` for each thread when configured with `--with-debugging=1 --with-threadsafety=1`
 - Add topology-aware GPU binding using `hwloc`; Requires `hwloc` version 2.0 or later
