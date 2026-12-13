@@ -15,7 +15,6 @@
 #include <thrust/transform.h>
 #include <thrust/reduce.h>
 #include <thrust/replace.h>
-#include <thrust/functional.h>
 #include <thrust/tuple.h>
 #include <thrust/device_ptr.h>
 #include <thrust/iterator/zip_iterator.h>
@@ -202,14 +201,17 @@ inline PetscErrorCode VecSeq_CUPM<T>::PointwiseBinary_(BinaryFuncT &&binary, Vec
     PetscCall(GetHandlesFrom_(dctx, &stream));
     // clang-format off
     PetscCallThrust(
-      const auto dxptr = thrust::device_pointer_cast(DeviceArrayRead(dctx, xin).data());
+      // read both inputs before requesting write access, since zout may alias either input
+      const auto xptr = DeviceArrayRead(dctx, xin);
+      const auto yptr = DeviceArrayRead(dctx, yin);
+      const auto zptr = DeviceArrayWrite(dctx, zout);
 
       THRUST_CALL(
         thrust::transform,
         stream,
-        dxptr, dxptr + n,
-        thrust::device_pointer_cast(DeviceArrayRead(dctx, yin).data()),
-        thrust::device_pointer_cast(DeviceArrayWrite(dctx, zout).data()),
+        xptr.data(), xptr.data() + n,
+        yptr.data(),
+        zptr.data(),
         std::forward<BinaryFuncT>(binary)
       )
     );
@@ -469,6 +471,8 @@ inline PetscErrorCode VecSeq_CUPM<T>::AYPXAsync(Vec yin, PetscScalar alpha, Vec 
     PetscCall(PetscLogGpuTimeBegin());
     PetscCall(PetscCUPMMemcpyAsync(DeviceArrayWrite(dctx, yin).data(), DeviceArrayRead(dctx, xin).data(), n, cupmMemcpyDeviceToDevice, stream));
     PetscCall(PetscLogGpuTimeEnd());
+  } else if (alpha == PetscScalar(-1.0)) {
+    PetscCall(PointwiseBinary_(device::cupm::functors::minus<PetscScalar>{}, xin, yin, yin, dctx));
   } else if (n) {
     const auto       alphaIsOne = alpha == PetscScalar(1.0);
     const auto       calpha     = cupmScalarPtrCast(&alpha);
@@ -597,7 +601,7 @@ namespace detail
 {
 
 struct MaximumRealPart {
-  PETSC_HOSTDEVICE_INLINE_DECL PetscScalar operator()(const PetscScalar &lhs, const PetscScalar &rhs) const noexcept { return thrust::maximum<PetscReal>{}(PetscRealPart(lhs), PetscRealPart(rhs)); }
+  PETSC_HOSTDEVICE_INLINE_DECL PetscScalar operator()(const PetscScalar &lhs, const PetscScalar &rhs) const noexcept { return device::cupm::functors::maximum<PetscReal>{}(PetscRealPart(lhs), PetscRealPart(rhs)); }
 };
 
 } // namespace detail
@@ -624,7 +628,7 @@ namespace detail
 {
 
 struct MaximumAbsoluteValue {
-  PETSC_HOSTDEVICE_INLINE_DECL PetscScalar operator()(const PetscScalar &lhs, const PetscScalar &rhs) const noexcept { return thrust::maximum<PetscReal>{}(PetscAbsScalar(lhs), PetscAbsScalar(rhs)); }
+  PETSC_HOSTDEVICE_INLINE_DECL PetscScalar operator()(const PetscScalar &lhs, const PetscScalar &rhs) const noexcept { return device::cupm::functors::maximum<PetscReal>{}(PetscAbsScalar(lhs), PetscAbsScalar(rhs)); }
 };
 
 } // namespace detail
@@ -651,7 +655,7 @@ namespace detail
 {
 
 struct MinimumRealPart {
-  PETSC_HOSTDEVICE_INLINE_DECL PetscScalar operator()(const PetscScalar &lhs, const PetscScalar &rhs) const noexcept { return thrust::minimum<PetscReal>{}(PetscRealPart(lhs), PetscRealPart(rhs)); }
+  PETSC_HOSTDEVICE_INLINE_DECL PetscScalar operator()(const PetscScalar &lhs, const PetscScalar &rhs) const noexcept { return device::cupm::functors::minimum<PetscReal>{}(PetscRealPart(lhs), PetscRealPart(rhs)); }
 };
 
 } // namespace detail
@@ -872,28 +876,11 @@ inline PetscErrorCode VecSeq_CUPM<T>::WAXPYAsync(Vec win, PetscScalar alpha, Vec
   if (!dctx) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
   if (alpha == PetscScalar(0.0)) {
     PetscCall(CopyAsync(yin, win, dctx));
-  } else if (const auto n = static_cast<cupmBlasInt_t>(win->map->n)) {
-    cupmBlasHandle_t cupmBlasHandle;
-    cupmStream_t     stream;
-    PetscBool        xiscupm, yiscupm;
-
-    PetscCall(PetscObjectTypeCompareAny(PetscObjectCast(xin), &xiscupm, VECSEQCUPM(), VECMPICUPM(), ""));
-    PetscCall(PetscObjectTypeCompareAny(PetscObjectCast(yin), &yiscupm, VECSEQCUPM(), VECMPICUPM(), ""));
-    if (!xiscupm || !yiscupm) {
-      PetscCall(VecWAXPY_Seq(win, alpha, xin, yin));
-      PetscFunctionReturn(PETSC_SUCCESS);
-    }
-    PetscCall(GetHandlesFrom_(dctx, &cupmBlasHandle, NULL, &stream));
-    {
-      const auto wptr = DeviceArrayWrite(dctx, win);
-
-      PetscCall(PetscLogGpuTimeBegin());
-      PetscCall(PetscCUPMMemcpyAsync(wptr.data(), DeviceArrayRead(dctx, yin).data(), n, cupmMemcpyDeviceToDevice, stream, true));
-      PetscCallCUPMBLAS(cupmBlasXaxpy(cupmBlasHandle, n, cupmScalarPtrCast(&alpha), DeviceArrayRead(dctx, xin), 1, wptr.cupmdata(), 1));
-      PetscCall(PetscLogGpuTimeEnd());
-    }
-    PetscCall(PetscLogGpuFlops(2 * n));
-    PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
+  } else if (alpha == PetscScalar(-1.0)) {
+    PetscCall(PointwiseBinary_(device::cupm::functors::minus<PetscScalar>{}, yin, xin, win, dctx));
+  } else {
+    PetscCall(PointwiseBinary_(device::cupm::functors::make_axpy(alpha), xin, yin, win, dctx));
+    PetscCall(PetscLogGpuFlops(win->map->n));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1697,14 +1684,6 @@ inline PetscErrorCode VecSeq_CUPM<T>::AXPBYAsync(Vec yin, PetscScalar alpha, Pet
   } else if (alpha == PetscScalar(1.0)) {
     PetscCall(AYPXAsync(yin, beta, xin, dctx));
   } else if (const auto n = static_cast<cupmBlasInt_t>(yin->map->n)) {
-    PetscBool xiscupm;
-
-    PetscCall(PetscObjectTypeCompareAny(PetscObjectCast(xin), &xiscupm, VECSEQCUPM(), VECMPICUPM(), ""));
-    if (!xiscupm) {
-      PetscCall(VecAXPBY_Seq(yin, alpha, beta, xin));
-      PetscFunctionReturn(PETSC_SUCCESS);
-    }
-
     const auto       betaIsZero = beta == PetscScalar(0.0);
     const auto       aptr       = cupmScalarPtrCast(&alpha);
     cupmBlasHandle_t cupmBlasHandle;
@@ -1791,7 +1770,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::Norm(Vec xin, NormType type, PetscReal *z)
         const auto dptr = thrust::device_pointer_cast(xptr.data());
 
         // Complex BLAS reductions use |Re(x)| + |Im(x)|, but VecNorm() uses |x|.
-        PetscCallThrust(*z = THRUST_CALL(thrust::transform_reduce, stream, dptr, dptr + n, detail::AbsoluteValue{}, PetscReal{0.0}, thrust::plus<PetscReal>{}));
+        PetscCallThrust(*z = THRUST_CALL(thrust::transform_reduce, stream, dptr, dptr + n, detail::AbsoluteValue{}, PetscReal{0.0}, device::cupm::functors::plus<PetscReal>{}));
       } else PetscCallCUPMBLAS(cupmBlasXasum(cupmBlasHandle, n, xptr.cupmdata(), 1, cupmRealPtrCast(z)));
       flopCount = std::max(n - 1, 0);
       if (type == NORM_1) break;
@@ -2295,13 +2274,8 @@ inline PetscErrorCode VecSeq_CUPM<T>::MinMax_(TupleFuncT &&tuple_ftr, UnaryFuncT
 template <device::cupm::DeviceType T>
 inline PetscErrorCode VecSeq_CUPM<T>::Max(Vec v, PetscInt *p, PetscReal *m) noexcept
 {
-#if CCCL_VERSION >= 3001000
-  using tuple_functor = detail::tuple_compare<cuda::std::greater<PetscReal>>;
-  using unary_functor = cuda::maximum<PetscReal>;
-#else
-  using tuple_functor = detail::tuple_compare<thrust::greater<PetscReal>>;
-  using unary_functor = thrust::maximum<PetscReal>;
-#endif
+  using tuple_functor = detail::tuple_compare<device::cupm::functors::greater<PetscReal>>;
+  using unary_functor = device::cupm::functors::maximum<PetscReal>;
 
   PetscFunctionBegin;
   *m = PETSC_MIN_REAL;
@@ -2314,13 +2288,8 @@ inline PetscErrorCode VecSeq_CUPM<T>::Max(Vec v, PetscInt *p, PetscReal *m) noex
 template <device::cupm::DeviceType T>
 inline PetscErrorCode VecSeq_CUPM<T>::Min(Vec v, PetscInt *p, PetscReal *m) noexcept
 {
-#if CCCL_VERSION >= 3001000
-  using tuple_functor = detail::tuple_compare<cuda::std::less<PetscReal>>;
-  using unary_functor = cuda::minimum<PetscReal>;
-#else
-  using tuple_functor = detail::tuple_compare<thrust::less<PetscReal>>;
-  using unary_functor = thrust::minimum<PetscReal>;
-#endif
+  using tuple_functor = detail::tuple_compare<device::cupm::functors::less<PetscReal>>;
+  using unary_functor = device::cupm::functors::minimum<PetscReal>;
 
   PetscFunctionBegin;
   *m = PETSC_MAX_REAL;

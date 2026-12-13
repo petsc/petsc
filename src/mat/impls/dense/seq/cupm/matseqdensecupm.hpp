@@ -15,7 +15,7 @@
 
 #include <../src/vec/vec/impls/seq/cupm/vecseqcupm.hpp> // for VecSeq_CUPM
 
-#include <thrust/functional.h>                // thrust::plus, thrust::maximum
+#include <../src/sys/objects/device/impls/cupm/cupmthrustutility.hpp>
 #include <thrust/reduce.h>                    // thrust::reduce, thrust::reduce_by_key
 #include <thrust/transform_reduce.h>          // thrust::transform_reduce
 #include <thrust/iterator/discard_iterator.h> // thrust::make_discard_iterator
@@ -1637,11 +1637,6 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::Scale(Mat A, PetscScalar alpha) noex
 template <device::cupm::DeviceType T>
 inline PetscErrorCode MatDense_Seq_CUPM<T>::Norm(Mat A, NormType type, PetscReal *nrm) noexcept
 {
-#if PetscDefined(USING_NVCC) && CCCL_VERSION >= 3001000
-  using max_functor = cuda::maximum<PetscReal>;
-#else
-  using max_functor = thrust::maximum<PetscReal>;
-#endif
   const auto         m = A->rmap->n;
   const auto         n = A->cmap->n;
   const auto         N = m * n;
@@ -1680,7 +1675,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::Norm(Mat A, NormType type, PetscReal
             sub_mat.begin(), sub_mat.end(),
             detail::real_abs_squared{},
             PetscReal{0.0},
-            thrust::plus<PetscReal>{}
+            device::cupm::functors::plus<PetscReal>{}
           );
         );
         // clang-format on
@@ -1747,7 +1742,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::Norm(Mat A, NormType type, PetscReal
           stream,
           dsums, dsums + ngroups,
           PetscReal{0.0},
-          max_functor{}
+          device::cupm::functors::maximum<PetscReal>{}
         );
       );
       // clang-format on
