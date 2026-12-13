@@ -1287,60 +1287,6 @@ PETSC_KERNEL_DECL static void MDot_kernel(const PetscScalar *PETSC_RESTRICT x, c
   return;
 }
 
-namespace
-{
-
-PETSC_KERNEL_DECL void sum_kernel(const PetscInt size, PetscScalar *PETSC_RESTRICT results)
-{
-  int         local_i = 0;
-  PetscScalar local_results[8];
-
-  // each thread sums up MDOT_WORKGROUP_NUM entries of the result, storing it in a local buffer
-  //
-  // *-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*
-  // | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | ...
-  // *-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*
-  //  |  ______________________________________________________/
-  //  | /            <- MDOT_WORKGROUP_NUM ->
-  //  |/
-  //  +
-  //  v
-  // *-*-*
-  // | | | ...
-  // *-*-*
-  //
-  ::Petsc::device::cupm::kernels::util::grid_stride_1D(size, [&](PetscInt i) {
-    PetscScalar z_sum = 0;
-
-    for (auto j = i * MDOT_WORKGROUP_SIZE; j < (i + 1) * MDOT_WORKGROUP_SIZE; ++j) z_sum += results[j];
-    local_results[local_i++] = z_sum;
-  });
-  // if we needed more than 1 workgroup to handle the vector we should sync since other threads
-  // may currently be reading from results
-  if (size >= MDOT_WORKGROUP_SIZE) __syncthreads();
-  // Local buffer is now written to global memory
-  ::Petsc::device::cupm::kernels::util::grid_stride_1D(size, [&](PetscInt i) {
-    const auto j = --local_i;
-
-    if (j >= 0) results[i] = local_results[j];
-  });
-  return;
-}
-
-} // namespace
-
-#if PetscDefined(USING_HCC)
-namespace do_not_use
-{
-
-inline void silence_warning_function_sum_kernel_is_not_needed_and_will_not_be_emitted()
-{
-  (void)sum_kernel;
-}
-
-} // namespace do_not_use
-#endif
-
 } // namespace kernels
 
 template <device::cupm::DeviceType T>
@@ -1380,7 +1326,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::MDot_(std::false_type, Vec xin, PetscInt n
   // how many sub streams to create, if nv <= batchsize we can do this without looping, so we
   // do not create substreams. Note we don't create more than 8 streams, in practice we could
   // not get more parallelism with higher numbers.
-  const auto   num_sub_streams = nv > batchsize ? std::min((nv + batchsize) / batchsize, batchsize) : 0;
+  const auto   num_sub_streams = nv > batchsize ? std::min((nv + batchsize - 1) / batchsize, batchsize) : 0;
   const auto   n               = xin->map->n;
   const auto   nwork           = nv * MDOT_WORKGROUP_NUM;
   PetscScalar *d_results;
@@ -1389,7 +1335,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::MDot_(std::false_type, Vec xin, PetscInt n
   PetscFunctionBegin;
   PetscCall(GetHandlesFrom_(dctx, &stream));
   // allocate scratchpad memory for the results of individual work groups
-  PetscCall(PetscDeviceMalloc(dctx, PETSC_MEMTYPE_CUPM(), nwork, PETSC_DECIDE, &d_results));
+  PetscCall(PetscDeviceMalloc(dctx, PETSC_MEMTYPE_CUPM(), nwork + nv, PETSC_DECIDE, &d_results));
   {
     const auto          xptr       = DeviceArrayRead(dctx, xin);
     PetscInt            yidx       = 0;
@@ -1450,9 +1396,9 @@ inline PetscErrorCode VecSeq_CUPM<T>::MDot_(std::false_type, Vec xin, PetscInt n
     PetscCall(PetscDeviceContextJoin(dctx, num_sub_streams, PETSC_DEVICE_CONTEXT_JOIN_DESTROY, &sub));
   }
 
-  PetscCall(PetscCUPMLaunchKernel1D(nv, 0, stream, kernels::sum_kernel, nv, d_results));
+  PetscCall(PetscCUPMLaunchKernel1D(nv, 0, stream, device::cupm::kernels::sum_dots<PetscScalar>, nv, MDOT_WORKGROUP_NUM, d_results, d_results + nwork));
   // copy result of device reduction to host
-  PetscCall(PetscCUPMMemcpyAsync(z, d_results, nv, cupmMemcpyDeviceToHost, stream));
+  PetscCall(PetscCUPMMemcpyAsync(z, d_results + nwork, nv, cupmMemcpyDeviceToHost, stream));
   // do these now while final reduction is in flight
   PetscCall(PetscLogGpuFlops(nwork));
   PetscCall(PetscDeviceFree(dctx, d_results));

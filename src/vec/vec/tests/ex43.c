@@ -3,25 +3,24 @@ static char help[] = "Tests VecMDot(),VecDot(),VecMTDot(), and VecTDot()\n";
 #include <petscvec.h>
 #include <petscdevice.h>
 
-static PetscErrorCode TestRepeatedMDot(void)
+static PetscErrorCode TestRepeatedMDot(PetscInt n, PetscInt width)
 {
   const PetscStreamType streams[] = {PETSC_STREAM_DEFAULT, PETSC_STREAM_NONBLOCKING, PETSC_STREAM_NONBLOCKING_WITH_BARRIER};
-  const PetscInt        counts[]  = {2, 8, 9};
+  const PetscInt        counts[]  = {2, 8, width};
   PetscDeviceContext    saved, dctx;
-  PetscInt              n = 8 * 1024 * 1024, N;
+  PetscInt              N;
   PetscMPIInt           rank;
   PetscBool             empty = PETSC_FALSE;
 
   PetscFunctionBeginUser;
-  PetscCall(PetscOptionsGetInt(NULL, NULL, "-mdot_size", &n, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-mdot_empty_rank", &empty, NULL));
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   if (empty && rank) n = 0;
   PetscCall(PetscDeviceContextGetCurrentContext(&saved));
   for (size_t s = 0; s < PETSC_STATIC_ARRAY_LENGTH(streams); ++s) {
-    Vec                x, y, ys[9];
+    Vec                x, y, ys[384];
     PetscScalar       *a;
-    PetscScalar        dots[9];
+    PetscScalar        dots[384];
     const PetscScalar *ar;
 
     PetscCall(PetscDeviceContextDuplicate(saved, &dctx));
@@ -40,7 +39,7 @@ static PetscErrorCode TestRepeatedMDot(void)
     PetscCall(VecRestoreArrayWrite(y, &a));
     PetscCall(VecGetArrayReadAndMemType(y, &ar, NULL));
     PetscCall(VecRestoreArrayReadAndMemType(y, &ar));
-    for (PetscInt j = 0; j < 9; ++j) ys[j] = y;
+    for (PetscInt j = 0; j < width; ++j) ys[j] = y;
     for (size_t c = 0; c < PETSC_STATIC_ARRAY_LENGTH(counts); ++c) {
       PetscInt nv = counts[c];
 
@@ -126,7 +125,14 @@ int main(int argc, char **argv)
       }
     }
   }
-  if (test_repeated) PetscCall(TestRepeatedMDot());
+  if (test_repeated) {
+    PetscInt m = 8 * 1024 * 1024;
+
+    PetscCall(PetscOptionsGetInt(NULL, NULL, "-mdot_size", &m, NULL));
+    PetscCall(TestRepeatedMDot(m, 9));
+    // exercise multiple blocks in the final real CUPM reduction
+    if (!PetscDefined(USE_COMPLEX)) PetscCall(TestRepeatedMDot(128, 384));
+  }
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Test completed successfully!\n"));
   PetscCall(PetscFree(val_dot));
   PetscCall(PetscFree(val_mdot));
