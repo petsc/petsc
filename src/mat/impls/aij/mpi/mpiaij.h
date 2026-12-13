@@ -169,7 +169,7 @@ PETSC_INTERN PetscErrorCode MatTransposeMatMultSymbolic_MPIAIJ_MPIAIJ(Mat, Mat, 
 PETSC_INTERN PetscErrorCode MatTransposeMatMultNumeric_MPIAIJ_MPIAIJ(Mat, Mat, Mat);
 PETSC_INTERN PetscErrorCode MatTransposeMatMultNumeric_MPIAIJ_MPIAIJ_nonscalable(Mat, Mat, Mat);
 PETSC_INTERN PetscErrorCode MatTransposeMatMultNumeric_MPIAIJ_MPIAIJ_matmatmult(Mat, Mat, Mat);
-PETSC_INTERN PetscErrorCode MatTransposeMatMultSymbolic_MPIAIJ_MPIDense(Mat, Mat, PetscReal, Mat);
+PETSC_INTERN PetscErrorCode MatTransposeMatMultSymbolic_MPIXAIJ_MPIDense(Mat, Mat, PetscReal, Mat);
 PETSC_INTERN PetscErrorCode MatGetSeqNonzeroStructure_MPIAIJ(Mat, Mat *);
 
 PETSC_INTERN PetscErrorCode MatSetFromOptions_MPIAIJ(Mat, PetscOptionItems);
@@ -203,14 +203,14 @@ typedef struct {
   PetscSF            sfinuse; /* the sf[] entry the outstanding scatter uses, NULL when no scatter is in flight */
   const PetscScalar *barray;  /* root array, the local block of B that scatter reads */
   PetscScalar       *warray;  /* leaf array, the workB that scatter writes */
-} MPIAIJ_MPIDense;
+} MPIXAIJ_MPIDense;
 
-PETSC_INTERN PetscErrorCode MatMPIDenseScatterSetUp_Private(VecScatter, PetscInt, PetscInt, PetscInt, Mat, Mat, MPIAIJ_MPIDense *, PetscInt *, PetscInt *);
-PETSC_INTERN PetscErrorCode MatMPIDenseScatterDestroy_Private(MPIAIJ_MPIDense *);
-PETSC_INTERN PetscErrorCode MatMPIDenseScatterUpdateLDA_Private(VecScatter, PetscInt, Mat, Mat, MPIAIJ_MPIDense *);
-PETSC_INTERN PetscErrorCode MatMPIDenseScatter_Private(VecScatter, PetscInt, PetscInt, Mat, MPIAIJ_MPIDense *, Mat, Mat);
+PETSC_INTERN PetscErrorCode MatMPIDenseScatterSetUp_Private(VecScatter, PetscInt, PetscInt, PetscInt, Mat, Mat, MPIXAIJ_MPIDense *, PetscInt *, PetscInt *);
+PETSC_INTERN PetscErrorCode MatMPIDenseScatterDestroy_Private(MPIXAIJ_MPIDense *);
+PETSC_INTERN PetscErrorCode MatMPIDenseScatterUpdateLDA_Private(VecScatter, PetscInt, Mat, Mat, MPIXAIJ_MPIDense *);
+PETSC_INTERN PetscErrorCode MatMPIDenseScatter_Private(VecScatter, PetscInt, PetscInt, Mat, MPIXAIJ_MPIDense *, Mat, Mat);
 PETSC_INTERN PetscErrorCode MatMPIDenseGetBatchSize_Private(PetscInt, PetscInt, Mat, Mat, PetscInt *, PetscInt *);
-PETSC_INTERN PetscErrorCode MatMPIAIJ_MPIDenseProductNumeric_Private(Mat, Mat, Mat, MatProductType, PetscBool);
+PETSC_INTERN PetscErrorCode MatMPIXAIJ_MPIDenseProductNumeric_Private(Mat, Mat, Mat, MatProductType, PetscBool);
 
 /* compute apa = A[i,:]*P = Ad[i,:]*P_loc + Ao*[i,:]*P_oth using sparse axpy */
 #define AProw_scalable(i, ad, ao, p_loc, p_oth, api, apj, apa) \

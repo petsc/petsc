@@ -2892,6 +2892,7 @@ PETSC_INTERN PetscErrorCode MatConvert_MPIBAIJ_MPIAdj(Mat B, MatType newtype, Ma
 }
 
 #include <../src/mat/impls/aij/mpi/mpiaij.h>
+#include <../src/mat/impls/dense/mpi/mpidense.h>
 
 PETSC_INTERN PetscErrorCode MatConvert_SeqBAIJ_SeqAIJ(Mat, MatType, MatReuse, Mat *);
 
@@ -2976,139 +2977,12 @@ M*/
 
 PETSC_INTERN PetscErrorCode MatMPIBAIJ_MPIDenseDestroy(PetscCtxRt ctx)
 {
-  MPIAIJ_MPIDense *data = *(MPIAIJ_MPIDense **)ctx;
+  MPIXAIJ_MPIDense *data = *(MPIXAIJ_MPIDense **)ctx;
 
   PetscFunctionBegin;
   PetscCall(MatDestroy(&data->source));
   PetscCall(MatMPIDenseScatterDestroy_Private(data));
   PetscCall(PetscFree(data));
-  PetscFunctionReturn(PETSC_SUCCESS);
-}
-
-static PetscErrorCode MatMatMultNumeric_MPIBAIJ_MPIDense(Mat A, Mat B, Mat C)
-{
-  Mat_MPIBAIJ     *baij   = (Mat_MPIBAIJ *)A->data;
-  Mat_MPIDense    *bdense = (Mat_MPIDense *)B->data;
-  Mat_MPIDense    *cdense = (Mat_MPIDense *)C->data;
-  Mat              workB;
-  MPIAIJ_MPIDense *data;
-  PetscInt         bs;
-
-  PetscFunctionBegin;
-  MatCheckProduct(C, 3);
-  PetscCheck(C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
-  data = (MPIAIJ_MPIDense *)C->product->data;
-  PetscCall(MatGetBlockSize(A, &bs));
-  PetscCall(MatMPIDenseScatterUpdateLDA_Private(baij->Mvctx, bs, B, C, data));
-  if (!cdense->A->product) {
-    PetscCall(MatProductCreateWithMat(baij->A, bdense->A, NULL, cdense->A));
-    PetscCall(MatProductSetType(cdense->A, MATPRODUCT_AB));
-    PetscCall(MatProductSetFromOptions(cdense->A));
-    PetscCall(MatProductSymbolic(cdense->A));
-  } else PetscCall(MatProductReplaceMats(baij->A, bdense->A, NULL, cdense->A));
-  PetscCall(MatProductNumeric(cdense->A));
-
-  if (data->workB->cmap->n == B->cmap->N) {
-    workB = data->workB;
-    PetscCall(MatMPIDenseScatter_Private(baij->Mvctx, baij->B->cmap->n, bs, workB, data, B, C));
-    if (data->source) {
-      PetscCall(MatProductReplaceMats(baij->B, workB, NULL, data->source));
-      PetscCall(MatProductNumeric(data->source));
-      PetscCall(MatAXPY(cdense->A, 1.0, data->source, SAME_NONZERO_PATTERN));
-    }
-  } else {
-    Mat           Bb, Cb, workC;
-    Mat_MPIDense *cbdense;
-    PetscInt      BN = B->cmap->N, n = data->workB->cmap->n, cols;
-
-    PetscCheck(n > 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Column batch size must be positive");
-    for (PetscInt i = 0; i < BN; i += n) {
-      cols  = PetscMin(n, BN - i);
-      workB = data->workB;
-      workC = data->source;
-      if (cols != n) {
-        PetscCall(MatDenseGetSubMatrix(data->workB, PETSC_DECIDE, PETSC_DECIDE, 0, cols, &workB));
-        if (workC) PetscCall(MatDenseGetSubMatrix(data->source, PETSC_DECIDE, PETSC_DECIDE, 0, cols, &workC));
-      }
-      PetscCall(MatDenseGetSubMatrix(B, PETSC_DECIDE, PETSC_DECIDE, i, i + cols, &Bb));
-      PetscCall(MatDenseGetSubMatrix(C, PETSC_DECIDE, PETSC_DECIDE, i, i + cols, &Cb));
-      PetscCall(MatMPIDenseScatter_Private(baij->Mvctx, baij->B->cmap->n, bs, workB, data, Bb, C));
-      if (workC) {
-        cbdense = (Mat_MPIDense *)Cb->data;
-        PetscCall(MatProductReplaceMats(baij->B, workB, NULL, workC));
-        PetscCall(MatProductNumeric(workC));
-        PetscCall(MatAXPY(cbdense->A, 1.0, workC, SAME_NONZERO_PATTERN));
-      }
-      if (cols != n) {
-        if (workC) PetscCall(MatDenseRestoreSubMatrix(data->source, &workC));
-        PetscCall(MatDenseRestoreSubMatrix(data->workB, &workB));
-      }
-      PetscCall(MatDenseRestoreSubMatrix(B, &Bb));
-      PetscCall(MatDenseRestoreSubMatrix(C, &Cb));
-    }
-  }
-  PetscFunctionReturn(PETSC_SUCCESS);
-}
-
-static PetscErrorCode MatMatMultSymbolic_MPIBAIJ_MPIDense(Mat A, Mat B, PetscReal fill, Mat C)
-{
-  Mat_MPIBAIJ     *baij = (Mat_MPIBAIJ *)A->data;
-  MPIAIJ_MPIDense *data;
-  VecScatter       ctx = baij->Mvctx;
-  PetscInt         nz  = baij->B->cmap->n, bs;
-  PetscInt         Am = A->rmap->n, BN = B->cmap->N, Bbn, numBb;
-  Mat              workB1, workC1;
-
-  PetscFunctionBegin;
-  MatCheckProduct(C, 4);
-  PetscCheck(!C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
-  PetscCall(MatDenseSetUpProduct_Private(C, A->rmap, B->cmap, B, NULL));
-  PetscCall(MatGetBlockSize(A, &bs));
-  PetscCall(PetscNew(&data));
-  PetscCall(MatMPIDenseScatterSetUp_Private(ctx, nz, bs, Am, B, C, data, &Bbn, &numBb));
-
-  PetscCall(MatProductClear(baij->A));
-  PetscCall(MatProductClear(((Mat_MPIDense *)B->data)->A));
-  PetscCall(MatProductClear(((Mat_MPIDense *)C->data)->A));
-  PetscCall(MatProductCreateWithMat(baij->A, ((Mat_MPIDense *)B->data)->A, NULL, ((Mat_MPIDense *)C->data)->A));
-  PetscCall(MatProductSetType(((Mat_MPIDense *)C->data)->A, MATPRODUCT_AB));
-  PetscCall(MatProductSetFromOptions(((Mat_MPIDense *)C->data)->A));
-  PetscCall(MatProductSymbolic(((Mat_MPIDense *)C->data)->A));
-
-  if (nz) {
-    PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, Am, Bbn ? Bbn : BN, NULL, &data->source));
-    PetscCall(MatProductCreateWithMat(baij->B, data->workB, NULL, data->source));
-    PetscCall(MatProductSetType(data->source, MATPRODUCT_AB));
-    PetscCall(MatProductSetFromOptions(data->source));
-    PetscCall(MatProductSymbolic(data->source));
-    if (numBb && BN % Bbn) {
-      PetscCall(MatDenseGetSubMatrix(data->workB, PETSC_DECIDE, PETSC_DECIDE, 0, BN % Bbn, &workB1));
-      PetscCall(MatDenseGetSubMatrix(data->source, PETSC_DECIDE, PETSC_DECIDE, 0, BN % Bbn, &workC1));
-      PetscCall(MatProductCreateWithMat(baij->B, workB1, NULL, workC1));
-      PetscCall(MatProductSetType(workC1, MATPRODUCT_AB));
-      PetscCall(MatProductSetFromOptions(workC1));
-      PetscCall(MatProductSymbolic(workC1));
-      PetscCall(MatDenseRestoreSubMatrix(data->source, &workC1));
-      PetscCall(MatDenseRestoreSubMatrix(data->workB, &workB1));
-    }
-  }
-
-  C->product->data       = data;
-  C->product->destroy    = MatMPIBAIJ_MPIDenseDestroy;
-  C->ops->matmultnumeric = MatMatMultNumeric_MPIBAIJ_MPIDense;
-  PetscFunctionReturn(PETSC_SUCCESS);
-}
-
-PETSC_INTERN PetscErrorCode MatProductSetFromOptions_MPIBAIJ_MPIDense(Mat C)
-{
-  Mat_Product *product = C->product;
-
-  PetscFunctionBegin;
-  MatCheckProduct(C, 1);
-  if (product->type == MATPRODUCT_AB) {
-    C->ops->matmultsymbolic = MatMatMultSymbolic_MPIBAIJ_MPIDense;
-    C->ops->productsymbolic = MatProductSymbolic_AB;
-  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3182,7 +3056,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_MPIBAIJ(Mat B)
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatSetHashTableFactor_C", MatSetHashTableFactor_MPIBAIJ));
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatConvert_mpibaij_is_C", MatConvert_XAIJ_IS));
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatGetMultPetscSF_C", MatGetMultPetscSF_MPIBAIJ));
-  PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatProductSetFromOptions_mpibaij_mpidense_C", MatProductSetFromOptions_MPIBAIJ_MPIDense));
+  PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatProductSetFromOptions_mpibaij_mpidense_C", MatProductSetFromOptions_MPIXAIJ_MPIDense));
 #if PetscDefined(HAVE_LIBXSMM)
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatConvert_mpibaij_mpibaijlibxsmm_C", MatConvert_MPIBAIJ_MPIBAIJLIBXSMM));
 #endif

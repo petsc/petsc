@@ -27,7 +27,7 @@ typedef struct { /* used by MatMatTransposeMultxxx_MPIDense_MPIDense() */
 
 PETSC_INTERN PetscErrorCode MatSetUpMultiply_MPIDense(Mat);
 PETSC_INTERN PetscErrorCode MatCreateSubMatrices_MPIDense(Mat, PetscInt, const IS[], const IS[], MatReuse, Mat *[]);
-PETSC_INTERN PetscErrorCode MatProductSetFromOptions_MPIAIJ_MPIDense(Mat);
+PETSC_INTERN PetscErrorCode MatProductSetFromOptions_MPIXAIJ_MPIDense(Mat);
 
 PETSC_INTERN PetscErrorCode MatProductSetFromOptions_MPIDense_MPIAIJ(Mat);
 

@@ -1746,7 +1746,7 @@ static PetscErrorCode MatNorm_MPIAIJKokkos(Mat mat, NormType type, PetscReal *no
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PETSC_INTERN PetscErrorCode MatProductSetFromOptions_MPIAIJ_MPIDense(Mat);
+PETSC_INTERN PetscErrorCode MatProductSetFromOptions_MPIXAIJ_MPIDense(Mat);
 
 static PetscErrorCode MatSetOps_MPIAIJKokkos(Mat B)
 {
@@ -1768,12 +1768,12 @@ static PetscErrorCode MatSetOps_MPIAIJKokkos(Mat B)
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatMPIAIJGetLocalMatMerge_C", MatMPIAIJGetLocalMatMerge_MPIAIJKokkos));
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatSetPreallocationCOO_C", MatSetPreallocationCOO_MPIAIJKokkos));
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatSetValuesCOO_C", MatSetValuesCOO_MPIAIJKokkos));
-  PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatProductSetFromOptions_mpiaijkokkos_mpidense_C", MatProductSetFromOptions_MPIAIJ_MPIDense));
+  PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatProductSetFromOptions_mpiaijkokkos_mpidense_C", MatProductSetFromOptions_MPIXAIJ_MPIDense));
 #if PetscDefined(HAVE_CUDA)
-  PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatProductSetFromOptions_mpiaijkokkos_mpidensecuda_C", MatProductSetFromOptions_MPIAIJ_MPIDense));
+  PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatProductSetFromOptions_mpiaijkokkos_mpidensecuda_C", MatProductSetFromOptions_MPIXAIJ_MPIDense));
 #endif
 #if PetscDefined(HAVE_HIP)
-  PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatProductSetFromOptions_mpiaijkokkos_mpidensehip_C", MatProductSetFromOptions_MPIAIJ_MPIDense));
+  PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatProductSetFromOptions_mpiaijkokkos_mpidensehip_C", MatProductSetFromOptions_MPIXAIJ_MPIDense));
 #endif
 #if PetscDefined(HAVE_HYPRE)
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatConvert_mpiaijkokkos_hypre_C", MatConvert_AIJ_HYPRE));
