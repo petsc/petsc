@@ -2555,7 +2555,19 @@ static PetscErrorCode DMPlexComputeCellGeometryFEM_FE(DM dm, PetscFE fe, PetscIn
     PetscCall(PetscFEGetCellTabulation(fe, J ? 1 : 0, &T));
     PetscCheck(numCoords == pdim * cdim, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "There are %" PetscInt_FMT " coordinates for point %" PetscInt_FMT " != %" PetscInt_FMT "*%" PetscInt_FMT, numCoords, point, pdim, cdim);
   } else {
-    PetscCall(PetscFECreateTabulation(fe, 1, Nq, quadPoints, J ? 1 : 0, &T));
+    PetscObjectState state;
+
+    // Cell loops pass the same quadrature for every cell, so the tabulation is cached on the element
+    PetscCall(PetscObjectStateGet((PetscObject)quad, &state));
+    if (fe->geomQuad != quad || fe->geomQuadState != state || !fe->geomT || fe->geomT->Np != Nq || fe->geomT->K < (J ? 1 : 0)) {
+      PetscCall(PetscTabulationDestroy(&fe->geomT));
+      PetscCall(PetscObjectReference((PetscObject)quad));
+      PetscCall(PetscQuadratureDestroy(&fe->geomQuad));
+      fe->geomQuad      = quad;
+      fe->geomQuadState = state;
+      PetscCall(PetscFECreateTabulation(fe, 1, Nq, quadPoints, 1, &fe->geomT));
+    }
+    T = fe->geomT;
   }
   {
     const PetscReal *basis    = T->T[0];
@@ -2614,7 +2626,6 @@ static PetscErrorCode DMPlexComputeCellGeometryFEM_FE(DM dm, PetscFE fe, PetscIn
       }
     } else PetscCheck(!detJ && !invJ, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Need J to compute invJ or detJ");
   }
-  if (feQuad != quad) PetscCall(PetscTabulationDestroy(&T));
   PetscCall(DMPlexRestoreCellCoordinates(dm, point, &isDG, &numCoords, &array, &coords));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -583,6 +583,7 @@ PetscErrorCode PetscQuadratureSetData(PetscQuadrature q, PetscInt dim, PetscInt 
     PetscAssertPointer(weights, 6);
     q->weights = weights;
   }
+  PetscCall(PetscObjectStateIncrease((PetscObject)q));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
