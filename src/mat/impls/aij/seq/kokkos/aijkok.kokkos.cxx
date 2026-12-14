@@ -611,11 +611,14 @@ static PetscErrorCode MatDuplicate_SeqAIJKokkos(Mat A, MatDuplicateOption dupOpt
     bkok->a_dual.clear_sync_state(); /* Clear B's sync state as it will be decided below */
     /* Now copy values to B if needed */
     if (dupOption == MAT_COPY_VALUES) {
+      auto exec = PetscGetKokkosExecutionSpace();
+
+      /* Copy on PetscGetKokkosExecutionSpace() so the copy is ordered before later work (eg, MatScale, MatNorm) on the same stream */
       if (akok->a_dual.need_sync_device()) {
-        Kokkos::deep_copy(bkok->a_dual.view_host(), akok->a_dual.view_host());
+        PetscCallCXX(Kokkos::deep_copy(exec, bkok->a_dual.view_host(), akok->a_dual.view_host()));
         bkok->a_dual.modify_host();
       } else { /* If device has the latest data, we only copy data on device */
-        Kokkos::deep_copy(bkok->a_dual.view_device(), akok->a_dual.view_device());
+        PetscCallCXX(Kokkos::deep_copy(exec, bkok->a_dual.view_device(), akok->a_dual.view_device()));
         bkok->a_dual.modify_device();
       }
     } else { /* MAT_DO_NOT_COPY_VALUES or MAT_SHARE_NONZERO_PATTERN. B's values should be zeroed */
