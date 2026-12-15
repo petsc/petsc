@@ -1539,9 +1539,10 @@ PETSC_EXTERN void PetscStackSAWsTakeAccess(void);
 M*/
   #define PetscStackPushNoCheck(funct, petsc_routine, hot) \
     do { \
+      PetscStack *const petscstack_p__ = &petscstack; /* one thread-local lookup per use */ \
       PetscStackSAWsTakeAccess(); \
-      if (petscstack.check == PETSC_BOOL3_UNKNOWN) petscstack.check = PetscBoolToBool3(petscstackcheck); \
-      PetscStackPush_Private(petscstack, __FILE__, funct, __LINE__, petsc_routine, hot); \
+      if (petscstack_p__->check == PETSC_BOOL3_UNKNOWN) petscstack_p__->check = PetscBoolToBool3(petscstackcheck); \
+      PetscStackPush_Private(*petscstack_p__, __FILE__, funct, __LINE__, petsc_routine, hot); \
       PetscStackSAWsGrantAccess(); \
     } while (0)
 
@@ -1573,7 +1574,9 @@ M*/
 M*/
   #define PetscStackUpdateLine \
     do { \
-      if (petscstack.currentsize > 0 && petscstack.currentsize <= PETSCSTACKSIZE && petscstack.function[petscstack.currentsize - 1] == PETSC_FUNCTION_NAME) petscstack.line[petscstack.currentsize - 1] = __LINE__; \
+      PetscStack *const petscstack_p__ = &petscstack; \
+      const int         petscstack_n__ = petscstack_p__->currentsize; \
+      if (petscstack_n__ > 0 && petscstack_n__ <= PETSCSTACKSIZE && petscstack_p__->function[petscstack_n__ - 1] == PETSC_FUNCTION_NAME) petscstack_p__->line[petscstack_n__ - 1] = __LINE__; \
     } while (0)
 
   /*MC
@@ -1647,21 +1650,23 @@ M*/
 M*/
   #define PetscStackPopNoCheck(funct) \
     do { \
+      PetscStack *const petscstack_p__ = &petscstack; \
       PetscStackSAWsTakeAccess(); \
-      PetscStackPop_Private(petscstack, funct); \
+      PetscStackPop_Private(*petscstack_p__, funct); \
       PetscStackSAWsGrantAccess(); \
     } while (0)
 
   #define PetscStackClearTop \
     do { \
+      PetscStack *const petscstack_p__ = &petscstack; \
       PetscStackSAWsTakeAccess(); \
-      if (petscstack.currentsize > 0 && --petscstack.currentsize < PETSCSTACKSIZE) { \
-        petscstack.function[petscstack.currentsize]     = PETSC_NULLPTR; \
-        petscstack.file[petscstack.currentsize]         = PETSC_NULLPTR; \
-        petscstack.line[petscstack.currentsize]         = 0; \
-        petscstack.petscroutine[petscstack.currentsize] = 0; \
+      if (petscstack_p__->currentsize > 0 && --petscstack_p__->currentsize < PETSCSTACKSIZE) { \
+        petscstack_p__->function[petscstack_p__->currentsize]     = PETSC_NULLPTR; \
+        petscstack_p__->file[petscstack_p__->currentsize]         = PETSC_NULLPTR; \
+        petscstack_p__->line[petscstack_p__->currentsize]         = 0; \
+        petscstack_p__->petscroutine[petscstack_p__->currentsize] = 0; \
       } \
-      petscstack.hotdepth = petscstack.hotdepth > 0 ? petscstack.hotdepth - 1 : 0; \
+      petscstack_p__->hotdepth = petscstack_p__->hotdepth > 0 ? petscstack_p__->hotdepth - 1 : 0; \
       PetscStackSAWsGrantAccess(); \
     } while (0)
 
