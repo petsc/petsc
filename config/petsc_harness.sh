@@ -199,6 +199,7 @@ function petsc_testrun() {
      printcmd "$cmd"
   fi
 
+  runstart=$(date +%s)
   eval "{ time -p $cmd ; } 2>> timing.out"
   cmd_res=$?
   # If testing the error output then we don't test the error code itself
@@ -212,6 +213,7 @@ function petsc_testrun() {
   if [ $cmd_res -eq 96 ] || [ $cmd_res -eq 97 ] || [ $cmd_res -eq 98 ] || [ $cmd_res -eq 134 ] || [ $cmd_res -eq 144 ]; then
     printf "# retrying %s\n" "${tlabel}" | tee -a "${testlogerrfile}"
     sleep 3
+    runstart=$(date +%s)
     eval "{ time -p $cmd ; } 2>> timing.out"
     cmd_res=$?
   fi
@@ -219,14 +221,15 @@ function petsc_testrun() {
   # It appears current MPICH and Open MPI just shut down the job execution and do not return an error code to the executable
   # ETIMEDOUT=110 was used by Open MPI 3.0.  MPICH used 255
   # Earlier Open MPI versions returned 1 and the error string
-  # Here we only grep for error strings in output
+  # Detect a timeout from the error strings in the output, or from a run that exited with code 255 after the full time limit
   #if [ $cmd_res -eq 110 -o $cmd_res -eq 255 ] || \
   if \
         grep -F -q -s 'I_MPI_JOB_TIMEOUT' "$2" "$3" || \
         grep -F -q -s 'APPLICATION TIMED OUT' "$2" "$3" || \
         grep -F -q -s MPIEXEC_TIMEOUT "$2" "$3" || \
         grep -F -q -s 'APPLICATION TERMINATED WITH THE EXIT STRING: job ending due to timeout' "$2" "$3" || \
-        grep -q -s "Timeout after [0-9]* seconds. Terminating job" "$2" "$3"; then
+        grep -q -s "Timeout after [0-9]* seconds. Terminating job" "$2" "$3" || \
+        { [ $cmd_res -eq 255 ] && [ $(( $(date +%s) - runstart )) -ge "$MPIEXEC_TIMEOUT" ]; }; then
     timed_out=1
     # If timed out, then ensure non-zero error code
     if [ $cmd_res -eq 0 ]; then
