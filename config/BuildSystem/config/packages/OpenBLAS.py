@@ -49,14 +49,28 @@ class Configure(config.package.Package):
     import os
     config.package.Package.configureLibrary(self)
     if self.found:
-      # TODO: Use openblas_get_config() or openblas_config.h to determine use of OpenMP and 64-bit indices for prebuilt OpenBLAS libraries
+      # TODO: Use openblas_get_config() to determine use of OpenMP for prebuilt OpenBLAS libraries
       if not hasattr(self,'usesopenmp'): self.usesopenmp = 'unknown'
       if self.directory:
         self.libDir = os.path.join(self.directory,self.libDirs[0])
         self.include = [os.path.join(self.directory,'include')]
       else:
         self.libDir = None
+      self.checkIndexSize()
     if not hasattr(self,'known64'): self.known64 = 'unknown'
+    return
+
+  def checkIndexSize(self):
+    '''Determines from openblas_config.h if OpenBLAS uses 64-bit integers'''
+    if not self.include: return
+    oldFlags = self.compilers.CPPFLAGS
+    self.compilers.CPPFLAGS += ' '+self.headers.toString(self.include)
+    if self.checkCompile('#include <openblas_config.h>', '#if !defined(OPENBLAS_USE64BITINT)\n#error 32-bit integers\n#endif\n'):
+      self.known64 = '64'
+    elif self.checkCompile('#include <openblas_config.h>', ''):
+      self.known64 = '32'
+    self.compilers.CPPFLAGS = oldFlags
+    self.log.write('OpenBLAS integer size from openblas_config.h: '+getattr(self,'known64','unknown')+'\n')
     return
 
   def versionToStandardForm(self,ver):
