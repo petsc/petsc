@@ -2634,7 +2634,7 @@ cdef class PC(Object):
         petsc.PCPatchSetDiscretisationInfo
 
         """
-        cdef PetscInt numSubSpaces = len(dms)
+        cdef PetscInt numSubSpaces = asInt(len(dms))
         cdef PetscInt numGhostBcs = 0, numGlobalBcs = 0
         cdef PetscInt *dofsPerCell = NULL
         cdef const PetscInt **ccellDofMaps = NULL
