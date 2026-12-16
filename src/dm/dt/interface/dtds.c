@@ -3590,7 +3590,7 @@ PetscErrorCode PetscDSGetBoundary(PetscDS ds, PetscInt bd, PetscWeakForm *wf, DM
   Note:
   The pointwise functions in the weak form of each boundary remain in effect. This function moves each weak form key from the previous label to the new label.
 
-.seealso: `PetscDS`, `PetscDSAddBoundary()`, `DM`, `PetscDSCopyBoundary()`, `PetscDSCreate()`, `DMGetLabel()`
+.seealso: `PetscDS`, `PetscDSAddBoundary()`, `DM`, `PetscDSCopyBoundary()`, `PetscDSCopy()`, `PetscDSCreate()`, `DMGetLabel()`
 @*/
 PetscErrorCode PetscDSUpdateBoundaryLabels(PetscDS ds, DM dm)
 {
@@ -3970,16 +3970,17 @@ PetscErrorCode PetscDSCopyBounds(PetscDS ds, PetscDS newds)
 
   Note:
   This copies constants, exact solutions, bounds, discretizations, equations, field contexts,
-  cohesive flags, jet degrees, and boundary conditions.
+  cohesive flags, jet degrees, and boundary conditions. Each boundary uses the label of `dmNew` with the same name, and the
+  pointwise functions in its weak form move to that label. If `dmNew` has no such label, the boundary label is `NULL` and
+  its weak form does not change.
 
-.seealso: `PetscDS`, `PetscDSCopyEquations()`, `PetscDSCopyConstants()`, `PetscDSCopyExactSolutions()`, `PetscDSCopyBounds()`, `PetscDSCopyBoundary()`
+.seealso: `PetscDS`, `PetscDSCopyEquations()`, `PetscDSCopyConstants()`, `PetscDSCopyExactSolutions()`, `PetscDSCopyBounds()`, `PetscDSCopyBoundary()`, `PetscDSUpdateBoundaryLabels()`
 @*/
 PetscErrorCode PetscDSCopy(PetscDS ds, PetscInt minDegree, PetscInt maxDegree, DM dmNew, PetscDS dsNew)
 {
-  DSBoundary b;
-  PetscInt   cdim, Nf, f, d;
-  PetscBool  isCohesive;
-  void      *ctx;
+  PetscInt  cdim, Nf, f, d;
+  PetscBool isCohesive;
+  void     *ctx;
 
   PetscFunctionBegin;
   PetscCall(PetscDSCopyConstants(ds, dsNew));
@@ -4001,11 +4002,8 @@ PetscErrorCode PetscDSCopy(PetscDS ds, PetscInt minDegree, PetscInt maxDegree, D
     PetscCall(PetscDSSetCoordinateDimension(dsNew, cdim));
   }
   PetscCall(PetscDSCopyBoundary(ds, PETSC_DETERMINE, NULL, dsNew));
-  for (b = dsNew->boundary; b; b = b->next) {
-    PetscCall(DMGetLabel(dmNew, b->lname, &b->label));
-    /* Do not check if label exists here, since p4est calls this for the reference tree which does not have the labels */
-    //PetscCheck(b->label,PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Label %s missing in new DM", name);
-  }
+  // Do not check if label exists here, since p4est calls this for the reference tree which does not have the labels
+  PetscCall(PetscDSUpdateBoundaryLabels(dsNew, dmNew));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
