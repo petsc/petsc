@@ -48,6 +48,7 @@ public:
   static PetscErrorCode DotNorm2(Vec, Vec, PetscScalar *, PetscScalar *) noexcept;
   static PetscErrorCode Max(Vec, PetscInt *, PetscReal *) noexcept;
   static PetscErrorCode Min(Vec, PetscInt *, PetscReal *) noexcept;
+  static PetscErrorCode ReplaceZeros(Vec, PetscScalar, PetscCount *) noexcept;
   static PetscErrorCode SetPreallocationCOO(Vec, PetscCount, const PetscInt[]) noexcept;
   static PetscErrorCode SetValuesCOO(Vec, const PetscScalar[], InsertMode) noexcept;
   static PetscErrorCode ErrorWnorm(Vec, Vec, Vec, NormType, PetscReal, Vec, PetscReal, Vec, PetscReal, PetscReal *, PetscInt *, PetscReal *, PetscInt *, PetscReal *, PetscInt *) noexcept;

@@ -253,16 +253,10 @@ static PetscErrorCode PCSetUp_Jacobi(PC pc)
     if (jac->useabs) PetscCall(VecAbs(diag));
     PetscCall(MatIsSPDKnown(pc->pmat, &isset, &isspd));
     if (jac->fixdiag && (!isset || !isspd)) {
-      PetscScalar *x;
-      PetscCall(VecGetLocalSize(diag, &n));
-      PetscCall(VecGetArray(diag, &x));
-      for (PetscInt i = 0; i < n; i++) {
-        if (x[i] == 0.0) {
-          x[i]     = 1.0;
-          zeroflag = PETSC_TRUE;
-        }
-      }
-      PetscCall(VecRestoreArray(diag, &x));
+      PetscCount nzeros;
+
+      PetscCall(VecReplaceZeros(diag, 1.0, &nzeros));
+      if (nzeros > 0) zeroflag = PETSC_TRUE;
     }
     PetscCall(VecLockReadPush(diag));
   }

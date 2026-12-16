@@ -126,6 +126,25 @@ PetscErrorCode VecGetSize_Seq(Vec vin, PetscInt *size)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+PetscErrorCode VecReplaceZeros_Seq(Vec xin, PetscScalar alpha, PetscCount *count)
+{
+  const PetscInt n        = xin->map->n;
+  PetscCount     replaced = 0;
+  PetscScalar   *x;
+
+  PetscFunctionBegin;
+  PetscCall(VecGetArray(xin, &x));
+  for (PetscInt i = 0; i < n; ++i) {
+    if (x[i] == 0.0) {
+      x[i] = alpha;
+      ++replaced;
+    }
+  }
+  PetscCall(VecRestoreArray(xin, &x));
+  if (count != NULL) *count = replaced;
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 PetscErrorCode VecConjugate_Seq(Vec xin)
 {
   const PetscInt n = xin->map->n;
@@ -784,6 +803,7 @@ static struct _VecOps DvOps = {
   PetscDesignatedInitializer(setstdbasis, NULL),
   PetscDesignatedInitializer(getarrayandmemtypeasync, NULL),
   PetscDesignatedInitializer(setnoisy, NULL),
+  PetscDesignatedInitializer(replacezeros, VecReplaceZeros_Seq),
 };
 
 /*

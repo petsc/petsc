@@ -14,6 +14,7 @@
 #include <thrust/transform_reduce.h>
 #include <thrust/transform.h>
 #include <thrust/reduce.h>
+#include <thrust/replace.h>
 #include <thrust/functional.h>
 #include <thrust/tuple.h>
 #include <thrust/device_ptr.h>
@@ -341,6 +342,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::BindToCPU(Vec v, PetscBool usehost) noexce
   v->ops->mtdot = v->ops->mtdot_local = VecMTDot_Seq;
   VecSetOp_CUPM(max, VecMax_Seq, Max);
   VecSetOp_CUPM(min, VecMin_Seq, Min);
+  VecSetOp_CUPM(replacezeros, VecReplaceZeros_Seq, ReplaceZeros);
   VecSetOp_CUPM(setpreallocationcoo, VecSetPreallocationCOO_Seq, SetPreallocationCOO);
   VecSetOp_CUPM(setvaluescoo, VecSetValuesCOO_Seq, SetValuesCOO);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -993,6 +995,55 @@ inline PetscErrorCode VecSeq_CUPM<T>::SetNoisy(Vec s) noexcept
       )
     );
     // clang-format on
+    PetscCall(PetscLogGpuTimeEnd());
+    PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
+  }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+namespace detail
+{
+struct replace_zeros_functor {
+  PetscScalar *_x;
+  PetscScalar  _alpha;
+
+  replace_zeros_functor(PetscScalar *x, PetscScalar alpha) : _x(x), _alpha(alpha) { }
+
+  // Replace entry i if it is zero and count the replacement
+  PETSC_NODISCARD PETSC_HOSTDEVICE_INLINE_DECL PetscCount operator()(const PetscInt &i) const noexcept
+  {
+    if (_x[i] != PetscScalar{0.0}) return 0;
+    _x[i] = _alpha;
+    return 1;
+  }
+};
+
+// Older Thrust (CUDA 11.7, ROCm 5.4) finds thrust::replace() ambiguous for thrust::complex, so use replace_if()
+struct is_zero {
+  PETSC_NODISCARD PETSC_HOSTDEVICE_INLINE_DECL bool operator()(const PetscScalar &x) const noexcept { return x == PetscScalar{0.0}; }
+};
+} // namespace detail
+
+// v->ops->replacezeros
+template <device::cupm::DeviceType T>
+inline PetscErrorCode VecSeq_CUPM<T>::ReplaceZeros(Vec v, PetscScalar alpha, PetscCount *count) noexcept
+{
+  PetscDeviceContext dctx;
+  cupmStream_t       stream;
+
+  PetscFunctionBegin;
+  PetscCall(GetHandles_(&dctx, &stream));
+  {
+    const auto xptr = DeviceArrayReadWrite(dctx, v).data();
+    const auto nit  = thrust::make_counting_iterator(PetscInt{0});
+
+    PetscCall(PetscLogGpuTimeBegin());
+    if (count != nullptr) PetscCallThrust(*count = THRUST_CALL(thrust::transform_reduce, stream, nit, nit + v->map->n, detail::replace_zeros_functor{xptr, alpha}, PetscCount{0}, thrust::plus<PetscCount>{}););
+    else {
+      const auto dptr = thrust::device_pointer_cast(xptr);
+
+      PetscCallThrust(THRUST_CALL(thrust::replace_if, stream, dptr, dptr + v->map->n, detail::is_zero{}, alpha););
+    }
     PetscCall(PetscLogGpuTimeEnd());
     PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
   }

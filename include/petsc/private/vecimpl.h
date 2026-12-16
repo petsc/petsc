@@ -112,7 +112,8 @@ struct _VecOps {
   PetscErrorCode (*maxpby)(Vec, PetscInt, const PetscScalar *, PetscScalar, Vec *); /* y = beta y + alpha[j] x[j] */
   PetscErrorCode (*setstdbasis)(Vec, PetscInt);
   PetscErrorCode (*getarrayandmemtypeasync)(Vec, PetscMemoryAccessMode, PetscScalar **, PetscMemType *);
-  PetscErrorCode (*setnoisy)(Vec); /* x[i] = deterministic hash of the global index i */
+  PetscErrorCode (*setnoisy)(Vec);                                /* x[i] = deterministic hash of the global index i */
+  PetscErrorCode (*replacezeros)(Vec, PetscScalar, PetscCount *); /* Where x[i] == 0, set x[i] = alpha. If count is not NULL, output the number of replacements summed over all processes */
 };
 
 #if defined(offsetof) && (defined(__cplusplus) || (PETSC_C_VERSION >= 23))

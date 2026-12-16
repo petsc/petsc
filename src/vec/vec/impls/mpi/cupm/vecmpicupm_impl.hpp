@@ -161,6 +161,7 @@ inline PetscErrorCode VecMPI_CUPM<T>::BindToCPU(Vec v, PetscBool usehost) noexce
   VecSetOp_CUPM(placearray, VecPlaceArray_MPI, base_type::template PlaceArray<PETSC_MEMTYPE_HOST>);
   VecSetOp_CUPM(max, VecMax_MPI, Max);
   VecSetOp_CUPM(min, VecMin_MPI, Min);
+  VecSetOp_CUPM(replacezeros, VecReplaceZeros_MPI, ReplaceZeros);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -180,6 +181,14 @@ inline PetscErrorCode VecMPI_CUPM<T>::ErrorWnorm(Vec U, Vec Y, Vec E, NormType w
 {
   PetscFunctionBegin;
   PetscCall(VecErrorWeightedNorms_MPI_Default(U, Y, E, wnormtype, atol, vatol, rtol, vrtol, ignore_max, norm, norm_loc, norma, norma_loc, normr, normr_loc, VecSeq_T::ErrorWnorm));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+template <device::cupm::DeviceType T>
+inline PetscErrorCode VecMPI_CUPM<T>::ReplaceZeros(Vec v, PetscScalar alpha, PetscCount *count) noexcept
+{
+  PetscFunctionBegin;
+  PetscCall(VecReplaceZeros_MPI_Default(v, alpha, count, VecSeq_T::ReplaceZeros));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

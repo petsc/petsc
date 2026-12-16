@@ -53,6 +53,13 @@ PetscErrorCode VecNorm_MPI(Vec xin, NormType type, PetscReal *z)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+PetscErrorCode VecReplaceZeros_MPI(Vec xin, PetscScalar alpha, PetscCount *count)
+{
+  PetscFunctionBegin;
+  PetscCall(VecReplaceZeros_MPI_Default(xin, alpha, count, VecReplaceZeros_Seq));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 PetscErrorCode VecMax_MPI(Vec xin, PetscInt *idx, PetscReal *z)
 {
   const MPI_Op ops[] = {MPIU_MAXLOC, MPIU_MAX};

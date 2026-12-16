@@ -18,6 +18,13 @@ static PetscErrorCode VecDestroy_MPIKokkos(Vec v)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+static PetscErrorCode VecReplaceZeros_MPIKokkos(Vec xin, PetscScalar alpha, PetscCount *count)
+{
+  PetscFunctionBegin;
+  PetscCall(VecReplaceZeros_MPI_Default(xin, alpha, count, VecReplaceZeros_SeqKokkos));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 static PetscErrorCode VecNorm_MPIKokkos(Vec xin, NormType type, PetscReal *z)
 {
   PetscFunctionBegin;
@@ -221,6 +228,7 @@ static PetscErrorCode VecCreate_MPIKokkos_Common(Vec v)
   v->ops->pointwisemin    = VecPointwiseMin_SeqKokkos;
   v->ops->setrandom       = VecSetRandom_SeqKokkos;
   v->ops->setnoisy        = VecSetNoisy_SeqKokkos;
+  v->ops->replacezeros    = VecReplaceZeros_MPIKokkos;
   v->ops->dotnorm2        = VecDotNorm2_MPIKokkos;
   v->ops->waxpy           = VecWAXPY_SeqKokkos;
   v->ops->norm            = VecNorm_MPIKokkos;
