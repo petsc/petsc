@@ -78,11 +78,12 @@ PetscErrorCode MatSNESMFGetSNES(Mat J, SNES *snes)
   MatSNESMFSetReuseBase() allows the caller to force reuse of the
   SNES residual even when a different function is used for differencing.
 */
-static PetscErrorCode MatAssemblyEnd_SNESMF_Private(Mat J, MatAssemblyType mt, PetscBool reuse)
+static PetscErrorCode MatAssemblyEnd_SNESMF_Private(Mat J, MatAssemblyType mt, PetscBool force)
 {
-  MatMFFD j;
-  SNES    snes;
-  Vec     u, f = NULL;
+  MatMFFD   j;
+  SNES      snes;
+  Vec       u, f = NULL;
+  PetscBool reuse = force;
 
   PetscFunctionBegin;
   PetscCall(MatAssemblyEnd_MFFD(J, mt));
@@ -90,7 +91,7 @@ static PetscErrorCode MatAssemblyEnd_SNESMF_Private(Mat J, MatAssemblyType mt, P
   snes = (SNES)j->ctx;
   PetscCall(SNESGetSolution(snes, &u));
   // The SNES residual may differ from the value of the differencing function at the base point.
-  if (reuse == PETSC_FALSE && j->func == (MatMFFDFn *)SNESComputeFunction) {
+  if (force == PETSC_FALSE && j->func == (MatMFFDFn *)SNESComputeFunction && j->funcctx == snes) {
     DM     dm;
     DMSNES dms;
 
@@ -100,6 +101,7 @@ static PetscErrorCode MatAssemblyEnd_SNESMF_Private(Mat J, MatAssemblyType mt, P
   }
   if (reuse == PETSC_TRUE) PetscCall(SNESGetFunction(snes, &f, NULL, NULL));
   PetscCall(MatMFFDSetBase_MFFD(J, u, f));
+  if (f != NULL && force == PETSC_FALSE) j->current_f_state = MATMFFD_F_AUTOMATIC;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -166,12 +168,13 @@ static PetscErrorCode MatSNESMFSetReuseBase_SNESMF(Mat J, PetscBool use)
   Level: advanced
 
   Notes:
-  By default, `MATMFFD` reuses the `SNES` residual when the differencing function is `SNESComputeFunction()`
-  and the `DM` has no separate matrix-free function. Otherwise, `MATMFFD` evaluates the differencing function
-  at the base point.
+  By default, assembly reuses the residual when the differencing function is `SNESComputeFunction()`
+  with the same `SNES` context that created `J` and the `DM` has no separate matrix-free function.
+  Calling `MatMFFDSetFunction()` after assembly cancels this automatic reuse until the next assembly.
 
   With `use` set to `PETSC_TRUE`, the difference quotient is $[G(u + h a) - F(u)]/h$, where $G$ is the
-  differencing function and $F(u)$ is the `SNES` residual. The caller must ensure that $G(u) = F(u)$.
+  differencing function and $F(u)$ is the `SNES` residual. The caller must ensure that $G(u) = F(u)$,
+  even after a call to `MatMFFDSetFunction()`.
 
   After an explicit call to `MatMFFDSetBase()`, this routine has no effect. The caller controls both
   the base point and the optional function value at that point.

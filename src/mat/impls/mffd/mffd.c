@@ -272,7 +272,7 @@ static PetscErrorCode MatView_MFFD(Mat J, PetscViewer viewer)
       PetscCall(VecView(ctx->current_u, viewer));
     }
     PetscCall(PetscOptionsHasName(((PetscObject)J)->options, prefix, "-mat_mffd_view_function", &viewfunction));
-    if (viewfunction == PETSC_TRUE && ctx->current_f_valid == PETSC_TRUE) {
+    if (viewfunction == PETSC_TRUE && ctx->current_f_state != MATMFFD_F_INVALID) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "Function:\n"));
       PetscCall(VecView(ctx->current_f, viewer));
     }
@@ -313,7 +313,7 @@ PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatAssemblyEnd_MFFD(Mat 
   PetscFunctionBegin;
   PetscCall(MatMFFDResetHHistory(J));
   PetscCall(MatShellGetContext(J, &ctx));
-  if (ctx->current_f_allocated == PETSC_TRUE) ctx->current_f_valid = PETSC_FALSE;
+  if (ctx->current_f_state == MATMFFD_F_COMPUTED) ctx->current_f_state = MATMFFD_F_INVALID;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -381,12 +381,11 @@ static PetscErrorCode MatMult_MFFD(Mat mat, Vec a, Vec y)
   if (ctx->current_f == NULL) {
     PetscCall(VecDuplicate(y, &ctx->current_f));
     PetscCall(MatMFFDInheritVecType(mat, ctx->current_f));
-    ctx->current_f_allocated = PETSC_TRUE;
   }
   F = ctx->current_f;
-  if (ctx->current_f_valid == PETSC_FALSE) {
+  if (ctx->current_f_state == MATMFFD_F_INVALID) {
     PetscCall((*ctx->func)(ctx->funcctx, U, F));
-    ctx->current_f_valid = PETSC_TRUE;
+    ctx->current_f_state = MATMFFD_F_COMPUTED;
   }
   PetscCall((*ctx->func)(ctx->funcctx, w, y));
 
@@ -494,10 +493,9 @@ PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatMFFDSetBase_MFFD(Mat 
     PetscCall(MatMFFDInheritVecType(J, F));
     PetscCall(PetscObjectReference((PetscObject)F));
     PetscCall(VecDestroy(&ctx->current_f));
-    ctx->current_f           = F;
-    ctx->current_f_allocated = PETSC_FALSE;
-  } else if (ctx->current_f_allocated == PETSC_FALSE) PetscCall(VecDestroy(&ctx->current_f));
-  ctx->current_f_valid = F != NULL ? PETSC_TRUE : PETSC_FALSE;
+    ctx->current_f = F;
+  } else if (ctx->current_f_state == MATMFFD_F_AUTOMATIC || ctx->current_f_state == MATMFFD_F_PROVIDED) PetscCall(VecDestroy(&ctx->current_f));
+  ctx->current_f_state = F != NULL ? MATMFFD_F_PROVIDED : MATMFFD_F_INVALID;
   if (!ctx->w) PetscCall(VecDuplicate(ctx->current_u, &ctx->w));
   J->assembled = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -597,7 +595,8 @@ static PetscErrorCode MatMFFDSetFunction_MFFD(Mat mat, MatMFFDFn *func, void *fu
   PetscCall(MatShellGetContext(mat, &ctx));
   ctx->func    = func;
   ctx->funcctx = funcctx;
-  if (ctx->current_f_allocated == PETSC_TRUE) ctx->current_f_valid = PETSC_FALSE;
+  if (ctx->current_f_state == MATMFFD_F_AUTOMATIC) PetscCall(VecDestroy(&ctx->current_f));
+  if (ctx->current_f_state != MATMFFD_F_PROVIDED) ctx->current_f_state = MATMFFD_F_INVALID;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -804,15 +803,19 @@ PetscErrorCode MatMFFDGetH(Mat mat, PetscScalar *h)
   Level: advanced
 
   Notes:
-  Calling `MatMFFDSetFunction()` invalidates the base function value computed by `MATMFFD`.
-  If you supplied the value with `MatMFFDSetBase()`, you must keep it consistent with `func` and `funcctx`.
+  Calling `MatMFFDSetFunction()` leaves the base point unchanged and invalidates any base function value
+  computed by `MATMFFD` or automatically reused from `SNES`. The next `MatMult()` that needs this value
+  evaluates `func` at the base point.
+
+  If you supplied the value with `MatMFFDSetBase()` or forced reuse of the `SNES` residual with
+  `MatSNESMFSetReuseBase()`, the matrix retains that value. You must keep it consistent with `func` and `funcctx`.
 
   `MatCreateSNESMF()` selects the differencing function from `SNES`. Use `MatMFFDSetFunction()` to
   override that choice. Call `MatAssemblyBegin()` and `MatAssemblyEnd()` on the matrix in your Jacobian
   routine so that `SNES` can update the base point.
 
 .seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatMFFDFn`, `MatCreateSNESMF()`, `MatMFFDGetH()`, `MatCreateMFFD()`,
-          `MatMFFDSetBase()`, `MatMFFDSetHHistory()`, `MatMFFDResetHHistory()`, `SNESSetFunction()`
+          `MatMFFDSetBase()`, `MatSNESMFSetReuseBase()`, `MatMFFDSetHHistory()`, `MatMFFDResetHHistory()`, `SNESSetFunction()`
 @*/
 PetscErrorCode MatMFFDSetFunction(Mat mat, MatMFFDFn *func, void *funcctx)
 {

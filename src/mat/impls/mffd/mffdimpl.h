@@ -34,6 +34,30 @@ typedef enum {
   MATMFFD_DIRECTION_INVALID
 } MatMFFDDirection;
 
+/*E
+  MatMFFDFunctionState - Source and validity of the function value at the base point of a `MATMFFD` matrix
+
+  Values:
++ `MATMFFD_F_INVALID`   - no valid value is available, though storage may exist
+. `MATMFFD_F_COMPUTED`  - `MatMult()` evaluated the function at the base point
+. `MATMFFD_F_AUTOMATIC` - assembly selected the `SNES` residual automatically
+- `MATMFFD_F_PROVIDED`  - the caller supplied the value or forced reuse of the `SNES` residual
+
+  Level: developer
+
+  Note:
+  `MatMFFDSetFunction()` invalidates computed and automatically selected values. The caller is responsible
+  for keeping a provided value consistent with the function.
+
+.seealso: [](ch_matrices), `MatMFFD`, `MatMFFDSetBase()`, `MatMFFDSetFunction()`, `MatCreateSNESMF()`, `MatSNESMFSetReuseBase()`
+E*/
+typedef enum {
+  MATMFFD_F_INVALID,
+  MATMFFD_F_COMPUTED,
+  MATMFFD_F_AUTOMATIC,
+  MATMFFD_F_PROVIDED
+} MatMFFDFunctionState;
+
 // PetscClangLinter pragma disable: -fdoc-internal-linkage
 /*@
   MatMFFDClassifyDirection - Classifies a `MATMFFD` differencing direction from its norm
@@ -118,12 +142,11 @@ struct _p_MatMFFD {
   MatMFFDCheckhFn *checkh;
   void            *checkhctx; /* optional context used by MatMFFDSetCheckh() */
 
-  MatMFFDFn *func;      /* function used for matrix-free */
-  void      *funcctx;   /* the context for the function */
-  Vec        current_f; /* location of F(u); used with F(u+h) */
-  PetscBool  current_f_allocated;
-  PetscBool  current_f_valid;
-  Vec        current_u; /* location of u; used with F(u+h) */
+  MatMFFDFn           *func;      /* function used for matrix-free */
+  void                *funcctx;   /* the context for the function */
+  Vec                  current_f; /* location of F(u); used with F(u+h) */
+  MatMFFDFunctionState current_f_state;
+  Vec                  current_u; /* location of u; used with F(u+h) */
 
   MatMFFDiFn     *funci;        /* Evaluates func_[i]() */
   MatMFFDiBaseFn *funcisetbase; /* Sets base for future evaluations of func_[i]() */

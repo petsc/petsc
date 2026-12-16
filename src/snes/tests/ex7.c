@@ -124,8 +124,24 @@ int main(int argc, char **argv)
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "number of SNES iterations = %" PetscInt_FMT "\n\n", its));
 
   if (user.variant == PETSC_FALSE) {
-    Vec       y, yref;
+    Vec       residual, y, yref;
     PetscBool reuse, equal;
+
+    PetscCall(VecDuplicate(U, &yref));
+    PetscCall(VecDuplicate(U, &y));
+    // Replace the differencing function after assembly has selected the SNES residual.
+    PetscCall(MatMFFDSetFunction(J, (MatMFFDFn *)SNESComputeFunction, snes));
+    PetscCall(MatMFFDComputeJacobian(snes, x, J, J, NULL));
+    PetscCall(SNESGetFunction(snes, &residual, NULL, NULL));
+    PetscCall(VecCopy(residual, yref));
+    PetscCall(MatMFFDSetFunction(J, OtherFunctionForDifferencing, F));
+    PetscCall(MatMult(J, U, y));
+    PetscCall(VecEqual(residual, yref, &equal));
+    PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatMult() overwrote the SNES residual");
+    PetscCall(MatMFFDComputeJacobian(snes, x, J, J, NULL));
+    PetscCall(MatMult(J, U, yref));
+    PetscCall(VecEqual(y, yref, &equal));
+    PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatMult() reused the SNES residual after the differencing function changed");
 
     // A manual base must survive assembly for either setting of MatSNESMFSetReuseBase().
     PetscCall(MatSNESMFSetReuseBase(J, PETSC_TRUE));
@@ -133,8 +149,6 @@ int main(int argc, char **argv)
     PetscCheck(reuse == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Expected forced reuse of the SNES residual");
     PetscCall(VecSet(U, 2.0));
     PetscCall(MatMFFDSetBase(J, U, NULL));
-    PetscCall(VecDuplicate(U, &yref));
-    PetscCall(VecDuplicate(U, &y));
     PetscCall(MatMult(J, U, yref));
     for (i = 0; i < 2; i++) {
       PetscCall(MatSNESMFSetReuseBase(J, i ? PETSC_TRUE : PETSC_FALSE));
