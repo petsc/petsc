@@ -349,8 +349,9 @@ static PetscErrorCode MatMult_MFFD(Mat mat, Vec a, Vec y)
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  PetscCheck(!mat->erroriffailure || !PetscIsInfOrNanScalar(h), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Computed NaN differencing parameter h");
-  if (ctx->checkh) PetscCall((*ctx->checkh)(ctx->checkhctx, U, a, &h));
+  if (ctx->checkh != NULL && (ctx->usecomplex == PETSC_FALSE || ctx->checkh != MatMFFDCheckPositivity)) PetscCall((*ctx->checkh)(ctx->checkhctx, U, a, &h));
+  PetscCheck(PetscIsInfOrNanScalar(h) == PETSC_FALSE && h != 0.0, PetscObjectComm((PetscObject)mat), PETSC_ERR_FP, "The differencing parameter h must be finite and nonzero");
+  PetscCheck(ctx->usecomplex == PETSC_FALSE || PetscImaginaryPart(h) == 0.0, PetscObjectComm((PetscObject)mat), PETSC_ERR_FP, "Complex-step differencing requires a real differencing parameter h");
 
   /* keep a record of the current differencing parameter h */
   ctx->currenth = h;
@@ -538,11 +539,11 @@ PetscErrorCode MatSetFromOptions_MFFD(Mat mat, PetscOptionItems dummy)
   if (flg == PETSC_TRUE) PetscCall(MatMFFDSetPeriod(mat, period));
 
   flg = PETSC_FALSE;
-  PetscCall(PetscOptionsBool("-mat_mffd_check_positivity", "Insure that U + h*a is nonnegative", "MatMFFDSetCheckh", flg, &flg, NULL));
-  if (flg) PetscCall(MatMFFDSetCheckh(mat, MatMFFDCheckPositivity, NULL));
+  PetscCall(PetscOptionsBool("-mat_mffd_check_positivity", "Keep the real part of U + h*a nonnegative", "MatMFFDCheckPositivity", flg, &flg, NULL));
 #if PetscDefined(USE_COMPLEX)
   PetscCall(PetscOptionsBool("-mat_mffd_complex", "Use Lyness complex number trick to compute the matrix-vector product", "None", mfctx->usecomplex, &mfctx->usecomplex, NULL));
 #endif
+  if (flg == PETSC_TRUE && mfctx->usecomplex == PETSC_FALSE) PetscCall(MatMFFDSetCheckh(mat, MatMFFDCheckPositivity, NULL));
   PetscTryTypeMethod(mfctx, setfromoptions, PetscOptionsObject);
   PetscOptionsEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -687,10 +688,9 @@ PETSC_EXTERN PetscErrorCode MatCreate_MFFD(Mat A)
 + -mat_mffd_type (wp|ds)                  - select `MATMFFD_WP` (default) or `MATMFFD_DS`
 . -mat_mffd_err error_rel                 - square root of estimated relative error in function evaluation
 . -mat_mffd_period period                 - how often h is recomputed, defaults to 1, every time
-. -mat_mffd_check_positivity (true|false) - possibly decrease `h` until U + h*a has only positive values
+. -mat_mffd_check_positivity (true|false) - use `MatMFFDCheckPositivity()` to keep the real part of $U + h \, a$ nonnegative, ignored with `-mat_mffd_complex true`
 . -mat_mffd_umin umin                     - set the minimum iterate parameter for `MATMFFD_DS` only
-. -mat_mffd_complex (true|false)          - use the Lyness trick with complex numbers to compute the matrix-vector product instead of differencing
-                                            (requires real valued functions but that PETSc be configured for complex numbers)
+. -mat_mffd_complex (true|false)          - use the Lyness complex-step approximation (requires complex scalars)
 . -snes_mf (true|false)                   - use the finite difference based matrix-free matrix with `SNESSolve()` with no preconditioner by default
 - -snes_mf_operator (true|false)          - use the finite difference based matrix-free matrix with `SNESSolve()` but construct a preconditioner
                                             using the matrix passed as `pmat` to `SNESSetJacobian()`.
@@ -707,6 +707,10 @@ PETSC_EXTERN PetscErrorCode MatCreate_MFFD(Mat A)
   The matrix approximates the Jacobian-vector product as $F'(u)a \approx [F(u + ha) - F(u)]/h$.
   By default, `MATMFFD_WP` computes the differencing parameter $h$. Use `MatMFFDSetType()` to select
   another method, such as `MATMFFD_DS`.
+
+  With `-mat_mffd_complex true`, the matrix approximates $F'(u)a$ by $\operatorname{Im} F(u + i h a)/h$.
+  Use real vectors $u$ and $a$ and a function $F$ that is analytic near $u$ and real for real arguments.
+  The step $h$ must be real and nonzero so that the perturbation $i h a$ is purely imaginary.
 
   To have `SNES` use the matrix-free finite difference matrix-vector product and not provide a separate matrix
   from which to compute the preconditioner (the `pmat` argument `SNESSetJacobian()`), then simply call `SNESSetJacobian()`
@@ -995,8 +999,7 @@ PetscErrorCode MatMFFDSetBase(Mat J, Vec U, Vec F)
 }
 
 /*@
-  MatMFFDSetCheckh - Sets a function that checks the computed `h` and adjusts
-  it to satisfy some criteria for the `MATMFFD` matrix
+  MatMFFDSetCheckh - Sets a function that checks and optionally adjusts the differencing parameter `h` for a `MATMFFD` matrix
 
   Logically Collective
 
@@ -1006,15 +1009,15 @@ PetscErrorCode MatMFFDSetBase(Mat J, Vec U, Vec F)
 - ctx - any context needed by the function
 
   Options Database Keys:
-. -mat_mffd_check_positivity (true|false) - Ensure that $U + h \, a$ is non-negative
+. -mat_mffd_check_positivity (true|false) - use `MatMFFDCheckPositivity()` to keep the real part of $U + h \, a$ nonnegative
 
   Level: advanced
 
   Notes:
-  For example, `MatMFFDCheckPositivity()` insures that all entries of $U + h \, a$ are non-negative
+  `MatMult()` calls `fun` after the differencing method computes `h`. The adjusted step must be finite and nonzero.
 
-  The function you provide is called after the default `h` has been computed and allows you to
-  modify it.
+  With `-mat_mffd_complex true`, `MatMult()` skips `MatMFFDCheckPositivity()` but calls other check functions before
+  multiplying `h` by the imaginary unit. The adjusted step must be real so that the perturbation is purely imaginary.
 
 .seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatMFFDCheckhFn`, `MatMFFDCheckPositivity()`
 @*/
@@ -1027,30 +1030,37 @@ PetscErrorCode MatMFFDSetCheckh(Mat J, MatMFFDCheckhFn *fun, PetscCtx ctx)
 }
 
 /*@
-  MatMFFDCheckPositivity - Checks that all entries in $U + h \, a$ are positive or
-  zero, decreases `h` until this is satisfied for a `MATMFFD` matrix
+  MatMFFDCheckPositivity - Reduces the magnitude of `h` if needed to keep the real part of each entry of $U + h \, a$ nonnegative
 
-  Logically Collective
+  Collective
 
   Input Parameters:
 + dummy - context variable (unused)
-. U     - base vector that is added to
-. a     - vector that is added
-- h     - scaling factor on `a`, may be changed on output
+. U     - base vector with nonnegative real part
+- a     - direction vector
+
+  Input/Output Parameter:
+. h - proposed differencing step on input, adjusted step on output
 
   Options Database Keys:
-. -mat_mffd_check_positivity (true|false) - Ensure that $U + h \, a$ is nonnegative
+. -mat_mffd_check_positivity (true|false) - select this check for `MATMFFD`, ignored with `-mat_mffd_complex true`
 
   Level: advanced
 
-  Note:
-  This is rarely used directly, rather it is passed as an argument to `MatMFFDSetCheckh()`
+  Notes:
+  Pass this function to `MatMFFDSetCheckh()` to limit the step without changing its sign or complex phase.
+  The step is unchanged unless a component would decrease to zero or below. In that case, this routine
+  uses 99% of the step to the first such boundary to prevent roundoff from making the component negative.
+  If no nonzero step in the proposed direction is feasible, this routine returns an error.
+
+  With `-mat_mffd_complex true`, the perturbation is purely imaginary for real inputs, so `MatMult()` skips this check.
 
 .seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatMFFDSetCheckh()`
 @*/
 PetscErrorCode MatMFFDCheckPositivity(void *dummy, Vec U, Vec a, PetscScalar *h)
 {
-  PetscReal          val, minval;
+  PetscReal          hmag, limit;
+  PetscScalar        phase;
   const PetscScalar *u_vec, *a_vec;
   PetscInt           n;
   MPI_Comm           comm;
@@ -1058,26 +1068,39 @@ PetscErrorCode MatMFFDCheckPositivity(void *dummy, Vec U, Vec a, PetscScalar *h)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(U, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(a, VEC_CLASSID, 3);
+  PetscCheckSameComm(U, 2, a, 3);
+  VecCheckSameSize(U, 2, a, 3);
   PetscAssertPointer(h, 4);
   PetscCall(PetscObjectGetComm((PetscObject)U, &comm));
+  hmag = PetscAbsScalar(*h);
+  PetscCheck(PetscIsInfOrNanReal(hmag) == PETSC_FALSE && hmag > 0.0, comm, PETSC_ERR_FP, "The differencing parameter h must be finite and nonzero");
+  phase = *h / hmag;
+  limit = hmag;
   PetscCall(VecGetArrayRead(U, &u_vec));
   PetscCall(VecGetArrayRead(a, &a_vec));
   PetscCall(VecGetLocalSize(U, &n));
-  minval = PetscAbsScalar(*h) * PetscRealConstant(1.01);
   for (PetscInt i = 0; i < n; i++) {
-    if (PetscRealPart(u_vec[i] + *h * a_vec[i]) <= 0.0) {
-      val = PetscAbsScalar(u_vec[i] / a_vec[i]);
-      if (val < minval) minval = val;
+    const PetscReal u = PetscRealPart(u_vec[i]), d = -PetscRealPart(phase * a_vec[i]);
+
+    if (u < 0.0) {
+      limit = -1.0;
+      break;
+    }
+    // For d < 1, test the proposed step first to avoid overflow in u/d.
+    if (d > 0.0 && (d >= 1.0 || u <= hmag * d)) {
+      const PetscReal bound = u / d;
+
+      if (bound <= hmag) limit = PetscMin(limit, PetscRealConstant(0.99) * bound);
     }
   }
   PetscCall(VecRestoreArrayRead(U, &u_vec));
   PetscCall(VecRestoreArrayRead(a, &a_vec));
-  PetscCallMPI(MPIU_Allreduce(&minval, &val, 1, MPIU_REAL, MPIU_MIN, comm));
-  if (val <= PetscAbsScalar(*h)) {
-    val = 0.99 * val;
-    PetscCall(PetscInfo(U, "Scaling back h from %g to %g\n", (double)PetscRealPart(*h), (double)val));
-    if (PetscRealPart(*h) > 0.0) *h = val;
-    else *h = -val;
+  PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &limit, 1, MPIU_REAL, MPIU_MIN, comm));
+  PetscCheck(limit >= 0.0, comm, PETSC_ERR_ARG_OUTOFRANGE, "The real part of the base vector must be nonnegative");
+  PetscCheck(limit > 0.0, comm, PETSC_ERR_ARG_OUTOFRANGE, "No nonzero step in the proposed direction keeps the real part of the perturbed vector nonnegative");
+  if (limit < hmag) {
+    PetscCall(PetscInfo(U, "Reducing the magnitude of h from %g to %g to preserve nonnegativity\n", (double)hmag, (double)limit));
+    *h = phase * limit;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

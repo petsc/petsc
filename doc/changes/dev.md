@@ -138,6 +138,8 @@
 - Allow `MatShellSetOperation()` to remove multiplication and diagonal extraction operations by passing `NULL`
 - Reset the recorded step count in `MatMFFDSetHHistory()` without changing the last step returned by `MatMFFDGetH()`
 - Retain a reference to the function value vector supplied to `MatMFFDSetBase()` until the next base update or matrix destruction
+- Require a finite, nonzero differencing parameter in `MATMFFD` products. With `-mat_mffd_complex true`, also require a real parameter and skip `MatMFFDCheckPositivity()`
+- Report an error in `MatMFFDCheckPositivity()` when no nonzero step preserves nonnegativity in the proposed direction
 
 ```{rubric} MatCoarsen:
 ```

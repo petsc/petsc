@@ -8,7 +8,7 @@ static PetscErrorCode myF(PetscCtx ctx, Vec x, Vec y)
   PetscScalar       *ay;
   PetscInt           i, j, m, n;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(x, &ax));
   PetscCall(VecGetArray(y, &ay));
   PetscCall(VecGetLocalSize(y, &m));
@@ -39,12 +39,21 @@ static PetscErrorCode Identity(PetscCtx ctx, Vec x, Vec y)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+static PetscErrorCode CheckStep(PetscCtx ctx, Vec u, Vec a, PetscScalar *h)
+{
+  PetscFunctionBeginUser;
+  *h = 0.5;
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 int main(int argc, char **args)
 {
-  Mat       A, B, C;
-  Vec       base, f;
-  PetscInt  m = 3, n = 2;
-  PetscBool equal;
+  Mat         A, B, C;
+  Vec         base, f;
+  PetscInt    m = 3, n = 2;
+  PetscScalar h, step  = -2.0;
+  PetscBool   equal;
+  PetscBool   usecomplex = PETSC_FALSE;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
@@ -113,8 +122,53 @@ int main(int argc, char **args)
     PetscCheck(same == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "The matrix vector type changed with the base");
     PetscCall(VecDestroy(&diag));
   }
-  PetscCall(VecSet(base, 2.0));
   PetscCall(MatMFFDSetFunction(A, myF, NULL));
+
+  PetscCall(VecSetValue(base, 0, 1.0, INSERT_VALUES));
+  PetscCall(VecAssemblyBegin(base));
+  PetscCall(VecAssemblyEnd(base));
+  h = -0.5;
+  PetscCall(MatMFFDCheckPositivity(NULL, base, base, &h));
+  PetscCheck(h == -0.5, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "The positivity check changed a feasible step");
+  h = -1.0;
+  PetscCall(MatMFFDCheckPositivity(NULL, base, base, &h));
+  PetscCheck(h == -PetscRealConstant(0.99), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "The positivity check did not shorten a step to the boundary");
+  // Only the first entry limits the step, to 99% of half its original magnitude.
+#if PetscDefined(USE_COMPLEX)
+  step += 2.0 * PETSC_i;
+#endif
+  h = step;
+  PetscCall(MatMFFDCheckPositivity(NULL, base, base, &h));
+  PetscCheck(PetscAbsScalar(h - PetscRealConstant(0.495) * step) < PETSC_MACHINE_EPSILON, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect positivity adjustment");
+
+  {
+    const PetscReal u = 2 * PETSC_REAL_MIN;
+    Vec             a;
+
+    // The ratio u/h underflows even though the adjusted step is a normal number.
+    PetscCall(VecDuplicate(base, &a));
+    PetscCall(VecSet(base, u));
+    PetscCall(VecSet(a, -1.0));
+    h = 8 / PETSC_MACHINE_EPSILON;
+    PetscCall(MatMFFDCheckPositivity(NULL, base, a, &h));
+    PetscCheck(h == PetscRealConstant(0.99) * u, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect positivity adjustment near the lower bound");
+    PetscCall(VecDestroy(&a));
+  }
+
+  PetscCall(PetscOptionsGetBool(NULL, NULL, "-mat_mffd_complex", &usecomplex, NULL));
+  if (PetscDefined(USE_COMPLEX) && usecomplex == PETSC_TRUE) {
+    PetscCall(VecSet(base, 0.0));
+    PetscCall(MatMFFDSetBase(A, base, NULL));
+    PetscCall(VecSet(base, -1.0));
+    PetscCall(MatMFFDSetCheckh(A, CheckStep, NULL));
+    PetscCall(MatMult(A, base, f));
+    PetscCall(MatMFFDGetH(A, &h));
+    PetscCheck(h == 0.5, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Complex-step differencing skipped the user check");
+    PetscCall(MatMFFDSetCheckh(A, MatMFFDCheckPositivity, NULL));
+    PetscCall(MatMult(A, base, f));
+  }
+
+  PetscCall(VecSet(base, 2.0));
   PetscCall(MatMFFDSetBase(A, base, NULL));
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
@@ -139,6 +193,7 @@ int main(int argc, char **args)
 
     test:
       nsize: {{1 2 3 4}}
+      args: -fp_trap -mat_mffd_check_positivity
       output_file: output/empty.out
 
     test:
@@ -150,6 +205,12 @@ int main(int argc, char **args)
     test:
       suffix: mat_type
       args: -mat_type aij -options_left no
+      output_file: output/empty.out
+
+    test:
+      suffix: complex_step
+      requires: complex
+      args: -mat_mffd_complex -mat_mffd_check_positivity
       output_file: output/empty.out
 
 TEST*/

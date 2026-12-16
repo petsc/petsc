@@ -83,10 +83,8 @@ struct _p_MatMFFD {
   MatMFFDiFn     *funci;        /* Evaluates func_[i]() */
   MatMFFDiBaseFn *funcisetbase; /* Sets base for future evaluations of func_[i]() */
 
-  PetscCtx ctx; /* this is used by MatCreateSNESMF() to store the SNES object */
-#if PetscDefined(USE_COMPLEX)
+  PetscCtx  ctx;        /* this is used by MatCreateSNESMF() to store the SNES object */
   PetscBool usecomplex; /* use the Lyness complex number trick to compute the matrix-vector product */
-#endif
 };
 
 PETSC_EXTERN PetscFunctionList MatMFFDList;

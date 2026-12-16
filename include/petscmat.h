@@ -2419,10 +2419,11 @@ PETSC_EXTERN_TYPEDEF typedef PetscErrorCode MatMFFDiBaseFn(PetscCtx ctx, Vec x);
 + ctx - [optional] user-defined function context provided with `MatMFFDSetCheckh()`
 . x   - input base vector
 . y   - input step vector that the product is computed with
-- h   - input tentative step, output possibly adjusted step
+- h   - tentative step on input, finite nonzero step on output
 
   Note:
-  `MatMFFDCheckPositivity()` is one such function
+  With `-mat_mffd_complex true`, the callback receives `h` before multiplication by the imaginary unit.
+  The callback must return a real, nonzero step. `MatMult()` skips the built-in `MatMFFDCheckPositivity()` in this mode.
 
 .seealso: [](ch_matrices), `Mat`, `MatCreateMFFD()`, `MatMFFDSetCheckh()`, `MatMFFDCheckPositivity()`
 S*/
