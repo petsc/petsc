@@ -127,10 +127,12 @@ static PetscErrorCode MatMFFDDestroy_WP(MatMFFD ctx)
 
 static PetscErrorCode MatMFFDWPSetComputeNormU_P(Mat mat, PetscBool flag)
 {
-  MatMFFD     ctx  = (MatMFFD)mat->data;
-  MatMFFD_WP *hctx = (MatMFFD_WP *)ctx->hctx;
+  MatMFFD     ctx;
+  MatMFFD_WP *hctx;
 
   PetscFunctionBegin;
+  PetscCall(MatShellGetContext(mat, &ctx));
+  hctx               = (MatMFFD_WP *)ctx->hctx;
   hctx->computenormU = flag;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
