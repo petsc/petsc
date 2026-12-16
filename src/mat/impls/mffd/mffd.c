@@ -1006,18 +1006,18 @@ PetscErrorCode MatMFFDSetCheckh(Mat J, MatMFFDCheckhFn *fun, PetscCtx ctx)
 @*/
 PetscErrorCode MatMFFDCheckPositivity(void *dummy, Vec U, Vec a, PetscScalar *h)
 {
-  PetscReal    val, minval;
-  PetscScalar *u_vec, *a_vec;
-  PetscInt     n;
-  MPI_Comm     comm;
+  PetscReal          val, minval;
+  const PetscScalar *u_vec, *a_vec;
+  PetscInt           n;
+  MPI_Comm           comm;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(U, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(a, VEC_CLASSID, 3);
   PetscAssertPointer(h, 4);
   PetscCall(PetscObjectGetComm((PetscObject)U, &comm));
-  PetscCall(VecGetArray(U, &u_vec));
-  PetscCall(VecGetArray(a, &a_vec));
+  PetscCall(VecGetArrayRead(U, &u_vec));
+  PetscCall(VecGetArrayRead(a, &a_vec));
   PetscCall(VecGetLocalSize(U, &n));
   minval = PetscAbsScalar(*h) * PetscRealConstant(1.01);
   for (PetscInt i = 0; i < n; i++) {
@@ -1026,8 +1026,8 @@ PetscErrorCode MatMFFDCheckPositivity(void *dummy, Vec U, Vec a, PetscScalar *h)
       if (val < minval) minval = val;
     }
   }
-  PetscCall(VecRestoreArray(U, &u_vec));
-  PetscCall(VecRestoreArray(a, &a_vec));
+  PetscCall(VecRestoreArrayRead(U, &u_vec));
+  PetscCall(VecRestoreArrayRead(a, &a_vec));
   PetscCallMPI(MPIU_Allreduce(&minval, &val, 1, MPIU_REAL, MPIU_MIN, comm));
   if (val <= PetscAbsScalar(*h)) {
     val = 0.99 * val;
