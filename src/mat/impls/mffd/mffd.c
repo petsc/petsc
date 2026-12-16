@@ -492,6 +492,7 @@ PetscErrorCode MatMFFDSetOptionsPrefix(Mat mat, const char prefix[])
 static PetscErrorCode MatSetFromOptions_MFFD(Mat mat, PetscOptionItems PetscOptionsObject)
 {
   MatMFFD   mfctx;
+  PetscInt  period;
   PetscBool flg;
   char      ftype[256];
 
@@ -503,7 +504,8 @@ static PetscErrorCode MatSetFromOptions_MFFD(Mat mat, PetscOptionItems PetscOpti
   if (flg) PetscCall(MatMFFDSetType(mat, ftype));
 
   PetscCall(PetscOptionsReal("-mat_mffd_err", "set sqrt relative error in function", "MatMFFDSetFunctionError", mfctx->error_rel, &mfctx->error_rel, NULL));
-  PetscCall(PetscOptionsInt("-mat_mffd_period", "how often h is recomputed", "MatMFFDSetPeriod", mfctx->recomputeperiod, &mfctx->recomputeperiod, NULL));
+  PetscCall(PetscOptionsInt("-mat_mffd_period", "how often h is recomputed", "MatMFFDSetPeriod", mfctx->recomputeperiod, &period, &flg));
+  if (flg == PETSC_TRUE) PetscCall(MatMFFDSetPeriod(mat, period));
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-mat_mffd_check_positivity", "Insure that U + h*a is nonnegative", "MatMFFDSetCheckh", flg, &flg, NULL));
@@ -521,6 +523,7 @@ static PetscErrorCode MatMFFDSetPeriod_MFFD(Mat mat, PetscInt period)
   MatMFFD ctx;
 
   PetscFunctionBegin;
+  PetscCheck(period > 0, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_OUTOFRANGE, "Recomputation period must be positive, got %" PetscInt_FMT, period);
   PetscCall(MatShellGetContext(mat, &ctx));
   ctx->recomputeperiod = period;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -815,7 +818,7 @@ PetscErrorCode MatMFFDSetFunctioniBase(Mat mat, MatMFFDiBaseFn *func)
 
   Input Parameters:
 + mat    - the `MATMFFD` matrix-free matrix
-- period - 1 for every time, 2 for every second etc
+- period - positive integer, 1 for every product, 2 for every second product, etc.
 
   Options Database Key:
 . -mat_mffd_period period - Sets how often `h` is recomputed
