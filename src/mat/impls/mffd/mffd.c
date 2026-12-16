@@ -81,11 +81,14 @@ static PetscErrorCode MatMFFDSetType_MFFD(Mat mat, MatMFFDType ftype)
   PetscCall(PetscObjectTypeCompare((PetscObject)ctx, ftype, &match));
   if (match) PetscFunctionReturn(PETSC_SUCCESS);
 
-  /* destroy the old one if it exists */
-  PetscTryTypeMethod(ctx, destroy);
-
   PetscCall(PetscFunctionListFind(MatMFFDList, ftype, &r));
   PetscCheck(r, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown MatMFFD type %s given", ftype);
+
+  PetscTryTypeMethod(ctx, destroy);
+  PetscCall(PetscMemzero(ctx->ops, sizeof(struct _MFOps)));
+  ctx->hctx  = NULL;
+  ctx->count = 0;
+
   PetscCall((*r)(ctx));
   PetscCall(PetscObjectChangeTypeName((PetscObject)ctx, ftype));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -273,14 +276,8 @@ static PetscErrorCode MatView_MFFD(Mat J, PetscViewer viewer)
 }
 
 /*
-   MatAssemblyEnd_MFFD - Resets the ctx->ncurrenth to zero. This
-   allows the user to indicate the beginning of a new linear solve by calling
-   MatAssemblyXXX() on the matrix-free matrix. This then allows the
-   MatCreateMFFD_WP() to properly compute ||U|| only the first time
-   in the linear solver rather than every time.
-
-   This function is referenced directly from MatAssemblyEnd_SNESMF(), which may be in a different shared library hence
-   it must be labeled as PETSC_EXTERN
+   MatAssemblyEnd_MFFD() resets the differencing history at the start of a new linear solve.
+   MatAssemblyEnd_SNESMF() calls this routine directly from the SNES library.
 */
 PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatAssemblyEnd_MFFD(Mat J, MatAssemblyType mt)
 {

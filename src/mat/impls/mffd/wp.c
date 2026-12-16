@@ -54,7 +54,7 @@ static PetscErrorCode MatMFFDCompute_WP(MatMFFD ctx, Vec U, Vec a, PetscScalar *
   PetscFunctionBegin;
   *zeroa = PETSC_FALSE;
   if (!(ctx->count % ctx->recomputeperiod)) {
-    if (hctx->computenormU || !ctx->ncurrenth) {
+    if (hctx->computenormU == PETSC_TRUE || ctx->count == 0) {
       PetscCall(VecNorm(U, NORM_2, &normU));
       hctx->normUfact = PetscSqrtReal(1.0 + normU);
     }
