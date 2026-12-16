@@ -1602,7 +1602,8 @@ static PetscErrorCode MatShellGetScalingShifts_Shell(Mat A, PetscScalar *vshift,
 
 static PetscErrorCode MatShellSetOperation_Shell(Mat mat, MatOperation op, PetscErrorCodeFn *f)
 {
-  Mat_Shell *shell = (Mat_Shell *)mat->data;
+  Mat_Shell      *shell = (Mat_Shell *)mat->data;
+  const PetscBool wrap  = (PetscBool)(shell->managescalingshifts == PETSC_TRUE && f != NULL);
 
   PetscFunctionBegin;
   switch (op) {
@@ -1629,7 +1630,7 @@ static PetscErrorCode MatShellSetOperation_Shell(Mat mat, MatOperation op, Petsc
     ((PetscErrorCodeFn **)mat->ops)[op] = f;
     break;
   case MATOP_GET_DIAGONAL:
-    if (shell->managescalingshifts) {
+    if (wrap == PETSC_TRUE) {
       shell->ops->getdiagonal = (PetscErrorCode (*)(Mat, Vec))f;
       mat->ops->getdiagonal   = MatGetDiagonal_Shell;
     } else {
@@ -1638,7 +1639,7 @@ static PetscErrorCode MatShellSetOperation_Shell(Mat mat, MatOperation op, Petsc
     }
     break;
   case MATOP_GET_DIAGONAL_BLOCK:
-    if (shell->managescalingshifts) {
+    if (wrap == PETSC_TRUE) {
       shell->ops->getdiagonalblock = (PetscErrorCode (*)(Mat, Mat *))f;
       mat->ops->getdiagonalblock   = MatGetDiagonalBlock_Shell;
     } else {
@@ -1647,7 +1648,7 @@ static PetscErrorCode MatShellSetOperation_Shell(Mat mat, MatOperation op, Petsc
     }
     break;
   case MATOP_MULT:
-    if (shell->managescalingshifts) {
+    if (wrap == PETSC_TRUE) {
       shell->ops->mult = (PetscErrorCode (*)(Mat, Vec, Vec))f;
       mat->ops->mult   = MatMult_Shell;
     } else {
@@ -1656,7 +1657,7 @@ static PetscErrorCode MatShellSetOperation_Shell(Mat mat, MatOperation op, Petsc
     }
     break;
   case MATOP_MULT_TRANSPOSE:
-    if (shell->managescalingshifts) {
+    if (wrap == PETSC_TRUE) {
       shell->ops->multtranspose = (PetscErrorCode (*)(Mat, Vec, Vec))f;
       mat->ops->multtranspose   = MatMultTranspose_Shell;
     } else {
@@ -1665,7 +1666,7 @@ static PetscErrorCode MatShellSetOperation_Shell(Mat mat, MatOperation op, Petsc
     }
     break;
   case MATOP_MULT_HERMITIAN_TRANSPOSE:
-    if (shell->managescalingshifts) {
+    if (wrap == PETSC_TRUE) {
       shell->ops->multhermitiantranspose = (PetscErrorCode (*)(Mat, Vec, Vec))f;
       mat->ops->multhermitiantranspose   = MatMultHermitianTranspose_Shell;
     } else {
@@ -2170,6 +2171,9 @@ PetscErrorCode MatShellTestMultTranspose(Mat mat, PetscErrorCode (*f)(void *, Ve
   operations, which all have the form MATOP_<OPERATION>, where
   <OPERATION> is the name (in all capital letters) of the
   user interface routine (e.g., `MatMult()` -> `MATOP_MULT`).
+
+  Passing `NULL` for `g` removes the operation for `MATOP_MULT`, `MATOP_MULT_TRANSPOSE`,
+  `MATOP_MULT_HERMITIAN_TRANSPOSE`, `MATOP_GET_DIAGONAL`, and `MATOP_GET_DIAGONAL_BLOCK`.
 
   All user-provided functions (except for `MATOP_DESTROY`) should have the same calling
   sequence as the usual matrix interface routines, since they
