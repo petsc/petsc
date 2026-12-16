@@ -666,6 +666,8 @@ PETSC_EXTERN PetscErrorCode MatCreate_MFFD(Mat A)
   mfctx->mat     = A;
 
   PetscCall(MatSetType(A, MATSHELL));
+  A->ops->duplicate = NULL;
+  A->ops->copy      = NULL;
   PetscCall(MatShellSetContext(A, mfctx));
   PetscCall(MatShellSetOperation(A, MATOP_MULT, (PetscErrorCodeFn *)MatMult_MFFD));
   PetscCall(MatShellSetOperation(A, MATOP_CREATE_VECS, (PetscErrorCodeFn *)MatCreateVecs_MFFD));
