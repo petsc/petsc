@@ -973,10 +973,10 @@ linux-pkgs-dbg-ftn-interfaces:
     - .linux_test
     - .coverage-disable
   tags:
-    - gce-u22-stage3
+    - el10
   variables:
     TEST_ARCH: arch-ci-linux-pkgs-dbg-ftn-interfaces
-    OMP_PROC_BIND: "false"
+    OMP_PROC_BIND: false
     OMP_NUM_THREADS: 4
     EXTRA_OPTIONS_INITIAL: -fp_trap
 
@@ -1200,12 +1200,11 @@ linux-ILP64:
   extends:
     - .stage-3
     - .linux_test
+    - .coverage-disable
   tags:
-    - gce-u22-stage3
+    - el10
   variables:
     TEST_ARCH: arch-ci-linux-ILP64
-    LOAD_MODULES: gcc/8.5.0 mpich/2-1.5-gcc-8.5.0
-    MAKE_CFLAGS: -Wno-discarded-qualifiers -Werror
 
 linux-64idx-i8-uni:
   extends:
@@ -1351,7 +1350,6 @@ coverage-analyze:
     - linux-64idx-i8
     - linux-gcc-ifc-cmplx
     - linux-opt-cxx-quad
-    - linux-ILP64
     - linux-64idx-i8-uni
   variables:
     PYTHON: python3
