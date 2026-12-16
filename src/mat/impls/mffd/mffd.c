@@ -145,9 +145,15 @@ static PetscErrorCode MatMFFDSetFunctioni_MFFD(Mat mat, FCN2 funci)
   MatMFFD ctx;
 
   PetscFunctionBegin;
+  if (funci != NULL) {
+    PetscBool congruent;
+
+    PetscCall(MatHasCongruentLayouts(mat, &congruent));
+    PetscCheck(congruent == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "MATMFFD diagonal extraction requires congruent row and column layouts");
+  }
   PetscCall(MatShellGetContext(mat, &ctx));
   ctx->funci = funci;
-  PetscCall(MatShellSetOperation(mat, MATOP_GET_DIAGONAL, (PetscErrorCodeFn *)MatGetDiagonal_MFFD));
+  PetscCall(MatShellSetOperation(mat, MATOP_GET_DIAGONAL, funci != NULL ? (PetscErrorCodeFn *)MatGetDiagonal_MFFD : NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -417,13 +423,19 @@ static PetscErrorCode MatGetDiagonal_MFFD(Mat mat, Vec a)
   PetscReal   epsilon = PETSC_SQRT_MACHINE_EPSILON, umin = 100.0 * PETSC_SQRT_MACHINE_EPSILON;
   Vec         w, U;
   PetscInt    i, rstart, rend;
+  PetscLayout layout;
+  PetscBool   congruent;
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &ctx));
   PetscCheck(ctx->func, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Requires calling MatMFFDSetFunction() first");
   PetscCheck(ctx->funci, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Requires calling MatMFFDSetFunctioni() first");
+  PetscCheck(ctx->current_u != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Requires calling MatMFFDSetBase() first");
   w = ctx->w;
   U = ctx->current_u;
+  PetscCall(VecGetLayout(a, &layout));
+  PetscCall(PetscLayoutCompare(mat->rmap, layout, &congruent));
+  PetscCheck(congruent == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_INCOMP, "The diagonal vector must have the matrix row layout");
   PetscCall((*ctx->func)(ctx->funcctx, U, a));
   if (ctx->funcisetbase) PetscCall((*ctx->funcisetbase)(ctx->funcctx, U));
   PetscCall(VecCopy(U, w));
@@ -453,9 +465,20 @@ static PetscErrorCode MatGetDiagonal_MFFD(Mat mat, Vec a)
 
 PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatMFFDSetBase_MFFD(Mat J, Vec U, Vec F)
 {
-  MatMFFD ctx;
+  MatMFFD     ctx;
+  PetscLayout layout;
+  PetscBool   congruent;
 
   PetscFunctionBegin;
+  MatCheckPreallocated(J, 1);
+  PetscCall(VecGetLayout(U, &layout));
+  PetscCall(PetscLayoutCompare(J->cmap, layout, &congruent));
+  PetscCheck(congruent == PETSC_TRUE, PetscObjectComm((PetscObject)J), PETSC_ERR_ARG_INCOMP, "The base vector must have the matrix column layout");
+  if (F != NULL) {
+    PetscCall(VecGetLayout(F, &layout));
+    PetscCall(PetscLayoutCompare(J->rmap, layout, &congruent));
+    PetscCheck(congruent == PETSC_TRUE, PetscObjectComm((PetscObject)J), PETSC_ERR_ARG_INCOMP, "The function value vector must have the matrix row layout");
+  }
   PetscCall(MatShellGetContext(J, &ctx));
   PetscCall(MatMFFDResetHHistory(J));
   ctx->count = 0;
@@ -797,25 +820,29 @@ PetscErrorCode MatMFFDSetFunction(Mat mat, MatMFFDFn *func, void *funcctx)
 }
 
 /*@
-  MatMFFDSetFunctioni - Sets the function for computing a single component for a `MATMFFD` matrix
+  MatMFFDSetFunctioni - Sets the function that evaluates a single component for `MatGetDiagonal()` on a `MATMFFD` matrix
 
-  Logically Collective
+  Collective
 
   Input Parameters:
 + mat   - the matrix-free matrix `MATMFFD`
-- funci - the function to use
+- funci - the component function, or `NULL` to remove the current component function and disable `MatGetDiagonal()`
 
   Level: advanced
 
   Notes:
-  If you use this you MUST call `MatAssemblyBegin()` and `MatAssemblyEnd()` on the matrix-free
-  matrix inside your compute Jacobian routine.
+  Set the matrix sizes before registering a component function. The row and column layouts must be congruent.
+  The base vector passed to `MatMFFDSetBase()` and the diagonal vector passed to `MatGetDiagonal()`
+  must have this same layout.
 
-  This function is necessary to compute the diagonal of the matrix.
-  `funci` must not contain any MPI call as it is called inside a loop on the local portion of the vector.
+  Passing `NULL` requires no layout checks and leaves the callback set by `MatMFFDSetFunctioniBase()` unchanged.
 
-.seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatMFFDiFn`, `MatCreateSNESMF()`, `MatMFFDGetH()`, `MatMFFDSetHHistory()`, `MatMFFDResetHHistory()`,
-          `SNESSetFunction()`, `MatGetDiagonal()`
+  `MatGetDiagonal()` calls `funci` once for each locally owned global row index. The callback must not make MPI calls.
+  Use `MatMFFDSetFunctioniBase()` for any communication needed before the local loop.
+
+  Call `MatAssemblyBegin()` and `MatAssemblyEnd()` on the matrix-free matrix in your Jacobian evaluation routine.
+
+.seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatMFFDiFn`, `MatMFFDSetFunction()`, `MatMFFDSetFunctioniBase()`, `MatMFFDSetBase()`, `MatGetDiagonal()`, `MatHasCongruentLayouts()`
 @*/
 PetscErrorCode MatMFFDSetFunctioni(Mat mat, MatMFFDiFn *funci)
 {
@@ -832,7 +859,7 @@ PetscErrorCode MatMFFDSetFunctioni(Mat mat, MatMFFDiFn *funci)
 
   Input Parameters:
 + mat  - the `MATMFFD` matrix-free matrix
-- func - the function to use
+- func - the function to use, or `NULL` to remove the current function
 
   Level: advanced
 
@@ -973,8 +1000,8 @@ PetscErrorCode MatMFFDResetHHistory(Mat J)
 
   Input Parameters:
 + J - the `MATMFFD` matrix
-. U - the base point
-- F - (optional) function value at `U`, or `NULL` to have `MATMFFD` compute it
+. U - the base point, with the column layout of `J`
+- F - (optional) function value at `U` with the row layout of `J`, or `NULL` to have `MATMFFD` compute it
 
   Level: advanced
 

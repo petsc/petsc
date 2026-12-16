@@ -5318,10 +5318,13 @@ PetscErrorCode MatDuplicate(Mat mat, MatDuplicateOption op, Mat *M)
 
   Level: intermediate
 
-  Note:
+  Notes:
   If `mat` has local sizes `n` x `m`, this routine fills the first `ndiag = min(n, m)` entries
   of `v` with the diagonal values. Thus `v` must have local size of at least `ndiag`. If `v`
   is larger than `ndiag`, the values of the remaining entries are unspecified.
+
+  For `MATMFFD`, the row and column layouts must be congruent and `v` must have that same layout.
+  See `MatMFFDSetFunctioni()`.
 
   Currently only correct in parallel for square matrices.
 

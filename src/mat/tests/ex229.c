@@ -1,4 +1,4 @@
-static char help[] = "Test rectangular MATMFFD products and function vector types\n\n";
+static char help[] = "Test rectangular MATMFFD products and square MATMFFD diagonal extraction\n\n";
 
 #include <petscmat.h>
 
@@ -39,6 +39,13 @@ static PetscErrorCode Identity(PetscCtx ctx, Vec x, Vec y)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+static PetscErrorCode Identityi(PetscCtx ctx, PetscInt i, Vec x, PetscScalar *v)
+{
+  PetscFunctionBeginUser;
+  PetscCall(VecGetValues(x, 1, &i, v));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 static PetscErrorCode CheckStep(PetscCtx ctx, Vec u, Vec a, PetscScalar *h)
 {
   PetscFunctionBeginUser;
@@ -52,8 +59,7 @@ int main(int argc, char **args)
   Vec         base, f;
   PetscInt    m = 3, n = 2;
   PetscScalar h, step  = -2.0;
-  PetscBool   equal;
-  PetscBool   usecomplex = PETSC_FALSE;
+  PetscBool   equal, has, usecomplex = PETSC_FALSE;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
@@ -102,10 +108,13 @@ int main(int argc, char **args)
   if (m == n) {
     Vec       diag;
     VecType   vtype;
+    PetscReal error;
     PetscBool same;
 
+    // An independently created vector with the same ownership ranges is valid.
     PetscCall(VecCreateMPI(PETSC_COMM_WORLD, PETSC_DECIDE, m, &diag));
     PetscCall(MatMFFDSetFunction(A, Identity, NULL));
+    PetscCall(MatMFFDSetFunctioni(A, Identityi));
     PetscCall(MatMFFDSetBase(A, base, f));
     PetscCall(MatGetVecType(A, &vtype));
     PetscCall(PetscObjectTypeCompare((PetscObject)f, vtype, &same));
@@ -115,15 +124,21 @@ int main(int argc, char **args)
     PetscCall(VecSet(base, 1.0));
     PetscCall(MatMult(A, base, diag));
     PetscCall(VecSet(base, 0.0));
-    PetscCall(VecSet(diag, 0.0));
+    PetscCall(MatGetDiagonal(A, diag));
+    PetscCall(VecShift(diag, -1.0));
+    PetscCall(VecNorm(diag, NORM_INFINITY, &error));
+    PetscCheck(error <= PETSC_MACHINE_EPSILON, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect identity diagonal, error %g", (double)error);
     PetscCall(MatMFFDSetBase(A, base, diag));
     PetscCall(MatGetVecType(A, &vtype));
     PetscCall(PetscObjectTypeCompare((PetscObject)f, vtype, &same));
     PetscCheck(same == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "The matrix vector type changed with the base");
     PetscCall(VecDestroy(&diag));
   }
-  PetscCall(MatMFFDSetFunction(A, myF, NULL));
+  PetscCall(MatMFFDSetFunctioni(A, NULL));
+  PetscCall(MatHasOperation(A, MATOP_GET_DIAGONAL, &has));
+  PetscCheck(has == PETSC_FALSE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MATMFFD still provides diagonal extraction after removing the component function");
 
+  PetscCall(MatMFFDSetFunction(A, myF, NULL));
   PetscCall(VecSetValue(base, 0, 1.0, INSERT_VALUES));
   PetscCall(VecAssemblyBegin(base));
   PetscCall(VecAssemblyEnd(base));
@@ -215,7 +230,7 @@ int main(int argc, char **args)
       output_file: output/empty.out
 
     test:
-      suffix: vec_type
+      suffix: diagonal
       nsize: {{1 2}}
       args: -m 3 -n 3
       output_file: output/empty.out

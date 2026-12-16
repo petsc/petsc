@@ -142,6 +142,9 @@
 - Report an error in `MatMFFDCheckPositivity()` when no nonzero step preserves nonnegativity in the proposed direction
 - Deprecate `MatMFFDDSSetUmin()` and `-mat_mffd_umin` in favor of `MatMFFDDSSetUtypical()` and `-mat_mffd_utypical`
 - Change the default component scale for `MATMFFD_DS` from `1.e-6` to `1.0` to avoid excessively small steps for nearly orthogonal directions. Use `-mat_mffd_utypical 1.e-6` to restore the previous component scale
+- Require the base point and optional function value in `MatMFFDSetBase()` to have the matrix column and row layouts, respectively
+- Make `MatMFFDSetFunctioni()` collective and require congruent row, column, and diagonal vector layouts for `MATMFFD` diagonal extraction
+- Allow `MatMFFDSetFunctioni()` to remove the component function and disable diagonal extraction by passing `NULL`
 
 ```{rubric} MatCoarsen:
 ```
