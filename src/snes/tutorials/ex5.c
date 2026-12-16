@@ -849,6 +849,11 @@ int main(int argc, char **argv)
      filter: grep -v "otal number of function evaluations"
 
    test:
+     suffix: mf_mat_type
+     args: -snes_mf_operator -mat_type aij -snes_rtol 1.e-2 -snes_error_if_not_converged
+     output_file: output/empty.out
+
+   test:
      suffix: 4
      nsize: 2
      args: -snes_grid_sequence 2 -snes_monitor -ksp_converged_reason -snes_converged_reason -snes_view -pc_type mg -snes_atol 0 -ksp_atol 0

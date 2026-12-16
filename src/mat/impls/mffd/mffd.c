@@ -320,10 +320,7 @@ static PetscErrorCode MatMult_MFFD(Mat mat, Vec a, Vec y)
   /*
       Compute differencing parameter
   */
-  if (!((PetscObject)ctx)->type_name) {
-    PetscCall(MatMFFDSetType(mat, MATMFFD_WP));
-    PetscCall(MatSetFromOptions(mat));
-  }
+  if (((PetscObject)ctx)->type_name == NULL) PetscCall(MatSetFromOptions_MFFD(mat, NULL));
   PetscUseTypeMethod(ctx, compute, U, a, &h, &zeroa);
   if (zeroa) {
     PetscCall(VecSet(y, 0.0));
@@ -490,19 +487,23 @@ PetscErrorCode MatMFFDSetOptionsPrefix(Mat mat, const char prefix[])
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode MatSetFromOptions_MFFD(Mat mat, PetscOptionItems PetscOptionsObject)
+// MatMult_MFFD() and SNES need a fixed operator type. MatSetFromOptions() honors -mat_type even on a typed matrix.
+PetscErrorCode MatSetFromOptions_MFFD(Mat mat, PetscOptionItems dummy)
 {
-  MatMFFD   mfctx;
-  PetscInt  period;
-  PetscBool flg;
-  char      ftype[256];
+  MatMFFD     mfctx;
+  MatMFFDType def;
+  PetscInt    period;
+  PetscBool   flg;
+  char        ftype[256];
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &mfctx));
   PetscValidHeaderSpecific(mfctx, MATMFFD_CLASSID, 1);
   PetscObjectOptionsBegin((PetscObject)mfctx);
-  PetscCall(PetscOptionsFList("-mat_mffd_type", "Matrix free type", "MatMFFDSetType", MatMFFDList, ((PetscObject)mfctx)->type_name, ftype, sizeof(ftype), &flg));
-  if (flg) PetscCall(MatMFFDSetType(mat, ftype));
+  def = ((PetscObject)mfctx)->type_name != NULL ? ((PetscObject)mfctx)->type_name : MATMFFD_WP;
+  PetscCall(PetscOptionsFList("-mat_mffd_type", "Matrix free type", "MatMFFDSetType", MatMFFDList, def, ftype, sizeof(ftype), &flg));
+  if (flg == PETSC_TRUE) PetscCall(MatMFFDSetType(mat, ftype));
+  else if (((PetscObject)mfctx)->type_name == NULL) PetscCall(MatMFFDSetType(mat, def));
 
   PetscCall(PetscOptionsReal("-mat_mffd_err", "set sqrt relative error in function", "MatMFFDSetFunctionError", mfctx->error_rel, &mfctx->error_rel, NULL));
   PetscCall(PetscOptionsInt("-mat_mffd_period", "how often h is recomputed", "MatMFFDSetPeriod", mfctx->recomputeperiod, &period, &flg));
@@ -599,12 +600,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_MFFD(Mat A)
   mfctx->maxcurrenth              = 0;
   ((PetscObject)mfctx)->type_name = NULL;
 
-  /*
-     Create the empty data structure to contain compute-h routines.
-     These will be filled in below from the command line options or
-     a later call with MatMFFDSetType() or if that is not called
-     then it will default in the first use of MatMult_MFFD()
-  */
+  // MatSetFromOptions_MFFD() selects the default method if MatMFFDSetType() has not set one.
   mfctx->hctx = NULL;
 
   mfctx->func    = NULL;

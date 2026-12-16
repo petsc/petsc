@@ -58,3 +58,5 @@ struct _p_MatMFFD {
 PETSC_EXTERN PetscFunctionList MatMFFDList;
 PETSC_EXTERN PetscBool         MatMFFDRegisterAllCalled;
 PETSC_EXTERN PetscErrorCode    MatMFFDRegisterAll(void);
+
+PETSC_SINGLE_LIBRARY_INTERN PetscErrorCode MatSetFromOptions_MFFD(Mat, PetscOptionItems);

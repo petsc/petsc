@@ -59,4 +59,9 @@ int main(int argc, char **args)
       nsize: {{1 2 3 4}}
       output_file: output/empty.out
 
+    test:
+      suffix: mat_type
+      args: -mat_type aij -options_left no
+      output_file: output/empty.out
+
 TEST*/

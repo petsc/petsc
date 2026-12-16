@@ -1,5 +1,6 @@
 #include <petsc/private/snesimpl.h>       /*I "petscsnes.h"  I*/
 #include <petsc/private/linesearchimpl.h> /*I "petscsnes.h"  I*/
+#include <../src/mat/impls/mffd/mffdimpl.h>
 #include <petscdmshell.h>
 #include <petscdraw.h>
 #include <petscds.h>
@@ -619,7 +620,7 @@ static PetscErrorCode SNESSetUpMatrixFree_Private(SNES snes, PetscBool hasOperat
   if (version == 1) {
     PetscCall(MatCreateSNESMF(snes, &J));
     PetscCall(MatMFFDSetOptionsPrefix(J, ((PetscObject)snes)->prefix));
-    PetscCall(MatSetFromOptions(J));
+    PetscCall(MatSetFromOptions_MFFD(J, NULL));
     /* TODO: the version 2 code should be merged into the MatCreateSNESMF() and MatCreateMFFD() infrastructure and then removed */
   } else /* if (version == 2) */ {
     PetscCheck(snes->vec_func, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "SNESSetFunction() must be called first");
@@ -777,7 +778,7 @@ PetscErrorCode SNESSetUpMatrices(SNES snes)
     void *functx;
     PetscCall(MatCreateSNESMF(snes, &J));
     PetscCall(MatMFFDSetOptionsPrefix(J, ((PetscObject)snes)->prefix));
-    PetscCall(MatSetFromOptions(J));
+    PetscCall(MatSetFromOptions_MFFD(J, NULL));
     PetscCall(SNESGetFunction(snes, NULL, NULL, &functx));
     PetscCall(SNESSetJacobian(snes, J, J, NULL, NULL));
     PetscCall(MatDestroy(&J));
@@ -785,7 +786,7 @@ PetscErrorCode SNESSetUpMatrices(SNES snes)
     Mat J, B;
     PetscCall(MatCreateSNESMF(snes, &J));
     PetscCall(MatMFFDSetOptionsPrefix(J, ((PetscObject)snes)->prefix));
-    PetscCall(MatSetFromOptions(J));
+    PetscCall(MatSetFromOptions_MFFD(J, NULL));
     PetscCall(DMCreateMatrix(snes->dm, &B));
     /* sdm->computejacobian was already set to reach here */
     PetscCall(SNESSetJacobian(snes, J, B, NULL, NULL));

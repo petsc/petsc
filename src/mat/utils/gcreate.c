@@ -266,9 +266,9 @@ PetscErrorCode MatSetSizes(Mat A, PetscInt m, PetscInt n, PetscInt M, PetscInt N
   Level: beginner
 
   Notes:
-  Generates a parallel MPI matrix if the communicator has more than one processor.  The default
-  matrix type is `MATAIJ`, using the routines `MatCreateSeqAIJ()` and `MatCreateAIJ()` if you
-  do not select a type in the options database.
+  The option `-mat_type type` overrides a type previously set with `MatSetType()` and can discard
+  type-specific data. Without this option, the matrix retains its current type. If no type has been
+  set, the default is `MATAIJ`, which selects `MATSEQAIJ` on one process and `MATMPIAIJ` otherwise.
 
   See the manpages for particular formats (e.g., `MATSEQAIJ`)
   for additional format-specific options.
