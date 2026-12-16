@@ -41,7 +41,6 @@ configure_options = [
   '--download-party',
   '--download-yaml',
   '--download-ml',
-  '--download-sundials2',
   '--download-p4est',
   '--download-eigen',
   '--download-pragmatic',

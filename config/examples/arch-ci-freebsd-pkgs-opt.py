@@ -23,7 +23,6 @@ configure_options = [
   '--download-mumps=1',
   '--download-parms=1',
   #'--download-hdf5',
-  '--download-sundials2=1',
   '--download-hypre=1',
   #'--download-suitesparse=1', requires gnumake
   '--download-chaco=1',

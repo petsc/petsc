@@ -4,7 +4,7 @@
 #
 for mech in h2_10sp.inp gasoline.inp meth_ethanol.inp;
 do
-    for type in arkimex bdf sundials radau5;
+    for type in arkimex bdf radau5;
     do
         case "${type}" in
             bdf) set -- -ts_adapt_type basic -ts_adapt_dt_max 1.e-5 ;;

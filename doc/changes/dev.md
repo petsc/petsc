@@ -18,6 +18,7 @@
 ```{rubric} Configure/Build:
 ```
 
+- Remove `--download-sundials2`, which installed SUNDIALS 2.5
 - Add `--download-cudss` and `--with-cudss-dir` configure options to support the NVIDIA cuDSS GPU-accelerated sparse direct solver library
 - Add `--download-cutest` and `--download-sifdecode` for the CUTEst optimization testing environment and SIF problem decoder
 - Add Meson package builds, `--download-meson`, and `--download-package-meson-arguments` for additional Meson setup arguments
@@ -190,6 +191,7 @@
 
 - Add `TSSetMassMatrix()`, `TSGetMassMatrix()`, `TSSetMassMatrixContextDestroy()`, `TSComputeMassMatrix()`, `TSHasMassMatrix()`, `TSSetMassMatrixConstant()`, `TSGetMassMatrixConstant()`, `TSMassMatrixFn`, `DMTSSetMassMatrix()`, `DMTSGetMassMatrix()`, and `DMTSSetMassMatrixContextDestroy()` to supply the mass matrix $\partial F/\partial \dot U$ of a DAE
 - Add `TSIRK` support for DAEs with a mass matrix
+- Remove `TSSUNDIALS` and all associated `TSSundials*` functions and `SUNDIALS_*` enum values, which used SUNDIALS 2.5
 
 ```{rubric} TAO:
 ```
