@@ -15,6 +15,7 @@ configure_options = [
   '--download-mpe=1',
   '--download-fblaslapack=1',
   '--download-hypre=1',
+  '--download-sundials',
   '--download-cmake=1',
   '--download-meson=1',
   '--download-ninja=1',

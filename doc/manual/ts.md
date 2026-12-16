@@ -214,7 +214,7 @@ TSSetType(TS ts,TSType type);
 ```
 
 Some of the currently supported types are `TSEULER`, `TSRK` (Runge-Kutta), `TSBEULER`, `TSCN` (Crank-Nicolson), `TSTHETA`, `TSGLLE` (generalized linear), and `TSPSEUDO`.
-They can also be set with the options database option `-ts_type (euler|rk|beuler|cn|theta|glle|pseudo|bdf|eimex|arkimex|rosw)`.
+They can also be set with the options database option `-ts_type (euler|rk|beuler|cn|theta|glle|pseudo|bdf|cvodebdf|cvodeadams|eimex|arkimex|rosw)`.
 A list of available methods is given in {any}`integrator_table`.
 
 Set the initial time with the command
@@ -1364,6 +1364,125 @@ Some other useful options are listed below.
   but no stage values. The binary files generated can be read into
   MATLAB via the script
   `$PETSC_DIR/share/petsc/matlab/PetscReadBinaryTrajectory.m`.
+
+(sec_sundials)=
+
+## Using SUNDIALS from PETSc
+
+PETSc `TS` provides access to the BDF and Adams integrators of SUNDIALS CVODE with the types `TSCVODEBDF` and `TSCVODEADAMS`.
+These always use a matrix-free Jacobian for the linear solves, as with `-snes_mf`, so the default `PC` is `PCNONE`.
+They do not support `TS_LINEAR` problems, event handling with `TSSetEventHandler()`, evaluation times set with `TSSetEvaluationTimes()`,
+or a vector relative tolerance set with `TSSetTolerances()`.
+CVODE selects its own step sizes, so `TSAdapt` has no effect.
+CVODE uses the `TS` time step only as the initial step size.
+New tolerances from `TSSetTolerances()` take effect at the next `TSSolve()` that starts at step 0 or gets a different solution vector, or after `TSRestartStep()`.
+
+`TSCVodeSetOrder()` (or `-ts_cvode_order order`) sets the maximum order of the integrator.
+
+`TSCVodeSetConstraints()` gives CVODE known constraints on the solution, such as non-negative entries.
+If a nonlinear solve violates them, for example through round-off, CVODE reduces the time step.
+
+PETSc must be configured with the option `--download-sundials` to access `TSCVODEBDF` and `TSCVODEADAMS`.
+`PetscInitialize()` loads the CVODE interface library, `libpetscsundials`, at run time.
+
+(sec_convergence_study)=
+
+## A convergence study for src/ts/tutorials/ex7.c
+
+```
+$ ./ex7 -ts_max_time 1   -ts_monitor -snes_monitor -ts_type bdf  -ksp_monitor -snes_converged_reason -ksp_converged_reason   -pc_type none  -ts_exact_final_time matchstep -snes_rtol 1e-10 -ksp_rtol 1e-10  -snes_mf  -da_refine 4 -ts_view -ts_atol 1e-4 -ts_rtol 1e-4
+```
+
+The other rows of the table change only the integrator options in this command.
+They use `-ts_bdf_order order`, `-ts_type (cvodebdf|cvodeadams) -ts_cvode_order order`, or `-ts_type arkimex -ts_arkimex_type type`,
+and set both `-ts_atol` and `-ts_rtol` to the tolerance.
+The Norm column is the 2-norm of the final solution scaled by $\sqrt{h_x h_y}$, which ex7 prints. It is not an error norm.
+
+
+| TSType     | Order/Type | Tolerance    | Time steps | Norm
+| :--------- | :-------:  | :----------: | ---------: | :-----
+| BDF        | 1          | $10^{-4}$    |    75      | 0.000220463
+|            |            | $10^{-6}$    |   631      | 0.00018829
+|            |            | $10^{-8}$    |   6160     | 0.000182719
+|            |            |              |            |
+|            | 2          | $10^{-4}$    | 47         | 0.000153909
+|            |            | $10^{-6}$    |  169       | 0.000179164
+|            |            | $10^{-8}$    |  723       | 0.000181826
+|            |            |              |            |
+|            | 3          | $10^{-4}$    |  44        | 0.000202589
+|            |            | $10^{-6}$    |  109       | 0.000183718
+|            |            | $10^{-8}$    |  304       | 0.000182073
+|            |            |              |            |
+|            | 4          | $10^{-4}$    |  47        | 0.000175878
+|            |            | $10^{-6}$    |  95        | 0.000180864
+|            |            | $10^{-8}$    |  207       | 0.000181947
+|            |            |              |            |
+|            | 5          | $10^{-4}$    |  79        | 0.000175336
+|            |            | $10^{-6}$    |  99        | 0.000182192
+|            |            | $10^{-8}$    |SNES failed |
+|            |            |              |            |
+| CVODEBDF   | 1          | $10^{-4}$    | 181        | 0.000204037
+|            |            | $10^{-6}$    | 1744       | 0.000185282
+|            |            | $10^{-8}$    | 17363      | 0.000182268
+|            |            |              |            |
+|            | 2          | $10^{-4}$    | 79         | 0.000166905
+|            |            | $10^{-6}$    | 318        | 0.000181082
+|            |            | $10^{-8}$    | 1397       | 0.000181946
+|            |            |              |            |
+|            | 3          | $10^{-4}$    |  66        | 0.000162657
+|            |            | $10^{-6}$    | 177        | 0.00018252
+|            |            | $10^{-8}$    | 509        | 0.000182015
+|            |            |              |            |
+|            | 4          | $10^{-4}$    |  60        | 0.000167818
+|            |            | $10^{-6}$    |  134       | 0.000181244
+|            |            | $10^{-8}$    |  310       | 0.000181982
+|            |            |              |            |
+|            | 5          | $10^{-4}$    |  60        | 0.000167818
+|            |            | $10^{-6}$    |  119       | 0.000181042
+|            |            | $10^{-8}$    |  232       | 0.000181967
+|            |            |              |            |
+| CVODEADAMS | 1          | $10^{-4}$    |  181       | 0.000204037
+|            |            | $10^{-6}$    | 1744       | 0.000184652
+|            |            | $10^{-8}$    | 17363      | 0.000182268
+|            |            |              |            |
+|            | 2          | $10^{-4}$    | 59         | 0.000177863
+|            |            | $10^{-6}$    | 233        | 0.000181611
+|            |            | $10^{-8}$    | 1032       | 0.000181972
+|            |            |              |            |
+|            | 3          | $10^{-4}$    |  52        | 0.000177643
+|            |            | $10^{-6}$    |   132      | 0.000182133
+|            |            | $10^{-8}$    | 379        | 0.000182002
+|            |            |              |            |
+|            | 4          | $10^{-4}$    | 52         | 0.000177643
+|            |            | $10^{-6}$    | 108        | 0.000181919
+|            |            | $10^{-8}$    | 238        | 0.000181991
+|            |            |              |            |
+|            | 5          | $10^{-4}$    | 52         | 0.000177643
+|            |            | $10^{-6}$    | 112        | 0.00018214
+|            |            | $10^{-8}$    |  189       | 0.000181996
+|            |            |              |            |
+| ARKIMEX    | 1bee       | $10^{-4}$    |  49        | 0.000210229
+|            |            | $10^{-6}$    |  457       | 0.000186709
+|            |            | $10^{-8}$    | 4538       | 0.000182509
+|            |            |              |            |
+|            | 2e         | $10^{-4}$    |  26        | 0.00016423
+|            |            | $10^{-6}$    |  197       | 0.000181372
+|            |            | $10^{-8}$    |  1888      | 0.000181984
+|            |            |              |            |
+|            | 3          | $10^{-4}$    |  16        | 0.000175674
+|            |            | $10^{-6}$    |  99        | 0.000182192
+|            |            | $10^{-8}$    |  219       | 0.000181975
+|            |            |              |            |
+|            | 4          | $10^{-4}$    |  11        | 0.000182613
+|            |            | $10^{-6}$    |  19        | 0.000182228
+|            |            | $10^{-8}$    |  43        | 0.000182004
+|            |            |              |            |
+|            | 5          | $10^{-4}$    | 11         | 0.000181789
+|            |            | $10^{-6}$    | 18         | 0.000181974
+|            |            | $10^{-8}$    | 32         | 0.000181991
+
+For the CVODE methods, the order is the maximum order that they use. They can select a lower order, so a few entries in the table are identical
+for different CVODE orders.
 
 ## Using TChem from PETSc
 

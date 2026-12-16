@@ -23,9 +23,10 @@ extern PetscErrorCode MyTSMonitor(TS, PetscInt, PetscReal, Vec, void *);
 
 int main(int argc, char **argv)
 {
-  TS  ts;   /* time integrator */
-  Vec x, r; /* solution, residual vectors */
-  DM  da;
+  TS        ts;   /* time integrator */
+  Vec       x, r; /* solution, residual vectors */
+  DM        da;
+  PetscBool isCVode;
 
   // Initialize program
   PetscFunctionBeginUser;
@@ -75,7 +76,8 @@ int main(int argc, char **argv)
   PetscCall(TSSetFromOptions(ts));
 
   // Impose non-negativity bounds on the solution
-  {
+  PetscCall(PetscObjectTypeCompareAny((PetscObject)ts, &isCVode, TSCVODEBDF, TSCVODEADAMS, ""));
+  if (isCVode == PETSC_FALSE) {
     /*
       Solves the ODE nonlinear system as a variational inequality to ensure it never produces
       negative entries. Round-off causes the negative entries, which grow very slowly. Thus we
@@ -96,6 +98,17 @@ int main(int argc, char **argv)
     PetscCall(VecDestroy(&xlow));
     PetscCall(VecDestroy(&xhigh));
     PetscCall(SNESSetType(snes, SNESVINEWTONRSLS));
+  } else {
+    /*
+      CVODE decreases the time step until the nonlinear system solution has no negative entries.
+      This can lead to extremely small time steps.
+    */
+    Vec ones;
+
+    PetscCall(VecDuplicate(x, &ones));
+    PetscCall(VecSet(ones, 1.0));
+    PetscCall(TSCVodeSetConstraints(ts, ones));
+    PetscCall(VecDestroy(&ones));
   }
 
   // Solve nonlinear system
@@ -273,5 +286,15 @@ PetscErrorCode MyTSMonitor(TS ts, PetscInt step, PetscReal ptime, Vec v, PetscCt
     test:
       suffix: 3
       args: -ts_max_time .0005 -snes_mf -pc_type none -ts_exact_final_time matchstep
+
+    test:
+      requires: sundials double
+      suffix: cvodebdf
+      args: -da_refine 4 -ts_max_time .05 -ts_exact_final_time matchstep -ts_type cvodebdf
+
+    test:
+      requires: sundials double
+      suffix: cvodeadams
+      args: -da_refine 4 -ts_max_time .05 -ts_exact_final_time matchstep -ts_type cvodeadams
 
 TEST*/

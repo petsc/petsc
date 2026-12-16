@@ -9,6 +9,7 @@ configure_options = [
   #'--download-mpich', use system MPI as elemental fails with this
   '--download-fblaslapack',
   '--download-hypre',
+  '--download-sundials',
   '--download-cmake',
   '--download-meson',
   '--download-ninja',

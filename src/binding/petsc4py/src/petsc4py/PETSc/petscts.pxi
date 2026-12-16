@@ -22,6 +22,8 @@ cdef extern from * nogil:
     PetscTSType TSMIMEX
     PetscTSType TSBDF
     PetscTSType TSRADAU5
+    PetscTSType TSCVODEBDF
+    PetscTSType TSCVODEADAMS
     PetscTSType TSMPRK
     PetscTSType TSDISCGRAD
 

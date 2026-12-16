@@ -46,6 +46,16 @@
   - one-step
   - implicit
   - $\le 6$
+* - cvodebdf
+  - Backward Differentiation Formulas implemented in SUNDIALS CVODE
+  - multistep
+  - implicit
+  - $\le 5$
+* - cvodeadams
+  - Adams methods implemented in SUNDIALS CVODE
+  - multistep
+  - implicit
+  - $\le 12$
 * - alpha
   - alpha-method {cite}`jansen_2000`
   - one-step

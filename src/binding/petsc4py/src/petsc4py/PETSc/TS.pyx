@@ -24,6 +24,8 @@ class TSType(StrEnum):
     MIMEX           = S_(TSMIMEX)
     BDF             = S_(TSBDF)
     RADAU5          = S_(TSRADAU5)
+    CVODEBDF        = S_(TSCVODEBDF)
+    CVODEADAMS      = S_(TSCVODEADAMS)
     MPRK            = S_(TSMPRK)
     DISCGRAD        = S_(TSDISCGRAD)
     # aliases
