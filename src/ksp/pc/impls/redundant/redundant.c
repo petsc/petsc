@@ -253,6 +253,47 @@ static PetscErrorCode PCApplyTranspose_Redundant(PC pc, Vec x, Vec y)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+static PetscErrorCode PCMatApply_Redundant_Private(PC pc, Mat X, Mat Y, PetscBool transpose)
+{
+  PC_Redundant *red = (PC_Redundant *)pc->data;
+  Mat           B = X, Z = Y;
+
+  PetscFunctionBegin;
+  if (red->useparallelmat == PETSC_TRUE) {
+    PetscInt  N;
+    PetscBool nonzero;
+
+    PetscCall(MatGetSize(X, NULL, &N));
+    PetscCall(PCMatWorkSetUp(pc, 2, N));
+    PetscCall(PCMatWorkCreate(red->xsub, PETSC_DECIDE, N, &pc->matwork[0]));
+    if (pc->matwork[1] == NULL) PetscCall(MatDuplicate(pc->matwork[0], MAT_DO_NOT_COPY_VALUES, &pc->matwork[1]));
+    B = pc->matwork[0];
+    Z = pc->matwork[1];
+    PetscCall(MatDenseScatter_Private(red->scatterin, X, B, INSERT_VALUES, SCATTER_FORWARD));
+    PetscCall(KSPGetInitialGuessNonzero(red->ksp, &nonzero));
+    if (nonzero == PETSC_TRUE) PetscCall(MatZeroEntries(Z));
+  }
+  if (transpose == PETSC_TRUE) PetscCall(KSPMatSolveTranspose(red->ksp, B, Z));
+  else PetscCall(KSPMatSolve(red->ksp, B, Z));
+  PetscCall(KSPCheckMatSolve(red->ksp, pc, Z));
+  if (red->useparallelmat == PETSC_TRUE) PetscCall(MatDenseScatter_Private(red->scatterout, Z, Y, INSERT_VALUES, SCATTER_FORWARD));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+static PetscErrorCode PCMatApply_Redundant(PC pc, Mat X, Mat Y)
+{
+  PetscFunctionBegin;
+  PetscCall(PCMatApply_Redundant_Private(pc, X, Y, PETSC_FALSE));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+static PetscErrorCode PCMatApplyTranspose_Redundant(PC pc, Mat X, Mat Y)
+{
+  PetscFunctionBegin;
+  PetscCall(PCMatApply_Redundant_Private(pc, X, Y, PETSC_TRUE));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 static PetscErrorCode PCReset_Redundant(PC pc)
 {
   PC_Redundant *red = (PC_Redundant *)pc->data;
@@ -515,13 +556,15 @@ PETSC_EXTERN PetscErrorCode PCCreate_Redundant(PC pc)
   red->useparallelmat = PETSC_TRUE;
   pc->data            = (void *)red;
 
-  pc->ops->apply          = PCApply_Redundant;
-  pc->ops->applytranspose = PCApplyTranspose_Redundant;
-  pc->ops->setup          = PCSetUp_Redundant;
-  pc->ops->destroy        = PCDestroy_Redundant;
-  pc->ops->reset          = PCReset_Redundant;
-  pc->ops->setfromoptions = PCSetFromOptions_Redundant;
-  pc->ops->view           = PCView_Redundant;
+  pc->ops->apply             = PCApply_Redundant;
+  pc->ops->applytranspose    = PCApplyTranspose_Redundant;
+  pc->ops->matapply          = PCMatApply_Redundant;
+  pc->ops->matapplytranspose = PCMatApplyTranspose_Redundant;
+  pc->ops->setup             = PCSetUp_Redundant;
+  pc->ops->destroy           = PCDestroy_Redundant;
+  pc->ops->reset             = PCReset_Redundant;
+  pc->ops->setfromoptions    = PCSetFromOptions_Redundant;
+  pc->ops->view              = PCView_Redundant;
 
   PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCRedundantSetScatter_C", PCRedundantSetScatter_Redundant));
   PetscCall(PetscObjectComposeFunction((PetscObject)pc, "PCRedundantSetNumber_C", PCRedundantSetNumber_Redundant));
