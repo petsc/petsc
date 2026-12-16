@@ -631,10 +631,12 @@ static PetscErrorCode SNESSetUpMatrixFree_Private(SNES snes, PetscBool hasOperat
 #endif
   }
 
-  /* attach any user provided null space that was on Amat to the newly created matrix-free matrix */
+  // Preserve both null spaces when the matrix-free operator replaces Amat.
   if (snes->jacobian) {
     PetscCall(MatGetNullSpace(snes->jacobian, &nullsp));
-    if (nullsp) PetscCall(MatSetNullSpace(J, nullsp));
+    if (nullsp != NULL) PetscCall(MatSetNullSpace(J, nullsp));
+    PetscCall(MatGetTransposeNullSpace(snes->jacobian, &nullsp));
+    if (nullsp != NULL) PetscCall(MatSetTransposeNullSpace(J, nullsp));
   }
 
   PetscCall(PetscInfo(snes, "Setting default matrix-free operator routines (version %" PetscInt_FMT ")\n", version));
