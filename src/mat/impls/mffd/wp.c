@@ -52,6 +52,7 @@ static PetscErrorCode MatMFFDCompute_WP(MatMFFD ctx, Vec U, Vec a, PetscScalar *
   PetscReal   normU, norma;
 
   PetscFunctionBegin;
+  *zeroa = PETSC_FALSE;
   if (!(ctx->count % ctx->recomputeperiod)) {
     if (hctx->computenormU || !ctx->ncurrenth) {
       PetscCall(VecNorm(U, NORM_2, &normU));
@@ -62,11 +63,8 @@ static PetscErrorCode MatMFFDCompute_WP(MatMFFD ctx, Vec U, Vec a, PetscScalar *
       *zeroa = PETSC_TRUE;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
-    *zeroa = PETSC_FALSE;
-    *h     = ctx->error_rel * hctx->normUfact / norma;
-  } else {
-    *h = ctx->currenth;
-  }
+    *h = ctx->error_rel * hctx->normUfact / norma;
+  } else *h = ctx->currenth;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

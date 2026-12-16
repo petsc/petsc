@@ -51,6 +51,7 @@ static PetscErrorCode MatMFFDCompute_DS(MatMFFD ctx, Vec U, Vec a, PetscScalar *
   PetscScalar dot;
 
   PetscFunctionBegin;
+  *zeroa = PETSC_FALSE;
   if (!(ctx->count % ctx->recomputeperiod)) {
     /*
      This algorithm requires 2 norms and 1 inner product. Rather than
@@ -68,7 +69,6 @@ static PetscErrorCode MatMFFDCompute_DS(MatMFFD ctx, Vec U, Vec a, PetscScalar *
       *zeroa = PETSC_TRUE;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
-    *zeroa = PETSC_FALSE;
 
     /*
       Safeguard for step sizes that are "too small"
@@ -76,9 +76,7 @@ static PetscErrorCode MatMFFDCompute_DS(MatMFFD ctx, Vec U, Vec a, PetscScalar *
     if (PetscAbsScalar(dot) < umin * sum) dot = PetscRealPart(dot) < 0.0 ? -umin * sum : umin * sum;
     *h = dot * ctx->error_rel / (nrm * nrm);
     PetscCheck(!PetscIsInfOrNanScalar(*h), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Differencing parameter is not a number sum = %g dot = %g norm = %g", (double)sum, (double)PetscRealPart(dot), (double)nrm);
-  } else {
-    *h = ctx->currenth;
-  }
+  } else *h = ctx->currenth;
   ctx->count++;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
