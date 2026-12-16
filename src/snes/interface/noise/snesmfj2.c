@@ -127,8 +127,7 @@ static PetscErrorCode SNESMatrixFreeMult2_Private(Mat mat, Vec a, Vec y)
       if (sum == 0.0) {
         dot  = 1.0;
         norm = 1.0;
-      } else if (PetscAbsScalar(dot) < umin * sum && PetscRealPart(dot) >= 0.0) dot = umin * sum;
-      else if (PetscAbsScalar(dot) < 0.0 && PetscRealPart(dot) > -umin * sum) dot = -umin * sum;
+      } else if (PetscAbsScalar(dot) < umin * sum) dot = PetscRealPart(dot) < 0.0 ? -umin * sum : umin * sum;
       h = PetscRealPart(ctx->error_rel * dot / (norm * norm));
     }
   } else h = ctx->h;

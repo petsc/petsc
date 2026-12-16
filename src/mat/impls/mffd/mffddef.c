@@ -73,8 +73,7 @@ static PetscErrorCode MatMFFDCompute_DS(MatMFFD ctx, Vec U, Vec a, PetscScalar *
     /*
       Safeguard for step sizes that are "too small"
     */
-    if (PetscAbsScalar(dot) < umin * sum && PetscRealPart(dot) >= 0.0) dot = umin * sum;
-    else if (PetscAbsScalar(dot) < 0.0 && PetscRealPart(dot) > -umin * sum) dot = -umin * sum;
+    if (PetscAbsScalar(dot) < umin * sum) dot = PetscRealPart(dot) < 0.0 ? -umin * sum : umin * sum;
     *h = dot * ctx->error_rel / (nrm * nrm);
     PetscCheck(!PetscIsInfOrNanScalar(*h), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Differencing parameter is not a number sum = %g dot = %g norm = %g", (double)sum, (double)PetscRealPart(dot), (double)nrm);
   } else {
