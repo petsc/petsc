@@ -2804,7 +2804,7 @@ static PetscErrorCode DMPlexComputeBdIntegral_Internal(DM dm, Vec locX, IS point
         PetscInt subp;
         PetscCall(DMGetEnclosurePoint(plexA, dm, encAux, support[0], &subp));
         PetscCall(DMPlexVecGetClosure(plexA, sectionAux, locA, subp, NULL, &x));
-        for (PetscInt i = 0; i < totDimAux; ++i) a[f * totDimAux + i] = x[i];
+        for (PetscInt i = 0; i < totDimAux; ++i) a[face * totDimAux + i] = x[i];
         PetscCall(DMPlexVecRestoreClosure(plexA, sectionAux, locA, subp, NULL, &x));
       }
     }
@@ -2874,6 +2874,11 @@ static PetscErrorCode DMPlexComputeBdIntegral_Internal(DM dm, Vec locX, IS point
 . integral - Integral for each field
 
   Level: developer
+
+  Note:
+  `integral` holds the contribution of the boundary facets owned by this MPI process. Sum it over the processes of the
+  `DM`, for example with `MPIU_Allreduce()`, to obtain the integral over the whole boundary. `DMPlexComputeIntegralFEM()`,
+  in contrast, returns the global value.
 
 .seealso: [](ch_unstructured), `DM`, `DMPLEX`, `DMPlexComputeIntegralFEM()`, `DMPlexComputeBdResidualFEM()`
 @*/

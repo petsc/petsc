@@ -6564,25 +6564,13 @@ PetscErrorCode DMCopyDS(DM dm, PetscInt minDegree, PetscInt maxDegree, DM newdm)
   PetscCall(DMGetNumDS(dm, &Nds));
   PetscCall(DMClearDS(newdm));
   for (PetscInt s = 0; s < Nds; ++s) {
-    DMLabel  label;
-    IS       fields;
-    PetscDS  ds, dsIn, newds;
-    PetscInt Nbd;
+    DMLabel label;
+    IS      fields;
+    PetscDS ds, dsIn;
 
     PetscCall(DMGetRegionNumDS(dm, s, &label, &fields, &ds, &dsIn));
     /* TODO: We need to change all keys from labels in the old DM to labels in the new DM */
     PetscCall(DMTransferDS_Internal(newdm, label, fields, minDegree, maxDegree, ds, dsIn));
-    /* Complete new labels in the new DS */
-    PetscCall(DMGetRegionDS(newdm, label, NULL, &newds, NULL));
-    PetscCall(PetscDSGetNumBoundary(newds, &Nbd));
-    for (PetscInt bd = 0; bd < Nbd; ++bd) {
-      PetscWeakForm wf;
-      DMLabel       label;
-      PetscInt      field;
-
-      PetscCall(PetscDSGetBoundary(newds, bd, &wf, NULL, NULL, &label, NULL, NULL, &field, NULL, NULL, NULL, NULL, NULL));
-      PetscCall(PetscWeakFormReplaceLabel(wf, label));
-    }
   }
   PetscCall(DMCompleteBCLabels_Internal(newdm));
   PetscFunctionReturn(PETSC_SUCCESS);
