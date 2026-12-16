@@ -222,20 +222,23 @@ struct _PetscFEOps {
 
 struct _p_PetscFE {
   PETSCHEADER(struct _PetscFEOps);
-  void           *data;                  /* Implementation object */
-  PetscSpace      basisSpace;            /* The basis space P */
-  PetscDualSpace  dualSpace;             /* The dual space P' */
-  PetscInt        numComponents;         /* The number of field components */
-  PetscQuadrature quadrature;            /* Suitable quadrature on K */
-  PetscQuadrature faceQuadrature;        /* Suitable face quadrature on \partial K */
-  PetscFE        *subspaces;             /* Subspaces for each dimension */
-  PetscReal      *invV;                  /* Change of basis matrix, from prime to nodal basis set */
-  PetscTabulation T;                     /* Tabulation of basis and derivatives at quadrature points */
-  PetscTabulation Tf;                    /* Tabulation of basis and derivatives at quadrature points on each face */
-  PetscTabulation Tc;                    /* Tabulation of basis at face centroids */
-  PetscInt        blockSize, numBlocks;  /* Blocks are processed concurrently */
-  PetscInt        batchSize, numBatches; /* A batch is made up of blocks, Batches are processed in serial */
-  PetscBool       setupcalled;
+  void            *data;                  /* Implementation object */
+  PetscSpace       basisSpace;            /* The basis space P */
+  PetscDualSpace   dualSpace;             /* The dual space P' */
+  PetscInt         numComponents;         /* The number of field components */
+  PetscQuadrature  quadrature;            /* Suitable quadrature on K */
+  PetscQuadrature  faceQuadrature;        /* Suitable face quadrature on \partial K */
+  PetscFE         *subspaces;             /* Subspaces for each dimension */
+  PetscReal       *invV;                  /* Change of basis matrix, from prime to nodal basis set */
+  PetscTabulation  T;                     /* Tabulation of basis and derivatives at quadrature points */
+  PetscTabulation  Tf;                    /* Tabulation of basis and derivatives at quadrature points on each face */
+  PetscTabulation  Tc;                    /* Tabulation of basis at face centroids */
+  PetscQuadrature  geomQuad;              /* Quadrature of the cached tabulation geomT */
+  PetscObjectState geomQuadState;         /* Object state of geomQuad when geomT was computed */
+  PetscTabulation  geomT;                 /* Cached tabulation at the points of geomQuad, used for cell geometry */
+  PetscInt         blockSize, numBlocks;  /* Blocks are processed concurrently */
+  PetscInt         batchSize, numBatches; /* A batch is made up of blocks, Batches are processed in serial */
+  PetscBool        setupcalled;
 #if PetscDefined(HAVE_LIBCEED)
   Ceed      ceed;      /* The LibCEED context, usually set by the DM */
   CeedBasis ceedBasis; /* Basis for libCEED matching this element */

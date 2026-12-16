@@ -313,6 +313,8 @@ PetscErrorCode PetscFEDestroy(PetscFE *fem)
   PetscCall(PetscTabulationDestroy(&(*fem)->T));
   PetscCall(PetscTabulationDestroy(&(*fem)->Tf));
   PetscCall(PetscTabulationDestroy(&(*fem)->Tc));
+  PetscCall(PetscTabulationDestroy(&(*fem)->geomT));
+  PetscCall(PetscQuadratureDestroy(&(*fem)->geomQuad));
   PetscCall(PetscSpaceDestroy(&(*fem)->basisSpace));
   PetscCall(PetscDualSpaceDestroy(&(*fem)->dualSpace));
   PetscCall(PetscQuadratureDestroy(&(*fem)->quadrature));
