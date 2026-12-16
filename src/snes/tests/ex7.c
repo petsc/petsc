@@ -59,6 +59,35 @@ int main(int argc, char **argv)
   /* Create nonlinear solver */
   PetscCall(SNESCreate(PETSC_COMM_WORLD, &snes));
   PetscCall(SNESSetType(snes, type));
+  if (user.variant == PETSC_FALSE) {
+    Vec       nest, right, left;
+    PetscBool seq;
+
+    // Before the first solve, only the nested residual is available.
+    PetscCall(VecCreateNest(PETSC_COMM_SELF, 1, NULL, &r, &nest));
+    PetscCall(SNESSetFunction(snes, nest, NULL, NULL));
+    PetscCall(MatCreateSNESMF(snes, &J));
+    PetscCall(MatCreateVecs(J, &right, NULL));
+    PetscCall(VecCopy(nest, right));
+    PetscCall(VecDestroy(&right));
+    // Assembly sets the base without reusing the SNES residual for differencing.
+    PetscCall(SNESSetSolution(snes, x));
+    PetscCall(MatMFFDSetFunction(J, OtherFunctionForDifferencing, F));
+    PetscCall(MatMFFDComputeJacobian(snes, x, J, J, NULL));
+    PetscCall(MatCreateVecs(J, &right, &left));
+    PetscCall(PetscObjectTypeCompare((PetscObject)right, VECSEQ, &seq));
+    PetscCheck(seq == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Expected the SNES solution vector type");
+    PetscCall(VecCopy(nest, left));
+    PetscCall(VecDestroy(&right));
+    PetscCall(VecDestroy(&left));
+    PetscCall(MatMFFDSetBase(J, x, NULL));
+    PetscCall(MatCreateVecs(J, NULL, &left));
+    PetscCall(PetscObjectTypeCompare((PetscObject)left, VECSEQ, &seq));
+    PetscCheck(seq == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Expected the explicit base vector type");
+    PetscCall(VecDestroy(&left));
+    PetscCall(MatDestroy(&J));
+    PetscCall(VecDestroy(&nest));
+  }
 
   /* Set various routines and options */
   PetscCall(SNESSetFunction(snes, r, FormFunction, F));
@@ -71,8 +100,14 @@ int main(int argc, char **argv)
     /* This tests MatGetDiagonal() for MATMFFD */
     PetscCall(PetscOptionsHasName(NULL, NULL, "-puremf", &puremf));
   } else {
+    VecType   vtype;
+    PetscBool same;
+
     /* create matrix-free matrix for Jacobian */
     PetscCall(MatCreateSNESMF(snes, &J));
+    PetscCall(MatGetVecType(J, &vtype));
+    PetscCall(PetscObjectTypeCompare((PetscObject)r, vtype, &same));
+    PetscCheck(same == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "The matrix-free Jacobian did not inherit the residual vector type");
     /* demonstrates differencing a different function than FormFunction() to apply a matrix operator */
     /* note we use the same context for this function as FormFunction, the F vector */
     PetscCall(MatMFFDSetFunction(J, OtherFunctionForDifferencing, F));

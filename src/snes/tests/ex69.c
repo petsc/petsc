@@ -102,7 +102,15 @@ int main(int argc, char **argv)
   PetscCall(DMDASNESSetFunctionLocal(da, INSERT_VALUES, (DMDASNESFunctionFn *)FormFunctionLocal, &user));
 
   if (errorinmatmult) {
+    VecType   vtype;
+    PetscBool same;
+
     PetscCall(MatCreateSNESMF(user.snes, &Jmf));
+    PetscCall(MatGetVecType(Jmf, &vtype));
+    PetscCall(DMGetGlobalVector(da, &x));
+    PetscCall(PetscObjectTypeCompare((PetscObject)x, vtype, &same));
+    PetscCall(DMRestoreGlobalVector(da, &x));
+    PetscCheck(same == PETSC_TRUE, comm, PETSC_ERR_PLIB, "The matrix-free Jacobian did not inherit the DM global vector type");
     PetscCall(MatSetFromOptions(Jmf));
     PetscCall(MatGetLocalSize(Jmf, &mlocal, &nlocal));
     matshellctx.Jmf = Jmf;

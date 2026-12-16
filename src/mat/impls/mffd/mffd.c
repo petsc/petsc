@@ -266,12 +266,33 @@ static PetscErrorCode MatView_MFFD(Mat J, PetscViewer viewer)
       PetscCall(VecView(ctx->current_u, viewer));
     }
     PetscCall(PetscOptionsHasName(((PetscObject)J)->options, prefix, "-mat_mffd_view_function", &viewfunction));
-    if (viewfunction) {
+    if (viewfunction == PETSC_TRUE && ctx->current_f_valid == PETSC_TRUE) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "Function:\n"));
       PetscCall(VecView(ctx->current_f, viewer));
     }
     PetscCall(PetscViewerASCIIPopTab(viewer));
   }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatCreateVecs_MFFD(Mat J, Vec *right, Vec *left)
+{
+  MatMFFD ctx;
+  Vec     u, f;
+
+  PetscFunctionBegin;
+  PetscCall(MatShellGetContext(J, &ctx));
+  u = ctx->current_u;
+  f = ctx->current_f;
+  if (left != NULL && f == NULL && u != NULL) {
+    PetscBool congruent;
+
+    PetscCall(MatHasCongruentLayouts(J, &congruent));
+    if (congruent == PETSC_TRUE) f = u;
+  }
+  if (right != NULL && u != NULL) PetscCall(VecDuplicate(u, right));
+  if (left != NULL && f != NULL) PetscCall(VecDuplicate(f, left));
+  if ((right != NULL && u == NULL) || (left != NULL && f == NULL)) PetscCall(MatCreateVecs_Default(J, u != NULL ? NULL : right, f != NULL ? NULL : left));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -316,7 +337,6 @@ static PetscErrorCode MatMult_MFFD(Mat mat, Vec a, Vec y)
 
   w = ctx->w;
   U = ctx->current_u;
-  F = ctx->current_f;
   /*
       Compute differencing parameter
   */
@@ -344,6 +364,12 @@ static PetscErrorCode MatMult_MFFD(Mat mat, Vec a, Vec y)
   /* w = u + ha */
   PetscCall(VecWAXPY(w, h, a, U));
 
+  if (ctx->current_f == NULL) {
+    PetscCall(VecDuplicate(y, &ctx->current_f));
+    PetscCall(MatMFFDInheritVecType(mat, ctx->current_f));
+    ctx->current_f_allocated = PETSC_TRUE;
+  }
+  F = ctx->current_f;
   if (ctx->current_f_valid == PETSC_FALSE) {
     PetscCall((*ctx->func)(ctx->funcctx, U, F));
     ctx->current_f_valid = PETSC_TRUE;
@@ -431,14 +457,12 @@ PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatMFFDSetBase_MFFD(Mat 
   PetscCall(VecLockReadPop(ctx->current_u));
   PetscCall(VecCopy(U, ctx->current_u));
   PetscCall(VecLockReadPush(ctx->current_u));
-  if (F) {
+  if (F != NULL) {
+    PetscCall(MatMFFDInheritVecType(J, F));
     if (ctx->current_f_allocated) PetscCall(VecDestroy(&ctx->current_f));
     ctx->current_f           = F;
     ctx->current_f_allocated = PETSC_FALSE;
-  } else if (!ctx->current_f_allocated) {
-    PetscCall(MatCreateVecs(J, NULL, &ctx->current_f));
-    ctx->current_f_allocated = PETSC_TRUE;
-  }
+  } else if (ctx->current_f_allocated == PETSC_FALSE) ctx->current_f = NULL;
   ctx->current_f_valid = F != NULL ? PETSC_TRUE : PETSC_FALSE;
   if (!ctx->w) PetscCall(VecDuplicate(ctx->current_u, &ctx->w));
   J->assembled = PETSC_TRUE;
@@ -611,6 +635,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_MFFD(Mat A)
   PetscCall(MatSetType(A, MATSHELL));
   PetscCall(MatShellSetContext(A, mfctx));
   PetscCall(MatShellSetOperation(A, MATOP_MULT, (PetscErrorCodeFn *)MatMult_MFFD));
+  PetscCall(MatShellSetOperation(A, MATOP_CREATE_VECS, (PetscErrorCodeFn *)MatCreateVecs_MFFD));
   PetscCall(MatShellSetOperation(A, MATOP_DESTROY, (PetscErrorCodeFn *)MatDestroy_MFFD));
   PetscCall(MatShellSetOperation(A, MATOP_VIEW, (PetscErrorCodeFn *)MatView_MFFD));
   PetscCall(MatShellSetOperation(A, MATOP_ASSEMBLY_END, (PetscErrorCodeFn *)MatAssemblyEnd_MFFD));
@@ -671,6 +696,10 @@ PETSC_EXTERN PetscErrorCode MatCreate_MFFD(Mat A)
   Notes:
   Use `MatMFFDSetFunction()` to provide the function that will be differenced to compute the matrix-vector product.
 
+  `MatCreateVecs()` duplicates the base vector for the right vector and the function vector for the left vector.
+  If the function vector is unavailable and the row and column layouts are congruent, it duplicates the base vector for both.
+  For any vector it cannot obtain this way, `MatCreateVecs()` uses the corresponding matrix layout and the default vector type.
+
   The matrix approximates the Jacobian-vector product as $F'(u)a \approx [F(u + ha) - F(u)]/h$.
   By default, `MATMFFD_WP` computes the differencing parameter $h$. Use `MatMFFDSetType()` to select
   another method, such as `MATMFFD_DS`.
@@ -684,7 +713,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_MFFD(Mat A)
 
   Use `MATSHELL` or `MatCreateShell()` to provide your own custom matrix-vector operation.
 
-.seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatDestroy()`, `MatMFFDSetFunctionError()`, `MatMFFDDSSetUmin()`, `MatMFFDSetFunction()`,
+.seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatDestroy()`, `MatCreateVecs()`, `MatMFFDSetFunctionError()`, `MatMFFDDSSetUmin()`, `MatMFFDSetFunction()`,
           `MatMFFDSetHHistory()`, `MatMFFDResetHHistory()`, `MatCreateSNESMF()`, `MatCreateShell()`, `MATSHELL`,
           `MatMFFDGetH()`, `MatMFFDRegister()`, `MatMFFDComputeJacobian()`, `MatMFFDSetType()`, `MATMFFD_WP`, `MATMFFD_DS`
 @*/

@@ -45,6 +45,7 @@ PetscErrorCode MatMFFDComputeJacobian(SNES snes, Vec x, Mat jac, Mat B, void *du
 }
 
 PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatAssemblyEnd_MFFD(Mat, MatAssemblyType);
+PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatCreateVecs_MFFD(Mat, Vec *, Vec *);
 PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatMFFDSetBase_MFFD(Mat, Vec, Vec);
 
 /*@
@@ -116,12 +117,27 @@ static PetscErrorCode MatAssemblyEnd_SNESMF_UseBase(Mat J, MatAssemblyType mt)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+static PetscErrorCode MatCreateVecs_SNESMF(Mat J, Vec *right, Vec *left)
+{
+  SNES snes;
+  Vec  u, f;
+
+  PetscFunctionBegin;
+  PetscCall(MatSNESMFGetSNES(J, &snes));
+  PetscCall(SNESGetSolution(snes, &u));
+  PetscCall(SNESGetFunction(snes, &f, NULL, NULL));
+  if (right != NULL) PetscCall(VecDuplicate(u != NULL ? u : f, right));
+  if (left != NULL) PetscCall(VecDuplicate(f, left));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 static PetscErrorCode MatMFFDSetBase_SNESMF(Mat J, Vec U, Vec F)
 {
   PetscFunctionBegin;
   PetscCall(MatMFFDSetBase_MFFD(J, U, F));
   // An explicit base permanently disables automatic base updates from SNES.
   J->ops->assemblyend = MatAssemblyEnd_MFFD;
+  J->ops->getvecs     = MatCreateVecs_MFFD;
   PetscCall(PetscObjectComposeFunction((PetscObject)J, "MatMFFDSetBase_C", MatMFFDSetBase_MFFD));
   PetscCall(PetscObjectComposeFunction((PetscObject)J, "MatSNESMFSetReuseBase_C", NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -236,9 +252,12 @@ PetscErrorCode MatSNESMFGetReuseBase(Mat J, PetscBool *use)
   Assembly updates the base point from the current `SNES` solution. `MatSNESMFSetReuseBase()` controls
   whether to force reuse of the `SNES` residual at that point.
 
+  `MatCreateVecs()` duplicates the `SNES` solution for the right vector and the residual for the left vector.
+  If the solution has not been set, it duplicates the residual for both vectors.
+
   Calling `MatMFFDSetBase()` explicitly disables automatic base updates for the rest of the matrix's
   lifetime. Use `MatMFFDSetBase()` for all subsequent updates. `MatSNESMFSetReuseBase()` has no effect
-  once the base has been set explicitly.
+  once the base has been set explicitly. `MatCreateVecs()` then uses the vectors described in `MatCreateMFFD()`.
 
   Using a different function for the differencing will not work if you are using non-linear left preconditioning.
 
@@ -249,7 +268,7 @@ PetscErrorCode MatSNESMFGetReuseBase(Mat J, PetscBool *use)
   This function should really be called `MatCreateSNESMFFD()` in correspondence to `MatCreateMFFD()` to clearly indicate
   that this is for using finite differences to apply the operator matrix-free.
 
-.seealso: [](ch_snes), `SNES`, `MATMFFD`, `MatDestroy()`, `MatMFFDSetFunction()`, `MatMFFDSetFunctionError()`, `MatMFFDDSSetUmin()`,
+.seealso: [](ch_snes), `SNES`, `MATMFFD`, `MatDestroy()`, `MatCreateVecs()`, `MatMFFDSetFunction()`, `MatMFFDSetFunctionError()`, `MatMFFDDSSetUmin()`,
           `MatMFFDSetHHistory()`, `MatMFFDResetHHistory()`, `MatCreateMFFD()`, `MatCreateShell()`,
           `MatMFFDGetH()`, `MatMFFDRegister()`, `MatMFFDComputeJacobian()`, `MatSNESMFSetReuseBase()`, `MatSNESMFGetReuseBase()`
 @*/
@@ -257,19 +276,18 @@ PetscErrorCode MatCreateSNESMF(SNES snes, Mat *J)
 {
   PetscInt n, N;
   MatMFFD  mf;
+  Vec      f = snes->vec_func;
 
   PetscFunctionBegin;
-  if (snes->vec_func) {
-    PetscCall(VecGetLocalSize(snes->vec_func, &n));
-    PetscCall(VecGetSize(snes->vec_func, &N));
-  } else if (snes->dm) {
-    Vec tmp;
-    PetscCall(DMGetGlobalVector(snes->dm, &tmp));
-    PetscCall(VecGetLocalSize(tmp, &n));
-    PetscCall(VecGetSize(tmp, &N));
-    PetscCall(DMRestoreGlobalVector(snes->dm, &tmp));
-  } else SETERRQ(PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Must call SNESSetFunction() or SNESSetDM() first");
+  if (f == NULL) {
+    PetscCheck(snes->dm != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Must call SNESSetFunction() or SNESSetDM() first");
+    PetscCall(DMGetGlobalVector(snes->dm, &f));
+  }
+  PetscCall(VecGetLocalSize(f, &n));
+  PetscCall(VecGetSize(f, &N));
   PetscCall(MatCreateMFFD(PetscObjectComm((PetscObject)snes), n, n, N, N, J));
+  PetscCall(MatMFFDInheritVecType(*J, f));
+  if (snes->vec_func == NULL) PetscCall(DMRestoreGlobalVector(snes->dm, &f));
   PetscCall(MatShellGetContext(*J, &mf));
   mf->ctx = snes;
 
@@ -284,6 +302,7 @@ PetscErrorCode MatCreateSNESMF(SNES snes, Mat *J)
     PetscCall(MatMFFDSetFunction(*J, (PetscErrorCode (*)(void *, Vec, Vec))(dms->ops->computemffunction ? SNESComputeMFFunction : SNESComputeFunction), snes));
   }
   (*J)->ops->assemblyend = MatAssemblyEnd_SNESMF;
+  (*J)->ops->getvecs     = MatCreateVecs_SNESMF;
 
   PetscCall(PetscObjectComposeFunction((PetscObject)*J, "MatMFFDSetBase_C", MatMFFDSetBase_SNESMF));
   PetscCall(PetscObjectComposeFunction((PetscObject)*J, "MatSNESMFSetReuseBase_C", MatSNESMFSetReuseBase_SNESMF));

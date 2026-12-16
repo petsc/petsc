@@ -13,6 +13,40 @@
 #include <petscmat.h> /*I  "petscmat.h"   I*/
 #include <petsc/private/petscimpl.h>
 
+// PetscClangLinter pragma disable: -fdoc-internal-linkage
+/*@
+  MatMFFDInheritVecType - Sets the vector type of a `MATMFFD` matrix from the type of a function vector
+
+  Collective; No Fortran Support
+
+  Input Parameters:
++ J - the `MATMFFD` matrix
+- F - a vector with the row layout of `J`, such as the function value at the base point
+
+  Level: developer
+
+  Note:
+  `J` inherits the type of `F` only if its vector type is `VECSTANDARD` and `F` is not a `VECNEST`.
+
+.seealso: [](ch_matrices), `MATMFFD`, `MatGetVecType()`, `MatSetVecType()`, `MatMFFDSetBase()`, `MatCreateSNESMF()`
+@*/
+static inline PetscErrorCode MatMFFDInheritVecType(Mat J, Vec F)
+{
+  VecType   vtype;
+  PetscBool standard, nest;
+
+  PetscFunctionBegin;
+  PetscCall(MatGetVecType(J, &vtype));
+  PetscCall(PetscStrcmp(vtype, VECSTANDARD, &standard));
+  // Do not use VECNEST as the default vector type because VecSetType() cannot create it.
+  PetscCall(PetscObjectTypeCompare((PetscObject)F, VECNEST, &nest));
+  if (standard == PETSC_TRUE && nest == PETSC_FALSE) {
+    PetscCall(VecGetType(F, &vtype));
+    PetscCall(MatSetVecType(J, vtype));
+  }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 /*
  Table of functions that manage the computation and understanding
  of the parameter for finite difference based matrix-free computations
