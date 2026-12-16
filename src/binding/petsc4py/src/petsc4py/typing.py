@@ -52,6 +52,10 @@ __all__ = [
     'NNZSpec',
     'OptionValueSpec',
     'MatNullFunction',
+    'MatMFFDFunction',
+    'MatMFFDFunctioni',
+    'MatMFFDFunctioniBase',
+    'MatMFFDCheckhFunction',
     'MatHtoolKernelFunction',
     'DMCoarsenHookFunction',
     'DMRestrictHookFunction',
@@ -311,6 +315,20 @@ NNZSpec: TypeAlias = int | Sequence[int] | tuple[Sequence[int], Sequence[int]]
 
 MatNullFunction = Callable[[NullSpace, Vec], None]
 """`PETSc.NullSpace` callback."""
+
+# --- MatMFFD ---
+
+MatMFFDFunction = Callable[[Mat, Vec, Vec], None]
+"""Function evaluated by a matrix-free finite difference Jacobian."""
+
+MatMFFDFunctioni = Callable[[Mat, int, Vec], Scalar]
+"""Callback returning one global component of the function."""
+
+MatMFFDFunctioniBase = Callable[[Mat, Vec], None]
+"""Callback preparing the base point for component evaluations."""
+
+MatMFFDCheckhFunction = Callable[[Mat, Vec, Vec, Scalar], Scalar | None]
+"""Callback checking or adjusting the differencing step."""
 
 # --- MatHtool ---
 

@@ -294,6 +294,18 @@ class MatCompositeType(IntEnum):
     MULTIPLICATIVE = MAT_COMPOSITE_MULTIPLICATIVE
 
 
+class MatMFFDType(StrEnum):
+    """Method for choosing the matrix-free differencing step.
+
+    See Also
+    --------
+    petsc.MatMFFDType
+
+    """
+    DS = S_(MATMFFD_DS)
+    WP = S_(MATMFFD_WP)
+
+
 class MatHtoolCompressorType(IntEnum):
     """Htool compressor type.
 
@@ -434,6 +446,7 @@ cdef class Mat(Object):
     FactorShiftType = MatFactorShiftType
     SORType         = MatSORType
     CompositeType   = MatCompositeType
+    MFFDType        = MatMFFDType
     #
 
     def __cinit__(self):
@@ -1995,6 +2008,26 @@ cdef class Mat(Object):
         cdef PetscVec dvec = diag.vec
         cdef PetscMat newmat = NULL
         CHKERR(MatCreateDiagonal(dvec, &newmat))
+        CHKERR(PetscCLEAR(self.obj)); self.mat = newmat
+        return self
+
+    def createMFFD(self, size: MatSizeSpec, comm: Comm | None = None) -> Self:
+        """Create a matrix-free finite difference Jacobian.
+
+        Collective.
+
+        See Also
+        --------
+        setMFFDFunction, setMFFDBase, setMFFDType, petsc.MatCreateMFFD
+
+        """
+        cdef MPI_Comm ccomm = def_Comm(comm, PETSC_COMM_DEFAULT)
+        cdef PetscInt rbs = 0, cbs = 0, m = 0, n = 0, M = 0, N = 0
+        Mat_Sizes(size, None, &rbs, &cbs, &m, &n, &M, &N)
+        Sys_Layout(ccomm, rbs, &m, &M)
+        Sys_Layout(ccomm, cbs, &n, &N)
+        cdef PetscMat newmat = NULL
+        CHKERR(MatCreateMFFD(ccomm, m, n, M, N, &newmat))
         CHKERR(PetscCLEAR(self.obj)); self.mat = newmat
         return self
 
@@ -6022,6 +6055,246 @@ cdef class Mat(Object):
         CHKERR(MatHtoolSetClusteringType(self.mat, _clustering))
         return self
 
+    # MFFD
+
+    def setMFFDType(self, mffd_type: MFFDType | str) -> None:
+        """Select the method used to compute the differencing step.
+
+        Logically collective.
+
+        See Also
+        --------
+        setMFFDDSUtypical, setMFFDWPComputeNormU, petsc.MatMFFDSetType
+
+        """
+        cdef PetscMatMFFDType cval = NULL
+        mffd_type = str2bytes(mffd_type, &cval)
+        CHKERR(MatMFFDSetType(self.mat, cval))
+
+    def setMFFDFunction(
+        self,
+        function: MatMFFDFunction | None,
+        functioni: MatMFFDFunctioni | None = None,
+        functionibase: MatMFFDFunctioniBase | None = None,
+        args: tuple[Any, ...] | None = None,
+        kargs: dict[str, Any] | None = None) -> None:
+        """Replace the function and optional callbacks for diagonal extraction.
+
+        Collective.
+
+        ``function(A, x, f)`` writes the function value at ``x`` into ``f``.
+        For `getDiagonal`, provide ``functioni(A, i, x)`` to return component
+        ``i`` (a global index) without MPI calls. Use ``functionibase(A, x)``
+        for any communication needed once before the component evaluations.
+
+        Each call replaces all three callbacks. They share ``args`` and ``kargs``.
+        Pass `None` for ``function`` to clear all three.
+
+        See Also
+        --------
+        setMFFDBase, getDiagonal, petsc.MatMFFDSetFunction,
+        petsc.MatMFFDSetFunctioni, petsc.MatMFFDSetFunctioniBase
+
+        """
+        if function is not None:
+            if args  is None: args  = ()
+            if kargs is None: kargs = {}
+            self.set_attr('__mffd_function__', (function, args, kargs))
+            CHKERR(MatMFFDSetFunction(self.mat, MatMFFD_Function, <void*>self.mat))
+        else:
+            CHKERR(MatMFFDSetFunction(self.mat, NULL, NULL))
+            self.set_attr('__mffd_function__', None)
+            functioni = functionibase = None
+        if functioni is not None:
+            CHKERR(MatMFFDSetFunctioni(self.mat, MatMFFD_Functioni))
+            self.set_attr('__mffd_functioni__', (functioni, args, kargs))
+        else:
+            CHKERR(MatMFFDSetFunctioni(self.mat, NULL))
+            self.set_attr('__mffd_functioni__', None)
+        if functionibase is not None:
+            CHKERR(MatMFFDSetFunctioniBase(self.mat, MatMFFD_FunctioniBase))
+            self.set_attr('__mffd_functionibase__', (functionibase, args, kargs))
+        else:
+            CHKERR(MatMFFDSetFunctioniBase(self.mat, NULL))
+            self.set_attr('__mffd_functionibase__', None)
+
+    def setMFFDBase(self, Vec u, Vec f=None) -> None:
+        """Set the point ``u`` at which to approximate the Jacobian.
+
+        Logically collective.
+
+        Pass ``f`` to reuse an existing function value at ``u``.
+        The matrix copies ``u`` and keeps a reference to ``f`` if supplied.
+
+        See Also
+        --------
+        setMFFDFunction, mult, petsc.MatMFFDSetBase
+
+        """
+        cdef PetscVec fvec = NULL
+        if f is not None: fvec = f.vec
+        CHKERR(MatMFFDSetBase(self.mat, u.vec, fvec))
+
+    def setMFFDFunctionError(self, error: float) -> None:
+        """Set the square root of the relative error in function evaluations.
+
+        Logically collective.
+
+        See Also
+        --------
+        setMFFDType, petsc.MatMFFDSetFunctionError
+
+        """
+        CHKERR(MatMFFDSetFunctionError(self.mat, asReal(error)))
+
+    def setMFFDPeriod(self, period: int) -> None:
+        """Set the number of products between step recomputations.
+
+        Logically collective.
+
+        See Also
+        --------
+        getMFFDH, petsc.MatMFFDSetPeriod
+
+        """
+        CHKERR(MatMFFDSetPeriod(self.mat, asInt(period)))
+
+    def setMFFDCheckh(
+        self,
+        checkh: MatMFFDCheckhFunction | None,
+        args: tuple[Any, ...] | None = None,
+        kargs: dict[str, Any] | None = None) -> None:
+        """Set a callback to check or adjust the differencing step.
+
+        Logically collective.
+
+        ``checkh(A, u, a, h)`` receives the base point, direction, and proposed
+        step. Return a new step or `None` to keep ``h``. Pass `None` to remove
+        the callback.
+
+        See Also
+        --------
+        getMFFDH, petsc.MatMFFDSetCheckh
+
+        """
+        if checkh is not None:
+            if args  is None: args  = ()
+            if kargs is None: kargs = {}
+            self.set_attr('__mffd_checkh__', (checkh, args, kargs))
+            CHKERR(MatMFFDSetCheckh(self.mat, MatMFFD_Checkh, <void*>self.mat))
+        else:
+            CHKERR(MatMFFDSetCheckh(self.mat, NULL, NULL))
+            self.set_attr('__mffd_checkh__', None)
+
+    def getMFFDH(self) -> Scalar:
+        """Return the last differencing step.
+
+        Not collective.
+
+        See Also
+        --------
+        getMFFDHHistory, petsc.MatMFFDGetH
+
+        """
+        cdef PetscScalar h = 0
+        CHKERR(MatMFFDGetH(self.mat, &h))
+        return toScalar(h)
+
+    def setMFFDHHistory(self, length: int | None = None) -> None:
+        """Record up to ``length`` differencing steps.
+
+        Logically collective.
+
+        The default is 10000 steps, selected by ``None`` or ``True``. Pass zero
+        to stop recording and release the history array.
+
+        See Also
+        --------
+        getMFFDHHistory, resetMFFDHHistory, petsc.MatMFFDSetHHistory
+
+        """
+        cdef PetscScalar *data = NULL
+        cdef PetscInt size = 10000
+        if   length is True:     pass
+        elif length is not None: size = asInt(length)
+        if size < 0: raise ValueError("length must be nonnegative")
+        if size:
+            hist = oarray_s(empty_s(size), NULL, &data)
+            CHKERR(MatMFFDSetHHistory(self.mat, data, size))
+            self.set_attr('__mffd_history__', hist)
+        else:
+            CHKERR(MatMFFDSetHHistory(self.mat, NULL, 0))
+            self.set_attr('__mffd_history__', None)
+
+    def getMFFDHHistory(self) -> ArrayScalar:
+        """Return a copy of the recorded differencing steps.
+
+        Not collective.
+
+        See Also
+        --------
+        setMFFDHHistory, resetMFFDHHistory, petsc.MatMFFDGetHHistory
+
+        """
+        cdef const PetscScalar *data = NULL
+        cdef PetscInt size = 0
+        CHKERR(MatMFFDGetHHistory(self.mat, &data, &size))
+        return array_s(size, data)
+
+    def resetMFFDHHistory(self) -> None:
+        """Clear the recorded steps without changing the history capacity.
+
+        Logically collective.
+
+        See Also
+        --------
+        setMFFDHHistory, getMFFDHHistory, petsc.MatMFFDResetHHistory
+
+        """
+        CHKERR(MatMFFDResetHHistory(self.mat))
+
+    def setMFFDOptionsPrefix(self, prefix: str | None) -> None:
+        """Set the prefix for the differencing method's options.
+
+        Collective.
+
+        See Also
+        --------
+        setFromOptions, petsc.MatMFFDSetOptionsPrefix
+
+        """
+        cdef const char *cval = NULL
+        prefix = str2bytes(prefix, &cval)
+        CHKERR(MatMFFDSetOptionsPrefix(self.mat, cval))
+
+    def setMFFDDSUtypical(self, utypical: float) -> None:
+        """Set the typical component magnitude for `MFFDType.DS`.
+
+        Logically collective.
+
+        Select `MFFDType.DS` with `setMFFDType` before calling this method.
+
+        See Also
+        --------
+        setMFFDType, petsc.MatMFFDDSSetUtypical
+
+        """
+        CHKERR(MatMFFDDSSetUtypical(self.mat, asReal(utypical)))
+
+    def setMFFDWPComputeNormU(self, flag: bool) -> None:
+        """Set whether `MFFDType.WP` recomputes the base norm for each new step.
+
+        Logically collective.
+
+        Select `MFFDType.WP` with `setMFFDType` before calling this method.
+
+        See Also
+        --------
+        setMFFDType, petsc.MatMFFDWPSetComputeNormU
+
+        """
+        CHKERR(MatMFFDWPSetComputeNormU(self.mat, asBool(flag)))
+
     # LMVM
 
     def getLMVMJ0(self) -> Mat:
@@ -7341,5 +7614,6 @@ del MatSolverType
 del MatFactorShiftType
 del MatSORType
 del MatCompositeType
+del MatMFFDType
 
 # --------------------------------------------------------------------

@@ -45,6 +45,13 @@ cdef NNZSpec
 
 cdef MatNullFunction
 
+# --- MatMFFD ---
+
+cdef MatMFFDFunction
+cdef MatMFFDFunctioni
+cdef MatMFFDFunctioniBase
+cdef MatMFFDCheckhFunction
+
 # --- MatHtool ---
 
 cdef MatHtoolKernelFunction
