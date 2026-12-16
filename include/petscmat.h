@@ -2435,6 +2435,7 @@ PETSC_EXTERN PetscErrorCode MatMFFDSetFunction(Mat, MatMFFDFn *, void *);
 PETSC_EXTERN PetscErrorCode MatMFFDSetFunctioni(Mat, MatMFFDiFn *);
 PETSC_EXTERN PetscErrorCode MatMFFDSetFunctioniBase(Mat, MatMFFDiBaseFn *);
 PETSC_EXTERN PetscErrorCode MatMFFDSetHHistory(Mat, PetscScalar[], PetscInt);
+PETSC_EXTERN PetscErrorCode MatMFFDGetHHistory(Mat, const PetscScalar *[], PetscInt *);
 PETSC_EXTERN PetscErrorCode MatMFFDResetHHistory(Mat);
 PETSC_EXTERN PetscErrorCode MatMFFDSetFunctionError(Mat, PetscReal);
 PETSC_EXTERN PetscErrorCode MatMFFDSetPeriod(Mat, PetscInt);

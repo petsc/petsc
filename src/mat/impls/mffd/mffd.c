@@ -230,6 +230,7 @@ static PetscErrorCode MatDestroy_MFFD(Mat mat)
   PetscCall(PetscObjectComposeFunction((PetscObject)mat, "MatMFFDSetPeriod_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)mat, "MatMFFDResetHHistory_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)mat, "MatMFFDSetHHistory_C", NULL));
+  PetscCall(PetscObjectComposeFunction((PetscObject)mat, "MatMFFDGetHHistory_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)mat, "MatMFFDSetType_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)mat, "MatMFFDGetH_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)mat, "MatSNESMFSetReuseBase_C", NULL));
@@ -626,6 +627,17 @@ static PetscErrorCode MatMFFDSetHHistory_MFFD(Mat J, PetscScalar history[], Pets
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+static PetscErrorCode MatMFFDGetHHistory_MFFD(Mat J, const PetscScalar *history[], PetscInt *nhistory)
+{
+  MatMFFD ctx;
+
+  PetscFunctionBegin;
+  PetscCall(MatShellGetContext(J, &ctx));
+  if (history != NULL) *history = ctx->historyh;
+  if (nhistory != NULL) *nhistory = ctx->ncurrenth;
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 /*MC
   MATMFFD - "mffd" - A matrix-free matrix type.
 
@@ -638,7 +650,7 @@ static PetscErrorCode MatMFFDSetHHistory_MFFD(Mat J, PetscScalar history[], Pets
 
 .seealso: [](ch_matrices), `Mat`, `MatCreateMFFD()`, `MatCreateSNESMF()`, `MatMFFDSetFunction()`, `MatMFFDSetType()`,
           `MatMFFDSetFunctionError()`, `MatMFFDDSSetUtypical()`,
-          `MatMFFDSetHHistory()`, `MatMFFDResetHHistory()`,
+          `MatMFFDSetHHistory()`, `MatMFFDGetHHistory()`, `MatMFFDResetHHistory()`,
           `MatMFFDGetH()`
 M*/
 PETSC_EXTERN PetscErrorCode MatCreate_MFFD(Mat A)
@@ -690,6 +702,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_MFFD(Mat A)
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatMFFDSetFunctionError_C", MatMFFDSetFunctionError_MFFD));
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatMFFDResetHHistory_C", MatMFFDResetHHistory_MFFD));
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatMFFDSetHHistory_C", MatMFFDSetHHistory_MFFD));
+  PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatMFFDGetHHistory_C", MatMFFDGetHHistory_MFFD));
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatMFFDSetType_C", MatMFFDSetType_MFFD));
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatMFFDGetH_C", MatMFFDGetH_MFFD));
   PetscCall(PetscObjectChangeTypeName((PetscObject)A, MATMFFD));
@@ -754,7 +767,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_MFFD(Mat A)
   Use `MATSHELL` or `MatCreateShell()` to provide your own custom matrix-vector operation.
 
 .seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatDestroy()`, `MatCreateVecs()`, `MatMFFDSetFunctionError()`, `MatMFFDDSSetUtypical()`, `MatMFFDSetFunction()`,
-          `MatMFFDSetHHistory()`, `MatMFFDResetHHistory()`, `MatCreateSNESMF()`, `MatCreateShell()`, `MATSHELL`,
+          `MatMFFDSetHHistory()`, `MatMFFDGetHHistory()`, `MatMFFDResetHHistory()`, `MatCreateSNESMF()`, `MatCreateShell()`, `MATSHELL`,
           `MatMFFDGetH()`, `MatMFFDRegister()`, `MatMFFDComputeJacobian()`, `MatMFFDSetType()`, `MATMFFD_WP`, `MATMFFD_DS`
 @*/
 PetscErrorCode MatCreateMFFD(MPI_Comm comm, PetscInt m, PetscInt n, PetscInt M, PetscInt N, Mat *J)
@@ -781,7 +794,7 @@ PetscErrorCode MatCreateMFFD(MPI_Comm comm, PetscInt m, PetscInt n, PetscInt M, 
 
   Level: advanced
 
-.seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatCreateSNESMF()`, `MatMFFDSetHHistory()`, `MatCreateMFFD()`, `MatMFFDResetHHistory()`
+.seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatCreateSNESMF()`, `MatMFFDSetHHistory()`, `MatMFFDGetHHistory()`, `MatCreateMFFD()`, `MatMFFDResetHHistory()`
 @*/
 PetscErrorCode MatMFFDGetH(Mat mat, PetscScalar *h)
 {
@@ -950,18 +963,20 @@ PetscErrorCode MatMFFDSetFunctionError(Mat mat, PetscReal error)
 
   Input Parameters:
 + J        - the `MATMFFD` matrix-free matrix
-. history  - space to hold the history
-- nhistory - number of entries in history, if more entries are generated than
-              nhistory, then the later ones are discarded
+. history  - caller-owned array to store the steps, or `NULL` to disable recording
+- nhistory - capacity of `history`, or zero to disable recording
 
   Level: advanced
 
-  Note:
+  Notes:
+  Keep the array allocated until the next call to `MatMFFDSetHHistory()` or until the matrix is destroyed.
+  Once the array is full, subsequent steps are discarded until the history is reset.
+
   Setting the array resets the history counter without changing the value returned by `MatMFFDGetH()`.
   Use `MatMFFDResetHHistory()` to restart recording in the same array.
 
 .seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatMFFDGetH()`, `MatCreateSNESMF()`,
-          `MatMFFDResetHHistory()`, `MatMFFDSetFunctionError()`
+          `MatMFFDGetHHistory()`, `MatMFFDResetHHistory()`, `MatMFFDSetFunctionError()`
 @*/
 PetscErrorCode MatMFFDSetHHistory(Mat J, PetscScalar history[], PetscInt nhistory)
 {
@@ -971,6 +986,39 @@ PetscErrorCode MatMFFDSetHHistory(Mat J, PetscScalar history[], PetscInt nhistor
   PetscValidLogicalCollectiveInt(J, nhistory, 3);
   PetscCheck(nhistory >= 0, PetscObjectComm((PetscObject)J), PETSC_ERR_ARG_OUTOFRANGE, "The number of differencing steps to record must be nonnegative, not %" PetscInt_FMT, nhistory);
   PetscUseMethod(J, "MatMFFDSetHHistory_C", (Mat, PetscScalar[], PetscInt), (J, history, nhistory));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+/*@
+  MatMFFDGetHHistory - Gets the differencing steps recorded by `MatMult()` on a `MATMFFD` matrix
+
+  Not Collective
+
+  Input Parameter:
+. J - the `MATMFFD` matrix
+
+  Output Parameters:
++ history  - [optional] read-only pointer to the array supplied to `MatMFFDSetHHistory()`, or `NULL` if no array is set
+- nhistory - [optional] number of steps recorded in the array since the last reset
+
+  Level: advanced
+
+  Notes:
+  The caller of `MatMFFDSetHHistory()` owns the array. The returned pointer is borrowed until the array is
+  replaced or the matrix is destroyed. Only the first `nhistory` entries are valid.
+
+  `MatMFFDResetHHistory()`, `MatMFFDSetBase()`, and `MatAssemblyEnd()` reset the count to zero.
+  Subsequent calls to `MatMult()` overwrite the array starting at the first entry.
+
+.seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatMFFDSetHHistory()`, `MatMFFDResetHHistory()`, `MatMFFDGetH()`
+@*/
+PetscErrorCode MatMFFDGetHHistory(Mat J, const PetscScalar *history[], PetscInt *nhistory)
+{
+  PetscFunctionBegin;
+  PetscValidHeaderSpecific(J, MAT_CLASSID, 1);
+  if (history != NULL) PetscAssertPointer(history, 2);
+  if (nhistory != NULL) PetscAssertPointer(nhistory, 3);
+  PetscUseMethod(J, "MatMFFDGetHHistory_C", (Mat, const PetscScalar *[], PetscInt *), (J, history, nhistory));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -991,7 +1039,7 @@ PetscErrorCode MatMFFDSetHHistory(Mat J, PetscScalar history[], PetscInt nhistor
   `MatMFFDSetBase()` and `MatAssemblyEnd()` also reset the history.
 
 .seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatMFFDGetH()`, `MatCreateSNESMF()`,
-          `MatMFFDSetHHistory()`, `MatMFFDSetFunctionError()`
+          `MatMFFDSetHHistory()`, `MatMFFDGetHHistory()`, `MatMFFDSetFunctionError()`
 @*/
 PetscErrorCode MatMFFDResetHHistory(Mat J)
 {

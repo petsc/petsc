@@ -189,6 +189,28 @@ int main(int argc, char **args)
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatComputeOperator(A, NULL, &B));
 
+  {
+    const PetscScalar *steps;
+    PetscScalar        history[2];
+    PetscInt           nhistory;
+
+    PetscCall(MatMFFDSetHHistory(A, history, 2));
+    PetscCall(MatMult(A, base, f));
+    PetscCall(MatMFFDGetH(A, &h));
+    PetscCall(MatMFFDGetHHistory(A, &steps, &nhistory));
+    PetscCheck(steps == history && nhistory == 1 && steps[0] == h, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect MFFD step history");
+    PetscCall(MatMult(A, base, f));
+    PetscCall(MatMult(A, base, f));
+    PetscCall(MatMFFDGetHHistory(A, NULL, &nhistory));
+    PetscCheck(nhistory == 2, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect number of steps in a full MFFD history");
+    PetscCall(MatMFFDResetHHistory(A));
+    PetscCall(MatMFFDGetHHistory(A, &steps, &nhistory));
+    PetscCheck(steps == history && !nhistory, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Reset did not preserve the empty MFFD history array");
+    PetscCall(MatMFFDSetHHistory(A, NULL, 0));
+    PetscCall(MatMFFDGetHHistory(A, &steps, NULL));
+    PetscCheck(steps == NULL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MFFD retained a disabled history array");
+  }
+
   PetscCall(myF(NULL, base, f));
   PetscCall(MatMFFDSetBase(A, base, f));
   PetscCall(VecDestroy(&f));

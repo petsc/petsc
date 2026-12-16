@@ -1117,14 +1117,24 @@ MatMFFDWPSetComputeNormU(Mat A, PetscBool flag);
 
 or use `-mat_mffd_compute_normu true`.
 
-It is also possible to monitor the differencing parameters h that are
-computed via the routines
+Use `MatMFFDGetH()` to obtain the most recent differencing step $h$.
+To record a sequence of steps, supply an array to `MatMFFDSetHHistory()`.
 
 ```
 MatMFFDSetHHistory(Mat J, PetscScalar history[], PetscInt nhistory);
+MatMFFDGetHHistory(Mat J, const PetscScalar *history[], PetscInt *nhistory);
 MatMFFDResetHHistory(Mat J);
 MatMFFDGetH(Mat mat, PetscScalar *h);
 ```
+
+In `MatMFFDSetHHistory()`, `nhistory` is the capacity of the array.
+`MatMFFDGetHHistory()` returns a read-only pointer to the array and sets
+`nhistory` to the number of steps stored in it. Once the array is full, PETSc
+discards subsequent steps. `MatMFFDResetHHistory()`, `MatMFFDSetBase()`,
+and `MatAssemblyEnd()` restart recording at the first entry.
+The caller owns the array and must keep it allocated until it is replaced,
+recording is disabled with `MatMFFDSetHHistory(J, NULL, 0)`, or the matrix
+is destroyed.
 
 We include an explicit example of using matrix-free methods in {any}`ex3.c <snes_ex3>`.
 Note that by using the option `-snes_mf` one can

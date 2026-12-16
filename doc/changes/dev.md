@@ -145,6 +145,7 @@
 - Require the base point and optional function value in `MatMFFDSetBase()` to have the matrix column and row layouts, respectively
 - Make `MatMFFDSetFunctioni()` collective and require congruent row, column, and diagonal vector layouts for `MATMFFD` diagonal extraction
 - Allow `MatMFFDSetFunctioni()` to remove the component function and disable diagonal extraction by passing `NULL`
+- Add `MatMFFDGetHHistory()` to retrieve the array of recorded differencing steps and the number of valid entries
 - Allow `MatMFFDSetFunction()` to clear the differencing function by passing `NULL`
 
 ```{rubric} MatCoarsen:
