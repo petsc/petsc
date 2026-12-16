@@ -427,6 +427,7 @@ PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatMFFDSetBase_MFFD(Mat 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(J, &ctx));
   PetscCall(MatMFFDResetHHistory(J));
+  ctx->count = 0;
   if (!ctx->current_u) {
     PetscCall(VecDuplicate(U, &ctx->current_u));
     PetscCall(VecLockReadPush(ctx->current_u));

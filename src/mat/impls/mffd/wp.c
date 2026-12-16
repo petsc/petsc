@@ -65,6 +65,7 @@ static PetscErrorCode MatMFFDCompute_WP(MatMFFD ctx, Vec U, Vec a, PetscScalar *
     }
     *h = ctx->error_rel * hctx->normUfact / norma;
   } else *h = ctx->currenth;
+  ctx->count++;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
