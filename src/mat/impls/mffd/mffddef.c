@@ -44,14 +44,14 @@ typedef struct {
   PetscReal umin; /* minimum allowable u'a value relative to |u|_1 */
 } MatMFFD_DS;
 
-static PetscErrorCode MatMFFDCompute_DS(MatMFFD ctx, Vec U, Vec a, PetscScalar *h, PetscBool *zeroa)
+static PetscErrorCode MatMFFDCompute_DS(MatMFFD ctx, Vec U, Vec a, PetscScalar *h, MatMFFDDirection *direction)
 {
   MatMFFD_DS *hctx = (MatMFFD_DS *)ctx->hctx;
   PetscReal   nrm, sum, umin = hctx->umin;
   PetscScalar dot;
 
   PetscFunctionBegin;
-  *zeroa = PETSC_FALSE;
+  *direction = MATMFFD_DIRECTION_VALID;
   if (!(ctx->count % ctx->recomputeperiod)) {
     /*
      This algorithm requires 2 norms and 1 inner product. Rather than
@@ -65,10 +65,8 @@ static PetscErrorCode MatMFFDCompute_DS(MatMFFD ctx, Vec U, Vec a, PetscScalar *
     PetscCall(VecNormEnd(a, NORM_1, &sum));
     PetscCall(VecNormEnd(a, NORM_2, &nrm));
 
-    if (nrm == 0.0) {
-      *zeroa = PETSC_TRUE;
-      PetscFunctionReturn(PETSC_SUCCESS);
-    }
+    *direction = MatMFFDClassifyDirection(nrm);
+    if (*direction != MATMFFD_DIRECTION_VALID) PetscFunctionReturn(PETSC_SUCCESS);
 
     /*
       Safeguard for step sizes that are "too small"

@@ -13,6 +13,51 @@
 #include <petscmat.h> /*I  "petscmat.h"   I*/
 #include <petsc/private/petscimpl.h>
 
+/*E
+  MatMFFDDirection - Direction status reported by a `MATMFFD` differencing method
+
+  Values:
++ `MATMFFD_DIRECTION_VALID`   - use the step returned by the method
+. `MATMFFD_DIRECTION_ZERO`    - return zero without evaluating the function
+- `MATMFFD_DIRECTION_INVALID` - flag the product or report a nonfinite direction norm
+
+  Level: developer
+
+  Note:
+  When a method reuses the previous step, it returns `MATMFFD_DIRECTION_VALID` without computing a new norm.
+
+.seealso: [](ch_matrices), `MatMFFD`, `MATMFFD_DS`, `MATMFFD_WP`, `MatMFFDSetPeriod()`, `MatMult()`
+E*/
+typedef enum {
+  MATMFFD_DIRECTION_VALID,
+  MATMFFD_DIRECTION_ZERO,
+  MATMFFD_DIRECTION_INVALID
+} MatMFFDDirection;
+
+// PetscClangLinter pragma disable: -fdoc-internal-linkage
+/*@
+  MatMFFDClassifyDirection - Classifies a `MATMFFD` differencing direction from its norm
+
+  Not Collective; No Fortran Support
+
+  Input Parameter:
+. norm - the norm or squared norm of the direction
+
+  Level: developer
+
+  Note:
+  Returns `MATMFFD_DIRECTION_ZERO` for a zero norm, `MATMFFD_DIRECTION_INVALID` for an infinite or NaN norm,
+  and `MATMFFD_DIRECTION_VALID` otherwise.
+
+.seealso: [](ch_matrices), `MATMFFD`, `MatMFFDDirection`, `MATMFFD_DS`, `MATMFFD_WP`
+@*/
+static inline MatMFFDDirection MatMFFDClassifyDirection(PetscReal norm)
+{
+  if (norm == 0.0) return MATMFFD_DIRECTION_ZERO;
+  if (PetscIsInfOrNanReal(norm) == PETSC_TRUE) return MATMFFD_DIRECTION_INVALID;
+  return MATMFFD_DIRECTION_VALID;
+}
+
 // PetscClangLinter pragma disable: -fdoc-internal-linkage
 /*@
   MatMFFDInheritVecType - Sets the vector type of a `MATMFFD` matrix from the type of a function vector
@@ -52,7 +97,7 @@ static inline PetscErrorCode MatMFFDInheritVecType(Mat J, Vec F)
  of the parameter for finite difference based matrix-free computations
 */
 struct _MFOps {
-  PetscErrorCode (*compute)(MatMFFD, Vec, Vec, PetscScalar *, PetscBool *zeroa);
+  PetscErrorCode (*compute)(MatMFFD, Vec, Vec, PetscScalar *, MatMFFDDirection *);
   PetscErrorCode (*view)(MatMFFD, PetscViewer);
   PetscErrorCode (*destroy)(MatMFFD);
   PetscErrorCode (*setfromoptions)(MatMFFD, PetscOptionItems);

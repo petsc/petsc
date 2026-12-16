@@ -321,11 +321,11 @@ PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatAssemblyEnd_MFFD(Mat 
 */
 static PetscErrorCode MatMult_MFFD(Mat mat, Vec a, Vec y)
 {
-  MatMFFD      ctx;
-  MatNullSpace nullsp;
-  PetscScalar  h;
-  Vec          w, U, F;
-  PetscBool    zeroa;
+  MatMFFD          ctx;
+  MatNullSpace     nullsp;
+  PetscScalar      h;
+  Vec              w, U, F;
+  MatMFFDDirection direction;
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &ctx));
@@ -342,9 +342,14 @@ static PetscErrorCode MatMult_MFFD(Mat mat, Vec a, Vec y)
       Compute differencing parameter
   */
   if (((PetscObject)ctx)->type_name == NULL) PetscCall(MatSetFromOptions_MFFD(mat, NULL));
-  PetscUseTypeMethod(ctx, compute, U, a, &h, &zeroa);
-  if (zeroa) {
-    PetscCall(VecSet(y, 0.0));
+  PetscUseTypeMethod(ctx, compute, U, a, &h, &direction);
+  if (direction != MATMFFD_DIRECTION_VALID) {
+    if (direction == MATMFFD_DIRECTION_ZERO) PetscCall(VecSet(y, 0.0));
+    else {
+      // Propagate a failed inner solve to the outer Krylov method.
+      PetscCheck(mat->erroriffailure == PETSC_FALSE, PetscObjectComm((PetscObject)mat), PETSC_ERR_FP, "Nonfinite differencing direction");
+      PetscCall(VecFlag(y, PETSC_TRUE));
+    }
     PetscCall(PetscLogEventEnd(MATMFFD_Mult, a, y, 0, 0));
     PetscFunctionReturn(PETSC_SUCCESS);
   }

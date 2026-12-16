@@ -43,26 +43,25 @@ typedef struct {
 .   U - the location at which you want the Jacobian
 -   a - the direction you want the derivative
 
-  Output Parameter:
-.   h - the scale computed
+  Output Parameters:
++   h         - the differencing step for a valid direction
+-   direction - status of the direction when computing a new step
 */
-static PetscErrorCode MatMFFDCompute_WP(MatMFFD ctx, Vec U, Vec a, PetscScalar *h, PetscBool *zeroa)
+static PetscErrorCode MatMFFDCompute_WP(MatMFFD ctx, Vec U, Vec a, PetscScalar *h, MatMFFDDirection *direction)
 {
   MatMFFD_WP *hctx = (MatMFFD_WP *)ctx->hctx;
   PetscReal   normU, norma;
 
   PetscFunctionBegin;
-  *zeroa = PETSC_FALSE;
+  *direction = MATMFFD_DIRECTION_VALID;
   if (!(ctx->count % ctx->recomputeperiod)) {
     if (hctx->computenormU == PETSC_TRUE || ctx->count == 0) {
       PetscCall(VecNorm(U, NORM_2, &normU));
       hctx->normUfact = PetscSqrtReal(1.0 + normU);
     }
     PetscCall(VecNorm(a, NORM_2, &norma));
-    if (norma == 0.0) {
-      *zeroa = PETSC_TRUE;
-      PetscFunctionReturn(PETSC_SUCCESS);
-    }
+    *direction = MatMFFDClassifyDirection(norma);
+    if (*direction != MATMFFD_DIRECTION_VALID) PetscFunctionReturn(PETSC_SUCCESS);
     *h = ctx->error_rel * hctx->normUfact / norma;
   } else *h = ctx->currenth;
   ctx->count++;
