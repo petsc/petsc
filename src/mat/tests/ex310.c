@@ -97,6 +97,19 @@ int main(int argc, char **argv)
     PetscCheck(match, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected reverted matrix type %s", actual);
   }
 
+  PetscCall(MatDestroy(&Cbaij));
+  PetscCall(MatTransposeMatMult(A, B, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &Cbaij));
+  PetscCall(MatScale(B, -2.0));
+  PetscCall(MatTransposeMatMult(A, B, MAT_REUSE_MATRIX, PETSC_DETERMINE, &Cbaij));
+  PetscCall(MatTransposeMatMultEqual(A, B, Cbaij, 10, &match));
+  PetscCheck(match == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect BAIJ transpose product");
+  if (testlibxsmm == PETSC_TRUE) {
+    PetscCall(MatDestroy(&Clibxsmm));
+    PetscCall(MatTransposeMatMult(AlibxsmmDuplicate, B, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &Clibxsmm));
+    PetscCall(MatTransposeMatMultEqual(AlibxsmmDuplicate, B, Clibxsmm, 10, &match));
+    PetscCheck(match == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect BAIJ LIBXSMM transpose product");
+  }
+
   PetscCall(MatDestroy(&Clibxsmm));
   PetscCall(MatDestroy(&Cbaij));
   PetscCall(MatDestroy(&Cref));

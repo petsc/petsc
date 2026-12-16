@@ -247,7 +247,8 @@ PetscErrorCode PetscLayoutSetUp(PetscLayout map)
   map->n = map->n * map->bs;
   map->N = map->N * map->bs;
   if (!map->range) PetscCall(PetscMalloc1(map->size + 1, &map->range));
-  PetscCallMPI(MPI_Allgather(&map->n, 1, MPIU_INT, map->range + 1, 1, MPIU_INT, map->comm));
+  if (map->size == 1) map->range[1] = map->n;
+  else PetscCallMPI(MPI_Allgather(&map->n, 1, MPIU_INT, map->range + 1, 1, MPIU_INT, map->comm));
 
   map->range[0] = 0;
   for (PetscInt p = 2; p <= map->size; p++) map->range[p] += map->range[p - 1];

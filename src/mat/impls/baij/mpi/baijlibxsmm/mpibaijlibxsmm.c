@@ -1,4 +1,5 @@
 #include <../src/mat/impls/baij/mpi/mpibaij.h> /*I   "petscmat.h"   I*/
+#include <../src/mat/impls/dense/mpi/mpidense.h>
 
 static PetscErrorCode MatMPIBAIJSetPreallocation_MPIBAIJLIBXSMM(Mat B, PetscInt bs, PetscInt d_nz, const PetscInt *d_nnz, PetscInt o_nz, const PetscInt *o_nnz)
 {
@@ -44,7 +45,7 @@ PETSC_INTERN PetscErrorCode MatConvert_MPIBAIJ_MPIBAIJLIBXSMM(Mat A, MatType typ
     if (baij->B) PetscCall(MatConvert(baij->B, MATSEQBAIJLIBXSMM, MAT_INPLACE_MATRIX, &baij->B));
     PetscCall(PetscObjectChangeTypeName((PetscObject)B, MATMPIBAIJLIBXSMM));
     PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatMPIBAIJSetPreallocation_C", MatMPIBAIJSetPreallocation_MPIBAIJLIBXSMM));
-    PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatProductSetFromOptions_mpibaijlibxsmm_mpidense_C", MatProductSetFromOptions_MPIBAIJ_MPIDense));
+    PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatProductSetFromOptions_mpibaijlibxsmm_mpidense_C", MatProductSetFromOptions_MPIXAIJ_MPIDense));
     PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatConvert_mpibaijlibxsmm_mpibaij_C", MatConvert_MPIBAIJLIBXSMM_MPIBAIJ));
   }
   *newmat = B;

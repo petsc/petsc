@@ -2431,17 +2431,17 @@ M*/
 
 static PetscErrorCode MatMatMultNumeric_MPISBAIJ_MPIDense(Mat A, Mat B, Mat C)
 {
-  Mat_MPISBAIJ    *a = (Mat_MPISBAIJ *)A->data;
-  MPIAIJ_MPIDense *data;
-  Mat              Cl;
-  PetscInt         bs, m = A->rmap->n, n = a->B->cmap->n, N = B->cmap->N, Bbn, ldc;
-  PetscBool        hermitian = (PetscBool)(PetscDefined(USE_COMPLEX) && A->hermitian == PETSC_BOOL3_TRUE);
+  Mat_MPISBAIJ     *a = (Mat_MPISBAIJ *)A->data;
+  MPIXAIJ_MPIDense *data;
+  Mat               Cl;
+  PetscInt          bs, m = A->rmap->n, n = a->B->cmap->n, N = B->cmap->N, Bbn, ldc;
+  PetscBool         hermitian = (PetscBool)(PetscDefined(USE_COMPLEX) && A->hermitian == PETSC_BOOL3_TRUE);
 
   PetscFunctionBegin;
   MatCheckProduct(C, 3);
   PetscCheck(C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
   if (N == 0) PetscFunctionReturn(PETSC_SUCCESS);
-  data = (MPIAIJ_MPIDense *)C->product->data;
+  data = (MPIXAIJ_MPIDense *)C->product->data;
   PetscCall(MatGetBlockSize(A, &bs));
   PetscCall(MatMPIDenseScatterUpdateLDA_Private(a->Mvctx, bs, B, C, data));
   Bbn = data->workB->cmap->n;
@@ -2486,9 +2486,9 @@ static PetscErrorCode MatMatMultNumeric_MPISBAIJ_MPIDense(Mat A, Mat B, Mat C)
 
 static PetscErrorCode MatMatMultSymbolic_MPISBAIJ_MPIDense(Mat A, Mat B, PetscReal fill, Mat C)
 {
-  Mat_MPISBAIJ    *a = (Mat_MPISBAIJ *)A->data;
-  MPIAIJ_MPIDense *data;
-  PetscInt         bs, n = a->B->cmap->n, N = B->cmap->N;
+  Mat_MPISBAIJ     *a = (Mat_MPISBAIJ *)A->data;
+  MPIXAIJ_MPIDense *data;
+  PetscInt          bs, n = a->B->cmap->n, N = B->cmap->N;
 
   PetscFunctionBegin;
   MatCheckProduct(C, 4);
