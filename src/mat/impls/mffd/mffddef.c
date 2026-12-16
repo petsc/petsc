@@ -113,6 +113,7 @@ static PetscErrorCode MatMFFDSetFromOptions_DS(MatMFFD ctx, PetscOptionItems Pet
 static PetscErrorCode MatMFFDDestroy_DS(MatMFFD ctx)
 {
   PetscFunctionBegin;
+  PetscCall(PetscObjectComposeFunction((PetscObject)ctx->mat, "MatMFFDDSSetUmin_C", NULL));
   PetscCall(PetscFree(ctx->hctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
