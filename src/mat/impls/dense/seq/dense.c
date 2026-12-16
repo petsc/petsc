@@ -1826,29 +1826,19 @@ static PetscErrorCode MatEqual_SeqDense(Mat A1, Mat A2, PetscBool *flg)
 {
   Mat_SeqDense      *mat1 = (Mat_SeqDense *)A1->data;
   Mat_SeqDense      *mat2 = (Mat_SeqDense *)A2->data;
-  PetscInt           i;
   const PetscScalar *v1, *v2;
 
   PetscFunctionBegin;
-  if (A1->rmap->n != A2->rmap->n) {
-    *flg = PETSC_FALSE;
-    PetscFunctionReturn(PETSC_SUCCESS);
-  }
-  if (A1->cmap->n != A2->cmap->n) {
-    *flg = PETSC_FALSE;
-    PetscFunctionReturn(PETSC_SUCCESS);
-  }
+  *flg = (PetscBool)(A1->rmap->n == A2->rmap->n && A1->cmap->n == A2->cmap->n);
+  if (*flg == PETSC_FALSE || A1->rmap->n == 0 || A1->cmap->n == 0) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(MatDenseGetArrayRead(A1, &v1));
   PetscCall(MatDenseGetArrayRead(A2, &v2));
-  for (i = 0; i < A1->cmap->n; i++) {
-    PetscCall(PetscArraycmp(v1, v2, A1->rmap->n, flg));
-    if (*flg == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
-    v1 += mat1->lda;
-    v2 += mat2->lda;
+  for (PetscInt i = 0; i < A1->cmap->n; i++) {
+    PetscCall(PetscArraycmp(v1 + (PetscCount)i * mat1->lda, v2 + (PetscCount)i * mat2->lda, A1->rmap->n, flg));
+    if (*flg == PETSC_FALSE) break;
   }
   PetscCall(MatDenseRestoreArrayRead(A1, &v1));
   PetscCall(MatDenseRestoreArrayRead(A2, &v2));
-  *flg = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
