@@ -321,10 +321,11 @@ PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatAssemblyEnd_MFFD(Mat 
 */
 static PetscErrorCode MatMult_MFFD(Mat mat, Vec a, Vec y)
 {
-  MatMFFD     ctx;
-  PetscScalar h;
-  Vec         w, U, F;
-  PetscBool   zeroa;
+  MatMFFD      ctx;
+  MatNullSpace nullsp;
+  PetscScalar  h;
+  Vec          w, U, F;
+  PetscBool    zeroa;
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &ctx));
@@ -387,7 +388,9 @@ static PetscErrorCode MatMult_MFFD(Mat mat, Vec a, Vec y)
   PetscCall(VecAXPY(y, -1.0, F));
 #endif
   PetscCall(VecScale(y, 1.0 / h));
-  if (mat->nullsp) PetscCall(MatNullSpaceRemove(mat->nullsp, y));
+  // Remove the component of the finite difference error in the left null space.
+  PetscCall(MatGetTransposeNullSpace(mat, &nullsp));
+  PetscCall(MatNullSpaceRemove(nullsp, y));
 
   PetscCall(PetscLogEventEnd(MATMFFD_Mult, a, y, 0, 0));
   PetscFunctionReturn(PETSC_SUCCESS);

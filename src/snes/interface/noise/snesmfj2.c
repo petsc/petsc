@@ -69,6 +69,7 @@ static PetscErrorCode SNESMatrixFreeView2_Private(Mat J, PetscViewer viewer)
 static PetscErrorCode SNESMatrixFreeMult2_Private(Mat mat, Vec a, Vec y)
 {
   MFCtx_Private *ctx;
+  MatNullSpace   nullsp;
   SNES           snes;
   PetscReal      h, norm, sum, umin, noise;
   PetscScalar    hs, dot;
@@ -140,7 +141,8 @@ static PetscErrorCode SNESMatrixFreeMult2_Private(Mat mat, Vec a, Vec y)
   PetscCall(eval_fct(snes, w, y));
   PetscCall(VecAXPY(y, -1.0, F));
   PetscCall(VecScale(y, 1.0 / hs));
-  if (mat->nullsp) PetscCall(MatNullSpaceRemove(mat->nullsp, y));
+  PetscCall(MatGetTransposeNullSpace(mat, &nullsp));
+  PetscCall(MatNullSpaceRemove(nullsp, y));
 
   PetscCall(PetscLogEventEnd(MATMFFD_Mult, a, y, 0, 0));
   PetscFunctionReturn(PETSC_SUCCESS);

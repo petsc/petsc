@@ -9648,17 +9648,23 @@ PetscErrorCode MatSetNullSpace(Mat mat, MatNullSpace nullsp)
 }
 
 /*@
-  MatGetTransposeNullSpace - retrieves the null space of the transpose of a matrix that was set with `MatSetTransposeNullSpace()`
+  MatGetTransposeNullSpace - Retrieves the null space of the transpose of a matrix
 
   Logically Collective
 
-  Input Parameters:
-+ mat    - the matrix
-- nullsp - the null space object
+  Input Parameter:
+. mat - the matrix
+
+  Output Parameter:
+. nullsp - the transpose null space, or `NULL` if none is available
 
   Level: developer
 
-.seealso: [](ch_matrices), `Mat`, `MatNullSpace`, `MatCreate()`, `MatNullSpaceCreate()`, `MatSetNearNullSpace()`, `MatSetTransposeNullSpace()`, `MatSetNullSpace()`, `MatGetNullSpace()`
+  Note:
+  If the matrix is known to be symmetric and has no explicit transpose null space, this routine returns
+  the null space set with `MatSetNullSpace()`. You can pass the result directly to `MatNullSpaceRemove()`, which accepts `NULL`.
+
+.seealso: [](ch_matrices), `Mat`, `MatNullSpace`, `MatCreate()`, `MatNullSpaceCreate()`, `MatSetNearNullSpace()`, `MatSetTransposeNullSpace()`, `MatSetNullSpace()`, `MatGetNullSpace()`, `MatNullSpaceRemove()`
 @*/
 PetscErrorCode MatGetTransposeNullSpace(Mat mat, MatNullSpace *nullsp)
 {
