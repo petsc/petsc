@@ -2411,8 +2411,7 @@ S*/
 PETSC_EXTERN_TYPEDEF typedef PetscErrorCode MatMFFDiBaseFn(PetscCtx ctx, Vec x);
 
 /*S
-  MatMFFDCheckhFn - Function provided to `MatMFFDSetCheckh()` that checks and possibly adjusts the value of `h` to ensure some property.
-  that will be used for differencing
+  MatMFFDCheckhFn - Function provided to `MatMFFDSetCheckh()` that checks and optionally adjusts the differencing parameter `h`
 
   Level: advanced
 
@@ -2444,19 +2443,18 @@ PETSC_EXTERN PetscErrorCode MatMFFDCheckPositivity(void *, Vec, Vec, PetscScalar
 PETSC_EXTERN PetscErrorCode MatMFFDSetCheckh(Mat, MatMFFDCheckhFn *, void *);
 
 /*S
-    MatMFFD - A data structured used to manage the computation of the h differencing parameter for matrix-free
-              Jacobian vector products
+    MatMFFD - Data structure used to compute the differencing parameter `h` for matrix-free Jacobian-vector products
 
     Level: developer
 
     Notes:
     `MATMFFD` is a specific `MatType` which uses the `MatMFFD` data structure
 
-     MatMFFD*() methods actually take the `Mat` as their first argument. Not a `MatMFFD` data structure
+    The `MatMFFD` setters take the `Mat` as their first argument.
 
     This functionality is often obtained using `MatCreateSNESMF()` or with `SNES` solvers using `-snes_mf` or `-snes_mf_operator`
 
-.seealso: [](ch_matrices), `MatMFFDType`, `MATMFFD`, `MatCreateMFFD()`, `MatMFFDSetFuction()`, `MatMFFDSetType()`, `MatMFFDRegister()`,
+.seealso: [](ch_matrices), `MatMFFDType`, `MATMFFD`, `MatCreateMFFD()`, `MatMFFDSetFunction()`, `MatMFFDSetType()`, `MatMFFDRegister()`,
           `MatCreateSNESMF()`, `SNES`, `-snes_mf`, `-snes_mf_operator`
 S*/
 typedef struct _p_MatMFFD *MatMFFD;

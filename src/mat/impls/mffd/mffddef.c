@@ -147,10 +147,9 @@ static PetscErrorCode MatMFFDDSSetUmin_DS(Mat mat, PetscReal umin)
   Level: advanced
 
   Note:
-  See the manual page for `MatCreateSNESMF()` for a complete description of the
-  algorithm used to compute h.
+  See `MATMFFD_DS` for the formula that uses `umin` to compute `h`.
 
-.seealso: `MATMFFD`, `MatMFFDSetFunctionError()`, `MatCreateSNESMF()`
+.seealso: `MATMFFD`, `MATMFFD_DS`, `MatMFFDSetFunctionError()`, `MatCreateSNESMF()`
 @*/
 PetscErrorCode MatMFFDDSSetUmin(Mat A, PetscReal umin)
 {
@@ -161,7 +160,7 @@ PetscErrorCode MatMFFDDSSetUmin(Mat A, PetscReal umin)
 }
 
 /*MC
-     MATMFFD_DS - algorithm for compute the "h" used in the finite difference matrix-free matrix vector product, `MatMult()`.
+     MATMFFD_DS - Computes the differencing parameter `h` for matrix-free Jacobian-vector products with `MatMult()`.
 
    Options Database Keys:
 .  -mat_mffd_umin umin - see `MatMFFDDSSetUmin()`
@@ -183,7 +182,7 @@ PetscErrorCode MatMFFDDSSetUmin(Mat A, PetscReal umin)
 
   Method taken from {cite}`dennis:83`
 
-.seealso: `MATMFFD`, `MATMFFD_WP`, `MatCreateMFFD()`, `MatCreateSNESMF()`, `MATMFFD_WP`, `MatMFFDDSSetUmin()`
+.seealso: `MATMFFD`, `MATMFFD_WP`, `MatCreateMFFD()`, `MatCreateSNESMF()`, `MatMFFDDSSetUmin()`
 M*/
 PETSC_EXTERN PetscErrorCode MatCreateMFFD_DS(MatMFFD ctx)
 {

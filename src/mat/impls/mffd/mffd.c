@@ -10,7 +10,7 @@ PetscLogEvent MATMFFD_Mult;
 static PetscBool MatMFFDPackageInitialized = PETSC_FALSE;
 
 /*@
-  MatMFFDFinalizePackage - This function destroys everything in the MATMFFD` package. It is
+  MatMFFDFinalizePackage - This function destroys everything in the `MATMFFD` package. It is
   called from `PetscFinalize()`.
 
   Level: developer
@@ -27,7 +27,7 @@ PetscErrorCode MatMFFDFinalizePackage(void)
 }
 
 /*@
-  MatMFFDInitializePackage - This function initializes everything in the MATMFFD` package. It is called
+  MatMFFDInitializePackage - This function initializes everything in the `MATMFFD` package. It is called
   from `MatInitializePackage()`.
 
   Level: developer
@@ -187,10 +187,10 @@ static PetscErrorCode MatMFFDResetHHistory_MFFD(Mat J)
    MatMFFDRegister("my_h", MyHCreate);
 .ve
 
-  Then, your solver can be chosen with the procedural interface via `MatMFFDSetType`(mfctx, "my_h")` or at runtime via the option
+  Select the method with `MatMFFDSetType`(mat, "my_h") or at runtime with the option
   `-mat_mffd_type my_h`
 
-.seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatMFFDRegisterAll()`, `MatMFFDRegisterDestroy()`
+.seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatMFFDRegisterAll()`, `MatMFFDSetType()`
  @*/
 PetscErrorCode MatMFFDRegister(const char sname[], PetscErrorCode (*function)(MatMFFD))
 {
@@ -461,7 +461,7 @@ static PetscErrorCode MatMFFDSetCheckh_MFFD(Mat J, FCN3 fun, void *ectx)
 
 /*@
   MatMFFDSetOptionsPrefix - Sets the prefix used for searching for all
-  MATMFFD` options in the database.
+  `MATMFFD` options in the database.
 
   Collective
 
@@ -569,7 +569,7 @@ static PetscErrorCode MatMFFDSetHHistory_MFFD(Mat J, PetscScalar history[], Pets
   Developer Notes:
   This is implemented on top of `MATSHELL` to get support for scaling and shifting without requiring duplicate code
 
-  Users should not MatShell... operations on this class, there is some error checking for that incorrect usage
+  Users should not call `MATSHELL` operations on this matrix type.
 
 .seealso: [](ch_matrices), `Mat`, `MatCreateMFFD()`, `MatCreateSNESMF()`, `MatMFFDSetFunction()`, `MatMFFDSetType()`,
           `MatMFFDSetFunctionError()`, `MatMFFDDSSetUmin()`,
@@ -635,7 +635,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_MFFD(Mat A)
 
 /*@
   MatCreateMFFD - Creates a matrix-free matrix of type `MATMFFD` that uses finite differences on a provided function to
-  approximately multiply a vector by the matrix (Jacobian) . See also `MatCreateSNESMF()`
+  approximate Jacobian-vector products. See also `MatCreateSNESMF()`
 
   Collective
 
@@ -654,11 +654,11 @@ PETSC_EXTERN PetscErrorCode MatCreate_MFFD(Mat A)
 . J - the matrix-free matrix
 
   Options Database Keys:
-+ -mat_mffd_type (wp|ds)                  - see `MATMFFD_WP` or `MATMFFD_DS`
++ -mat_mffd_type (wp|ds)                  - select `MATMFFD_WP` (default) or `MATMFFD_DS`
 . -mat_mffd_err error_rel                 - square root of estimated relative error in function evaluation
 . -mat_mffd_period period                 - how often h is recomputed, defaults to 1, every time
 . -mat_mffd_check_positivity (true|false) - possibly decrease `h` until U + h*a has only positive values
-. -mat_mffd_umin umin                     - Sets umin (for default PETSc routine that computes h only)
+. -mat_mffd_umin umin                     - set the minimum iterate parameter for `MATMFFD_DS` only
 . -mat_mffd_complex (true|false)          - use the Lyness trick with complex numbers to compute the matrix-vector product instead of differencing
                                             (requires real valued functions but that PETSc be configured for complex numbers)
 . -snes_mf (true|false)                   - use the finite difference based matrix-free matrix with `SNESSolve()` with no preconditioner by default
@@ -670,32 +670,22 @@ PETSC_EXTERN PetscErrorCode MatCreate_MFFD(Mat A)
   Notes:
   Use `MatMFFDSetFunction()` to provide the function that will be differenced to compute the matrix-vector product.
 
-  The matrix-free matrix context contains the function pointers
-  and work space for performing finite difference approximations of
-  Jacobian-vector products, F'(u)*a,
-
-  The default code uses the following approach to compute h
-
-.vb
-     F'(u)*a = [F(u+h*a) - F(u)]/h where
-     h = error_rel*u'a/||a||^2                        if  |u'a| > umin*||a||_{1}
-       = error_rel*umin*sign(u'a)*||a||_{1}/||a||^2   otherwise
- where
-     error_rel = square root of relative error in function evaluation
-     umin = minimum iterate parameter
-.ve
+  The matrix approximates the Jacobian-vector product as $F'(u)a \approx [F(u + ha) - F(u)]/h$.
+  By default, `MATMFFD_WP` computes the differencing parameter $h$. Use `MatMFFDSetType()` to select
+  another method, such as `MATMFFD_DS`.
 
   To have `SNES` use the matrix-free finite difference matrix-vector product and not provide a separate matrix
   from which to compute the preconditioner (the `pmat` argument `SNESSetJacobian()`), then simply call `SNESSetJacobian()`
   with `NULL` for the matrices and `MatMFFDComputeJacobian()`. Or use the options database option `-snes_mf`
 
-  The user can set `error_rel` via `MatMFFDSetFunctionError()` and `umin` via `MatMFFDDSSetUmin()`.
+  Use `MatMFFDSetFunctionError()` to set the square root of the relative error in function evaluations.
+  For `MATMFFD_DS`, use `MatMFFDDSSetUmin()` to set `umin`.
 
   Use `MATSHELL` or `MatCreateShell()` to provide your own custom matrix-vector operation.
 
 .seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatDestroy()`, `MatMFFDSetFunctionError()`, `MatMFFDDSSetUmin()`, `MatMFFDSetFunction()`,
           `MatMFFDSetHHistory()`, `MatMFFDResetHHistory()`, `MatCreateSNESMF()`, `MatCreateShell()`, `MATSHELL`,
-          `MatMFFDGetH()`, `MatMFFDRegister()`, `MatMFFDComputeJacobian()`
+          `MatMFFDGetH()`, `MatMFFDRegister()`, `MatMFFDComputeJacobian()`, `MatMFFDSetType()`, `MATMFFD_WP`, `MATMFFD_DS`
 @*/
 PetscErrorCode MatCreateMFFD(MPI_Comm comm, PetscInt m, PetscInt n, PetscInt M, PetscInt N, Mat *J)
 {
@@ -791,7 +781,7 @@ PetscErrorCode MatMFFDSetFunctioni(Mat mat, MatMFFDiFn *funci)
 }
 
 /*@
-  MatMFFDSetFunctioniBase - Sets the function to compute the base vector for a single component function evaluation for a `MATMFFD` matrix
+  MatMFFDSetFunctioniBase - Sets an optional function that receives the base vector before component evaluations on a `MATMFFD` matrix
 
   Logically Collective
 
@@ -805,10 +795,10 @@ PetscErrorCode MatMFFDSetFunctioni(Mat mat, MatMFFDiFn *funci)
   If you use this you MUST call `MatAssemblyBegin()` and `MatAssemblyEnd()` on the matrix-free
   matrix inside your compute Jacobian routine.
 
-  This function is necessary to compute the diagonal of the matrix, used for example with `PCJACOBI`
+  If `func` is provided, `MatGetDiagonal()` calls it once with the base vector before the local loop over
+  components. The component function set with `MatMFFDSetFunctioni()` is required.
 
-.seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatCreateSNESMF()`, `MatMFFDGetH()`, `MatCreateMFFD()`,
-          `MatMFFDSetHHistory()`, `MatMFFDResetHHistory()`, `SNESSetFunction()`, `MatGetDiagonal()`
+.seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatMFFDiBaseFn`, `MatMFFDSetFunctioni()`, `MatMFFDSetFunction()`, `MatGetDiagonal()`
 @*/
 PetscErrorCode MatMFFDSetFunctioniBase(Mat mat, MatMFFDiBaseFn *func)
 {
@@ -845,26 +835,21 @@ PetscErrorCode MatMFFDSetPeriod(Mat mat, PetscInt period)
 }
 
 /*@
-  MatMFFDSetFunctionError - Sets the error_rel for the approximation of matrix-vector products using finite differences with the `MATMFFD` matrix
+  MatMFFDSetFunctionError - Sets the square root of the relative error in function evaluations for a `MATMFFD` matrix
 
   Logically Collective
 
   Input Parameters:
 + mat   - the `MATMFFD` matrix-free matrix
-- error - relative error (should be set to the square root of the relative error in the function evaluations)
+- error - square root of the relative error in function evaluations (defaults to `PETSC_SQRT_MACHINE_EPSILON`)
 
   Options Database Key:
-. -mat_mffd_err error_rel - Sets error_rel
+. -mat_mffd_err error_rel - square root of the relative error in function evaluations
 
   Level: advanced
 
   Note:
-  The default matrix-free matrix-vector product routine computes
-.vb
-     F'(u)*a = [F(u+h*a) - F(u)]/h where
-     h = error_rel*u'a/||a||^2                        if  |u'a| > umin*||a||_{1}
-       = error_rel*umin*sign(u'a)*||a||_{1}/||a||^2   else
-.ve
+  See `MATMFFD_WP` (the default) and `MATMFFD_DS` for the formulas that use this value to compute the differencing parameter `h`.
 
 .seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatCreateSNESMF()`, `MatMFFDGetH()`, `MatCreateMFFD()`,
           `MatMFFDSetHHistory()`, `MatMFFDResetHHistory()`

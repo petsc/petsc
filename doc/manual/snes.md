@@ -1042,7 +1042,7 @@ default matrix-free variant with the option `-snes_mf_operator`.
 `MatCreateSNESMF()` uses
 
 ```
-MatCreateMFFD(Vec x, Mat *mat);
+MatCreateMFFD(MPI_Comm comm, PetscInt m, PetscInt n, PetscInt M, PetscInt N, Mat *J);
 ```
 
 which can also be used directly for users who need a matrix-free matrix but are not using `SNES`.
@@ -1059,20 +1059,19 @@ relative error in the function evaluations, $e_{rel}$; the default
 is the square root of machine epsilon (about $10^{-8}$ in double
 precision), which assumes that the functions are evaluated to full
 floating-point precision accuracy. This parameter can also be set from
-the options database with `-mat_mffd_err err`
+the options database with `-mat_mffd_err err`.
 
-In addition, PETSc provides ways to register new routines to compute
-the differencing parameter ($h$); see the manual page for
-`MatMFFDSetType()` and `MatMFFDRegister()`. We currently provide two
-default routines accessible via `-mat_mffd_type (ds|wp)`. For
-the default approach there is one “tuning” parameter, set with
+Use `MatMFFDSetType()` or `-mat_mffd_type (wp|ds)` to select the method
+that computes the differencing parameter $h$. PETSc provides `MATMFFD_WP`
+(the default) and `MATMFFD_DS`. Use `MatMFFDRegister()` to register a new method.
+
+For `MATMFFD_DS`, set the minimum iterate parameter with
 
 ```
 MatMFFDDSSetUmin(Mat mat, PetscReal umin);
 ```
 
-This parameter, `umin` (or $u_{min}$), is a bit involved; its
-default is $10^{-6}$ . Its command line form is `-mat_mffd_umin umin`.
+The default value of `umin` ($u_{\min}$) is $10^{-6}$. Its command line form is `-mat_mffd_umin umin`.
 
 The Jacobian-vector product is approximated
 via the formula
@@ -1081,7 +1080,7 @@ $$
 F'(u) a \approx \frac{F(u + h \, a) - F(u)}{h}
 $$
 
-where $h$ is computed via
+where `MATMFFD_DS` computes $h$ via
 
 $$
 h = e_{\text{rel}} \cdot \begin{cases}
@@ -1091,35 +1090,31 @@ u_{\min} \operatorname{sign}(u^{T}a) \lVert a \rVert_{1}/\lVert a\rVert^2_2  & \
 $$
 
 This approach is taken from Brown and Saad
-{cite}`brownsaad:90`. The second approach, taken from Walker and Pernice,
-{cite}`pw98`, computes $h$ via
+{cite}`brownsaad:90`. The default Walker-Pernice method (`MATMFFD_WP`)
+{cite}`pw98` computes $h$ via
 
 $$
 \begin{aligned}
         h = \frac{\sqrt{1 + \|u\|}e_{rel}}{\|a\|}\end{aligned}
 $$
 
-This has no tunable parameters, but note that inside the nonlinear solve
-for the entire *linear* iterative process $u$ does not change
-hence $\sqrt{1 + \|u\|}$ need be computed only once. This
-information may be set with the options
+The base vector $u$ stays fixed during a linear solve, so `MATMFFD_WP`
+reuses $\sqrt{1 + \|u\|}$ by default. To recompute the norm each time
+the method computes $h$, pass `PETSC_TRUE` to
 
 ```
-MatMFFDWPSetComputeNormU(Mat, PetscBool);
+MatMFFDWPSetComputeNormU(Mat A, PetscBool flag);
 ```
 
-or `-mat_mffd_compute_normu (true|false)`. This information is used
-to eliminate the redundant computation of these parameters, therefore
-reducing the number of collective operations and improving the
-efficiency of the application code. This takes place automatically for the PETSc GMRES solver with left preconditioning.
+or use `-mat_mffd_compute_normu true`.
 
 It is also possible to monitor the differencing parameters h that are
 computed via the routines
 
 ```
-MatMFFDSetHHistory(Mat, PetscScalar *, int);
-MatMFFDResetHHistory(Mat, PetscScalar *, int);
-MatMFFDGetH(Mat, PetscScalar *);
+MatMFFDSetHHistory(Mat J, PetscScalar history[], PetscInt nhistory);
+MatMFFDResetHHistory(Mat J);
+MatMFFDGetH(Mat mat, PetscScalar *h);
 ```
 
 We include an explicit example of using matrix-free methods in {any}`ex3.c <snes_ex3>`.

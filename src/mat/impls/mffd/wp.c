@@ -7,17 +7,16 @@
    $$
 
    Options Database Key:
-.   -mat_mffd_compute_normu -Compute the norm of u every time see `MatMFFDWPSetComputeNormU()`
+.   -mat_mffd_compute_normu (true|false) - recompute the norm of u every time, see `MatMFFDWPSetComputeNormU()`
 
    Level: intermediate
 
    Notes:
-   $\| U \|$ does not change between linear iterations so is reused
+   By default, `MATMFFD_WP` computes $\|u\|$ once per base point. Subsequent steps require no global
+   reduction when `VecNorm()` can reuse a cached value for $\|a\|$. This can occur with left-preconditioned
+   `KSPGMRES`, which passes a normalized Krylov vector to `MatMult()`.
 
-   In `KSPGMRES` $\| a \| == 1$ and so does not need to ever be computed except at restart
-    when it is recomputed.  Thus requires no global collectives when used with `KSPGMRES`
-
-.seealso: `MATMFFD`, `MATMFFD_DS`, `MatCreateMFFD()`, `MatCreateSNESMF()`, `MATMFFD_DS`
+.seealso: `MATMFFD`, `MATMFFD_DS`, `MatCreateMFFD()`, `MatCreateSNESMF()`, `MatMFFDWPSetComputeNormU()`
 M*/
 
 /*
@@ -137,17 +136,16 @@ static PetscErrorCode MatMFFDWPSetComputeNormU_P(Mat mat, PetscBool flag)
 }
 
 /*@
-  MatMFFDWPSetComputeNormU - Sets whether it computes the ||U|| used by the Walker-Pernice {cite}`pw98`
-  PETSc routine for computing h. With any Krylov solver this need only
-  be computed during the first iteration and kept for later.
+  MatMFFDWPSetComputeNormU - Sets whether the Walker-Pernice method recomputes the norm of the base vector each time it computes `h`
+
+  Logically Collective
 
   Input Parameters:
 + A    - the `MATMFFD` matrix
-- flag - `PETSC_TRUE` causes it to compute $\|U\|$, `PETSC_FALSE` uses the previous value
+- flag - `PETSC_TRUE` to recompute $\|U\|$ each time, `PETSC_FALSE` to reuse it for the same base vector (default)
 
   Options Database Key:
-. -mat_mffd_compute_normu (true|false) - true by default, false can save calculations but you
-                                         must be sure that $\|U\|$ has not changed in the mean time.
+. -mat_mffd_compute_normu (true|false) - recompute the norm of the base vector each time (default false)
 
   Level: advanced
 

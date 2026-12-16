@@ -18,7 +18,7 @@
 - dummy - the application context (ignored)
 
   Options Database Key:
-. -snes_mf (true|false) - use the matrix created with `MatSNESMFCreate()` to setup the Jacobian for each new solution in the Newton process
+. -snes_mf (true|false) - use the matrix created with `MatCreateSNESMF()` to set up the Jacobian at each Newton iteration
 
   Level: developer
 
@@ -163,7 +163,7 @@ static PetscErrorCode MatSNESMFSetReuseBase_SNESMF(Mat J, PetscBool use)
 
   Note:
   Care must be taken when using this routine to insure that the function provided to `MatMFFDSetFunction()`, call it F_MF() is compatible with
-  with that provided to `SNESSetFunction()`, call it F_SNES(). That is, (F_MF(u + h*d) - F_SNES(u))/h has to approximate the derivative
+  that provided to `SNESSetFunction()`, call it F_SNES(). That is, (F_MF(u + h*d) - F_SNES(u))/h has to approximate the derivative
 
   Developer Notes:
   This was provided for the MOOSE team who desired to have a `SNESSetFunction()` function that could change configurations (similar to variable

@@ -4,13 +4,13 @@ PETSC_EXTERN PetscErrorCode MatCreateMFFD_DS(MatMFFD);
 PETSC_EXTERN PetscErrorCode MatCreateMFFD_WP(MatMFFD);
 
 /*@
-  MatMFFDRegisterAll - Registers all of the compute-h in the `MATMFFD` package.
+  MatMFFDRegisterAll - Registers the built-in methods for computing the differencing parameter `h` in `MATMFFD`.
 
   Not Collective
 
   Level: developer
 
-.seealso: `MATMFFD`, `MatMFFDRegisterDestroy()`, `MatMFFDRegister()`, `MatCreateMFFD()`,
+.seealso: `MATMFFD`, `MatMFFDRegister()`, `MatCreateMFFD()`,
           `MatMFFDSetType()`
 @*/
 PetscErrorCode MatMFFDRegisterAll(void)
