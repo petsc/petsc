@@ -335,6 +335,7 @@ static PetscErrorCode MatMult_MFFD(Mat mat, Vec a, Vec y)
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &ctx));
+  PetscCheck(ctx->func != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Requires calling MatMFFDSetFunction() first");
   PetscCheck(ctx->current_u, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "MatMFFDSetBase() has not been called, this is often caused by forgetting to call MatAssemblyBegin/End on the first Mat in the SNES compute function");
   /* We log matrix-free matrix-vector products separately, so that we can
      separate the performance monitoring from the cases that use conventional
@@ -797,7 +798,7 @@ PetscErrorCode MatMFFDGetH(Mat mat, PetscScalar *h)
 
   Input Parameters:
 + mat     - the matrix-free matrix `MATMFFD` created via `MatCreateSNESMF()` or `MatCreateMFFD()`
-. func    - the function to use
+. func    - the function to use, or `NULL` to remove the current function
 - funcctx - optional function context passed to function
 
   Level: advanced
