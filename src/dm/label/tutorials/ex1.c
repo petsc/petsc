@@ -319,6 +319,53 @@ int main(int argc, char **argv)
     PetscCall(DMRemoveLabel(dm, "labelB", NULL));
   }
 
+  // Test getting and setting the values of a range of points
+  {
+    DMLabel   labelC, labelD, labelE;
+    IS        valueD, valueE;
+    PetscInt  pStart, pEnd, *values, *subValues;
+    PetscBool same;
+
+    PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
+    PetscCall(DMLabelCreate(PETSC_COMM_SELF, "labelC", &labelC));
+    PetscCall(DMLabelCreate(PETSC_COMM_SELF, "labelD", &labelD));
+    PetscCall(DMLabelCreate(PETSC_COMM_SELF, "labelE", &labelE));
+    // Every third point keeps the default value, odd points are in two strata, the first points get a stratum of their own
+    for (PetscInt p = pStart; p < pEnd; ++p) {
+      if (p % 3) PetscCall(DMLabelSetValue(labelC, p, p % 3));
+      if (p % 2) PetscCall(DMLabelSetValue(labelC, p, 3 + p % 4));
+      if (p < pStart + 10) PetscCall(DMLabelSetValue(labelC, p, 100 + p));
+    }
+    PetscCall(PetscMalloc2(pEnd - pStart, &values, pEnd - pStart, &subValues));
+    PetscCall(DMLabelGetValues(labelC, pStart, pEnd, values));
+    PetscCall(DMLabelGetValues(labelC, pStart + 2, pEnd - 3, subValues));
+    for (PetscInt p = pStart; p < pEnd; ++p) {
+      PetscInt val;
+
+      PetscCall(DMLabelGetValue(labelC, p, &val));
+      PetscCheck(values[p - pStart] == val, PETSC_COMM_SELF, PETSC_ERR_PLIB, "DMLabelGetValues() gives %" PetscInt_FMT " for point %" PetscInt_FMT ", DMLabelGetValue() gives %" PetscInt_FMT, values[p - pStart], p, val);
+      PetscCheck(p < pStart + 2 || p >= pEnd - 3 || subValues[p - pStart - 2] == val, PETSC_COMM_SELF, PETSC_ERR_PLIB, "DMLabelGetValues() on a subrange gives %" PetscInt_FMT " for point %" PetscInt_FMT ", DMLabelGetValue() gives %" PetscInt_FMT, subValues[p - pStart - 2], p, val);
+    }
+    // The label already has a stratum, and the default value 1 differs from the default value of labelC
+    PetscCall(DMLabelSetDefaultValue(labelD, 1));
+    PetscCall(DMLabelSetDefaultValue(labelE, 1));
+    PetscCall(DMLabelSetValue(labelD, pStart, 1000));
+    PetscCall(DMLabelSetValue(labelE, pStart, 1000));
+    for (PetscInt p = pStart; p < pEnd; ++p) PetscCall(DMLabelSetValue(labelD, p, values[p - pStart]));
+    PetscCall(DMLabelSetValues(labelE, pStart, pEnd, values));
+    PetscCall(CheckLabelsSame(labelD, labelE));
+    PetscCall(DMLabelGetValueIS(labelD, &valueD));
+    PetscCall(DMLabelGetValueIS(labelE, &valueE));
+    PetscCall(ISEqualUnsorted(valueD, valueE, &same));
+    PetscCheck(same, PETSC_COMM_SELF, PETSC_ERR_PLIB, "DMLabelSetValues() creates the strata in a different order than DMLabelSetValue()");
+    PetscCall(ISDestroy(&valueD));
+    PetscCall(ISDestroy(&valueE));
+    PetscCall(PetscFree2(values, subValues));
+    PetscCall(DMLabelDestroy(&labelC));
+    PetscCall(DMLabelDestroy(&labelD));
+    PetscCall(DMLabelDestroy(&labelE));
+  }
+
   /* remove label0 and label1 just to test manual removal; let label3 be removed automatically by DMDestroy() */
   {
     DMLabel label0, label1, label2;

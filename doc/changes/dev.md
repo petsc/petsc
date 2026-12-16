@@ -193,6 +193,8 @@
 - Add a parameter argument to `DMPolytopeMatchOrientation()`, `DMPolytopeMatchVertexOrientation()`, `DMPolytopeGetOrientation()`, and `DMPolytopeGetVertexOrientation()`. Pass the cone size for `DM_POLYTOPE_NGON` and `PETSC_DECIDE` for other cell types
 - Add `DMPolytopeTypeIsParameterized()`, `DMPolytopeTypeParameterizedGetArrangement()`, `DMPolytopeTypeParameterizedGetVertexArrangement()`, `DMPolytopeTypeParameterizedGetConeSize()`, `DMPolytopeTypeParameterizedGetNumVertices()`, `DMPolytopeTypeParameterizedGetNumArrangements()`, `DMPolytopeTypeParameterizedComposeOrientation()`, and `DMPolytopeTypeParameterizedComposeOrientationInv()` for parameterized cell types
 - Allow `DMAddBoundary()` to add natural boundary conditions after the local section exists, for example on a sub-DM from `DMCreateSubDM()`
+- Add `DMLabelGetValues()` and `DMLabelSetValues()` to get and set the values of a contiguous range of points
+- Change `DMP4EST` and `DMP8EST` to no longer create the internal label `_forest_base_subpoint_map`
 
 ```{rubric} DMSwarm:
 ```
