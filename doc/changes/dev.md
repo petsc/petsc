@@ -136,6 +136,7 @@
 - Add `MatFactorGetOrdering()` and petsc4py `Mat.getFactorOrdering()` to get the ordering of a factorization after the symbolic phase; currently only `MATSOLVERMUMPS` provides it
 - Change `MatLUFactorSymbolic()` and `MatCholeskyFactorSymbolic()` with `MATSOLVERMUMPS` to use an external ordering on one MPI process, to error when the ordering is given in parallel, to turn off block compression (`-mat_mumps_icntl_15`) when it uses the ordering, and to ignore the ordering when a Schur complement is requested
 - Allow `MatShellSetOperation()` to remove multiplication and diagonal extraction operations by passing `NULL`
+- Reset the recorded step count in `MatMFFDSetHHistory()` without changing the last step returned by `MatMFFDGetH()`
 
 ```{rubric} MatCoarsen:
 ```

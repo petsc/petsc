@@ -281,11 +281,12 @@ static PetscErrorCode MatView_MFFD(Mat J, PetscViewer viewer)
 */
 PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatAssemblyEnd_MFFD(Mat J, MatAssemblyType mt)
 {
-  MatMFFD j;
+  MatMFFD ctx;
 
   PetscFunctionBegin;
-  PetscCall(MatShellGetContext(J, &j));
   PetscCall(MatMFFDResetHHistory(J));
+  PetscCall(MatShellGetContext(J, &ctx));
+  if (ctx->current_f_allocated == PETSC_TRUE) ctx->current_f_valid = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -337,8 +338,7 @@ static PetscErrorCode MatMult_MFFD(Mat mat, Vec a, Vec y)
   ctx->currenth = h;
   if (PetscDefined(USE_COMPLEX)) PetscCall(PetscInfo(mat, "Current differencing parameter: %g + %g i\n", (double)PetscRealPart(h), (double)PetscImaginaryPart(h)));
   else PetscCall(PetscInfo(mat, "Current differencing parameter: %15.12e\n", (double)PetscRealPart(h)));
-  if (ctx->historyh && ctx->ncurrenth < ctx->maxcurrenth) ctx->historyh[ctx->ncurrenth] = h;
-  ctx->ncurrenth++;
+  if (ctx->historyh != NULL && ctx->ncurrenth < ctx->maxcurrenth) ctx->historyh[ctx->ncurrenth++] = h;
 
 #if PetscDefined(USE_COMPLEX)
   if (ctx->usecomplex) h = PETSC_i * h;
@@ -347,8 +347,10 @@ static PetscErrorCode MatMult_MFFD(Mat mat, Vec a, Vec y)
   /* w = u + ha */
   PetscCall(VecWAXPY(w, h, a, U));
 
-  /* compute func(U) as base for differencing; only needed first time in and not when provided by user */
-  if (ctx->ncurrenth == 1 && ctx->current_f_allocated) PetscCall((*ctx->func)(ctx->funcctx, U, F));
+  if (ctx->current_f_valid == PETSC_FALSE) {
+    PetscCall((*ctx->func)(ctx->funcctx, U, F));
+    ctx->current_f_valid = PETSC_TRUE;
+  }
   PetscCall((*ctx->func)(ctx->funcctx, w, y));
 
 #if PetscDefined(USE_COMPLEX)
@@ -440,6 +442,7 @@ PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatMFFDSetBase_MFFD(Mat 
     PetscCall(MatCreateVecs(J, NULL, &ctx->current_f));
     ctx->current_f_allocated = PETSC_TRUE;
   }
+  ctx->current_f_valid = F != NULL ? PETSC_TRUE : PETSC_FALSE;
   if (!ctx->w) PetscCall(VecDuplicate(ctx->current_u, &ctx->w));
   J->assembled = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -535,6 +538,7 @@ static PetscErrorCode MatMFFDSetFunction_MFFD(Mat mat, MatMFFDFn *func, void *fu
   PetscCall(MatShellGetContext(mat, &ctx));
   ctx->func    = func;
   ctx->funcctx = funcctx;
+  if (ctx->current_f_allocated == PETSC_TRUE) ctx->current_f_valid = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -558,7 +562,7 @@ static PetscErrorCode MatMFFDSetHHistory_MFFD(Mat J, PetscScalar history[], Pets
   PetscCall(MatShellGetContext(J, &ctx));
   ctx->historyh    = history;
   ctx->maxcurrenth = nhistory;
-  ctx->currenth    = 0.;
+  ctx->ncurrenth   = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -736,13 +740,15 @@ PetscErrorCode MatMFFDGetH(Mat mat, PetscScalar *h)
   Level: advanced
 
   Notes:
-  If you use this you MUST call `MatAssemblyBegin()` and `MatAssemblyEnd()` on the matrix-free
-  matrix inside your compute Jacobian routine
+  Calling `MatMFFDSetFunction()` invalidates the base function value computed by `MATMFFD`.
+  If you supplied the value with `MatMFFDSetBase()`, you must keep it consistent with `func` and `funcctx`.
 
-  If this is not set then it will use the function set with `SNESSetFunction()` if `MatCreateSNESMF()` was used.
+  `MatCreateSNESMF()` selects the differencing function from `SNES`. Use `MatMFFDSetFunction()` to
+  override that choice. Call `MatAssemblyBegin()` and `MatAssemblyEnd()` on the matrix in your Jacobian
+  routine so that `SNES` can update the base point.
 
 .seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatMFFDFn`, `MatCreateSNESMF()`, `MatMFFDGetH()`, `MatCreateMFFD()`,
-          `MatMFFDSetHHistory()`, `MatMFFDResetHHistory()`, `SNESSetFunction()`
+          `MatMFFDSetBase()`, `MatMFFDSetHHistory()`, `MatMFFDResetHHistory()`, `SNESSetFunction()`
 @*/
 PetscErrorCode MatMFFDSetFunction(Mat mat, MatMFFDFn *func, void *funcctx)
 {
@@ -865,8 +871,7 @@ PetscErrorCode MatMFFDSetFunctionError(Mat mat, PetscReal error)
 }
 
 /*@
-  MatMFFDSetHHistory - Sets an array to collect a history of the
-  differencing values (h) computed for the matrix-free product `MATMFFD` matrix
+  MatMFFDSetHHistory - Sets an array to record the differencing parameters used by `MatMult()` on a `MATMFFD` matrix
 
   Logically Collective
 
@@ -879,8 +884,8 @@ PetscErrorCode MatMFFDSetFunctionError(Mat mat, PetscReal error)
   Level: advanced
 
   Note:
-  Use `MatMFFDResetHHistory()` to reset the history counter and collect
-  a new batch of differencing parameters, h.
+  Setting the array resets the history counter without changing the value returned by `MatMFFDGetH()`.
+  Use `MatMFFDResetHHistory()` to restart recording in the same array.
 
 .seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatMFFDGetH()`, `MatCreateSNESMF()`,
           `MatMFFDResetHHistory()`, `MatMFFDSetFunctionError()`
@@ -891,13 +896,13 @@ PetscErrorCode MatMFFDSetHHistory(Mat J, PetscScalar history[], PetscInt nhistor
   PetscValidHeaderSpecific(J, MAT_CLASSID, 1);
   if (history) PetscAssertPointer(history, 2);
   PetscValidLogicalCollectiveInt(J, nhistory, 3);
+  PetscCheck(nhistory >= 0, PetscObjectComm((PetscObject)J), PETSC_ERR_ARG_OUTOFRANGE, "The number of differencing steps to record must be nonnegative, not %" PetscInt_FMT, nhistory);
   PetscUseMethod(J, "MatMFFDSetHHistory_C", (Mat, PetscScalar[], PetscInt), (J, history, nhistory));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 /*@
-  MatMFFDResetHHistory - Resets the counter to zero to begin
-  collecting a new set of differencing histories for the `MATMFFD` matrix
+  MatMFFDResetHHistory - Restarts recording of differencing parameters for a `MATMFFD` matrix
 
   Logically Collective
 
@@ -906,8 +911,11 @@ PetscErrorCode MatMFFDSetHHistory(Mat J, PetscScalar history[], PetscInt nhistor
 
   Level: advanced
 
-  Note:
-  Use `MatMFFDSetHHistory()` to create the original history counter.
+  Notes:
+  The next recorded step overwrites the first entry of the array supplied to `MatMFFDSetHHistory()`.
+  Resetting the history leaves the current step and the cached function value at the base point unchanged.
+
+  `MatMFFDSetBase()` and `MatAssemblyEnd()` also reset the history.
 
 .seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatMFFDGetH()`, `MatCreateSNESMF()`,
           `MatMFFDSetHHistory()`, `MatMFFDSetFunctionError()`
@@ -921,25 +929,27 @@ PetscErrorCode MatMFFDResetHHistory(Mat J)
 }
 
 /*@
-  MatMFFDSetBase - Sets the vector `U` at which matrix vector products of the
-  Jacobian are computed for the `MATMFFD` matrix
+  MatMFFDSetBase - Sets the base point `U` for Jacobian-vector products with a `MATMFFD` matrix
 
   Logically Collective
 
   Input Parameters:
 + J - the `MATMFFD` matrix
-. U - the vector
-- F - (optional) vector that contains F(u) if it has been already computed
+. U - the base point
+- F - (optional) function value at `U`, or `NULL` to have `MATMFFD` compute it
 
   Level: advanced
 
   Notes:
-  This is rarely used directly
+  If `F` is `NULL`, `MatMult()` evaluates the function at `U` the first time it needs the value and
+  caches it for subsequent products. Calling `MatAssemblyBegin()` and `MatAssemblyEnd()` invalidates
+  this cache even if `U` is unchanged. Use assembly to signal a change in the function context.
+  The next `MatMult()` that needs the value recomputes it.
 
-  If `F` is provided then it is not recomputed. Otherwise the function is evaluated at the base
-  point during the first `MatMult()` after each call to `MatMFFDSetBase()`.
+  If you supply `F`, `MatMult()` uses it directly. Assembly does not update `F`. You must keep
+  its contents consistent with `U` and the function set with `MatMFFDSetFunction()`.
 
-.seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatMult()`
+.seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatMult()`, `MatMFFDSetFunction()`, `MatCreateSNESMF()`
 @*/
 PetscErrorCode MatMFFDSetBase(Mat J, Vec U, Vec F)
 {

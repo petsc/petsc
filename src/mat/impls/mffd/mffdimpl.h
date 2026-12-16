@@ -43,6 +43,7 @@ struct _p_MatMFFD {
   void      *funcctx;   /* the context for the function */
   Vec        current_f; /* location of F(u); used with F(u+h) */
   PetscBool  current_f_allocated;
+  PetscBool  current_f_valid;
   Vec        current_u; /* location of u; used with F(u+h) */
 
   MatMFFDiFn     *funci;        /* Evaluates func_[i]() */
