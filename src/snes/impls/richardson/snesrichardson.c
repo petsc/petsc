@@ -78,6 +78,16 @@ static PetscErrorCode SNESSolve_NRichardson(SNES snes)
   for (i = 1; i < maxits + 1; i++) {
     PetscCall(SNESLineSearchApply(snes->linesearch, X, F, &fnorm, Y));
     if (snes->reason) break;
+    if (snes->npc != NULL && snes->functype == SNES_FUNCTION_PRECONDITIONED) {
+      SNESConvergedReason npcreason;
+
+      // the last nonlinear preconditioner solve of the line search, see SNESComputeFunctionDefaultNPC(), is at the new iterate
+      PetscCall(SNESGetConvergedReason(snes->npc, &npcreason));
+      if (npcreason < 0 && npcreason != SNES_DIVERGED_MAX_IT) {
+        snes->reason = SNES_DIVERGED_INNER;
+        break;
+      }
+    }
     SNESCheckLineSearchFailure(snes, snes->linesearch);
     PetscCall(SNESLineSearchGetNorms(snes->linesearch, &xnorm, &fnorm, &ynorm));
     if (snes->nfuncs >= snes->max_funcs && snes->max_funcs >= 0) {
@@ -101,17 +111,10 @@ static PetscErrorCode SNESSolve_NRichardson(SNES snes)
     /* Call general purpose update function */
     PetscTryTypeMethod(snes, update, snes->iter);
 
-    if (snes->npc != NULL) {
-      if (snes->functype == SNES_FUNCTION_PRECONDITIONED) {
-        PetscCall(SNESApplyNPC(snes, X, NULL, Y));
-        if (snes->reason != SNES_CONVERGED_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
-
-        PetscCall(VecCopy(Y, F));
-      } else {
-        PetscCall(SNESApplyNPC(snes, X, F, Y));
-        if (snes->reason != SNES_CONVERGED_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
-      }
-    } else PetscCall(VecCopy(F, Y));
+    if (snes->npc != NULL && snes->functype == SNES_FUNCTION_UNPRECONDITIONED) {
+      PetscCall(SNESApplyNPC(snes, X, F, Y));
+      if (snes->reason != SNES_CONVERGED_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
+    } else PetscCall(VecCopy(F, Y)); // with SNES_FUNCTION_PRECONDITIONED, F = X - NPC(X) already, see SNESComputeFunctionDefaultNPC()
   }
   if (i == maxits + 1) {
     PetscCall(PetscInfo(snes, "Maximum number of iterations has been reached: %" PetscInt_FMT "\n", maxits));
