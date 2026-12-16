@@ -190,6 +190,7 @@
 - Treat `SNES_DIVERGED_TR_DELTA` from a nonlinear preconditioner or inner solve as a failure, as for other divergence reasons except `SNES_DIVERGED_MAX_IT`
 - Remove the redundant nonlinear preconditioner solve at each iteration of `SNESNRICHARDSON` with `SNES_FUNCTION_PRECONDITIONED`
 - Change interface to `SNESPatchSetDiscretisationInfo()` to address subspace DoFs using `IS`s instead of with offsets and block sizes
+- Add `SNESNeedsFunctionNorm()` to determine from the `SNESNormSchedule` if the function norm must be computed at an iteration
 - Add `SNESNGMRESSetAdaptive()`, `SNESNGMRESGetAdaptive()`, `SNESNGMRESSetAdaptiveParameters()`, and `SNESNGMRESGetAdaptiveParameters()`, as well as the options `-snes_ngmres_adaptive`, `-snes_ngmres_adaptive_m`, and `-snes_ngmres_adaptive_tol`, to grow the window of stored solutions of `SNESNGMRES` when the least-squares problem predicts the residual reduction
 
 ```{rubric} SNESLineSearch:

@@ -610,6 +610,13 @@ PETSC_EXTERN PetscErrorCode SNESSetUpdate(SNES, SNESUpdateFn *);
    This is primarily used to turn off extra norm and function computation
    when the solvers are composed.
 
+   The schedule determines the minimum set of function norms the `SNESType` computes, and whether the convergence test is used.
+
+   `SNESConverged()` only calls the convergence test, see `SNESSetConvergenceTest()`, with `SNES_NORM_ALWAYS`. With other schedules the solve
+   stops after the maximum number of iterations, see `SNESSetTolerances()`, with `SNES_CONVERGED_ITS`, even at iterations where the norm happens
+   to be available. This keeps the number of iterations of a nonlinear smoother or preconditioner fixed. A `SNESType` can still stop earlier
+   for other reasons. For example, `SNESNEWTONLS` stops with `SNES_CONVERGED_SNORM_RELATIVE` when its line search fails with a step below the step tolerance.
+
 .seealso: [](ch_snes), `SNES`, `SNESSolve()`, `SNESGetConvergedReason()`, `KSPSetNormType()`,
           `KSPSetConvergenceTest()`, `KSPSetPCSide()`
 E*/
@@ -687,6 +694,7 @@ M*/
 
 PETSC_EXTERN PetscErrorCode SNESSetNormSchedule(SNES, SNESNormSchedule);
 PETSC_EXTERN PetscErrorCode SNESGetNormSchedule(SNES, SNESNormSchedule *);
+PETSC_EXTERN PetscErrorCode SNESNeedsFunctionNorm(SNES, PetscInt, PetscBool *);
 PETSC_EXTERN PetscErrorCode SNESSetFunctionNorm(SNES, PetscReal);
 PETSC_EXTERN PetscErrorCode SNESGetFunctionNorm(SNES, PetscReal *);
 PETSC_EXTERN PetscErrorCode SNESGetUpdateNorm(SNES, PetscReal *);

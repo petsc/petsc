@@ -2084,6 +2084,52 @@ PetscErrorCode SNESGetNormSchedule(SNES snes, SNESNormSchedule *normschedule)
 }
 
 /*@
+  SNESNeedsFunctionNorm - Determines from the `SNESNormSchedule` if the function norm must be computed at an iteration of `SNESSolve()`
+
+  Not Collective
+
+  Input Parameters:
++ snes - the `SNES` context
+- iter - the iteration number, 0 for the initial iterate
+
+  Output Parameter:
+. need - `PETSC_TRUE` if the schedule needs the function norm at iteration `iter`
+
+  Level: developer
+
+  Notes:
+  `SNESType` implementations call this to avoid computing function norms that are not needed.
+
+  With `SNES_NORM_FINAL_ONLY` and `SNES_NORM_INITIAL_FINAL_ONLY` the final iteration is the maximum number of iterations, see `SNESSetTolerances()`,
+  since with these schedules the convergence test is not used.
+
+.seealso: [](ch_snes), `SNES`, `SNESNormSchedule`, `SNESSetNormSchedule()`, `SNESGetNormSchedule()`
+@*/
+PetscErrorCode SNESNeedsFunctionNorm(SNES snes, PetscInt iter, PetscBool *need)
+{
+  PetscFunctionBegin;
+  PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
+  PetscAssertPointer(need, 3);
+  switch (snes->normschedule) {
+  case SNES_NORM_ALWAYS:
+    *need = PETSC_TRUE;
+    break;
+  case SNES_NORM_INITIAL_ONLY:
+    *need = (PetscBool)(iter == 0);
+    break;
+  case SNES_NORM_FINAL_ONLY:
+    *need = (PetscBool)(iter == snes->max_its);
+    break;
+  case SNES_NORM_INITIAL_FINAL_ONLY:
+    *need = (PetscBool)(iter == 0 || iter == snes->max_its);
+    break;
+  default:
+    *need = PETSC_FALSE;
+  }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+/*@
   SNESSetFunctionNorm - Sets the last computed residual norm.
 
   Logically Collective

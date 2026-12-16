@@ -291,9 +291,11 @@ static PetscErrorCode SNESMSStep_Step(SNES snes, Vec X, Vec F)
 static PetscErrorCode SNESMSStep_Norms(SNES snes, PetscInt iter, Vec F)
 {
   PetscReal fnorm;
+  PetscBool neednorm;
 
   PetscFunctionBegin;
-  if (SNESNeedNorm_Private(snes, iter)) {
+  PetscCall(SNESNeedsFunctionNorm(snes, iter, &neednorm));
+  if (neednorm == PETSC_TRUE) {
     PetscCall(VecNorm(F, NORM_2, &fnorm)); /* fnorm <- ||F||  */
     SNESCheckFunctionDomainError(snes, fnorm);
     /* Monitor convergence */
@@ -316,7 +318,8 @@ static PetscErrorCode SNESMSStep_Norms(SNES snes, PetscInt iter, Vec F)
 
 static PetscErrorCode SNESSolve_MS(SNES snes)
 {
-  Vec X = snes->vec_sol, F = snes->vec_func;
+  Vec       X = snes->vec_sol, F = snes->vec_func;
+  PetscBool neednorm;
 
   PetscFunctionBegin;
   PetscCheck(snes->xl == NULL && snes->xu == NULL && snes->ops->computevariablebounds == NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "SNES solver %s does not support bounds", ((PetscObject)snes)->type_name);
@@ -347,7 +350,8 @@ static PetscErrorCode SNESSolve_MS(SNES snes)
 
     PetscCall(SNESMSStep_Step(snes, X, F));
 
-    if (i < snes->max_its - 1 || SNESNeedNorm_Private(snes, i + 1)) PetscCall(SNESComputeFunction(snes, X, F));
+    PetscCall(SNESNeedsFunctionNorm(snes, i + 1, &neednorm));
+    if (i < snes->max_its - 1 || neednorm == PETSC_TRUE) PetscCall(SNESComputeFunction(snes, X, F));
 
     PetscCall(SNESMSStep_Norms(snes, i + 1, F));
     if (snes->reason) PetscFunctionReturn(PETSC_SUCCESS);
