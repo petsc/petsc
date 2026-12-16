@@ -380,9 +380,13 @@ typedef struct {
 static int                     reg_count = 0;
 static PetscFinalizerContainer regfin[PETSC_MAX_REGISTERED_FINALIZERS];
 
+PetscBool PetscObjectRegisterDestroyAllRunning = PETSC_FALSE;
+
+// Called by both PetscObjectRegisterDestroyAll() and PetscRegisterFinalizeAll() since they share the stack of registered objects
 static PetscErrorCode PetscRunRegisteredFinalizers(void)
 {
   PetscFunctionBegin;
+  PetscObjectRegisterDestroyAllRunning = PETSC_TRUE;
   while (reg_count) {
     PetscFinalizerContainer top = regfin[--reg_count];
 
@@ -403,6 +407,7 @@ static PetscErrorCode PetscRunRegisteredFinalizers(void)
       break;
     }
   }
+  PetscObjectRegisterDestroyAllRunning = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -452,6 +457,8 @@ static PetscErrorCode RegisterFinalizer(PetscFinalizerContainer container)
 
   This should be used only where there is no natural location in the code to put a call to the destructor of the object.
 
+  Destroying a registered object directly, for example with `PetscViewerDestroy()`, generates an error.
+
 .seealso: `PetscObjectRegisterDestroyAll()`
 @*/
 PetscErrorCode PetscObjectRegisterDestroy(PetscObject obj)
@@ -463,6 +470,7 @@ PetscErrorCode PetscObjectRegisterDestroy(PetscObject obj)
   container.thunk.obj = obj;
   container.type      = PETSC_FINALIZE_OBJECT;
   PetscCall(RegisterFinalizer(container));
+  obj->registereddestroyed = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

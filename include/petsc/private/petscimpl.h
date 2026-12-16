@@ -178,6 +178,7 @@ typedef struct _p_PetscObject {
   PetscOptions options; /* options database used, NULL means default */
   PetscBool    optionsprinted;
   PetscBool    donotPetscObjectPrintClassNamePrefixType;
+  PetscBool    registereddestroyed; /* if PETSC_TRUE then PetscObjectRegisterDestroy() was called on this object */
 } _p_PetscObject;
 
 #define PETSCHEADER(ObjectOps) \
@@ -417,6 +418,7 @@ M*/
 #define PetscHeaderDestroy(h) PetscHeaderDestroy_Function((PetscObject *)(h))
 
 PETSC_EXTERN PetscErrorCode                PetscHeaderDestroy_Private(PetscObject, PetscBool);
+PETSC_INTERN PetscBool                     PetscObjectRegisterDestroyAllRunning;
 PETSC_SINGLE_LIBRARY_INTERN PetscErrorCode PetscHeaderReset_Internal(PetscObject);
 PETSC_EXTERN PetscErrorCode                PetscObjectCopyFortranFunctionPointers(PetscObject, PetscObject);
 PETSC_EXTERN PetscErrorCode                PetscObjectSetFortranCallback(PetscObject, PetscFortranCallbackType, PetscFortranCallbackId *, PetscFortranCallbackFn *, PetscCtx ctx);

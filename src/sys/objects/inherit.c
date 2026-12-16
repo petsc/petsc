@@ -101,6 +101,8 @@ PetscErrorCode PetscHeaderDestroy_Private(PetscObject obj, PetscBool clear_for_r
 {
   PetscFunctionBegin;
   PetscValidHeader(obj, 1);
+  PetscCheck(!obj->registereddestroyed || clear_for_reuse || PetscObjectRegisterDestroyAllRunning, obj->comm, PETSC_ERR_ARG_WRONGSTATE, "Cannot destroy a PetscObject (%s) registered with PetscObjectRegisterDestroy() because PetscFinalize() destroys it",
+             obj->name ? obj->name : obj->class_name);
   PetscCall(PetscComposedQuantitiesDestroy(obj));
   if (PetscMemoryCollectMaximumUsage) {
     PetscLogDouble usage;
