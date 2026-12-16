@@ -88,6 +88,33 @@ int main(int argc, char **argv)
   PetscCall(SNESGetIterationNumber(snes, &its));
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "number of SNES iterations = %" PetscInt_FMT "\n\n", its));
 
+  if (user.variant == PETSC_FALSE) {
+    Vec       y, yref;
+    PetscBool reuse, equal;
+
+    // A manual base must survive assembly for either setting of MatSNESMFSetReuseBase().
+    PetscCall(MatSNESMFSetReuseBase(J, PETSC_TRUE));
+    PetscCall(MatSNESMFGetReuseBase(J, &reuse));
+    PetscCheck(reuse == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Expected forced reuse of the SNES residual");
+    PetscCall(VecSet(U, 2.0));
+    PetscCall(MatMFFDSetBase(J, U, NULL));
+    PetscCall(VecDuplicate(U, &yref));
+    PetscCall(VecDuplicate(U, &y));
+    PetscCall(MatMult(J, U, yref));
+    for (i = 0; i < 2; i++) {
+      PetscCall(MatSNESMFSetReuseBase(J, i ? PETSC_TRUE : PETSC_FALSE));
+      PetscCall(MatSNESMFGetReuseBase(J, &reuse));
+      PetscCheck(reuse == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected forced reuse of the SNES residual with a manual base");
+      PetscCall(MatAssemblyBegin(J, MAT_FINAL_ASSEMBLY));
+      PetscCall(MatAssemblyEnd(J, MAT_FINAL_ASSEMBLY));
+      PetscCall(MatMult(J, U, y));
+      PetscCall(VecEqual(y, yref, &equal));
+      PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Assembly changed the manually set base");
+    }
+    PetscCall(VecDestroy(&y));
+    PetscCall(VecDestroy(&yref));
+  }
+
   /* Free data structures */
   PetscCall(VecDestroy(&x));
   PetscCall(VecDestroy(&r));

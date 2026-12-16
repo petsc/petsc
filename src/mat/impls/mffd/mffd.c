@@ -277,7 +277,7 @@ static PetscErrorCode MatView_MFFD(Mat J, PetscViewer viewer)
 
 /*
    MatAssemblyEnd_MFFD() resets the differencing history at the start of a new linear solve.
-   MatAssemblyEnd_SNESMF() calls this routine directly from the SNES library.
+   MatAssemblyEnd_SNESMF_Private() calls this routine directly from the SNES library.
 */
 PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatAssemblyEnd_MFFD(Mat J, MatAssemblyType mt)
 {
