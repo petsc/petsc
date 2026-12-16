@@ -41,9 +41,10 @@ static PetscErrorCode Identity(PetscCtx ctx, Vec x, Vec y)
 
 int main(int argc, char **args)
 {
-  Mat      A, B;
-  Vec      base, f;
-  PetscInt m = 3, n = 2;
+  Mat       A, B, C;
+  Vec       base, f;
+  PetscInt  m = 3, n = 2;
+  PetscBool equal;
 
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
@@ -110,7 +111,6 @@ int main(int argc, char **args)
     PetscCall(MatGetVecType(A, &vtype));
     PetscCall(PetscObjectTypeCompare((PetscObject)f, vtype, &same));
     PetscCheck(same == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "The matrix vector type changed with the base");
-    PetscCall(MatMFFDSetBase(A, base, NULL));
     PetscCall(VecDestroy(&diag));
   }
   PetscCall(VecSet(base, 2.0));
@@ -119,10 +119,18 @@ int main(int argc, char **args)
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatComputeOperator(A, NULL, &B));
+
+  PetscCall(myF(NULL, base, f));
+  PetscCall(MatMFFDSetBase(A, base, f));
   PetscCall(VecDestroy(&f));
   PetscCall(VecDestroy(&base));
+  PetscCall(MatComputeOperator(A, NULL, &C));
+  PetscCall(MatEqual(B, C, &equal));
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "The supplied and internally computed base function values produced different operators");
+
   PetscCall(MatDestroy(&A));
   PetscCall(MatDestroy(&B));
+  PetscCall(MatDestroy(&C));
   PetscCall(PetscFinalize());
   return 0;
 }

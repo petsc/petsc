@@ -211,7 +211,7 @@ static PetscErrorCode MatDestroy_MFFD(Mat mat)
   PetscCall(MatShellGetContext(mat, &ctx));
   PetscCall(VecDestroy(&ctx->w));
   PetscCall(VecDestroy(&ctx->current_u));
-  if (ctx->current_f_allocated) PetscCall(VecDestroy(&ctx->current_f));
+  PetscCall(VecDestroy(&ctx->current_f));
   PetscTryTypeMethod(ctx, destroy);
   PetscCall(PetscHeaderDestroy(&ctx));
 
@@ -462,10 +462,11 @@ PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatMFFDSetBase_MFFD(Mat 
   PetscCall(VecLockReadPush(ctx->current_u));
   if (F != NULL) {
     PetscCall(MatMFFDInheritVecType(J, F));
-    if (ctx->current_f_allocated) PetscCall(VecDestroy(&ctx->current_f));
+    PetscCall(PetscObjectReference((PetscObject)F));
+    PetscCall(VecDestroy(&ctx->current_f));
     ctx->current_f           = F;
     ctx->current_f_allocated = PETSC_FALSE;
-  } else if (ctx->current_f_allocated == PETSC_FALSE) ctx->current_f = NULL;
+  } else if (ctx->current_f_allocated == PETSC_FALSE) PetscCall(VecDestroy(&ctx->current_f));
   ctx->current_f_valid = F != NULL ? PETSC_TRUE : PETSC_FALSE;
   if (!ctx->w) PetscCall(VecDuplicate(ctx->current_u, &ctx->w));
   J->assembled = PETSC_TRUE;
@@ -969,13 +970,17 @@ PetscErrorCode MatMFFDResetHHistory(Mat J)
   Level: advanced
 
   Notes:
+  This routine stores a copy of the base point, so you may modify or destroy `U` after this call.
+
   If `F` is `NULL`, `MatMult()` evaluates the function at `U` the first time it needs the value and
   caches it for subsequent products. Calling `MatAssemblyBegin()` and `MatAssemblyEnd()` invalidates
   this cache even if `U` is unchanged. Use assembly to signal a change in the function context.
   The next `MatMult()` that needs the value recomputes it.
 
-  If you supply `F`, `MatMult()` uses it directly. Assembly does not update `F`. You must keep
-  its contents consistent with `U` and the function set with `MatMFFDSetFunction()`.
+  If you supply `F`, the matrix retains a reference to it until you set a new base or destroy the matrix.
+  You may release your reference with `VecDestroy()`. `MatMult()` uses the values in `F` directly, and
+  assembly does not update them. You must ensure that these values remain consistent with the saved base
+  point and the function set with `MatMFFDSetFunction()`.
 
 .seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatMult()`, `MatMFFDSetFunction()`, `MatCreateSNESMF()`
 @*/
