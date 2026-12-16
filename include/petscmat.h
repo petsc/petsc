@@ -2464,7 +2464,7 @@ typedef struct _p_MatMFFD *MatMFFD;
    MatMFFDType - algorithm used to compute the `h` used in computing matrix-vector products via differencing of a function
 
    Values:
-+   `MATMFFD_DS` - an algorithm described by Dennis and Schnabel {cite}`dennis:83`
++   `MATMFFD_DS` - the Brown-Saad strategy {cite}`brownsaad:90`
 -   `MATMFFD_WP` - the Walker-Pernice {cite}`pw98` strategy.
 
    Level: beginner
@@ -2478,8 +2478,13 @@ typedef const char *MatMFFDType;
 PETSC_EXTERN PetscErrorCode MatMFFDSetType(Mat, MatMFFDType);
 PETSC_EXTERN PetscErrorCode MatMFFDRegister(const char[], PetscErrorCode (*)(MatMFFD));
 
-PETSC_EXTERN PetscErrorCode MatMFFDDSSetUmin(Mat, PetscReal);
+PETSC_EXTERN PetscErrorCode MatMFFDDSSetUtypical(Mat, PetscReal);
 PETSC_EXTERN PetscErrorCode MatMFFDWPSetComputeNormU(Mat, PetscBool);
+
+PETSC_DEPRECATED_FUNCTION(3, 27, 0, "MatMFFDDSSetUtypical()", ) static inline PetscErrorCode MatMFFDDSSetUmin(Mat A, PetscReal umin)
+{
+  return MatMFFDDSSetUtypical(A, umin);
+}
 
 PETSC_EXTERN PetscErrorCode MatFDColoringSetType(MatFDColoring, MatMFFDType);
 

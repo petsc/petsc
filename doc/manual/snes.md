@@ -1065,32 +1065,41 @@ Use `MatMFFDSetType()` or `-mat_mffd_type (wp|ds)` to select the method
 that computes the differencing parameter $h$. PETSc provides `MATMFFD_WP`
 (the default) and `MATMFFD_DS`. Use `MatMFFDRegister()` to register a new method.
 
-For `MATMFFD_DS`, set the minimum iterate parameter with
+For `MATMFFD_DS`, `utypical` ($u_{\mathrm{typ}}$) specifies a typical magnitude
+of the components of the base vector $u$. The default of $1.0$ assumes
+that the components are of order one, independent of the precision of
+`PetscReal`. The factor $e_{rel}$ already accounts for the precision
+of the function evaluations. To specify a different component scale,
+use `-mat_mffd_utypical utypical` or call
 
 ```
-MatMFFDDSSetUmin(Mat mat, PetscReal umin);
+MatMFFDDSSetUtypical(Mat mat, PetscReal utypical);
 ```
 
-The default value of `umin` ($u_{\min}$) is $10^{-6}$. Its command line form is `-mat_mffd_umin umin`.
-
-The Jacobian-vector product is approximated
-via the formula
+PETSc approximates the Jacobian-vector product by
 
 $$
-F'(u) a \approx \frac{F(u + h \, a) - F(u)}{h}
+F'(u) a \approx \frac{F(u + h \, a) - F(u)}{h}.
 $$
 
-where `MATMFFD_DS` computes $h$ via
+For real vectors $u$ and $a$ with $a \ne 0$, `MATMFFD_DS` computes
 
 $$
-h = e_{\text{rel}} \cdot \begin{cases}
-u^{T}a/\lVert a \rVert^2_2                                 & \text{if $|u^T a| > u_{\min} \lVert a \rVert_{1}$} \\
-u_{\min} \operatorname{sign}(u^{T}a) \lVert a \rVert_{1}/\lVert a\rVert^2_2  & \text{otherwise}.
-\end{cases}
+h = e_{rel} \operatorname{sign}(u^T a)
+    \frac{\max(|u^T a|, u_{\mathrm{typ}} \|a\|_1)}{\|a\|_2^2},
 $$
 
-This approach is taken from Brown and Saad
-{cite}`brownsaad:90`. The default Walker-Pernice method (`MATMFFD_WP`)
+where $\operatorname{sign}(0) = 1$. The term $u_{\mathrm{typ}}\|a\|_1$ keeps the
+step from becoming too small when $u$ and $a$ are nearly orthogonal.
+
+Brown and Saad {cite}`brownsaad:90` (pp. 468–469) extend the coordinate
+differencing rule of Dennis and Schnabel {cite}`dennis:83` to arbitrary
+directions. Their unscaled formula uses a typical magnitude
+$\mathrm{typu}_j$ for each component $u_j$. With the same value
+$u_{\mathrm{typ}}$ for every component, their safeguard reduces to
+$\sum_j \mathrm{typu}_j |a_j| = u_{\mathrm{typ}}\|a\|_1$.
+
+The default Walker-Pernice method (`MATMFFD_WP`)
 {cite}`pw98` computes $h$ via
 
 $$

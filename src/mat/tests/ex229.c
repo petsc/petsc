@@ -182,6 +182,24 @@ int main(int argc, char **args)
   PetscCall(MatEqual(B, C, &equal));
   PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "The supplied and internally computed base function values produced different operators");
 
+  if (n >= 2) {
+    Vec a, y;
+
+    // For a = (1, -1, 0, ...), the base is orthogonal to a and ||a||_1 = ||a||_2^2.
+    PetscCall(MatMFFDSetType(A, MATMFFD_DS));
+    PetscCall(MatCreateVecs(A, &a, &y));
+    PetscCall(VecSet(a, 0.0));
+    PetscCall(VecSetValue(a, 0, 1.0, INSERT_VALUES));
+    PetscCall(VecSetValue(a, 1, -1.0, INSERT_VALUES));
+    PetscCall(VecAssemblyBegin(a));
+    PetscCall(VecAssemblyEnd(a));
+    PetscCall(MatMult(A, a, y));
+    PetscCall(MatMFFDGetH(A, &h));
+    PetscCheck(PetscAbsScalar(h - PETSC_SQRT_MACHINE_EPSILON) <= PETSC_MACHINE_EPSILON, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect default MATMFFD_DS step %g", (double)PetscRealPart(h));
+    PetscCall(VecDestroy(&a));
+    PetscCall(VecDestroy(&y));
+  }
+
   PetscCall(MatDestroy(&A));
   PetscCall(MatDestroy(&B));
   PetscCall(MatDestroy(&C));

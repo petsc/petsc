@@ -612,7 +612,7 @@ static PetscErrorCode MatMFFDSetHHistory_MFFD(Mat J, PetscScalar history[], Pets
   Users should not call `MATSHELL` operations on this matrix type.
 
 .seealso: [](ch_matrices), `Mat`, `MatCreateMFFD()`, `MatCreateSNESMF()`, `MatMFFDSetFunction()`, `MatMFFDSetType()`,
-          `MatMFFDSetFunctionError()`, `MatMFFDDSSetUmin()`,
+          `MatMFFDSetFunctionError()`, `MatMFFDDSSetUtypical()`,
           `MatMFFDSetHHistory()`, `MatMFFDResetHHistory()`,
           `MatMFFDGetH()`
 M*/
@@ -694,7 +694,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_MFFD(Mat A)
 . -mat_mffd_err error_rel                 - square root of estimated relative error in function evaluation
 . -mat_mffd_period period                 - how often h is recomputed, defaults to 1, every time
 . -mat_mffd_check_positivity (true|false) - use `MatMFFDCheckPositivity()` to keep the real part of $U + h \, a$ nonnegative, ignored with `-mat_mffd_complex true`
-. -mat_mffd_umin umin                     - set the minimum iterate parameter for `MATMFFD_DS` only
+. -mat_mffd_utypical utypical             - typical magnitude of the base vector components for `MATMFFD_DS` (default 1.0)
 . -mat_mffd_complex (true|false)          - use the Lyness complex-step approximation (requires complex scalars)
 . -snes_mf (true|false)                   - use the finite difference based matrix-free matrix with `SNESSolve()` with no preconditioner by default
 - -snes_mf_operator (true|false)          - use the finite difference based matrix-free matrix with `SNESSolve()` but construct a preconditioner
@@ -722,11 +722,11 @@ PETSC_EXTERN PetscErrorCode MatCreate_MFFD(Mat A)
   with `NULL` for the matrices and `MatMFFDComputeJacobian()`. Or use the options database option `-snes_mf`
 
   Use `MatMFFDSetFunctionError()` to set the square root of the relative error in function evaluations.
-  For `MATMFFD_DS`, use `MatMFFDDSSetUmin()` to set `umin`.
+  For `MATMFFD_DS`, use `MatMFFDDSSetUtypical()` to set `utypical`.
 
   Use `MATSHELL` or `MatCreateShell()` to provide your own custom matrix-vector operation.
 
-.seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatDestroy()`, `MatCreateVecs()`, `MatMFFDSetFunctionError()`, `MatMFFDDSSetUmin()`, `MatMFFDSetFunction()`,
+.seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatDestroy()`, `MatCreateVecs()`, `MatMFFDSetFunctionError()`, `MatMFFDDSSetUtypical()`, `MatMFFDSetFunction()`,
           `MatMFFDSetHHistory()`, `MatMFFDResetHHistory()`, `MatCreateSNESMF()`, `MatCreateShell()`, `MATSHELL`,
           `MatMFFDGetH()`, `MatMFFDRegister()`, `MatMFFDComputeJacobian()`, `MatMFFDSetType()`, `MATMFFD_WP`, `MATMFFD_DS`
 @*/

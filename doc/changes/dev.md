@@ -140,6 +140,8 @@
 - Retain a reference to the function value vector supplied to `MatMFFDSetBase()` until the next base update or matrix destruction
 - Require a finite, nonzero differencing parameter in `MATMFFD` products. With `-mat_mffd_complex true`, also require a real parameter and skip `MatMFFDCheckPositivity()`
 - Report an error in `MatMFFDCheckPositivity()` when no nonzero step preserves nonnegativity in the proposed direction
+- Deprecate `MatMFFDDSSetUmin()` and `-mat_mffd_umin` in favor of `MatMFFDDSSetUtypical()` and `-mat_mffd_utypical`
+- Change the default component scale for `MATMFFD_DS` from `1.e-6` to `1.0` to avoid excessively small steps for nearly orthogonal directions. Use `-mat_mffd_utypical 1.e-6` to restore the previous component scale
 
 ```{rubric} MatCoarsen:
 ```
