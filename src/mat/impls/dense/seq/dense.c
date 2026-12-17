@@ -2645,23 +2645,21 @@ PetscErrorCode MatCopy_SeqDense(Mat A, Mat B, MatStructure str)
   Mat_SeqDense      *a = (Mat_SeqDense *)A->data, *b = (Mat_SeqDense *)B->data;
   const PetscScalar *va;
   PetscScalar       *vb;
-  PetscInt           lda1 = a->lda, lda2 = b->lda, m = A->rmap->n, n = A->cmap->n, j;
+  PetscCount         m = A->rmap->n, n = A->cmap->n;
 
   PetscFunctionBegin;
-  /* If the two matrices don't have the same copy implementation, they aren't compatible for fast copy. */
-  if (A->ops->copy != B->ops->copy) {
+  // MatConvert() can also call this with a CUPM source whose host values are current
+  if (B->ops->copy != MatCopy_SeqDense) {
     PetscCall(MatCopy_Basic(A, B, str));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCheck(m == B->rmap->n && n == B->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "size(B) != size(A)");
   PetscCall(MatDenseGetArrayRead(A, &va));
-  PetscCall(MatDenseGetArray(B, &vb));
-  if (lda1 > m || lda2 > m) {
-    for (j = 0; j < n; j++) PetscCall(PetscArraycpy(vb + j * lda2, va + j * lda1, m));
-  } else {
-    PetscCall(PetscArraycpy(vb, va, A->rmap->n * A->cmap->n));
-  }
-  PetscCall(MatDenseRestoreArray(B, &vb));
+  PetscCall(MatDenseGetArrayWrite(B, &vb));
+  if (a->lda > m || b->lda > m)
+    for (PetscCount j = 0; j < n; j++) PetscCall(PetscArraycpy(vb + j * b->lda, va + j * a->lda, m));
+  else PetscCall(PetscArraycpy(vb, va, m * n));
+  PetscCall(MatDenseRestoreArrayWrite(B, &vb));
   PetscCall(MatDenseRestoreArrayRead(A, &va));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
