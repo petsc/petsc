@@ -92,6 +92,81 @@ class TestMatMFFD(unittest.TestCase):
         x.destroy()
         y.destroy()
 
+    @unittest.skipIf(np.iscomplexobj(PETSc.ScalarType()), 'requires real scalars')
+    def testCentered(self):
+        samples = []
+        steps = []
+
+        def square(A, x, f):
+            samples.append(x.array_r.copy())
+            steps.append(A.getMFFDH())
+            f.pointwiseMult(x, x)
+
+        A = PETSc.Mat().createMFFD(2, comm=PETSc.COMM_SELF)
+        A.setMFFDFunction(square)
+        u, y = A.createVecs()
+        u.array = [3, 4]
+        f = u.duplicate()
+        f.pointwiseMult(u, u)
+        A.setMFFDBase(u, f)
+        v = u.duplicate()
+        v.array = [0, -2]
+        A.mult(v, y)
+        self.assertEqual(len(samples), 1)
+        forward = y.array_r.copy()
+        A.setMFFDStencil(PETSc.Mat.MFFDStencil.CENTERED)
+        A.setMFFDHHistory(1)
+        A.mult(v, y)
+        h = A.getMFFDH()
+        self.assertEqual(len(samples), 3)
+        self.assertEqual(steps[1:], [h, h])
+        np.testing.assert_array_equal(A.getMFFDHHistory(), [h])
+        np.testing.assert_array_equal(samples[1], u.array_r + h * v.array_r)
+        np.testing.assert_array_equal(samples[2], u.array_r - h * v.array_r)
+        eps = np.finfo(PETSc.RealType).eps
+        self.assertAlmostEqual(h, np.cbrt(6 * eps) / 2, delta=5 * eps * h)
+        tol = 8 * eps ** (2 / 3)
+        np.testing.assert_allclose(y.array_r, [0, -16], rtol=tol, atol=tol)
+        v.scale(-1)
+        A.mult(v, y)
+        np.testing.assert_allclose(y.array_r, [0, 16], rtol=tol, atol=tol)
+        np.testing.assert_array_equal(f.array_r, [9, 16])
+        v.scale(-1)
+        A.setMFFDStencil(None)
+        A.mult(v, y)
+        self.assertEqual(len(samples), 6)
+        np.testing.assert_array_equal(y.array_r, forward)
+        A.destroy()
+        u.destroy()
+        v.destroy()
+        f.destroy()
+        y.destroy()
+
+    @unittest.skipIf(np.iscomplexobj(PETSc.ScalarType()), 'requires real scalars')
+    def testCenteredJump(self):
+        def jump(A, x, f):
+            f[0] = x[0] + 0.25 * (x[0] > 1)
+            f.assemble()
+
+        A = PETSc.Mat().createMFFD(1, comm=PETSc.COMM_SELF)
+        A.setMFFDStencil(PETSc.Mat.MFFDStencil.CENTERED)
+        A.setMFFDFunction(jump)
+        x, y = A.createVecs()
+        x.set(0.75)
+        A.setMFFDBase(x)
+        x.set(1)
+        tol = 8 * np.finfo(PETSc.RealType).eps
+        for step in (0.125, 0.5):
+            A.setMFFDFunctionError(step**1.5 / np.sqrt(1.75))
+            A.mult(x, y)
+            h = A.getMFFDH()
+            self.assertAlmostEqual(h, step, delta=tol * step)
+            expected = 1 if step == 0.125 else 1 + 0.25 / (2 * h)
+            self.assertAlmostEqual(y[0], expected, delta=tol)
+        A.destroy()
+        x.destroy()
+        y.destroy()
+
     def testSNES(self):
         snes = PETSc.SNES().create(PETSc.COMM_SELF)
         x = PETSc.Vec().createSeq(1)

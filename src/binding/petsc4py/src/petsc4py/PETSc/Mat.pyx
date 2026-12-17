@@ -306,6 +306,18 @@ class MatMFFDType(StrEnum):
     WP = S_(MATMFFD_WP)
 
 
+class MatMFFDStencil(IntEnum):
+    """Finite difference stencil for matrix-free products.
+
+    See Also
+    --------
+    petsc.MatMFFDStencil
+
+    """
+    FORWARD  = MATMFFD_STENCIL_FORWARD
+    CENTERED = MATMFFD_STENCIL_CENTERED
+
+
 class MatHtoolCompressorType(IntEnum):
     """Htool compressor type.
 
@@ -447,6 +459,7 @@ cdef class Mat(Object):
     SORType         = MatSORType
     CompositeType   = MatCompositeType
     MFFDType        = MatMFFDType
+    MFFDStencil     = MatMFFDStencil
     #
 
     def __cinit__(self):
@@ -6159,6 +6172,25 @@ cdef class Mat(Object):
         """
         CHKERR(MatMFFDSetPeriod(self.mat, asInt(period)))
 
+    def setMFFDStencil(self, stencil: MFFDStencil | None) -> None:
+        """Select the finite difference stencil for matrix-free products.
+
+        Logically collective.
+
+        `MFFDStencil.CENTERED` evaluates both endpoints for each nonzero
+        direction. It requires real scalars, `MFFDType.WP`, and period one.
+        Pass `None` to restore the default forward stencil.
+
+        See Also
+        --------
+        setMFFDType, setMFFDPeriod, getMFFDH, petsc.MatMFFDSetStencil
+
+        """
+        cdef PetscMatMFFDStencil cval = MATMFFD_STENCIL_FORWARD
+        if stencil is not None:
+            cval = stencil
+        CHKERR(MatMFFDSetStencil(self.mat, cval))
+
     def setMFFDCheckh(
         self,
         checkh: MatMFFDCheckhFunction | None,
@@ -6187,7 +6219,7 @@ cdef class Mat(Object):
             self.set_attr('__mffd_checkh__', None)
 
     def getMFFDH(self) -> Scalar:
-        """Return the last differencing step.
+        """Return the last differencing step or centered half-width.
 
         Not collective.
 
@@ -7615,5 +7647,6 @@ del MatFactorShiftType
 del MatSORType
 del MatCompositeType
 del MatMFFDType
+del MatMFFDStencil
 
 # --------------------------------------------------------------------

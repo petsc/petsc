@@ -577,6 +577,10 @@ cdef extern from * nogil:
     PetscMatMFFDType MATMFFD_DS
     PetscMatMFFDType MATMFFD_WP
 
+    ctypedef enum PetscMatMFFDStencil "MatMFFDStencil":
+        MATMFFD_STENCIL_FORWARD
+        MATMFFD_STENCIL_CENTERED
+
     ctypedef PetscErrorCode MatMFFDFn(void*, PetscVec, PetscVec) except PETSC_ERR_PYTHON
     ctypedef PetscErrorCode MatMFFDiFn(void*, PetscInt, PetscVec, PetscScalar*) except PETSC_ERR_PYTHON
     ctypedef PetscErrorCode MatMFFDiBaseFn(void*, PetscVec) except PETSC_ERR_PYTHON
@@ -590,6 +594,7 @@ cdef extern from * nogil:
     PetscErrorCode MatMFFDSetBase(PetscMat, PetscVec, PetscVec)
     PetscErrorCode MatMFFDSetFunctionError(PetscMat, PetscReal)
     PetscErrorCode MatMFFDSetPeriod(PetscMat, PetscInt)
+    PetscErrorCode MatMFFDSetStencil(PetscMat, PetscMatMFFDStencil)
     PetscErrorCode MatMFFDSetCheckh(PetscMat, MatMFFDCheckhFn*, void*)
     PetscErrorCode MatMFFDGetH(PetscMat, PetscScalar*)
     PetscErrorCode MatMFFDSetHHistory(PetscMat, PetscScalar[], PetscInt)

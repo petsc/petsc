@@ -33,6 +33,7 @@ Development
   consumer takes the capsule, or use ``vec`` to copy metadata from a vector with
   attached tensor information
 - Add ``Mat.createMFFD()`` and methods to configure matrix-free finite difference Jacobians, extract their diagonals, and record differencing steps
+- Add ``Mat.setMFFDStencil()`` and ``Mat.MFFDStencil`` for forward and centered differences
 
 
 Release 3.26.0
