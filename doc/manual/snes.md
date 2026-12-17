@@ -1099,6 +1099,30 @@ $\mathrm{typu}_j$ for each component $u_j$. With the same value
 $u_{\mathrm{typ}}$ for every component, their safeguard reduces to
 $\sum_j \mathrm{typu}_j |a_j| = u_{\mathrm{typ}}\|a\|_1$.
 
+When the variables have different units or typical magnitudes, supply a
+vector $s$ of positive magnitudes in the original units. For example,
+if the variables have typical magnitudes $10^3$ and $10^{-2}$, use
+$s=(10^3,10^{-2})$. The vector must have the column layout of the matrix.
+
+```c
+PetscCall(MatMFFDSetType(J, MATMFFD_DS));
+PetscCall(MatMFFDSetVariableScale(J, s));
+```
+
+As in [KINSOL](https://github.com/LLNL/sundials/blob/v7.4.0/src/kinsol/kinsol_ls.c#L882-L908),
+the step is computed in dimensionless coordinates. With
+$D=\operatorname{diag}(1/s_i)$, PETSc uses $Du$ and $Da$ in the inner
+product and $Da$ in both norms. In these coordinates the typical
+magnitude is one. Scaling can change the sign of the step as well as
+its magnitude. The step check receives the original vectors, and the
+forward difference still uses $F(u+ha)$ and $F(u)$.
+
+PETSc stores the reciprocals of the magnitudes and caches $Du$ until
+the base or scale changes. You can destroy $s$ after the call.
+While the scale vector is active, PETSc ignores the scalar magnitude
+set by `MatMFFDDSSetUtypical()` or `-mat_mffd_utypical`. Pass `NULL` to
+`MatMFFDSetVariableScale()` to use that scalar magnitude again.
+
 For the default forward difference, the Walker–Pernice method (`MATMFFD_WP`)
 {cite}`pw98` uses
 

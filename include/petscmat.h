@@ -2456,6 +2456,7 @@ PETSC_EXTERN PetscErrorCode MatMFFDResetHHistory(Mat);
 PETSC_EXTERN PetscErrorCode MatMFFDSetFunctionError(Mat, PetscReal);
 PETSC_EXTERN PetscErrorCode MatMFFDSetPeriod(Mat, PetscInt);
 PETSC_EXTERN PetscErrorCode MatMFFDSetStencil(Mat, MatMFFDStencil);
+PETSC_EXTERN PetscErrorCode MatMFFDSetVariableScale(Mat, Vec);
 PETSC_EXTERN PetscErrorCode MatMFFDGetH(Mat, PetscScalar *);
 PETSC_EXTERN PetscErrorCode MatMFFDSetOptionsPrefix(Mat, const char[]);
 PETSC_EXTERN PetscErrorCode MatMFFDCheckPositivity(void *, Vec, Vec, PetscScalar *);

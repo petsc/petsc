@@ -84,6 +84,14 @@ int main(int argc, char **args)
     PetscCall(MatCreateVecs(J, &x, &y));
     PetscCall(VecCopy(u, x));
     PetscCall(VecCopy(residual, y));
+    PetscCall(MatMFFDSetType(J, MATMFFD_DS));
+    PetscCall(MatMFFDSetFunction(J, myF, NULL));
+    PetscCall(VecSet(x, 2.0));
+    PetscCall(MatMFFDSetVariableScale(J, x));
+    PetscCall(VecSet(x, 1.0));
+    PetscCall(MatMult(J, x, y));
+    PetscCall(MatMFFDGetH(J, &h));
+    PetscCheck(PetscAbsScalar(h - 2 * PETSC_SQRT_MACHINE_EPSILON) <= 8 * PETSC_MACHINE_EPSILON * PETSC_SQRT_MACHINE_EPSILON, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect DS step for a nested scale vector");
     PetscCall(VecDestroy(&x));
     PetscCall(VecDestroy(&y));
     // MatCreateVecs() must create a range vector after the matrix releases a nested function vector.
@@ -233,6 +241,36 @@ int main(int argc, char **args)
     PetscCall(MatMult(A, a, y));
     PetscCall(MatMFFDGetH(A, &h));
     PetscCheck(PetscAbsScalar(h - PETSC_SQRT_MACHINE_EPSILON) <= PETSC_MACHINE_EPSILON, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect default MATMFFD_DS step %g", (double)PetscRealPart(h));
+    if (n == 2) {
+      const PetscInt    idx[] = {0, 1};
+      const PetscScalar u[] = {2, -1}, s[] = {4, 1};
+      const PetscReal   delta = PETSC_SQRT_MACHINE_EPSILON;
+
+      // Scaling reverses the sign of the projection even though the safeguard sets the magnitude.
+      PetscCall(MatMFFDSetCheckh(A, NULL, NULL));
+      PetscCall(MatMFFDSetPeriod(A, 2));
+      PetscCall(MatMFFDDSSetUtypical(A, 3.0));
+      PetscCall(VecSetValues(a, 2, idx, u, INSERT_VALUES));
+      PetscCall(VecAssemblyBegin(a));
+      PetscCall(VecAssemblyEnd(a));
+      PetscCall(MatMFFDSetBase(A, a, NULL));
+      PetscCall(VecSetValues(a, 2, idx, s, INSERT_VALUES));
+      PetscCall(VecAssemblyBegin(a));
+      PetscCall(VecAssemblyEnd(a));
+      PetscCall(MatMFFDSetVariableScale(A, a));
+      PetscCall(VecSet(a, 1.0));
+      PetscCall(MatMult(A, a, y));
+      PetscCall(MatMFFDGetH(A, &h));
+      PetscCheck(PetscAbsScalar(h / delta + PetscRealConstant(20.0) / 17) <= 8 * PETSC_MACHINE_EPSILON, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect scaled DS step %g", (double)PetscRealPart(h));
+      PetscCall(MatMFFDSetVariableScale(A, a));
+      PetscCall(MatMult(A, a, y));
+      PetscCall(MatMFFDGetH(A, &h));
+      PetscCheck(PetscAbsScalar(h / delta - 1) <= 8 * PETSC_MACHINE_EPSILON, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "An all-ones scale did not override the scalar typical magnitude");
+      PetscCall(MatMFFDSetVariableScale(A, NULL));
+      PetscCall(MatMult(A, a, y));
+      PetscCall(MatMFFDGetH(A, &h));
+      PetscCheck(PetscAbsScalar(h / delta - 3) <= 8 * PETSC_MACHINE_EPSILON, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Clearing the scale did not restore the scalar typical magnitude");
+    }
     PetscCall(VecDestroy(&a));
     PetscCall(VecDestroy(&y));
   }

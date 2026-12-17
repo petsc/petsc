@@ -217,6 +217,8 @@ static PetscErrorCode MatDestroy_MFFD(Mat mat)
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &ctx));
   PetscCall(VecDestroy(&ctx->w));
+  PetscCall(VecDestroy(&ctx->weights));
+  PetscCall(VecDestroy(&ctx->scaled_u));
   PetscCall(VecDestroy(&ctx->fminus));
   PetscCall(VecDestroy(&ctx->current_u));
   PetscCall(VecDestroy(&ctx->current_f));
@@ -231,6 +233,7 @@ static PetscErrorCode MatDestroy_MFFD(Mat mat)
   PetscCall(PetscObjectComposeFunction((PetscObject)mat, "MatMFFDSetCheckh_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)mat, "MatMFFDSetPeriod_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)mat, "MatMFFDSetStencil_C", NULL));
+  PetscCall(PetscObjectComposeFunction((PetscObject)mat, "MatMFFDSetVariableScale_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)mat, "MatMFFDResetHHistory_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)mat, "MatMFFDSetHHistory_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)mat, "MatMFFDGetHHistory_C", NULL));
@@ -265,6 +268,7 @@ static PetscErrorCode MatView_MFFD(Mat J, PetscViewer viewer)
     } else {
       PetscCall(PetscViewerASCIIPrintf(viewer, "Using %s compute h routine\n", ((PetscObject)ctx)->type_name));
     }
+    if (ctx->weights != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "Variable scaling: %s\n", ctx->ops->compute == MatMFFDCompute_DS ? "active" : "inactive (requires DS)"));
 #if PetscDefined(USE_COMPLEX)
     if (ctx->usecomplex) PetscCall(PetscViewerASCIIPrintf(viewer, "Using Lyness complex number trick to compute the matrix-vector product\n"));
 #endif
@@ -633,6 +637,50 @@ static PetscErrorCode MatMFFDSetStencil_MFFD(Mat mat, MatMFFDStencil stencil)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+static PetscErrorCode MatMFFDSetVariableScale_MFFD(Mat mat, Vec s)
+{
+  MatMFFD ctx;
+
+  PetscFunctionBegin;
+  PetscCall(MatShellGetContext(mat, &ctx));
+  if (s == NULL) {
+    PetscCall(VecDestroy(&ctx->weights));
+    PetscCall(VecDestroy(&ctx->scaled_u));
+  } else {
+    Vec                weights;
+    PetscLayout        layout;
+    PetscBool          congruent, valid = PETSC_TRUE;
+    PetscInt           n;
+    const PetscScalar *a;
+
+    MatCheckPreallocated(mat, 1);
+    PetscCall(VecGetLayout(s, &layout));
+    PetscCall(PetscLayoutCompare(mat->cmap, layout, &congruent));
+    PetscCheck(congruent == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_INCOMP, "The variable scale must have the matrix column layout");
+    PetscCall(VecGetLocalSize(s, &n));
+    PetscCall(VecGetArrayRead(s, &a));
+    for (PetscInt i = 0; i < n; ++i) {
+      const PetscReal value = PetscRealPart(a[i]);
+
+      // Check for reciprocal overflow before dividing, even with floating-point traps enabled.
+      if (PetscIsInfOrNanReal(value) == PETSC_TRUE || PetscImaginaryPart(a[i]) != 0.0 || value <= 0.0 || (value < 1.0 && value * PETSC_MAX_REAL < 1.0)) {
+        valid = PETSC_FALSE;
+        break;
+      }
+    }
+    PetscCall(VecRestoreArrayRead(s, &a));
+    PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &valid, 1, MPI_C_BOOL, MPI_LAND, PetscObjectComm((PetscObject)mat)));
+    PetscCheck(valid == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_OUTOFRANGE, "Variable scales must be finite positive real numbers with finite reciprocals");
+    PetscCall(VecDuplicate(s, &weights));
+    PetscCall(VecCopy(s, weights));
+    PetscCall(VecReciprocal(weights));
+    PetscCall(VecDestroy(&ctx->weights));
+    ctx->weights = weights;
+  }
+  if (ctx->ops->compute == MatMFFDCompute_DS) ctx->count = 0;
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 static PetscErrorCode MatMFFDSetPeriod_MFFD(Mat mat, PetscInt period)
 {
   MatMFFD ctx;
@@ -703,7 +751,7 @@ static PetscErrorCode MatMFFDGetHHistory_MFFD(Mat J, const PetscScalar *history[
   Users should not call `MATSHELL` operations on this matrix type.
 
 .seealso: [](ch_matrices), `Mat`, `MatCreateMFFD()`, `MatCreateSNESMF()`, `MatMFFDSetFunction()`, `MatMFFDSetType()`, `MatMFFDSetStencil()`,
-          `MatMFFDSetFunctionError()`, `MatMFFDDSSetUtypical()`,
+          `MatMFFDSetFunctionError()`, `MatMFFDDSSetUtypical()`, `MatMFFDSetVariableScale()`,
           `MatMFFDSetHHistory()`, `MatMFFDGetHHistory()`, `MatMFFDResetHHistory()`,
           `MatMFFDGetH()`
 M*/
@@ -755,6 +803,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_MFFD(Mat A)
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatMFFDSetCheckh_C", MatMFFDSetCheckh_MFFD));
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatMFFDSetPeriod_C", MatMFFDSetPeriod_MFFD));
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatMFFDSetStencil_C", MatMFFDSetStencil_MFFD));
+  PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatMFFDSetVariableScale_C", MatMFFDSetVariableScale_MFFD));
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatMFFDSetFunctionError_C", MatMFFDSetFunctionError_MFFD));
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatMFFDResetHHistory_C", MatMFFDResetHHistory_MFFD));
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatMFFDSetHHistory_C", MatMFFDSetHHistory_MFFD));
@@ -819,7 +868,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_MFFD(Mat A)
   with `NULL` for the matrices and `MatMFFDComputeJacobian()`. Or use the options database option `-snes_mf`
 
   Use `MatMFFDSetFunctionError()` to set the square root of the relative error in function evaluations.
-  For `MATMFFD_DS`, use `MatMFFDDSSetUtypical()` to set `utypical`.
+  For `MATMFFD_DS`, use `MatMFFDDSSetUtypical()` to set a common magnitude or `MatMFFDSetVariableScale()` to specify one per variable.
 
   Use `MATSHELL` or `MatCreateShell()` to provide your own custom matrix-vector operation.
 
@@ -990,6 +1039,44 @@ PetscErrorCode MatMFFDSetStencil(Mat mat, MatMFFDStencil stencil)
   PetscValidLogicalCollectiveEnum(mat, stencil, 2);
   PetscCheck(stencil == MATMFFD_STENCIL_FORWARD || stencil == MATMFFD_STENCIL_CENTERED, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_OUTOFRANGE, "Unknown differencing stencil %d", (int)stencil);
   PetscTryMethod(mat, "MatMFFDSetStencil_C", (Mat, MatMFFDStencil), (mat, stencil));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+/*@
+  MatMFFDSetVariableScale - Sets typical variable magnitudes for computing the differencing step with `MATMFFD_DS`
+
+  Collective
+
+  Input Parameters:
++ mat - the `MATMFFD` matrix
+- s   - typical magnitudes in the units of the variables, or `NULL` to clear them
+
+  Level: advanced
+
+  Notes:
+  The vector `s` must have the matrix column layout and be compatible with the base vector for `VecPointwiseMult()`.
+  Each entry must be finite, real and strictly positive, with a finite reciprocal.
+  The matrix stores a copy of the reciprocals, so you may modify or destroy `s` after this call.
+
+  With $D = \operatorname{diag}(1/s_i)$, `MATMFFD_DS` computes the step from $Du$ and $Da$ using a typical magnitude of one.
+  The step check and the function evaluation still use the original coordinates.
+
+  A scale vector takes precedence over `MatMFFDDSSetUtypical()` and `-mat_mffd_utypical`, even when all entries are one.
+  Pass `NULL` to disable variable scaling and use the configured scalar magnitude again.
+  Setting or clearing the scale forces the next DS product to recompute the step without discarding the base function value or step history.
+  The scale persists across calls to `MatMFFDSetType()`. Only the built-in `MATMFFD_DS` method uses it.
+
+.seealso: [](ch_matrices), `MATMFFD`, `MATMFFD_DS`, `MatMFFDDSSetUtypical()`, `MatMFFDSetBase()`, `MatMFFDSetCheckh()`, `MatMFFDSetPeriod()`
+@*/
+PetscErrorCode MatMFFDSetVariableScale(Mat mat, Vec s)
+{
+  PetscFunctionBegin;
+  PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
+  if (s != NULL) {
+    PetscValidHeaderSpecific(s, VEC_CLASSID, 2);
+    PetscCheckSameComm(mat, 1, s, 2);
+  }
+  PetscTryMethod(mat, "MatMFFDSetVariableScale_C", (Mat, Vec), (mat, s));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

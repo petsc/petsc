@@ -131,7 +131,9 @@ struct _MFOps {
 struct _p_MatMFFD {
   PETSCHEADER(struct _MFOps);
   MatMFFDStencil   stencil;
-  Vec              w;         /* perturbed base point */
+  Vec              w;         /* scaled direction during DS step selection, then perturbed base point */
+  Vec              weights;   /* reciprocals of typical variable magnitudes */
+  Vec              scaled_u;  /* scaled base for DS step selection */
   Vec              fminus;    /* second sample for centered differencing */
   PetscReal        error_rel; /* square root of relative error in computing function */
   PetscScalar      currenth;  /* last differencing parameter h used */
@@ -162,5 +164,6 @@ PETSC_EXTERN PetscFunctionList MatMFFDList;
 PETSC_EXTERN PetscBool         MatMFFDRegisterAllCalled;
 PETSC_EXTERN PetscErrorCode    MatMFFDRegisterAll(void);
 
+PETSC_INTERN PetscErrorCode                MatMFFDCompute_DS(MatMFFD, Vec, Vec, PetscScalar *, MatMFFDDirection *);
 PETSC_INTERN PetscErrorCode                MatMFFDCompute_WP(MatMFFD, Vec, Vec, PetscScalar *, MatMFFDDirection *);
 PETSC_SINGLE_LIBRARY_INTERN PetscErrorCode MatSetFromOptions_MFFD(Mat, PetscOptionItems);

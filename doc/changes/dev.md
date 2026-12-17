@@ -146,6 +146,7 @@
 - Make `MatMFFDSetFunctioni()` collective and require congruent row, column, and diagonal vector layouts for `MATMFFD` diagonal extraction
 - Allow `MatMFFDSetFunctioni()` to remove the component function and disable diagonal extraction by passing `NULL`
 - Add `MatMFFDStencil`, `MatMFFDSetStencil()`, and `-mat_mffd_stencil centered` for second-order centered products with `MATMFFD_WP` and real scalars
+- Add `MatMFFDSetVariableScale()` to specify a typical magnitude for each variable in `MATMFFD_DS`
 - Add `MatMFFDGetHHistory()` to retrieve the array of recorded differencing steps and the number of valid entries
 - Allow `MatMFFDSetFunction()` to clear the differencing function by passing `NULL`
 

@@ -44,22 +44,36 @@ typedef struct {
   PetscReal utypical; /* typical magnitude of the components of U */
 } MatMFFD_DS;
 
-static PetscErrorCode MatMFFDCompute_DS(MatMFFD ctx, Vec U, Vec a, PetscScalar *h, MatMFFDDirection *direction)
+PetscErrorCode MatMFFDCompute_DS(MatMFFD ctx, Vec U, Vec a, PetscScalar *h, MatMFFDDirection *direction)
 {
-  MatMFFD_DS *hctx = (MatMFFD_DS *)ctx->hctx;
-  PetscReal   normsq, bound;
-  PetscScalar dot;
-
   PetscFunctionBegin;
   *direction = MATMFFD_DIRECTION_VALID;
   if (!(ctx->count % ctx->recomputeperiod)) {
+    MatMFFD_DS *hctx = (MatMFFD_DS *)ctx->hctx;
+    Vec         u = U, v = a;
+    PetscReal   normsq, bound;
+    PetscScalar dot;
+
+    if (ctx->weights != NULL) {
+      if (ctx->scaled_u == NULL) PetscCall(VecDuplicate(U, &ctx->scaled_u));
+      if (ctx->count == 0) PetscCall(VecPointwiseMult(ctx->scaled_u, ctx->weights, U));
+      PetscCall(VecPointwiseMult(ctx->w, ctx->weights, a));
+      u = ctx->scaled_u;
+      v = ctx->w;
+    }
     // Pipelined KSP methods call MatMult() while a split reduction is pending, so do not use VecDotBegin() or VecNormBegin().
-    PetscCall(VecDotNorm2(U, a, &dot, &normsq));
+    PetscCall(VecDotNorm2(u, v, &dot, &normsq));
     *direction = MatMFFDClassifyDirection(normsq);
+    if (ctx->weights != NULL && *direction == MATMFFD_DIRECTION_ZERO) {
+      PetscReal norm;
+
+      PetscCall(VecNorm(a, NORM_INFINITY, &norm));
+      PetscCheck(norm == 0.0, PetscObjectComm((PetscObject)ctx), PETSC_ERR_FP, "The scaled norm of a nonzero differencing direction underflowed");
+    }
     if (*direction != MATMFFD_DIRECTION_VALID) PetscFunctionReturn(PETSC_SUCCESS);
 
-    PetscCall(VecNorm(a, NORM_1, &bound));
-    bound *= hctx->utypical;
+    PetscCall(VecNorm(v, NORM_1, &bound));
+    if (ctx->weights == NULL) bound *= hctx->utypical;
     if (PetscAbsScalar(dot) < bound) dot = PetscRealPart(dot) < 0.0 ? -bound : bound;
     *h = dot * ctx->error_rel / normsq;
     PetscCheck(PetscIsInfOrNanScalar(*h) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Differencing parameter is not a number bound = %g dot = %g squared norm = %g", (double)bound, (double)PetscRealPart(dot), (double)normsq);
@@ -138,7 +152,9 @@ static PetscErrorCode MatMFFDDSSetUtypical_DS(Mat mat, PetscReal utypical)
   are of order one. The precision enters the step through the relative error in function evaluations,
   whose square root defaults to `PETSC_SQRT_MACHINE_EPSILON`. See `MATMFFD_DS` for the formula.
 
-.seealso: `MATMFFD`, `MATMFFD_DS`, `MatMFFDSetType()`, `MatMFFDSetFunctionError()`, `MatCreateSNESMF()`
+  `MATMFFD_DS` ignores `utypical` while a scale vector supplied by `MatMFFDSetVariableScale()` is active.
+
+.seealso: `MATMFFD`, `MATMFFD_DS`, `MatMFFDSetType()`, `MatMFFDSetVariableScale()`, `MatMFFDSetFunctionError()`, `MatCreateSNESMF()`
 @*/
 PetscErrorCode MatMFFDDSSetUtypical(Mat A, PetscReal utypical)
 {
@@ -168,13 +184,21 @@ PetscErrorCode MatMFFDDSSetUtypical(Mat A, PetscReal utypical)
    The term $u_{\mathrm{typ}} \|a\|_1$ prevents a vanishing step when $a$ is nearly orthogonal to $u$.
 
    Brown and Saad {cite}`brownsaad:90` (pp. 468-469) extend the coordinate differencing rule of Dennis and Schnabel
-   {cite}`dennis:83` to arbitrary directions. `MATMFFD_DS` uses the same typical magnitude $u_{\mathrm{typ}}$ for every component of $u$.
+   {cite}`dennis:83` to arbitrary directions. By default, `MATMFFD_DS` uses the same typical magnitude $u_{\mathrm{typ}}$ for every component of $u$.
 
-   `VecDotNorm2()` computes the inner product and squared 2-norm in one pass
+   With typical magnitudes $s_i$ supplied by `MatMFFDSetVariableScale()`, set $D = \operatorname{diag}(1/s_i)$.
+   The formula above then uses $Du$ and $Da$ in place of $u$ and $a$ and $u_{\mathrm{typ}} = 1$ regardless of the configured scalar magnitude.
+   The sign comes from $(Du)^T(Da)$ even when the safeguard determines the magnitude of the step.
+   The function is still evaluated at $u+ha$ in the original coordinates.
+
+   With scaling, PETSc stores the reciprocal magnitudes and the scaled base vector. Each step recomputation
+   scales the direction once. A zero scaled norm triggers a check for underflow.
+
+   With or without scaling, `VecDotNorm2()` computes the inner product and squared 2-norm in one pass
    on supported backends. The 1-norm requires a separate reduction unless it is already cached.
    See `MATMFFD_WP` for a method that can reuse cached norms.
 
-.seealso: `MATMFFD`, `MATMFFD_WP`, `MatCreateMFFD()`, `MatCreateSNESMF()`, `MatMFFDDSSetUtypical()`
+.seealso: `MATMFFD`, `MATMFFD_WP`, `MatCreateMFFD()`, `MatCreateSNESMF()`, `MatMFFDDSSetUtypical()`, `MatMFFDSetVariableScale()`
 M*/
 PETSC_EXTERN PetscErrorCode MatCreateMFFD_DS(MatMFFD ctx)
 {
