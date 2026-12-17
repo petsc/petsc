@@ -1786,7 +1786,12 @@ struct MatProductCtx_MatMatHipsparse {
   PetscLogDouble         flops;
   CsrMatrix             *Bcsr;
   hipsparseSpMatDescr_t  matSpBDescr;
-  PetscBool              initialized; /* C = alpha op(A) op(B) + beta C */
+  PetscObjectId          Aid;
+  PetscObjectState       Anonzerostate;
+  PetscInt               Brows, Bcols, Crows, Ccols;
+  hipsparseOperation_t   opA, opB;
+  hipsparseSpMMAlg_t     spmmAlg;
+  PetscBool              initialized;
   hipsparseDnMatDescr_t  matBDescr;
   hipsparseDnMatDescr_t  matCDescr;
   PetscInt               Blda, Clda; /* Record leading dimensions of B and C here to detect changes*/
@@ -1820,8 +1825,10 @@ static PetscErrorCode MatProductNumeric_SeqAIJHIPSPARSE_SeqDENSEHIP(Mat C)
 {
   Mat_Product                   *product = C->product;
   Mat                            A, B;
-  PetscInt                       m, n, blda, clda;
+  PetscInt                       m, n, blda, clda, brows, bcols;
   PetscBool                      flg, biship, compressed;
+  PetscObjectId                  aid;
+  PetscObjectState               anonzerostate;
   Mat_SeqAIJ                    *a;
   Mat_SeqAIJHIPSPARSE           *cusp;
   hipsparseOperation_t           opA;
@@ -1892,6 +1899,7 @@ static PetscErrorCode MatProductNumeric_SeqAIJHIPSPARSE_SeqDENSEHIP(Mat C)
     if (!biship) PetscCall(MatConvert(B, MATSEQDENSEHIP, MAT_INPLACE_MATRIX, &B));
     PetscCall(MatDenseGetArrayReadAndMemType(B, &barray, nullptr));
     PetscCall(MatDenseGetLDA(B, &blda));
+    PetscCall(MatGetSize(B, &brows, &bcols));
     if (product->type == MATPRODUCT_RARt || product->type == MATPRODUCT_PtAP) {
       PetscCall(MatDenseGetArrayWriteAndMemType(mmdata->X, &carray, nullptr));
       PetscCall(MatDenseGetLDA(mmdata->X, &clda));
@@ -1905,26 +1913,33 @@ static PetscErrorCode MatProductNumeric_SeqAIJHIPSPARSE_SeqDENSEHIP(Mat C)
     /* mat->matDescr is also used by the SpGEMM code, which relies on its compressed dimensions, so when A is
        compressed the SpMM needs a descriptor of its own */
     hipsparseSpMatDescr_t &matADescr = compressed ? mat->matDescr_SpMM[opA] : mat->matDescr;
-    /* (re)allocate mmBuffer if not initialized or LDAs are different */
-    if (!mmdata->initialized || mmdata->Blda != blda || mmdata->Clda != clda) {
-      size_t mmBufferSize;
-      if (mmdata->initialized && mmdata->Blda != blda) {
+    PetscCall(PetscObjectGetId((PetscObject)A, &aid));
+    PetscCall(MatGetNonzeroState(A, &anonzerostate));
+
+    if (mmdata->initialized == PETSC_FALSE || matADescr == NULL || mmdata->Aid != aid || mmdata->Anonzerostate != anonzerostate || mmdata->opA != opA || mmdata->opB != opB || mmdata->spmmAlg != cusp->spmmAlg || mmdata->Blda != blda || mmdata->Clda != clda ||
+        mmdata->Brows != brows || mmdata->Bcols != bcols || mmdata->Crows != m || mmdata->Ccols != n) {
+      mmdata->initialized = PETSC_FALSE;
+      if (mmdata->matBDescr != NULL && (mmdata->Blda != blda || mmdata->Brows != brows || mmdata->Bcols != bcols)) {
         PetscCallHIPSPARSE(hipsparseDestroyDnMat(mmdata->matBDescr));
         mmdata->matBDescr = NULL;
       }
-      if (!mmdata->matBDescr) {
-        PetscCallHIPSPARSE(hipsparseCreateDnMat(&mmdata->matBDescr, B->rmap->n, B->cmap->n, blda, (void *)barray, hipsparse_scalartype, HIPSPARSE_ORDER_COL));
-        mmdata->Blda = blda;
+      if (mmdata->matBDescr == NULL) {
+        PetscCallHIPSPARSE(hipsparseCreateDnMat(&mmdata->matBDescr, brows, bcols, blda, (void *)barray, hipsparse_scalartype, HIPSPARSE_ORDER_COL));
+        mmdata->Blda  = blda;
+        mmdata->Brows = brows;
+        mmdata->Bcols = bcols;
       }
-      if (mmdata->initialized && mmdata->Clda != clda) {
+      if (mmdata->matCDescr != NULL && (mmdata->Clda != clda || mmdata->Crows != m || mmdata->Ccols != n)) {
         PetscCallHIPSPARSE(hipsparseDestroyDnMat(mmdata->matCDescr));
         mmdata->matCDescr = NULL;
       }
-      if (!mmdata->matCDescr) { /* matCDescr is for C or mmdata->X */
+      if (mmdata->matCDescr == NULL) { /* matCDescr is for C or mmdata->X */
         PetscCallHIPSPARSE(hipsparseCreateDnMat(&mmdata->matCDescr, m, n, clda, (void *)carray, hipsparse_scalartype, HIPSPARSE_ORDER_COL));
-        mmdata->Clda = clda;
+        mmdata->Clda  = clda;
+        mmdata->Crows = m;
+        mmdata->Ccols = n;
       }
-      if (!matADescr) {
+      if (matADescr == NULL) {
         if (compressed) {
           if (!cusp->rowoffsets_gpu) { /* the full row offsets may be absent when we did not construct the transpose with csr2csc */
 #if THRUST_VERSION >= 300100
@@ -1941,18 +1956,27 @@ static PetscErrorCode MatProductNumeric_SeqAIJHIPSPARSE_SeqDENSEHIP(Mat C)
           PetscCallHIPSPARSE(hipsparseCreateCsr(&matADescr, csrmat->num_rows, csrmat->num_cols, csrmat->num_entries, csrmat->row_offsets->data().get(), csrmat->column_indices->data().get(), csrmat->values->data().get(), csrRowOffsetsType, csrColIndType, HIPSPARSE_INDEX_BASE_ZERO, hipsparse_scalartype));
         }
       }
+    }
+    PetscCallHIPSPARSE(hipsparseSpMatSetValues(matADescr, csrmat->values->data().get()));
+    PetscCallHIPSPARSE(hipsparseDnMatSetValues(mmdata->matBDescr, (void *)barray));
+    PetscCallHIPSPARSE(hipsparseDnMatSetValues(mmdata->matCDescr, (void *)carray));
+    if (mmdata->initialized == PETSC_FALSE) {
+      size_t mmBufferSize;
+
       PetscCallHIPSPARSE(hipsparseSpMM_bufferSize(handle, opA, opB, mat->alpha_one, matADescr, mmdata->matBDescr, mat->beta_zero, mmdata->matCDescr, hipsparse_scalartype, cusp->spmmAlg, &mmBufferSize));
-      if ((mmdata->mmBuffer && mmdata->mmBufferSize < mmBufferSize) || !mmdata->mmBuffer) {
+      if (mmdata->mmBufferSize < mmBufferSize) {
         PetscCallHIP(hipFree(mmdata->mmBuffer));
+        mmdata->mmBuffer     = NULL;
+        mmdata->mmBufferSize = 0;
         PetscCallHIP(hipMalloc(&mmdata->mmBuffer, mmBufferSize));
         mmdata->mmBufferSize = mmBufferSize;
       }
-      mmdata->initialized = PETSC_TRUE;
-    } else {
-      /* to be safe, always update pointers of the mats */
-      PetscCallHIPSPARSE(hipsparseSpMatSetValues(matADescr, csrmat->values->data().get()));
-      PetscCallHIPSPARSE(hipsparseDnMatSetValues(mmdata->matBDescr, (void *)barray));
-      PetscCallHIPSPARSE(hipsparseDnMatSetValues(mmdata->matCDescr, (void *)carray));
+      mmdata->Aid           = aid;
+      mmdata->Anonzerostate = anonzerostate;
+      mmdata->opA           = opA;
+      mmdata->opB           = opB;
+      mmdata->spmmAlg       = cusp->spmmAlg;
+      mmdata->initialized   = PETSC_TRUE;
     }
 
     /* do hipsparseSpMM, which supports transpose on B */

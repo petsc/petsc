@@ -404,6 +404,7 @@ PETSC_INTERN PetscErrorCode MatMPIDenseScatterDestroy_Private(MPIXAIJ_MPIDense *
 
 typedef struct {
   MPIXAIJ_MPIDense scatter;
+  Mat              cloc;  /* holds the product with the diagonal block of A */
   Mat              workC; /* off-diagonal contribution for device and BAIJ products */
 } MPIXAIJ_MPIDense_AB;
 
@@ -412,6 +413,8 @@ static PetscErrorCode MatMPIXAIJ_MPIDenseDestroy(PetscCtxRt ctx)
   MPIXAIJ_MPIDense_AB *data = *(MPIXAIJ_MPIDense_AB **)ctx;
 
   PetscFunctionBegin;
+  PetscCall(MatProductClear(data->cloc));
+  PetscCall(MatDestroy(&data->cloc));
   PetscCall(MatDestroy(&data->workC));
   PetscCall(MatMPIDenseScatterDestroy_Private(&data->scatter));
   PetscCall(PetscFree(data));
@@ -600,14 +603,15 @@ static PetscErrorCode MatMatMultSymbolic_MPIXAIJ_MPIDense(Mat A, Mat B, PetscRea
   MatCheckProduct(C, 4);
   PetscCheck(!C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data not empty");
   PetscCall(MatDenseSetUpProduct_Private(C, A->rmap, B->cmap, B, NULL));
+  PetscCall(PetscNew(&data));
+  PetscCall(MatDenseGetLocalMatrix(C, &data->cloc));
   /* The cuSPARSE and hipSPARSE symbolic below re-types a host local block of C in place, so capture the type
      of the local block of C now to give the work matrix the type the numeric will add it to */
-  ctype = ((PetscObject)((Mat_MPIDense *)C->data)->A)->type_name;
-  PetscCall(PetscNew(&data));
+  PetscCall(MatGetType(data->cloc, &ctype));
   PetscCall(MatMPIDenseScatterSetUp_Private(ctx, nz, ctx->vscat.bs, Am, B, C, &data->scatter, &Bbn, &numBb));
   PetscCall(MatProductClear(aij->A));
   PetscCall(MatProductClear(((Mat_MPIDense *)B->data)->A));
-  PetscCall(MatProductClear(((Mat_MPIDense *)C->data)->A));
+  PetscCall(MatProductClear(data->cloc));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIBAIJ, &isbaij));
   if (nz > 0 && (data->scatter.ondevice == PETSC_TRUE || isbaij == PETSC_TRUE)) {
     /* only the host AIJ kernel can accumulate directly into C */
@@ -631,10 +635,11 @@ static PetscErrorCode MatMatMultSymbolic_MPIXAIJ_MPIDense(Mat A, Mat B, PetscRea
       PetscCall(MatDenseRestoreSubMatrix(data->scatter.workB, &workB1));
     }
   }
-  PetscCall(MatProductCreateWithMat(aij->A, ((Mat_MPIDense *)B->data)->A, NULL, ((Mat_MPIDense *)C->data)->A));
-  PetscCall(MatProductSetType(((Mat_MPIDense *)C->data)->A, MATPRODUCT_AB));
-  PetscCall(MatProductSetFromOptions(((Mat_MPIDense *)C->data)->A));
-  PetscCall(MatProductSymbolic(((Mat_MPIDense *)C->data)->A));
+  PetscCall(MatProductCreateWithMat(aij->A, ((Mat_MPIDense *)B->data)->A, NULL, data->cloc));
+  PetscCall(MatProductSetType(data->cloc, MATPRODUCT_AB));
+  PetscCall(MatProductSetFromOptions(data->cloc));
+  PetscCall(MatProductSymbolic(data->cloc));
+  PetscCall(PetscObjectReference((PetscObject)data->cloc));
   C->product->data       = data;
   C->product->destroy    = MatMPIXAIJ_MPIDenseDestroy;
   C->ops->matmultnumeric = MatMatMultNumeric_MPIXAIJ_MPIDense;
@@ -777,6 +782,31 @@ static PetscErrorCode MatMPIDenseScatterEnd(Mat workB, Mat C)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+PetscErrorCode MatMPIXAIJ_MPIDenseGetProductClear_Private(Mat A, Mat B, Mat C, PetscBool *clear)
+{
+  PetscBool reuse;
+
+  PetscFunctionBegin;
+  *clear = PETSC_FALSE;
+  if (PetscDefined(HAVE_CUPM)) {
+    // reuse keeps the local MatProduct contexts for the diagonal and off-diagonal blocks of A across numeric calls
+    PetscCall(PetscObjectTypeCompare((PetscObject)C, MATMPIDENSE, &reuse));
+    if (reuse == PETSC_TRUE) PetscCall(PetscObjectTypeCompareAny((PetscObject)A, &reuse, MATMPIAIJ, MATMPIBAIJ, MATMPIBAIJLIBXSMM, ""));
+    if (PetscDefined(HAVE_CUDA) && reuse == PETSC_FALSE) {
+      PetscCall(PetscObjectTypeCompare((PetscObject)A, MATMPIAIJCUSPARSE, &reuse));
+      if (reuse == PETSC_TRUE) PetscCall(PetscObjectTypeCompare((PetscObject)B, MATMPIDENSECUDA, &reuse));
+      if (reuse == PETSC_TRUE) PetscCall(PetscObjectTypeCompare((PetscObject)C, MATMPIDENSECUDA, &reuse));
+    }
+    if (PetscDefined(HAVE_HIP) && reuse == PETSC_FALSE) {
+      PetscCall(PetscObjectTypeCompare((PetscObject)A, MATMPIAIJHIPSPARSE, &reuse));
+      if (reuse == PETSC_TRUE) PetscCall(PetscObjectTypeCompare((PetscObject)B, MATMPIDENSEHIP, &reuse));
+      if (reuse == PETSC_TRUE) PetscCall(PetscObjectTypeCompare((PetscObject)C, MATMPIDENSEHIP, &reuse));
+    }
+    *clear = (PetscBool)!reuse;
+  }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 /* MatMPIXAIJ_MPIDenseProductNumeric_Private - Computes C = A B or C = A^T B for the sequential matrices inside a MATMPIAIJ or MATMPIBAIJ times MATMPIDENSE product
 
    Not Collective
@@ -798,7 +828,18 @@ static PetscErrorCode MatMPIDenseScatterEnd(Mat workB, Mat C)
 PETSC_INTERN PetscErrorCode MatMPIXAIJ_MPIDenseProductNumeric_Private(Mat A, Mat B, Mat C, MatProductType ptype, PetscBool clear)
 {
   PetscFunctionBegin;
-  if (C->product != NULL && C->product->A != A) PetscCall(MatProductClear(C));
+  if (PetscDefined(HAVE_CUPM)) {
+    PetscBool bound, cupm = PETSC_FALSE;
+
+    PetscCall(MatBoundToCPU(A, &bound));
+    if (bound == PETSC_TRUE) PetscCall(PetscObjectTypeCompareAny((PetscObject)A, &cupm, MATSEQAIJCUSPARSE, MATSEQAIJHIPSPARSE, ""));
+    if (cupm == PETSC_TRUE) {
+      // binding can change the numeric implementation between calls
+      PetscCall(MatProductClear(C));
+      clear = PETSC_TRUE;
+    }
+  }
+  if (C->product != NULL && (C->product->A != A || C->product->type != ptype)) PetscCall(MatProductClear(C));
   if (C->product == NULL) {
     PetscCall(MatProductCreateWithMat(A, B, NULL, C));
     PetscCall(MatProductSetType(C, ptype));
@@ -818,20 +859,14 @@ static PetscErrorCode MatMatMultNumeric_MPIXAIJ_MPIDense(Mat A, Mat B, Mat C)
   Mat                  workB;
   MPIXAIJ_MPIDense    *contents;
   MPIXAIJ_MPIDense_AB *data;
-  PetscBool            clear = PETSC_FALSE, overlap;
+  PetscBool            clear, overlap;
 
   PetscFunctionBegin;
   MatCheckProduct(C, 3);
   PetscCheck(C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Product data empty");
   data     = (MPIXAIJ_MPIDense_AB *)C->product->data;
   contents = &data->scatter;
-  if (PetscDefined(HAVE_CUPM)) {
-    PetscBool host;
-
-    PetscCall(PetscObjectTypeCompare((PetscObject)C, MATMPIDENSE, &host));
-    if (host) PetscCall(PetscObjectTypeCompareAny((PetscObject)A, &host, MATMPIAIJ, MATMPIBAIJ, MATMPIBAIJLIBXSMM, ""));
-    clear = (PetscBool)!host;
-  }
+  PetscCall(MatMPIXAIJ_MPIDenseGetProductClear_Private(A, B, C, &clear));
   /* The device scatter is non-blocking, so when there are no column batches start it before the product of the
      diagonal block below to overlap the communication with that product, as MatMult_MPIAIJ() does. The host
      scatter is blocking, so it is left where it is */

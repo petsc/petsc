@@ -744,8 +744,14 @@ static PetscErrorCode TestSparseSolves(PetscDeviceType type)
       PetscCall(MatLUFactorSymbolic(F, A, perm, perm, &info));
       PetscCall(MatLUFactorNumeric(F, A, &info));
     }
-    for (PetscInt transpose = 0; transpose < 2; ++transpose) {
-      if (transpose) PetscCall(MatSolveTranspose(F, b, x));
+    for (PetscInt solve = 0; solve < 3; ++solve) {
+      if (solve == 2) {
+        PetscCall(MatScale(A, 2.0));
+        PetscCall(VecScale(b, 2.0));
+        if (kind > 0) PetscCall(MatCholeskyFactorNumeric(F, A, &info));
+        else PetscCall(MatLUFactorNumeric(F, A, &info));
+      }
+      if (solve > 0) PetscCall(MatSolveTranspose(F, b, x));
       else PetscCall(MatSolve(F, b, x));
       PetscCall(VecGetArrayRead(x, &a));
       for (PetscInt i = 0; i < 4; ++i) PetscCheck(PetscAbsScalar(a[i] - 1) <= 10 * PETSC_MACHINE_EPSILON, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrect sparse solve at entry %" PetscInt_FMT, i);
