@@ -595,6 +595,7 @@ cdef extern from * nogil:
     PetscErrorCode MatMFFDSetFunctionError(PetscMat, PetscReal)
     PetscErrorCode MatMFFDSetPeriod(PetscMat, PetscInt)
     PetscErrorCode MatMFFDSetStencil(PetscMat, PetscMatMFFDStencil)
+    PetscErrorCode MatMFFDSetVariableScale(PetscMat, PetscVec)
     PetscErrorCode MatMFFDSetCheckh(PetscMat, MatMFFDCheckhFn*, void*)
     PetscErrorCode MatMFFDGetH(PetscMat, PetscScalar*)
     PetscErrorCode MatMFFDSetHHistory(PetscMat, PetscScalar[], PetscInt)

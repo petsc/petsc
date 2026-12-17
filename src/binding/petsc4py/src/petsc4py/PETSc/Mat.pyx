@@ -6077,7 +6077,8 @@ cdef class Mat(Object):
 
         See Also
         --------
-        setMFFDDSUtypical, setMFFDWPComputeNormU, petsc.MatMFFDSetType
+        setMFFDDSUtypical, setMFFDVariableScale, setMFFDWPComputeNormU,
+        petsc.MatMFFDSetType
 
         """
         cdef PetscMatMFFDType cval = NULL
@@ -6190,6 +6191,29 @@ cdef class Mat(Object):
         if stencil is not None:
             cval = stencil
         CHKERR(MatMFFDSetStencil(self.mat, cval))
+
+    def setMFFDVariableScale(self, Vec s or None: Vec | None) -> None:
+        """Set typical variable magnitudes for `MFFDType.DS`.
+
+        Collective.
+
+        Pass a vector of finite positive real magnitudes in the original
+        units, with the matrix column layout. The matrix copies their
+        reciprocals. The vector takes precedence over `setMFFDDSUtypical`.
+        Pass `None` to clear the scale and use the scalar magnitude again.
+
+        Scaling affects only the choice of step. The step check and function
+        use the original coordinates. Other methods ignore the scale and
+        preserve it for later use.
+
+        See Also
+        --------
+        setMFFDType, setMFFDDSUtypical, petsc.MatMFFDSetVariableScale
+
+        """
+        cdef PetscVec scale = NULL
+        if s is not None: scale = s.vec
+        CHKERR(MatMFFDSetVariableScale(self.mat, scale))
 
     def setMFFDCheckh(
         self,
@@ -6305,10 +6329,12 @@ cdef class Mat(Object):
         Logically collective.
 
         Select `MFFDType.DS` with `setMFFDType` before calling this method.
+        The method ignores this value while a scale vector supplied by
+        `setMFFDVariableScale` is active.
 
         See Also
         --------
-        setMFFDType, petsc.MatMFFDDSSetUtypical
+        setMFFDType, setMFFDVariableScale, petsc.MatMFFDDSSetUtypical
 
         """
         CHKERR(MatMFFDDSSetUtypical(self.mat, asReal(utypical)))

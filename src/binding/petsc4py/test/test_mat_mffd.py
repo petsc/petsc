@@ -92,6 +92,47 @@ class TestMatMFFD(unittest.TestCase):
         x.destroy()
         y.destroy()
 
+    def testVariableScale(self):
+        def residual(A, x, f):
+            a, b = x.array_r / units
+            f.array = [a * a + b, a * b, b * b]
+
+        def checkh(A, x, a, h):
+            np.testing.assert_array_equal(x.array_r, u.array_r)
+            np.testing.assert_array_equal(a.array_r, v.array_r)
+
+        A = PETSc.Mat().createMFFD((3, 2), comm=PETSc.COMM_SELF)
+        A.setMFFDFunction(residual)
+        A.setMFFDCheckh(checkh)
+        A.setMFFDType(PETSc.Mat.MFFDType.DS)
+        delta = 0.125
+        A.setMFFDFunctionError(delta)
+        u, y = A.createVecs()
+        v = u.duplicate()
+        eps = np.finfo(PETSc.RealType).eps
+        # The final case explicitly nondimensionalizes the variables.
+        for units, scale in (([1, 1], [4, 1]), ([3, 10], [12, 10]), ([0.25, 1], None)):
+            u.array = np.multiply([2, -1], units)
+            v.array = units
+            if scale is None:
+                A.setMFFDVariableScale(None)
+            else:
+                s = u.duplicate()
+                s.array = scale
+                A.setMFFDVariableScale(s)
+                s.destroy()
+            A.setMFFDBase(u)
+            A.mult(v, y)
+            h = A.getMFFDH()
+            self.assertAlmostEqual(h / delta, -20 / 17, delta=8 * eps)
+            np.testing.assert_allclose(
+                y.array_r, [5 + h, 1 + h, -2 + h], rtol=0, atol=32 * eps / abs(h)
+            )
+        A.destroy()
+        u.destroy()
+        v.destroy()
+        y.destroy()
+
     @unittest.skipIf(np.iscomplexobj(PETSc.ScalarType()), 'requires real scalars')
     def testCentered(self):
         samples = []
