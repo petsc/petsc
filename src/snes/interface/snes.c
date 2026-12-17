@@ -3059,26 +3059,15 @@ PetscErrorCode SNESComputeJacobian(SNES snes, Vec X, Mat A, Mat B)
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(DMGetDMSNES(dm, &sdm));
 
-  /* make sure that MatAssemblyBegin/End() is called on A matrix if it is matrix-free */
   if (snes->lagjacobian == -2) {
     snes->lagjacobian = -1;
 
     PetscCall(PetscInfo(snes, "Recomputing Jacobian/preconditioner because lag is -2 (means compute Jacobian, but then never again) \n"));
-  } else if (snes->lagjacobian == -1) {
-    PetscCall(PetscInfo(snes, "Reusing Jacobian/preconditioner because lag is -1\n"));
-    PetscCall(PetscObjectTypeCompare((PetscObject)A, MATMFFD, &flag));
-    if (flag) {
-      PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
-      PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
-    }
-    PetscFunctionReturn(PETSC_SUCCESS);
-  } else if (snes->lagjacobian > 1 && (snes->iter + snes->jac_iter) % snes->lagjacobian) {
+  } else if (snes->lagjacobian == -1 || (snes->lagjacobian > 1 && (snes->iter + snes->jac_iter) % snes->lagjacobian)) {
     PetscCall(PetscInfo(snes, "Reusing Jacobian/preconditioner because lag is %" PetscInt_FMT " and SNES iteration is %" PetscInt_FMT "\n", snes->lagjacobian, snes->iter));
-    PetscCall(PetscObjectTypeCompare((PetscObject)A, MATMFFD, &flag));
-    if (flag) {
-      PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
-      PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
-    }
+    // MatMFFDSetBase() removes this method when SNES no longer manages the base.
+    PetscCall(PetscObjectHasFunction((PetscObject)A, "MatSNESMFSetReuseBase_C", &flag));
+    if (flag == PETSC_TRUE) PetscCall(MatMFFDComputeJacobian(snes, X, A, B, NULL));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   if (snes->npc && snes->npcside == PC_LEFT) {

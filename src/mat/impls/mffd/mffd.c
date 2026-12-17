@@ -305,12 +305,14 @@ PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatCreateVecs_MFFD(Mat J
 /*
    MatAssemblyEnd_MFFD() resets the differencing history at the start of a new linear solve.
    MatAssemblyEnd_SNESMF_Private() calls this routine directly from the SNES library.
+   Call MatAssemblyEnd_Shell() to reset shell transformations. MatAssemblyEnd() would dispatch back to this operation.
 */
 PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatAssemblyEnd_MFFD(Mat J, MatAssemblyType mt)
 {
   MatMFFD ctx;
 
   PetscFunctionBegin;
+  PetscCall(MatAssemblyEnd_Shell(J, mt));
   PetscCall(MatMFFDResetHHistory(J));
   PetscCall(MatShellGetContext(J, &ctx));
   if (ctx->current_f_state == MATMFFD_F_COMPUTED) ctx->current_f_state = MATMFFD_F_INVALID;

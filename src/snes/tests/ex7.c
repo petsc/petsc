@@ -143,6 +143,16 @@ int main(int argc, char **argv)
     PetscCall(VecEqual(y, yref, &equal));
     PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatMult() reused the SNES residual after the differencing function changed");
 
+    // A lagged Jacobian must still track the solution when SNES manages the base.
+    PetscCall(SNESSetLagJacobian(snes, -1));
+    PetscCall(VecSet(x, 1.0));
+    PetscCall(SNESComputeJacobian(snes, x, J, B));
+    PetscCall(MatMult(J, U, y));
+    PetscCall(MatMFFDComputeJacobian(snes, x, J, B, NULL));
+    PetscCall(MatMult(J, U, yref));
+    PetscCall(VecEqual(y, yref, &equal));
+    PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "The lagged Jacobian did not update the SNES base");
+
     // A manual base must survive assembly for either setting of MatSNESMFSetReuseBase().
     PetscCall(MatSNESMFSetReuseBase(J, PETSC_TRUE));
     PetscCall(MatSNESMFGetReuseBase(J, &reuse));
@@ -160,6 +170,17 @@ int main(int argc, char **argv)
       PetscCall(VecEqual(y, yref, &equal));
       PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Assembly changed the manually set base");
     }
+
+    // With an explicit base, lagging must preserve the operator shift*I - J used by TS.
+    PetscCall(MatScale(J, -1.0));
+    PetscCall(MatShift(J, 8.0));
+    PetscCall(MatMult(J, U, yref));
+    PetscCall(SNESSetLagJacobian(snes, 2));
+    PetscCall(SNESSetIterationNumber(snes, 1));
+    PetscCall(SNESComputeJacobian(snes, x, J, B));
+    PetscCall(MatMult(J, U, y));
+    PetscCall(VecEqual(y, yref, &equal));
+    PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Lagging changed the scaled and shifted Jacobian with an explicit base");
     PetscCall(VecDestroy(&y));
     PetscCall(VecDestroy(&yref));
   }

@@ -21,6 +21,7 @@ extern PetscErrorCode RHSJacobian(TS, PetscReal, Vec, Mat, Mat, void *);
 extern PetscErrorCode Monitor(TS, PetscInt, PetscReal, Vec, void *);
 extern PetscErrorCode Initial(Vec, void *);
 extern PetscErrorCode MyMatMult(Mat, Vec, Vec);
+static PetscErrorCode ComputeRHS(PetscCtx, Vec, Vec);
 
 extern PetscReal solx(PetscReal);
 extern PetscReal soly(PetscReal);
@@ -33,7 +34,7 @@ int main(int argc, char **argv)
   PetscReal    dt, ftime;
   TS           ts;
   Mat          A, S;
-  PetscBool    nest = PETSC_FALSE;
+  PetscBool    nest = PETSC_FALSE, mffd = PETSC_FALSE;
   TSType       tstype;
   const char **types;
   int          ntypes;
@@ -43,6 +44,7 @@ int main(int argc, char **argv)
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-time", &time_steps, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-nest", &nest, NULL));
+  PetscCall(PetscOptionsGetBool(NULL, NULL, "-mffd", &mffd, NULL));
 
   /* create vector to hold state */
   if (nest) {
@@ -83,8 +85,13 @@ int main(int argc, char **argv)
   PetscCall(RHSJacobian(ts, 0.0, global, A, A, NULL));
   PetscCall(TSSetRHSJacobian(ts, A, A, RHSJacobian, NULL));
 
-  PetscCall(MatCreateShell(PETSC_COMM_WORLD, 3, 3, PETSC_DECIDE, PETSC_DECIDE, NULL, &S));
-  PetscCall(MatShellSetOperation(S, MATOP_MULT, (PetscErrorCodeFn *)MyMatMult));
+  if (mffd == PETSC_TRUE) {
+    PetscCall(MatCreateMFFD(PETSC_COMM_WORLD, 3, 3, PETSC_DECIDE, PETSC_DECIDE, &S));
+    PetscCall(MatMFFDSetFunction(S, ComputeRHS, NULL));
+  } else {
+    PetscCall(MatCreateShell(PETSC_COMM_WORLD, 3, 3, PETSC_DECIDE, PETSC_DECIDE, NULL, &S));
+    PetscCall(MatShellSetOperation(S, MATOP_MULT, (PetscErrorCodeFn *)MyMatMult));
+  }
   PetscCall(TSSetRHSJacobian(ts, S, A, RHSJacobian, NULL));
 
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_MATCHSTEP));
@@ -124,7 +131,7 @@ int main(int argc, char **argv)
   return 0;
 }
 
-PetscErrorCode MyMatMult(Mat S, Vec x, Vec y)
+static PetscErrorCode ComputeRHS(PetscCtx ctx, Vec x, Vec y)
 {
   const PetscScalar *inptr;
   PetscScalar       *outptr;
@@ -139,6 +146,13 @@ PetscErrorCode MyMatMult(Mat S, Vec x, Vec y)
 
   PetscCall(VecRestoreArrayRead(x, &inptr));
   PetscCall(VecRestoreArrayWrite(y, &outptr));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+PetscErrorCode MyMatMult(Mat S, Vec x, Vec y)
+{
+  PetscFunctionBeginUser;
+  PetscCall(ComputeRHS(NULL, x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -170,22 +184,8 @@ PetscErrorCode Monitor(TS ts, PetscInt step, PetscReal time, Vec global, PetscCt
 
 PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec globalin, Vec globalout, PetscCtx ctx)
 {
-  PetscScalar       *outptr;
-  const PetscScalar *inptr;
-
   PetscFunctionBeginUser;
-  /*Extract income array */
-  PetscCall(VecGetArrayRead(globalin, &inptr));
-
-  /* Extract outcome array*/
-  PetscCall(VecGetArrayWrite(globalout, &outptr));
-
-  outptr[0] = 2.0 * inptr[0] + inptr[1];
-  outptr[1] = inptr[0] + 2.0 * inptr[1] + inptr[2];
-  outptr[2] = inptr[1] + 2.0 * inptr[2];
-
-  PetscCall(VecRestoreArrayRead(globalin, &inptr));
-  PetscCall(VecRestoreArrayWrite(globalout, &outptr));
+  PetscCall(ComputeRHS(ctx, globalin, globalout));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -219,6 +219,7 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec x, Mat A, Mat BB, PetscCtx ct
   PetscCall(MatAssemblyEnd(BB, MAT_FINAL_ASSEMBLY));
 
   if (A != BB) {
+    PetscCall(MatMFFDSetBase(A, x, NULL));
     PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
   }
@@ -254,6 +255,14 @@ PetscReal solz(PetscReal t)
       suffix: beuler
       args: -ts_type beuler -nest {{0 1}}
       requires: !single !sundials2
+
+    # Damping forces a second Newton iteration that must reuse the shifted and scaled RHS Jacobian.
+    test:
+      suffix: beuler_mffd
+      args: -mffd -ts_type beuler -ts_time_step 0.125 -time 1 -ts_monitor_cancel \
+            -snes_lag_jacobian 2 -snes_linesearch_type basic -snes_linesearch_damping 0.5 -snes_rtol 0.01 -snes_max_it 10
+      requires: !sundials2
+      output_file: output/empty.out
 
     test:
       suffix: rk
