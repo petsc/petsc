@@ -18,12 +18,11 @@
 #include <../src/sys/objects/device/impls/cupm/cupmthrustutility.hpp>
 #include <../src/mat/impls/aij/seq/aij.h>
 
-#include <thrust/device_ptr.h>
 #include <thrust/iterator/counting_iterator.h>
 #include <thrust/iterator/permutation_iterator.h>
 #include <thrust/functional.h>
 #include <thrust/fill.h>
-#include <thrust/tuple.h>
+#include <thrust/gather.h>
 #include <thrust/transform.h>
 #include <thrust/for_each.h>
 #include <thrust/equal.h>
@@ -79,18 +78,6 @@ struct DiagonalScaleLeft_CSR_Functor {
     const PetscInt    row = cprow ? cprow[i] : i;
     const PetscScalar s   = lv_ptr[row];
     for (PetscInt j = row_ptr[i]; j < row_ptr[i + 1]; j++) val_ptr[j] *= s;
-  }
-};
-
-/* --------------------------------------------------------------------------
-   Shared device functor: get<1>(t) = get<0>(t).
-   Replaces the identical VecCUDAEquals / VecHIPEquals structs.
-   -------------------------------------------------------------------------- */
-struct VecCUPMEquals {
-  template <typename Tuple>
-  PETSC_HOSTDEVICE_INLINE_DECL void operator()(Tuple t) const
-  {
-    thrust::get<1>(t) = thrust::get<0>(t);
   }
 };
 
@@ -330,9 +317,9 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
       PetscCheck(n == A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Right scaling vector wrong length");
       PetscCall(Policy::VecGetArrayRead(rr, &rv));
 #if PetscDefined(USING_NVCC) && CCCL_VERSION >= 3001000
-      PetscCallThrust(THRUST_CALL(thrust::transform, stream, csr->values->begin(), csr->values->end(), thrust::make_permutation_iterator(thrust::device_pointer_cast(rv), csr->column_indices->begin()), csr->values->begin(), cuda::std::multiplies<PetscScalar>()));
+      PetscCallThrust(THRUST_CALL(thrust::transform, stream, csr->values->begin(), csr->values->end(), thrust::make_permutation_iterator(rv, csr->column_indices->begin()), csr->values->begin(), cuda::std::multiplies<PetscScalar>()));
 #else
-      PetscCallThrust(THRUST_CALL(thrust::transform, stream, csr->values->begin(), csr->values->end(), thrust::make_permutation_iterator(thrust::device_pointer_cast(rv), csr->column_indices->begin()), csr->values->begin(), thrust::multiplies<PetscScalar>()));
+      PetscCallThrust(THRUST_CALL(thrust::transform, stream, csr->values->begin(), csr->values->end(), thrust::make_permutation_iterator(rv, csr->column_indices->begin()), csr->values->begin(), thrust::multiplies<PetscScalar>()));
 #endif
       PetscCall(Policy::VecRestoreArrayRead(rr, &rv));
       PetscCall(PetscLogGpuFlops(nz));
@@ -507,34 +494,18 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     if (n && idx) {
 #if THRUST_VERSION >= 300100
       THRUSTINTARRAY widx(n, thrust::default_init);
+      THRUSTARRAY    w(dmem == PETSC_TRUE ? 0 : n, thrust::default_init);
 #else
       THRUSTINTARRAY widx(n);
+      THRUSTARRAY    w(dmem == PETSC_TRUE ? 0 : n);
 #endif
+
       PetscCallCUPM(cupmMemcpyAsync(widx.data().get(), idx, n * sizeof(*idx), cupmMemcpyHostToDevice, stream));
       PetscCall(PetscLogCpuToGpu(n * sizeof(PetscInt)));
-
-      THRUSTARRAY                    *w = NULL;
-      thrust::device_ptr<PetscScalar> dv;
-      if (dmem) {
-        dv = thrust::device_pointer_cast(v);
-      } else {
-#if THRUST_VERSION >= 300100
-        w = new THRUSTARRAY(n, thrust::default_init);
-#else
-        w = new THRUSTARRAY(n);
-#endif
-        dv = w->data();
-      }
-      {
-        thrust::device_ptr<const PetscScalar> dav   = thrust::device_pointer_cast(av);
-        auto                                  zibit = thrust::make_zip_iterator(thrust::make_tuple(thrust::make_permutation_iterator(dav, widx.begin()), dv));
-        auto                                  zieit = thrust::make_zip_iterator(thrust::make_tuple(thrust::make_permutation_iterator(dav, widx.end()), dv + n));
-        PetscCallThrust(THRUST_CALL(thrust::for_each, stream, zibit, zieit, VecCUPMEquals{}));
-      }
-      if (w) PetscCallCUPM(cupmMemcpyAsync(v, w->data().get(), n * sizeof(PetscScalar), cupmMemcpyDeviceToHost, stream));
+      PetscCallThrust(THRUST_CALL(thrust::gather, stream, widx.begin(), widx.end(), av, dmem == PETSC_TRUE ? v : w.data().get()));
+      if (dmem == PETSC_FALSE) PetscCallCUPM(cupmMemcpyAsync(v, w.data().get(), n * sizeof(PetscScalar), cupmMemcpyDeviceToHost, stream));
       // Complete the gather before its temporary device indices are destroyed.
       PetscCall(PetscDeviceContextSynchronize(dctx));
-      delete w;
     } else {
       PetscCallCUPM(cupmMemcpyAsync(v, av, n * sizeof(PetscScalar), dmem ? cupmMemcpyDeviceToDevice : cupmMemcpyDeviceToHost, stream));
       if (dmem) PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));

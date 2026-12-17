@@ -1482,13 +1482,12 @@ namespace
 {
 
 template <typename T>
-PETSC_NODISCARD inline SubMatrixIterator<typename thrust::device_vector<T>::iterator> make_submat_iterator(PetscInt rstart, PetscInt rend, PetscInt cstart, PetscInt cend, PetscInt lda, T *ptr) noexcept
+PETSC_NODISCARD inline SubMatrixIterator<T *> make_submat_iterator(PetscInt rstart, PetscInt rend, PetscInt cstart, PetscInt cend, PetscInt lda, T *ptr) noexcept
 {
   const auto nrows = rend - rstart;
   const auto ncols = cend - cstart;
-  const auto dptr  = thrust::device_pointer_cast(ptr);
 
-  return {dptr + (rstart * lda) + cstart, dptr + ((rstart + nrows) * lda) + cstart, nrows, ncols, lda};
+  return {ptr + (rstart * lda) + cstart, ptr + ((rstart + nrows) * lda) + cstart, nrows, ncols, lda};
 }
 
 } // namespace
@@ -1572,12 +1571,10 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::Conjugate(Mat A) noexcept
       } else {
         // clang-format off
         PetscCallThrust(
-          const auto aptr = thrust::device_pointer_cast(da.data());
-
           THRUST_CALL(
             thrust::transform,
             stream,
-            aptr, aptr + N, aptr,
+            da.data(), da.data() + N, da.data(),
             detail::conjugate{}
           )
         );
@@ -1709,7 +1706,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::Norm(Mat A, NormType type, PetscReal
             keys, keys + N,
             thrust::make_transform_iterator(sub_mat.begin(), detail::real_abs{}),
             thrust::make_discard_iterator(),
-            thrust::device_pointer_cast(sums)
+            sums
           );
         );
         // clang-format on
@@ -1718,7 +1715,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::Norm(Mat A, NormType type, PetscReal
         // clang-format off
         PetscCallThrust(
           const auto row_major = thrust::make_permutation_iterator(
-            thrust::device_pointer_cast(da.data()),
+            da.data(),
             thrust::make_transform_iterator(thrust::make_counting_iterator(PetscInt{0}), detail::RowMajorIndexFunctor<PetscInt>{n, lda})
           );
 
@@ -1728,19 +1725,17 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::Norm(Mat A, NormType type, PetscReal
             keys, keys + N,
             thrust::make_transform_iterator(row_major, detail::real_abs{}),
             thrust::make_discard_iterator(),
-            thrust::device_pointer_cast(sums)
+            sums
           );
         );
         // clang-format on
       }
       // clang-format off
       PetscCallThrust(
-        const auto dsums = thrust::device_pointer_cast(sums);
-
         *nrm = THRUST_CALL(
           thrust::reduce,
           stream,
-          dsums, dsums + ngroups,
+          sums, sums + ngroups,
           PetscReal{0.0},
           device::cupm::functors::maximum<PetscReal>{}
         );
