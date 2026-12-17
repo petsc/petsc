@@ -100,16 +100,18 @@ class Configure(config.base.Configure):
     for hfile in hfiles:
       flagsArg = self.getPreprocessorFlagsArg()
       self.logPrint('Checking include with compiler flags var '+flagsArg+' '+str(incl+otherIncludes))
-      #oldFlags = self.compilers.CPPFLAGS
       oldFlags = getattr(self.compilers, flagsArg)
-      #self.compilers.CPPFLAGS += ' '+' '.join([self.getIncludeArgument(inc) for inc in incl+otherIncludes])
-      setattr(self.compilers, flagsArg, getattr(self.compilers, flagsArg)+' '+' '.join([self.getIncludeArgument(inc) for inc in incl+otherIncludes]))
+      setattr(self.compilers, flagsArg, oldFlags+' '+self.toString(incl+otherIncludes))
       body = '#include <' +hfile+ '>\n'
-      if macro is not None:
-        body += '#if !defined({})\n#error {} not defined\n#endif\n'.format(macro,macro)
-      found = self.checkPreprocess(body, timeout = timeout)
-      #self.compilers.CPPFLAGS = oldFlags
-      setattr(self.compilers, flagsArg, oldFlags)
+      try:
+        if macro is None:
+          found = self.checkPreprocess(body, timeout = timeout)
+        else:
+          body += '#if !defined({})\n#error {} not defined\n#endif\n'.format(macro,macro)
+          # Use the compiler flags when checking macros.
+          found = self.checkCompile(body)
+      finally:
+        setattr(self.compilers, flagsArg, oldFlags)
       if found and macro is not None:
         self.addDefine(self.getDefineMacro(macro), 1)
       if not found and macro is None: return 0

@@ -2109,17 +2109,19 @@ PetscErrorCode DMView_PlexCGNS(DM dm, PetscViewer viewer)
 
   { // Write the coordinate data to file
     const PetscScalar *X;
-    PetscScalar       *x[3];
+    PetscReal         *x[3];
     cgsize_t           start = nStart + 1, end = nEnd; // CGNS nodes use 1-based indexing
     int                coord_ids[3];
+    CGNS_ENUMT(DataType_t) datatype;
 
+    PetscCall(PetscCGNSDataType(PETSC_REAL, &datatype));
     for (PetscInt d = 0; d < coord_dim; d++) {
-      const double exponents[] = {0, 1, 0, 0, 0};
-      char         coord_name[64];
+      const PetscReal exponents[] = {0, 1, 0, 0, 0};
+      char            coord_name[64];
       PetscCall(PetscSNPrintf(coord_name, sizeof(coord_name), "Coordinate%c", 'X' + (int)d));
-      PetscCallCGNSWrite(cgp_coord_write(cgv->file_num, base, zone, CGNS_ENUMV(RealDouble), coord_name, &coord_ids[d]), dm, viewer);
+      PetscCallCGNSWrite(cgp_coord_write(cgv->file_num, base, zone, datatype, coord_name, &coord_ids[d]), dm, viewer);
       PetscCallCGNS(cg_goto(cgv->file_num, base, "Zone_t", zone, "GridCoordinates", 0, coord_name, 0, NULL));
-      PetscCallCGNSWrite(cg_exponents_write(CGNS_ENUMV(RealDouble), exponents), dm, viewer);
+      PetscCallCGNSWrite(cg_exponents_write(datatype, exponents), dm, viewer);
     }
 
     PetscCall(VecGetArrayRead(coord, &X));
@@ -2128,7 +2130,7 @@ PetscErrorCode DMView_PlexCGNS(DM dm, PetscViewer viewer)
       for (PetscInt n = 0; n < num_local_nodes; n++) {
         PetscInt gn = node_l2g[n];
         if (gn < nStart || nEnd <= gn) continue;
-        x[d][gn - nStart] = X[n * coord_dim + d];
+        x[d][gn - nStart] = PetscRealPart(X[n * coord_dim + d]);
       }
     }
     PetscCallCGNSWriteData(cgp_coord_multi_write_data(cgv->file_num, base, zone, coord_ids, &start, &end, coord_dim, (const void **)x), dm, viewer);

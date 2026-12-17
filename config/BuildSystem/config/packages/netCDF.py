@@ -25,6 +25,15 @@ class Configure(config.package.GNUPackage):
     self.odeps   = [self.pnetcdf]
     return
 
+  def getSearchDirectories(self):
+    pkgconfig = getattr(self.programs, 'pkg-config', None)
+    if self.pnetcdf.found and pkgconfig:
+      # Prefer the PnetCDF-enabled NetCDF installation when it has a separate prefix.
+      prefix, _, status = self.executeShellCommand([pkgconfig, '--variable=prefix', 'netcdf-pnetcdf'], checkCommand=self.passCheckCommand, log=self.log)
+      if not status and prefix:
+        yield prefix
+    yield from super().getSearchDirectories()
+
   def formGNUConfigureArgs(self):
     ''' disable DAP and HDF4, enable NetCDF4'''
     args = config.package.GNUPackage.formGNUConfigureArgs(self)

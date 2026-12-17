@@ -141,7 +141,7 @@ PetscErrorCode PetscViewerCGNSFileOpen_Internal(PetscViewer viewer, PetscInt seq
   PetscCallCGNS(cgp_mpi_comm(PetscObjectComm((PetscObject)viewer)));
   PetscCallCGNSOpen(cgp_open(cgv->filename, cg_file_mode, &cgv->file_num), viewer, 0);
 #else
-  PetscCallCGNSOpen(cg_open(filename, cg_file_mode, &cgv->file_num), viewer, 0);
+  PetscCallCGNSOpen(cg_open(cgv->filename, cg_file_mode, &cgv->file_num), viewer, 0);
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);
 }
