@@ -47,33 +47,22 @@ typedef struct {
 static PetscErrorCode MatMFFDCompute_DS(MatMFFD ctx, Vec U, Vec a, PetscScalar *h, MatMFFDDirection *direction)
 {
   MatMFFD_DS *hctx = (MatMFFD_DS *)ctx->hctx;
-  PetscReal   nrm, sum, utypical = hctx->utypical;
+  PetscReal   normsq, bound;
   PetscScalar dot;
 
   PetscFunctionBegin;
   *direction = MATMFFD_DIRECTION_VALID;
   if (!(ctx->count % ctx->recomputeperiod)) {
-    /*
-     This algorithm requires 2 norms and 1 inner product. Rather than
-     use directly the VecNorm() and VecDot() routines (and thus have
-     three separate collective operations, we use the VecxxxBegin/End() routines
-    */
-    PetscCall(VecDotBegin(U, a, &dot));
-    PetscCall(VecNormBegin(a, NORM_1, &sum));
-    PetscCall(VecNormBegin(a, NORM_2, &nrm));
-    PetscCall(VecDotEnd(U, a, &dot));
-    PetscCall(VecNormEnd(a, NORM_1, &sum));
-    PetscCall(VecNormEnd(a, NORM_2, &nrm));
-
-    *direction = MatMFFDClassifyDirection(nrm);
+    // Pipelined KSP methods call MatMult() while a split reduction is pending, so do not use VecDotBegin() or VecNormBegin().
+    PetscCall(VecDotNorm2(U, a, &dot, &normsq));
+    *direction = MatMFFDClassifyDirection(normsq);
     if (*direction != MATMFFD_DIRECTION_VALID) PetscFunctionReturn(PETSC_SUCCESS);
 
-    /*
-      Safeguard for step sizes that are "too small"
-    */
-    if (PetscAbsScalar(dot) < utypical * sum) dot = PetscRealPart(dot) < 0.0 ? -utypical * sum : utypical * sum;
-    *h = dot * ctx->error_rel / (nrm * nrm);
-    PetscCheck(!PetscIsInfOrNanScalar(*h), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Differencing parameter is not a number sum = %g dot = %g norm = %g", (double)sum, (double)PetscRealPart(dot), (double)nrm);
+    PetscCall(VecNorm(a, NORM_1, &bound));
+    bound *= hctx->utypical;
+    if (PetscAbsScalar(dot) < bound) dot = PetscRealPart(dot) < 0.0 ? -bound : bound;
+    *h = dot * ctx->error_rel / normsq;
+    PetscCheck(PetscIsInfOrNanScalar(*h) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Differencing parameter is not a number bound = %g dot = %g squared norm = %g", (double)bound, (double)PetscRealPart(dot), (double)normsq);
   } else *h = ctx->currenth;
   ctx->count++;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -181,8 +170,9 @@ PetscErrorCode MatMFFDDSSetUtypical(Mat A, PetscReal utypical)
    Brown and Saad {cite}`brownsaad:90` (pp. 468-469) extend the coordinate differencing rule of Dennis and Schnabel
    {cite}`dennis:83` to arbitrary directions. `MATMFFD_DS` uses the same typical magnitude $u_{\mathrm{typ}}$ for every component of $u$.
 
-   The two norms and the inner product normally share one global reduction. With thread safety enabled,
-   PETSc computes them separately. See `MATMFFD_WP` for a method that can reuse cached norms.
+   `VecDotNorm2()` computes the inner product and squared 2-norm in one pass
+   on supported backends. The 1-norm requires a separate reduction unless it is already cached.
+   See `MATMFFD_WP` for a method that can reuse cached norms.
 
 .seealso: `MATMFFD`, `MATMFFD_WP`, `MatCreateMFFD()`, `MatCreateSNESMF()`, `MatMFFDDSSetUtypical()`
 M*/
