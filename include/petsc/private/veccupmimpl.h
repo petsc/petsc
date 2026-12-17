@@ -443,9 +443,12 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::CopyToDevice_(PetscDeviceContext dctx,
 template <device::cupm::DeviceType T, typename D>
 inline PetscErrorCode Vec_CUPMBase<T, D>::CopyToHost_(PetscDeviceContext dctx, Vec v, bool forceasync) noexcept
 {
+  const auto oldmask = v->offloadmask;
+
   PetscFunctionBegin;
   PetscCall(HostAllocateCheck_(dctx, v));
-  if (v->offloadmask == PETSC_OFFLOAD_GPU) {
+  if (oldmask == PETSC_OFFLOAD_UNALLOCATED) PetscCall(PetscArrayzero(VecIMPLCast(v)->array, v->map->n));
+  else if (oldmask == PETSC_OFFLOAD_GPU) {
     cupmStream_t stream;
 
     v->offloadmask = PETSC_OFFLOAD_BOTH;
@@ -604,25 +607,16 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::GetArray(Vec v, PetscScalar **a, Petsc
     PetscCall((hostmem ? HostAllocateCheck_ : DeviceAllocateCheck_)(dctx, v));
   }
   *a = hostmem ? VecIMPLCast(v)->array : VecCUPMCast(v)->array_d;
-  // if unallocated previously we should zero things out if we intend to read
-  if (PetscMemoryAccessRead(access) && (oldmask == PETSC_OFFLOAD_UNALLOCATED)) {
-    const auto n = v->map->n;
+  if (hostmem == PETSC_FALSE && PetscMemoryAccessRead(access) && oldmask == PETSC_OFFLOAD_UNALLOCATED) {
+    cupmStream_t stream;
 
-    if (hostmem) {
-      PetscCall(PetscArrayzero(*a, n));
-    } else {
-      cupmStream_t stream;
-
-      PetscCall(GetHandlesFrom_(dctx, &stream));
-      PetscCall(PetscCUPMMemsetAsync(*a, 0, n, stream, force));
-      should_sync = true;
-    }
+    PetscCall(GetHandlesFrom_(dctx, &stream));
+    PetscCall(PetscCUPMMemsetAsync(*a, 0, v->map->n, stream, force));
+    should_sync = true;
   }
-  // update the offloadmask if we intend to write, since we assume immediately modified
+  // writable access changes the offload mask here and the object state on restore
   if (PetscMemoryAccessWrite(access)) {
     PetscCall(VecSetErrorIfLocked(v, 1));
-    // REVIEW ME: this should probably also call PetscObjectStateIncrease() since we assume it
-    // is immediately modified
     mask = hostmem ? PETSC_OFFLOAD_CPU : PETSC_OFFLOAD_GPU;
   }
   // if we are a globally blocking stream and we have MOVED data then we should synchronize,
@@ -834,14 +828,12 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::ResetArray(Vec v) noexcept
   static_assert((mtype == PETSC_MEMTYPE_HOST) || (mtype == PETSC_MEMTYPE_DEVICE), "");
   PetscCheckTypeNames(v, VECSEQCUPM(), VECMPICUPM());
   PetscCall(GetHandles_(&dctx));
-  // REVIEW ME:
-  // this is wildly inefficient but must be done if we assume that the placed array must have
-  // correct values
+  // Return the placed array with its latest values
   if (PetscMemTypeHost(mtype)) {
     PetscCall(CopyToHost_(dctx, v));
     PetscCall(VecResetArray_IMPL(v));
     v->offloadmask = PETSC_OFFLOAD_CPU;
-    // A previous upload may still read the array even when no copy-back was needed.
+    // A previous upload may still read the array even when no copy-back was needed
     PetscCall(PetscDeviceContextSynchronize(dctx));
   } else {
     PetscCall(VecIMPLAllocateCheck_(v));
@@ -947,11 +939,8 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::Initialize_CUPMBase(Vec v, PetscBool a
   if (allocate_missing) {
     PetscCall(DeviceAllocateCheck_(dctx, v));
     PetscCall(HostAllocateCheck_(dctx, v));
-    // REVIEW ME: junchao, is this needed with new calloc() branch? VecSet() will call
-    // set() for reference
-    // calls device-version
+    // both allocations must contain zeros before we mark them current
     PetscCall(VecSet(v, 0));
-    // zero the host while device is underway
     PetscCall(PetscArrayzero(VecIMPLCast(v)->array, v->map->n));
     v->offloadmask = PETSC_OFFLOAD_BOTH;
   } else {
@@ -980,11 +969,8 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::Duplicate_CUPMBase(Vec v, Vec *y, Pets
   PetscCall(Create_CUPMBase(PetscObjectComm(vobj), bs, map->n, map->N, y, call_set_type, map));
   // Derived class can set up the remainder of the data structures here
   PetscCall(DerivedCreateIMPLCUPM_Async(*y));
-  // If the other vector is bound to CPU then the memcpy of the ops struct will give the
-  // duplicated vector the host "getarray" function which does not lazily allocate the array
-  // (as it is assumed to always exist). So we force allocation here, before we overwrite the
-  // ops
-  if (v->boundtocpu) PetscCall(HostAllocateCheck_(dctx, *y));
+  // The host operations expect initialized storage on the duplicate
+  if (v->boundtocpu == PETSC_TRUE) PetscCall(CopyToHost_(dctx, *y));
   // in case the user has done some VecSetOps() tomfoolery
   (*y)->ops[0] = v->ops[0];
   {
