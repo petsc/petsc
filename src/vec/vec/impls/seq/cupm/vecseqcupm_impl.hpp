@@ -913,7 +913,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::SetStdBasisAsync(Vec s, PetscInt i, PetscD
     const auto nl   = s->map->n;
     const auto nit  = thrust::make_counting_iterator(PetscInt{s->map->rstart});
     const auto sptr = DeviceArrayWrite(dctx, s);
-    PetscCall(PetscLogGpuTimeBegin());
+
     // clang-format off
     PetscCallThrust(
       THRUST_CALL(
@@ -962,7 +962,6 @@ inline PetscErrorCode VecSeq_CUPM<T>::SetNoisy(Vec s) noexcept
     const auto nit  = thrust::make_counting_iterator(PetscInt{s->map->rstart});
     const auto sptr = DeviceArrayWrite(dctx, s);
 
-    PetscCall(PetscLogGpuTimeBegin());
     // clang-format off
     PetscCallThrust(
       THRUST_CALL(
@@ -975,7 +974,6 @@ inline PetscErrorCode VecSeq_CUPM<T>::SetNoisy(Vec s) noexcept
       )
     );
     // clang-format on
-    PetscCall(PetscLogGpuTimeEnd());
     PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1017,10 +1015,8 @@ inline PetscErrorCode VecSeq_CUPM<T>::ReplaceZeros(Vec v, PetscScalar alpha, Pet
     const auto xptr = DeviceArrayReadWrite(dctx, v);
     const auto nit  = thrust::make_counting_iterator(PetscInt{0});
 
-    PetscCall(PetscLogGpuTimeBegin());
     if (count != nullptr) PetscCallThrust(*count = THRUST_CALL(thrust::transform_reduce, stream, nit, nit + v->map->n, detail::replace_zeros_functor{xptr.data(), alpha}, PetscCount{0}, thrust::plus<PetscCount>{}););
     else PetscCallThrust(THRUST_CALL(thrust::replace_if, stream, xptr.data(), xptr.data() + v->map->n, detail::is_zero{}, alpha););
-    PetscCall(PetscLogGpuTimeEnd());
     PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1254,10 +1250,7 @@ PETSC_KERNEL_DECL static void MDot_kernel(const PetscScalar *PETSC_RESTRICT x, c
       for (auto i = 0; i < N; ++i) shmem[tx + i * MDOT_WORKGROUP_SIZE] += shmem[tx + stride + i * MDOT_WORKGROUP_SIZE];
     }
   }
-  // bottom N threads per block write to global memory
-  // REVIEW ME: I am ~pretty~ sure we don't need another __syncthreads() here since each thread
-  // writes to the same sections in the above loop that it is about to read from below, but
-  // running this under the racecheck tool of compute-sanitizer reports a write-after-write hazard.
+  // thread 0 finishes all sums before the first N threads read them
   __syncthreads();
   if (tx < N) results[bx + tx * gdx] = shmem[tx * MDOT_WORKGROUP_SIZE];
   return;
@@ -1319,20 +1312,16 @@ inline PetscErrorCode VecSeq_CUPM<T>::MDot_(std::false_type, Vec xin, PetscInt n
     auto                cur_stream = stream;
     auto                cur_ctx    = dctx;
     PetscDeviceContext *sub        = nullptr;
-    PetscStreamType     stype;
 
-    // REVIEW ME: maybe PetscDeviceContextFork() should insert dctx into the first entry of
-    // sub. Ideally the parent context should also join in on the fork, but it is extremely
-    // fiddly to do so presently
-    PetscCall(PetscDeviceContextGetStreamType(dctx, &stype));
-    if (stype == PETSC_STREAM_DEFAULT || stype == PETSC_STREAM_DEFAULT_WITH_BARRIER) stype = PETSC_STREAM_NONBLOCKING;
     if (num_sub_streams) {
+      PetscStreamType stype;
+
+      PetscCall(PetscDeviceContextGetStreamType(dctx, &stype));
+      if (stype == PETSC_STREAM_DEFAULT || stype == PETSC_STREAM_DEFAULT_WITH_BARRIER) stype = PETSC_STREAM_NONBLOCKING;
       // Upload inputs before forking so child contexts cannot race on repeated vectors.
       for (PetscInt i = 0; i < nv; ++i) PetscCall(CopyToDevice_(dctx, yin[i]));
+      PetscCall(PetscDeviceContextForkWithStreamType(dctx, stype, num_sub_streams, &sub));
     }
-    // If we have a default stream create nonblocking streams instead (as we can
-    // locally exploit the parallelism). Otherwise use the prescribed stream type.
-    PetscCall(PetscDeviceContextForkWithStreamType(dctx, stype, num_sub_streams, &sub));
     PetscCall(PetscLogGpuTimeBegin());
     do {
       if (num_sub_streams) {
@@ -1369,14 +1358,12 @@ inline PetscErrorCode VecSeq_CUPM<T>::MDot_(std::false_type, Vec xin, PetscInt n
       }
     } while (yidx < nv);
     PetscCall(PetscLogGpuTimeEnd());
-    PetscCall(PetscDeviceContextJoin(dctx, num_sub_streams, PETSC_DEVICE_CONTEXT_JOIN_DESTROY, &sub));
+    if (num_sub_streams) PetscCall(PetscDeviceContextJoin(dctx, num_sub_streams, PETSC_DEVICE_CONTEXT_JOIN_DESTROY, &sub));
   }
 
   PetscCall(PetscCUPMLaunchKernel1D(nv, 0, stream, device::cupm::kernels::sum_dots<PetscScalar>, nv, MDOT_WORKGROUP_NUM, d_results, d_results + nwork));
   // copy result of device reduction to host
   PetscCall(PetscCUPMMemcpyAsync(z, d_results + nwork, nv, cupmMemcpyDeviceToHost, stream));
-  // do these now while final reduction is in flight
-  PetscCall(PetscLogGpuFlops(nwork));
   PetscCall(PetscDeviceFree(dctx, d_results));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1417,7 +1404,6 @@ inline PetscErrorCode VecSeq_CUPM<T>::MDot_(std::true_type, Vec xin, PetscInt nv
   PetscCall(PetscDeviceContextJoin(dctx, n_sub, PETSC_DEVICE_CONTEXT_JOIN_DESTROY, &subctx));
   PetscCall(PetscCUPMMemcpyAsync(z, d_z, nv, cupmMemcpyDeviceToHost, stream));
   PetscCall(PetscDeviceFree(dctx, d_z));
-  // REVIEW ME: flops?????
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1435,8 +1421,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::MDot(Vec xin, PetscInt nv, const Vec yin[]
     PetscCheck(nv > 0, PETSC_COMM_SELF, PETSC_ERR_LIB, "Number of vectors provided to %s %" PetscInt_FMT " not positive", PETSC_FUNCTION_NAME, nv);
     PetscCall(GetHandles_(&dctx));
     PetscCall(MDot_(std::integral_constant<bool, PetscDefined(USE_COMPLEX)>{}, xin, nv, yin, z, dctx));
-    // REVIEW ME: double count of flops??
-    PetscCall(PetscLogGpuFlops(nv * (2 * n - 1)));
+    PetscCall(PetscLogGpuFlops(nv * (2.0 * n - 1)));
     PetscCall(PetscDeviceContextSynchronize(dctx));
   } else {
     PetscCall(PetscArrayzero(z, nv));
@@ -1751,7 +1736,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::Norm(Vec xin, NormType type, PetscReal *z)
     case NORM_1_AND_2:
     case NORM_1:
       // Complex BLAS reductions use |Re(x)| + |Im(x)|, but VecNorm() uses |x|.
-      if (PetscDefined(USE_COMPLEX)) PetscCallThrust(*z = THRUST_CALL(thrust::transform_reduce, stream, xptr.data(), xptr.data() + n, detail::AbsoluteValue{}, PetscReal{0.0}, device::cupm::functors::plus<PetscReal>{}));
+      if (PetscDefined(USE_COMPLEX)) PetscCallThrust(*z = PETSC_THRUST_CALL_PAR_ON(thrust::transform_reduce, stream, xptr.data(), xptr.data() + n, detail::AbsoluteValue{}, PetscReal{0.0}, device::cupm::functors::plus<PetscReal>{}));
       else PetscCallCUPMBLAS(cupmBlasXasum(cupmBlasHandle, n, xptr.cupmdata(), 1, cupmRealPtrCast(z)));
       flopCount = std::max(n - 1, 0);
       if (type == NORM_1) break;
@@ -1765,7 +1750,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::Norm(Vec xin, NormType type, PetscReal *z)
       flopCount += std::max(2 * n - 1, 0); // += in case we've fallen through from NORM_1_AND_2
       break;
     case NORM_INFINITY:
-      if (PetscDefined(USE_COMPLEX)) PetscCallThrust(*z = THRUST_CALL(thrust::transform_reduce, stream, xptr.data(), xptr.data() + n, detail::AbsoluteValue{}, PetscReal{0.0}, detail::NormMax{}));
+      if (PetscDefined(USE_COMPLEX)) PetscCallThrust(*z = PETSC_THRUST_CALL_PAR_ON(thrust::transform_reduce, stream, xptr.data(), xptr.data() + n, detail::AbsoluteValue{}, PetscReal{0.0}, detail::NormMax{}));
       else {
         cupmBlasInt_t max_loc = 0;
         PetscScalar   xv      = 0.;
@@ -1775,7 +1760,6 @@ inline PetscErrorCode VecSeq_CUPM<T>::Norm(Vec xin, NormType type, PetscReal *z)
         PetscCall(PetscDeviceContextSynchronize(dctx));
         *z = PetscAbsScalar(xv);
       }
-      // REVIEW ME: flopCount = ???
       break;
     }
     PetscCall(PetscLogGpuTimeEnd());
@@ -2230,7 +2214,6 @@ inline PetscErrorCode VecSeq_CUPM<T>::MinMax_(TupleFuncT &&tuple_ftr, UnaryFuncT
     }
 #undef THRUST_MINMAX_REDUCE
   }
-  // REVIEW ME: flops?
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2272,9 +2255,12 @@ inline PetscErrorCode VecSeq_CUPM<T>::Sum(Vec v, PetscScalar *sum) noexcept
     cupmStream_t       stream;
 
     PetscCall(GetHandles_(&dctx, &stream));
-    const auto vptr = DeviceArrayRead(dctx, v);
-    // REVIEW ME: why not cupmBlasXasum()?
-    PetscCallThrust(*sum = THRUST_CALL(thrust::reduce, stream, vptr.data(), vptr.data() + n, PetscScalar{0.0}););
+    {
+      const auto vptr = DeviceArrayRead(dctx, v);
+
+      // cupmBlasXasum() sums |Re(x)| + |Im(x)|, but VecSum() needs the algebraic sum.
+      PetscCallThrust(*sum = THRUST_CALL(thrust::reduce, stream, vptr.data(), vptr.data() + n, PetscScalar{0.0}););
+    }
     // REVIEW ME: must be at least n additions
     PetscCall(PetscLogGpuFlops(n));
   } else {
@@ -2348,7 +2334,6 @@ inline PetscErrorCode VecSeq_CUPM<T>::SetValuesCOO(Vec x, const PetscScalar v[],
     // If user gave v[] in host, we might need to copy it to device if any
     PetscCall(PetscDeviceMalloc(dctx, PETSC_MEMTYPE_CUPM(), size, PETSC_DECIDE, &vv));
     PetscCall(PetscCUPMMemcpyAsync(vv, v, size, cupmMemcpyHostToDevice, stream));
-    PetscCall(PetscLogCpuToGpu(size * sizeof(PetscScalar)));
   }
 
   if (const auto n = x->map->n) {
