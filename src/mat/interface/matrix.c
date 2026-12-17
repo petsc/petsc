@@ -10195,6 +10195,34 @@ PetscErrorCode MatStashGetInfo(Mat mat, PetscInt *nstash, PetscInt *reallocs, Pe
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+PetscErrorCode MatCreateVecs_Default(Mat mat, Vec *right, Vec *left)
+{
+  PetscFunctionBegin;
+  if (right != NULL) {
+    PetscCheck(mat->cmap->n >= 0, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "PetscLayout for columns not yet set up");
+    PetscCall(VecCreateWithLayout_Private(mat->cmap, right));
+    PetscCall(VecSetType(*right, mat->defaultvectype));
+#if PetscDefined(HAVE_VIENNACL) || PetscDefined(HAVE_CUDA) || PetscDefined(HAVE_HIP)
+    if (mat->boundtocpu == PETSC_TRUE && mat->bindingpropagates == PETSC_TRUE) {
+      PetscCall(VecSetBindingPropagates(*right, PETSC_TRUE));
+      PetscCall(VecBindToCPU(*right, PETSC_TRUE));
+    }
+#endif
+  }
+  if (left != NULL) {
+    PetscCheck(mat->rmap->n >= 0, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "PetscLayout for rows not yet set up");
+    PetscCall(VecCreateWithLayout_Private(mat->rmap, left));
+    PetscCall(VecSetType(*left, mat->defaultvectype));
+#if PetscDefined(HAVE_VIENNACL) || PetscDefined(HAVE_CUDA) || PetscDefined(HAVE_HIP)
+    if (mat->boundtocpu == PETSC_TRUE && mat->bindingpropagates == PETSC_TRUE) {
+      PetscCall(VecSetBindingPropagates(*left, PETSC_TRUE));
+      PetscCall(VecBindToCPU(*left, PETSC_TRUE));
+    }
+#endif
+  }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 /*@
   MatCreateVecs - Get vector(s) compatible with the matrix, i.e. with the same
   parallel layout, `PetscLayout` for rows and columns
@@ -10230,32 +10258,8 @@ PetscErrorCode MatCreateVecs(Mat mat, Vec *right, Vec *left)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscValidType(mat, 1);
-  if (mat->ops->getvecs) {
-    PetscUseTypeMethod(mat, getvecs, right, left);
-  } else {
-    if (right) {
-      PetscCheck(mat->cmap->n >= 0, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "PetscLayout for columns not yet setup");
-      PetscCall(VecCreateWithLayout_Private(mat->cmap, right));
-      PetscCall(VecSetType(*right, mat->defaultvectype));
-#if PetscDefined(HAVE_VIENNACL) || PetscDefined(HAVE_CUDA) || PetscDefined(HAVE_HIP)
-      if (mat->boundtocpu && mat->bindingpropagates) {
-        PetscCall(VecSetBindingPropagates(*right, PETSC_TRUE));
-        PetscCall(VecBindToCPU(*right, PETSC_TRUE));
-      }
-#endif
-    }
-    if (left) {
-      PetscCheck(mat->rmap->n >= 0, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "PetscLayout for rows not yet setup");
-      PetscCall(VecCreateWithLayout_Private(mat->rmap, left));
-      PetscCall(VecSetType(*left, mat->defaultvectype));
-#if PetscDefined(HAVE_VIENNACL) || PetscDefined(HAVE_CUDA) || PetscDefined(HAVE_HIP)
-      if (mat->boundtocpu && mat->bindingpropagates) {
-        PetscCall(VecSetBindingPropagates(*left, PETSC_TRUE));
-        PetscCall(VecBindToCPU(*left, PETSC_TRUE));
-      }
-#endif
-    }
-  }
+  if (mat->ops->getvecs != NULL) PetscUseTypeMethod(mat, getvecs, right, left);
+  else PetscCall(MatCreateVecs_Default(mat, right, left));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
