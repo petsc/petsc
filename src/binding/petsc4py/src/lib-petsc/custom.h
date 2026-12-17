@@ -453,7 +453,17 @@ PetscErrorCode SNESSetUseMFFD(SNES snes,PetscBool flag)
   }
   PetscCall(MatCreateSNESMF(snes,&J));
   PetscCall(MatSetOptionsPrefix(J,prefix));
-  PetscCall(MatSetFromOptions(J));
+  PetscCall(MatMFFDSetOptionsPrefix(J,prefix));
+  // Read only MATMFFD options so -mat_type cannot replace the Jacobian.
+  PetscUseTypeMethod(J,setfromoptions,NULL);
+  if (A != NULL) {
+    MatNullSpace nullsp;
+
+    PetscCall(MatGetNullSpace(A,&nullsp));
+    if (nullsp != NULL) PetscCall(MatSetNullSpace(J,nullsp));
+    PetscCall(MatGetTransposeNullSpace(A,&nullsp));
+    if (nullsp != NULL) PetscCall(MatSetTransposeNullSpace(J,nullsp));
+  }
   if (!B) {
     KSP       ksp;
     PC        pc;
