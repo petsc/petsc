@@ -3629,11 +3629,12 @@ For existing installations, use `--with-cutest-dir=/path/to/cutest` and
 `--with-sifdecode=1 --with-sifdecode-exec=/path/to/sifdecoder`.
 Configure checks for the selected precision's CUTEst library and required symbols.
 For these examples, an existing CUTEst library must support runtime problem
-loading (2.5.1 or newer), the same precision as PETSc, and 32-bit CUTEst integers.
+loading (2.5.2 or newer), the same precision as PETSc, and 32-bit CUTEst integers.
 CUTEst is linked directly into the tutorial and Hessian checker. Use a compatible
 Fortran compiler for decoded problems.
-The tutorial and Hessian checker require real, double-precision PETSc scalars
-and dynamic-library support.
+The tutorial and Hessian checker require dynamic-library support and real PETSc
+scalars in single, double, or quadruple precision. For quadruple precision,
+configure PETSc with `--with-precision=__float128`.
 
 The supplied SIF files are in `share/petsc/datafiles/cutest`, and the decoding
 makefile and runner are in `share/petsc/cutest`. The tutorial and Hessian checker

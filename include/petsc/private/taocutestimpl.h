@@ -1,9 +1,21 @@
 #pragma once
 
 #include <petsctao.h>
+#if PetscDefined(USE_REAL_SINGLE)
+  #define REAL_32                 1
+  #define PETSC_CUTEST_SIF_SUFFIX "_s_"
+#elif PetscDefined(USE_REAL___FLOAT128)
+  #define REAL_128                1
+  #define PETSC_CUTEST_SIF_SUFFIX "_q_"
+#else
+  #define PETSC_CUTEST_SIF_SUFFIX "_"
+#endif
 EXTERN_C_BEGIN
 #include <cutest.h>
+#include <cutest_routines.h>
 EXTERN_C_END
+#undef REAL_32
+#undef REAL_128
 
 typedef struct {
   integer      n, lh;
@@ -13,10 +25,11 @@ typedef struct {
   logical      goth;
 } CUTEstCtx;
 
+// CUTEst maps each _r alias to the routine for the selected precision.
 #define PetscCallCUTEst(routine, ...) \
   do { \
     integer status; \
-    routine(&status, __VA_ARGS__); \
+    routine##_r(&status, __VA_ARGS__); \
     PetscCheck(!status, PETSC_COMM_SELF, PETSC_ERR_LIB, "%s() returned CUTEst status %d", #routine, status); \
   } while (0)
 
@@ -161,7 +174,7 @@ static PetscErrorCode CUTEstCreateHessian(Vec X, PetscBool shell, CUTEstCtx *use
 
 static PetscErrorCode CUTEstLoadProblem(const char library[], const char data[], CUTEstCtx *user, PetscDLLibrary *dll, Vec *X)
 {
-  const char  *symbols[] = {"elfun_", "group_", "range_"};
+  const char  *symbols[] = {"elfun" PETSC_CUTEST_SIF_SUFFIX, "group" PETSC_CUTEST_SIF_SUFFIX, "range" PETSC_CUTEST_SIF_SUFFIX};
   char         fullpath[PETSC_MAX_PATH_LEN], name[FSTRING_LEN + 1];
   PetscScalar *x, *lower, *upper;
   integer     *types;
@@ -177,8 +190,8 @@ static PetscErrorCode CUTEstLoadProblem(const char library[], const char data[],
     PetscCall(PetscDLLibrarySym(PETSC_COMM_SELF, dll, fullpath, symbols[i], &symbol));
     PetscCheck(symbol, PETSC_COMM_SELF, PETSC_ERR_LIB, "Decoded problem library %s does not provide %s", library, symbols[i]);
   }
-  CUTEST_load_routines(fullpath);
-  FORTRAN_open(&input, data, &status);
+  CUTEST_load_routines_r(fullpath);
+  FORTRAN_open_r(&input, data, &status);
   PetscCheck(!status, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open CUTEst data file %s: status %d", data, status);
   PetscCallCUTEst(CUTEST_cdimen, &input, &user->n, &m);
   PetscCheck(!m, PETSC_COMM_SELF, PETSC_ERR_SUP, "This driver supports unconstrained problems; the problem has %d constraints", m);
@@ -187,7 +200,7 @@ static PetscErrorCode CUTEstLoadProblem(const char library[], const char data[],
   PetscCall(VecGetArray(*X, &x));
   PetscCallCUTEst(CUTEST_usetup, &input, &output, &buffer, &user->n, x, lower, upper);
   PetscCall(VecRestoreArray(*X, &x));
-  FORTRAN_close(&input, &status);
+  FORTRAN_close_r(&input, &status);
   PetscCheck(!status, PETSC_COMM_SELF, PETSC_ERR_LIB, "Cannot close CUTEst data file: status %d", status);
   for (PetscInt i = 0; i < user->n; ++i) PetscCheck(lower[i] <= -CUTE_INF && upper[i] >= CUTE_INF, PETSC_COMM_SELF, PETSC_ERR_SUP, "Variable %" PetscInt_FMT " has finite bounds; this driver supports unconstrained problems", i);
   PetscCall(PetscFree2(lower, upper));
@@ -207,9 +220,9 @@ static PetscErrorCode CUTEstUnloadProblem(PetscDLLibrary dll)
   integer status;
 
   PetscFunctionBeginUser;
-  CUTEST_uterminate(&status);
-  PetscCheck(!status, PETSC_COMM_SELF, PETSC_ERR_LIB, "CUTEST_uterminate() returned status %d", status);
-  CUTEST_unload_routines();
+  CUTEST_uterminate_r(&status);
+  PetscCheck(!status, PETSC_COMM_SELF, PETSC_ERR_LIB, "CUTEST_uterminate_r() returned status %d", status);
+  CUTEST_unload_routines_r();
   PetscCall(PetscDLLibraryClose(dll));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
