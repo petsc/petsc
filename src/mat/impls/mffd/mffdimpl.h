@@ -130,7 +130,9 @@ struct _MFOps {
 /* context for default matrix-free SNES */
 struct _p_MatMFFD {
   PETSCHEADER(struct _MFOps);
-  Vec              w;         /* work vector */
+  MatMFFDStencil   stencil;
+  Vec              w;         /* perturbed base point */
+  Vec              fminus;    /* second sample for centered differencing */
   PetscReal        error_rel; /* square root of relative error in computing function */
   PetscScalar      currenth;  /* last differencing parameter h used */
   PetscScalar     *historyh;  /* history of differencing parameter h */
@@ -151,6 +153,7 @@ struct _p_MatMFFD {
   MatMFFDiFn     *funci;        /* Evaluates func_[i]() */
   MatMFFDiBaseFn *funcisetbase; /* Sets base for future evaluations of func_[i]() */
 
+  PetscErrorCode (*checkdomainerror)(MatMFFD, PetscBool *, PetscBool);
   PetscCtx  ctx;        /* this is used by MatCreateSNESMF() to store the SNES object */
   PetscBool usecomplex; /* use the Lyness complex number trick to compute the matrix-vector product */
 };
@@ -159,4 +162,5 @@ PETSC_EXTERN PetscFunctionList MatMFFDList;
 PETSC_EXTERN PetscBool         MatMFFDRegisterAllCalled;
 PETSC_EXTERN PetscErrorCode    MatMFFDRegisterAll(void);
 
+PETSC_INTERN PetscErrorCode                MatMFFDCompute_WP(MatMFFD, Vec, Vec, PetscScalar *, MatMFFDDirection *);
 PETSC_SINGLE_LIBRARY_INTERN PetscErrorCode MatSetFromOptions_MFFD(Mat, PetscOptionItems);

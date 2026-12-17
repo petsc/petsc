@@ -11,7 +11,7 @@ static PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, PetscCtx ctx)
   PetscCall(VecGetArrayRead(x, &xx));
   PetscCall(VecGetArrayWrite(f, &ff));
   ff[0] = xx[1];
-  ff[1] = xx[1] * xx[1];
+  ff[1] = xx[1] * xx[1] * (1 + xx[1]);
   PetscCall(VecRestoreArrayWrite(f, &ff));
   PetscCall(VecRestoreArrayRead(x, &xx));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -51,13 +51,31 @@ int main(int argc, char **argv)
   PetscCall(MatGetNullSpace(J, &space));
   PetscCheck(space == right, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing right null space on the matrix-free Jacobian");
 
-  // At x = 0 the difference quotient along e2 is e1 + h e2. Projection must leave e1.
+  // The quadratic and cubic terms introduce errors along e2 in forward and centered differences, respectively.
   PetscCall(SNESComputeFunction(snes, x, f));
   PetscCall(SNESComputeJacobian(snes, x, J, J));
   PetscCall(MatMult(J, e2, y));
   PetscCall(VecAXPY(y, -1.0, e1));
   PetscCall(VecNorm(y, NORM_INFINITY, &error));
   PetscCheck(error <= 10 * PETSC_MACHINE_EPSILON, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrect projected Jacobian product, error %g", (double)error);
+
+  if (!PetscDefined(USE_COMPLEX)) {
+    PetscBool mffd;
+
+    PetscCall(PetscObjectTypeCompare((PetscObject)J, MATMFFD, &mffd));
+    if (mffd == PETSC_TRUE) {
+      PetscInt before, after;
+
+      PetscCall(MatMFFDSetStencil(J, MATMFFD_STENCIL_CENTERED));
+      PetscCall(SNESGetNumberFunctionEvals(snes, &before));
+      PetscCall(MatMult(J, e2, y));
+      PetscCall(SNESGetNumberFunctionEvals(snes, &after));
+      PetscCheck(after - before == 2, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Expected two centered function evaluations");
+      PetscCall(VecAXPY(y, -1.0, e1));
+      PetscCall(VecNorm(y, NORM_INFINITY, &error));
+      PetscCheck(error <= 10 * PETSC_MACHINE_EPSILON, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrect projected centered product, error %g", (double)error);
+    }
+  }
 
   PetscCall(SNESDestroy(&snes));
   PetscCall(MatDestroy(&A));

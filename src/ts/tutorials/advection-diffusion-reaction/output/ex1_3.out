@@ -58,6 +58,7 @@ TS Object: 1 MPI process
         type: mffd
         rows=3, cols=3
           Matrix-free approximation:
+            Differencing stencil: forward
             err=1.49012e-08 (relative error in function evaluation)
             Using wp compute h routine
                 Does not compute normU

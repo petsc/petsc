@@ -1,10 +1,11 @@
 /*MC
    MATMFFD_WP - Implements an approach for computing the differencing parameter
-   h used with the finite difference based matrix-free Jacobian. From Walker-Pernice {cite}`pw98`
+   $h$ used with the finite difference based matrix-free Jacobian {cite}`pw98`.
 
-   $$
-   h = error\_rel \sqrt{1 + \|u\|} / \|a\|
-   $$
+   Let $\delta$ be the square root of the relative error in the function, set by `MatMFFDSetFunctionError()`.
+   The default forward difference uses $h = \delta \sqrt{1 + \|u\|_2} / \|a\|_2$.
+   The centered difference uses the NITSOL second-order half-width
+   $h = \sqrt[3]{(1 + \|u\|_2)\delta^2} / \|a\|_2$, with $\delta^2$ in place of machine precision.
 
    Options Database Key:
 .   -mat_mffd_compute_normu (true|false) - recompute the norm of u every time, see `MatMFFDWPSetComputeNormU()`
@@ -16,7 +17,7 @@
    reduction when `VecNorm()` can reuse a cached value for $\|a\|$. This can occur with left-preconditioned
    `KSPGMRES`, which passes a normalized Krylov vector to `MatMult()`.
 
-.seealso: `MATMFFD`, `MATMFFD_DS`, `MatCreateMFFD()`, `MatCreateSNESMF()`, `MatMFFDWPSetComputeNormU()`
+.seealso: `MATMFFD`, `MATMFFD_DS`, `MatMFFDSetStencil()`, `MatCreateMFFD()`, `MatCreateSNESMF()`, `MatMFFDWPSetComputeNormU()`
 M*/
 
 /*
@@ -30,7 +31,7 @@ M*/
 #include <../src/mat/impls/mffd/mffdimpl.h> /*I  "petscmat.h"   I*/
 
 typedef struct {
-  PetscReal normUfact; /* previous sqrt(1.0 + || U ||) */
+  PetscReal normUfact; /* previous 1.0 + || U || */
   PetscBool computenormU;
 } MatMFFD_WP;
 
@@ -47,7 +48,7 @@ typedef struct {
 +   h         - the differencing step for a valid direction
 -   direction - status of the direction when computing a new step
 */
-static PetscErrorCode MatMFFDCompute_WP(MatMFFD ctx, Vec U, Vec a, PetscScalar *h, MatMFFDDirection *direction)
+PetscErrorCode MatMFFDCompute_WP(MatMFFD ctx, Vec U, Vec a, PetscScalar *h, MatMFFDDirection *direction)
 {
   MatMFFD_WP *hctx = (MatMFFD_WP *)ctx->hctx;
   PetscReal   normU, norma;
@@ -57,12 +58,17 @@ static PetscErrorCode MatMFFDCompute_WP(MatMFFD ctx, Vec U, Vec a, PetscScalar *
   if (!(ctx->count % ctx->recomputeperiod)) {
     if (hctx->computenormU == PETSC_TRUE || ctx->count == 0) {
       PetscCall(VecNorm(U, NORM_2, &normU));
-      hctx->normUfact = PetscSqrtReal(1.0 + normU);
+      hctx->normUfact = 1.0 + normU;
     }
     PetscCall(VecNorm(a, NORM_2, &norma));
     *direction = MatMFFDClassifyDirection(norma);
     if (*direction != MATMFFD_DIRECTION_VALID) PetscFunctionReturn(PETSC_SUCCESS);
-    *h = ctx->error_rel * hctx->normUfact / norma;
+    if (ctx->stencil == MATMFFD_STENCIL_CENTERED) {
+      // Take cube roots before multiplying to avoid overflow or underflow in error_rel squared.
+      const PetscReal d = PetscCbrtReal(ctx->error_rel);
+
+      *h = PetscCbrtReal(hctx->normUfact) * (d * d) / norma;
+    } else *h = ctx->error_rel * PetscSqrtReal(hctx->normUfact) / norma;
   } else *h = ctx->currenth;
   ctx->count++;
   PetscFunctionReturn(PETSC_SUCCESS);

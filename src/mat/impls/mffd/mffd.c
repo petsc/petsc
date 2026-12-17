@@ -7,7 +7,8 @@ PetscBool         MatMFFDRegisterAllCalled = PETSC_FALSE;
 PetscClassId  MATMFFD_CLASSID;
 PetscLogEvent MATMFFD_Mult;
 
-static PetscBool MatMFFDPackageInitialized = PETSC_FALSE;
+static PetscBool         MatMFFDPackageInitialized = PETSC_FALSE;
+static const char *const MatMFFDStencils[]         = {"forward", "centered", "MatMFFDStencil", "MATMFFD_STENCIL_", NULL};
 
 /*@
   MatMFFDFinalizePackage - This function destroys everything in the `MATMFFD` package. It is
@@ -216,6 +217,7 @@ static PetscErrorCode MatDestroy_MFFD(Mat mat)
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &ctx));
   PetscCall(VecDestroy(&ctx->w));
+  PetscCall(VecDestroy(&ctx->fminus));
   PetscCall(VecDestroy(&ctx->current_u));
   PetscCall(VecDestroy(&ctx->current_f));
   PetscTryTypeMethod(ctx, destroy);
@@ -228,6 +230,7 @@ static PetscErrorCode MatDestroy_MFFD(Mat mat)
   PetscCall(PetscObjectComposeFunction((PetscObject)mat, "MatMFFDSetFunctionError_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)mat, "MatMFFDSetCheckh_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)mat, "MatMFFDSetPeriod_C", NULL));
+  PetscCall(PetscObjectComposeFunction((PetscObject)mat, "MatMFFDSetStencil_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)mat, "MatMFFDResetHHistory_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)mat, "MatMFFDSetHHistory_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)mat, "MatMFFDGetHHistory_C", NULL));
@@ -255,6 +258,7 @@ static PetscErrorCode MatView_MFFD(Mat J, PetscViewer viewer)
   if (isascii) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "Matrix-free approximation:\n"));
     PetscCall(PetscViewerASCIIPushTab(viewer));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "Differencing stencil: %s\n", MatMFFDStencils[ctx->stencil]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "err=%g (relative error in function evaluation)\n", (double)ctx->error_rel));
     if (!((PetscObject)ctx)->type_name) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "The compute h routine has not yet been set\n"));
@@ -320,14 +324,21 @@ PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatAssemblyEnd_MFFD(Mat 
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*
-  MatMult_MFFD - Default matrix-free form for Jacobian-vector product, y = F'(u)*a:
+static PetscErrorCode MatMFFDCheckPositivity_Private(Vec, Vec, PetscScalar *, PetscBool);
 
-        y ~= (F(u + ha) - F(u))/h,
-  where F = nonlinear function, as set by SNESSetFunction()
-        u = current iterate
-        h = difference interval
-*/
+static PetscErrorCode MatMFFDCheckCentered_Private(MatMFFD ctx)
+{
+  MPI_Comm comm = PetscObjectComm((PetscObject)ctx);
+
+  PetscFunctionBegin;
+  PetscCheck(!PetscDefined(USE_COMPLEX), comm, PETSC_ERR_SUP, "Centered differencing requires real scalars");
+  PetscCheck(ctx->ops->compute == MatMFFDCompute_WP, comm, PETSC_ERR_SUP, "Centered differencing requires the built-in WP method");
+  PetscCheck(ctx->recomputeperiod == 1, comm, PETSC_ERR_SUP, "Centered differencing requires -mat_mffd_period 1");
+  PetscCheck(ctx->checkh == NULL || ctx->checkh == MatMFFDCheckPositivity, comm, PETSC_ERR_SUP, "Centered differencing only supports MatMFFDCheckPositivity() as a step check");
+  PetscCheck(ctx->error_rel > 0 && PetscIsInfOrNanReal(ctx->error_rel) == PETSC_FALSE, comm, PETSC_ERR_ARG_OUTOFRANGE, "Centered differencing requires a positive finite function error estimate");
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 static PetscErrorCode MatMult_MFFD(Mat mat, Vec a, Vec y)
 {
   MatMFFD          ctx;
@@ -335,11 +346,19 @@ static PetscErrorCode MatMult_MFFD(Mat mat, Vec a, Vec y)
   PetscScalar      h;
   Vec              w, U, F;
   MatMFFDDirection direction;
+  PetscBool        centered;
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &ctx));
   PetscCheck(ctx->func != NULL, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Requires calling MatMFFDSetFunction() first");
   PetscCheck(ctx->current_u, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "MatMFFDSetBase() has not been called, this is often caused by forgetting to call MatAssemblyBegin/End on the first Mat in the SNES compute function");
+  if (((PetscObject)ctx)->type_name == NULL) PetscCall(MatSetFromOptions_MFFD(mat, NULL));
+  centered = (PetscBool)(ctx->stencil == MATMFFD_STENCIL_CENTERED);
+  if (centered == PETSC_TRUE) {
+    PetscCall(MatMFFDCheckCentered_Private(ctx));
+    if (ctx->checkdomainerror != NULL) PetscCall((*ctx->checkdomainerror)(ctx, NULL, PETSC_FALSE));
+  }
+
   /* We log matrix-free matrix-vector products separately, so that we can
      separate the performance monitoring from the cases that use conventional
      storage.  We may eventually modify event logging to associate events
@@ -348,10 +367,6 @@ static PetscErrorCode MatMult_MFFD(Mat mat, Vec a, Vec y)
 
   w = ctx->w;
   U = ctx->current_u;
-  /*
-      Compute differencing parameter
-  */
-  if (((PetscObject)ctx)->type_name == NULL) PetscCall(MatSetFromOptions_MFFD(mat, NULL));
   PetscUseTypeMethod(ctx, compute, U, a, &h, &direction);
   if (direction != MATMFFD_DIRECTION_VALID) {
     if (direction == MATMFFD_DIRECTION_ZERO) PetscCall(VecSet(y, 0.0));
@@ -364,33 +379,56 @@ static PetscErrorCode MatMult_MFFD(Mat mat, Vec a, Vec y)
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  if (ctx->checkh != NULL && (ctx->usecomplex == PETSC_FALSE || ctx->checkh != MatMFFDCheckPositivity)) PetscCall((*ctx->checkh)(ctx->checkhctx, U, a, &h));
-  PetscCheck(PetscIsInfOrNanScalar(h) == PETSC_FALSE && h != 0.0, PetscObjectComm((PetscObject)mat), PETSC_ERR_FP, "The differencing parameter h must be finite and nonzero");
-  PetscCheck(ctx->usecomplex == PETSC_FALSE || PetscImaginaryPart(h) == 0.0, PetscObjectComm((PetscObject)mat), PETSC_ERR_FP, "Complex-step differencing requires a real differencing parameter h");
+  if (centered == PETSC_TRUE) {
+    PetscCheck(PetscIsInfOrNanScalar(h) == PETSC_FALSE && PetscRealPart(h) > 0.0, PetscObjectComm((PetscObject)mat), PETSC_ERR_FP, "The centered half-width must be finite and positive");
+    if (ctx->checkh != NULL) PetscCall(MatMFFDCheckPositivity_Private(U, a, &h, PETSC_TRUE));
+  } else {
+    if (ctx->checkh != NULL && (ctx->usecomplex == PETSC_FALSE || ctx->checkh != MatMFFDCheckPositivity)) PetscCall((*ctx->checkh)(ctx->checkhctx, U, a, &h));
+    PetscCheck(PetscIsInfOrNanScalar(h) == PETSC_FALSE && h != 0.0, PetscObjectComm((PetscObject)mat), PETSC_ERR_FP, "The differencing parameter h must be finite and nonzero");
+    PetscCheck(ctx->usecomplex == PETSC_FALSE || PetscImaginaryPart(h) == 0.0, PetscObjectComm((PetscObject)mat), PETSC_ERR_FP, "Complex-step differencing requires a real differencing parameter h");
+  }
 
-  /* keep a record of the current differencing parameter h */
+  // Record the attempted step before evaluating the function.
   ctx->currenth = h;
   if (PetscDefined(USE_COMPLEX)) PetscCall(PetscInfo(mat, "Current differencing parameter: %g + %g i\n", (double)PetscRealPart(h), (double)PetscImaginaryPart(h)));
   else PetscCall(PetscInfo(mat, "Current differencing parameter: %15.12e\n", (double)PetscRealPart(h)));
   if (ctx->historyh != NULL && ctx->ncurrenth < ctx->maxcurrenth) ctx->historyh[ctx->ncurrenth++] = h;
 
+  if (centered == PETSC_TRUE) {
+    PetscBool domainerror = PETSC_FALSE;
+
+    if (ctx->fminus == NULL) PetscCall(VecDuplicate(y, &ctx->fminus));
+    for (PetscInt i = 0; i < 2; ++i) {
+      Vec f = i ? ctx->fminus : y;
+
+      PetscCall(VecWAXPY(w, i ? -h : h, a, U));
+      PetscCall((*ctx->func)(ctx->funcctx, w, f));
+      if (ctx->checkdomainerror != NULL) PetscCall((*ctx->checkdomainerror)(ctx, &domainerror, (PetscBool)i));
+    }
+    if (domainerror == PETSC_TRUE) {
+      // Do not subtract flagged infinities or pass them to the null-space projection.
+      PetscCall(VecFlag(y, PETSC_TRUE));
+      PetscCall(PetscLogEventEnd(MATMFFD_Mult, a, y, 0, 0));
+      PetscFunctionReturn(PETSC_SUCCESS);
+    }
+    F = ctx->fminus;
+  } else {
 #if PetscDefined(USE_COMPLEX)
-  if (ctx->usecomplex) h = PETSC_i * h;
+    if (ctx->usecomplex == PETSC_TRUE) h = PETSC_i * h;
 #endif
 
-  /* w = u + ha */
-  PetscCall(VecWAXPY(w, h, a, U));
-
-  if (ctx->current_f == NULL) {
-    PetscCall(VecDuplicate(y, &ctx->current_f));
-    PetscCall(MatMFFDInheritVecType(mat, ctx->current_f));
+    PetscCall(VecWAXPY(w, h, a, U));
+    if (ctx->current_f == NULL) {
+      PetscCall(VecDuplicate(y, &ctx->current_f));
+      PetscCall(MatMFFDInheritVecType(mat, ctx->current_f));
+    }
+    F = ctx->current_f;
+    if (ctx->current_f_state == MATMFFD_F_INVALID) {
+      PetscCall((*ctx->func)(ctx->funcctx, U, F));
+      ctx->current_f_state = MATMFFD_F_COMPUTED;
+    }
+    PetscCall((*ctx->func)(ctx->funcctx, w, y));
   }
-  F = ctx->current_f;
-  if (ctx->current_f_state == MATMFFD_F_INVALID) {
-    PetscCall((*ctx->func)(ctx->funcctx, U, F));
-    ctx->current_f_state = MATMFFD_F_COMPUTED;
-  }
-  PetscCall((*ctx->func)(ctx->funcctx, w, y));
 
 #if PetscDefined(USE_COMPLEX)
   if (ctx->usecomplex) {
@@ -402,7 +440,7 @@ static PetscErrorCode MatMult_MFFD(Mat mat, Vec a, Vec y)
 #else
   PetscCall(VecAXPY(y, -1.0, F));
 #endif
-  PetscCall(VecScale(y, 1.0 / h));
+  PetscCall(VecScale(y, (centered == PETSC_TRUE ? 0.5 : 1.0) / h));
   // Remove the component of the finite difference error in the left null space.
   PetscCall(MatGetTransposeNullSpace(mat, &nullsp));
   PetscCall(MatNullSpaceRemove(nullsp, y));
@@ -551,6 +589,7 @@ PetscErrorCode MatSetFromOptions_MFFD(Mat mat, PetscOptionItems dummy)
 {
   MatMFFD     mfctx;
   MatMFFDType def;
+  PetscEnum   stencil;
   PetscInt    period;
   PetscBool   flg;
   char        ftype[256];
@@ -564,18 +603,33 @@ PetscErrorCode MatSetFromOptions_MFFD(Mat mat, PetscOptionItems dummy)
   if (flg == PETSC_TRUE) PetscCall(MatMFFDSetType(mat, ftype));
   else if (((PetscObject)mfctx)->type_name == NULL) PetscCall(MatMFFDSetType(mat, def));
 
+  PetscCall(PetscOptionsEnum("-mat_mffd_stencil", "Differencing stencil", "MatMFFDSetStencil", MatMFFDStencils, (PetscEnum)mfctx->stencil, &stencil, &flg));
+  if (flg == PETSC_TRUE) PetscCall(MatMFFDSetStencil(mat, (MatMFFDStencil)stencil));
   PetscCall(PetscOptionsReal("-mat_mffd_err", "set sqrt relative error in function", "MatMFFDSetFunctionError", mfctx->error_rel, &mfctx->error_rel, NULL));
   PetscCall(PetscOptionsInt("-mat_mffd_period", "how often h is recomputed", "MatMFFDSetPeriod", mfctx->recomputeperiod, &period, &flg));
   if (flg == PETSC_TRUE) PetscCall(MatMFFDSetPeriod(mat, period));
 
   flg = PETSC_FALSE;
-  PetscCall(PetscOptionsBool("-mat_mffd_check_positivity", "Keep the real part of U + h*a nonnegative", "MatMFFDCheckPositivity", flg, &flg, NULL));
+  PetscCall(PetscOptionsBool("-mat_mffd_check_positivity", "Keep the real part of each perturbed point nonnegative", "MatMFFDCheckPositivity", flg, &flg, NULL));
 #if PetscDefined(USE_COMPLEX)
   PetscCall(PetscOptionsBool("-mat_mffd_complex", "Use Lyness complex number trick to compute the matrix-vector product", "None", mfctx->usecomplex, &mfctx->usecomplex, NULL));
 #endif
   if (flg == PETSC_TRUE && mfctx->usecomplex == PETSC_FALSE) PetscCall(MatMFFDSetCheckh(mat, MatMFFDCheckPositivity, NULL));
   PetscTryTypeMethod(mfctx, setfromoptions, PetscOptionsObject);
   PetscOptionsEnd();
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+static PetscErrorCode MatMFFDSetStencil_MFFD(Mat mat, MatMFFDStencil stencil)
+{
+  MatMFFD ctx;
+
+  PetscFunctionBegin;
+  PetscCall(MatShellGetContext(mat, &ctx));
+  if (ctx->stencil != stencil) {
+    ctx->stencil = stencil;
+    ctx->count   = 0;
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -648,7 +702,7 @@ static PetscErrorCode MatMFFDGetHHistory_MFFD(Mat J, const PetscScalar *history[
 
   Users should not call `MATSHELL` operations on this matrix type.
 
-.seealso: [](ch_matrices), `Mat`, `MatCreateMFFD()`, `MatCreateSNESMF()`, `MatMFFDSetFunction()`, `MatMFFDSetType()`,
+.seealso: [](ch_matrices), `Mat`, `MatCreateMFFD()`, `MatCreateSNESMF()`, `MatMFFDSetFunction()`, `MatMFFDSetType()`, `MatMFFDSetStencil()`,
           `MatMFFDSetFunctionError()`, `MatMFFDDSSetUtypical()`,
           `MatMFFDSetHHistory()`, `MatMFFDGetHHistory()`, `MatMFFDResetHHistory()`,
           `MatMFFDGetH()`
@@ -664,6 +718,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_MFFD(Mat A)
 
   mfctx->error_rel                = PETSC_SQRT_MACHINE_EPSILON;
   mfctx->recomputeperiod          = 1;
+  mfctx->stencil                  = MATMFFD_STENCIL_FORWARD;
   mfctx->count                    = 0;
   mfctx->currenth                 = 0.0;
   mfctx->historyh                 = NULL;
@@ -699,6 +754,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_MFFD(Mat A)
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatMFFDSetFunction_C", MatMFFDSetFunction_MFFD));
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatMFFDSetCheckh_C", MatMFFDSetCheckh_MFFD));
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatMFFDSetPeriod_C", MatMFFDSetPeriod_MFFD));
+  PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatMFFDSetStencil_C", MatMFFDSetStencil_MFFD));
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatMFFDSetFunctionError_C", MatMFFDSetFunctionError_MFFD));
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatMFFDResetHHistory_C", MatMFFDResetHHistory_MFFD));
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatMFFDSetHHistory_C", MatMFFDSetHHistory_MFFD));
@@ -731,9 +787,10 @@ PETSC_EXTERN PetscErrorCode MatCreate_MFFD(Mat A)
 
   Options Database Keys:
 + -mat_mffd_type (wp|ds)                  - select `MATMFFD_WP` (default) or `MATMFFD_DS`
+. -mat_mffd_stencil (forward|centered)    - select the differencing stencil, see `MatMFFDSetStencil()`
 . -mat_mffd_err error_rel                 - square root of estimated relative error in function evaluation
 . -mat_mffd_period period                 - how often h is recomputed, defaults to 1, every time
-. -mat_mffd_check_positivity (true|false) - use `MatMFFDCheckPositivity()` to keep the real part of $U + h \, a$ nonnegative, ignored with `-mat_mffd_complex true`
+. -mat_mffd_check_positivity (true|false) - keep the real part of each perturbed point nonnegative, ignored with `-mat_mffd_complex true`
 . -mat_mffd_utypical utypical             - typical magnitude of the base vector components for `MATMFFD_DS` (default 1.0)
 . -mat_mffd_complex (true|false)          - use the Lyness complex-step approximation (requires complex scalars)
 . -snes_mf (true|false)                   - use the finite difference based matrix-free matrix with `SNESSolve()` with no preconditioner by default
@@ -749,9 +806,9 @@ PETSC_EXTERN PetscErrorCode MatCreate_MFFD(Mat A)
   If the function vector is unavailable and the row and column layouts are congruent, it duplicates the base vector for both.
   For any vector it cannot obtain this way, `MatCreateVecs()` uses the corresponding matrix layout and the default vector type.
 
-  The matrix approximates the Jacobian-vector product as $F'(u)a \approx [F(u + ha) - F(u)]/h$.
-  By default, `MATMFFD_WP` computes the differencing parameter $h$. Use `MatMFFDSetType()` to select
-  another method, such as `MATMFFD_DS`.
+  By default, the matrix approximates the Jacobian-vector product as $F'(u)a \approx [F(u + ha) - F(u)]/h$.
+  Use `MatMFFDSetStencil()` to select a centered difference and `MatMFFDSetType()` to select the method
+  that computes $h$ (default `MATMFFD_WP`).
 
   With `-mat_mffd_complex true`, the matrix approximates $F'(u)a$ by $\operatorname{Im} F(u + i h a)/h$.
   Use real vectors $u$ and $a$ and a function $F$ that is analytic near $u$ and real for real arguments.
@@ -768,7 +825,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_MFFD(Mat A)
 
 .seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatDestroy()`, `MatCreateVecs()`, `MatMFFDSetFunctionError()`, `MatMFFDDSSetUtypical()`, `MatMFFDSetFunction()`,
           `MatMFFDSetHHistory()`, `MatMFFDGetHHistory()`, `MatMFFDResetHHistory()`, `MatCreateSNESMF()`, `MatCreateShell()`, `MATSHELL`,
-          `MatMFFDGetH()`, `MatMFFDRegister()`, `MatMFFDComputeJacobian()`, `MatMFFDSetType()`, `MATMFFD_WP`, `MATMFFD_DS`
+          `MatMFFDGetH()`, `MatMFFDRegister()`, `MatMFFDComputeJacobian()`, `MatMFFDSetType()`, `MatMFFDSetStencil()`, `MATMFFD_WP`, `MATMFFD_DS`
 @*/
 PetscErrorCode MatCreateMFFD(MPI_Comm comm, PetscInt m, PetscInt n, PetscInt M, PetscInt N, Mat *J)
 {
@@ -781,8 +838,7 @@ PetscErrorCode MatCreateMFFD(MPI_Comm comm, PetscInt m, PetscInt n, PetscInt M, 
 }
 
 /*@
-  MatMFFDGetH - Gets the last value that was used as the differencing for a `MATMFFD` matrix
-  parameter.
+  MatMFFDGetH - Gets the last differencing step used by a `MATMFFD` matrix
 
   Not Collective
 
@@ -790,7 +846,7 @@ PetscErrorCode MatCreateMFFD(MPI_Comm comm, PetscInt m, PetscInt n, PetscInt M, 
 . mat - the `MATMFFD` matrix
 
   Output Parameter:
-. h - the differencing step size
+. h - the differencing step size, or the positive half-width for centered differencing
 
   Level: advanced
 
@@ -902,6 +958,42 @@ PetscErrorCode MatMFFDSetFunctioniBase(Mat mat, MatMFFDiBaseFn *func)
 }
 
 /*@
+  MatMFFDSetStencil - Selects the finite difference stencil for `MatMult()` on a `MATMFFD` matrix
+
+  Logically Collective
+
+  Input Parameters:
++ mat     - the `MATMFFD` matrix
+- stencil - `MATMFFD_STENCIL_FORWARD` (default) or `MATMFFD_STENCIL_CENTERED`
+
+  Options Database Key:
+. -mat_mffd_stencil (forward|centered) - select the finite difference stencil
+
+  Level: advanced
+
+  Notes:
+  Forward differencing uses $[F(u+ha)-F(u)]/h$ and can reuse $F(u)$.
+  Centered differencing uses $[F(u+ha)-F(u-ha)]/(2h)$ for every nonzero direction $a$.
+  It evaluates the function twice and leaves any stored value of $F(u)$ available for subsequent forward differences.
+  Keep the function and its data fixed between evaluations.
+
+  Centered differencing requires real scalars, the built-in `MATMFFD_WP` method and a recomputation period of one.
+  The only supported step check is `MatMFFDCheckPositivity()`, which limits both perturbations.
+  `MatMult()` checks these requirements after selecting the differencing method.
+
+.seealso: [](ch_matrices), `MATMFFD`, `MatMFFDStencil`, `MatMFFDSetType()`, `MatMFFDSetPeriod()`, `MatMFFDSetFunctionError()`, `MatMFFDGetH()`
+@*/
+PetscErrorCode MatMFFDSetStencil(Mat mat, MatMFFDStencil stencil)
+{
+  PetscFunctionBegin;
+  PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
+  PetscValidLogicalCollectiveEnum(mat, stencil, 2);
+  PetscCheck(stencil == MATMFFD_STENCIL_FORWARD || stencil == MATMFFD_STENCIL_CENTERED, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_OUTOFRANGE, "Unknown differencing stencil %d", (int)stencil);
+  PetscTryMethod(mat, "MatMFFDSetStencil_C", (Mat, MatMFFDStencil), (mat, stencil));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+/*@
   MatMFFDSetPeriod - Sets how often the step-size `h` is recomputed for a `MATMFFD` matrix, by default it is every time
 
   Logically Collective
@@ -1004,6 +1096,9 @@ PetscErrorCode MatMFFDSetHHistory(Mat J, PetscScalar history[], PetscInt nhistor
   Level: advanced
 
   Notes:
+  `MatMult()` records the step before evaluating the function, even if the function reports a domain error.
+  A centered difference records one positive half-width for the two evaluations.
+
   The caller of `MatMFFDSetHHistory()` owns the array. The returned pointer is borrowed until the array is
   replaced or the matrix is destroyed. Only the first `nhistory` entries are valid.
 
@@ -1070,9 +1165,11 @@ PetscErrorCode MatMFFDResetHHistory(Mat J)
   The next `MatMult()` that needs the value recomputes it.
 
   If you supply `F`, the matrix retains a reference to it until you set a new base or destroy the matrix.
-  You may release your reference with `VecDestroy()`. `MatMult()` uses the values in `F` directly, and
-  assembly does not update them. You must ensure that these values remain consistent with the saved base
-  point and the function set with `MatMFFDSetFunction()`.
+  You may release your reference with `VecDestroy()`. Ordinary forward differencing uses the values in `F`
+  directly, and assembly does not update them. You must ensure that these values remain consistent with
+  the saved base point and the function set with `MatMFFDSetFunction()`.
+
+  Centered and complex-step differencing neither use nor update the supplied `F`.
 
 .seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatMult()`, `MatMFFDSetFunction()`, `MatCreateSNESMF()`
 @*/
@@ -1097,12 +1194,14 @@ PetscErrorCode MatMFFDSetBase(Mat J, Vec U, Vec F)
 - ctx - any context needed by the function
 
   Options Database Keys:
-. -mat_mffd_check_positivity (true|false) - use `MatMFFDCheckPositivity()` to keep the real part of $U + h \, a$ nonnegative
+. -mat_mffd_check_positivity (true|false) - keep the real part of each perturbed point nonnegative
 
   Level: advanced
 
   Notes:
   `MatMult()` calls `fun` after the differencing method computes `h`. The adjusted step must be finite and nonzero.
+
+  With `MATMFFD_STENCIL_CENTERED`, only `MatMFFDCheckPositivity()` is supported. It checks both endpoints.
 
   With `-mat_mffd_complex true`, `MatMult()` skips `MatMFFDCheckPositivity()` but calls other check functions before
   multiplying `h` by the imaginary unit. The adjusted step must be real so that the perturbation is purely imaginary.
@@ -1141,11 +1240,26 @@ PetscErrorCode MatMFFDSetCheckh(Mat J, MatMFFDCheckhFn *fun, PetscCtx ctx)
   uses 99% of the step to the first such boundary to prevent roundoff from making the component negative.
   If no nonzero step in the proposed direction is feasible, this routine returns an error.
 
+  When this check is selected with `MATMFFD_STENCIL_CENTERED`, `MatMult()` uses the same shortened half-width
+  for $U+h\,a$ and $U-h\,a$. A zero component of $U$ requires the corresponding component of $a$ to be zero.
+
   With `-mat_mffd_complex true`, the perturbation is purely imaginary for real inputs, so `MatMult()` skips this check.
 
 .seealso: [](ch_matrices), `Mat`, `MATMFFD`, `MatMFFDSetCheckh()`
 @*/
 PetscErrorCode MatMFFDCheckPositivity(void *dummy, Vec U, Vec a, PetscScalar *h)
+{
+  PetscFunctionBegin;
+  PetscValidHeaderSpecific(U, VEC_CLASSID, 2);
+  PetscValidHeaderSpecific(a, VEC_CLASSID, 3);
+  PetscCheckSameComm(U, 2, a, 3);
+  VecCheckSameSize(U, 2, a, 3);
+  PetscAssertPointer(h, 4);
+  PetscCall(MatMFFDCheckPositivity_Private(U, a, h, PETSC_FALSE));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+static PetscErrorCode MatMFFDCheckPositivity_Private(Vec U, Vec a, PetscScalar *h, PetscBool centered)
 {
   PetscReal          hmag, limit;
   PetscScalar        phase;
@@ -1154,11 +1268,6 @@ PetscErrorCode MatMFFDCheckPositivity(void *dummy, Vec U, Vec a, PetscScalar *h)
   MPI_Comm           comm;
 
   PetscFunctionBegin;
-  PetscValidHeaderSpecific(U, VEC_CLASSID, 2);
-  PetscValidHeaderSpecific(a, VEC_CLASSID, 3);
-  PetscCheckSameComm(U, 2, a, 3);
-  VecCheckSameSize(U, 2, a, 3);
-  PetscAssertPointer(h, 4);
   PetscCall(PetscObjectGetComm((PetscObject)U, &comm));
   hmag = PetscAbsScalar(*h);
   PetscCheck(PetscIsInfOrNanReal(hmag) == PETSC_FALSE && hmag > 0.0, comm, PETSC_ERR_FP, "The differencing parameter h must be finite and nonzero");
@@ -1168,7 +1277,7 @@ PetscErrorCode MatMFFDCheckPositivity(void *dummy, Vec U, Vec a, PetscScalar *h)
   PetscCall(VecGetArrayRead(a, &a_vec));
   PetscCall(VecGetLocalSize(U, &n));
   for (PetscInt i = 0; i < n; i++) {
-    const PetscReal u = PetscRealPart(u_vec[i]), d = -PetscRealPart(phase * a_vec[i]);
+    const PetscReal u = PetscRealPart(u_vec[i]), d = centered == PETSC_TRUE ? PetscAbsScalar(a_vec[i]) : -PetscRealPart(phase * a_vec[i]);
 
     if (u < 0.0) {
       limit = -1.0;

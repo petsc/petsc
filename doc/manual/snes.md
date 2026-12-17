@@ -1099,16 +1099,43 @@ $\mathrm{typu}_j$ for each component $u_j$. With the same value
 $u_{\mathrm{typ}}$ for every component, their safeguard reduces to
 $\sum_j \mathrm{typu}_j |a_j| = u_{\mathrm{typ}}\|a\|_1$.
 
-The default Walker-Pernice method (`MATMFFD_WP`)
-{cite}`pw98` computes $h$ via
+For the default forward difference, the Walker–Pernice method (`MATMFFD_WP`)
+{cite}`pw98` uses
 
 $$
-\begin{aligned}
-        h = \frac{\sqrt{1 + \|u\|}e_{rel}}{\|a\|}\end{aligned}
+F'(u)a \approx \frac{F(u+ha)-F(u)}{h}, \qquad
+h = \frac{\sqrt{1 + \|u\|_2}\,e_{rel}}{\|a\|_2}.
 $$
+
+With real scalars, use `MatMFFDSetStencil(J, MATMFFD_STENCIL_CENTERED)`
+or `-mat_mffd_stencil centered` to select a centered difference. For each
+nonzero direction, PETSc uses the second-order step from
+[NITSOL](https://users.wpi.edu/~walker/NITSOL/nitsol-distn,11-1-05/Nitsol/nitjv.f)
+with $e_{rel}^2$ in place of machine precision,
+
+$$
+F'(u)a \approx \frac{F(u+ha)-F(u-ha)}{2h}, \qquad
+h = \frac{\sqrt[3]{(1+\|u\|_2)e_{rel}^2}}{\|a\|_2}.
+$$
+
+For a smooth function this reduces the truncation error from first to
+second order in $h$. Each product costs two function evaluations, even
+when $F(u)$ is available. Keep the data and any random samples fixed
+across evaluations. If the interval crosses a discontinuity, the secant
+can differ substantially from the local derivative.
+
+The centered stencil requires `-mat_mffd_type wp` and `-mat_mffd_period 1`,
+both defaults. The only supported step check, `-mat_mffd_check_positivity`,
+shortens the interval symmetrically to keep both endpoints nonnegative.
+`MatMFFDGetH()` and the step history report the attempted half-width
+once per product, even if an endpoint lies outside the function domain.
+For matrices created by `MatCreateSNESMF()`, each nonzero centered
+product uses one additional reduction to detect a domain error at
+either endpoint on any rank. In that case `MatMult()` flags the
+result before subtracting the samples or projecting the product.
 
 The base vector $u$ stays fixed during a linear solve, so `MATMFFD_WP`
-reuses $\sqrt{1 + \|u\|}$ by default. To recompute the norm each time
+reuses $1 + \|u\|_2$ by default. To recompute the norm each time
 the method computes $h$, pass `PETSC_TRUE` to
 
 ```

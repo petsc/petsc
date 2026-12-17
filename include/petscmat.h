@@ -2429,6 +2429,22 @@ PETSC_EXTERN_TYPEDEF typedef PetscErrorCode MatMFFDiBaseFn(PetscCtx ctx, Vec x);
 S*/
 PETSC_EXTERN_TYPEDEF typedef PetscErrorCode MatMFFDCheckhFn(PetscCtx ctx, Vec x, Vec y, PetscScalar *h);
 
+/*E
+  MatMFFDStencil - Points at which `MATMFFD` evaluates the function for a Jacobian-vector product
+
+  Values:
++  `MATMFFD_STENCIL_FORWARD`  - use the base point and one perturbed point (default)
+-  `MATMFFD_STENCIL_CENTERED` - use two points equidistant from the base point
+
+  Level: advanced
+
+.seealso: [](ch_matrices), `MATMFFD`, `MatMFFDSetStencil()`, `MatMFFDSetType()`, `MATMFFD_WP`
+E*/
+typedef enum {
+  MATMFFD_STENCIL_FORWARD,
+  MATMFFD_STENCIL_CENTERED
+} MatMFFDStencil;
+
 PETSC_EXTERN PetscErrorCode MatCreateMFFD(MPI_Comm, PetscInt, PetscInt, PetscInt, PetscInt, Mat *);
 PETSC_EXTERN PetscErrorCode MatMFFDSetBase(Mat, Vec, Vec);
 PETSC_EXTERN PetscErrorCode MatMFFDSetFunction(Mat, MatMFFDFn *, void *);
@@ -2439,6 +2455,7 @@ PETSC_EXTERN PetscErrorCode MatMFFDGetHHistory(Mat, const PetscScalar *[], Petsc
 PETSC_EXTERN PetscErrorCode MatMFFDResetHHistory(Mat);
 PETSC_EXTERN PetscErrorCode MatMFFDSetFunctionError(Mat, PetscReal);
 PETSC_EXTERN PetscErrorCode MatMFFDSetPeriod(Mat, PetscInt);
+PETSC_EXTERN PetscErrorCode MatMFFDSetStencil(Mat, MatMFFDStencil);
 PETSC_EXTERN PetscErrorCode MatMFFDGetH(Mat, PetscScalar *);
 PETSC_EXTERN PetscErrorCode MatMFFDSetOptionsPrefix(Mat, const char[]);
 PETSC_EXTERN PetscErrorCode MatMFFDCheckPositivity(void *, Vec, Vec, PetscScalar *);
