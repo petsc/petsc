@@ -36,6 +36,7 @@ if __name__ == '__main__':
     '--download-p4est',
     '--download-mfem',
     '--with-cuda',
+    '--with-petsc4py=1',
     '--with-openmp',
     '--with-shared-libraries',
     '--download-magma',

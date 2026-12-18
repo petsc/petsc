@@ -140,29 +140,6 @@ PetscErrorCode PetscObjectComposedDataRegisterPy(PetscInt *id)
 
 /* ---------------------------------------------------------------- */
 
-/* The object is not used so far. I expect PETSc will sooner or later support
-   a different device context for each object */
-static
-PetscErrorCode PetscObjectGetDeviceId(PetscObject o, PetscInt *id)
-{
-#if PetscDefined(HAVE_DEVICE)
-  PetscDeviceContext dctx;
-  PetscDevice device;
-#endif
-  PetscFunctionBegin;
-  PetscValidHeader(o,1);
-#if PetscDefined(HAVE_DEVICE)
-  PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
-  PetscCall(PetscDeviceContextGetDevice(dctx,&device));
-  PetscCall(PetscDeviceGetDeviceId(device,id));
-#else
-  *id = 0;
-#endif
-  PetscFunctionReturn(PETSC_SUCCESS);
-}
-
-/* ---------------------------------------------------------------- */
-
 static
 PetscErrorCode VecGetCurrentMemType(Vec v, PetscMemType *m)
 {

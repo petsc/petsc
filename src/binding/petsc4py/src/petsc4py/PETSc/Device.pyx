@@ -487,6 +487,30 @@ cdef class DeviceContext(Object):
         """
         CHKERR(PetscDeviceContextSynchronize(self.dctx))
 
+    def delay(self, seconds: float) -> None:
+        """Queue a delay for testing stream ordering.
+
+        Not collective.
+
+        Parameters
+        ----------
+        seconds
+            Delay in seconds, which must be finite and nonnegative.
+
+        Notes
+        -----
+        CUDA and HIP contexts queue a host callback without waiting for it.
+        Later work on the same context waits for the callback to finish.
+        A host context sleeps before returning. SYCL is not supported.
+
+        See Also
+        --------
+        synchronize, idle, petsc.PetscDeviceContextDelay
+
+        """
+        cdef PetscReal cseconds = asReal(seconds)
+        CHKERR(PetscDeviceContextDelay(self.dctx, cseconds))
+
     def setFromOptions(self, comm: Comm | None = None) -> None:
         """Configure the `DeviceContext` from the options database.
 

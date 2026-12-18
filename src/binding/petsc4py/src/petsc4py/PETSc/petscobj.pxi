@@ -54,9 +54,6 @@ cdef extern from * nogil:
                                                 void*)
     PetscErrorCode PetscObjectDestroyOptionsHandlers(PetscObject)
 
-cdef extern from * nogil: # custom.h
-    PetscErrorCode PetscObjectGetDeviceId(PetscObject, PetscInt*)
-
 cdef extern from "<petsc/private/garbagecollector.h>" nogil:
     PetscErrorCode PetscObjectDelayedDestroy(PetscObject*)
 

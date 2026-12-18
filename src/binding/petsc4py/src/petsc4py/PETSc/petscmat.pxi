@@ -210,6 +210,7 @@ cdef extern from * nogil:
     PetscErrorCode MatDestroy(PetscMat*)
     PetscErrorCode MatCreate(MPI_Comm, PetscMat*)
     PetscErrorCode MatCreateDenseCUDA(MPI_Comm, PetscInt, PetscInt, PetscInt, PetscInt, PetscScalar[], PetscMat*)
+    PetscErrorCode MatCreateDenseWithMemType(MPI_Comm, PetscMemType, PetscInt, PetscInt, PetscInt, PetscInt, PetscInt, PetscScalar[], PetscMat*)
 
     PetscErrorCode MatCreateIS(MPI_Comm, PetscInt, PetscInt, PetscInt, PetscInt, PetscInt, PetscLGMap, PetscLGMap, PetscMat*)
     PetscErrorCode MatISGetLocalMat(PetscMat, PetscMat*)
@@ -1292,38 +1293,89 @@ cdef matsetvaluestencil(PetscMat A,
                                    v, im))
     return 0
 
-cdef mat_get_dlpack_ctx(Mat self):
-    if 'dense' not in self.getType():
-        raise NotImplementedError("Not for type {}".format(self.getType()))
-    cdef object ctx0 = self.get_attr('__dltensor_ctx__')
-    cdef PetscInt n = 0, m = 0, lda = 0
-    cdef int64_t ndim = 2
-    cdef int64_t* shape_arr = NULL
-    cdef int64_t* strides_arr = NULL
-    cdef object s1 = None
-    cdef object s2 = None
-    cdef PetscInt devId = 0
+cdef tuple mat_get_dlpack_device(Mat self):
     cdef PetscMemType mtype = PETSC_MEMTYPE_HOST
-    if ctx0 is None: # First time in, create a linear memory view
-        s1 = oarray_p(empty_p(<PetscInt>ndim), NULL, <void**>&shape_arr)
-        s2 = oarray_p(empty_p(<PetscInt>ndim), NULL, <void**>&strides_arr)
-        CHKERR(MatGetSize(self.mat, NULL, &n))
-        CHKERR(MatGetLocalSize(self.mat, &m, NULL))
-        CHKERR(MatDenseGetLDA(self.mat, &lda))
-        shape_arr[0] = <int64_t>m
-        shape_arr[1] = <int64_t>n
-        strides_arr[0] = 1
-        strides_arr[1] = <int64_t>lda
-    else:
-        (_, _, ndim, s1, s2) = ctx0
 
-    devType_ = {PETSC_MEMTYPE_HOST : kDLCPU, PETSC_MEMTYPE_CUDA : kDLCUDA, PETSC_MEMTYPE_HIP : kDLROCM}
+    mat_type = self.getType()
+    if 'dense' not in mat_type:
+        raise BufferError("DLPack requires a dense matrix, got {}".format(mat_type))
     CHKERR(MatGetCurrentMemType(self.mat, &mtype))
-    dtype = devType_.get(mtype, kDLCPU)
-    if dtype != kDLCPU:
-        CHKERR(PetscObjectGetDeviceId(<PetscObject>self.mat, &devId))
-    ctx0 = (dtype, devId, ndim, s1, s2)
-    self.set_attr('__dltensor_ctx__', ctx0)
-    return ctx0
+    return dlpack_get_device(mtype)
+
+
+cdef mat_get_dlpack_ctx(Mat self):
+    cdef PetscInt n = 0, m = 0, lda = 0
+
+    device_type, device_id = mat_get_dlpack_device(self)
+    CHKERR(MatGetSize(self.mat, NULL, &n))
+    CHKERR(MatGetLocalSize(self.mat, &m, NULL))
+    CHKERR(MatDenseGetLDA(self.mat, &lda))
+    return (device_type, device_id, 2, (m, n), (1, lda))
 
 # -----------------------------------------------------------------------------
+
+cdef class _Mat_DLPackBuffer:
+    """Restore the acquired array when its DLPack consumer releases it."""
+
+    cdef PetscMat mat
+    cdef PetscScalar* data
+    cdef bint acquired, hostmem, synchronize
+    cdef int mode
+    cdef object device, shape, strides
+
+    def __cinit__(self, Mat mat, mode, stream):
+        if mode is None: mode = 'rw'
+        if mode not in ('r', 'w', 'rw'):
+            raise ValueError("Invalid mode: expected 'rw', 'r', or 'w'")
+        device_type, device_id, _, shape, strides = mat_get_dlpack_ctx(mat)
+        self.synchronize = dlpack_stream_sync_needed(device_type, stream)
+        self.device = (device_type, device_id)
+        self.shape = shape
+        self.strides = strides
+        self.hostmem = device_type == kDLCPU
+        self.mode = 0 if mode == 'r' else 1 if mode == 'w' else 2
+        CHKERR(PetscObjectReference(<PetscObject>mat.mat))
+        self.mat = mat.mat
+        if self.hostmem:
+            if self.mode == 0:
+                CHKERR(MatDenseGetArrayRead(self.mat, <const PetscScalar**>&self.data))
+            elif self.mode == 1:
+                CHKERR(MatDenseGetArrayWrite(self.mat, &self.data))
+            else:
+                CHKERR(MatDenseGetArray(self.mat, &self.data))
+        else:
+            if self.mode == 0:
+                CHKERR(MatDenseGetArrayReadAndMemType(self.mat, <const PetscScalar**>&self.data, NULL))
+            elif self.mode == 1:
+                CHKERR(MatDenseGetArrayWriteAndMemType(self.mat, &self.data, NULL))
+            else:
+                CHKERR(MatDenseGetArrayAndMemType(self.mat, &self.data, NULL))
+        self.acquired = True
+
+    cdef int release(self) except -1:
+        if not self.acquired:
+            return 0
+        self.acquired = False
+        if self.hostmem:
+            if self.mode == 0:
+                CHKERR(MatDenseRestoreArrayRead(self.mat, <const PetscScalar**>&self.data))
+            elif self.mode == 1:
+                CHKERR(MatDenseRestoreArrayWrite(self.mat, &self.data))
+            else:
+                CHKERR(MatDenseRestoreArray(self.mat, &self.data))
+        else:
+            if self.mode == 0:
+                CHKERR(MatDenseRestoreArrayReadAndMemType(self.mat, <const PetscScalar**>&self.data))
+            elif self.mode == 1:
+                CHKERR(MatDenseRestoreArrayWriteAndMemType(self.mat, &self.data))
+            else:
+                CHKERR(MatDenseRestoreArrayAndMemType(self.mat, &self.data))
+        return 0
+
+    def __dealloc__(self):
+        if PetscInitializeCalled and not PetscFinalizeCalled:
+            self.release()
+        CHKERR(PetscDEALLOC(<PetscObject*>&self.mat))
+
+    cdef object to_capsule(self, bint versioned):
+        return dlpack_buffer_capsule(self, self.data, self.device, self.shape, self.strides, self.synchronize, self.mode == 0, versioned)

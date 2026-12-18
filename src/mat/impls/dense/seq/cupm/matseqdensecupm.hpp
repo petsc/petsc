@@ -1100,6 +1100,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::BindToCPU(Mat A, PetscBool to_host) 
     // make sure we have an up-to-date copy on the CPU
     PetscCall(GetHandles_(&dctx));
     PetscCall(DeviceToHost_(A, dctx));
+    PetscCall(PetscDeviceContextSynchronize(dctx));
   } else {
     PetscBool iscupm;
 
