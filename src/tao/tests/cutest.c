@@ -129,7 +129,7 @@ int main(int argc, char **argv)
 /*TEST
 
   build:
-    requires: cutest double !complex defined(PETSC_HAVE_DYNAMIC_LIBRARIES)
+    requires: cutest !complex defined(PETSC_HAVE_DYNAMIC_LIBRARIES)
 
   testset:
     requires: sifdecode

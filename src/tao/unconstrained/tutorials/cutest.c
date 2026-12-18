@@ -178,7 +178,7 @@ int main(int argc, char **argv)
 /*TEST
 
   build:
-    requires: cutest double !complex defined(PETSC_HAVE_DYNAMIC_LIBRARIES)
+    requires: cutest !complex defined(PETSC_HAVE_DYNAMIC_LIBRARIES)
 
   testset:
     requires: sifdecode
@@ -192,7 +192,7 @@ int main(int argc, char **argv)
       args: -tao_type {{lmvm nls ntr}} -cutest_hessian {{sparse shell}}
     test:
       suffix: snes
-      args: -tao_type snes -snes_type newtontr -snes_atol 1.e-6 -ksp_type cg -pc_type none -cutest_hessian {{sparse shell}}
+      args: -tao_type snes -snes_type newtontr -snes_atol 1.e-6 -snes_rtol 0 -ksp_type cg -pc_type none -cutest_hessian {{sparse shell}}
       output_file: output/cutest_snes.out
 
   testset:
@@ -202,12 +202,12 @@ int main(int argc, char **argv)
     filter: sed -E "s,Solve time [(]seconds[)]:.*,Solve time (seconds):,"
     test:
       suffix: summary_ntr
-      args: -tao_type ntr
+      args: -tao_type ntr -tao_ntr_ksp_rtol 1.e-3
     test:
       suffix: summary_snes_sparse
-      args: -tao_type snes -snes_type newtonls -snes_atol 1.e-6 -ksp_type bicg -pc_type none
+      args: -tao_type snes -snes_type newtonls -snes_atol 1.e-6 -snes_rtol 0 -ksp_type bicg -ksp_rtol 1.e-3 -pc_type none
     test:
       suffix: summary_snes_shell
-      args: -tao_type snes -snes_type newtonls -snes_atol 1.e-6 -ksp_type bicg -pc_type none -cutest_hessian shell
+      args: -tao_type snes -snes_type newtonls -snes_atol 1.e-6 -snes_rtol 0 -ksp_type bicg -ksp_rtol 1.e-3 -pc_type none -cutest_hessian shell
 
 TEST*/
