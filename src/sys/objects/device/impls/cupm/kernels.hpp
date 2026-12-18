@@ -26,6 +26,18 @@ PETSC_DEVICE_INLINE_DECL static void grid_stride_1D(const SizeType size, T &&fun
 
 } // namespace util
 
+// partial sums and final dot products must not overlap across thread blocks
+template <typename T>
+PETSC_KERNEL_DECL static void sum_dots(std::size_t count, int groups, const T *partial, T *dots)
+{
+  util::grid_stride_1D(count, [&](std::size_t i) {
+    T sum = 0;
+
+    for (int j = 0; j < groups; ++j) sum += partial[i * groups + j];
+    dots[i] = sum;
+  });
+}
+
 } // namespace kernels
 
 namespace functors
