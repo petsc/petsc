@@ -49,14 +49,54 @@ class Configure(config.package.Package):
     import os
     config.package.Package.configureLibrary(self)
     if self.found:
-      # TODO: Use openblas_get_config() or openblas_config.h to determine use of OpenMP and 64-bit indices for prebuilt OpenBLAS libraries
+      # TODO: Use openblas_get_config() to determine use of OpenMP for prebuilt OpenBLAS libraries
       if not hasattr(self,'usesopenmp'): self.usesopenmp = 'unknown'
       if self.directory:
         self.libDir = os.path.join(self.directory,self.libDirs[0])
         self.include = [os.path.join(self.directory,'include')]
       else:
         self.libDir = None
+      self.checkIndexSize()
+      self.checkRunTimeIndexSize()
     if not hasattr(self,'known64'): self.known64 = 'unknown'
+    return
+
+  def checkRunTimeIndexSize(self):
+    '''Checks that the OpenBLAS library loaded at run time has the integer size given by openblas_config.h'''
+    if self.argDB['with-batch'] or getattr(self,'known64','unknown') == 'unknown': return
+    import os
+    includes = '#include <stdio.h>\n#include <string.h>\nchar *openblas_get_config(void);\n'
+    body     = 'printf("%d %s\\n", strstr(openblas_get_config(), "USE64BITINT") != NULL, openblas_get_config());\n'
+    oldLibs  = self.compilers.LIBS
+    self.compilers.LIBS = self.libraries.toString(self.dlib)+' '+self.compilers.LIBS
+    self.pushLanguage('C')
+    (output, status) = self.outputRun(includes, body)
+    self.popLanguage()
+    self.compilers.LIBS = oldLibs
+    lines = output.strip().splitlines()
+    if status or not lines or lines[0][:2] not in ('0 ', '1 '):
+      self.log.write('Unable to run a program to check the integer size of the OpenBLAS library loaded at run time\n')
+      return
+    runtime64 = lines[0].startswith('1 ')
+    self.log.write('OpenBLAS loaded at run time: '+lines[0][2:]+'\n')
+    if runtime64 != (self.known64 == '64'):
+      raise RuntimeError('OpenBLAS headers in '+' '.join(self.include)+' give '+('64' if self.known64 == '64' else '32')+'-bit integers, but the OpenBLAS library loaded at run time uses '+('64' if runtime64 else '32')+'-bit integers\n'
+                         +'openblas_get_config() of the loaded library: '+lines[0][2:]+'\n'
+                         +'LD_LIBRARY_PATH (DYLD_LIBRARY_PATH on macOS) probably selects a different OpenBLAS library\n'
+                         +'LD_LIBRARY_PATH='+os.environ.get('LD_LIBRARY_PATH','')+'\nDYLD_LIBRARY_PATH='+os.environ.get('DYLD_LIBRARY_PATH',''))
+    return
+
+  def checkIndexSize(self):
+    '''Determines from openblas_config.h if OpenBLAS uses 64-bit integers'''
+    if not self.include: return
+    oldFlags = self.compilers.CPPFLAGS
+    self.compilers.CPPFLAGS += ' '+self.headers.toString(self.include)
+    if self.checkCompile('#include <openblas_config.h>', '#if !defined(OPENBLAS_USE64BITINT)\n#error 32-bit integers\n#endif\n'):
+      self.known64 = '64'
+    elif self.checkCompile('#include <openblas_config.h>', ''):
+      self.known64 = '32'
+    self.compilers.CPPFLAGS = oldFlags
+    self.log.write('OpenBLAS integer size from openblas_config.h: '+getattr(self,'known64','unknown')+'\n')
     return
 
   def versionToStandardForm(self,ver):

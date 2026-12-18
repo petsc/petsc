@@ -855,6 +855,24 @@ PetscBool                   PetscViennaCLSynchronize = PETSC_FALSE;
 
 PetscBool PetscCIEnabled = PETSC_FALSE, PetscCIEnabledPortableErrorOutput = PETSC_FALSE;
 
+#if PetscDefined(HAVE_OPENBLAS)
+EXTERN_C_BEGIN
+char *openblas_get_config(void);
+EXTERN_C_END
+
+// The loader may find a different OpenBLAS than the one PETSc was configured with, for example through LD_LIBRARY_PATH
+static PetscErrorCode PetscCheckOpenBLASIndexSize_Private(void)
+{
+  const char *config = openblas_get_config();
+  char       *use64  = NULL;
+
+  PetscFunctionBegin;
+  PetscCall(PetscStrstr(config, "USE64BITINT", &use64));
+  PetscCheck((use64 != NULL) == PetscDefined(HAVE_64BIT_BLAS_INDICES), PETSC_COMM_SELF, PETSC_ERR_LIB, "PETSc was configured for %d-bit BLAS indices, but the OpenBLAS library loaded at run time uses %d-bit indices (openblas_get_config(): %s). Check LD_LIBRARY_PATH or, on macOS, DYLD_LIBRARY_PATH", PetscDefined(HAVE_64BIT_BLAS_INDICES) ? 64 : 32, use64 != NULL ? 64 : 32, config);
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+#endif
+
 /*
   PetscInitialize_Common  - shared code between C and Fortran initialization
 
@@ -1195,6 +1213,9 @@ PETSC_INTERN PetscErrorCode PetscInitialize_Common(const char *prog, const char 
   }
 #endif
 
+#if PetscDefined(HAVE_OPENBLAS)
+  PetscCall(PetscCheckOpenBLASIndexSize_Private());
+#endif
   PetscOptionsBegin(PETSC_COMM_WORLD, NULL, "BLAS options", "Sys");
   PetscCall(PetscOptionsName("-blas_view", "Display number of threads to use for BLAS operations", NULL, &blas_view_flag));
 #if PetscDefined(HAVE_BLI_THREAD_SET_NUM_THREADS) || PetscDefined(HAVE_MKL_SET_NUM_THREADS) || PetscDefined(HAVE_OPENBLAS_SET_NUM_THREADS)
