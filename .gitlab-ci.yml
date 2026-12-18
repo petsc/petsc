@@ -380,7 +380,8 @@ pause-for-approval:
         # stderr can print secrets. Redact them before the log reaches the disk.
         mkdir -p "$HOME/builds/opencode-logs"
         stderr_log="$HOME/builds/opencode-logs/mr$CI_MERGE_REQUEST_IID-$CI_JOB_ID.log"
-        { opencode run --model "$AI_MODEL" --auto "Review MR $CI_MERGE_REQUEST_IID using the skill $REVIEW_SKILL"; } 2> >(python3 lib/petsc/bin/maint/ai_review_redact.py > "$stderr_log") || true
+        TIME_LIMIT_PROMPT="Time limit: this process is killed at $(date -d '+35 min' '+%H:%M %Z'). Run date to check the time. At $(date -d '+30 min' '+%H:%M %Z') or later, stop reviewing and write ai-review.html and ai-review-low.html, recording unreviewed files and lines as coverage limitations."
+        { timeout --kill-after=2m 35m opencode run --standalone --model "$AI_MODEL" --auto "Review MR $CI_MERGE_REQUEST_IID using the skill $REVIEW_SKILL. $TIME_LIMIT_PROMPT"; } 2> >(python3 lib/petsc/bin/maint/ai_review_redact.py > "$stderr_log") || true
         # With the braces, this shell starts the filter and sets $! to its PID. Wait for it so that the log is complete.
         wait $! || true
         # opencode can exit 1 after a retried model call, or 0 before the review finishes. Pass only if ai-review.html has the marker that ai_review_finalize.py adds after both reports exist.
@@ -391,7 +392,7 @@ pause-for-approval:
       else
         echo "unknown AI_CLI '$AI_CLI'; expected claude or opencode"; exit 1
       fi
-  timeout: 1h
+  timeout: 40m
   allow_failure: true
   interruptible: true
   environment:
@@ -976,10 +977,10 @@ linux-pkgs-dbg-ftn-interfaces:
     - .linux_test
     - .coverage-disable
   tags:
-    - gce-u22-stage3
+    - el10
   variables:
     TEST_ARCH: arch-ci-linux-pkgs-dbg-ftn-interfaces
-    OMP_PROC_BIND: "false"
+    OMP_PROC_BIND: false
     OMP_NUM_THREADS: 4
     EXTRA_OPTIONS_INITIAL: -fp_trap
 
@@ -1203,12 +1204,11 @@ linux-ILP64:
   extends:
     - .stage-3
     - .linux_test
+    - .coverage-disable
   tags:
-    - gce-u22-stage3
+    - el10
   variables:
     TEST_ARCH: arch-ci-linux-ILP64
-    LOAD_MODULES: gcc/8.5.0 mpich/2-1.5-gcc-8.5.0
-    MAKE_CFLAGS: -Wno-discarded-qualifiers -Werror
 
 linux-64idx-i8-uni:
   extends:
@@ -1355,7 +1355,6 @@ coverage-analyze:
     - linux-64idx-i8
     - linux-gcc-ifc-cmplx
     - linux-opt-cxx-quad
-    - linux-ILP64
     - linux-64idx-i8-uni
   variables:
     PYTHON: python3

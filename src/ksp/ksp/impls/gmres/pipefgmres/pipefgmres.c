@@ -215,7 +215,6 @@ static PetscErrorCode KSPPIPEFGMRESCycle(PetscInt *itcount, KSP ksp)
     /* The recurred computation for the preconditioned vector (u) */
     PetscCall(VecCopy(Q, PREVEC(loc_it + 1)));
     PetscCall(VecMAXPY(PREVEC(loc_it + 1), loc_it + 1, lhh, &PREVEC(0)));
-    if (tt) PetscCall(VecScale(PREVEC(loc_it + 1), 1.0 / tt));
 
     /* Unshift an entry in the GS coefficients ("removing the bar") */
     lhh[loc_it] -= shift;
@@ -224,15 +223,18 @@ static PetscErrorCode KSPPIPEFGMRESCycle(PetscInt *itcount, KSP ksp)
        Note placement AFTER the "unshift" */
     PetscCall(VecCopy(W, ZVEC(loc_it + 1)));
     PetscCall(VecMAXPY(ZVEC(loc_it + 1), loc_it + 1, lhh, &ZVEC(0)));
-    if (tt) PetscCall(VecScale(ZVEC(loc_it + 1), 1.0 / tt));
 
     /* Happy Breakdown Check */
     hapbnd = PetscAbsScalar((tt) / *RS(loc_it));
     /* RS(loc_it) contains the res_norm from the last iteration  */
     hapbnd = PetscMin(pipefgmres->haptol, hapbnd);
     if (tt > hapbnd) {
+      const PetscReal inv_tt = 1.0 / tt;
+
+      PetscCall(VecScale(PREVEC(loc_it + 1), inv_tt));
+      PetscCall(VecScale(ZVEC(loc_it + 1), inv_tt));
       /* scale new direction by its norm  */
-      PetscCall(VecScale(VEC_VV(loc_it + 1), 1.0 / tt));
+      PetscCall(VecScale(VEC_VV(loc_it + 1), inv_tt));
     } else {
       /* This happens when the solution is exactly reached. */
       /* So there is no new direction... */

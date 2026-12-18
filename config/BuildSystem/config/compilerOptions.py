@@ -28,6 +28,8 @@ class CompilerOptions(config.base.Configure):
         if config.setCompilers.Configure.isClang(compiler, self.log):
           # gcc does not support -Wno-implicit-float-conversion so -Wconversion is always noisy
           flags.extend(['-Wconversion', '-Wno-sign-conversion', '-Wno-float-conversion', '-Wno-implicit-float-conversion', '-Qunused-arguments'])
+          if self.argDB['with-debugging'] and language == 'C':
+            flags.extend(['-ftrapping-math'])
           if config.setCompilers.Configure.isDarwinCatalina(self.log):
             flags.extend(['-fno-stack-check'])
         else:
@@ -151,8 +153,11 @@ class CompilerOptions(config.base.Configure):
           flags.extend(['-fstack-protector'])
         if config.setCompilers.Configure.isHIP(compiler, self.log):
             flags.extend(['-Wno-unused-command-line-argument'])
-        if config.setCompilers.Configure.isDarwinCatalina(self.log) and config.setCompilers.Configure.isClang(compiler, self.log):
-          flags.extend(['-fno-stack-check'])
+        if config.setCompilers.Configure.isClang(compiler, self.log):
+          if self.argDB['with-debugging'] and language == 'Cxx' and not config.setCompilers.Configure.isHIP(compiler, self.log):
+            flags.extend(['-ftrapping-math'])
+          if config.setCompilers.Configure.isDarwinCatalina(self.log):
+            flags.extend(['-fno-stack-check'])
         # The option below would prevent warnings about compiling C as C++ being deprecated, but it causes Clang to SEGV, http://llvm.org/bugs/show_bug.cgi?id=12924
         # flags.extend([('-x','c++')])
         if self.argDB['with-visibility']:
