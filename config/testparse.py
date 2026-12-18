@@ -48,7 +48,7 @@ sys.path.insert(0,maintdir)
 # These are special keys describing build
 buildkeys="requires TODO SKIP depends".split()
 
-acceptedkeys=set("test nsize requires command suffix diff_args args filter filter_output localrunfiles comments TODO SKIP output_file timeoutfactor env temporaries".split())
+acceptedkeys=set("test nsize requires command suffix diff_args args filter filter_output localrunfiles comments TODO SKIP output_file timeoutfactor env temporaries sequential".split())
 appendlist="args diff_args requires comments env".split()
 
 import re
@@ -58,7 +58,7 @@ def getDefaultOutputFileRoot(testname):
   Given testname, give DefaultRoot and DefaultOutputFilename
   e.g., runex1 gives ex1_1, output/ex1_1.out
   """
-  defroot=(re.sub("run","",testname) if testname.startswith("run") else testname)
+  defroot=(re.sub("^run","",testname) if testname.startswith("run") else testname)
   if not "_" in defroot: defroot=defroot+"_1"
   return defroot
 

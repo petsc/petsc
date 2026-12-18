@@ -6,6 +6,8 @@ import sys
 import time
 import shlex
 import operator
+import itertools
+import random
 sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
 from gmakegen import *
 
@@ -208,7 +210,7 @@ class generateExamples(Petsc):
 
     return altlist
 
-  def _getLoopVars(self,inDict,testname, isSubtest=False):
+  def _getLoopVars(self,inDict,testname):
     """
     Given: 'args: -bs {{1 2 3 4 5}} -pc_type {{cholesky sor}} -ksp_monitor'
     Return:
@@ -252,18 +254,9 @@ class generateExamples(Petsc):
         if varlist:
           loopVars[akey]['varlist']=varlist
 
-    # For subtests, args are always substituted in (not top level)
-    if isSubtest:
-      inDict['subargs'] += " "+" ".join(newargs)
-      inDict['args']=''
-      if 'label_suffix' in inDict:
-        inDict['label_suffix']+=lsuffix.rstrip('+').rstrip('_')
-      else:
-        inDict['label_suffix']=lsuffix.rstrip('+').rstrip('_')
-    else:
-      if loopVars:
-        inDict['args'] = ' '.join(newargs)
-        inDict['label_suffix']=lsuffix.rstrip('+').rstrip('_')
+    if loopVars:
+      inDict['args'] = ' '.join(newargs)
+      inDict['label_suffix']=lsuffix.rstrip('+').rstrip('_')
     return loopVars
 
   def getArgLabel(self,testDict):
@@ -276,10 +269,6 @@ class generateExamples(Petsc):
     """
     # Collect all of the args associated with a test
     argStr=("" if 'args' not in testDict else testDict['args'])
-    if 'subtests' in testDict:
-      for stest in testDict["subtests"]:
-         sd=testDict[stest]
-         argStr=argStr+("" if 'args' not in sd else sd['args'])
 
     # Now go through and cleanup
     argStr=re.sub('{{(.*?)}}',"",argStr)
@@ -328,6 +317,9 @@ class generateExamples(Petsc):
     self.tests[pkg][lang][nmtest]['exfile']=os.path.join(rpath,exfile)
     self.tests[pkg][lang][nmtest]['exec']=execname
     self.tests[pkg][lang][nmtest]['argLabel']=self.getArgLabel(testDict)
+    self.tests[pkg][lang][nmtest]['nsize']=testDict.get('nsize','1')
+    self.tests[pkg][lang][nmtest]['sequential']='rundir' in testDict
+    if 'after' in testDict: self.tests[pkg][lang][nmtest]['after']=nameSpace(testDict['after'],rpath)
     return
 
   def getExecname(self,exfile,rpath):
@@ -371,6 +363,8 @@ class generateExamples(Petsc):
     subst['executable']="../"+subst['execname']
     subst['testroot']=self.testroot_dir
     subst['testname']=testname
+    subst['rundir']=testDict.get('rundir',testname)
+    subst['cleanrundir']='false' if 'after' in testDict else 'true'
     dp = self.conf.get('DATAFILESPATH','')
     subst['datafilespath_line'] = 'DATAFILESPATH=${DATAFILESPATH:-"'+dp+'"}'
 
@@ -509,7 +503,7 @@ class generateExamples(Petsc):
     fh.write('\n\n')
     return
 
-  def getLoopVarsHead(self,loopVars,i,usedVars={}):
+  def getLoopVarsHead(self,loopVars,i):
     """
     Generate a nicely indented string with the format loops
     Here is what the data structure looks like
@@ -559,19 +553,11 @@ class generateExamples(Petsc):
       # Get variables to go into shell scripts.  last time testDict used
       subst=self.getSubstVars(testDict,rpath,testname)
       loopVars = self._getLoopVars(subst,testname)  # Alters subst as well
-      if 'subtests' in testDict:
-        # The subtests inherit inDict, so we don't need top-level loops.
-        loopVars = {}
 
       #Handle runfiles
       for lfile in subst.get('localrunfiles','').split():
         install_files(os.path.join(root, lfile),
                       os.path.join(runscript_dir, os.path.dirname(lfile)))
-      # Check subtests for local runfiles
-      for stest in subst.get("subtests",[]):
-        for lfile in testDict[stest].get('localrunfiles','').split():
-          install_files(os.path.join(root, lfile),
-                        os.path.join(runscript_dir, os.path.dirname(lfile)))
 
       # Now substitute the key variables into the header and footer
       header=self._substVars(subst,example_template.header)
@@ -594,26 +580,7 @@ class generateExamples(Petsc):
         (loopHead,j) = self.getLoopVarsHead(loopVars,j)
         if (loopHead): fh.write(loopHead+"\n")
 
-      # Subtests are special
-      allLoopVars=list(loopVars.keys())
-      if 'subtests' in testDict:
-        substP=subst   # Subtests can inherit args but be careful
-        k=0  # for label suffixes
-        for stest in testDict["subtests"]:
-          subst=substP.copy()
-          subst.update(testDict[stest])
-          subst['label_suffix']='+'+string.ascii_letters[k]; k+=1
-          sLoopVars = self._getLoopVars(subst,testname,isSubtest=True)
-          if sLoopVars:
-            (sLoopHead,j) = self.getLoopVarsHead(sLoopVars,j,allLoopVars)
-            allLoopVars+=list(sLoopVars.keys())
-            fh.write(sLoopHead+"\n")
-          fh.write(self.getCmds(subst,j)+"\n")
-          if sLoopVars:
-            (sLoopFoot,j) = self.getLoopVarsFoot(sLoopVars,j)
-            fh.write(sLoopFoot+"\n")
-      else:
-        fh.write(self.getCmds(subst,j)+"\n")
+      fh.write(self.getCmds(subst,j)+"\n")
 
       if loopVars:
         (loopFoot,j) = self.getLoopVarsFoot(loopVars,j)
@@ -622,13 +589,84 @@ class generateExamples(Petsc):
       fh.write(footer+"\n")
     return
 
+  def _expandTest(self,testname,testDict):
+    """
+      Expand a test with subtests and/or {{...}} loop arguments into a list of
+      concrete (name, dict) pairs, one per mpiexec invocation, so that each
+      invocation gets its own run script and make target.  All invocations of
+      the original test share the same output_file.  Loop values are folded
+      into the test name (only for multi-valued loops, to keep single-valued
+      names stable) and substituted into args/nsize.
+    """
+    argregex = re.compile(' (?=-[a-zA-Z])')
+    from testparse import parseLoopArgs
+
+    # Merge each subtest into the parent dict. Append the testparse.appendlist keys, as testparse does.
+    default_output = testDict.get('output_file',
+                                  'output/' + testparse.getDefaultOutputFileRoot(testname) + '.out')
+    if 'subtests' in testDict:
+      subkeys = set(testDict['subtests'])
+      entries = []
+      for k, stest in enumerate(testDict['subtests']):
+        td = {key: val for key, val in testDict.items() if key != 'subtests' and key not in subkeys}
+        for key, val in testDict[stest].items():
+          if key in testparse.appendlist and key in td:
+            td[key] = td[key] + ' ' + val
+          else:
+            td[key] = val
+        td.setdefault('output_file', default_output)
+        entries.append((testname + '_' + string.ascii_letters[k], td))
+    else:
+      td = dict(testDict)
+      td.setdefault('output_file', default_output)
+      entries = [(testname, td)]
+
+    expanded = []
+    for base, td in entries:
+      # Tokenize args into fixed parts and loop variables. Always treat nsize as a loop.
+      nsize = td.get('nsize', '1')
+      if '{{' not in nsize: nsize = '{{' + nsize + '}}'
+      _, nsize_vals, _ = parseLoopArgs('nsize ' + nsize)
+      nsize_vals = nsize_vals.split()
+      toks = []
+      for varset in argregex.split(td.get('args', '')):
+        if not varset.strip(): continue
+        if '{{' in varset:
+          keyvar, lvars, _ = parseLoopArgs(varset)
+          toks.append(('loop', keyvar, lvars.split()))
+        else:
+          toks.append(('fixed', varset.strip()))
+      # All copies of a repeated loop option take the same value, as in the old harness
+      loops = {tok[1]: tok[2] for tok in toks if tok[0] == 'loop'}
+      for combo in itertools.product(nsize_vals, *loops.values()):
+        new = dict(td)
+        new['nsize'] = combo[0]
+        val = dict(zip(loops, combo[1:]))
+        pieces = []
+        suffix = ''
+        if len(nsize_vals) > 1:
+          suffix += '_nsize-' + re.sub(r'[^A-Za-z0-9_.-]', '_', combo[0].replace(',', '__'))
+        for tok in toks:
+          if tok[0] == 'fixed':
+            pieces.append(tok[1])
+          else:
+            _, keyvar, vals = tok
+            pieces.append('-' + keyvar + ' ' + val[keyvar])
+            if len(vals) > 1:
+              suffix += '_%s-%s' % (keyvar, re.sub(r'[^A-Za-z0-9_.-]', '_', val[keyvar].replace(',', '__')))
+        new['args'] = ' '.join(pieces)
+        expanded.append((base + suffix, new))
+    return expanded
+
   def  genScriptsAndInfo(self,exfile,root,srcDict):
     """
     Generate scripts from the source file, determine if built, etc.
      For every test in the exfile with info in the srcDict:
       1. Determine if it needs to be run for this arch
-      2. Generate the script
-      3. Generate the data needed to write out the makefile in a
+      2. Expand subtests and {{...}} loops so each mpiexec invocation is
+         its own test with its own script and make target
+      3. Generate the script
+      4. Generate the data needed to write out the makefile in a
          convenient way
      All tests are *always* run, but some may be SKIP'd per the TAP standard
     """
@@ -651,9 +689,23 @@ class generateExamples(Petsc):
         del srcDict[test]
         continue
       srcDict[test]['execname']=execname   # Convenience in generating scripts
-      self.genRunScript(test,root,isRun,srcDict)
-      srcDict[test]['isrun']=isRun
-      self.addToTests(test,rpath,exfile,execname,srcDict[test])
+      sequential = srcDict[test].get('sequential','0').lower() in ('1','true','yes')
+      expanded = self._expandTest(test, srcDict[test])
+      del srcDict[test]
+      prev = None
+      for newname, newdict in expanded:
+        if newname in srcDict: print("Warning: test "+newname+" in "+exfile+" is generated more than once, appending _ to the name")
+        while newname in srcDict: newname += '_'
+        newdict['execname'] = execname
+        newdict['isrun'] = isRun
+        if sequential:
+          # Run in order in one directory, so a test can read files written by earlier tests
+          newdict['rundir'] = test
+          if prev: newdict['after'] = prev
+        srcDict[newname] = newdict
+        self.genRunScript(newname,root,isRun,srcDict)
+        self.addToTests(newname,rpath,exfile,execname,newdict)
+        prev = newname
 
     # This adds to datastructure for building deps
     if isBuilt: self.addToSources(exfile,rpath,srcDict)
@@ -1017,8 +1069,15 @@ class generateExamples(Petsc):
       for pkg in self.pkg_pkgs:
         # These grab the ones that are built
         for lang in LANGS:
+          # Sequential chains first, -n 1 targets last. A str seed keeps the shuffle stable, unlike hash().
+          ftests = list(self.tests[pkg][lang].keys())
+          seq = [f for f in ftests if self.tests[pkg][lang][f].get('sequential')]
+          n1 = [f for f in ftests if f not in seq and self.tests[pkg][lang][f].get('nsize','1') == '1']
+          non_n1 = [f for f in ftests if f not in seq and self.tests[pkg][lang][f].get('nsize','1') != '1']
+          random.Random(pkg + '.' + lang).shuffle(non_n1)
+          ordered_ftest = seq + non_n1 + n1
           testdeps=[]
-          for ftest in self.tests[pkg][lang]:
+          for ftest in ordered_ftest:
             test=os.path.basename(ftest)
             basedir=os.path.dirname(ftest)
             testdeps.append(nameSpace(test,basedir))
@@ -1026,7 +1085,7 @@ class generateExamples(Petsc):
           fd.write('test-%s.%s : $(test-%s.%s)\n' % (pkg, lang.replace('_','.'), pkg, lang.replace('_','.')))
 
           # test targets
-          for ftest in self.tests[pkg][lang]:
+          for ftest in ordered_ftest:
             test=os.path.basename(ftest)
             basedir=os.path.dirname(ftest)
             testdir="${TESTDIR}/"+basedir+"/"
@@ -1050,6 +1109,8 @@ class generateExamples(Petsc):
             if exfile in self.sources[pkg][lang]:
               for dep in self.sources[pkg][lang][exfile]:
                 fd.write(' %s' % os.path.join('$(TESTDIR)',dep))
+            if 'after' in self.tests[pkg][lang][ftest]:
+              fd.write(' %s.counts' % os.path.join('$(TESTDIR)/counts', self.tests[pkg][lang][ftest]['after']))
             fd.write('\n')
 
             # Now write the args:

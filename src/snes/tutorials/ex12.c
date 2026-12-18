@@ -1205,6 +1205,7 @@ int main(int argc, char **argv)
   # Restarting
   testset:
     suffix: restart
+    sequential: 1
     requires: hdf5 triangle !complex
     args: -run_type test -bc_type dirichlet -petscspace_degree 1
     test:

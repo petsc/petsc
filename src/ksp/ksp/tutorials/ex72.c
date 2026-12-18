@@ -787,7 +787,6 @@ int main(int argc, char **args)
          args: -mat_type mpibaij -matload_block_size 2
       test:
          args: -mat_type aij -mat_mumps_icntl_7 5
-         TODO: Need to determine if deprecated
 
    test:
       suffix: mumps_lu_parmetis

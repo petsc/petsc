@@ -1,6 +1,6 @@
 #!/bin/bash
 scriptname=$(basename "$0")
-rundir=${scriptname%.sh}
+rundir=${rundir:-${scriptname%.sh}}
 TIMEOUT=60
 timeoutfactor=${timeoutfactor:=}
 filter=${filter:=}
@@ -17,7 +17,12 @@ if test "$PWD"!="$(dirname "$0")"; then
   abspath_scriptdir=$PWD
 fi
 if test -d "${rundir}" && test -n "${rundir}"; then
-  rm -f "${rundir}"/*.tmp "${rundir}"/*.err "${rundir}"/*.out
+  if ${cleanrundir:-true}; then
+    rm -f "${rundir}"/*.tmp "${rundir}"/*.err "${rundir}"/*.out
+  else
+    # A later test of a sequential chain keeps the files of the earlier tests
+    rm -f "${rundir}"/timing.out
+  fi
 fi
 mkdir -p "${rundir}"
 if test -n "${runfiles:=}"; then
@@ -52,7 +57,7 @@ OPTIONS
   -m ................ Update results using petscdiff
   -M ................ Update alt files using petscdiff
   -o <arg> .......... Output format: 'interactive', 'err_only'
-  -p ................ Print command:  Print first command and exit
+  -p ................ Print command: Print the command and exit
   -t ................ Override the default timeout (default=$TIMEOUT sec)
   -U ................ run cUda-memcheck
   -V ................ run Valgrind
