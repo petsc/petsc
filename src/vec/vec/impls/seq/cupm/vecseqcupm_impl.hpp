@@ -2350,8 +2350,6 @@ inline PetscErrorCode VecSeq_CUPM<T>::SetRandom(Vec v, PetscRandom rand) noexcep
   } else {
     PetscCall(MaybeIncrementEmptyLocalVec(v));
   }
-  // REVIEW ME: flops????
-  // REVIEW ME: Timing???
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
