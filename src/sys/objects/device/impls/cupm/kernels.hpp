@@ -20,7 +20,9 @@ namespace util
 template <typename SizeType, typename T>
 PETSC_DEVICE_INLINE_DECL static void grid_stride_1D(const SizeType size, T &&func) noexcept
 {
-  for (SizeType i = blockIdx.x * blockDim.x + threadIdx.x; i < size; i += blockDim.x * gridDim.x) func(i);
+  const auto threads = static_cast<SizeType>(blockDim.x);
+
+  for (SizeType i = blockIdx.x * threads + threadIdx.x; i < size; i += threads * gridDim.x) func(i);
   return;
 }
 
