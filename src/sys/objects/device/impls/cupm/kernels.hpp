@@ -17,6 +17,30 @@ namespace kernels
 namespace util
 {
 
+// wrap a fixed-size coefficient array so the kernel receives it by value
+template <typename Array>
+struct Coefficients {
+  using value_type = typename std::remove_extent<Array>::type;
+
+  Array values;
+
+  PETSC_HOSTDEVICE_INLINE_DECL value_type       &operator[](std::size_t i) noexcept { return values[i]; }
+  PETSC_HOSTDEVICE_INLINE_DECL const value_type &operator[](std::size_t i) const noexcept { return values[i]; }
+
+  // host complex coefficients can have weaker alignment than the device type
+  template <typename T>
+  PetscErrorCode copy(const T *src, std::size_t n = size()) noexcept
+  {
+    static_assert(sizeof(T) == sizeof(values[0]), "Mismatched coefficient sizes");
+
+    PetscFunctionBegin;
+    PetscCall(PetscMemcpy(values, src, n * sizeof(T)));
+    PetscFunctionReturn(PETSC_SUCCESS);
+  }
+
+  static constexpr std::size_t size() noexcept { return std::extent<Array>::value; }
+};
+
 template <typename SizeType, typename T>
 PETSC_DEVICE_INLINE_DECL static void grid_stride_1D(const SizeType size, T &&func) noexcept
 {

@@ -468,6 +468,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::AYPXAsync(Vec yin, PetscScalar alpha, Vec 
     PetscCall(PetscLogGpuTimeEnd());
   } else if (alpha == PetscScalar(-1.0)) {
     PetscCall(PointwiseBinary_(device::cupm::functors::minus<PetscScalar>{}, xin, yin, yin, dctx));
+    PetscFunctionReturn(PETSC_SUCCESS);
   } else if (n) {
     const auto       alphaIsOne = alpha == PetscScalar(1.0);
     const auto       calpha     = cupmScalarPtrCast(&alpha);
@@ -1026,9 +1027,7 @@ namespace kernels
 {
 
 template <std::size_t N>
-struct MAXPYCoefficients {
-  PetscScalar values[N];
-};
+using MAXPYCoefficients = device::cupm::kernels::util::Coefficients<PetscScalar[N]>;
 
 template <typename... Args>
 PETSC_KERNEL_DECL static void MAXPY_kernel(const PetscInt size, PetscScalar *PETSC_RESTRICT xptr, const MAXPYCoefficients<sizeof...(Args)> alpha, Args... yptr)
@@ -1040,7 +1039,7 @@ PETSC_KERNEL_DECL static void MAXPY_kernel(const PetscInt size, PetscScalar *PET
     auto sum = xptr[i];
 
 #pragma unroll
-    for (auto j = 0; j < N; ++j) sum += alpha.values[j] * yptr_p[j][i];
+    for (auto j = 0; j < N; ++j) sum += alpha[j] * yptr_p[j][i];
     xptr[i] = sum;
   });
   return;
@@ -1067,18 +1066,10 @@ template <device::cupm::DeviceType T>
 template <std::size_t... Idx>
 inline PetscErrorCode VecSeq_CUPM<T>::MAXPY_kernel_dispatch_(PetscDeviceContext dctx, cupmStream_t stream, PetscScalar *xptr, const PetscScalar *aptr, const Vec *yin, PetscInt size, util::index_sequence<Idx...>) noexcept
 {
-#if PetscDefined(USE_COMPLEX)
   kernels::MAXPYCoefficients<sizeof...(Idx)> alpha;
-#else
-  const kernels::MAXPYCoefficients<sizeof...(Idx)> alpha{{aptr[Idx]...}};
-#endif
 
   PetscFunctionBegin;
-#if PetscDefined(USE_COMPLEX)
-  /* C complex coefficients may have weaker alignment than the CUDA/HIP complex type.
-     Use a byte copy: PetscArraycpy() can select a typed scalar copy at configure time. */
-  std::memcpy(static_cast<void *>(alpha.values), static_cast<const void *>(aptr), sizeof(alpha.values));
-#endif
+  PetscCall(alpha.copy(aptr));
   // clang-format off
   PetscCall(
     PetscCUPMLaunchKernel1D(
@@ -1703,6 +1694,13 @@ inline PetscErrorCode VecSeq_CUPM<T>::AXPBYPCZAsync(Vec zin, PetscScalar alpha, 
   PetscFunctionBegin;
   if (!dctx) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
   if (gamma != PetscScalar(1.0)) PetscCall(ScaleAsync(zin, gamma, dctx));
+  else if (alpha != PetscScalar(0.0) && beta != PetscScalar(0.0) && xin->boundtocpu == PETSC_FALSE && yin->boundtocpu == PETSC_FALSE) {
+    const PetscScalar a[] = {alpha, beta};
+    Vec               v[] = {xin, yin};
+
+    PetscCall(MAXPYAsync(zin, 2, a, v, dctx));
+    PetscFunctionReturn(PETSC_SUCCESS);
+  }
   PetscCall(AXPYAsync(zin, alpha, xin, dctx));
   PetscCall(AXPYAsync(zin, beta, yin, dctx));
   PetscFunctionReturn(PETSC_SUCCESS);
