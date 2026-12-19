@@ -28,15 +28,25 @@ important. We use several conventions
     enforced.
 
 04. Functions that are private to PETSc (not callable by the application
-    code) either
+    code) are either implementations of a public operation or helpers.
 
-    - have an appended `_Private` (for example, `StashValues_Private`)
-      or
-    - have an appended `_Subtype` (for example, `MatMult_SeqAIJ`).
+    - An implementation ends in an implementation suffix. For example,
+      `MatMult_SeqAIJ()` implements `MatMult()`. It keeps this name whether
+      or not other files call it.
+    - An undocumented helper used only in its own source file ends in
+      `_Private`.
 
     In addition, functions that are not intended for use outside of a
     particular file are declared `static`. Also, see the item
     on symbol visibility in {ref}`usage_of_petsc_functions_and_macros`.
+
+    A new helper function, macro, enum, or struct that more than one source
+    file uses needs a developer-level manual page (`Level: developer`, see
+    {ref}`manual_page_format`), not a plain comment. Give each such helper a
+    descriptive name without `_Private`. Put
+    `// PetscClangLinter pragma disable: -fdoc-internal-linkage` immediately
+    before the manual-page block of a documented `PETSC_INTERN` or `static`
+    function, as `KSPCheckPCMPI()` does.
 
 05. Function names in structures (for example, `_matops`) are the same
     as the base application function name without the object prefix and
@@ -572,7 +582,9 @@ Even with the use of `clang-format` there are still many decisions about code fo
     example
 
     - `MatStashCreate_Private()` is marked `PETSC_INTERN` as it is used
-      across compilation units, but only within the `Mat` package;
+      across compilation units, but only within the `Mat` package (new
+      shared helpers need a developer manual page and a name without
+      `_Private`, as item 04 of the Names section requires);
     - all functions, such as `KSPCreate()`, included in the public
       headers (`include/petsc*.h`) should be marked `PETSC_EXTERN`;
     - `VecLoad_Default()` is marked
