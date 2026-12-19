@@ -48,3 +48,59 @@ $ FOO - a foo
 typedef enum {
   FOO
 } BadSpellingEnum;
+
+/*E
+  ValuesListEnum - Lorem ipsum dolor sit amet
+
+  Values:
++ `ALPHA` - an alpha
+. `BETA`  - a beta
+- `GAMMA` - a gamma
+
+  Level: advanced
+
+.seealso: `WellFormedEnum`
+E*/
+typedef enum {
+  ALPHA,
+  BETA,
+  GAMMA
+} ValuesListEnum;
+
+/*E
+  MisalignedValuesListEnum - Lorem ipsum dolor sit amet
+
+  Values:
++ `DELTA` - a delta
+. `EPSILON` - an epsilon
+-  `ZETA` - a zeta
+
+  Level: advanced
+
+.seealso: `ValuesListEnum`
+E*/
+typedef enum {
+  DELTA,
+  EPSILON,
+  ZETA
+} MisalignedValuesListEnum;
+
+/*E
+  ValuesProseEnum - Lorem ipsum dolor sit amet
+
+  Values:
++ `ETA`   - an eta
+- `THETA` - a theta
+
+  Level: advanced
+
+  Note:
+  Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor with the
+  values `ETA` and `THETA`, ut labore et dolore magna aliqua.
+
+.seealso: `ValuesListEnum`
+E*/
+typedef enum {
+  ETA,
+  THETA
+} ValuesProseEnum;

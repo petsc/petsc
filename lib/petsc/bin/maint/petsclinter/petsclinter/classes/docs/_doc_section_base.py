@@ -218,6 +218,8 @@ class SectionBase(DocBase):
   items: Any
   seen_headers: dict[str, list[SourceRange]]
   solitary: bool
+  # whether a line must contain the title and ':' to count as a heading of this section
+  requires_colon: ClassVar[bool] = False
 
   # to pacify type checkers...
   diags: DiagnosticMap

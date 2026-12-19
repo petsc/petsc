@@ -101,6 +101,20 @@
 > 46: .seealso:                         IllFormedEnum,[33m[1mWellFormedEnum[0m,WellFormedEnum,WellFormedEnum,BadSpellingEnum,BadSpellingEnum
                                                       [33m[1m^^^^^^^^^^^^^^[0m
   47: */
+[31m[1m./src/sys/tests/linter/testValidEnumDocstrings.c:74:11: error:[0m Description 'a delta' must be aligned to 1 space from longest (valid) argument '`EPSILON`' [-fdoc-param-list-alignment]:
+  72: 
+  73:   Values:
+> 74: + `DELTA` [33m[1m- a delta[0m
+                [33m[1m^^^^^^^^^[0m
+  75: . `EPSILON` - an epsilon
+  76: -  `ZETA` - a zeta
+[31m[1m./src/sys/tests/linter/testValidEnumDocstrings.c:76:3: error:[0m Argument '`ZETA`' must be 1 space from prefix '-' [-fdoc-param-list-alignment]:
+  74: + `DELTA` - a delta
+  75: . `EPSILON` - an epsilon
+> 76: - [33m[1m `ZETA` - a zeta[0m
+        [33m[1m^^^^^^^^^^^^^^^^[0m
+  77: 
+  78:   Level: advanced
 <--- LEFT --->
 [31m[1m./src/sys/tests/linter/testValidEnumDocstrings.c:21:1: error:[0m Synopsis seems to be missing a description separator; I suspect you may be using ' ' as a separator instead of '-'. Expected 'IllFormedEnum - -' [-fdoc-synopsis-wrong-description-separator]:
   19: 
