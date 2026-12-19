@@ -61,7 +61,8 @@ unrelated conversations or prescribe the user's conversational style.
 
 - Public function names use capitalized components, for example `KSPSolve()` and `MatGetOrdering()`.
 - Enum constants and macros are uppercase with underscores, for example `MAT_FINAL_ASSEMBLY`.
-- Private PETSc functions generally end in `_Private` or include an implementation suffix such as `MatMult_SeqAIJ`.
+- Private PETSc functions are either implementations of a public operation or helpers. An implementation ends in an implementation suffix, such as `MatMult_SeqAIJ()` for `MatMult()`, whether or not other files call it. An undocumented helper used only in its own source file ends in `_Private`.
+- Document each new helper function, macro, enum, or struct that more than one source file uses with a developer manual page (`/*@`, `/*MC`, `/*E`, `/*J`, or `/*S` with `Level: developer`), not a plain comment. Give each such helper a descriptive name without `_Private`. Put `// PetscClangLinter pragma disable: -fdoc-internal-linkage` immediately before the manual-page block of a documented `PETSC_INTERN` or `static` function, as `KSPCheckPCMPI()` does.
 - Implementation functions should start with the interface operation name and then the implementation name, for example `KSPSolve_GMRES()`.
 - Options database keys are lowercase with underscores and usually mirror the setter name without `set`, for example `-ksp_gmres_restart`.
 - Options-line syntax (applies in **all** documentation — `/*@ @*/` blocks, `/*MC M*/` blocks, `.md` chapters, and prose comments):
