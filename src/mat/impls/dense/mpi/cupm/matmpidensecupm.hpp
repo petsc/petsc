@@ -336,12 +336,11 @@ inline PetscErrorCode MatDense_MPI_CUPM<T>::GetColumnVec(Mat A, PetscInt col, Ve
   PetscCheck(!mimpl->matinuse, PetscObjectComm(pobj), PETSC_ERR_ORDER, "Need to call MatDenseRestoreSubMatrix() first");
   mimpl->vecinuse = col + 1;
 
-  if (!mimpl->cvec) PetscCall(MatDenseCreateColumnVec_Private(A, &mimpl->cvec));
-
   PetscCall(MatDenseGetLDA(mimpl_A, &lda));
   // Writing one column must preserve the other columns on the device
   if (access == PETSC_MEMORY_ACCESS_WRITE && mimpl_A->cmap->n > 1) PetscCall(MatDenseCUPMGetArray_Private<T, PETSC_MEMORY_ACCESS_READ_WRITE>(mimpl_A, const_cast<PetscScalar **>(&mimpl->ptrinuse)));
   else PetscCall(MatDenseCUPMGetArray_Private<T, access>(mimpl_A, const_cast<PetscScalar **>(&mimpl->ptrinuse)));
+  if (mimpl->cvec == nullptr) PetscCall(MatDenseCreateColumnVec_Private(A, PETSC_MEMTYPE_CUPM(), mimpl->ptrinuse, &mimpl->cvec));
   PetscCall(MatDense_Seq_CUPM<T>::PlaceColumnVecArray(mimpl->cvec, const_cast<PetscScalar *>(mimpl->ptrinuse) + static_cast<std::size_t>(col) * static_cast<std::size_t>(lda)));
 
   if (access == PETSC_MEMORY_ACCESS_READ) PetscCall(VecLockReadPush(mimpl->cvec));
