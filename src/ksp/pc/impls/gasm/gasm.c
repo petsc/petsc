@@ -27,8 +27,8 @@ typedef struct {
   IS        *iis;           /* index sets that define the inner (conceptually, nonoverlapping) subdomains */
   KSP       *ksp;           /* linear solvers for each subdomain */
   Mat       *pmat;          /* subdomain block matrices */
-  Vec        gx, gy;        /* Merged work vectors */
-  Vec       *x, *y;         /* Split work vectors; storage aliases pieces of storage of the above merged vectors. */
+  Vec        gx, gy;        /* Merged work vectors that PCSetUp_GASM() releases when nmax == 1 */
+  Vec       *x, *y;         /* Subdomain work vectors that alias slices of gx and gy during solves when nmax > 1 */
   VecScatter gorestriction; /* merged restriction to disjoint union of outer subdomains */
   VecScatter girestriction; /* merged restriction to disjoint union of inner subdomains */
   VecScatter pctoouter;
@@ -588,8 +588,11 @@ static PetscErrorCode PCSetUp_GASM(PC pc)
     if (!pc->setupcalled) PetscCall(KSPSetFromOptions(osm->ksp[i]));
   }
   if (!pc->setupcalled) {
-    /* MatCreateVecs() would allocate arrays before they are needed. Create arrayless work vectors where supported because
-       PCApply_GASM() and PCApplyTranspose_GASM() place the merged vectors' arrays into them. */
+    // With a single subdomain per process, the scatters can use the subdomain vectors directly
+    if (osm->nmax == 1) {
+      PetscCall(VecDestroy(&osm->gx));
+      PetscCall(VecDestroy(&osm->gy));
+    }
     PetscCall(PetscMalloc1(osm->n, &osm->x));
     PetscCall(PetscMalloc1(osm->n, &osm->y));
     for (PetscInt i = 0; i < osm->n; ++i) {
@@ -598,13 +601,18 @@ static PetscErrorCode PCSetUp_GASM(PC pc)
       PetscMPIInt subsize;
       PetscBool   boundtocpu, bindingpropagates, iskok;
 
-      PetscCall(MatGetVecType(osm->pmat[i], &vtype));
-      PetscCall(PetscStrcmpAny(vtype, &iskok, VECKOKKOS, VECSEQKOKKOS, VECMPIKOKKOS, ""));
       PetscCall(ISGetLocalSize(osm->ois[i], &oni));
       PetscCall(ISGetSize(osm->ois[i], &oNi));
       PetscCall(MatGetLocalSize(osm->pmat[i], &m, &n));
       PetscCall(MatGetSize(osm->pmat[i], &M, &N));
       PetscCheck(m == oni && n == oni && M == oNi && N == oNi, PetscObjectComm((PetscObject)osm->pmat[i]), PETSC_ERR_ARG_SIZ, "Modified submatrix %" PetscInt_FMT " has size %" PetscInt_FMT " x %" PetscInt_FMT " (local %" PetscInt_FMT " x %" PetscInt_FMT "), but its outer index set has size %" PetscInt_FMT " (local %" PetscInt_FMT ")", i, M, N, m, n, oNi, oni);
+      if (osm->nmax == 1) {
+        PetscCall(MatCreateVecs(osm->pmat[i], &osm->x[i], &osm->y[i]));
+        continue;
+      }
+      // Otherwise, place slices of the merged host arrays into arrayless vectors where supported
+      PetscCall(MatGetVecType(osm->pmat[i], &vtype));
+      PetscCall(PetscStrcmpAny(vtype, &iskok, VECKOKKOS, VECSEQKOKKOS, VECMPIKOKKOS, ""));
       PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)osm->pmat[i]), &subsize));
       PetscCall(MatBoundToCPU(osm->pmat[i], &boundtocpu));
       PetscCall(MatGetBindingPropagates(osm->pmat[i], &bindingpropagates));
@@ -644,14 +652,25 @@ static PetscErrorCode PCSetUpOnBlocks_GASM(PC pc)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode PCApply_GASM(PC pc, Vec xin, Vec yout)
+static PetscErrorCode PCGASMGetScatters_Private(PC pc, PetscBool transpose, VecScatter *restriction, VecScatter *prolongation)
 {
-  PC_GASM           *osm = (PC_GASM *)pc->data;
-  const PetscScalar *gxarray;
-  PetscScalar       *gyarray;
-  PetscInt           i, oni, on;
-  Vec                x, y;
-  ScatterMode        forward = SCATTER_FORWARD, reverse = SCATTER_REVERSE;
+  PC_GASM *osm = (PC_GASM *)pc->data;
+
+  PetscFunctionBegin;
+  *restriction  = (osm->type & (transpose == PETSC_TRUE ? PC_GASM_INTERPOLATE : PC_GASM_RESTRICT)) ? osm->gorestriction : osm->girestriction;
+  *prolongation = (osm->type & (transpose == PETSC_TRUE ? PC_GASM_RESTRICT : PC_GASM_INTERPOLATE)) ? osm->gorestriction : osm->girestriction;
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+static PetscErrorCode PCApply_GASM_Private(PC pc, Vec xin, Vec yout, PetscBool transpose)
+{
+  PC_GASM           *osm     = (PC_GASM *)pc->data;
+  const PetscScalar *gxarray = NULL;
+  PetscScalar       *gyarray = NULL;
+  PetscInt           oni     = 0;
+  Vec                x, y, gx = osm->nmax == 1 ? osm->x[0] : osm->gx, gy = osm->nmax == 1 ? osm->y[0] : osm->gy;
+  VecScatter         restriction, prolongation;
+  PetscBool          nonzero = PETSC_TRUE;
 
   PetscFunctionBegin;
   if (osm->pctoouter) {
@@ -663,52 +682,51 @@ static PetscErrorCode PCApply_GASM(PC pc, Vec xin, Vec yout)
     x = xin;
     y = yout;
   }
-  /*
-     support for limiting the restriction or interpolation only to the inner
-     subdomain values (leaving the other values 0).
-  */
-  if (!(osm->type & PC_GASM_RESTRICT)) {
-    /* have to zero the work RHS since scatter may leave some slots empty */
-    PetscCall(VecZeroEntries(osm->gx));
-    PetscCall(VecScatterBegin(osm->girestriction, x, osm->gx, INSERT_VALUES, forward));
-  } else {
-    PetscCall(VecScatterBegin(osm->gorestriction, x, osm->gx, INSERT_VALUES, forward));
+  PetscCall(PCGASMGetScatters_Private(pc, transpose, &restriction, &prolongation));
+  if (restriction == osm->girestriction) PetscCall(VecZeroEntries(gx));
+  PetscCall(VecScatterBegin(restriction, x, gx, INSERT_VALUES, SCATTER_FORWARD));
+  if (osm->nmax == 1) PetscCall(KSPGetInitialGuessNonzero(osm->ksp[0], &nonzero));
+  if (nonzero == PETSC_TRUE) PetscCall(VecZeroEntries(gy));
+  PetscCall(VecScatterEnd(restriction, x, gx, INSERT_VALUES, SCATTER_FORWARD));
+
+  if (osm->nmax > 1) {
+    PetscCall(VecGetArrayRead(gx, &gxarray));
+    PetscCall(VecGetArray(gy, &gyarray));
   }
-  PetscCall(VecZeroEntries(osm->gy));
-  if (!(osm->type & PC_GASM_RESTRICT)) {
-    PetscCall(VecScatterEnd(osm->girestriction, x, osm->gx, INSERT_VALUES, forward));
-  } else {
-    PetscCall(VecScatterEnd(osm->gorestriction, x, osm->gx, INSERT_VALUES, forward));
-  }
-  /* do the subdomain solves */
-  PetscCall(VecGetArrayRead(osm->gx, &gxarray));
-  PetscCall(VecGetArray(osm->gy, &gyarray));
-  for (i = 0, on = 0; i < osm->n; ++i, on += oni) {
-    PetscCall(ISGetLocalSize(osm->ois[i], &oni));
-    PetscCall(VecPlaceArray(osm->x[i], PetscSafePointerPlusOffset(gxarray, on)));
-    PetscCall(VecPlaceArray(osm->y[i], PetscSafePointerPlusOffset(gyarray, on)));
-    PetscCall(PetscLogEventBegin(PC_ApplyOnBlocks, osm->ksp[i], osm->x[i], osm->y[i], 0));
-    PetscCall(KSPSolve(osm->ksp[i], osm->x[i], osm->y[i]));
+  for (PetscInt i = 0, on = 0; i < osm->n; ++i, on += oni) {
+    if (osm->nmax > 1) {
+      PetscCall(ISGetLocalSize(osm->ois[i], &oni));
+      PetscCall(VecPlaceArray(osm->x[i], PetscSafePointerPlusOffset(gxarray, on)));
+      PetscCall(VecPlaceArray(osm->y[i], PetscSafePointerPlusOffset(gyarray, on)));
+    }
+    PetscCall(PetscLogEventBegin(transpose == PETSC_TRUE ? PC_ApplyTransposeOnBlocks : PC_ApplyOnBlocks, osm->ksp[i], osm->x[i], osm->y[i], 0));
+    if (transpose == PETSC_TRUE) PetscCall(KSPSolveTranspose(osm->ksp[i], osm->x[i], osm->y[i]));
+    else PetscCall(KSPSolve(osm->ksp[i], osm->x[i], osm->y[i]));
     PetscCall(KSPCheckSolve(osm->ksp[i], pc, osm->y[i]));
-    PetscCall(PetscLogEventEnd(PC_ApplyOnBlocks, osm->ksp[i], osm->x[i], osm->y[i], 0));
-    PetscCall(VecResetArray(osm->x[i]));
-    PetscCall(VecResetArray(osm->y[i]));
+    PetscCall(PetscLogEventEnd(transpose == PETSC_TRUE ? PC_ApplyTransposeOnBlocks : PC_ApplyOnBlocks, osm->ksp[i], osm->x[i], osm->y[i], 0));
+    if (osm->nmax > 1) {
+      PetscCall(VecResetArray(osm->x[i]));
+      PetscCall(VecResetArray(osm->y[i]));
+    }
   }
-  PetscCall(VecRestoreArrayRead(osm->gx, &gxarray));
-  PetscCall(VecRestoreArray(osm->gy, &gyarray));
-  /* do we need to zero y? */
+  if (osm->nmax > 1) {
+    PetscCall(VecRestoreArrayRead(gx, &gxarray));
+    PetscCall(VecRestoreArray(gy, &gyarray));
+  }
   PetscCall(VecZeroEntries(y));
-  if (!(osm->type & PC_GASM_INTERPOLATE)) {
-    PetscCall(VecScatterBegin(osm->girestriction, osm->gy, y, ADD_VALUES, reverse));
-    PetscCall(VecScatterEnd(osm->girestriction, osm->gy, y, ADD_VALUES, reverse));
-  } else {
-    PetscCall(VecScatterBegin(osm->gorestriction, osm->gy, y, ADD_VALUES, reverse));
-    PetscCall(VecScatterEnd(osm->gorestriction, osm->gy, y, ADD_VALUES, reverse));
-  }
+  PetscCall(VecScatterBegin(prolongation, gy, y, ADD_VALUES, SCATTER_REVERSE));
+  PetscCall(VecScatterEnd(prolongation, gy, y, ADD_VALUES, SCATTER_REVERSE));
   if (osm->pctoouter) {
     PetscCall(VecScatterBegin(osm->pctoouter, y, yout, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(osm->pctoouter, y, yout, INSERT_VALUES, SCATTER_FORWARD));
   }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+static PetscErrorCode PCApply_GASM(PC pc, Vec x, Vec y)
+{
+  PetscFunctionBegin;
+  PetscCall(PCApply_GASM_Private(pc, x, y, PETSC_FALSE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -773,8 +791,7 @@ static PetscErrorCode PCMatApply_GASM_Private(PC pc, Mat Xin, Mat Yout, PetscBoo
     X = Xin;
     Y = Yout;
   }
-  restriction  = ((transpose == PETSC_FALSE && !(osm->type & PC_GASM_RESTRICT)) || (transpose == PETSC_TRUE && !(osm->type & PC_GASM_INTERPOLATE))) ? osm->girestriction : osm->gorestriction;
-  prolongation = ((transpose == PETSC_FALSE && !(osm->type & PC_GASM_INTERPOLATE)) || (transpose == PETSC_TRUE && !(osm->type & PC_GASM_RESTRICT))) ? osm->girestriction : osm->gorestriction;
+  PetscCall(PCGASMGetScatters_Private(pc, transpose, &restriction, &prolongation));
   PetscCall(KSPGetInitialGuessNonzero(osm->ksp[0], &nonzero));
   if (restriction == osm->girestriction) PetscCall(MatZeroEntries(Z));
   PetscCall(MatDenseScatter_Private(restriction, X, Z, INSERT_VALUES, SCATTER_FORWARD));
@@ -804,73 +821,10 @@ static PetscErrorCode PCMatApplyTranspose_GASM(PC pc, Mat X, Mat Y)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode PCApplyTranspose_GASM(PC pc, Vec xin, Vec yout)
+static PetscErrorCode PCApplyTranspose_GASM(PC pc, Vec x, Vec y)
 {
-  PC_GASM           *osm = (PC_GASM *)pc->data;
-  const PetscScalar *gxarray;
-  PetscScalar       *gyarray;
-  PetscInt           i, oni, on;
-  Vec                x, y;
-  ScatterMode        forward = SCATTER_FORWARD, reverse = SCATTER_REVERSE;
-
   PetscFunctionBegin;
-  if (osm->pctoouter) {
-    PetscCall(VecScatterBegin(osm->pctoouter, xin, osm->pcx, INSERT_VALUES, SCATTER_REVERSE));
-    PetscCall(VecScatterEnd(osm->pctoouter, xin, osm->pcx, INSERT_VALUES, SCATTER_REVERSE));
-    x = osm->pcx;
-    y = osm->pcy;
-  } else {
-    x = xin;
-    y = yout;
-  }
-  /*
-     Support for limiting the restriction or interpolation to only local
-     subdomain values (leaving the other values 0).
-
-     Note: these are reversed from the PCApply_GASM() because we are applying the
-     transpose of the three terms
-  */
-  if (!(osm->type & PC_GASM_INTERPOLATE)) {
-    /* have to zero the work RHS since scatter may leave some slots empty */
-    PetscCall(VecZeroEntries(osm->gx));
-    PetscCall(VecScatterBegin(osm->girestriction, x, osm->gx, INSERT_VALUES, forward));
-  } else {
-    PetscCall(VecScatterBegin(osm->gorestriction, x, osm->gx, INSERT_VALUES, forward));
-  }
-  PetscCall(VecZeroEntries(osm->gy));
-  if (!(osm->type & PC_GASM_INTERPOLATE)) {
-    PetscCall(VecScatterEnd(osm->girestriction, x, osm->gx, INSERT_VALUES, forward));
-  } else {
-    PetscCall(VecScatterEnd(osm->gorestriction, x, osm->gx, INSERT_VALUES, forward));
-  }
-  /* do the local solves */
-  PetscCall(VecGetArrayRead(osm->gx, &gxarray));
-  PetscCall(VecGetArray(osm->gy, &gyarray));
-  for (i = 0, on = 0; i < osm->n; ++i, on += oni) { /* Note that the solves are local, so we can go to osm->n, rather than osm->nmax. */
-    PetscCall(ISGetLocalSize(osm->ois[i], &oni));
-    PetscCall(VecPlaceArray(osm->x[i], PetscSafePointerPlusOffset(gxarray, on)));
-    PetscCall(VecPlaceArray(osm->y[i], PetscSafePointerPlusOffset(gyarray, on)));
-    PetscCall(PetscLogEventBegin(PC_ApplyTransposeOnBlocks, osm->ksp[i], osm->x[i], osm->y[i], 0));
-    PetscCall(KSPSolveTranspose(osm->ksp[i], osm->x[i], osm->y[i]));
-    PetscCall(KSPCheckSolve(osm->ksp[i], pc, osm->y[i]));
-    PetscCall(PetscLogEventEnd(PC_ApplyTransposeOnBlocks, osm->ksp[i], osm->x[i], osm->y[i], 0));
-    PetscCall(VecResetArray(osm->x[i]));
-    PetscCall(VecResetArray(osm->y[i]));
-  }
-  PetscCall(VecRestoreArrayRead(osm->gx, &gxarray));
-  PetscCall(VecRestoreArray(osm->gy, &gyarray));
-  PetscCall(VecZeroEntries(y));
-  if (!(osm->type & PC_GASM_RESTRICT)) {
-    PetscCall(VecScatterBegin(osm->girestriction, osm->gy, y, ADD_VALUES, reverse));
-    PetscCall(VecScatterEnd(osm->girestriction, osm->gy, y, ADD_VALUES, reverse));
-  } else {
-    PetscCall(VecScatterBegin(osm->gorestriction, osm->gy, y, ADD_VALUES, reverse));
-    PetscCall(VecScatterEnd(osm->gorestriction, osm->gy, y, ADD_VALUES, reverse));
-  }
-  if (osm->pctoouter) {
-    PetscCall(VecScatterBegin(osm->pctoouter, y, yout, INSERT_VALUES, SCATTER_FORWARD));
-    PetscCall(VecScatterEnd(osm->pctoouter, y, yout, INSERT_VALUES, SCATTER_FORWARD));
-  }
+  PetscCall(PCApply_GASM_Private(pc, x, y, PETSC_TRUE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
