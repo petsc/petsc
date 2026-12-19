@@ -288,11 +288,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::HostToDevice_(Mat m, PetscDeviceCont
       const auto src   = mimpl->v;
       const auto dest  = mcu->d_v;
 
-      if (lda > nrows) {
-        PetscCall(PetscCUPMMemcpy2DAsync(dest, lda, src, lda, nrows, ncols, cupmMemcpyHostToDevice, stream));
-      } else {
-        PetscCall(PetscCUPMMemcpyAsync(dest, src, lda * ncols, cupmMemcpyHostToDevice, stream));
-      }
+      PetscCall(PetscCUPMMemcpy2DAsync(dest, lda, src, lda, nrows, ncols, cupmMemcpyHostToDevice, stream));
     }
     PetscCall(PetscLogEventEnd(MAT_DenseCopyToGPU, m, 0, 0, 0));
     // order important, ensure that offloadmask is PETSC_OFFLOAD_BOTH
@@ -324,11 +320,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::DeviceToHost_(Mat m, PetscDeviceCont
       const auto dest = mimpl->v;
       const auto src  = MatCUPMCast(m)->d_v;
 
-      if (lda > nrows) {
-        PetscCall(PetscCUPMMemcpy2DAsync(dest, lda, src, lda, nrows, ncols, cupmMemcpyDeviceToHost, stream));
-      } else {
-        PetscCall(PetscCUPMMemcpyAsync(dest, src, lda * ncols, cupmMemcpyDeviceToHost, stream));
-      }
+      PetscCall(PetscCUPMMemcpy2DAsync(dest, lda, src, lda, nrows, ncols, cupmMemcpyDeviceToHost, stream));
     }
     PetscCall(PetscLogEventEnd(MAT_DenseCopyFromGPU, m, 0, 0, 0));
     // order is important, MatSeqDenseSetPreallocation() might set offloadmask
@@ -1403,13 +1395,8 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::Copy(Mat A, Mat B, MatStructure str)
       const auto lda_a = MatIMPLCast(A)->lda;
       const auto lda_b = MatIMPLCast(B)->lda;
 
-      if (lda_a > m || lda_b > m) {
-        PetscAssert(lda_b > 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "B lda (%" PetscBLASInt_FMT ") must be > 0 at this point, this indicates Mat%sSetPreallocation() was not called when it should have been!", lda_b, cupmNAME());
-        PetscAssert(lda_a > 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "A lda (%" PetscBLASInt_FMT ") must be > 0 at this point, this indicates Mat%sSetPreallocation() was not called when it should have been!", lda_a, cupmNAME());
-        PetscCall(PetscCUPMMemcpy2DAsync(vb.data(), lda_b, va.data(), lda_a, m, n, cupmMemcpyDeviceToDevice, stream));
-      } else {
-        PetscCall(PetscCUPMMemcpyAsync(vb.data(), va.data(), m * n, cupmMemcpyDeviceToDevice, stream));
-      }
+      PetscAssert(lda_a >= m && lda_b >= m, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Leading dimension smaller than the local row count");
+      PetscCall(PetscCUPMMemcpy2DAsync(vb.data(), lda_b, va.data(), lda_a, m, n, cupmMemcpyDeviceToDevice, stream));
     }
     PetscCall(PetscLogGpuTimeEnd());
   } else {
@@ -1433,11 +1420,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::ZeroEntries(Mat m) noexcept
     const auto ma  = m->rmap->n;
     const auto na  = m->cmap->n;
 
-    if (lda > ma) {
-      PetscCall(PetscCUPMMemset2DAsync(va.data(), lda, 0, ma, na, stream));
-    } else {
-      PetscCall(PetscCUPMMemsetAsync(va.data(), 0, ma * na, stream));
-    }
+    PetscCall(PetscCUPMMemset2DAsync(va.data(), lda, 0, ma, na, stream));
   }
   PetscCall(PetscLogGpuTimeEnd());
   PetscFunctionReturn(PETSC_SUCCESS);
