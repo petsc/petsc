@@ -2405,6 +2405,51 @@ class Configure(config.base.Configure):
       self.popLanguage()
     return
 
+  def getMacOSDeploymentTarget(self, language):
+    '''Returns the macOS deployment target, as a version string such as 27.2, that the compiler for language uses, or None if it cannot be determined'''
+    import re
+    self.pushLanguage(language)
+    try:
+      output = self.outputPreprocess('petscmacosmin __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__')
+    except RuntimeError:
+      output = ''
+    self.popLanguage()
+    m = re.search(r'petscmacosmin\s+(\d+)', output)
+    if not m: return None
+    # The value is 270200 for macOS 27.2 and 1090 for Mac OS X 10.9
+    v = int(m.group(1))
+    if v >= 100000: return str(v // 10000)+'.'+str((v // 100) % 100)
+    return str(v // 100)+'.'+str((v // 10) % 10)
+
+  def checkMacOSDeploymentTarget(self):
+    '''Makes the C++ and Fortran compilers use the macOS deployment target of the C compiler.
+       Otherwise, for example, GNU Fortran targets an older macOS than Apple Clang and the linker warns
+       "building for macOS-27.0, but linking with dylib ... which was built for newer version 27.2"'''
+    if 'MACOSX_DEPLOYMENT_TARGET' in os.environ:
+      self.logPrint('MACOSX_DEPLOYMENT_TARGET is set, so all compilers use it')
+      return
+    flags = ' '.join([str(getattr(self, flagsArg, '')) for flagsArg in ['CPPFLAGS', 'CFLAGS', 'CXXPPFLAGS', 'CXXFLAGS', 'FPPFLAGS', 'FFLAGS', 'LDFLAGS']])
+    flags += ' '+' '.join([' '.join(getattr(self, flagsArg, [])) for flagsArg in ['CC_LINKER_FLAGS', 'CXX_LINKER_FLAGS', 'FC_LINKER_FLAGS']])
+    if 'version-min' in flags:
+      self.logPrint('Compiler flags set the macOS deployment target, so it is not changed')
+      return
+    target = self.getMacOSDeploymentTarget('C')
+    if not target:
+      self.logPrint('Unable to determine the macOS deployment target of the C compiler')
+      return
+    self.logPrint('C compiler macOS deployment target is '+target)
+    flag = '-mmacosx-version-min='+target
+    if hasattr(self, 'CXX') and self.getMacOSDeploymentTarget('Cxx') != target:
+      self.pushLanguage('Cxx')
+      if self.checkCompilerFlag(flag): self.insertCompilerFlag(flag, 0)
+      self.popLanguage()
+    # The Fortran preprocessor may not define __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__, so always add the flag
+    if hasattr(self, 'FC'):
+      self.pushLanguage('FC')
+      if self.checkCompilerFlag(flag): self.insertCompilerFlag(flag, 0)
+      self.popLanguage()
+    return
+
   def checkLinkerWindows(self):
     '''Turns off linker warning about unknown .o files extension'''
     langMap = {'C':'CC','FC':'FC','Cxx':'CXX','CUDA':'CUDAC','HIP':'HIPC','SYCL':'SYCLC'}
@@ -2769,6 +2814,7 @@ if (dlclose(handle)) {
     self.executeTest(self.checkSharedLinker)
     if Configure.isDarwin(self.log):
       self.executeTest(self.checkLinkerMac)
+      self.executeTest(self.checkMacOSDeploymentTarget)
     if Configure.isCygwin(self.log):
       self.executeTest(self.checkLinkerWindows)
     self.executeTest(self.checkPIC)

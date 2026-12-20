@@ -355,7 +355,7 @@ prepend-path PATH "%s"
       # executable linker values
       self.setCompilers.pushLanguage('FC')
       self.addMakeMacro('FC_LINKER',self.setCompilers.getLinker())
-      self.addMakeMacro('FC_LINKER_FLAGS',self.setCompilers.getLinkerFlags())
+      self.addMakeMacro('FC_LINKER_FLAGS',(self.setCompilers.getLinkerFlags()+' '+self.compilers.fcNoDefaultRpathsFlag).strip())
       self.setCompilers.popLanguage()
 
       # F90 Modules

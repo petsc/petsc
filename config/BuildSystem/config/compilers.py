@@ -24,6 +24,7 @@ class Configure(config.base.Configure):
     self.clibs            = []  # libraries needed for linking using the C++ or Fortran compiler C source code compiled with C
     self.cxxlibs          = []  # libraries needed for linking using the C or Fortran compiler C++ source code compiled with C++
                                 # clibs is only used in this file. The final link line that PETSc users use includes cxxlibs and flibs
+    self.fcNoDefaultRpathsFlag = ''  # Fortran linker flag for the makefiles that prevents duplicates of the run paths in flibs
     self.skipdefaultpaths = []
     self.cxxCompileC      = False
     self.cxxRestrict      = ' '
@@ -1236,6 +1237,11 @@ Otherwise you need a different combination of C, C++, and Fortran compilers")
         raise RuntimeError('Fortran libraries cannot be used with C++ as linker.\n Run with --with-fc=0 or --with-cxx=0')
 
     self.setCompilers.LIBS = oldLibs
+    # GNU Fortran 14 and later on macOS adds default run paths that flibs also contains, so the linker warns about duplicate -rpath
+    if rpathflags and self.setCompilers.isDarwin(self.log):
+      self.setCompilers.pushLanguage('FC')
+      if self.setCompilers.checkLinkerFlag('-nodefaultrpaths'): self.fcNoDefaultRpathsFlag = '-nodefaultrpaths'
+      self.setCompilers.popLanguage()
     return
 
   def checkFortranLinkingCxx(self):
