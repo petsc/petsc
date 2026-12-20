@@ -39,7 +39,7 @@ PetscBool PetscIsNormalReal(PetscReal a)
 }
 #endif
 
-#if PetscDefined(HAVE_NO_FINITE_MATH_ONLY)
+#if PetscDefined(HAVE_NO_FINITE_MATH_ONLY) && !PetscDefined(CLANG_STATIC_ANALYZER)
   #define PETSC_FORCE_NO_FINITE_MATH_ONLY __attribute__((optimize("no-finite-math-only")))
 #else
   #define PETSC_FORCE_NO_FINITE_MATH_ONLY

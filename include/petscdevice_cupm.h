@@ -18,4 +18,10 @@
 
 #if PetscDefined(USING_NVCC) || PetscDefined(USING_HCC)
   #define PETSC_USING_CUPMCC 1
+#elif PetscDefined(CLANG_STATIC_ANALYZER)
+// petsclinter parses CUDA and HIP kernels as host C++
+struct PetscCUPMGridDim {
+  unsigned int x, y, z;
+};
+extern const PetscCUPMGridDim blockIdx, threadIdx, blockDim, gridDim;
 #endif

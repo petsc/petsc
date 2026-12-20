@@ -523,7 +523,7 @@ struct _p_Mat {
   PetscBool        structure_only;
   PetscBool        sortedfull;      /* full, sorted rows are inserted */
   PetscBool        force_diagonals; /* set by MAT_FORCE_DIAGONAL_ENTRIES */
-#if PetscDefined(HAVE_DEVICE)
+#if PetscDefined(HAVE_DEVICE) || PetscDefined(CLANG_STATIC_ANALYZER)
   PetscOffloadMask offloadmask; /* a mask which indicates where the valid matrix data is (GPU, CPU or both) */
   PetscBool        boundtocpu;
   PetscBool        bindingpropagates;
@@ -1843,7 +1843,7 @@ PETSC_EXTERN PetscLogEvent MAT_CUDACopyToGPU;
 PETSC_EXTERN PetscLogEvent MAT_HIPCopyToGPU;
 
 #if PetscDefined(CLANG_STATIC_ANALYZER)
-  #define MatGetDiagonalMarkers(SeqXXX, bs)
+  #define MatGetDiagonalMarkers(SeqXXX, bs) extern PetscErrorCode MatGetDiagonalMarkers_##SeqXXX(Mat, const PetscInt **, PetscBool *);
 #else
   /*
    Adds diagonal pointers to sparse matrix nonzero structure and determines if all diagonal entries are present

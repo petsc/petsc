@@ -806,4 +806,24 @@ struct AtomicLXOR {
     return op(x, y);
   }
 };
+#elif PetscDefined(CLANG_STATIC_ANALYZER)
+  #define PETSC_CUPM_DECLARE_ATOMIC(name) \
+    template <typename Type> \
+    struct name { \
+      Type operator()(Type &, Type) const; \
+    }
+
+PETSC_CUPM_DECLARE_ATOMIC(AtomicInsert);
+PETSC_CUPM_DECLARE_ATOMIC(AtomicAdd);
+PETSC_CUPM_DECLARE_ATOMIC(AtomicMult);
+PETSC_CUPM_DECLARE_ATOMIC(AtomicMin);
+PETSC_CUPM_DECLARE_ATOMIC(AtomicMax);
+PETSC_CUPM_DECLARE_ATOMIC(AtomicLAND);
+PETSC_CUPM_DECLARE_ATOMIC(AtomicLOR);
+PETSC_CUPM_DECLARE_ATOMIC(AtomicLXOR);
+PETSC_CUPM_DECLARE_ATOMIC(AtomicBAND);
+PETSC_CUPM_DECLARE_ATOMIC(AtomicBOR);
+PETSC_CUPM_DECLARE_ATOMIC(AtomicBXOR);
+
+  #undef PETSC_CUPM_DECLARE_ATOMIC
 #endif

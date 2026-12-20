@@ -203,7 +203,7 @@ void MPIAPI VecStrideMin_Local(void *in, void *out, PetscMPIInt *cnt, MPI_Dataty
 }
 
 // Preserve unordered comparisons under the same compiler options as PetscIsNanReal().
-#if PetscDefined(HAVE_NO_FINITE_MATH_ONLY)
+#if PetscDefined(HAVE_NO_FINITE_MATH_ONLY) && !PetscDefined(CLANG_STATIC_ANALYZER)
 __attribute__((optimize("no-finite-math-only")))
 #endif
 static PetscErrorCode VecStrideMinMax_Private(Vec v, PetscInt start, PetscInt *idex, PetscReal *nrm, PetscBool maximum)

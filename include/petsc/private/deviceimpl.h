@@ -4,7 +4,7 @@
 #include <petsc/private/petscimpl.h>
 #include <petscpkg_version.h>
 
-#if PetscDefined(HAVE_CUPM)
+#if PetscDefined(HAVE_CUPM) || PetscDefined(CLANG_STATIC_ANALYZER)
 PETSC_INTERN int PetscDeviceCUPMRuntimeArch; // The real CUDA/HIP arch the code is run with. For log view and error diagnosis
 #endif
 

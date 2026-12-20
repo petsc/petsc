@@ -57,7 +57,7 @@ static void JVPOL(PetscInt *N, PetscScalar *X, PetscScalar *Y, PetscScalar *DFY,
   PetscCallAbort(PETSC_COMM_SELF, VecResetArray(cvode->work));
 }
 
-static void SOLOUT(int *NR, double *XOLD, double *X, double *Y, double *CONT, double *LRC, int *N, double *RPAR, void *IPAR, int *IRTRN)
+static void SOLOUT(int *NR, double *XOLD, double *X, double *Y, double *CONT, int *LRC, int *N, double *RPAR, void *IPAR, int *IRTRN)
 {
   TS         ts    = (TS)IPAR;
   TS_Radau5 *cvode = (TS_Radau5 *)ts->data;
@@ -68,7 +68,12 @@ static void SOLOUT(int *NR, double *XOLD, double *X, double *Y, double *CONT, do
   PetscCallAbort(PETSC_COMM_SELF, VecResetArray(cvode->work));
 }
 
-extern void radau5_(int *, void *, double *, double *, double *, double *, double *, double *, int *, void *, int *, int *, int *, void *, int *, int *, int *, void *, int *, double *, int *, int *, int *, double *, void *, int *);
+typedef void Radau5RHSFn(int *n, double *x, double *y, double *f, double *rpar, void *ipar);
+typedef void Radau5JacobianFn(PetscInt *n, PetscScalar *x, PetscScalar *y, PetscScalar *dfy, int *ldfy, PetscScalar *rpar, void *ipar);
+typedef void Radau5OutputFn(int *nr, double *xold, double *x, double *y, double *cont, int *lrc, int *n, double *rpar, void *ipar, int *irtrn);
+
+// With IMAS = 0, FVPOL() also serves as the unused mass matrix callback
+PETSC_EXTERN void radau5_(int *, Radau5RHSFn *, double *, double *, double *, double *, double *, double *, int *, Radau5JacobianFn *, int *, int *, int *, Radau5RHSFn *, int *, int *, int *, Radau5OutputFn *, int *, double *, int *, int *, int *, double *, void *, int *);
 
 static PetscErrorCode TSSolve_Radau5(TS ts)
 {

@@ -8,6 +8,7 @@ configure_options = [
   '--with-cc=mpicc',
   '--with-fc=mpif90',
   '--with-cxx=mpicxx',
+  '--with-devicelanguage=cxx',
 
   '--download-sprng=1',
   '--download-random123=1',

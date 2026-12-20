@@ -873,6 +873,8 @@ extern void PetscValidLogicalCollectiveReal(Ta, Tb, int);
 template <typename Ta, typename Tb>
 extern void PetscValidLogicalCollectiveInt(Ta, Tb, int);
 template <typename Ta, typename Tb>
+extern void PetscValidLogicalCollectiveIntComm(Ta, Tb, int);
+template <typename Ta, typename Tb>
 extern void PetscValidLogicalCollectiveCount(Ta, Tb, int);
 template <typename Ta, typename Tb>
 extern void PetscValidLogicalCollectiveMPIInt(Ta, Tb, int);

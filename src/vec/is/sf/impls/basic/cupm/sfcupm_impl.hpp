@@ -248,7 +248,7 @@ struct Minloc {
   {
     Type old = x;
     if (y.a < x.a) x = y;
-    else if (y.a == x.a) x.b = min(x.b, y.b);
+    else if (y.a == x.a) x.b = PetscMin(x.b, y.b);
     return old;
   }
 };
@@ -258,7 +258,7 @@ struct Maxloc {
   {
     Type old = x;
     if (y.a > x.a) x = y;
-    else if (y.a == x.a) x.b = min(x.b, y.b); /* See MPI MAXLOC */
+    else if (y.a == x.a) x.b = PetscMin(x.b, y.b); /* See MPI MAXLOC */
     return old;
   }
 };
