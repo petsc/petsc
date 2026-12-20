@@ -2081,6 +2081,14 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::GetFactor(Mat A, MatFactorType ftype
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+template <typename Scalar>
+PETSC_KERNEL_DECL static void symmetrize(Scalar *a, PetscCount lda)
+{
+  const PetscCount j = blockIdx.x;
+
+  for (PetscCount i = threadIdx.x; i <= j; i += blockDim.x) a[i + j * lda] = PetscConj(a[j + i * lda]);
+}
+
 template <device::cupm::DeviceType T>
 inline PetscErrorCode MatDense_Seq_CUPM<T>::InvertFactors(Mat A) noexcept
 {
@@ -2111,11 +2119,10 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::InvertFactors(Mat A) noexcept
     }
     PetscCall(PetscLogGpuTimeBegin());
     PetscCallCUPMSOLVER(cupmSolverXpotri(handle, CUPMSOLVER_FILL_MODE_LOWER, n, da.cupmdata(), lda, mcu->d_fact_work, mcu->d_fact_lwork, mcu->d_fact_info));
+    PetscCallCUPM(cupmLaunchKernel(symmetrize<PetscScalar>, n, 256, 0, stream, da.data(), lda));
     PetscCall(PetscLogGpuTimeEnd());
   }
   PetscCall(CheckCUPMSolverInfo_(mcu->d_fact_info, stream));
-  // TODO (write cuda kernel)
-  PetscCall(MatSeqDenseSymmetrize_Private(A, PETSC_TRUE));
   PetscCall(PetscLogGpuFlops(1.0 * n * n * n / 3.0));
 
   A->ops->solve          = nullptr;
