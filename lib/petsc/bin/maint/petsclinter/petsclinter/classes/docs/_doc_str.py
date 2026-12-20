@@ -362,7 +362,8 @@ class SectionManager:
 
     def handle_header_without_colon(line: str, prev_line: str) -> Verdict:
       linelo  = line.casefold()
-      results = list(filter(linelo.startswith, map(str.casefold, self.gen_titles())))
+      titles  = (title for section in self if not section.requires_colon for title in section.titles)
+      results = list(filter(linelo.startswith, map(str.casefold, titles)))
       if not results:
         return Verdict.NOT_HEADING
       if _suspicious_plain_regex.search(' '.join((prev_line.casefold(), linelo))):

@@ -266,6 +266,8 @@ class ParallelPool(WorkerPoolBase):
           worker.terminate()
         except:
           pass
+    # no worker reads the remaining file paths, so exit must not wait to flush them
+    self.input_queue.cancel_join_thread()
     raise RuntimeError(message)
 
   def _consume_results(self) -> None:

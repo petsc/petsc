@@ -349,9 +349,10 @@ class EnumSynopsis(Synopsis):
 
     def get_items(self, ds: PetscDocStringImpl) -> EnumSynopsis.ItemsType:
       params = ParameterList(name='enum params', prefixes=('$',))
-      assert self.enum_params, 'No parameter lines in enum description!'
-      params.consume(self.enum_params)
-      params.setup(ds, parameter_list_prefix_check=self._check_enum_starts_with_dollar)
+      # the docstring may instead list its values in a 'Values:' section, see EnumValues
+      if self.enum_params:
+        params.consume(self.enum_params)
+        params.setup(ds, parameter_list_prefix_check=self._check_enum_starts_with_dollar)
       return {
         'enum_params' : params,
         'name'        : self.items['name'],
@@ -857,6 +858,47 @@ class OptionDatabaseKeys(ParameterList):
     super().check(linter, cursor, docstring)
 
     self._check_option_database_key_alignment(docstring)
+    return
+
+class EnumValues(ParameterList):
+  diags: DiagnosticMap # satisfy type checkers
+  # enum prose lines often start with the word 'values'
+  requires_colon = True
+
+  @classmethod
+  def __diagnostic_prefix__(cls, *flags):
+    return DiagnosticManager.flag_prefix(super())('enum-values', *flags)
+
+  def __init__(self, *args, **kwargs) -> None:
+    r"""Construct an `EnumValues`
+
+    Parameters
+    ----------
+    *args :
+      additional positional arguments to `SectionBase.__init__()`
+    **kwargs :
+      additional keyword arguments to `SectionBase.__init__()`
+    """
+    kwargs.setdefault('name', 'values')
+    kwargs.setdefault('titles', ('Values',))
+    super().__init__(*args, **kwargs)
+    return
+
+  def check(self, linter: Linter, cursor: Cursor, docstring: PetscDocStringImpl) -> None:
+    r"""Perform all checks for this list of enum values
+
+    Parameters
+    ----------
+    linter :
+      the `Linter` instance to log any errors with
+    cursor :
+      the cursor of the docstring that this section belongs to
+    docstring :
+      the docstring to which this section belongs
+    """
+    super().check(linter, cursor, docstring)
+    for _, group in sorted(self.items.items()):
+      self.check_aligned_descriptions(docstring, group)
     return
 
 class Notes(Prose):

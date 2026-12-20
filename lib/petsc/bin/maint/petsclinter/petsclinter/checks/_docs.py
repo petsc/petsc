@@ -11,8 +11,8 @@ from ..classes._diag import DiagnosticManager
 
 from ..classes.docs._doc_str     import PetscDocString, SectionManager
 from ..classes.docs._doc_section import (
-  DefaultSection, FunctionSynopsis, EnumSynopsis, FunctionParameterList, OptionDatabaseKeys, Level,
-  Notes, FortranNotes, DeveloperNotes, SourceCode, References, SeeAlso
+  DefaultSection, FunctionSynopsis, EnumSynopsis, FunctionParameterList, OptionDatabaseKeys,
+  EnumValues, Level, Notes, FortranNotes, DeveloperNotes, SourceCode, References, SeeAlso
 )
 
 def _do_docstring_check(DocStringType: type[PetscDocStringImpl], linter: Linter, cursor: Cursor) -> None:
@@ -65,6 +65,7 @@ def check_petsc_function_docstring(linter: Linter, cursor: Cursor) -> None:
 class PetscEnumDocString(PetscDocString):
   sections = SectionManager(
     EnumSynopsis(),
+    EnumValues(),
     OptionDatabaseKeys(),
     Notes(),
     SourceCode(),
