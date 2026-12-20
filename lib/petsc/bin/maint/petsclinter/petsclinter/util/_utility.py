@@ -208,10 +208,13 @@ def get_petsc_extra_includes(petsc_dir: Path, petsc_arch: str) -> list[str]:
 
   # You might be thinking that seems suspiciously specific, but I was this close to filing
   # a bug report for python believing that cdll.load() was not deterministic...
+  arch_dir       = petsc_dir/petsc_arch
+  pcc            = []
   petsc_includes = []
   mpi_includes   = []
   raw_cxx_flags  = []
-  with open(petsc_dir/petsc_arch/'lib'/'petsc'/'conf'/'petscvariables', 'r') as pv:
+  with open(arch_dir/'lib'/'petsc'/'conf'/'petscvariables', 'r') as pv:
+    pcc_re          = re.compile(r'^PCC\s*=')
     cc_includes_re  = re.compile(r'^PETSC_CC_INCLUDES\s*=')
     mpi_includes_re = re.compile(r'^MPI_INCLUDE\s*=')
     mpi_show_re     = re.compile(r'^MPICC_SHOW\s*=')
@@ -221,7 +224,9 @@ def get_petsc_extra_includes(petsc_dir: Path, petsc_arch: str) -> list[str]:
       return line.split('=', maxsplit=1)[1].split()
 
     for line in pv:
-      if cc_includes_re.search(line):
+      if pcc_re.search(line):
+        pcc = split_and_strip(line)
+      elif cc_includes_re.search(line):
         petsc_includes.extend(split_and_strip(line))
       elif mpi_includes_re.search(line) or mpi_show_re.search(line):
         mpi_includes.extend(split_and_strip(line))
@@ -238,6 +243,17 @@ def get_petsc_extra_includes(petsc_dir: Path, petsc_arch: str) -> list[str]:
   seen: set[str] = set()
   seen_add       = seen.add
   extra_includes = [flag for flag in include_gen if not flag in seen and not seen_add(flag)]
+
+  # search GCC's private headers after Clang's so that only missing headers such as quadmath.h use the fallback
+  if pcc and '#define PETSC_HAVE_REAL___FLOAT128 1' in (arch_dir/'include'/'petscconf.h').read_text():
+    try:
+      result = subprocess_capture_output([*pcc, '-print-file-name=include'], check=False)
+    except OSError:
+      pass
+    else:
+      include_dir = result.stdout.strip()
+      if not result.returncode and os.path.isabs(include_dir) and os.path.isfile(os.path.join(include_dir, 'quadmath.h')):
+        extra_includes.extend(['-idirafter', include_dir])
 
   return cxx_flags + extra_includes
 
