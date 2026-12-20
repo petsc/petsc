@@ -309,6 +309,7 @@ static PetscErrorCode SNESMSStep_Norms(SNES snes, PetscInt iter, Vec F)
     PetscCall(PetscObjectSAWsTakeAccess((PetscObject)snes));
     snes->iter = iter;
     PetscCall(PetscObjectSAWsGrantAccess((PetscObject)snes));
+    PetscCall(SNESConverged(snes, snes->iter, 0.0, 0.0, snes->norm)); // sets SNES_CONVERGED_ITS at the last iteration
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
