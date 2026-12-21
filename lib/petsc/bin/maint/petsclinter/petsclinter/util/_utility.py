@@ -358,10 +358,8 @@ class PrecompiledHeader:
   def from_flags(cls, petsc_dir: Path, compiler_flags: list[str], extra_header_includes: Optional[list[str]] = None, verbose: int = 0, pch_clang_options: Optional[CXTranslationUnit] = None) -> PrecompiledHeader:
     r"""Create a precompiled header from flags.
 
-    This builds the precompiled head from petsc.h, and all of the private headers. This not only saves
-    a lot of time, but is critical to finding struct definitions. Header contents are not parsed
-    during the actual linting, since this balloons the parsing time as libclang provides no builtin
-    auto header-precompilation like the normal compiler does.
+    Precompiling petsc.h and selected private headers lets the linter find struct definitions
+    without parsing the same headers for every source file.
 
     Including petsc.h first should define almost everything we need so no side effects from including
     headers in the wrong order below.
@@ -413,9 +411,9 @@ class PrecompiledHeader:
     private_dir_name = petsc_dir/'include'/'petsc'/'private'
     mega_header_name = 'mega_header.hpp'
 
-    # build a megaheader from every header in private first
+    # veccupmimpl.h includes dvecimpl.h, which would redefine Vec_Seq when linted separately.
     for header in private_dir_name.iterdir():
-      if header.suffix in ('.h', '.hpp'):
+      if header.suffix in ('.h', '.hpp') and header.name != 'veccupmimpl.h':
         header_name = header.name
         mega_header_lines.append((header_name, f'#include <petsc/private/{header_name}>'))
 

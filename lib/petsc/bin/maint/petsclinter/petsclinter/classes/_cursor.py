@@ -293,7 +293,7 @@ class Cursor(AttributeCache):
         return ''
 
     name = ''
-    if cursor.spelling:
+    if cursor.spelling and cursor.kind != clx.CursorKind.BINARY_OPERATOR:
       name = cursor.spelling
     elif cursor.kind in clx_math_cursor_kinds:
       if cursor.kind == clx.CursorKind.BINARY_OPERATOR:

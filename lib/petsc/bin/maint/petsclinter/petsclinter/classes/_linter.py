@@ -394,7 +394,8 @@ class Linter:
     """
     self.clear()
     self._vprint('Processing file     ', filename)
-    tu = self.index.parse(str(filename), args=self.flags, options=self.clang_opts)
+    flags = self.flags + ['-xc++-header'] if filename.suffix in ('.h', '.hpp') else self.flags
+    tu    = self.index.parse(str(filename), args=flags, options=self.clang_opts)
     if tu.diagnostics:
       self._vprint('\n'.join(map(str, tu.diagnostics)))
       self._check_visibility_mismatch(tu)
