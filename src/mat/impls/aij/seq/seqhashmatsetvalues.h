@@ -1,3 +1,11 @@
+#include <petscmacros.h>
+
+#if PetscDefined(CLANG_STATIC_ANALYZER) && !defined(TYPE)
+  #include "aij.h"
+  #define TYPE AIJ
+  #define TYPE_BS
+#endif
+
 /*
    used by SEQAIJ, BAIJ and SBAIJ to reduce code duplication
 
