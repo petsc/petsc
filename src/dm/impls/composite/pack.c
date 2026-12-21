@@ -638,7 +638,7 @@ PetscErrorCode DMCompositeGather(DM dm, InsertMode imode, Vec gvec, ...)
 
   /* loop over packed objects, handling one at a time */
   va_start(Argp, gvec);
-  for (cnt = 3, next = com->next; next; cnt++, next = next->next) {
+  for (cnt = 4, next = com->next; next; cnt++, next = next->next) {
     Vec local;
     local = va_arg(Argp, Vec);
     if (local) {
