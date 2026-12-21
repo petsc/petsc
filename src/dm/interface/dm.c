@@ -4560,7 +4560,7 @@ PetscErrorCode DMViewSectionFromOptions_Internal(DM dm, const char opt[])
 . section - The `PetscSection`
 
   Options Database Key:
-. -dm_petscsection_view - View the section created by the `DM`
+. -dm_petscsection_view viewer_specification - View the section created by the `DM`
 
   Level: intermediate
 
@@ -6122,7 +6122,7 @@ PetscErrorCode DMCreateFEDefault(DM dm, PetscInt Nc, const char prefix[], PetscI
 . dm - The `DM`
 
   Options Database Key:
-. -dm_petscds_view - View all the `PetscDS` objects in this `DM`
+. -dm_petscds_view viewer_specification - View all the `PetscDS` objects in this `DM`
 
   Level: intermediate
 
@@ -9154,10 +9154,6 @@ PetscErrorCode DMGetCompatibility(DM dm1, DM dm2, PetscBool *compatible, PetscBo
 . mctx           - [optional] context for private data for the monitor routine (use `NULL` if no context is desired)
 - monitordestroy - [optional] routine that frees monitor context (may be `NULL`), see `PetscCtxDestroyFn` for the calling sequence
 
-  Options Database Key:
-. -dm_monitor_cancel - cancels all monitors that have been hardwired into a code by calls to `DMMonitorSet()`, but
-                       does not cancel those set via the options database.
-
   Level: intermediate
 
   Note:
@@ -9197,11 +9193,6 @@ PetscErrorCode DMMonitorSet(DM dm, PetscErrorCode (*f)(DM, void *), void *mctx, 
 
   Input Parameter:
 . dm - the DM
-
-  Options Database Key:
-. -dm_monitor_cancel - cancels all monitors that have been hardwired
-  into a code by calls to `DMonitorSet()`, but does not cancel those
-  set via the options database
 
   Level: intermediate
 

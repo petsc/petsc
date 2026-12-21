@@ -956,11 +956,11 @@ static PetscErrorCode KSPDGMRESImproveEig_DGMRES(KSP ksp, PetscInt neig)
 
    Options Database Keys:
    GMRES Options (inherited):
-+   -ksp_gmres_restart restart                                                  - the number of Krylov directions to orthogonalize against
-.   -ksp_gmres_haptol tol                                                       - sets the tolerance for "happy breakdown" (exact convergence)
-.   -ksp_gmres_preallocate                                                      - preallocate all the Krylov search directions initially
-                                                                                  (otherwise groups of vectors are allocated as needed)
--   -ksp_gmres_krylov_monitor (true|false)                                      - plot the Krylov space generated
++   -ksp_gmres_restart restart             - the number of Krylov directions to orthogonalize against
+.   -ksp_gmres_haptol tol                  - sets the tolerance for "happy breakdown" (exact convergence)
+.   -ksp_gmres_preallocate                 - preallocate all the Krylov search directions initially
+                                             (otherwise groups of vectors are allocated as needed)
+-   -ksp_gmres_krylov_monitor (true|false) - plot the Krylov space generated
 
    DGMRES Options Database Keys:
 +   -ksp_dgmres_eigen neig                     - number of smallest eigenvalues to extract at each restart

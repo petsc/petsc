@@ -761,7 +761,7 @@ static PetscErrorCode PCSetFromOptions_Deflation(PC pc, PetscOptionItems PetscOp
 .    -pc_deflation_correction (true|false) - if true apply coarse problem correction
 .    -pc_deflation_correction_factor fact  - sets coarse problem correction factor
 .    -pc_deflation_compute_space type      - see `PCDEFLATIONSpacetype`
--    -pc_deflation_compute_space_size 1    - size of the deflation space (corresponds to number of levels for wavelet-based deflation)
+-    -pc_deflation_compute_space_size size - size of the deflation space (corresponds to number of levels for wavelet-based deflation) (default: 1)
 
    Notes:
     Given a (complex - transpose is always Hermitian) full rank deflation matrix W, the deflation (introduced in [1,2])

@@ -740,7 +740,7 @@ PetscErrorCode PCJacobiGetDiagonal(PC pc, Vec diagonal, Vec diagonal_sqrt)
 - type - `PC_JACOBI_DIAGONAL`, `PC_JACOBI_ROWL1`, `PC_JACOBI_ROWMAX`, `PC_JACOBI_ROWSUM`
 
   Options Database Key:
-. -pc_jacobi_type [diagonal, rowl1, rowmax, rowsum] - the type of diagonal matrix to use for Jacobi
+. -pc_jacobi_type (diagonal|rowl1|rowmax|rowsum) - the type of diagonal matrix to use for Jacobi
 
   Level: intermediate
 

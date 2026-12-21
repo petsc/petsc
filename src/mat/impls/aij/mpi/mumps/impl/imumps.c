@@ -2766,7 +2766,7 @@ static PetscErrorCode MatSetFromOptions_MUMPS(Mat F, Mat A)
   if (flg) mumps->id.ICNTL(4) = icntl;
   if (mumps->id.ICNTL(4) || PetscLogPrintInfo) mumps->id.ICNTL(3) = 6; /* resume MUMPS default id.ICNTL(3) = 6 */
 
-  PetscCall(PetscOptionsMUMPSInt("-mat_mumps_icntl_6", "ICNTL(6): permutes to a zero-free diagonal and/or scale the matrix (0 to 7)", "None", mumps->id.ICNTL(6), &icntl, &flg));
+  PetscCall(PetscOptionsMUMPSInt("-mat_mumps_icntl_6", "ICNTL(6): permutes to a zero-free diagonal and/or scales the matrix (0 to 7)", "None", mumps->id.ICNTL(6), &icntl, &flg));
   if (flg) mumps->id.ICNTL(6) = icntl;
 
   PetscCall(PetscOptionsMUMPSInt("-mat_mumps_icntl_7", "ICNTL(7): computes a symmetric permutation in sequential analysis. 0=AMD, 2=AMF, 3=Scotch, 4=PORD, 5=METIS, 6=QAMD, and 7=auto(default)", "None", mumps->id.ICNTL(7), &icntl, &flg));
@@ -2850,7 +2850,7 @@ static PetscErrorCode MatSetFromOptions_MUMPS(Mat F, Mat A)
     // We don't provide option -mat_mumps_ooc_prefix, as we use F's prefix as OOC_PREFIX, which is set later during MatFactorNumeric_MUMPS() to also handle cases where users enable OOC via MatMumpsSetIcntl().
     PetscCall(PetscOptionsString("-mat_mumps_ooc_tmpdir", "Out of core directory", "None", mumps->id.ooc_tmpdir, mumps->id.ooc_tmpdir, sizeof(((MUMPS_STRUC_C *)NULL)->ooc_tmpdir), NULL));
   }
-  PetscCall(PetscOptionsMUMPSInt("-mat_mumps_icntl_23", "ICNTL(23): max size of the working memory (MB) that can allocate per processor", "None", mumps->id.ICNTL(23), &mumps->id.ICNTL(23), NULL));
+  PetscCall(PetscOptionsMUMPSInt("-mat_mumps_icntl_23", "ICNTL(23): max size of the working memory (MB) that can be allocated per process", "None", mumps->id.ICNTL(23), &mumps->id.ICNTL(23), NULL));
   PetscCall(PetscOptionsMUMPSInt("-mat_mumps_icntl_24", "ICNTL(24): detection of null pivot rows (0 or 1)", "None", mumps->id.ICNTL(24), &mumps->id.ICNTL(24), NULL));
   if (mumps->id.ICNTL(24)) mumps->id.ICNTL(13) = 1; /* turn-off ScaLAPACK to help with the correct detection of null pivots */
 
@@ -3701,47 +3701,47 @@ static PetscErrorCode MatFactorGetOrdering_MUMPS(Mat F, IS *ord)
   Use `-pc_type cholesky` or `lu` `-pc_factor_mat_solver_type mumps` to use this direct solver
 
   Options Database Keys:
-+  -mat_mumps_icntl_1           - ICNTL(1): output stream for error messages
-.  -mat_mumps_icntl_2           - ICNTL(2): output stream for diagnostic printing, statistics, and warning
-.  -mat_mumps_icntl_3           - ICNTL(3): output stream for global information, collected on the host
-.  -mat_mumps_icntl_4           - ICNTL(4): level of printing (0 to 4)
-.  -mat_mumps_icntl_6           - ICNTL(6): permutes to a zero-free diagonal and/or scale the matrix (0 to 7)
-.  -mat_mumps_icntl_7           - ICNTL(7): computes a symmetric permutation in sequential analysis, 0=AMD, 2=AMF, 3=Scotch, 4=PORD, 5=METIS, 6=QAMD, and 7=auto
++  -mat_mumps_icntl_1 ival      - ICNTL(1): output stream for error messages
+.  -mat_mumps_icntl_2 ival      - ICNTL(2): output stream for diagnostic printing, statistics, and warnings
+.  -mat_mumps_icntl_3 ival      - ICNTL(3): output stream for global information, collected on the host
+.  -mat_mumps_icntl_4 ival      - ICNTL(4): level of printing (0 to 4)
+.  -mat_mumps_icntl_6 ival      - ICNTL(6): permutes to a zero-free diagonal and/or scales the matrix (0 to 7)
+.  -mat_mumps_icntl_7 ival      - ICNTL(7): computes a symmetric permutation in sequential analysis, 0=AMD, 2=AMF, 3=Scotch, 4=PORD, 5=METIS, 6=QAMD, and 7=auto
                                   Use -pc_factor_mat_ordering_type type to have PETSc perform the ordering (sequential only)
-.  -mat_mumps_icntl_8           - ICNTL(8): scaling strategy (-2 to 8 or 77)
-.  -mat_mumps_icntl_10          - ICNTL(10): max num of refinements
-.  -mat_mumps_icntl_11          - ICNTL(11): statistics related to an error analysis (via -ksp_view)
-.  -mat_mumps_icntl_12          - ICNTL(12): an ordering strategy for symmetric matrices (0 to 3)
-.  -mat_mumps_icntl_13          - ICNTL(13): parallelism of the root node (enable ScaLAPACK) and its splitting
-.  -mat_mumps_icntl_14          - ICNTL(14): percentage increase in the estimated working space
-.  -mat_mumps_icntl_15          - ICNTL(15): compression of the input matrix resulting from a block format
-.  -mat_mumps_icntl_19          - ICNTL(19): computes the Schur complement
-.  -mat_mumps_icntl_20          - ICNTL(20): give MUMPS centralized (0) or distributed (10) dense RHS
-.  -mat_mumps_icntl_22          - ICNTL(22): in-core/out-of-core factorization and solve (0 or 1)
-.  -mat_mumps_icntl_23          - ICNTL(23): max size of the working memory (MB) that can allocate per processor
-.  -mat_mumps_icntl_24          - ICNTL(24): detection of null pivot rows (0 or 1)
-.  -mat_mumps_icntl_25          - ICNTL(25): compute a solution of a deficient matrix and a null space basis
-.  -mat_mumps_icntl_26          - ICNTL(26): drives the solution phase if a Schur complement matrix
-.  -mat_mumps_icntl_28          - ICNTL(28): use 1 for sequential analysis and ICNTL(7) ordering, or 2 for parallel analysis and ICNTL(29) ordering
-.  -mat_mumps_icntl_29          - ICNTL(29): parallel ordering 1 = PTScotch, 2 = ParMETIS
-.  -mat_mumps_icntl_30          - ICNTL(30): compute user-specified set of entries in inv(A)
-.  -mat_mumps_icntl_31          - ICNTL(31): indicates which factors may be discarded during factorization
-.  -mat_mumps_icntl_33          - ICNTL(33): compute determinant
-.  -mat_mumps_icntl_35          - ICNTL(35): level of activation of BLR (Block Low-Rank) feature
-.  -mat_mumps_icntl_36          - ICNTL(36): controls the choice of BLR factorization variant
-.  -mat_mumps_icntl_37          - ICNTL(37): compression of the contribution blocks (CB)
-.  -mat_mumps_icntl_38          - ICNTL(38): sets the estimated compression rate of LU factors with BLR
-.  -mat_mumps_icntl_40          - ICNTL(40): adaptive BLR precision feature
-.  -mat_mumps_icntl_47          - ICNTL(47): single precision factorization in a double precision instance
-.  -mat_mumps_icntl_48          - ICNTL(48): multithreading with tree parallelism
-.  -mat_mumps_icntl_49          - ICNTL(49): compact workarray at the end of factorization phase
-.  -mat_mumps_icntl_58          - ICNTL(58): options for symbolic factorization
-.  -mat_mumps_cntl_1            - CNTL(1): relative pivoting threshold
-.  -mat_mumps_cntl_2            - CNTL(2): stopping criterion of refinement
-.  -mat_mumps_cntl_3            - CNTL(3): absolute pivoting threshold
-.  -mat_mumps_cntl_4            - CNTL(4): value for static pivoting
-.  -mat_mumps_cntl_5            - CNTL(5): fixation for null pivots
-.  -mat_mumps_cntl_7            - CNTL(7): precision of the dropping parameter used during BLR factorization
+.  -mat_mumps_icntl_8 ival      - ICNTL(8): scaling strategy (-2 to 8 or 77)
+.  -mat_mumps_icntl_10 ival     - ICNTL(10): max num of refinements
+.  -mat_mumps_icntl_11 ival     - ICNTL(11): statistics related to an error analysis (via -ksp_view)
+.  -mat_mumps_icntl_12 ival     - ICNTL(12): an ordering strategy for symmetric matrices (0 to 3)
+.  -mat_mumps_icntl_13 ival     - ICNTL(13): parallelism of the root node (enable ScaLAPACK) and its splitting
+.  -mat_mumps_icntl_14 ival     - ICNTL(14): percentage increase in the estimated working space
+.  -mat_mumps_icntl_15 ival     - ICNTL(15): compression of the input matrix resulting from a block format
+.  -mat_mumps_icntl_19 ival     - ICNTL(19): computes the Schur complement
+.  -mat_mumps_icntl_20 ival     - ICNTL(20): give MUMPS centralized (0) or distributed (10) dense RHS
+.  -mat_mumps_icntl_22 ival     - ICNTL(22): in-core/out-of-core factorization and solve (0 or 1)
+.  -mat_mumps_icntl_23 ival     - ICNTL(23): max size of the working memory (MB) that can be allocated per process
+.  -mat_mumps_icntl_24 ival     - ICNTL(24): detection of null pivot rows (0 or 1)
+.  -mat_mumps_icntl_25 ival     - ICNTL(25): compute a solution of a deficient matrix and a null space basis
+.  -mat_mumps_icntl_26 ival     - ICNTL(26): drives the solution phase if a Schur complement matrix
+.  -mat_mumps_icntl_28 ival     - ICNTL(28): use 1 for sequential analysis and ICNTL(7) ordering, or 2 for parallel analysis and ICNTL(29) ordering
+.  -mat_mumps_icntl_29 ival     - ICNTL(29): parallel ordering 1 = PTScotch, 2 = ParMETIS
+.  -mat_mumps_icntl_30 ival     - ICNTL(30): compute user-specified set of entries in inv(A)
+.  -mat_mumps_icntl_31 ival     - ICNTL(31): indicates which factors may be discarded during factorization
+.  -mat_mumps_icntl_33 ival     - ICNTL(33): compute determinant
+.  -mat_mumps_icntl_35 ival     - ICNTL(35): level of activation of BLR (Block Low-Rank) feature
+.  -mat_mumps_icntl_36 ival     - ICNTL(36): controls the choice of BLR factorization variant
+.  -mat_mumps_icntl_37 ival     - ICNTL(37): compression of the contribution blocks (CB)
+.  -mat_mumps_icntl_38 ival     - ICNTL(38): sets the estimated compression rate of LU factors with BLR
+.  -mat_mumps_icntl_40 ival     - ICNTL(40): adaptive BLR precision feature
+.  -mat_mumps_icntl_47 ival     - ICNTL(47): single precision factorization in a double precision instance
+.  -mat_mumps_icntl_48 ival     - ICNTL(48): multithreading with tree parallelism
+.  -mat_mumps_icntl_49 ival     - ICNTL(49): compact workarray at the end of factorization phase
+.  -mat_mumps_icntl_58 ival     - ICNTL(58): options for symbolic factorization
+.  -mat_mumps_cntl_1 val        - CNTL(1): relative pivoting threshold
+.  -mat_mumps_cntl_2 val        - CNTL(2): stopping criterion of refinement
+.  -mat_mumps_cntl_3 val        - CNTL(3): absolute pivoting threshold
+.  -mat_mumps_cntl_4 val        - CNTL(4): value for static pivoting
+.  -mat_mumps_cntl_5 val        - CNTL(5): fixation for null pivots
+.  -mat_mumps_cntl_7 val        - CNTL(7): precision of the dropping parameter used during BLR factorization
 -  -mat_mumps_use_omp_threads m - run MUMPS in MPI+OpenMP hybrid mode as if omp_set_num_threads(m) is called before calling MUMPS.
                                   Default might be the number of cores per CPU package (socket) as reported by hwloc and suggested by the MUMPS manual.
 

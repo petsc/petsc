@@ -149,6 +149,7 @@
 - Add `MatMFFDSetVariableScale()` to specify a typical magnitude for each variable in `MATMFFD_DS`
 - Add `MatMFFDGetHHistory()` to retrieve the array of recorded differencing steps and the number of valid entries
 - Allow `MatMFFDSetFunction()` to clear the differencing function by passing `NULL`
+- Deprecate `-mat_superlu_ilu_droprull` in favor of `-mat_superlu_ilu_droprule` for `MATSOLVERSUPERLU`
 
 ```{rubric} MatCoarsen:
 ```
@@ -171,6 +172,8 @@
 - Implement `KSPSTCG` as a specialization of `KSPCG`, sharing trust-region norms, feasible Euclidean initial guesses, and objective targets
 - Add `-ksp_cg_radius radius` and `KSPCGGetTRSolutionNorm()` support to `KSPCG`
 - Add `KSPBuildSolutionFlexibleDefault()` for use by flexible `KSPType` implementations as their `buildsolution` operation
+- Deprecate `-recompute_w` in favor of `-ksp_pipeprcg_recompute_w` for `KSPPIPEPRCG`
+- Change `-ksp_gmres_preallocate` to a flag that takes no value. `-ksp_gmres_preallocate false` now preallocates the Krylov vectors instead of raising an error
 
 ```{rubric} SNES:
 ```
@@ -193,6 +196,7 @@
 
 - Add support for CUTEst unconstrained problems in TAO tutorials and tests
 - Map `TAOSNES` convergence and divergence reasons with the public `TaoConvergedReasonFromSNES()`, and add `TaoSNESGetSNES()` to access the underlying solver
+- Deprecate `-ssls_delta` and `-ssls_rho` in favor of `-tao_ssls_delta` and `-tao_ssls_rho` for `TAOSSILS`, `TAOSSFLS`, `TAOASILS`, and `TAOASFLS`
 
 ```{rubric} TaoTerm:
 ```

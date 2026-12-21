@@ -226,8 +226,8 @@ static PetscErrorCode PCView_PARMS(PC pc, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "  amount of fill-in for schur: %d\n", parms->lfil[4]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  amount of fill-in for ILUT L and U: %d\n", parms->lfil[5]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  drop tolerance for L, U, L^{-1}F and EU^{-1}: %g\n", parms->droptol[0]));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  drop tolerance for schur complement at each level: %g\n", parms->droptol[4]));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  drop tolerance for ILUT in last level schur complement: %g\n", parms->droptol[5]));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "  drop tolerance for Schur complement at each level: %g\n", parms->droptol[4]));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "  drop tolerance for ILUT in last level Schur complement: %g\n", parms->droptol[5]));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -288,9 +288,9 @@ static PetscErrorCode PCSetFromOptions_PARMS(PC pc, PetscOptionItems PetscOption
   PetscCall(PetscOptionsInt("-pc_parms_lfil_ilut_L_U", "amount of fill-in for ILUT L and U", "PCPARMSSetFill", parms->lfil[5], &parms->lfil[5], &flag));
   if (flag) parms->lfil[6] = parms->lfil[5];
   PetscCall(PetscOptionsReal("-pc_parms_droptol_factors", "drop tolerance for L, U, L^{-1}F and EU^{-1}", "None", parms->droptol[0], &parms->droptol[0], NULL));
-  PetscCall(PetscOptionsReal("-pc_parms_droptol_schur_compl", "drop tolerance for schur complement at each level", "None", parms->droptol[4], &parms->droptol[4], &flag));
+  PetscCall(PetscOptionsReal("-pc_parms_droptol_schur_compl", "drop tolerance for Schur complement at each level", "None", parms->droptol[4], &parms->droptol[4], &flag));
   if (flag) parms->droptol[1] = parms->droptol[2] = parms->droptol[3] = parms->droptol[0];
-  PetscCall(PetscOptionsReal("-pc_parms_droptol_last_schur", "drop tolerance for ILUT in last level schur complement", "None", parms->droptol[5], &parms->droptol[5], &flag));
+  PetscCall(PetscOptionsReal("-pc_parms_droptol_last_schur", "drop tolerance for ILUT in last level Schur complement", "None", parms->droptol[5], &parms->droptol[5], &flag));
   if (flag) parms->droptol[6] = parms->droptol[5];
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -435,8 +435,8 @@ static PetscErrorCode PCPARMSSetSolveTolerances_PARMS(PC pc, PetscReal tol, Pets
 - maxits - the maximum number of iterations to use
 
   Options Database Keys:
-+ -pc_parms_solve_tol - set the tolerance for local solve
-- -pc_parms_max_it    - set the maximum number of inner iterations
++ -pc_parms_solve_tol solvetol - set the tolerance for local solve
+- -pc_parms_max_it maxits      - set the maximum number of inner iterations
 
   Level: intermediate
 
@@ -476,7 +476,7 @@ static PetscErrorCode PCPARMSSetSolveRestart_PARMS(PC pc, PetscInt restart)
 - restart - maximum dimension of the Krylov subspace
 
   Options Database Key:
-. -pc_parms_max_dim - sets the inner Krylov dimension
+. -pc_parms_max_dim maxdim - sets the inner Krylov dimension
 
   Level: intermediate
 
@@ -568,9 +568,9 @@ static PetscErrorCode PCPARMSSetFill_PARMS(PC pc, PetscInt lfil0, PetscInt lfil1
 - lfil2 - the level of fill-in kept in the L and U parts of the LU factorization of S
 
   Options Database Keys:
-+ -pc_parms_lfil_ilu_arms - set the amount of fill-in for ilut, iluk and arms
-. -pc_parms_lfil_schur    - set the amount of fill-in for schur
-- -pc_parms_lfil_ilut_L_U - set the amount of fill-in for ILUT L and U
++ -pc_parms_lfil_ilu_arms lfil - set the amount of fill-in for ilut, iluk and arms
+. -pc_parms_lfil_schur lfil    - set the amount of fill-in for Schur
+- -pc_parms_lfil_ilut_L_U lfil - set the amount of fill-in for ILUT L and U
 
   Level: intermediate
 
@@ -594,13 +594,13 @@ PetscErrorCode PCPARMSSetFill(PC pc, PetscInt lfil0, PetscInt lfil1, PetscInt lf
    Options Database Keys:
 +  -pc_parms_global (RAS|SCHUR|BJ)                - global preconditioner
 .  -pc_parms_local (ILU0|ILUK|ILUT|ARMS)          - local preconditioner
-.  -pc_parms_solve_tol                            - set the tolerance for local solve
-.  -pc_parms_levels                               - set the number of levels
+.  -pc_parms_solve_tol solvetol                   - set the tolerance for local solve
+.  -pc_parms_levels levels                        - set the number of levels
 .  -pc_parms_nonsymmetric_perm (true|false)       - set the use of nonsymmetric permutation
-.  -pc_parms_blocksize                            - set the block size
-.  -pc_parms_ind_tol                              - set the tolerance for independent sets
-.  -pc_parms_max_dim                              - set the inner krylov dimension
-.  -pc_parms_max_it                               - set the maximum number of inner iterations
+.  -pc_parms_blocksize blocksize                  - set the block size
+.  -pc_parms_ind_tol indtol                       - set the tolerance for independent sets
+.  -pc_parms_max_dim maxdim                       - set the inner Krylov dimension
+.  -pc_parms_max_it maxits                        - set the maximum number of inner iterations
 .  -pc_parms_inter_nonsymmetric_perm (true|false) - set the use of nonsymmetric permutation for interlevel blocks
 .  -pc_parms_inter_column_perm (true|false)       - set the use of column permutation for interlevel blocks
 .  -pc_parms_inter_row_scaling (true|false)       - set the use of row scaling for interlevel blocks
@@ -609,12 +609,12 @@ PetscErrorCode PCPARMSSetFill(PC pc, PetscInt lfil0, PetscInt lfil1, PetscInt lf
 .  -pc_parms_last_column_perm (true|false)        - set the use of column permutation for last level blocks
 .  -pc_parms_last_row_scaling (true|false)        - set the use of row scaling for last level blocks
 .  -pc_parms_last_column_scaling (true|false)     - set the use of column scaling for last level blocks
-.  -pc_parms_lfil_ilu_arms                        - set the amount of fill-in for ilut, iluk and arms
-.  -pc_parms_lfil_schur                           - set the amount of fill-in for schur
-.  -pc_parms_lfil_ilut_L_U                        - set the amount of fill-in for ILUT L and U
-.  -pc_parms_droptol_factors                      - set the drop tolerance for L, U, L^{-1}F and EU^{-1}
-.  -pc_parms_droptol_schur_compl                  - set the drop tolerance for schur complement at each level
--  -pc_parms_droptol_last_schur                   - set the drop tolerance for ILUT in last level schur complement
+.  -pc_parms_lfil_ilu_arms lfil                   - set the amount of fill-in for ilut, iluk and arms
+.  -pc_parms_lfil_schur lfil                      - set the amount of fill-in for Schur
+.  -pc_parms_lfil_ilut_L_U lfil                   - set the amount of fill-in for ILUT L and U
+.  -pc_parms_droptol_factors droptol              - set the drop tolerance for L, U, L^{-1}F and EU^{-1}
+.  -pc_parms_droptol_schur_compl droptol          - set the drop tolerance for Schur complement at each level
+-  -pc_parms_droptol_last_schur droptol           - set the drop tolerance for ILUT in last level Schur complement
 
    Note:
    Unless configured appropriately, this preconditioner performs an inexact solve

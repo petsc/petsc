@@ -11,7 +11,7 @@
 . ksp - iterative context obtained from `KSPCreate()`
 
   Options Database Key:
-. -ksp_gmres_preallocate - Activates `KSPGmresSetPreAllocateVectors()`
+. -ksp_gmres_preallocate - Activates `KSPGMRESSetPreAllocateVectors()`
 
   Level: intermediate
 
@@ -23,6 +23,9 @@
 
   Using this function with vectors in GPU memory may waste GPU memory if not all the restart directions are used in solving the system,
   that is the solver converges before the number of iterations reaches the restart value.
+
+  Developer Note:
+  The options database key does not match the function name.
 
 .seealso: [](ch_ksp), `KSPGMRESSetRestart()`, `KSPOrthogonalizationSet()`, `KSPOrthogonalizationGet()`,
           `VecMDot()`, `VecMAXPY()`

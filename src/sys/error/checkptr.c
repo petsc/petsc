@@ -11,7 +11,7 @@ static PetscInt petsc_checkpointer_intensity = 1;
 . intensity - how much to check pointers for validity
 
   Options Database Key:
-. -check_pointer_intensity - intensity (0, 1, or 2)
+. -check_pointer_intensity (0|1|2) - how much to check pointers for validity
 
   Level: advanced
 

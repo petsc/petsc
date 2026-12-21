@@ -408,8 +408,7 @@ PETSC_EXTERN PetscErrorCode PetscRegressorLinearGetIntercept(PetscRegressor regr
 - type      - a known linear regression method
 
   Options Database Key:
-. -regressor_linear_type - Sets the linear regression method; use -help for a list of available methods
-   (for instance "-regressor_linear_type ols" or "-regressor_linear_type lasso")
+. -regressor_linear_type (ols|lasso|ridge) - Sets the linear regression method
 
   Level: intermediate
 

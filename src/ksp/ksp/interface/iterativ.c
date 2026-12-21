@@ -107,7 +107,7 @@ PetscErrorCode KSPGetTotalIterations(KSP ksp, PetscInt *its)
 - vf    - The viewer context
 
   Options Database Key:
-. -ksp_monitor - Activates `KSPMonitorResidual()` to print the norm value at each iteration
+. -ksp_monitor viewer_specification - Activates `KSPMonitorResidual()` to print the norm value at each iteration
 
   Level: intermediate
 
@@ -296,7 +296,7 @@ PetscErrorCode KSPMonitorRange_Private(KSP ksp, PetscInt it, PetscReal *per)
 - vf    - The viewer context
 
   Options Database Key:
-. -ksp_monitor_range - Activates `KSPMonitorResidualRange()`
+. -ksp_monitor_range viewer_specification - Activates `KSPMonitorResidualRange()`
 
   Level: intermediate
 
@@ -345,7 +345,7 @@ PetscErrorCode KSPMonitorResidualRange(KSP ksp, PetscInt it, PetscReal rnorm, Pe
 - vf    - The viewer context
 
   Options Database Key:
-. -ksp_monitor_true_residual - Activates `KSPMonitorTrueResidual()` to print both norm values at each iteration
+. -ksp_monitor_true_residual viewer_specification - Activates `KSPMonitorTrueResidual()` to print both norm values at each iteration
 
   Level: intermediate
 
@@ -531,7 +531,7 @@ PetscErrorCode KSPMonitorTrueResidualDrawLGCreate(PetscViewer viewer, PetscViewe
 - vf    - The viewer context
 
   Options Database Key:
-. -ksp_monitor_max - Activates `KSPMonitorTrueResidualMax()`
+. -ksp_monitor_max viewer_specification - Activates `KSPMonitorTrueResidualMax()`
 
   Level: intermediate
 
@@ -583,7 +583,7 @@ PetscErrorCode KSPMonitorTrueResidualMax(KSP ksp, PetscInt n, PetscReal rnorm, P
 - vf    - The viewer context
 
   Options Database Key:
-. -ksp_monitor_error - Activates `KSPMonitorError()`
+. -ksp_monitor_error viewer_specification - Activates `KSPMonitorError()`
 
   Level: intermediate
 
@@ -805,7 +805,7 @@ PetscErrorCode KSPMonitorErrorDrawLGCreate(PetscViewer viewer, PetscViewerFormat
 - vf    - The viewer context
 
   Options Database Key:
-. -ksp_monitor_solution - Activates `KSPMonitorSolution()`
+. -ksp_monitor_solution viewer_specification - Activates `KSPMonitorSolution()`
 
   Level: intermediate
 
@@ -974,7 +974,7 @@ PetscErrorCode KSPMonitorSolutionDrawLGCreate(PetscViewer viewer, PetscViewerFor
 - vf    - The viewer context
 
   Options Database Key:
-. -ksp_monitor_singular_value - Activates `KSPMonitorSingularValue()`
+. -ksp_monitor_singular_value viewer_specification - Activates `KSPMonitorSingularValue()`
 
   Level: intermediate
 
@@ -1444,8 +1444,8 @@ PetscErrorCode KSPConvergedDefaultSetConvergedMaxits(KSP ksp, PetscBool flg)
            negative if the iteration has diverged, and `KSP_CONVERGED_ITERATING` otherwise
 
   Options Database Keys:
-+ -ksp_max_it                                               - maximum number of linear iterations
-. -ksp_min_it                                               - minimum number of linear iterations, defaults to 0
++ -ksp_max_it max_it                                        - maximum number of linear iterations
+. -ksp_min_it min_it                                        - minimum number of linear iterations (default: 0)
 . -ksp_rtol rtol                                            - relative tolerance used in default determination of convergence, i.e. if residual norm decreases by this factor than convergence is declared
 . -ksp_atol abstol                                          - absolute tolerance used in default convergence test, i.e. if residual norm is less than this then convergence is declared
 . -ksp_divtol tol                                           - if residual norm increases by this factor than divergence is declared
@@ -1926,7 +1926,7 @@ PetscErrorCode KSPDestroyDefault(KSP ksp)
 . reason - negative value indicates diverged, positive value converged, see `KSPConvergedReason` for the possible values
 
   Options Database Key:
-. -ksp_converged_reason - prints the reason to standard out when the solve ends
+. -ksp_converged_reason viewer_specification - prints the reason to standard out when the solve ends
 
   Level: intermediate
 

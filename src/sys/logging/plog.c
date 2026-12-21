@@ -640,7 +640,7 @@ static PetscBool PetscBeganMPE = PETSC_FALSE;
   Collective on `PETSC_COMM_WORLD`, No Fortran Support
 
   Options Database Key:
-. -log_mpe - Prints extensive log information
+. -log_mpe [filename] - prints extensive log information
 
   Level: advanced
 

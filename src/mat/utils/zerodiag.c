@@ -29,7 +29,7 @@
   Level: intermediate
 
   Options Database Key:
-. -pc_factor_nonzeros_along_diagonal - Reorder to remove zeros from diagonal
+. -pc_factor_nonzeros_along_diagonal [tol] - Reorder to remove zeros from diagonal
 
   Notes:
   This is not intended as a replacement for pivoting for matrices that

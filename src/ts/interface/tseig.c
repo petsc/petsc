@@ -30,7 +30,7 @@ struct _n_TSMonitorSPEigCtx {
 . ctx - the context
 
   Options Database Key:
-. -ts_monitor_sp_eig - plot egienvalues of linearized right-hand side
+. -ts_monitor_sp_eig [interval] - plot eigenvalues of linearized right-hand side
 
   Level: intermediate
 
@@ -102,7 +102,7 @@ static PetscErrorCode TSLinearStabilityIndicator(TS ts, PetscReal xr, PetscReal 
 - monctx - the `TSMonitorSPEigCtx` context, created with `TSMonitorSPEigCtxCreate()`
 
   Options Database Key:
-. -ts_monitor_sp_eig - plot eigenvalues of linearized right-hand side
+. -ts_monitor_sp_eig [interval] - plot eigenvalues of linearized right-hand side
 
   Level: intermediate
 

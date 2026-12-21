@@ -26,7 +26,8 @@ static PetscErrorCode KSPSetFromOptions_PIPEPRCG(KSP ksp, PetscOptionItems Petsc
 
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "KSP PIPEPRCG options");
-  PetscCall(PetscOptionsBool("-recompute_w", "-recompute w_k with Ar_k? (default = True)", "", prcg->rc_w_q, &prcg->rc_w_q, &flag));
+  PetscCall(PetscOptionsDeprecated("-recompute_w", "-ksp_pipeprcg_recompute_w", "3.27", NULL));
+  PetscCall(PetscOptionsBool("-ksp_pipeprcg_recompute_w", "Recompute w_k with Ar_k", "", prcg->rc_w_q, &prcg->rc_w_q, &flag));
   if (!flag) prcg->rc_w_q = PETSC_TRUE;
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -175,7 +176,7 @@ static PetscErrorCode KSPSolve_PIPEPRCG(KSP ksp)
    KSPPIPEPRCG - Pipelined predict-and-recompute conjugate gradient Krylov method {cite}`chen2020predict`. [](sec_pipelineksp)
 
    Options Database Key:
-.  -ksp_pipeprcg_recompute_w - recompute the $w_k$ with $Ar_k$, default is true
+.  -ksp_pipeprcg_recompute_w (true|false) - recompute the $w_k$ with $Ar_k$ (default: true)
 
    Level: intermediate
 

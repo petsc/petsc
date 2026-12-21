@@ -598,8 +598,8 @@ static PetscErrorCode PetscViewerFileSetName_GLVis(PetscViewer viewer, const cha
 . -glvis_size width,height   - Sets the window size (in pixels)
 . -glvis_pause pause         - Sets time (in seconds) that the program pauses after each visualization
                                (0 is default, -1 implies every visualization)
-. -glvis_keys                - Additional keys to configure visualization
-- -glvis_exec                - Additional commands to configure visualization
+. -glvis_keys keys           - Additional keys to configure visualization
+- -glvis_exec commands       - Additional commands to configure visualization
 
   Level: beginner
 

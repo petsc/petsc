@@ -2030,7 +2030,7 @@ PetscErrorCode MatShellGetScalingShifts(Mat A, PetscScalar *vshift, PetscScalar 
 . flg - `PETSC_TRUE` if the multiply is likely correct
 
   Options Database Key:
-. -mat_shell_test_mult_view - print if any differences are detected between the products and print the difference
+. -mat_shell_test_mult_view viewer_specification - print if any differences are detected between the products and print the difference
 
   Level: advanced
 
@@ -2092,7 +2092,7 @@ PetscErrorCode MatShellTestMult(Mat mat, PetscErrorCode (*f)(void *, Vec, Vec), 
 . flg - `PETSC_TRUE` if the multiply is likely correct
 
   Options Database Key:
-. -mat_shell_test_mult_view - print if any differences are detected between the products and print the difference
+. -mat_shell_test_mult_transpose_view viewer_specification - print the difference if any differences are detected between the products
 
   Level: advanced
 

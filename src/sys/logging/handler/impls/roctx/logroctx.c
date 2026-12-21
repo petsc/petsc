@@ -82,9 +82,8 @@ static PetscErrorCode PetscLogHandlerEventEnd_ROCTX(PetscLogHandler handler, Pet
 /*MC
   PETSCLOGHANDLERROCTX - PETSCLOGHANDLERROCTX = "roctx" -  A `PetscLogHandler` that creates an ROCTX range (which appears in rocprof profiling) for each PETSc event.
 
-  Options Database Keys:
-+ -log_roctx (true|false) - start an roctx log handler manually
-- -log_roctx false        - stop the roctx log handler from starting automatically in `PetscInitialize()` in a program run within a rocprof profiling session
+  Options Database Key:
+. -log_roctx (true|false) - `true` starts an ROCTx log handler manually, `false` stops the ROCTx log handler from starting automatically in `PetscInitialize()` in a program run within a `rocprof` profiling session
 
   Level: developer
 

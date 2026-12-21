@@ -478,7 +478,6 @@ static PetscErrorCode SNESQNSetType_QN(SNES snes, SNESQNType qtype)
 +     -snes_qn_m m                                                      - Number of past states saved for the L-Broyden methods.
 .     -snes_qn_restart_type (powell|periodic|none)                      - Set the restart type
 .     -snes_qn_powell_gamma gamma                                       - Angle condition for restart.
-.     -snes_qn_powell_descent                                           - Descent condition for restart.
 .     -snes_qn_type (lbfgs|broyden|badbroyden)                          - QN type
 .     -snes_qn_scale_type (diagonal|none|scalar|jacobian)               - Scaling performed on inner Jacobian
 .     -snes_linesearch_type (none|bt|secant|cp|nleqerr|bisection|shell) - Line search type, see `SNESLineSearchType`

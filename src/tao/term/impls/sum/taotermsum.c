@@ -838,7 +838,7 @@ static PetscErrorCode TaoTermSumGetTermMask_Sum(TaoTerm term, PetscInt index, Ta
 - mask  - a bitmask of `TaoTermMask` evaluation methods to mask (e.g. just `TAOTERM_MASK_OBJECTIVE` or a bitwise-or like `TAOTERM_MASK_OBJECTIVE | TAOTERM_MASK_GRADIENT`)
 
   Options Database Keys:
-. -tao_term_sum_<prefix_>mask - a list containing any of `none`, `objective`, `gradient`, and `hessian` to indicate which evaluations to mask for a term with a given prefix (see `TaoTermSumSetTerm()`)
+. -tao_term_sum_%smask list - a list containing any of `none`, `objective`, `gradient`, and `hessian` to indicate which evaluations to mask for the term with prefix `%s` (see `TaoTermSumSetTerm()`)
 
   Level: developer
 

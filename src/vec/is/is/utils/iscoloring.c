@@ -336,7 +336,7 @@ PetscErrorCode ISColoringRestoreIS(ISColoring iscoloring, PetscCopyMode mode, IS
 . iscoloring - the resulting coloring data structure
 
   Options Database Key:
-. -is_coloring_view - Activates `ISColoringView()`
+. -is_coloring_view viewer_specification - Activates `ISColoringView()`
 
   Level: advanced
 

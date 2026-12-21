@@ -439,7 +439,8 @@ static PetscErrorCode MatLUFactorSymbolic_SuperLU(Mat F, Mat A, IS r, IS c, cons
   if (flg) lu->options.ILU_FillTol = (double)real_input;
   PetscCall(PetscOptionsReal("-mat_superlu_ilu_fillfactor", "ILU_FillFactor", "None", lu->options.ILU_FillFactor, &real_input, &flg));
   if (flg) lu->options.ILU_FillFactor = (double)real_input;
-  PetscCall(PetscOptionsInt("-mat_superlu_ilu_droprull", "ILU_DropRule", "None", lu->options.ILU_DropRule, &lu->options.ILU_DropRule, NULL));
+  PetscCall(PetscOptionsDeprecated("-mat_superlu_ilu_droprull", "-mat_superlu_ilu_droprule", "3.27", NULL));
+  PetscCall(PetscOptionsInt("-mat_superlu_ilu_droprule", "ILU_DropRule", "None", lu->options.ILU_DropRule, &lu->options.ILU_DropRule, NULL));
   PetscCall(PetscOptionsInt("-mat_superlu_ilu_norm", "ILU_Norm", "None", lu->options.ILU_Norm, &indx, &flg));
   if (flg) lu->options.ILU_Norm = (norm_t)indx;
   PetscCall(PetscOptionsInt("-mat_superlu_ilu_milu", "ILU_MILU", "None", lu->options.ILU_MILU, &indx, &flg));
@@ -509,23 +510,23 @@ static PetscErrorCode MatFactorGetSolverType_seqaij_superlu(Mat A, MatSolverType
   Use `-pc_type lu` `-pc_factor_mat_solver_type superlu` to use this direct solver
 
   Options Database Keys:
-+ -mat_superlu_equil (true|false)                             - Equil (None)
++ -mat_superlu_equil (true|false)                             - Equil
 . -mat_superlu_colperm (NATURAL|MMD_ATA|MMD_AT_PLUS_A|COLAMD) - column permutation, default `COLAMD`
 . -mat_superlu_iterrefine (NOREFINE|SINGLE|DOUBLE|EXTRA)      - iterative refinement, default `NOREFINE`
-. -mat_superlu_symmetricmode (true|false)                     - SymmetricMode (None)
-. -mat_superlu_diagpivotthresh 1                              - DiagPivotThresh (None)
-. -mat_superlu_pivotgrowth (true|false)                       - PivotGrowth (None)
-. -mat_superlu_conditionnumber (true|false)                   - ConditionNumber (None)
+. -mat_superlu_symmetricmode (true|false)                     - SymmetricMode
+. -mat_superlu_diagpivotthresh thresh                         - DiagPivotThresh
+. -mat_superlu_pivotgrowth (true|false)                       - PivotGrowth
+. -mat_superlu_conditionnumber (true|false)                   - ConditionNumber
 . -mat_superlu_rowperm (NOROWPERM|LargeDiag)                  - row permutation, default `NOROWPERM` for LU and `LargeDiag` for ILU
-. -mat_superlu_replacetinypivot (true|false)                  - ReplaceTinyPivot (None)
-. -mat_superlu_printstat (true|false)                         - PrintStat (None)
-. -mat_superlu_lwork 0                                        - size of work array in bytes used by factorization (None)
-. -mat_superlu_ilu_droptol 0                                  - ILU_DropTol (None)
-. -mat_superlu_ilu_filltol 0                                  - ILU_FillTol (None)
-. -mat_superlu_ilu_fillfactor 0                               - ILU_FillFactor (None)
-. -mat_superlu_ilu_droprull 0                                 - ILU_DropRule (None)
-. -mat_superlu_ilu_norm 0                                     - ILU_Norm (None)
-- -mat_superlu_ilu_milu 0                                     - ILU_MILU (None)
+. -mat_superlu_replacetinypivot (true|false)                  - ReplaceTinyPivot
+. -mat_superlu_printstat (true|false)                         - PrintStat
+. -mat_superlu_lwork size                                     - size of work array in bytes used by factorization (default: 0)
+. -mat_superlu_ilu_droptol tol                                - ILU_DropTol
+. -mat_superlu_ilu_filltol tol                                - ILU_FillTol
+. -mat_superlu_ilu_fillfactor fill                            - ILU_FillFactor
+. -mat_superlu_ilu_droprule rule                              - ILU_DropRule
+. -mat_superlu_ilu_norm norm                                  - ILU_Norm
+- -mat_superlu_ilu_milu milu                                  - ILU_MILU
 
    Level: beginner
 

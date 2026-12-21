@@ -270,12 +270,12 @@ PetscErrorCode MatCreate_LMVMDFP(Mat B)
 . B - the matrix
 
   Options Database Keys:
-+ -mat_lmvm_scale_type - (developer) type of scaling applied to J0 (none, scalar, diagonal)
-. -mat_lmvm_theta      - (developer) convex ratio between BFGS and DFP components of the diagonal J0 scaling
-. -mat_lmvm_rho        - (developer) update limiter for the J0 scaling
-. -mat_lmvm_alpha      - (developer) coefficient factor for the quadratic subproblem in J0 scaling
-. -mat_lmvm_beta       - (developer) exponential factor for the diagonal J0 scaling
-- -mat_lmvm_sigma_hist - (developer) number of past updates to use in J0 scaling
++ -mat_lmvm_scale_type (none|scalar|diagonal|user|decide) - (developer) type of scaling applied to J0
+. -mat_lmvm_theta theta                                   - (developer) convex ratio between BFGS and DFP components of the diagonal J0 scaling
+. -mat_lmvm_rho rho                                       - (developer) update limiter for the J0 scaling
+. -mat_lmvm_alpha alpha                                   - (developer) coefficient factor for the quadratic subproblem in J0 scaling
+. -mat_lmvm_beta beta                                     - (developer) exponential factor for the diagonal J0 scaling
+- -mat_lmvm_sigma_hist sigma_hist                         - (developer) number of past updates to use in J0 scaling
 
   Level: intermediate
 

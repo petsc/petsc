@@ -654,14 +654,14 @@ static PetscErrorCode TaoDestroy_ADMM(Tao tao)
             The user can also provide regularizer weight for second subsolver. {cite}`xu2017adaptive`
 
   Options Database Keys:
-+ -tao_admm_regularizer_coefficient        - regularizer constant (default 1.e-6)
-. -tao_admm_spectral_penalty               - Constant for Augmented Lagrangian term (default 1.)
-. -tao_admm_relaxation_parameter           - relaxation parameter for Z update (default 1.)
-. -tao_admm_tolerance_update_factor        - ADMM dynamic tolerance update factor (default 1.e-12)
-. -tao_admm_spectral_penalty_update_factor - ADMM spectral penalty update curvature safeguard value (default 0.2)
-. -tao_admm_minimum_spectral_penalty       - Set ADMM minimum spectral penalty (default 0)
-. -tao_admm_dual_update                    - Lagrangian dual update policy ("basic","adaptive","adaptive-relaxed") (default "basic")
-- -tao_admm_regularizer_type               - ADMM regularizer update rule ("user","soft-threshold") (default "soft-threshold")
++ -tao_admm_regularizer_coefficient lambda                                     - regularizer constant (default: 1.e-4)
+. -tao_admm_spectral_penalty mu                                                - Constant for Augmented Lagrangian term (default: 1.)
+. -tao_admm_relaxation_parameter gamma                                         - relaxation parameter for Z update (default: 1.)
+. -tao_admm_tolerance_update_factor tol                                        - ADMM dynamic tolerance update factor (default: `PETSC_SMALL`)
+. -tao_admm_spectral_penalty_update_factor factor                              - ADMM spectral penalty update curvature safeguard value (default: 0.2)
+. -tao_admm_minimum_spectral_penalty mumin                                     - Set ADMM minimum spectral penalty (default: 0)
+. -tao_admm_dual_update (update_basic|update_adaptive|update_adaptive_relaxed) - Lagrangian dual update policy (default: `update_basic`)
+- -tao_admm_regularizer_type (regularizer_user|regularizer_soft_thresh)        - ADMM regularizer update rule (default: `regularizer_soft_thresh`)
 
   Level: beginner
 

@@ -9938,7 +9938,7 @@ PetscErrorCode DMPlexCreateRankField(DM dm, Vec *ranks)
 . val - The label value field
 
   Options Database Key:
-. -dm_label_view - Adds the label value field into the `DM` output from `-dm_view` using the same viewer
+. -dm_label_view name - Adds the label value field into the `DM` output from `-dm_view` using the same viewer
 
   Level: intermediate
 
@@ -10779,8 +10779,8 @@ PetscErrorCode DMPlexCheckCellShape(DM dm, PetscBool output, PetscReal condLimit
 - OrthQualLabel - `DMLabel` tagging cells below atol with `DM_ADAPT_REFINE`
 
   Options Database Keys:
-+ -dm_plex_orthogonal_quality_label_view - view OrthQualLabel if label is requested. Currently only `PETSCVIEWERASCII` is supported.
-- -dm_plex_orthogonal_quality_vec_view   - view OrthQual vector.
++ -dm_plex_orthogonal_quality_label_view viewer_specification - view OrthQualLabel if label is requested. Currently only `PETSCVIEWERASCII` is supported.
+- -dm_plex_orthogonal_quality_vec_view viewer_specification   - view OrthQual vector.
 
   Level: intermediate
 
@@ -11700,7 +11700,7 @@ PetscErrorCode DMCreateSubDomainDM_Plex(DM dm, DMLabel label, PetscInt value, IS
 - unused - unused argument
 
   Options Database Key:
-. -dm_plex_monitor_throughput - Activate the monitor
+. -dm_plex_monitor_throughput viewer_specification - Activate the monitor
 
   Level: developer
 
@@ -12025,7 +12025,7 @@ PetscErrorCode DMPlexCreateColoring(DM dm, PetscInt depth, PetscInt distance, IS
 . coloring - the coloring, in `DMPlex` point numbers
 
   Options Database Keys:
-+ -dm_plex_coloring_local                                           - color the points each process owns by themselves, without communicating
++ -dm_plex_coloring_local (true|false)                              - color the points each process owns by themselves, without communicating
 . -dm_plex_coloring_ordering_type name                              - order the points with `MatGetOrdering()` before coloring them
 . -dm_plex_coloring_mat_coloring_type name                          - the `MatColoringType` used to color the connectivity graph
 - -dm_plex_coloring_mat_coloring_weight_type (RANDOM|LEXICAL|LF|SL) - the vertex weighting, which sets the order in which points are colored

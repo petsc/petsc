@@ -574,8 +574,8 @@ PetscErrorCode SNESMSSetDamping(SNES snes, PetscReal damping)
       SNESMS - multi-stage smoothers
 
       Options Database Keys:
-+     -snes_ms_type    - type of multi-stage smoother
--     -snes_ms_damping - damping for multi-stage method
++     -snes_ms_type type       - type of multi-stage smoother
+-     -snes_ms_damping damping - damping for multi-stage method
 
       Level: advanced
 

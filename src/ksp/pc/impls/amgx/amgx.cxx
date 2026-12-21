@@ -560,14 +560,14 @@ static PetscErrorCode PCView_AMGX(PC pc, PetscViewer viewer)
   Options Database Keys:
 +    -pc_amgx_amg_method (CLASSICAL|AGGREGATION)                                                                                                        - set the AMG algorithm to use
 .    -pc_amgx_amg_cycle (V|W|F|CG|CGF)                                                                                                                  - set the AMG cycle type
-.    -pc_amgx_jacobi_relaxation_factor                                                                                                                  - set the relaxation factor for Jacobi smoothing
-.    -pc_amgx_gs_symmetric                                                                                                                              - enforce symmetric Gauss-Seidel smoothing (only applies if GS smoothing is selected)
+.    -pc_amgx_jacobi_relaxation_factor jacobi_relaxation_factor                                                                                         - set the relaxation factor for Jacobi smoothing
+.    -pc_amgx_gs_symmetric (0|1)                                                                                                                        - enforce symmetric Gauss-Seidel smoothing (only applies if GS smoothing is selected)
 .    -pc_amgx_selector (SIZE_2|SIZE_4|SIZE_8|MULTI_PAIRWISE|PMIS|HMIS)                                                                                  - set the AMG coarse selector
-.    -pc_amgx_presweeps                                                                                                                                 - set the number of AMG pre-sweeps
-.    -pc_amgx_postsweeps                                                                                                                                - set the number of AMG post-sweeps
-.    -pc_amgx_max_levels                                                                                                                                - set the maximum number of levels in the AMG level hierarchy
-.    -pc_amgx_strength_threshold                                                                                                                        - set the strength threshold for the AMG coarsening
-.    -pc_amgx_aggressive_levels                                                                                                                         - set the number of levels (from the finest) that should apply aggressive coarsening
+.    -pc_amgx_presweeps presweeps                                                                                                                       - set the number of AMG pre-sweeps
+.    -pc_amgx_postsweeps postsweeps                                                                                                                     - set the number of AMG post-sweeps
+.    -pc_amgx_max_levels max_levels                                                                                                                     - set the maximum number of levels in the AMG level hierarchy
+.    -pc_amgx_strength_threshold strength_threshold                                                                                                     - set the strength threshold for the AMG coarsening
+.    -pc_amgx_aggressive_levels aggressive_levels                                                                                                       - set the number of levels (from the finest) that should apply aggressive coarsening
 .    -pc_amgx_coarse_solver (DENSE_LU_SOLVER|NOSOLVER)                                                                                                  - set the coarse solve
 .    -pc_amgx_print_grid_stats (true|false)                                                                                                             - output the AMG grid hierarchy to `stdout`
 .    -pc_amgx_verbose (true|false)                                                                                                                      - enable AmgX verbose output

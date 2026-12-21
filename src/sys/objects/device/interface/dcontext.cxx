@@ -1002,9 +1002,9 @@ PetscErrorCode PetscDeviceContextGetDefaultContext(PetscDeviceContext *dctx)
 . dctx - The `PetscDeviceContext`
 
   Options Database Keys:
-+ -device_context_stream_type - type of stream to create inside the `PetscDeviceContext` -
-   `PetscDeviceContextSetStreamType()`
-- -device_context_device_type - the type of `PetscDevice` to attach by default - `PetscDeviceType`
++ -device_context_stream_type (default|nonblocking|default_with_barrier|nonblocking_with_barrier) - type of stream to create inside the `PetscDeviceContext` -
+                                                                                                    `PetscDeviceContextSetStreamType()`
+- -device_context_device_type (host|cuda|hip|sycl)                                                - the type of `PetscDevice` to attach by default - `PetscDeviceType`
 
   Level: beginner
 

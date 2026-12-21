@@ -13,7 +13,7 @@ typedef struct {
   Mat         M;
   PetscScalar s0;
 
-  /* sampler for Newton-Schultz */
+  /* sampler for Newton-Schulz */
   Mat      S;
   PetscInt hyperorder;
   Vec      wns[4];
@@ -28,7 +28,7 @@ typedef struct {
   PetscInt   nlocc;
   PetscReal *coords;
 
-  /* Newton-Schultz customization */
+  /* Newton-Schulz customization */
   PetscInt  maxits;
   PetscReal rtol, atol;
   PetscBool monitor;
@@ -137,8 +137,8 @@ static PetscErrorCode PCSetFromOptions_H2OPUS(PC pc, PetscOptionItems PetscOptio
 
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "H2OPUS options");
-  PetscCall(PetscOptionsInt("-pc_h2opus_maxits", "Maximum number of iterations for Newton-Schultz", NULL, pch2opus->maxits, &pch2opus->maxits, NULL));
-  PetscCall(PetscOptionsBool("-pc_h2opus_monitor", "Monitor Newton-Schultz convergence", NULL, pch2opus->monitor, &pch2opus->monitor, NULL));
+  PetscCall(PetscOptionsInt("-pc_h2opus_maxits", "Maximum number of iterations for Newton-Schulz", NULL, pch2opus->maxits, &pch2opus->maxits, NULL));
+  PetscCall(PetscOptionsBool("-pc_h2opus_monitor", "Monitor Newton-Schulz convergence", NULL, pch2opus->monitor, &pch2opus->monitor, NULL));
   PetscCall(PetscOptionsReal("-pc_h2opus_atol", "Absolute tolerance", NULL, pch2opus->atol, &pch2opus->atol, NULL));
   PetscCall(PetscOptionsReal("-pc_h2opus_rtol", "Relative tolerance", NULL, pch2opus->rtol, &pch2opus->rtol, NULL));
   PetscCall(PetscOptionsEnum("-pc_h2opus_norm_type", "Norm type for convergence monitoring", NULL, NormTypes, (PetscEnum)pch2opus->normtype, (PetscEnum *)&pch2opus->normtype, NULL));
@@ -412,7 +412,7 @@ static PetscErrorCode MatMatMultNumeric_Hyper(Mat M, Mat X, Mat Y, PetscCtx ctx)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* Basic Newton-Schultz sampler: (2 * I - M * A)*M */
+/* Basic Newton-Schulz sampler: (2 * I - M * A)*M */
 static PetscErrorCode MatMultKernel_NS(Mat M, Vec x, Vec y, PetscBool t)
 {
   PC         pc;
@@ -454,7 +454,7 @@ static PetscErrorCode MatMultTranspose_NS(Mat M, Vec x, Vec y)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* Basic Newton-Schultz sampler: (2 * I - M * A)*M, MatMat version */
+/* Basic Newton-Schulz sampler: (2 * I - M * A)*M, MatMat version */
 static PetscErrorCode MatMatMultKernel_NS(Mat M, Mat X, Mat Y, PetscBool t)
 {
   PC         pc;
@@ -680,19 +680,19 @@ static PetscErrorCode PCView_H2OPUS(PC pc, PetscViewer viewer)
      PCH2OPUS = "h2opus" - A preconditioner type for, `MATH2OPUS`, hierarchical matrices using the H2Opus package.
 
    Options Database Keys:
-+   -pc_type h2opus                  - pc type to "h2opus" during a call to `PCSetFromOptions()`
-.   -pc_h2opus_maxits                - maximum number of iterations for Newton-Schultz
-.   -pc_h2opus_monitor (true|false)  - monitor Newton-Schultz convergence
-.   -pc_h2opus_atol                  - absolute tolerance
-.   -pc_h2opus_rtol                  - relative tolerance
-.   -pc_h2opus_norm_type             - normtype
-.   -pc_h2opus_hyperorder            - Hyper power order of sampling
-.   -pc_h2opus_leafsize              - leaf size when constructed from kernel
-.   -pc_h2opus_eta                   - admissibility condition tolerance
-.   -pc_h2opus_maxrank               - maximum rank when constructed from matvecs
-.   -pc_h2opus_samples               - number of samples to be taken concurrently when constructing from matvecs
-.   -pc_h2opus_mrtol                 - relative tolerance for construction from sampling
--   -pc_h2opus_forcecpu (true|false) - force construction of preconditioner on CPU
++   -pc_type h2opus                                       - sets the preconditioner type to "h2opus" during a call to `PCSetFromOptions()`
+.   -pc_h2opus_maxits maxits                              - maximum number of iterations for Newton-Schulz
+.   -pc_h2opus_monitor (true|false)                       - monitor Newton-Schulz convergence
+.   -pc_h2opus_atol atol                                  - absolute tolerance
+.   -pc_h2opus_rtol rtol                                  - relative tolerance
+.   -pc_h2opus_norm_type (1|2|frobenius|infinity|1_and_2) - norm type
+.   -pc_h2opus_hyperorder hyperorder                      - Hyper power order of sampling
+.   -pc_h2opus_leafsize leafsize                          - leaf size when constructed from kernel
+.   -pc_h2opus_eta eta                                    - admissibility condition tolerance
+.   -pc_h2opus_maxrank max_rank                           - maximum rank when constructed from matvecs
+.   -pc_h2opus_samples samples                            - number of samples to be taken concurrently when constructing from matvecs
+.   -pc_h2opus_mrtol mrtol                                - relative tolerance for construction from sampling
+-   -pc_h2opus_forcecpu (true|false)                      - force construction of preconditioner on CPU
 
    Level: intermediate
 
@@ -710,7 +710,7 @@ PETSC_EXTERN PetscErrorCode PCCreate_H2OPUS(PC pc)
   pch2opus->atol       = 1.e-2;
   pch2opus->rtol       = 1.e-6;
   pch2opus->maxits     = 50;
-  pch2opus->hyperorder = 1; /* defaults to basic Newton-Schultz */
+  pch2opus->hyperorder = 1; /* defaults to basic Newton-Schulz */
   pch2opus->normtype   = NORM_2;
 
   /* these are needed when we are sampling the pmat */

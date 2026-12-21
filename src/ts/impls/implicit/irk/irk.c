@@ -740,7 +740,7 @@ PetscErrorCode TSIRKGetType(TS ts, TSIRKType *irktype)
 - nstages - number of stages of `TSIRK` scheme
 
   Options Database Key:
-. -ts_irk_nstages int - set number of stages
+. -ts_irk_nstages nstages - set number of stages
 
   Level: intermediate
 

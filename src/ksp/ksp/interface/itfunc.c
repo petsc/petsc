@@ -33,7 +33,7 @@ static PetscErrorCode KSPRestoreExplicitTranspose_Private(KSP);
 - emin - minimum estimated singular value
 
   Options Database Key:
-. -ksp_view_singularvalues - compute extreme singular values and print when `KSPSolve()` completes.
+. -ksp_view_singularvalues viewer_specification - compute extreme singular values and print when `KSPSolve()` completes.
 
   Level: advanced
 
@@ -86,7 +86,7 @@ PetscErrorCode KSPComputeExtremeSingularValues(KSP ksp, PetscReal *emax, PetscRe
 - neig - actual number of eigenvalues computed (will be less than or equal to `n`)
 
   Options Database Key:
-. -ksp_view_eigenvalues - Prints eigenvalues to stdout
+. -ksp_view_eigenvalues viewer_specification - Prints eigenvalues to stdout
 
   Level: advanced
 
@@ -460,8 +460,8 @@ PetscErrorCode KSPSetUp(KSP ksp)
 - viewer - the `PetscViewer` on which to display the reason
 
   Options Database Keys:
-+ -ksp_converged_reason          - print reason for converged or diverged, also prints number of iterations
-- -ksp_converged_reason ::failed - only print reason and number of iterations when diverged
++ -ksp_converged_reason viewer_specification - print reason for converged or diverged, also prints number of iterations
+- -ksp_converged_reason ::failed             - only print reason and number of iterations when diverged
 
   Level: beginner
 
@@ -521,7 +521,7 @@ PetscErrorCode KSPConvergedReasonView(KSP ksp, PetscViewer viewer)
 - reasonviewdestroy - [optional] routine that frees `ctx` (may be `NULL`), see `PetscCtxDestroyFn` for the calling sequence
 
   Options Database Keys:
-+ -ksp_converged_reason                          - sets a default `KSPConvergedReasonView()`
++ -ksp_converged_reason viewer_specification     - sets a default `KSPConvergedReasonView()`
 - -ksp_converged_reason_view_cancel (true|false) - cancels all converged reason viewers that have been hardwired into a code by
                                                    calls to `KSPConvergedReasonViewSet()`, but does not cancel those set via the options database.
 
@@ -623,7 +623,7 @@ PetscErrorCode KSPConvergedReasonViewFromOptions(KSP ksp)
 - viewer - the `PetscViewer` to display the reason
 
   Options Database Key:
-. -ksp_converged_rate - print reason for convergence or divergence and the convergence rate (or 0.0 for divergence)
+. -ksp_converged_rate viewer_specification - print reason for convergence or divergence and the convergence rate (or 0.0 for divergence)
 
   Level: intermediate
 
@@ -2014,7 +2014,7 @@ PetscErrorCode KSPGetInitialGuessKnoll(KSP ksp, PetscBool *flag)
 . flg - `PETSC_TRUE` or `PETSC_FALSE`
 
   Options Database Key:
-. -ksp_monitor_singular_value - Activates `KSPSetComputeSingularValues()`
+. -ksp_monitor_singular_value viewer_specification - Activates `KSPSetComputeSingularValues()`
 
   Level: advanced
 
@@ -2048,7 +2048,7 @@ PetscErrorCode KSPGetComputeSingularValues(KSP ksp, PetscBool *flg)
 - flg - `PETSC_TRUE` or `PETSC_FALSE`
 
   Options Database Key:
-. -ksp_monitor_singular_value - Activates `KSPSetComputeSingularValues()`
+. -ksp_monitor_singular_value viewer_specification - Activates `KSPSetComputeSingularValues()`
 
   Level: advanced
 
@@ -2359,17 +2359,17 @@ PetscErrorCode KSPMonitor(KSP ksp, PetscInt it, PetscReal rnorm)
 - monitordestroy - [optional] routine that frees monitor context (may be `NULL`), see `PetscCtxDestroyFn` for the calling sequence
 
   Options Database Keys:
-+ -ksp_monitor                             - sets `KSPMonitorResidual()`
-. -ksp_monitor hdf5:filename               - sets `KSPMonitorResidualView()` and saves residual
-. -ksp_monitor draw                        - sets `KSPMonitorResidualView()` and plots residual
-. -ksp_monitor draw::draw_lg               - sets `KSPMonitorResidualDrawLG()` and plots residual
-. -ksp_monitor_pause_final (true|false)    - Pauses any graphics when the solve finishes (only works for internal monitors)
-. -ksp_monitor_true_residual               - sets `KSPMonitorTrueResidual()`
-. -ksp_monitor_true_residual draw::draw_lg - sets `KSPMonitorTrueResidualDrawLG()` and plots residual
-. -ksp_monitor_max                         - sets `KSPMonitorTrueResidualMax()`
-. -ksp_monitor_singular_value              - sets `KSPMonitorSingularValue()`
-- -ksp_monitor_cancel (true|false)         - cancels all monitors that have been hardwired into a code by calls to `KSPMonitorSet()`, but
-                                             does not cancel those set via the options database.
++ -ksp_monitor viewer_specification                - sets `KSPMonitorResidual()`
+. -ksp_monitor hdf5:filename                       - sets `KSPMonitorResidualView()` and saves residual
+. -ksp_monitor draw                                - sets `KSPMonitorResidualView()` and plots residual
+. -ksp_monitor draw::draw_lg                       - sets `KSPMonitorResidualDrawLG()` and plots residual
+. -ksp_monitor_pause_final (true|false)            - Pauses any graphics when the solve finishes (only works for internal monitors)
+. -ksp_monitor_true_residual viewer_specification  - sets `KSPMonitorTrueResidual()`
+. -ksp_monitor_true_residual draw::draw_lg         - sets `KSPMonitorTrueResidualDrawLG()` and plots residual
+. -ksp_monitor_max viewer_specification            - sets `KSPMonitorTrueResidualMax()`
+. -ksp_monitor_singular_value viewer_specification - sets `KSPMonitorSingularValue()`
+- -ksp_monitor_cancel (true|false)                 - cancels all monitors that have been hardwired into a code by calls to `KSPMonitorSet()`, but
+                                                     does not cancel those set via the options database.
 
   Level: beginner
 

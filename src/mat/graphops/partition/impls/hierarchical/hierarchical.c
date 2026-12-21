@@ -569,10 +569,10 @@ static PetscErrorCode MatPartitioningImprove_Hierarchical(MatPartitioning part, 
 .  part - the partitioning context
 
    Options Database Keys:
-+     -mat_partitioning_hierarchical_coarseparttype - partitioner type at the first level and ParMETIS is used by default
-.     -mat_partitioning_hierarchical_fineparttype   - partitioner type at the second level and ParMETIS is used by default
-.     -mat_partitioning_hierarchical_ncoarseparts   - number of subgraphs is required at the first level, which is often the number of compute nodes
--     -mat_partitioning_hierarchical_nfineparts     - number of smaller subgraphs for each subgraph, which is often the number of cores per compute node
++     -mat_partitioning_hierarchical_coarseparttype type       - partitioner type at the first level and ParMETIS is used by default
+.     -mat_partitioning_hierarchical_fineparttype type         - partitioner type at the second level and ParMETIS is used by default
+.     -mat_partitioning_hierarchical_ncoarseparts ncoarseparts - number of subgraphs required at the first level, which is often the number of compute nodes
+-     -mat_partitioning_hierarchical_nfineparts nfineparts     - number of smaller subgraphs for each subgraph, which is often the number of cores per compute node
 
    Level: beginner
 

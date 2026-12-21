@@ -3767,7 +3767,7 @@ PetscErrorCode MatLoad_SeqBAIJ(Mat mat, PetscViewer viewer)
 
   Options Database Keys:
 + -mat_no_unroll (true|false) - uses code that does not unroll the loops in the block calculations (much slower)
-- -mat_block_size             - size of the blocks to use
+- -mat_block_size bs          - size of the blocks to use
 
   Level: intermediate
 
@@ -3821,7 +3821,7 @@ PetscErrorCode MatCreateSeqBAIJ(MPI_Comm comm, PetscInt bs, PetscInt m, PetscInt
 
   Options Database Keys:
 + -mat_no_unroll (true|false) - uses code that does not unroll the loops in the block calculations (much slower)
-- -mat_block_size             - size of the blocks to use
+- -mat_block_size bs          - size of the blocks to use
 
   Level: intermediate
 

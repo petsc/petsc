@@ -193,8 +193,8 @@ PetscErrorCode PetscWaitOnError(void)
 + -start_in_debugger [(noxterm)],[(lldb|gdb|...)] - Set debugger debug_terminal xterm or Terminal (for Apple)
 . -display name                                   - XDisplay to open xterm in
 . -debugger_ranks m,n                             - Which MPI ranks on which to start the debugger, defaults to all
-. -stop_for_debugger                              - Print a message on how to attach the process with a debugger and then wait for the user to attach
-- -debugger_pause secs                            - Wait secs before attaching the debugger. This is useful for slow connections
+. -stop_for_debugger [(lldb|gdb|...)]             - Print a message on how to attach the process with a debugger and then wait for the user to attach
+- -debugger_pause secs                            - Wait `secs` seconds before attaching the debugger. This is useful for slow connections
                                                     that take a long time for the Terminal window or xterm to start up.
 
   Level: advanced
@@ -498,7 +498,7 @@ PetscErrorCode PetscAttachDebuggerErrorHandler(MPI_Comm comm, int line, const ch
   Not Collective, No Fortran Support
 
   Options Database Key:
-. -stop_for_debugger - will stop for you to attach the debugger when `PetscInitialize()` is called
+. -stop_for_debugger [(lldb|gdb|...)] - will stop for you to attach the debugger when `PetscInitialize()` is called
 
   Level: developer
 

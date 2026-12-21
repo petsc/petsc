@@ -6,8 +6,10 @@ PetscErrorCode TaoSetFromOptions_SSLS(Tao tao, PetscOptionItems PetscOptionsObje
 
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "Semismooth method with a linesearch for complementarity problems");
-  PetscCall(PetscOptionsReal("-ssls_delta", "descent test fraction", "", ssls->delta, &ssls->delta, NULL));
-  PetscCall(PetscOptionsReal("-ssls_rho", "descent test power", "", ssls->rho, &ssls->rho, NULL));
+  PetscCall(PetscOptionsDeprecated("-ssls_delta", "-tao_ssls_delta", "3.27", NULL));
+  PetscCall(PetscOptionsDeprecated("-ssls_rho", "-tao_ssls_rho", "3.27", NULL));
+  PetscCall(PetscOptionsReal("-tao_ssls_delta", "descent test fraction", "", ssls->delta, &ssls->delta, NULL));
+  PetscCall(PetscOptionsReal("-tao_ssls_rho", "descent test power", "", ssls->rho, &ssls->rho, NULL));
   PetscCall(TaoLineSearchSetFromOptions(tao->linesearch));
   PetscCall(KSPSetFromOptions(tao->ksp));
   PetscOptionsHeadEnd();

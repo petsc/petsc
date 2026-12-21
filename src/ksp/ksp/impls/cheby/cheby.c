@@ -867,7 +867,7 @@ static PetscErrorCode KSPDestroy_Chebyshev(KSP ksp)
                                                of the preconditioned operator. If these are accurate you will get much faster convergence.
 .   -ksp_chebyshev_esteig a,b,c,d            - estimate eigenvalues using a Krylov method, then use this
                                                transform for Chebyshev eigenvalue bounds (`KSPChebyshevEstEigSet()`)
-.   -ksp_chebyshev_esteig_steps              - number of eigenvalue estimation steps
+.   -ksp_chebyshev_esteig_steps steps        - number of eigenvalue estimation steps
 -   -ksp_chebyshev_esteig_noisy (true|false) - use a noisy random number generator to create right-hand side for eigenvalue estimator
 
    Level: beginner

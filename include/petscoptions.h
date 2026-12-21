@@ -1409,7 +1409,7 @@ M*/
 - info    - additional information string, or `NULL`. Must be provided if `newname` is `NULL`
 
   Options Database Key:
-. -options_suppress_deprecated_warnings - do not print deprecation warnings
+. -options_suppress_deprecated_warnings (true|false) - do not print deprecation warnings
 
   Level: developer
 
@@ -1449,7 +1449,7 @@ M*/
 - info    - additional information string, or `NULL`. Must be provided if `newname` is `NULL`
 
   Options Database Key:
-. -options_suppress_deprecated_warnings - do not print deprecation warnings
+. -options_suppress_deprecated_warnings (true|false) - do not print deprecation warnings
 
   Level: developer
 

@@ -51,8 +51,8 @@ SNES Object: 2 MPI processes
       amount of fill-in for schur: 20
       amount of fill-in for ILUT L and U: 20
       drop tolerance for L, U, L^{-1}F and EU^{-1}: 1e-05
-      drop tolerance for schur complement at each level: 0.001
-      drop tolerance for ILUT in last level schur complement: 0.001
+      drop tolerance for Schur complement at each level: 0.001
+      drop tolerance for ILUT in last level Schur complement: 0.001
     linear system matrix, which is also used to construct the preconditioner:
     Mat Object: 2 MPI processes
       type: mpiaij

@@ -549,16 +549,16 @@ static PetscErrorCode TaoSolve_LCL(Tao tao)
  TAOLCL - linearly constrained Lagrangian method for PDE-constrained optimization
 
  Option Database Keys:
-+ -tao_lcl_eps1         - epsilon 1 tolerance
-. -tao_lcl_eps2         - epsilon 2 tolerance
-. -tao_lcl_rho0         - initial value for rho
-. -tao_lcl_rhomax       - maximum allowed value for rho
-. -tao_lcl_phase2_niter - Number of phase 2 iterations in the LCL algorithm
-. -tao_lcl_verbose      - Print verbose output if True
-. -tao_lcl_tola         - Tolerance for first forward solve
-. -tao_lcl_tolb         - Tolerance for first adjoint solve
-. -tao_lcl_tolc         - Tolerance for second forward solve
-- -tao_lcl_told         - Tolerance for second adjoint solve
++ -tao_lcl_eps1 eps1                 - epsilon 1 tolerance
+. -tao_lcl_eps2 eps2                 - epsilon 2 tolerance
+. -tao_lcl_rho0 rho0                 - initial value for rho
+. -tao_lcl_rhomax rhomax             - maximum allowed value for rho
+. -tao_lcl_phase2_niter phase2_niter - Number of phase 2 iterations in the LCL algorithm
+. -tao_lcl_verbose (true|false)      - Print verbose output if true
+. -tao_lcl_tola tola                 - Tolerance for first forward solve
+. -tao_lcl_tolb tolb                 - Tolerance for first adjoint solve
+. -tao_lcl_tolc tolc                 - Tolerance for second forward solve
+- -tao_lcl_told told                 - Tolerance for second adjoint solve
 
   Level: beginner
 

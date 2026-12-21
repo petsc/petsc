@@ -441,7 +441,7 @@ static PetscErrorCode VecDuplicate_FFTW_bout(Vec bout, Vec *bout_new)
 - z - (optional) output vector of backward FFTW
 
   Options Database Key:
-. -mat_fftw_plannerflags - set FFTW planner flags
+. -mat_fftw_plannerflags (fftw_estimate|fftw_measure|fftw_patient|fftw_exhaustive) - set FFTW planner flags
 
   Level: advanced
 

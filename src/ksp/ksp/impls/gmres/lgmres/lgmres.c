@@ -610,14 +610,14 @@ static PetscErrorCode KSPLGMRESSetAugDim_LGMRES(KSP ksp, PetscInt aug_dim)
   KSPLGMRES - Augments the standard GMRES approximation space with approximations to the error from previous restart cycles as in {cite}`bjm2005`.
 
   Options Database Keys:
-+   -ksp_gmres_restart restart                                                  - total approximation space size (Krylov directions + error approximations)
-.   -ksp_gmres_haptol tol                                                       - sets the tolerance for "happy breakdown" (exact convergence)
-.   -ksp_gmres_preallocate                                                      - preallocate all the Krylov search directions initially
-                                                                                  (otherwise groups of vectors are allocated as needed)
-.   -ksp_gmres_krylov_monitor (true|false)                                      - plot the Krylov space generated
-.   -ksp_lgmres_augment k                                                       - number of error approximations to augment the Krylov space with
--   -ksp_lgmres_constant (true|false)                                           - use a constant approximate space size
-                                                                                  (only affects restart cycles < num. error approx.(k), i.e. the first k restarts)
++   -ksp_gmres_restart restart             - total approximation space size (Krylov directions + error approximations)
+.   -ksp_gmres_haptol tol                  - sets the tolerance for "happy breakdown" (exact convergence)
+.   -ksp_gmres_preallocate                 - preallocate all the Krylov search directions initially
+                                             (otherwise groups of vectors are allocated as needed)
+.   -ksp_gmres_krylov_monitor (true|false) - plot the Krylov space generated
+.   -ksp_lgmres_augment k                  - number of error approximations to augment the Krylov space with
+-   -ksp_lgmres_constant (true|false)      - use a constant approximate space size
+                                             (only affects restart cycles < num. error approx.(k), i.e. the first k restarts)
 
   Level: beginner
 

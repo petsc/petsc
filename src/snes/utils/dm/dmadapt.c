@@ -338,11 +338,10 @@ static PetscErrorCode PetscViewerAndFormatCreate_Internal(PetscViewer viewer, Pe
 - ctx     - optional monitoring context, as set by `DMAdaptorMonitorSet()`
 
   Options Database Keys:
-+ -adaptor_monitor_size                - sets `DMAdaptorMonitorSize()`
-. -adaptor_monitor_error               - sets `DMAdaptorMonitorError()`
-. -adaptor_monitor_error draw          - sets `DMAdaptorMonitorErrorDraw()` and plots error
-. -adaptor_monitor_error draw::draw_lg - sets `DMAdaptorMonitorErrorDrawLG()` and plots error
-- -dm_adaptor_monitor_cancel           - Cancels all monitors that have been hardwired into a code by calls to `DMAdaptorMonitorSet()`, but does not cancel those set via the options database.
++ -adaptor_monitor_size viewer_specification  - sets `DMAdaptorMonitorSize()`
+. -adaptor_monitor_error viewer_specification - sets `DMAdaptorMonitorError()`
+. -adaptor_monitor_error draw                 - sets `DMAdaptorMonitorErrorDraw()` and plots error
+- -adaptor_monitor_error draw::draw_lg        - sets `DMAdaptorMonitorErrorDrawLG()` and plots error
 
   Level: beginner
 
@@ -372,9 +371,6 @@ PetscErrorCode DMAdaptorMonitorSet(DMAdaptor adaptor, PetscErrorCode (*monitor)(
 
   Input Parameter:
 . adaptor - the `DMAdaptor`
-
-  Options Database Key:
-. -dm_adaptor_monitor_cancel - Cancels all monitors that have been hardwired into a code by calls to `DMAdaptorMonitorSet()`, but does not cancel those set via the options database.
 
   Level: intermediate
 
@@ -476,12 +472,12 @@ PetscErrorCode DMAdaptorSetOptionsPrefix(DMAdaptor adaptor, const char prefix[])
 . adaptor - The `DMAdaptor` object
 
   Options Database Keys:
-+ -adaptor_monitor_size              - Monitor the mesh size
-. -adaptor_monitor_error             - Monitor the solution error
-. -adaptor_sequence_num num          - Number of adaptations to generate an optimal grid
-. -adaptor_target_num num            - Set the target number of vertices N_adapt, -1 for automatic determination
-. -adaptor_refinement_factor r       - Set r such that N_adapt = r^dim N_orig
-- -adaptor_mixed_setup_function func - Set the function func that sets up the mixed problem
++ -adaptor_monitor_size viewer_specification  - Monitor the mesh size
+. -adaptor_monitor_error viewer_specification - Monitor the solution error
+. -adaptor_sequence_num num                   - Number of adaptations to generate an optimal grid
+. -adaptor_target_num num                     - Set the target number of vertices N_adapt, -1 for automatic determination
+. -adaptor_refinement_factor r                - Set r such that N_adapt = r^dim N_orig
+- -adaptor_mixed_setup_function func          - Set the function func that sets up the mixed problem
 
   Level: beginner
 
@@ -1080,7 +1076,7 @@ PetscErrorCode DMAdaptorMonitor(DMAdaptor adaptor, PetscInt it, DM odm, DM adm, 
 - vf      - The viewer context
 
   Options Database Key:
-. -adaptor_monitor_size - Activates `DMAdaptorMonitorSize()`
+. -adaptor_monitor_size viewer_specification - Activates `DMAdaptorMonitorSize()`
 
   Level: intermediate
 
@@ -1131,7 +1127,7 @@ PetscErrorCode DMAdaptorMonitorSize(DMAdaptor adaptor, PetscInt n, DM odm, DM ad
 - vf      - The viewer context
 
   Options Database Key:
-. -adaptor_monitor_error - Activates `DMAdaptorMonitorError()`
+. -adaptor_monitor_error viewer_specification - Activates `DMAdaptorMonitorError()`
 
   Level: intermediate
 
@@ -1628,11 +1624,11 @@ static PetscErrorCode DMAdaptorAdapt_Sequence_Private(DMAdaptor adaptor, Vec inx
 - ax  - The adapted solution
 
   Options Database Keys:
-+ -snes_adapt_initial n  - adapt the initial mesh `n` times in `SNESSolve()` with `DM_ADAPTATION_INITIAL`
-. -snes_adapt_sequence n - adapt the mesh `n` times in `SNESSolve()` with `DM_ADAPTATION_SEQUENTIAL`
-. -adapt_gradient_view   - View the Clement interpolant of the solution gradient
-. -adapt_hessian_view    - View the Clement interpolant of the solution Hessian
-- -adapt_metric_view     - View the metric tensor for adaptive mesh refinement
++ -snes_adapt_initial n                     - adapt the initial mesh `n` times in `SNESSolve()` with `DM_ADAPTATION_INITIAL`
+. -snes_adapt_sequence n                    - adapt the mesh `n` times in `SNESSolve()` with `DM_ADAPTATION_SEQUENTIAL`
+. -adapt_gradient_view viewer_specification - View the Clement interpolant of the solution gradient
+. -adapt_hessian_view viewer_specification  - View the Clement interpolant of the solution Hessian
+- -adapt_metric_view viewer_specification   - View the metric tensor for adaptive mesh refinement
 
   Level: intermediate
 

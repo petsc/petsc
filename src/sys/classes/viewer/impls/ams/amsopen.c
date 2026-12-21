@@ -13,10 +13,10 @@
 . lab - the `PetscViewer`
 
   Options Database Keys:
-+ -saws_port port number - port number where you are running SAWs client
-. -xxx_view saws         - publish the object xxx, for example, `-snes_view saws`
-- -xxx_saws_block        - blocks the program at the end of a critical point (for `KSP` and `SNES` it is the end of a solve) until
-                           the user unblocks the problem with an external tool that accesses the object with SAWs
++ -saws_port port              - port number where you are running SAWs client
+. -xxx_view saws               - publish the object xxx, for example, `-snes_view saws`
+- -xxx_saws_block (true|false) - blocks the program at the end of a critical point (for `KSP` and `SNES` it is the end of a solve) until
+                                 the user unblocks the problem with an external tool that accesses the object with SAWs
 
   Level: advanced
 

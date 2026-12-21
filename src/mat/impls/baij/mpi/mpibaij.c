@@ -3121,7 +3121,7 @@ M*/
    If the *_nnz parameter is given then the *_nz parameter is ignored
 
   Options Database Keys:
-+ -mat_block_size          - size of the blocks to use
++ -mat_block_size bs       - size of the blocks to use
 - -mat_use_hash_table fact - set hash table factor
 
   Level: intermediate
@@ -3221,7 +3221,7 @@ PetscErrorCode MatMPIBAIJSetPreallocation(Mat B, PetscInt bs, PetscInt d_nz, con
 . A - the matrix
 
   Options Database Keys:
-+ -mat_block_size          - size of the blocks to use
++ -mat_block_size bs       - size of the blocks to use
 - -mat_use_hash_table fact - set hash table factor
 
   Level: intermediate

@@ -526,9 +526,7 @@ PetscErrorCode KSPSetFromOptions_GMRES(KSP ksp, PetscOptionItems PetscOptionsObj
   if (flg) PetscCall(KSPGMRESSetHapTol(ksp, haptol));
   PetscCall(PetscOptionsReal("-ksp_gmres_breakdown_tolerance", "Divergence breakdown tolerance during GMRES restart", "KSPGMRESSetBreakdownTolerance", gmres->breakdowntol, &breakdowntol, &flg));
   if (flg) PetscCall(KSPGMRESSetBreakdownTolerance(ksp, breakdowntol));
-  flg = PETSC_FALSE;
-  PetscCall(PetscOptionsBool("-ksp_gmres_preallocate", "Preallocate Krylov vectors", "KSPGMRESSetPreAllocateVectors", gmres->q_preallocate, &flg, &set));
-  PetscCheck(!set || flg, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Cannot turn off preallocation with -ksp_gmres_preallocate false");
+  PetscCall(PetscOptionsName("-ksp_gmres_preallocate", "Preallocate Krylov vectors", "KSPGMRESSetPreAllocateVectors", &set));
   if (set) PetscCall(KSPGMRESSetPreAllocateVectors(ksp));
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-ksp_gmres_krylov_monitor", "Plot the Krylov directions", "KSPMonitorSet", flg, &flg, NULL));
@@ -754,13 +752,13 @@ PetscErrorCode KSPGMRESSetBreakdownTolerance(KSP ksp, PetscReal tol)
    KSPGMRES - Implements the Generalized Minimal Residual method {cite}`saad.schultz:gmres` with restart for solving linear systems using `KSP`.
 
    Options Database Keys:
-+   -ksp_gmres_restart restart                                                  - the number of Krylov directions to orthogonalize against
-.   -ksp_gmres_haptol tol                                                       - sets the tolerance for happy breakdown (exact convergence) of `KSPGMRES`
-.   -ksp_gmres_preallocate                                                      - preallocate all the Krylov search directions initially (otherwise groups of
-                                                                                  vectors are allocated as needed), see `KSPGMRESSetPreAllocateVectors()`
-.   -ksp_gmres_vector_allocation_size n                                         - number of Krylov search vectors allocated at a time after the preallocated
-                                                                                  vectors, see `KSPGMRESSetVectorAllocationSize()`
--   -ksp_gmres_krylov_monitor (true|false)                                      - plot the Krylov space generated
++   -ksp_gmres_restart restart             - the number of Krylov directions to orthogonalize against
+.   -ksp_gmres_haptol tol                  - sets the tolerance for happy breakdown (exact convergence) of `KSPGMRES`
+.   -ksp_gmres_preallocate                 - preallocate all the Krylov search directions initially (otherwise groups of
+                                             vectors are allocated as needed), see `KSPGMRESSetPreAllocateVectors()`
+.   -ksp_gmres_vector_allocation_size n    - number of Krylov search vectors allocated at a time after the preallocated
+                                             vectors, see `KSPGMRESSetVectorAllocationSize()`
+-   -ksp_gmres_krylov_monitor (true|false) - plot the Krylov space generated
 
    Level: beginner
 

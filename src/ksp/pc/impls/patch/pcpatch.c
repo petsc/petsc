@@ -3581,11 +3581,11 @@ static PetscErrorCode PCView_PATCH(PC pc, PetscViewer viewer)
    a `DM` and equation numbering from a `PetscSection`.
 
    Options Database Keys:
-+ -pc_patch_cells_view   - Views the process local cell numbers for each patch
-. -pc_patch_points_view  - Views the process local mesh point numbers for each patch
-. -pc_patch_g2l_view     - Views the map between global dofs and patch local dofs for each patch
-. -pc_patch_patches_view - Views the global dofs associated with each patch and its boundary
-- -pc_patch_sub_mat_view - Views the matrix associated with each patch
++ -pc_patch_cells_view viewer_specification  - Views the process local cell numbers for each patch
+. -pc_patch_points_view viewer_specification - Views the process local mesh point numbers for each patch
+. -pc_patch_g2l_view viewer_specification    - Views the map between global dofs and patch local dofs for each patch
+. -pc_patch_patches_view (true|false)        - Views the global dofs associated with each patch and its boundary
+- -pc_patch_mat_view viewer_specification    - Views the matrix associated with each patch
 
    Level: intermediate
 

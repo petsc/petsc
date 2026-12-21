@@ -294,8 +294,8 @@ static PetscErrorCode TaoComputeDual_TRON(Tao tao, Vec DXL, Vec DXU)
   for bound-constrained minimization.
 
   Options Database Keys:
-+ -tao_tron_maxgpits - maximum number of gradient projections per TRON iterate
-- -tao_subset_type   - "subvec","mask","matrix-free", strategies for handling active-sets
++ -tao_tron_maxgpits maxgpits               - maximum number of gradient projections per TRON iterate
+- -tao_subset_type (subvec|mask|matrixfree) - strategies for handling active sets, see `TaoSubsetType`
 
   Level: beginner
 

@@ -1202,7 +1202,7 @@ PETSC_EXTERN PetscErrorCode SNESMSRegisterDestroy(void);
 
   Options Database Keys:
 + -snes_ngmres_restart_type (difference|periodic|none) - set the restart type
-- -snes_ngmres_restart 30                              - sets the number of iterations before restart for periodic
+- -snes_ngmres_restart restart                         - sets the number of iterations before a periodic restart (default: 30)
 
    Level: intermediate
 

@@ -1781,7 +1781,7 @@ static PetscErrorCode PCView_GAMG(PC pc, PetscViewer viewer)
 - idx - array of indices
 
   Options Database Key:
-. -pc_gamg_injection_index - array of subset of variables per vertex to use for injection coarse grid space
+. -pc_gamg_injection_index i0,i1,... - array of subset of variables per vertex to use for injection coarse grid space
 
   Level: intermediate
 
@@ -1881,16 +1881,16 @@ static PetscErrorCode PCSetFromOptions_GAMG(PC pc, PetscOptionItems PetscOptions
   PCGAMG - Geometric algebraic multigrid (AMG) preconditioner
 
   Options Database Keys:
-+ -pc_gamg_type type (agg|geo|classical)     - see `PCGAMGType`
-. -pc_gamg_repartition  (true|false)         - repartition the degrees of freedom across the coarse grids as they are determined
-. -pc_gamg_asm_use_agg (true|false)          - use the aggregates from the coarsening process to define the subdomains on each level for the `PCASM` smoother,
-                                               this also forces using `-mg_levels_pc_type asm`
-. -pc_gamg_process_eq_limit limit            - `PCGAMG` will reduce the number of MPI processes used directly on the coarse grids so that there are around limit
-                                               equations on each process that has degrees of freedom
-. -pc_gamg_coarse_eq_limit limit             - set maximum number of equations on coarsest grid to aim for
-. -pc_gamg_reuse_interpolation (true|false)  - when rebuilding the algebraic multigrid preconditioner reuse the previously computed interpolations (should always be true)
-. -pc_gamg_threshold l0,l1,...               - before aggregating the graph `PCGAMG` will remove small values from the graph on each level; each value must be less than 1, 0 drops only zero entries, and a negative value keeps even zero entries
-- -pc_gamg_threshold_scale scale             - scaling of threshold, in [0,1], on each coarser grid if not specified
++ -pc_gamg_type (agg|geo|classical)         - see `PCGAMGType`
+. -pc_gamg_repartition (true|false)         - repartition the degrees of freedom across the coarse grids as they are determined
+. -pc_gamg_asm_use_agg (true|false)         - use the aggregates from the coarsening process to define the subdomains on each level for the `PCASM` smoother,
+                                              this also forces using `-mg_levels_pc_type asm`
+. -pc_gamg_process_eq_limit limit           - `PCGAMG` will reduce the number of MPI processes used directly on the coarse grids so that there are around limit
+                                              equations on each process that has degrees of freedom
+. -pc_gamg_coarse_eq_limit limit            - set maximum number of equations on coarsest grid to aim for
+. -pc_gamg_reuse_interpolation (true|false) - when rebuilding the algebraic multigrid preconditioner reuse the previously computed interpolations (should always be true)
+. -pc_gamg_threshold l0,l1,...              - before aggregating the graph `PCGAMG` will remove small values from the graph on each level; each value must be less than 1, 0 drops only zero entries, and a negative value keeps even zero entries
+- -pc_gamg_threshold_scale scale            - scaling of threshold, in [0,1], on each coarser grid if not specified
 
   Options Database Keys for Aggregation:
 + -pc_gamg_agg_nsmooths nsmooth                       - number of smoothing steps to use with smooth aggregation to construct prolongation

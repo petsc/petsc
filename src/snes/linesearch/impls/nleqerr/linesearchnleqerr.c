@@ -286,9 +286,9 @@ static PetscErrorCode SNESLineSearchDestroy_NLEQERR(SNESLineSearch linesearch)
    of Newton's method should carefully preserve it.
 
    Options Database Keys:
-+  -snes_linesearch_damping 1.0      - initial `lambda`
-.  -snes_linesearch_max_it 40        - maximum number of iterations for the line search
--  -snes_linesearch_minlambda 1e\-12 - minimum `lambda` allowed
++  -snes_linesearch_damping damping     - initial `lambda` (default: 1.0)
+.  -snes_linesearch_max_it maxit        - maximum number of iterations for the line search (default: 40)
+-  -snes_linesearch_minlambda minlambda - minimum `lambda` allowed (default: 1e-12)
 
    Level: advanced
 

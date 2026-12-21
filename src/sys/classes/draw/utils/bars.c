@@ -368,7 +368,7 @@ PetscErrorCode PetscDrawBarGetDraw(PetscDrawBar bar, PetscDraw *draw)
 . bar - the bar graph context
 
   Options Database Key:
-. -bar_sort - sort the entries before drawing the bar graph
+. -bar_sort [tol] - sort the entries before drawing the bar graph
 
   Level: intermediate
 

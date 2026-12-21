@@ -116,7 +116,7 @@ PETSC_INTERN PetscErrorCode PCGetDefaultType_Private(PC, const char *[]);
 . pc - the preconditioner context
 
   Options Database Key:
-. -pc_type - name of type, for example `bjacobi`
+. -pc_type type - name of type, for example `bjacobi`
 
   Level: advanced
 
