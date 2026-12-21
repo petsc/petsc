@@ -1019,14 +1019,7 @@ PETSC_INTERN PetscErrorCode PetscInitialize_Common(const char *prog, const char 
      are not called; at least on IRIX.
   */
 #if PetscDefined(HAVE_COMPLEX)
-  {
-  #if PetscDefined(CLANGUAGE_CXX) && !PetscDefined(USE_REAL___FLOAT128)
-    PetscComplex ic(0.0, 1.0);
-    PETSC_i = ic;
-  #else
-    PETSC_i = _Complex_I;
-  #endif
-  }
+  PETSC_i = PetscCMPLX(0.0, 1.0);
 #endif /* PETSC_HAVE_COMPLEX */
 
   /*

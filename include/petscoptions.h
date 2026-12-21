@@ -257,7 +257,13 @@ PetscErrorCode PetscOptionsBoundedInt(T...);
 template <typename... T>
 PetscErrorCode PetscOptionsRangeInt(T...);
 template <typename... T>
+PetscErrorCode PetscOptionsMPIInt(T...);
+template <typename... T>
 PetscErrorCode PetscOptionsReal(T...);
+template <typename... T>
+PetscErrorCode PetscOptionsBoundedReal(T...);
+template <typename... T>
+PetscErrorCode PetscOptionsRangeReal(T...);
 template <typename... T>
 PetscErrorCode PetscOptionsScalar(T...);
 template <typename... T>
@@ -266,6 +272,8 @@ template <typename... T>
 PetscErrorCode PetscOptionsString(T...);
 template <typename... T>
 PetscErrorCode PetscOptionsBool(T...);
+template <typename... T>
+PetscErrorCode PetscOptionsBool3(T...);
 template <typename... T>
 PetscErrorCode PetscOptionsBoolGroupBegin(T...);
 template <typename... T>

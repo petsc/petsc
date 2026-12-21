@@ -2,12 +2,12 @@ static char help[] = "Error handling for external library call in void function.
 
 #include <petscsys.h>
 
-int ReturnAnError(PETSC_UNUSED int dummy)
+static int ReturnAnError(PETSC_UNUSED int dummy)
 {
   return 1;
 }
 
-void MakeAnError(void)
+static void MakeAnError(void)
 {
   PetscCallExternalAbort(ReturnAnError, 0);
 }

@@ -62,9 +62,9 @@ PETSC_INTERN PetscErrorCode                PetscKernel_A_gets_inverse_A_15(MatSc
       PetscScalar  _one = 1.0, _zero = 0.0; \
       PetscCall(PetscBLASIntCast(bs, &_bbs)); \
       PetscCall(PetscArraycpy((W), (A), (bs) * (bs))); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(A, 2)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(B, 3)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(W, 4)); \
+      PetscAssertPointer(A, 2); \
+      PetscAssertPointer(B, 3); \
+      PetscAssertPointer(W, 4); \
       PetscCallBLAS("BLASgemm", BLASgemm_("N", "N", &(_bbs), &(_bbs), &(_bbs), &_one, (W), &(_bbs), (B), &(_bbs), &_zero, (A), &(_bbs))); \
     } while (0)
 
@@ -79,9 +79,9 @@ PETSC_INTERN PetscErrorCode                PetscKernel_A_gets_inverse_A_15(MatSc
       PetscScalar  _mone = -1.0, _one = 1.0; \
       PetscBLASInt _bbs; \
       PetscCall(PetscBLASIntCast(bs, &_bbs)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(A, 2)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(B, 3)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(C, 4)); \
+      PetscAssertPointer(A, 2); \
+      PetscAssertPointer(B, 3); \
+      PetscAssertPointer(C, 4); \
       PetscCallBLAS("BLASgemm", BLASgemm_("N", "N", &(_bbs), &(_bbs), &(_bbs), &_mone, (B), &(_bbs), (C), &(_bbs), &_one, (A), &(_bbs))); \
     } while (0)
 
@@ -96,9 +96,9 @@ PETSC_INTERN PetscErrorCode                PetscKernel_A_gets_inverse_A_15(MatSc
       PetscScalar  _one = 1.0; \
       PetscBLASInt _bbs; \
       PetscCall(PetscBLASIntCast(bs, &_bbs)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(A, 2)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(B, 3)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(C, 4)); \
+      PetscAssertPointer(A, 2); \
+      PetscAssertPointer(B, 3); \
+      PetscAssertPointer(C, 4); \
       PetscCallBLAS("BLASgemm", BLASgemm_("T", "N", &(_bbs), &(_bbs), &(_bbs), &_one, (B), &(_bbs), (C), &(_bbs), &_one, (A), &(_bbs))); \
     } while (0)
 
@@ -114,9 +114,9 @@ PETSC_INTERN PetscErrorCode                PetscKernel_A_gets_inverse_A_15(MatSc
       PetscScalar  _one  = 1.0; \
       PetscBLASInt _ione = 1, _bbs; \
       PetscCall(PetscBLASIntCast(bs, &_bbs)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(v, 2)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(A, 3)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(w, 4)); \
+      PetscAssertPointer(v, 2); \
+      PetscAssertPointer(A, 3); \
+      PetscAssertPointer(w, 4); \
       PetscCallBLAS("BLASgemv", BLASgemv_("T", &(_bbs), &(_bbs), &_one, A, &(_bbs), w, &_ione, &_one, v, &_ione)); \
     } while (0)
 
@@ -132,9 +132,9 @@ PETSC_INTERN PetscErrorCode                PetscKernel_A_gets_inverse_A_15(MatSc
       PetscScalar  _mone = -1.0, _one = 1.0; \
       PetscBLASInt _ione = 1, _bbs; \
       PetscCall(PetscBLASIntCast(bs, &_bbs)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(v, 2)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(A, 3)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(w, 4)); \
+      PetscAssertPointer(v, 2); \
+      PetscAssertPointer(A, 3); \
+      PetscAssertPointer(w, 4); \
       PetscCallBLAS("BLASgemv", BLASgemv_("N", &(_bbs), &(_bbs), &_mone, A, &(_bbs), w, &_ione, &_one, v, &_ione)); \
     } while (0)
 
@@ -150,9 +150,9 @@ PETSC_INTERN PetscErrorCode                PetscKernel_A_gets_inverse_A_15(MatSc
       PetscScalar  _mone = -1.0, _one = 1.0; \
       PetscBLASInt _ione = 1, _bbs; \
       PetscCall(PetscBLASIntCast(bs, &_bbs)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(v, 2)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(A, 3)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(w, 4)); \
+      PetscAssertPointer(v, 2); \
+      PetscAssertPointer(A, 3); \
+      PetscAssertPointer(w, 4); \
       PetscCallBLAS("BLASgemv", BLASgemv_("T", &(_bbs), &(_bbs), &_mone, A, &(_bbs), w, &_ione, &_one, v, &_ione)); \
     } while (0)
 
@@ -168,9 +168,9 @@ PETSC_INTERN PetscErrorCode                PetscKernel_A_gets_inverse_A_15(MatSc
       PetscScalar  _one  = 1.0; \
       PetscBLASInt _ione = 1, _bbs; \
       PetscCall(PetscBLASIntCast(bs, &_bbs)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(v, 2)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(A, 3)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(w, 4)); \
+      PetscAssertPointer(v, 2); \
+      PetscAssertPointer(A, 3); \
+      PetscAssertPointer(w, 4); \
       PetscCallBLAS("BLASgemv", BLASgemv_("N", &(_bbs), &(_bbs), &_one, A, &(_bbs), w, &_ione, &_one, v, &_ione)); \
     } while (0)
 
@@ -187,9 +187,9 @@ PETSC_INTERN PetscErrorCode                PetscKernel_A_gets_inverse_A_15(MatSc
       PetscBLASInt _ione = 1, _bbs, _bncols; \
       PetscCall(PetscBLASIntCast(bs, &_bbs)); \
       PetscCall(PetscBLASIntCast(ncols, &_bncols)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(v, 3)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(A, 4)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(w, 5)); \
+      PetscAssertPointer(v, 3); \
+      PetscAssertPointer(A, 4); \
+      PetscAssertPointer(w, 5); \
       PetscCallBLAS("BLASgemv", BLASgemv_("N", &(_bbs), &(_bncols), &_one, A, &(_bbs), v, &_ione, &_one, w, &_ione)); \
     } while (0)
 
@@ -206,9 +206,9 @@ PETSC_INTERN PetscErrorCode                PetscKernel_A_gets_inverse_A_15(MatSc
       PetscBLASInt _ione = 1, _bbs, _bncols; \
       PetscCall(PetscBLASIntCast(bs, &_bbs)); \
       PetscCall(PetscBLASIntCast(ncols, &_bncols)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(w, 3)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(A, 4)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(v, 5)); \
+      PetscAssertPointer(w, 3); \
+      PetscAssertPointer(A, 4); \
+      PetscAssertPointer(v, 5); \
       PetscCallBLAS("BLASgemv", BLASgemv_("N", &(_bbs), &(_bncols), &_mone, A, &(_bbs), v, &_ione, &_one, w, &_ione)); \
     } while (0)
 
@@ -224,9 +224,9 @@ PETSC_INTERN PetscErrorCode                PetscKernel_A_gets_inverse_A_15(MatSc
       PetscScalar  _zero = 0.0, _one = 1.0; \
       PetscBLASInt _ione = 1, _bbs; \
       PetscCall(PetscBLASIntCast(bs, &_bbs)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(v, 2)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(A, 3)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(w, 4)); \
+      PetscAssertPointer(v, 2); \
+      PetscAssertPointer(A, 3); \
+      PetscAssertPointer(w, 4); \
       PetscCallBLAS("BLASgemv", BLASgemv_("N", &(_bbs), &(_bbs), &_one, A, &(_bbs), v, &_ione, &_zero, w, &_ione)); \
     } while (0)
 
@@ -242,9 +242,9 @@ PETSC_INTERN PetscErrorCode                PetscKernel_A_gets_inverse_A_15(MatSc
       PetscScalar  _zero = 0.0, _one = 1.0; \
       PetscBLASInt _ione = 1, _bbs; \
       PetscCall(PetscBLASIntCast(bs, &_bbs)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(v, 2)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(A, 3)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(w, 4)); \
+      PetscAssertPointer(v, 2); \
+      PetscAssertPointer(A, 3); \
+      PetscAssertPointer(w, 4); \
       PetscCallBLAS("BLASgemv", BLASgemv_("T", &(_bbs), &(_bbs), &_one, A, &(_bbs), v, &_ione, &_zero, w, &_ione)); \
     } while (0)
 
@@ -257,9 +257,9 @@ PETSC_INTERN PetscErrorCode                PetscKernel_A_gets_inverse_A_15(MatSc
       PetscBLASInt _ione = 1, _bbs, _bncols; \
       PetscCall(PetscBLASIntCast(bs, &_bbs)); \
       PetscCall(PetscBLASIntCast(ncols, &_bncols)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(x, 3)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(A, 4)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(z, 5)); \
+      PetscAssertPointer(x, 3); \
+      PetscAssertPointer(A, 4); \
+      PetscAssertPointer(z, 5); \
       PetscCallBLAS("BLASgemv", BLASgemv_("N", &(_bbs), &_bncols, &_one, A, &(_bbs), x, &_ione, &_zero, z, &_ione)); \
     } while (0)
 
@@ -272,9 +272,9 @@ PETSC_INTERN PetscErrorCode                PetscKernel_A_gets_inverse_A_15(MatSc
       PetscBLASInt _ione = 1, _bbs, _bncols; \
       PetscCall(PetscBLASIntCast(bs, &_bbs)); \
       PetscCall(PetscBLASIntCast(ncols, &_bncols)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(x, 3)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(A, 4)); \
-      PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PetscAssertPointer(z, 5)); \
+      PetscAssertPointer(x, 3); \
+      PetscAssertPointer(A, 4); \
+      PetscAssertPointer(z, 5); \
       PetscCallBLAS("BLASgemv", BLASgemv_("T", &_bbs, &_bncols, &_one, A, &_bbs, x, &_ione, &_one, z, &_ione)); \
     } while (0)
 

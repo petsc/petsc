@@ -15,7 +15,7 @@ PETSC_INTERN PetscErrorCode PetscNvshmemMax(PetscInt, PetscReal *, const PetscRe
   #define PetscNvshmemFree(ptr) PETSC_SUCCESS
 #endif
 
-#if defined(__cplusplus) && PetscDefined(HAVE_DEVICE)
+#if defined(__cplusplus) && (PetscDefined(HAVE_DEVICE) || (PetscDefined(CLANG_STATIC_ANALYZER) && PetscDefined(DEVICELANGUAGE_CXX)))
   #include <petsc/private/deviceimpl.h>
   #include <petsc/private/cupmobject.hpp>
   #include <petsc/private/cupmblasinterface.hpp>
@@ -1255,4 +1255,4 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::Convert_IMPL_IMPLCUPM(Vec v) noexcept
 
 } // namespace Petsc
 
-#endif // __cplusplus && PetscDefined(HAVE_DEVICE)
+#endif // C++ device support or analysis

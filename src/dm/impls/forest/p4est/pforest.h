@@ -8,9 +8,9 @@
 #include <petsc/private/dmlabelimpl.h>
 #include <petsc/private/viewerimpl.h>
 #include <../src/sys/classes/viewer/impls/vtk/vtkvimpl.h>
-#include "petsc_p4est_package.h"
 
 #if PetscDefined(HAVE_P4EST)
+  #include "petsc_p4est_package.h"
 
   #if !defined(P4_TO_P8)
     #include <p4est.h>
@@ -22,6 +22,15 @@
     #include <p4est_plex.h>
     #include <p4est_bits.h>
     #include <p4est_algorithms.h>
+
+static const PetscInt PetscFaceToP4estFace[4] = {2, 1, 3, 0};
+static const PetscInt P4estFaceToPetscFace[4] = {3, 1, 0, 2};
+static const PetscInt P4estFaceToPetscOrnt[4] = {-1, 0, 0, -1};
+static const PetscInt PetscVertToP4estVert[4] = {0, 1, 3, 2};
+static const PetscInt P4estVertToPetscVert[4] = {0, 1, 3, 2};
+
+    #define DMPFOREST          DMP4EST
+    #define _append_pforest(a) PetscConcat_(a, _p4est)
   #else
     #include <p8est.h>
     #include <p8est_extended.h>
@@ -32,7 +41,21 @@
     #include <p8est_plex.h>
     #include <p8est_bits.h>
     #include <p8est_algorithms.h>
+
+static const PetscInt PetscFaceToP4estFace[6]  = {4, 5, 2, 3, 1, 0};
+static const PetscInt P4estFaceToPetscFace[6]  = {5, 4, 2, 3, 0, 1};
+static const PetscInt P4estFaceToPetscOrnt[6]  = {-2, 0, 0, -3, -2, 0};
+static const PetscInt PetscEdgeToP4estEdge[12] = {4, 1, 5, 0, 2, 7, 3, 6, 9, 8, 10, 11};
+static const PetscInt P4estEdgeToPetscEdge[12] = {3, 1, 4, 6, 0, 2, 7, 5, 9, 8, 10, 11};
+static const PetscInt P4estEdgeToPetscOrnt[12] = {-1, 0, 0, -1, 0, -1, -1, 0, -1, 0, 0, -1};
+static const PetscInt PetscVertToP4estVert[8]  = {0, 2, 3, 1, 4, 5, 7, 6};
+static const PetscInt P4estVertToPetscVert[8]  = {0, 3, 1, 2, 4, 5, 7, 6};
+
+    #define DMPFOREST          DMP8EST
+    #define _append_pforest(a) PetscConcat_(a, _p8est)
   #endif
+
+  #define _infix_pforest(a, b) PetscConcat(_append_pforest(a), b)
 
 typedef enum {
   PATTERN_HASH,
@@ -4911,7 +4934,7 @@ static PetscErrorCode DMProjectFunctionLabelLocal_pforest(DM dm, PetscReal time,
 }
 
   #define DMProjectFieldLocal_pforest _append_pforest(DMProjectFieldLocal)
-PetscErrorCode DMProjectFieldLocal_pforest(DM dm, PetscReal time, Vec localU, void (**funcs)(PetscInt, PetscInt, PetscInt, const PetscInt[], const PetscInt[], const PetscScalar[], const PetscScalar[], const PetscScalar[], const PetscInt[], const PetscInt[], const PetscScalar[], const PetscScalar[], const PetscScalar[], PetscReal, const PetscReal[], PetscInt, const PetscScalar[], PetscScalar[]), InsertMode mode, Vec localX)
+static PetscErrorCode DMProjectFieldLocal_pforest(DM dm, PetscReal time, Vec localU, void (**funcs)(PetscInt, PetscInt, PetscInt, const PetscInt[], const PetscInt[], const PetscScalar[], const PetscScalar[], const PetscScalar[], const PetscInt[], const PetscInt[], const PetscScalar[], const PetscScalar[], const PetscScalar[], PetscReal, const PetscReal[], PetscInt, const PetscScalar[], PetscScalar[]), InsertMode mode, Vec localX)
 {
   DM plex;
 
@@ -4923,7 +4946,7 @@ PetscErrorCode DMProjectFieldLocal_pforest(DM dm, PetscReal time, Vec localU, vo
 }
 
   #define DMComputeL2Diff_pforest _append_pforest(DMComputeL2Diff)
-PetscErrorCode DMComputeL2Diff_pforest(DM dm, PetscReal time, PetscErrorCode (**funcs)(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar *, void *), void **ctxs, Vec X, PetscReal *diff)
+static PetscErrorCode DMComputeL2Diff_pforest(DM dm, PetscReal time, PetscErrorCode (**funcs)(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar *, void *), void **ctxs, Vec X, PetscReal *diff)
 {
   DM plex;
 
@@ -4935,7 +4958,7 @@ PetscErrorCode DMComputeL2Diff_pforest(DM dm, PetscReal time, PetscErrorCode (**
 }
 
   #define DMComputeL2FieldDiff_pforest _append_pforest(DMComputeL2FieldDiff)
-PetscErrorCode DMComputeL2FieldDiff_pforest(DM dm, PetscReal time, PetscErrorCode (**funcs)(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar *, void *), void **ctxs, Vec X, PetscReal diff[])
+static PetscErrorCode DMComputeL2FieldDiff_pforest(DM dm, PetscReal time, PetscErrorCode (**funcs)(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar *, void *), void **ctxs, Vec X, PetscReal diff[])
 {
   DM plex;
 

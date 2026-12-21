@@ -1,3 +1,5 @@
+#include <../src/mat/impls/sbaij/seq/sbaij.h>
+
 /*
     This is included by sbaij.c to generate unsigned short and regular versions of these two functions
 */

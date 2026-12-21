@@ -762,6 +762,7 @@ M*/
 M*/
 #if PetscDefined(CLANG_STATIC_ANALYZER)
 void PetscCallMPI(PetscMPIInt);
+void PetscCallMPIReturnMPI(PetscMPIInt);
 void PetscCallMPIAbort(MPI_Comm, PetscMPIInt);
 void PetscCallMPINull(PetscMPIInt);
 #else
@@ -1931,10 +1932,11 @@ M*/
 
 #if PetscDefined(CLANG_STATIC_ANALYZER)
   #define PetscCallExternalVoid(...)
+  #define PetscCallExternal(func, ...) (void)(func(__VA_ARGS__))
 template <typename F, typename... Args>
-void PetscCallExternal(F, Args...);
-template <typename F, typename... Args>
-void PetscCallExternalAbort(F, Args...);
+void PetscCallExternalAbort(F, Args...)
+{
+}
 #else
 /*MC
     PetscCallExternalVoid - Calls an external library routine or user function after pushing the name of the routine on the stack.

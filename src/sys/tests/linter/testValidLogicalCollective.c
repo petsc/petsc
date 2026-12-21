@@ -19,5 +19,6 @@ PetscErrorCode testValidLogicalCollective(PetscInt a, PetscMPIInt b, PetscInt c,
   PetscValidLogicalCollectiveBool(v, d, 4);
   PetscValidLogicalCollectiveScalar(v, e, 5);
   PetscValidLogicalCollectiveReal(v, f, 6);
+  PetscValidLogicalCollectiveBool(v, (a >= 0) || (a == PETSC_DETERMINE), 1);
   return 0;
 }

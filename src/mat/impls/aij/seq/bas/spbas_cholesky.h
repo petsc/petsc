@@ -1,4 +1,14 @@
 #pragma once
+
+#include <../src/mat/impls/aij/seq/aij.h>
+#include <../src/mat/impls/aij/seq/bas/spbas.h>
+
+// spbas.c defines these helpers before it includes this header
+#if PetscDefined(CLANG_STATIC_ANALYZER)
+PetscErrorCode spbas_allocate_pattern(spbas_matrix *, PetscBool);
+PetscErrorCode spbas_allocate_data(spbas_matrix *);
+#endif
+
 /*
    spbas_cholesky_row_alloc:
       in the data arrays, find a place where another row may be stored.

@@ -171,7 +171,7 @@ struct _p_Vec {
   PetscStack lockstack; /* the file,func,line of where locks are added */
 #endif
   PetscOffloadMask offloadmask; /* a mask which indicates where the valid vector data is (GPU, CPU or both) */
-#if PetscDefined(HAVE_DEVICE)
+#if PetscDefined(HAVE_DEVICE) || PetscDefined(CLANG_STATIC_ANALYZER)
   void     *spptr; /* this is the special pointer to the array on the GPU */
   PetscBool boundtocpu;
   PetscBool bindingpropagates;

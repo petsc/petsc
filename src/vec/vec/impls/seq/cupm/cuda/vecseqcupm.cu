@@ -305,7 +305,7 @@ PetscErrorCode VecCUDARestoreArrayRead(Vec v, const PetscScalar *a[])
 /*@
   VecCUDAGetArrayWrite - Provides write access to the CUDA buffer inside a vector.
 
-   Logically Collective; Asynchronous
+  Logically Collective; Asynchronous
 
   Input Parameter:
 . v - the vector
@@ -332,7 +332,7 @@ PetscErrorCode VecCUDARestoreArrayRead(Vec v, const PetscScalar *a[])
   `a` addresses device memory; pass it to device code and release it with `VecCUDARestoreArrayWrite()`.
 
 .seealso: [](ch_vectors), `VecCUDARestoreArrayWrite()`, `VecCUDAGetArray()`, `VecCUDAGetArrayRead()`,
-          `VecCUDAGetArrayWrite()`, `VecGetArray()`, `VecGetArrayRead()`
+          `VecGetArray()`, `VecGetArrayRead()`
 @*/
 PetscErrorCode VecCUDAGetArrayWrite(Vec v, PetscScalar *a[])
 {
@@ -346,7 +346,7 @@ PetscErrorCode VecCUDAGetArrayWrite(Vec v, PetscScalar *a[])
   VecCUDARestoreArrayWrite - Restore a CUDA device pointer previously acquired with
   `VecCUDAGetArrayWrite()`.
 
-   Logically Collective; Asynchronous
+  Logically Collective; Asynchronous
 
   Input Parameters:
 + v - the vector
@@ -364,7 +364,7 @@ PetscErrorCode VecCUDAGetArrayWrite(Vec v, PetscScalar *a[])
 .ve
 
 .seealso: [](ch_vectors), `VecCUDAGetArrayWrite()`, `VecCUDAGetArray()`, `VecCUDAGetArrayRead()`,
-          `VecCUDAGetArrayWrite()`, `VecGetArray()`, `VecRestoreArray()`, `VecGetArrayRead()`
+          `VecGetArray()`, `VecRestoreArray()`, `VecGetArrayRead()`
 @*/
 PetscErrorCode VecCUDARestoreArrayWrite(Vec v, PetscScalar *a[])
 {
@@ -381,7 +381,7 @@ PetscErrorCode VecCUDARestoreArrayWrite(Vec v, PetscScalar *a[])
   Logically Collective; Asynchronous; No Fortran Support
 
   Input Parameters:
-+ vec - the vector
++ vin   - the vector
 - array - the GPU array
 
   Level: advanced
@@ -395,7 +395,7 @@ PetscErrorCode VecCUDARestoreArrayWrite(Vec v, PetscScalar *a[])
   It is not possible to use `VecCUDAPlaceArray()` and `VecPlaceArray()` at the same time on the
   same vector.
 
-  `vec` does not take ownership of `array` in any way. The user must free `array` themselves
+  `vin` does not take ownership of `array` in any way. The user must free `array` themselves
   but be careful not to do so before the vector has either been destroyed, had its original
   array restored with `VecCUDAResetArray()` or permanently replaced with
   `VecCUDAReplaceArray()`.
@@ -418,7 +418,7 @@ PetscErrorCode VecCUDAPlaceArray(Vec vin, const PetscScalar array[])
   Logically Collective; No Fortran Support
 
   Input Parameters:
-+ vec   - the vector
++ vin   - the vector
 - array - the GPU array
 
   Level: advanced
@@ -449,7 +449,7 @@ PetscErrorCode VecCUDAReplaceArray(Vec vin, const PetscScalar array[])
   Logically Collective; No Fortran Support
 
   Input Parameters:
-. vec - the vector
+. vin - the vector
 
   Level: advanced
 

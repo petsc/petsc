@@ -1,3 +1,11 @@
+#include <petscmacros.h>
+
+#if PetscDefined(CLANG_STATIC_ANALYZER) && !defined(TYPE)
+  #include "mpiaij.h"
+  #define TYPE AIJ
+  #define TYPE_AIJ
+#endif
+
 /*
    Hash-table assembly is the fallback for a matrix without any preallocation. MatSetUp_MPI_Hash() creates hash-table
    diagonal and off-diagonal blocks and replaces the matrix operations so that MatSetValues() records entries in them, and

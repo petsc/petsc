@@ -20,9 +20,9 @@ typedef struct _PetscHMapIJKLRemoteKey {
 #define PetscHMapIJKLRemoteKeyEqual(k1, k2) \
   (((k1).i.rank == (k2).i.rank) ? ((k1).i.index == (k2).i.index) ? ((k1).j.rank == (k2).j.rank) ? ((k1).j.index == (k2).j.index) ? ((k1).k.rank == (k2).k.rank) ? ((k1).k.index == (k2).k.index) ? ((k1).l.rank == (k2).l.rank) ? ((k1).l.index == (k2).l.index) : 0 : 0 : 0 : 0 : 0 : 0 : 0)
 
-PetscDisableStaticAnalyzerForExpressionUnderstandingThatThisIsDangerousAndBugprone(PETSC_HASH_MAP(HMapIJKLRemote, PetscHMapIJKLRemoteKey, PetscSFNode, PetscHMapIJKLRemoteKeyHash, PetscHMapIJKLRemoteKeyEqual, _PetscInvalidSFNode))
+PETSC_HASH_MAP(HMapIJKLRemote, PetscHMapIJKLRemoteKey, PetscSFNode, PetscHMapIJKLRemoteKeyHash, PetscHMapIJKLRemoteKeyEqual, _PetscInvalidSFNode)
 
-  static PetscErrorCode PetscSortSFNode(PetscInt n, PetscSFNode A[])
+static PetscErrorCode PetscSortSFNode(PetscInt n, PetscSFNode A[])
 {
   PetscFunctionBegin;
   for (PetscInt i = 1; i < n; ++i) {
