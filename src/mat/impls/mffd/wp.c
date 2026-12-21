@@ -1,23 +1,23 @@
 /*MC
    MATMFFD_WP - Implements an approach for computing the differencing parameter
-   h used with the finite difference based matrix-free Jacobian. From Walker-Pernice {cite}`pw98`
+   $h$ used with the finite difference based matrix-free Jacobian {cite}`pw98`.
 
-   $$
-   h = error\_rel \sqrt{1 + \|u\|} / \|a\|
-   $$
+   Let $\delta$ be the square root of the relative error in the function, set by `MatMFFDSetFunctionError()`.
+   The default forward difference uses $h = \delta \sqrt{1 + \|u\|_2} / \|a\|_2$.
+   The centered difference uses the NITSOL second-order half-width
+   $h = \sqrt[3]{(1 + \|u\|_2)\delta^2} / \|a\|_2$, with $\delta^2$ in place of machine precision.
 
    Options Database Key:
-.   -mat_mffd_compute_normu -Compute the norm of u every time see `MatMFFDWPSetComputeNormU()`
+.   -mat_mffd_compute_normu (true|false) - recompute the norm of u every time, see `MatMFFDWPSetComputeNormU()`
 
    Level: intermediate
 
    Notes:
-   $\| U \|$ does not change between linear iterations so is reused
+   By default, `MATMFFD_WP` computes $\|u\|$ once per base point. Subsequent steps require no global
+   reduction when `VecNorm()` can reuse a cached value for $\|a\|$. This can occur with left-preconditioned
+   `KSPGMRES`, which passes a normalized Krylov vector to `MatMult()`.
 
-   In `KSPGMRES` $\| a \| == 1$ and so does not need to ever be computed except at restart
-    when it is recomputed.  Thus requires no global collectives when used with `KSPGMRES`
-
-.seealso: `MATMFFD`, `MATMFFD_DS`, `MatCreateMFFD()`, `MatCreateSNESMF()`, `MATMFFD_DS`
+.seealso: `MATMFFD`, `MATMFFD_DS`, `MatMFFDSetStencil()`, `MatCreateMFFD()`, `MatCreateSNESMF()`, `MatMFFDWPSetComputeNormU()`
 M*/
 
 /*
@@ -31,7 +31,7 @@ M*/
 #include <../src/mat/impls/mffd/mffdimpl.h> /*I  "petscmat.h"   I*/
 
 typedef struct {
-  PetscReal normUfact; /* previous sqrt(1.0 + || U ||) */
+  PetscReal normUfact; /* previous 1.0 + || U || */
   PetscBool computenormU;
 } MatMFFD_WP;
 
@@ -44,30 +44,33 @@ typedef struct {
 .   U - the location at which you want the Jacobian
 -   a - the direction you want the derivative
 
-  Output Parameter:
-.   h - the scale computed
+  Output Parameters:
++   h         - the differencing step for a valid direction
+-   direction - status of the direction when computing a new step
 */
-static PetscErrorCode MatMFFDCompute_WP(MatMFFD ctx, Vec U, Vec a, PetscScalar *h, PetscBool *zeroa)
+PetscErrorCode MatMFFDCompute_WP(MatMFFD ctx, Vec U, Vec a, PetscScalar *h, MatMFFDDirection *direction)
 {
   MatMFFD_WP *hctx = (MatMFFD_WP *)ctx->hctx;
   PetscReal   normU, norma;
 
   PetscFunctionBegin;
+  *direction = MATMFFD_DIRECTION_VALID;
   if (!(ctx->count % ctx->recomputeperiod)) {
-    if (hctx->computenormU || !ctx->ncurrenth) {
+    if (hctx->computenormU == PETSC_TRUE || ctx->count == 0) {
       PetscCall(VecNorm(U, NORM_2, &normU));
-      hctx->normUfact = PetscSqrtReal(1.0 + normU);
+      hctx->normUfact = 1.0 + normU;
     }
     PetscCall(VecNorm(a, NORM_2, &norma));
-    if (norma == 0.0) {
-      *zeroa = PETSC_TRUE;
-      PetscFunctionReturn(PETSC_SUCCESS);
-    }
-    *zeroa = PETSC_FALSE;
-    *h     = ctx->error_rel * hctx->normUfact / norma;
-  } else {
-    *h = ctx->currenth;
-  }
+    *direction = MatMFFDClassifyDirection(norma);
+    if (*direction != MATMFFD_DIRECTION_VALID) PetscFunctionReturn(PETSC_SUCCESS);
+    if (ctx->stencil == MATMFFD_STENCIL_CENTERED) {
+      // Take cube roots before multiplying to avoid overflow or underflow in error_rel squared.
+      const PetscReal d = PetscCbrtReal(ctx->error_rel);
+
+      *h = PetscCbrtReal(hctx->normUfact) * (d * d) / norma;
+    } else *h = ctx->error_rel * PetscSqrtReal(hctx->normUfact) / norma;
+  } else *h = ctx->currenth;
+  ctx->count++;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -128,26 +131,27 @@ static PetscErrorCode MatMFFDDestroy_WP(MatMFFD ctx)
 
 static PetscErrorCode MatMFFDWPSetComputeNormU_P(Mat mat, PetscBool flag)
 {
-  MatMFFD     ctx  = (MatMFFD)mat->data;
-  MatMFFD_WP *hctx = (MatMFFD_WP *)ctx->hctx;
+  MatMFFD     ctx;
+  MatMFFD_WP *hctx;
 
   PetscFunctionBegin;
+  PetscCall(MatShellGetContext(mat, &ctx));
+  hctx               = (MatMFFD_WP *)ctx->hctx;
   hctx->computenormU = flag;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 /*@
-  MatMFFDWPSetComputeNormU - Sets whether it computes the ||U|| used by the Walker-Pernice {cite}`pw98`
-  PETSc routine for computing h. With any Krylov solver this need only
-  be computed during the first iteration and kept for later.
+  MatMFFDWPSetComputeNormU - Sets whether the Walker-Pernice method recomputes the norm of the base vector each time it computes `h`
+
+  Logically Collective
 
   Input Parameters:
 + A    - the `MATMFFD` matrix
-- flag - `PETSC_TRUE` causes it to compute $\|U\|$, `PETSC_FALSE` uses the previous value
+- flag - `PETSC_TRUE` to recompute $\|U\|$ each time, `PETSC_FALSE` to reuse it for the same base vector (default)
 
   Options Database Key:
-. -mat_mffd_compute_normu (true|false) - true by default, false can save calculations but you
-                                         must be sure that $\|U\|$ has not changed in the mean time.
+. -mat_mffd_compute_normu (true|false) - recompute the norm of the base vector each time (default false)
 
   Level: advanced
 

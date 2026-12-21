@@ -379,12 +379,6 @@ class BaseTestSNES:
         self.assertEqual(params['version'], 1)
 
     def testMF(self):
-        # self.snes.setOptionsPrefix('MF-')
-        # opts = PETSc.Options(self.snes)
-        # opts['mat_mffd_type'] = 'ds'
-        # opts['snes_monitor']  = 'stdout'
-        # opts['ksp_monitor']   = 'stdout'
-        # opts['snes_view']     = 'stdout'
         J = PETSc.Mat().create(PETSc.COMM_SELF)
         J.setSizes([2, 2])
         J.setType(PETSc.Mat.Type.SEQAIJ)
@@ -399,7 +393,16 @@ class BaseTestSNES:
         self.assertFalse(self.snes.getUseMF())
         self.snes.setUseMF(False)
         self.assertFalse(self.snes.getUseMF())
-        self.snes.setUseMF(True)
+        self.snes.setOptionsPrefix('test_mf_')
+        opts = PETSc.Options(self.snes)
+        opts['mat_type'] = 'aij'
+        opts['mat_mffd_type'] = 'wp'
+        try:
+            self.snes.setUseMF(True)
+            self.assertTrue(opts.used('mat_mffd_type'))
+        finally:
+            del opts['mat_type']
+            del opts['mat_mffd_type']
         self.assertTrue(self.snes.getUseMF())
         self.snes.setFromOptions()
         if self.snes.getType() == PETSc.SNES.Type.NEWTONLS:
@@ -408,6 +411,23 @@ class BaseTestSNES:
             self.snes.solve(b, x)
             self.assertAlmostEqual(abs(x[0]), 1.0, places=5)
             self.assertAlmostEqual(abs(x[1]), 2.0, places=5)
+
+    def testMFNullSpaces(self):
+        comm = PETSc.COMM_SELF
+        A = PETSc.Mat().createAIJ([2, 2], comm=comm)
+        P = PETSc.Mat().createAIJ([2, 2], comm=comm)
+        right = PETSc.NullSpace().create(constant=True, comm=comm)
+        left = PETSc.NullSpace().create(constant=True, comm=comm)
+        A.setNullSpace(right)
+        A.setTransposeNullSpace(left)
+        self.snes.setFunction(Function(), PETSc.Vec().createSeq(2))
+        self.snes.setJacobian(Jacobian(), A, P)
+        self.snes.setUseMF(True)
+        J, B, _ = self.snes.getJacobian()
+        self.assertEqual(J.getType(), PETSc.Mat.Type.MFFD)
+        self.assertEqual(J.getNullSpace(), right)
+        self.assertEqual(J.getTransposeNullSpace(), left)
+        self.assertEqual(B, P)
 
     def testFDColor(self):
         J = PETSc.Mat().create(PETSc.COMM_SELF)

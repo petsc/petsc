@@ -135,6 +135,20 @@
 - Deprecate `MatKAIJGetAIJ()` and `MatKAIJSetAIJ()` in favor of `MatKAIJGetA()` and `MatKAIJSetA()`
 - Add `MatFactorGetOrdering()` and petsc4py `Mat.getFactorOrdering()` to get the ordering of a factorization after the symbolic phase; currently only `MATSOLVERMUMPS` provides it
 - Change `MatLUFactorSymbolic()` and `MatCholeskyFactorSymbolic()` with `MATSOLVERMUMPS` to use an external ordering on one MPI process, to error when the ordering is given in parallel, to turn off block compression (`-mat_mumps_icntl_15`) when it uses the ordering, and to ignore the ordering when a Schur complement is requested
+- Allow `MatShellSetOperation()` to remove multiplication and diagonal extraction operations by passing `NULL`
+- Reset the recorded step count in `MatMFFDSetHHistory()` without changing the last step returned by `MatMFFDGetH()`
+- Retain a reference to the function value vector supplied to `MatMFFDSetBase()` until the next base update or matrix destruction
+- Require a finite, nonzero differencing parameter in `MATMFFD` products. With `-mat_mffd_complex true`, also require a real parameter and skip `MatMFFDCheckPositivity()`
+- Report an error in `MatMFFDCheckPositivity()` when no nonzero step preserves nonnegativity in the proposed direction
+- Deprecate `MatMFFDDSSetUmin()` and `-mat_mffd_umin` in favor of `MatMFFDDSSetUtypical()` and `-mat_mffd_utypical`
+- Change the default component scale for `MATMFFD_DS` from `1.e-6` to `1.0` to avoid excessively small steps for nearly orthogonal directions. Use `-mat_mffd_utypical 1.e-6` to restore the previous component scale
+- Require the base point and optional function value in `MatMFFDSetBase()` to have the matrix column and row layouts, respectively
+- Make `MatMFFDSetFunctioni()` collective and require congruent row, column, and diagonal vector layouts for `MATMFFD` diagonal extraction
+- Allow `MatMFFDSetFunctioni()` to remove the component function and disable diagonal extraction by passing `NULL`
+- Add `MatMFFDStencil`, `MatMFFDSetStencil()`, and `-mat_mffd_stencil centered` for second-order centered products with `MATMFFD_WP` and real scalars
+- Add `MatMFFDSetVariableScale()` to specify a typical magnitude for each variable in `MATMFFD_DS`
+- Add `MatMFFDGetHHistory()` to retrieve the array of recorded differencing steps and the number of valid entries
+- Allow `MatMFFDSetFunction()` to clear the differencing function by passing `NULL`
 
 ```{rubric} MatCoarsen:
 ```

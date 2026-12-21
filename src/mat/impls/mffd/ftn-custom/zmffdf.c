@@ -18,6 +18,11 @@ static PetscErrorCode ourmatmffdfunction(PetscCtx ctx, Vec x, Vec f)
 
 PETSC_EXTERN void matmffdsetfunction_(Mat *mat, void (*func)(void *, Vec *, Vec *, PetscErrorCode *), PetscCtx ctx, PetscErrorCode *ierr)
 {
+  CHKFORTRANNULLFUNCTION(func);
+  if (func == NULL) {
+    *ierr = MatMFFDSetFunction(*mat, NULL, NULL);
+    return;
+  }
   PetscObjectAllocateFortranPointers(*mat, 2);
   ((PetscObject)*mat)->fortran_func_pointers[0] = (PetscFortranCallbackFn *)func;
   ((PetscObject)*mat)->fortran_func_pointers[1] = (PetscFortranCallbackFn *)(PETSC_UINTPTR_T)ctx;

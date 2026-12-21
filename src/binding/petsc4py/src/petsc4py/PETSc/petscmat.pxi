@@ -573,6 +573,38 @@ cdef extern from * nogil:
 
     PetscErrorCode MatPreallocatorPreallocate(PetscMat, PetscBool, PetscMat)
 
+    ctypedef const char* PetscMatMFFDType "MatMFFDType"
+    PetscMatMFFDType MATMFFD_DS
+    PetscMatMFFDType MATMFFD_WP
+
+    ctypedef enum PetscMatMFFDStencil "MatMFFDStencil":
+        MATMFFD_STENCIL_FORWARD
+        MATMFFD_STENCIL_CENTERED
+
+    ctypedef PetscErrorCode MatMFFDFn(void*, PetscVec, PetscVec) except PETSC_ERR_PYTHON
+    ctypedef PetscErrorCode MatMFFDiFn(void*, PetscInt, PetscVec, PetscScalar*) except PETSC_ERR_PYTHON
+    ctypedef PetscErrorCode MatMFFDiBaseFn(void*, PetscVec) except PETSC_ERR_PYTHON
+    ctypedef PetscErrorCode MatMFFDCheckhFn(void*, PetscVec, PetscVec, PetscScalar*) except PETSC_ERR_PYTHON
+
+    PetscErrorCode MatCreateMFFD(MPI_Comm, PetscInt, PetscInt, PetscInt, PetscInt, PetscMat*)
+    PetscErrorCode MatMFFDSetType(PetscMat, PetscMatMFFDType)
+    PetscErrorCode MatMFFDSetFunction(PetscMat, MatMFFDFn*, void*)
+    PetscErrorCode MatMFFDSetFunctioni(PetscMat, MatMFFDiFn*)
+    PetscErrorCode MatMFFDSetFunctioniBase(PetscMat, MatMFFDiBaseFn*)
+    PetscErrorCode MatMFFDSetBase(PetscMat, PetscVec, PetscVec)
+    PetscErrorCode MatMFFDSetFunctionError(PetscMat, PetscReal)
+    PetscErrorCode MatMFFDSetPeriod(PetscMat, PetscInt)
+    PetscErrorCode MatMFFDSetStencil(PetscMat, PetscMatMFFDStencil)
+    PetscErrorCode MatMFFDSetVariableScale(PetscMat, PetscVec)
+    PetscErrorCode MatMFFDSetCheckh(PetscMat, MatMFFDCheckhFn*, void*)
+    PetscErrorCode MatMFFDGetH(PetscMat, PetscScalar*)
+    PetscErrorCode MatMFFDSetHHistory(PetscMat, PetscScalar[], PetscInt)
+    PetscErrorCode MatMFFDGetHHistory(PetscMat, const PetscScalar*[], PetscInt*)
+    PetscErrorCode MatMFFDResetHHistory(PetscMat)
+    PetscErrorCode MatMFFDSetOptionsPrefix(PetscMat, const char[])
+    PetscErrorCode MatMFFDDSSetUtypical(PetscMat, PetscReal)
+    PetscErrorCode MatMFFDWPSetComputeNormU(PetscMat, PetscBool)
+
 cdef extern from * nogil: # custom.h
     PetscErrorCode MatGetCurrentMemType(PetscMat, PetscMemType*)
     PetscErrorCode MatIsPreallocated(PetscMat, PetscBool*)
@@ -627,6 +659,64 @@ cdef inline Mat ref_Mat(PetscMat mat):
     ob.mat = mat
     CHKERR(PetscINCREF(ob.obj))
     return ob
+
+# -----------------------------------------------------------------------------
+
+cdef PetscErrorCode MatMFFD_Function(
+    void     *ctx,
+    PetscVec x,
+    PetscVec f,
+   ) except PETSC_ERR_PYTHON with gil:
+    cdef Mat A = ref_Mat(<PetscMat>ctx)
+    cdef Vec X = ref_Vec(x)
+    cdef Vec F = ref_Vec(f)
+    cdef object context = A.get_attr('__mffd_function__')
+    assert type(context) is tuple
+    (function, args, kargs) = context
+    function(A, X, F, *args, **kargs)
+    return PETSC_SUCCESS
+
+cdef PetscErrorCode MatMFFD_Functioni(
+    void        *ctx,
+    PetscInt    i,
+    PetscVec    x,
+    PetscScalar *value,
+   ) except PETSC_ERR_PYTHON with gil:
+    cdef Mat A = ref_Mat(<PetscMat>ctx)
+    cdef Vec X = ref_Vec(x)
+    cdef object context = A.get_attr('__mffd_functioni__')
+    assert type(context) is tuple
+    (functioni, args, kargs) = context
+    value[0] = asScalar(functioni(A, toInt(i), X, *args, **kargs))
+    return PETSC_SUCCESS
+
+cdef PetscErrorCode MatMFFD_FunctioniBase(
+    void     *ctx,
+    PetscVec x,
+   ) except PETSC_ERR_PYTHON with gil:
+    cdef Mat A = ref_Mat(<PetscMat>ctx)
+    cdef Vec X = ref_Vec(x)
+    cdef object context = A.get_attr('__mffd_functionibase__')
+    assert type(context) is tuple
+    (functionibase, args, kargs) = context
+    functionibase(A, X, *args, **kargs)
+    return PETSC_SUCCESS
+
+cdef PetscErrorCode MatMFFD_Checkh(
+    void        *ctx,
+    PetscVec    u,
+    PetscVec    a,
+    PetscScalar *h,
+   ) except PETSC_ERR_PYTHON with gil:
+    cdef Mat A = ref_Mat(<PetscMat>ctx)
+    cdef Vec U = ref_Vec(u)
+    cdef Vec V = ref_Vec(a)
+    cdef object context = A.get_attr('__mffd_checkh__')
+    assert type(context) is tuple
+    (checkh, args, kargs) = context
+    step = checkh(A, U, V, toScalar(h[0]), *args, **kargs)
+    if step is not None: h[0] = asScalar(step)
+    return PETSC_SUCCESS
 
 # -----------------------------------------------------------------------------
 

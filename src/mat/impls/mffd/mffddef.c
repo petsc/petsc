@@ -41,45 +41,43 @@
    the void *hctx; field.
 */
 typedef struct {
-  PetscReal umin; /* minimum allowable u'a value relative to |u|_1 */
+  PetscReal utypical; /* typical magnitude of the components of U */
 } MatMFFD_DS;
 
-static PetscErrorCode MatMFFDCompute_DS(MatMFFD ctx, Vec U, Vec a, PetscScalar *h, PetscBool *zeroa)
+PetscErrorCode MatMFFDCompute_DS(MatMFFD ctx, Vec U, Vec a, PetscScalar *h, MatMFFDDirection *direction)
 {
-  MatMFFD_DS *hctx = (MatMFFD_DS *)ctx->hctx;
-  PetscReal   nrm, sum, umin = hctx->umin;
-  PetscScalar dot;
-
   PetscFunctionBegin;
+  *direction = MATMFFD_DIRECTION_VALID;
   if (!(ctx->count % ctx->recomputeperiod)) {
-    /*
-     This algorithm requires 2 norms and 1 inner product. Rather than
-     use directly the VecNorm() and VecDot() routines (and thus have
-     three separate collective operations, we use the VecxxxBegin/End() routines
-    */
-    PetscCall(VecDotBegin(U, a, &dot));
-    PetscCall(VecNormBegin(a, NORM_1, &sum));
-    PetscCall(VecNormBegin(a, NORM_2, &nrm));
-    PetscCall(VecDotEnd(U, a, &dot));
-    PetscCall(VecNormEnd(a, NORM_1, &sum));
-    PetscCall(VecNormEnd(a, NORM_2, &nrm));
+    MatMFFD_DS *hctx = (MatMFFD_DS *)ctx->hctx;
+    Vec         u = U, v = a;
+    PetscReal   normsq, bound;
+    PetscScalar dot;
 
-    if (nrm == 0.0) {
-      *zeroa = PETSC_TRUE;
-      PetscFunctionReturn(PETSC_SUCCESS);
+    if (ctx->weights != NULL) {
+      if (ctx->scaled_u == NULL) PetscCall(VecDuplicate(U, &ctx->scaled_u));
+      if (ctx->count == 0) PetscCall(VecPointwiseMult(ctx->scaled_u, ctx->weights, U));
+      PetscCall(VecPointwiseMult(ctx->w, ctx->weights, a));
+      u = ctx->scaled_u;
+      v = ctx->w;
     }
-    *zeroa = PETSC_FALSE;
+    // Pipelined KSP methods call MatMult() while a split reduction is pending, so do not use VecDotBegin() or VecNormBegin().
+    PetscCall(VecDotNorm2(u, v, &dot, &normsq));
+    *direction = MatMFFDClassifyDirection(normsq);
+    if (ctx->weights != NULL && *direction == MATMFFD_DIRECTION_ZERO) {
+      PetscReal norm;
 
-    /*
-      Safeguard for step sizes that are "too small"
-    */
-    if (PetscAbsScalar(dot) < umin * sum && PetscRealPart(dot) >= 0.0) dot = umin * sum;
-    else if (PetscAbsScalar(dot) < 0.0 && PetscRealPart(dot) > -umin * sum) dot = -umin * sum;
-    *h = dot * ctx->error_rel / (nrm * nrm);
-    PetscCheck(!PetscIsInfOrNanScalar(*h), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Differencing parameter is not a number sum = %g dot = %g norm = %g", (double)sum, (double)PetscRealPart(dot), (double)nrm);
-  } else {
-    *h = ctx->currenth;
-  }
+      PetscCall(VecNorm(a, NORM_INFINITY, &norm));
+      PetscCheck(norm == 0.0, PetscObjectComm((PetscObject)ctx), PETSC_ERR_FP, "The scaled norm of a nonzero differencing direction underflowed");
+    }
+    if (*direction != MATMFFD_DIRECTION_VALID) PetscFunctionReturn(PETSC_SUCCESS);
+
+    PetscCall(VecNorm(v, NORM_1, &bound));
+    if (ctx->weights == NULL) bound *= hctx->utypical;
+    if (PetscAbsScalar(dot) < bound) dot = PetscRealPart(dot) < 0.0 ? -bound : bound;
+    *h = dot * ctx->error_rel / normsq;
+    PetscCheck(PetscIsInfOrNanScalar(*h) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Differencing parameter is not a number bound = %g dot = %g squared norm = %g", (double)bound, (double)PetscRealPart(dot), (double)normsq);
+  } else *h = ctx->currenth;
   ctx->count++;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -96,7 +94,7 @@ static PetscErrorCode MatMFFDView_DS(MatMFFD ctx, PetscViewer viewer)
      make less sense
   */
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "    umin=%g (minimum iterate parameter)\n", (double)hctx->umin));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "    utypical=%g (typical magnitude of the base vector components)\n", (double)hctx->utypical));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -106,7 +104,8 @@ static PetscErrorCode MatMFFDSetFromOptions_DS(MatMFFD ctx, PetscOptionItems Pet
 
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "Finite difference matrix-free parameters");
-  PetscCall(PetscOptionsReal("-mat_mffd_umin", "umin", "MatMFFDDSSetUmin", hctx->umin, &hctx->umin, NULL));
+  PetscCall(PetscOptionsDeprecated("-mat_mffd_umin", "-mat_mffd_utypical", "3.27", NULL));
+  PetscCall(PetscOptionsReal("-mat_mffd_utypical", "Typical magnitude of the base vector components", "MatMFFDDSSetUtypical", hctx->utypical, &hctx->utypical, NULL));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -114,76 +113,92 @@ static PetscErrorCode MatMFFDSetFromOptions_DS(MatMFFD ctx, PetscOptionItems Pet
 static PetscErrorCode MatMFFDDestroy_DS(MatMFFD ctx)
 {
   PetscFunctionBegin;
+  PetscCall(PetscObjectComposeFunction((PetscObject)ctx->mat, "MatMFFDDSSetUtypical_C", NULL));
   PetscCall(PetscFree(ctx->hctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*
-   The following two routines use the PetscObjectCompose() and PetscObjectQuery()
-   mechanism to allow the user to change the Umin parameter used in this method.
-*/
-static PetscErrorCode MatMFFDDSSetUmin_DS(Mat mat, PetscReal umin)
+static PetscErrorCode MatMFFDDSSetUtypical_DS(Mat mat, PetscReal utypical)
 {
   MatMFFD     ctx = NULL;
   MatMFFD_DS *hctx;
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &ctx));
-  PetscCheck(ctx, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "MatMFFDDSSetUmin() attached to non-shell matrix");
-  hctx       = (MatMFFD_DS *)ctx->hctx;
-  hctx->umin = umin;
+  PetscCheck(ctx != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "MatMFFDDSSetUtypical() attached to non-shell matrix");
+  hctx           = (MatMFFD_DS *)ctx->hctx;
+  hctx->utypical = utypical;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 /*@
-  MatMFFDDSSetUmin - Sets the "umin" parameter used by the
-  PETSc routine for computing the differencing parameter, h, which is used
-  for matrix-free Jacobian-vector products for a `MATMFFD` matrix.
+  MatMFFDDSSetUtypical - Sets the typical component magnitude used by `MATMFFD_DS` to compute the differencing parameter $h$.
+
+  Logically Collective
 
   Input Parameters:
-+ A    - the `MATMFFD` matrix
-- umin - the parameter
++ A        - the `MATMFFD` matrix
+- utypical - typical magnitude of the components of the base vector, defaults to 1.0
+
+  Options Database Key:
+. -mat_mffd_utypical utypical - set the typical component magnitude
 
   Level: advanced
 
-  Note:
-  See the manual page for `MatCreateSNESMF()` for a complete description of the
-  algorithm used to compute h.
+  Notes:
+  Set the type to `MATMFFD_DS` with `MatMFFDSetType()` before calling this routine.
 
-.seealso: `MATMFFD`, `MatMFFDSetFunctionError()`, `MatCreateSNESMF()`
+  Choose `utypical` according to the scale of the problem. The default assumes that the components
+  are of order one. The precision enters the step through the relative error in function evaluations,
+  whose square root defaults to `PETSC_SQRT_MACHINE_EPSILON`. See `MATMFFD_DS` for the formula.
+
+  `MATMFFD_DS` ignores `utypical` while a scale vector supplied by `MatMFFDSetVariableScale()` is active.
+
+.seealso: `MATMFFD`, `MATMFFD_DS`, `MatMFFDSetType()`, `MatMFFDSetVariableScale()`, `MatMFFDSetFunctionError()`, `MatCreateSNESMF()`
 @*/
-PetscErrorCode MatMFFDDSSetUmin(Mat A, PetscReal umin)
+PetscErrorCode MatMFFDDSSetUtypical(Mat A, PetscReal utypical)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
-  PetscTryMethod(A, "MatMFFDDSSetUmin_C", (Mat, PetscReal), (A, umin));
+  PetscValidLogicalCollectiveReal(A, utypical, 2);
+  PetscTryMethod(A, "MatMFFDDSSetUtypical_C", (Mat, PetscReal), (A, utypical));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 /*MC
-     MATMFFD_DS - algorithm for compute the "h" used in the finite difference matrix-free matrix vector product, `MatMult()`.
+   MATMFFD_DS - Computes the differencing parameter $h$ for matrix-free Jacobian-vector products with `MatMult()`.
 
-   Options Database Keys:
-.  -mat_mffd_umin umin - see `MatMFFDDSSetUmin()`
+   Options Database Key:
+.  -mat_mffd_utypical utypical - typical magnitude of the base vector components (default 1.0), see `MatMFFDDSSetUtypical()`
 
    Level: intermediate
 
    Notes:
-    Requires 2 norms and 1 inner product, but they are computed together
-       so only one parallel collective operation is needed. See `MATMFFD_WP` for a method
-       (with `KSPGMRES`) that requires NO collective operations.
+   For a real base vector $u$ and a nonzero real direction $a$, the step is
 
-   Formula used:
-     F'(u)*a = [F(u+h*a) - F(u)]/h where
-     h = error_rel*u'a/||a||^2                        if  |u'a| > umin*||a||_{1}
-       = error_rel*umin*sign(u'a)*||a||_{1}/||a||^2   otherwise
-  where
-     error_rel = square root of relative error in function evaluation
-     umin = minimum iterate parameter
+   $$
+   h = e_{\mathrm{rel}} \operatorname{sign}(u^T a) \frac{\max(|u^T a|, u_{\mathrm{typ}} \|a\|_1)}{\|a\|_2^2},
+   $$
 
-  Method taken from {cite}`dennis:83`
+   where $\operatorname{sign}(0) = 1$ and $e_{\mathrm{rel}}$ is the square root of the relative error in function evaluations.
+   The term $u_{\mathrm{typ}} \|a\|_1$ prevents a vanishing step when $a$ is nearly orthogonal to $u$.
 
-.seealso: `MATMFFD`, `MATMFFD_WP`, `MatCreateMFFD()`, `MatCreateSNESMF()`, `MATMFFD_WP`, `MatMFFDDSSetUmin()`
+   Brown and Saad {cite}`brownsaad:90` (pp. 468-469) extend the coordinate differencing rule of Dennis and Schnabel
+   {cite}`dennis:83` to arbitrary directions. By default, `MATMFFD_DS` uses the same typical magnitude $u_{\mathrm{typ}}$ for every component of $u$.
+
+   With typical magnitudes $s_i$ supplied by `MatMFFDSetVariableScale()`, set $D = \operatorname{diag}(1/s_i)$.
+   The formula above then uses $Du$ and $Da$ in place of $u$ and $a$ and $u_{\mathrm{typ}} = 1$ regardless of the configured scalar magnitude.
+   The sign comes from $(Du)^T(Da)$ even when the safeguard determines the magnitude of the step.
+   The function is still evaluated at $u+ha$ in the original coordinates.
+
+   With scaling, PETSc stores the reciprocal magnitudes and the scaled base vector. Each step recomputation
+   scales the direction once. A zero scaled norm triggers a check for underflow.
+
+   With or without scaling, `VecDotNorm2()` computes the inner product and squared 2-norm in one pass
+   on supported backends. The 1-norm requires a separate reduction unless it is already cached.
+   See `MATMFFD_WP` for a method that can reuse cached norms.
+
+.seealso: `MATMFFD`, `MATMFFD_WP`, `MatCreateMFFD()`, `MatCreateSNESMF()`, `MatMFFDDSSetUtypical()`, `MatMFFDSetVariableScale()`
 M*/
 PETSC_EXTERN PetscErrorCode MatCreateMFFD_DS(MatMFFD ctx)
 {
@@ -192,9 +207,8 @@ PETSC_EXTERN PetscErrorCode MatCreateMFFD_DS(MatMFFD ctx)
   PetscFunctionBegin;
   /* allocate my own private data structure */
   PetscCall(PetscNew(&hctx));
-  ctx->hctx = (void *)hctx;
-  /* set a default for my parameter */
-  hctx->umin = 1.e-6;
+  ctx->hctx      = (void *)hctx;
+  hctx->utypical = 1.0;
 
   /* set the functions I am providing */
   ctx->ops->compute        = MatMFFDCompute_DS;
@@ -202,6 +216,6 @@ PETSC_EXTERN PetscErrorCode MatCreateMFFD_DS(MatMFFD ctx)
   ctx->ops->view           = MatMFFDView_DS;
   ctx->ops->setfromoptions = MatMFFDSetFromOptions_DS;
 
-  PetscCall(PetscObjectComposeFunction((PetscObject)ctx->mat, "MatMFFDDSSetUmin_C", MatMFFDDSSetUmin_DS));
+  PetscCall(PetscObjectComposeFunction((PetscObject)ctx->mat, "MatMFFDDSSetUtypical_C", MatMFFDDSSetUtypical_DS));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

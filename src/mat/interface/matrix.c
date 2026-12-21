@@ -5318,10 +5318,13 @@ PetscErrorCode MatDuplicate(Mat mat, MatDuplicateOption op, Mat *M)
 
   Level: intermediate
 
-  Note:
+  Notes:
   If `mat` has local sizes `n` x `m`, this routine fills the first `ndiag = min(n, m)` entries
   of `v` with the diagonal values. Thus `v` must have local size of at least `ndiag`. If `v`
   is larger than `ndiag`, the values of the remaining entries are unspecified.
+
+  For `MATMFFD`, the row and column layouts must be congruent and `v` must have that same layout.
+  See `MatMFFDSetFunctioni()`.
 
   Currently only correct in parallel for square matrices.
 
@@ -9648,17 +9651,23 @@ PetscErrorCode MatSetNullSpace(Mat mat, MatNullSpace nullsp)
 }
 
 /*@
-  MatGetTransposeNullSpace - retrieves the null space of the transpose of a matrix that was set with `MatSetTransposeNullSpace()`
+  MatGetTransposeNullSpace - Retrieves the null space of the transpose of a matrix
 
   Logically Collective
 
-  Input Parameters:
-+ mat    - the matrix
-- nullsp - the null space object
+  Input Parameter:
+. mat - the matrix
+
+  Output Parameter:
+. nullsp - the transpose null space, or `NULL` if none is available
 
   Level: developer
 
-.seealso: [](ch_matrices), `Mat`, `MatNullSpace`, `MatCreate()`, `MatNullSpaceCreate()`, `MatSetNearNullSpace()`, `MatSetTransposeNullSpace()`, `MatSetNullSpace()`, `MatGetNullSpace()`
+  Note:
+  If the matrix is known to be symmetric and has no explicit transpose null space, this routine returns
+  the null space set with `MatSetNullSpace()`. You can pass the result directly to `MatNullSpaceRemove()`, which accepts `NULL`.
+
+.seealso: [](ch_matrices), `Mat`, `MatNullSpace`, `MatCreate()`, `MatNullSpaceCreate()`, `MatSetNearNullSpace()`, `MatSetTransposeNullSpace()`, `MatSetNullSpace()`, `MatGetNullSpace()`, `MatNullSpaceRemove()`
 @*/
 PetscErrorCode MatGetTransposeNullSpace(Mat mat, MatNullSpace *nullsp)
 {
@@ -10195,6 +10204,34 @@ PetscErrorCode MatStashGetInfo(Mat mat, PetscInt *nstash, PetscInt *reallocs, Pe
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+PetscErrorCode MatCreateVecs_Default(Mat mat, Vec *right, Vec *left)
+{
+  PetscFunctionBegin;
+  if (right != NULL) {
+    PetscCheck(mat->cmap->n >= 0, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "PetscLayout for columns not yet set up");
+    PetscCall(VecCreateWithLayout_Private(mat->cmap, right));
+    PetscCall(VecSetType(*right, mat->defaultvectype));
+#if PetscDefined(HAVE_VIENNACL) || PetscDefined(HAVE_CUDA) || PetscDefined(HAVE_HIP)
+    if (mat->boundtocpu == PETSC_TRUE && mat->bindingpropagates == PETSC_TRUE) {
+      PetscCall(VecSetBindingPropagates(*right, PETSC_TRUE));
+      PetscCall(VecBindToCPU(*right, PETSC_TRUE));
+    }
+#endif
+  }
+  if (left != NULL) {
+    PetscCheck(mat->rmap->n >= 0, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "PetscLayout for rows not yet set up");
+    PetscCall(VecCreateWithLayout_Private(mat->rmap, left));
+    PetscCall(VecSetType(*left, mat->defaultvectype));
+#if PetscDefined(HAVE_VIENNACL) || PetscDefined(HAVE_CUDA) || PetscDefined(HAVE_HIP)
+    if (mat->boundtocpu == PETSC_TRUE && mat->bindingpropagates == PETSC_TRUE) {
+      PetscCall(VecSetBindingPropagates(*left, PETSC_TRUE));
+      PetscCall(VecBindToCPU(*left, PETSC_TRUE));
+    }
+#endif
+  }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 /*@
   MatCreateVecs - Get vector(s) compatible with the matrix, i.e. with the same
   parallel layout, `PetscLayout` for rows and columns
@@ -10230,32 +10267,8 @@ PetscErrorCode MatCreateVecs(Mat mat, Vec *right, Vec *left)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscValidType(mat, 1);
-  if (mat->ops->getvecs) {
-    PetscUseTypeMethod(mat, getvecs, right, left);
-  } else {
-    if (right) {
-      PetscCheck(mat->cmap->n >= 0, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "PetscLayout for columns not yet setup");
-      PetscCall(VecCreateWithLayout_Private(mat->cmap, right));
-      PetscCall(VecSetType(*right, mat->defaultvectype));
-#if PetscDefined(HAVE_VIENNACL) || PetscDefined(HAVE_CUDA) || PetscDefined(HAVE_HIP)
-      if (mat->boundtocpu && mat->bindingpropagates) {
-        PetscCall(VecSetBindingPropagates(*right, PETSC_TRUE));
-        PetscCall(VecBindToCPU(*right, PETSC_TRUE));
-      }
-#endif
-    }
-    if (left) {
-      PetscCheck(mat->rmap->n >= 0, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "PetscLayout for rows not yet setup");
-      PetscCall(VecCreateWithLayout_Private(mat->rmap, left));
-      PetscCall(VecSetType(*left, mat->defaultvectype));
-#if PetscDefined(HAVE_VIENNACL) || PetscDefined(HAVE_CUDA) || PetscDefined(HAVE_HIP)
-      if (mat->boundtocpu && mat->bindingpropagates) {
-        PetscCall(VecSetBindingPropagates(*left, PETSC_TRUE));
-        PetscCall(VecBindToCPU(*left, PETSC_TRUE));
-      }
-#endif
-    }
-  }
+  if (mat->ops->getvecs != NULL) PetscUseTypeMethod(mat, getvecs, right, left);
+  else PetscCall(MatCreateVecs_Default(mat, right, left));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

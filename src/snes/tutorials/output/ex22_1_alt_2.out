@@ -50,6 +50,7 @@ SNES Object: 2 MPI processes
           type: mffd
           rows=21, cols=21
             Matrix-free approximation:
+              Differencing stencil: forward
               err=1.38778e-17 (relative error in function evaluation)
               Using wp compute h routine
                   Does not compute normU
@@ -69,6 +70,7 @@ SNES Object: 2 MPI processes
           type: mffd
           rows=39, cols=39
             Matrix-free approximation:
+              Differencing stencil: forward
               err=1.38778e-17 (relative error in function evaluation)
               Using wp compute h routine
                   Does not compute normU
@@ -89,6 +91,7 @@ SNES Object: 2 MPI processes
           type: mffd
           rows=75, cols=75
             Matrix-free approximation:
+              Differencing stencil: forward
               err=1.38778e-17 (relative error in function evaluation)
               Using wp compute h routine
                   Does not compute normU
@@ -98,6 +101,7 @@ SNES Object: 2 MPI processes
       type: mffd
       rows=75, cols=75
         Matrix-free approximation:
+          Differencing stencil: forward
           err=1.38778e-17 (relative error in function evaluation)
           Using wp compute h routine
               Does not compute normU

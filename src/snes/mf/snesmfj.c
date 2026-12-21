@@ -18,7 +18,7 @@
 - dummy - the application context (ignored)
 
   Options Database Key:
-. -snes_mf (true|false) - use the matrix created with `MatSNESMFCreate()` to setup the Jacobian for each new solution in the Newton process
+. -snes_mf (true|false) - use the matrix created with `MatCreateSNESMF()` to set up the Jacobian at each Newton iteration
 
   Level: developer
 
@@ -45,6 +45,7 @@ PetscErrorCode MatMFFDComputeJacobian(SNES snes, Vec x, Mat jac, Mat B, void *du
 }
 
 PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatAssemblyEnd_MFFD(Mat, MatAssemblyType);
+PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatCreateVecs_MFFD(Mat, Vec *, Vec *);
 PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode MatMFFDSetBase_MFFD(Mat, Vec, Vec);
 
 /*@
@@ -73,67 +74,74 @@ PetscErrorCode MatSNESMFGetSNES(Mat J, SNES *snes)
 }
 
 /*
-   MatAssemblyEnd_SNESMF - Calls MatAssemblyEnd_MFFD() and then sets the
-    base from the SNES context
-
+  Update the base point from the current SNES solution.
+  MatSNESMFSetReuseBase() allows the caller to force reuse of the
+  SNES residual even when a different function is used for differencing.
 */
+static PetscErrorCode MatAssemblyEnd_SNESMF_Private(Mat J, MatAssemblyType mt, PetscBool force)
+{
+  MatMFFD   j;
+  SNES      snes;
+  Vec       u, f = NULL;
+  PetscBool reuse = force;
+
+  PetscFunctionBegin;
+  PetscCall(MatAssemblyEnd_MFFD(J, mt));
+  PetscCall(MatShellGetContext(J, &j));
+  snes = (SNES)j->ctx;
+  PetscCall(SNESGetSolution(snes, &u));
+  // The SNES residual may differ from the value of the differencing function at the base point.
+  if (force == PETSC_FALSE && j->func == (MatMFFDFn *)SNESComputeFunction && j->funcctx == snes) {
+    DM     dm;
+    DMSNES dms;
+
+    PetscCall(SNESGetDM(snes, &dm));
+    PetscCall(DMGetDMSNES(dm, &dms));
+    if (dms->ops->computemffunction == NULL) reuse = PETSC_TRUE;
+  }
+  if (reuse == PETSC_TRUE) PetscCall(SNESGetFunction(snes, &f, NULL, NULL));
+  PetscCall(MatMFFDSetBase_MFFD(J, u, f));
+  if (f != NULL && force == PETSC_FALSE) j->current_f_state = MATMFFD_F_AUTOMATIC;
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 static PetscErrorCode MatAssemblyEnd_SNESMF(Mat J, MatAssemblyType mt)
 {
-  MatMFFD j;
-  SNES    snes;
-  Vec     u, f;
-  DM      dm;
-  DMSNES  dms;
-
   PetscFunctionBegin;
-  PetscCall(MatShellGetContext(J, &j));
-  snes = (SNES)j->ctx;
-  PetscCall(MatAssemblyEnd_MFFD(J, mt));
-
-  PetscCall(SNESGetSolution(snes, &u));
-  PetscCall(SNESGetDM(snes, &dm));
-  PetscCall(DMGetDMSNES(dm, &dms));
-  if ((j->func == (PetscErrorCode (*)(void *, Vec, Vec))SNESComputeFunction) && !dms->ops->computemffunction) {
-    PetscCall(SNESGetFunction(snes, &f, NULL, NULL));
-    PetscCall(MatMFFDSetBase_MFFD(J, u, f));
-  } else {
-    /* f value known by SNES is not correct for other differencing function */
-    PetscCall(MatMFFDSetBase_MFFD(J, u, NULL));
-  }
+  PetscCall(MatAssemblyEnd_SNESMF_Private(J, mt, PETSC_FALSE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*
-   MatAssemblyEnd_SNESMF_UseBase - Calls MatAssemblyEnd_MFFD() and then sets the
-    base from the SNES context. This version will cause the base to be used for differencing
-    even if the func is not SNESComputeFunction. See: MatSNESMFUseBase()
-
-*/
 static PetscErrorCode MatAssemblyEnd_SNESMF_UseBase(Mat J, MatAssemblyType mt)
 {
-  MatMFFD j;
-  SNES    snes;
-  Vec     u, f;
-
   PetscFunctionBegin;
-  PetscCall(MatAssemblyEnd_MFFD(J, mt));
-  PetscCall(MatShellGetContext(J, &j));
-  snes = (SNES)j->ctx;
-  PetscCall(SNESGetSolution(snes, &u));
-  PetscCall(SNESGetFunction(snes, &f, NULL, NULL));
-  PetscCall(MatMFFDSetBase_MFFD(J, u, f));
+  PetscCall(MatAssemblyEnd_SNESMF_Private(J, mt, PETSC_TRUE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/*
-    This routine resets the MatAssemblyEnd() for the MatMFFD created from MatCreateSNESMF() so that it NO longer
-  uses the solution in the SNES object to update the base. See the warning in MatCreateSNESMF().
-*/
+static PetscErrorCode MatCreateVecs_SNESMF(Mat J, Vec *right, Vec *left)
+{
+  SNES snes;
+  Vec  u, f;
+
+  PetscFunctionBegin;
+  PetscCall(MatSNESMFGetSNES(J, &snes));
+  PetscCall(SNESGetSolution(snes, &u));
+  PetscCall(SNESGetFunction(snes, &f, NULL, NULL));
+  if (right != NULL) PetscCall(VecDuplicate(u != NULL ? u : f, right));
+  if (left != NULL) PetscCall(VecDuplicate(f, left));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 static PetscErrorCode MatMFFDSetBase_SNESMF(Mat J, Vec U, Vec F)
 {
   PetscFunctionBegin;
   PetscCall(MatMFFDSetBase_MFFD(J, U, F));
+  // An explicit base permanently disables automatic base updates from SNES.
   J->ops->assemblyend = MatAssemblyEnd_MFFD;
+  J->ops->getvecs     = MatCreateVecs_MFFD;
+  PetscCall(PetscObjectComposeFunction((PetscObject)J, "MatMFFDSetBase_C", MatMFFDSetBase_MFFD));
+  PetscCall(PetscObjectComposeFunction((PetscObject)J, "MatSNESMFSetReuseBase_C", NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -149,28 +157,36 @@ static PetscErrorCode MatSNESMFSetReuseBase_SNESMF(Mat J, PetscBool use)
 }
 
 /*@
-  MatSNESMFSetReuseBase - Causes the base vector to be used for differencing even if the function provided to `SNESSetFunction()` is not the
-  same as that provided to `MatMFFDSetFunction()`.
+  MatSNESMFSetReuseBase - Sets whether to force reuse of the `SNES` residual at the base point for matrix-free differencing
 
   Logically Collective
 
   Input Parameters:
-+ J   - the `MATMFFD` matrix
-- use - if true always reuse the base vector instead of recomputing f(u) even if the function in the `MATMFFD` is
-          not `SNESComputeFunction()`
++ J   - the matrix created with `MatCreateSNESMF()`
+- use - `PETSC_TRUE` to force reuse of the `SNES` residual, `PETSC_FALSE` for automatic selection (default)
 
   Level: advanced
 
-  Note:
-  Care must be taken when using this routine to insure that the function provided to `MatMFFDSetFunction()`, call it F_MF() is compatible with
-  with that provided to `SNESSetFunction()`, call it F_SNES(). That is, (F_MF(u + h*d) - F_SNES(u))/h has to approximate the derivative
+  Notes:
+  By default, assembly reuses the residual when the differencing function is `SNESComputeFunction()`
+  with the same `SNES` context that created `J` and the `DM` has no separate matrix-free function.
+  Calling `MatMFFDSetFunction()` after assembly cancels this automatic reuse until the next assembly.
+
+  With `use` set to `PETSC_TRUE`, ordinary forward differencing uses the quotient $[G(u + h a) - F(u)]/h$,
+  where $G$ is the differencing function and $F(u)$ is the `SNES` residual. The caller must ensure that
+  $G(u) = F(u)$, even after a call to `MatMFFDSetFunction()`.
+
+  Centered and complex-step differencing do not use the base residual in the quotient.
+
+  After an explicit call to `MatMFFDSetBase()`, this routine has no effect. The caller controls both
+  the base point and the optional function value at that point.
 
   Developer Notes:
   This was provided for the MOOSE team who desired to have a `SNESSetFunction()` function that could change configurations (similar to variable
   switching) to contacts while the function provided to `MatMFFDSetFunction()` cannot. Except for the possibility of changing the configuration
   both functions compute the same mathematical function so the differencing makes sense.
 
-.seealso: [](ch_snes), `SNES`, `MATMFFD`, `MatMFFDSetFunction()`, `SNESSetFunction()`, `MatCreateSNESMF()`, `MatSNESMFGetReuseBase()`
+.seealso: [](ch_snes), `SNES`, `MATMFFD`, `MatMFFDSetBase()`, `MatMFFDSetFunction()`, `SNESSetFunction()`, `MatCreateSNESMF()`, `MatSNESMFGetReuseBase()`
 @*/
 PetscErrorCode MatSNESMFSetReuseBase(Mat J, PetscBool use)
 {
@@ -189,30 +205,43 @@ static PetscErrorCode MatSNESMFGetReuseBase_SNESMF(Mat J, PetscBool *use)
 }
 
 /*@
-  MatSNESMFGetReuseBase - Determines if the base vector is to be used for differencing even if the function provided to `SNESSetFunction()` is not the
-  same as that provided to `MatMFFDSetFunction()`.
+  MatSNESMFGetReuseBase - Determines whether matrix-free differencing forces reuse of the `SNES` residual at the base point
 
   Logically Collective
 
   Input Parameter:
-. J - the `MATMFFD` matrix
+. J - the matrix created with `MatCreateSNESMF()`
 
   Output Parameter:
-. use - if true always reuse the base vector instead of recomputing f(u) even if the function in the `MATMFFD` is
-          not `SNESComputeFunction()`
+. use - `PETSC_TRUE` if `MatSNESMFSetReuseBase()` forces reuse of the `SNES` residual, `PETSC_FALSE` otherwise
 
   Level: advanced
 
   Note:
-  See `MatSNESMFSetReuseBase()`
+  This routine returns `PETSC_FALSE` both for automatic selection, which may reuse the `SNES` residual,
+  and after an explicit call to `MatMFFDSetBase()`.
 
-.seealso: [](ch_snes), `Mat`, `SNES`, `MatSNESMFSetReuseBase()`, `MatCreateSNESMF()`
+.seealso: [](ch_snes), `Mat`, `SNES`, `MatSNESMFSetReuseBase()`, `MatMFFDSetBase()`, `MatCreateSNESMF()`
 @*/
 PetscErrorCode MatSNESMFGetReuseBase(Mat J, PetscBool *use)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(J, MAT_CLASSID, 1);
   PetscUseMethod(J, "MatSNESMFGetReuseBase_C", (Mat, PetscBool *), (J, use));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+// A NULL flag starts a product. Save each endpoint's error before the next evaluation can clear it.
+static PetscErrorCode MatMFFDCheckDomainError_SNESMF(MatMFFD mf, PetscBool *domainerror, PetscBool last)
+{
+  SNES snes = (SNES)mf->ctx;
+
+  PetscFunctionBegin;
+  if (domainerror != NULL && snes->functiondomainerror == PETSC_TRUE) *domainerror = PETSC_TRUE;
+  if (last == PETSC_TRUE) {
+    PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, domainerror, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)snes)));
+    snes->functiondomainerror = *domainerror;
+  } else snes->functiondomainerror = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -239,13 +268,20 @@ PetscErrorCode MatSNESMFGetReuseBase(Mat J, PetscBool *use)
   If you wish to provide a different function to do differencing on to compute the matrix-free operator than
   that provided to `SNESSetFunction()` then call `MatMFFDSetFunction()` with your function after this call.
 
-  The difference between this routine and `MatCreateMFFD()` is that this matrix
-  automatically gets the current base vector from the `SNES` object and not from an
-  explicit call to `MatMFFDSetBase()`.
+  Assembly updates the base point from the current `SNES` solution. `MatSNESMFSetReuseBase()` controls
+  whether to force reuse of the `SNES` residual at that point.
 
-  If `MatMFFDSetBase()` is ever called on `jac` then this routine will NO longer get
-  the x from the `SNES` object and `MatMFFDSetBase()` must from that point on be used to
-  change the base vector `x`.
+  With `MATMFFD_STENCIL_CENTERED`, `MatMult()` evaluates both endpoints without using the base residual.
+  It uses one additional reduction to detect a domain error at either endpoint on any rank.
+  In that case, `MatMult()` flags the product and retains the attempted half-width in the step history.
+  Keep `snes` alive for these products even if you supply a different function and an explicit base.
+
+  `MatCreateVecs()` duplicates the `SNES` solution for the right vector and the residual for the left vector.
+  If the solution has not been set, it duplicates the residual for both vectors.
+
+  Calling `MatMFFDSetBase()` explicitly disables automatic base updates for the rest of the matrix's
+  lifetime. Use `MatMFFDSetBase()` for all subsequent updates. `MatSNESMFSetReuseBase()` has no effect
+  once the base has been set explicitly. `MatCreateVecs()` then uses the vectors described in `MatCreateMFFD()`.
 
   Using a different function for the differencing will not work if you are using non-linear left preconditioning.
 
@@ -256,7 +292,7 @@ PetscErrorCode MatSNESMFGetReuseBase(Mat J, PetscBool *use)
   This function should really be called `MatCreateSNESMFFD()` in correspondence to `MatCreateMFFD()` to clearly indicate
   that this is for using finite differences to apply the operator matrix-free.
 
-.seealso: [](ch_snes), `SNES`, `MATMFFD`, `MatDestroy()`, `MatMFFDSetFunction()`, `MatMFFDSetFunctionError()`, `MatMFFDDSSetUmin()`,
+.seealso: [](ch_snes), `SNES`, `MATMFFD`, `MatDestroy()`, `MatCreateVecs()`, `MatMFFDSetFunction()`, `MatMFFDSetFunctionError()`, `MatMFFDDSSetUtypical()`,
           `MatMFFDSetHHistory()`, `MatMFFDResetHHistory()`, `MatCreateMFFD()`, `MatCreateShell()`,
           `MatMFFDGetH()`, `MatMFFDRegister()`, `MatMFFDComputeJacobian()`, `MatSNESMFSetReuseBase()`, `MatSNESMFGetReuseBase()`
 @*/
@@ -264,21 +300,21 @@ PetscErrorCode MatCreateSNESMF(SNES snes, Mat *J)
 {
   PetscInt n, N;
   MatMFFD  mf;
+  Vec      f = snes->vec_func;
 
   PetscFunctionBegin;
-  if (snes->vec_func) {
-    PetscCall(VecGetLocalSize(snes->vec_func, &n));
-    PetscCall(VecGetSize(snes->vec_func, &N));
-  } else if (snes->dm) {
-    Vec tmp;
-    PetscCall(DMGetGlobalVector(snes->dm, &tmp));
-    PetscCall(VecGetLocalSize(tmp, &n));
-    PetscCall(VecGetSize(tmp, &N));
-    PetscCall(DMRestoreGlobalVector(snes->dm, &tmp));
-  } else SETERRQ(PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Must call SNESSetFunction() or SNESSetDM() first");
+  if (f == NULL) {
+    PetscCheck(snes->dm != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Must call SNESSetFunction() or SNESSetDM() first");
+    PetscCall(DMGetGlobalVector(snes->dm, &f));
+  }
+  PetscCall(VecGetLocalSize(f, &n));
+  PetscCall(VecGetSize(f, &N));
   PetscCall(MatCreateMFFD(PetscObjectComm((PetscObject)snes), n, n, N, N, J));
+  PetscCall(MatMFFDInheritVecType(*J, f));
+  if (snes->vec_func == NULL) PetscCall(DMRestoreGlobalVector(snes->dm, &f));
   PetscCall(MatShellGetContext(*J, &mf));
-  mf->ctx = snes;
+  mf->ctx              = snes;
+  mf->checkdomainerror = MatMFFDCheckDomainError_SNESMF;
 
   if (snes->npc && snes->npcside == PC_LEFT) {
     PetscCall(MatMFFDSetFunction(*J, (PetscErrorCode (*)(void *, Vec, Vec))SNESComputeFunctionDefaultNPC, snes));
@@ -291,6 +327,7 @@ PetscErrorCode MatCreateSNESMF(SNES snes, Mat *J)
     PetscCall(MatMFFDSetFunction(*J, (PetscErrorCode (*)(void *, Vec, Vec))(dms->ops->computemffunction ? SNESComputeMFFunction : SNESComputeFunction), snes));
   }
   (*J)->ops->assemblyend = MatAssemblyEnd_SNESMF;
+  (*J)->ops->getvecs     = MatCreateVecs_SNESMF;
 
   PetscCall(PetscObjectComposeFunction((PetscObject)*J, "MatMFFDSetBase_C", MatMFFDSetBase_SNESMF));
   PetscCall(PetscObjectComposeFunction((PetscObject)*J, "MatSNESMFSetReuseBase_C", MatSNESMFSetReuseBase_SNESMF));

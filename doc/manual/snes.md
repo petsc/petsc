@@ -1042,7 +1042,7 @@ default matrix-free variant with the option `-snes_mf_operator`.
 `MatCreateSNESMF()` uses
 
 ```
-MatCreateMFFD(Vec x, Mat *mat);
+MatCreateMFFD(MPI_Comm comm, PetscInt m, PetscInt n, PetscInt M, PetscInt N, Mat *J);
 ```
 
 which can also be used directly for users who need a matrix-free matrix but are not using `SNES`.
@@ -1059,68 +1059,133 @@ relative error in the function evaluations, $e_{rel}$; the default
 is the square root of machine epsilon (about $10^{-8}$ in double
 precision), which assumes that the functions are evaluated to full
 floating-point precision accuracy. This parameter can also be set from
-the options database with `-mat_mffd_err err`
+the options database with `-mat_mffd_err err`.
 
-In addition, PETSc provides ways to register new routines to compute
-the differencing parameter ($h$); see the manual page for
-`MatMFFDSetType()` and `MatMFFDRegister()`. We currently provide two
-default routines accessible via `-mat_mffd_type (ds|wp)`. For
-the default approach there is one “tuning” parameter, set with
+Use `MatMFFDSetType()` or `-mat_mffd_type (wp|ds)` to select the method
+that computes the differencing parameter $h$. PETSc provides `MATMFFD_WP`
+(the default) and `MATMFFD_DS`. Use `MatMFFDRegister()` to register a new method.
 
-```
-MatMFFDDSSetUmin(Mat mat, PetscReal umin);
-```
-
-This parameter, `umin` (or $u_{min}$), is a bit involved; its
-default is $10^{-6}$ . Its command line form is `-mat_mffd_umin umin`.
-
-The Jacobian-vector product is approximated
-via the formula
-
-$$
-F'(u) a \approx \frac{F(u + h \, a) - F(u)}{h}
-$$
-
-where $h$ is computed via
-
-$$
-h = e_{\text{rel}} \cdot \begin{cases}
-u^{T}a/\lVert a \rVert^2_2                                 & \text{if $|u^T a| > u_{\min} \lVert a \rVert_{1}$} \\
-u_{\min} \operatorname{sign}(u^{T}a) \lVert a \rVert_{1}/\lVert a\rVert^2_2  & \text{otherwise}.
-\end{cases}
-$$
-
-This approach is taken from Brown and Saad
-{cite}`brownsaad:90`. The second approach, taken from Walker and Pernice,
-{cite}`pw98`, computes $h$ via
-
-$$
-\begin{aligned}
-        h = \frac{\sqrt{1 + \|u\|}e_{rel}}{\|a\|}\end{aligned}
-$$
-
-This has no tunable parameters, but note that inside the nonlinear solve
-for the entire *linear* iterative process $u$ does not change
-hence $\sqrt{1 + \|u\|}$ need be computed only once. This
-information may be set with the options
+For `MATMFFD_DS`, `utypical` ($u_{\mathrm{typ}}$) specifies a typical magnitude
+of the components of the base vector $u$. The default of $1.0$ assumes
+that the components are of order one, independent of the precision of
+`PetscReal`. The factor $e_{rel}$ already accounts for the precision
+of the function evaluations. To specify a different component scale,
+use `-mat_mffd_utypical utypical` or call
 
 ```
-MatMFFDWPSetComputeNormU(Mat, PetscBool);
+MatMFFDDSSetUtypical(Mat mat, PetscReal utypical);
 ```
 
-or `-mat_mffd_compute_normu (true|false)`. This information is used
-to eliminate the redundant computation of these parameters, therefore
-reducing the number of collective operations and improving the
-efficiency of the application code. This takes place automatically for the PETSc GMRES solver with left preconditioning.
+PETSc approximates the Jacobian-vector product by
 
-It is also possible to monitor the differencing parameters h that are
-computed via the routines
+$$
+F'(u) a \approx \frac{F(u + h \, a) - F(u)}{h}.
+$$
+
+For real vectors $u$ and $a$ with $a \ne 0$, `MATMFFD_DS` computes
+
+$$
+h = e_{rel} \operatorname{sign}(u^T a)
+    \frac{\max(|u^T a|, u_{\mathrm{typ}} \|a\|_1)}{\|a\|_2^2},
+$$
+
+where $\operatorname{sign}(0) = 1$. The term $u_{\mathrm{typ}}\|a\|_1$ keeps the
+step from becoming too small when $u$ and $a$ are nearly orthogonal.
+
+Brown and Saad {cite}`brownsaad:90` (pp. 468–469) extend the coordinate
+differencing rule of Dennis and Schnabel {cite}`dennis:83` to arbitrary
+directions. Their unscaled formula uses a typical magnitude
+$\mathrm{typu}_j$ for each component $u_j$. With the same value
+$u_{\mathrm{typ}}$ for every component, their safeguard reduces to
+$\sum_j \mathrm{typu}_j |a_j| = u_{\mathrm{typ}}\|a\|_1$.
+
+When the variables have different units or typical magnitudes, supply a
+vector $s$ of positive magnitudes in the original units. For example,
+if the variables have typical magnitudes $10^3$ and $10^{-2}$, use
+$s=(10^3,10^{-2})$. The vector must have the column layout of the matrix.
+
+```c
+PetscCall(MatMFFDSetType(J, MATMFFD_DS));
+PetscCall(MatMFFDSetVariableScale(J, s));
+```
+
+As in [KINSOL](https://github.com/LLNL/sundials/blob/v7.4.0/src/kinsol/kinsol_ls.c#L882-L908),
+the step is computed in dimensionless coordinates. With
+$D=\operatorname{diag}(1/s_i)$, PETSc uses $Du$ and $Da$ in the inner
+product and $Da$ in both norms. In these coordinates the typical
+magnitude is one. Scaling can change the sign of the step as well as
+its magnitude. The step check receives the original vectors, and the
+forward difference still uses $F(u+ha)$ and $F(u)$.
+
+PETSc stores the reciprocals of the magnitudes and caches $Du$ until
+the base or scale changes. You can destroy $s$ after the call.
+While the scale vector is active, PETSc ignores the scalar magnitude
+set by `MatMFFDDSSetUtypical()` or `-mat_mffd_utypical`. Pass `NULL` to
+`MatMFFDSetVariableScale()` to use that scalar magnitude again.
+
+For the default forward difference, the Walker–Pernice method (`MATMFFD_WP`)
+{cite}`pw98` uses
+
+$$
+F'(u)a \approx \frac{F(u+ha)-F(u)}{h}, \qquad
+h = \frac{\sqrt{1 + \|u\|_2}\,e_{rel}}{\|a\|_2}.
+$$
+
+With real scalars, use `MatMFFDSetStencil(J, MATMFFD_STENCIL_CENTERED)`
+or `-mat_mffd_stencil centered` to select a centered difference. For each
+nonzero direction, PETSc uses the second-order step from
+[NITSOL](https://users.wpi.edu/~walker/NITSOL/nitsol-distn,11-1-05/Nitsol/nitjv.f)
+with $e_{rel}^2$ in place of machine precision,
+
+$$
+F'(u)a \approx \frac{F(u+ha)-F(u-ha)}{2h}, \qquad
+h = \frac{\sqrt[3]{(1+\|u\|_2)e_{rel}^2}}{\|a\|_2}.
+$$
+
+For a smooth function this reduces the truncation error from first to
+second order in $h$. Each product costs two function evaluations, even
+when $F(u)$ is available. Keep the data and any random samples fixed
+across evaluations. If the interval crosses a discontinuity, the secant
+can differ substantially from the local derivative.
+
+The centered stencil requires `-mat_mffd_type wp` and `-mat_mffd_period 1`,
+both defaults. The only supported step check, `-mat_mffd_check_positivity`,
+shortens the interval symmetrically to keep both endpoints nonnegative.
+`MatMFFDGetH()` and the step history report the attempted half-width
+once per product, even if an endpoint lies outside the function domain.
+For matrices created by `MatCreateSNESMF()`, each nonzero centered
+product uses one additional reduction to detect a domain error at
+either endpoint on any rank. In that case `MatMult()` flags the
+result before subtracting the samples or projecting the product.
+
+The base vector $u$ stays fixed during a linear solve, so `MATMFFD_WP`
+reuses $1 + \|u\|_2$ by default. To recompute the norm each time
+the method computes $h$, pass `PETSC_TRUE` to
 
 ```
-MatMFFDSetHHistory(Mat, PetscScalar *, int);
-MatMFFDResetHHistory(Mat, PetscScalar *, int);
-MatMFFDGetH(Mat, PetscScalar *);
+MatMFFDWPSetComputeNormU(Mat A, PetscBool flag);
 ```
+
+or use `-mat_mffd_compute_normu true`.
+
+Use `MatMFFDGetH()` to obtain the most recent differencing step $h$.
+To record a sequence of steps, supply an array to `MatMFFDSetHHistory()`.
+
+```
+MatMFFDSetHHistory(Mat J, PetscScalar history[], PetscInt nhistory);
+MatMFFDGetHHistory(Mat J, const PetscScalar *history[], PetscInt *nhistory);
+MatMFFDResetHHistory(Mat J);
+MatMFFDGetH(Mat mat, PetscScalar *h);
+```
+
+In `MatMFFDSetHHistory()`, `nhistory` is the capacity of the array.
+`MatMFFDGetHHistory()` returns a read-only pointer to the array and sets
+`nhistory` to the number of steps stored in it. Once the array is full, PETSc
+discards subsequent steps. `MatMFFDResetHHistory()`, `MatMFFDSetBase()`,
+and `MatAssemblyEnd()` restart recording at the first entry.
+The caller owns the array and must keep it allocated until it is replaced,
+recording is disabled with `MatMFFDSetHHistory(J, NULL, 0)`, or the matrix
+is destroyed.
 
 We include an explicit example of using matrix-free methods in {any}`ex3.c <snes_ex3>`.
 Note that by using the option `-snes_mf` one can

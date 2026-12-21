@@ -252,6 +252,7 @@ SNES Object: 3 MPI processes
       type: mffd
       rows=196, cols=196
         Matrix-free approximation:
+          Differencing stencil: forward
           err=1.49012e-08 (relative error in function evaluation)
           Using wp compute h routine
               Does not compute normU

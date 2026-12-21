@@ -2411,8 +2411,7 @@ S*/
 PETSC_EXTERN_TYPEDEF typedef PetscErrorCode MatMFFDiBaseFn(PetscCtx ctx, Vec x);
 
 /*S
-  MatMFFDCheckhFn - Function provided to `MatMFFDSetCheckh()` that checks and possibly adjusts the value of `h` to ensure some property.
-  that will be used for differencing
+  MatMFFDCheckhFn - Function provided to `MatMFFDSetCheckh()` that checks and optionally adjusts the differencing parameter `h`
 
   Level: advanced
 
@@ -2420,14 +2419,31 @@ PETSC_EXTERN_TYPEDEF typedef PetscErrorCode MatMFFDiBaseFn(PetscCtx ctx, Vec x);
 + ctx - [optional] user-defined function context provided with `MatMFFDSetCheckh()`
 . x   - input base vector
 . y   - input step vector that the product is computed with
-- h   - input tentative step, output possibly adjusted step
+- h   - tentative step on input, finite nonzero step on output
 
   Note:
-  `MatMFFDCheckPositivity()` is one such function
+  With `-mat_mffd_complex true`, the callback receives `h` before multiplication by the imaginary unit.
+  The callback must return a real, nonzero step. `MatMult()` skips the built-in `MatMFFDCheckPositivity()` in this mode.
 
 .seealso: [](ch_matrices), `Mat`, `MatCreateMFFD()`, `MatMFFDSetCheckh()`, `MatMFFDCheckPositivity()`
 S*/
 PETSC_EXTERN_TYPEDEF typedef PetscErrorCode MatMFFDCheckhFn(PetscCtx ctx, Vec x, Vec y, PetscScalar *h);
+
+/*E
+  MatMFFDStencil - Points at which `MATMFFD` evaluates the function for a Jacobian-vector product
+
+  Values:
++  `MATMFFD_STENCIL_FORWARD`  - use the base point and one perturbed point (default)
+-  `MATMFFD_STENCIL_CENTERED` - use two points equidistant from the base point
+
+  Level: advanced
+
+.seealso: [](ch_matrices), `MATMFFD`, `MatMFFDSetStencil()`, `MatMFFDSetType()`, `MATMFFD_WP`
+E*/
+typedef enum {
+  MATMFFD_STENCIL_FORWARD,
+  MATMFFD_STENCIL_CENTERED
+} MatMFFDStencil;
 
 PETSC_EXTERN PetscErrorCode MatCreateMFFD(MPI_Comm, PetscInt, PetscInt, PetscInt, PetscInt, Mat *);
 PETSC_EXTERN PetscErrorCode MatMFFDSetBase(Mat, Vec, Vec);
@@ -2435,28 +2451,30 @@ PETSC_EXTERN PetscErrorCode MatMFFDSetFunction(Mat, MatMFFDFn *, void *);
 PETSC_EXTERN PetscErrorCode MatMFFDSetFunctioni(Mat, MatMFFDiFn *);
 PETSC_EXTERN PetscErrorCode MatMFFDSetFunctioniBase(Mat, MatMFFDiBaseFn *);
 PETSC_EXTERN PetscErrorCode MatMFFDSetHHistory(Mat, PetscScalar[], PetscInt);
+PETSC_EXTERN PetscErrorCode MatMFFDGetHHistory(Mat, const PetscScalar *[], PetscInt *);
 PETSC_EXTERN PetscErrorCode MatMFFDResetHHistory(Mat);
 PETSC_EXTERN PetscErrorCode MatMFFDSetFunctionError(Mat, PetscReal);
 PETSC_EXTERN PetscErrorCode MatMFFDSetPeriod(Mat, PetscInt);
+PETSC_EXTERN PetscErrorCode MatMFFDSetStencil(Mat, MatMFFDStencil);
+PETSC_EXTERN PetscErrorCode MatMFFDSetVariableScale(Mat, Vec);
 PETSC_EXTERN PetscErrorCode MatMFFDGetH(Mat, PetscScalar *);
 PETSC_EXTERN PetscErrorCode MatMFFDSetOptionsPrefix(Mat, const char[]);
 PETSC_EXTERN PetscErrorCode MatMFFDCheckPositivity(void *, Vec, Vec, PetscScalar *);
 PETSC_EXTERN PetscErrorCode MatMFFDSetCheckh(Mat, MatMFFDCheckhFn *, void *);
 
 /*S
-    MatMFFD - A data structured used to manage the computation of the h differencing parameter for matrix-free
-              Jacobian vector products
+    MatMFFD - Data structure used to compute the differencing parameter `h` for matrix-free Jacobian-vector products
 
     Level: developer
 
     Notes:
     `MATMFFD` is a specific `MatType` which uses the `MatMFFD` data structure
 
-     MatMFFD*() methods actually take the `Mat` as their first argument. Not a `MatMFFD` data structure
+    The `MatMFFD` setters take the `Mat` as their first argument.
 
     This functionality is often obtained using `MatCreateSNESMF()` or with `SNES` solvers using `-snes_mf` or `-snes_mf_operator`
 
-.seealso: [](ch_matrices), `MatMFFDType`, `MATMFFD`, `MatCreateMFFD()`, `MatMFFDSetFuction()`, `MatMFFDSetType()`, `MatMFFDRegister()`,
+.seealso: [](ch_matrices), `MatMFFDType`, `MATMFFD`, `MatCreateMFFD()`, `MatMFFDSetFunction()`, `MatMFFDSetType()`, `MatMFFDRegister()`,
           `MatCreateSNESMF()`, `SNES`, `-snes_mf`, `-snes_mf_operator`
 S*/
 typedef struct _p_MatMFFD *MatMFFD;
@@ -2465,7 +2483,7 @@ typedef struct _p_MatMFFD *MatMFFD;
    MatMFFDType - algorithm used to compute the `h` used in computing matrix-vector products via differencing of a function
 
    Values:
-+   `MATMFFD_DS` - an algorithm described by Dennis and Schnabel {cite}`dennis:83`
++   `MATMFFD_DS` - the Brown-Saad strategy {cite}`brownsaad:90`
 -   `MATMFFD_WP` - the Walker-Pernice {cite}`pw98` strategy.
 
    Level: beginner
@@ -2479,8 +2497,13 @@ typedef const char *MatMFFDType;
 PETSC_EXTERN PetscErrorCode MatMFFDSetType(Mat, MatMFFDType);
 PETSC_EXTERN PetscErrorCode MatMFFDRegister(const char[], PetscErrorCode (*)(MatMFFD));
 
-PETSC_EXTERN PetscErrorCode MatMFFDDSSetUmin(Mat, PetscReal);
+PETSC_EXTERN PetscErrorCode MatMFFDDSSetUtypical(Mat, PetscReal);
 PETSC_EXTERN PetscErrorCode MatMFFDWPSetComputeNormU(Mat, PetscBool);
+
+PETSC_DEPRECATED_FUNCTION(3, 27, 0, "MatMFFDDSSetUtypical()", ) static inline PetscErrorCode MatMFFDDSSetUmin(Mat A, PetscReal umin)
+{
+  return MatMFFDDSSetUtypical(A, umin);
+}
 
 PETSC_EXTERN PetscErrorCode MatFDColoringSetType(MatFDColoring, MatMFFDType);
 

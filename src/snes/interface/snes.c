@@ -1,5 +1,6 @@
 #include <petsc/private/snesimpl.h>       /*I "petscsnes.h"  I*/
 #include <petsc/private/linesearchimpl.h> /*I "petscsnes.h"  I*/
+#include <../src/mat/impls/mffd/mffdimpl.h>
 #include <petscdmshell.h>
 #include <petscdraw.h>
 #include <petscds.h>
@@ -619,7 +620,7 @@ static PetscErrorCode SNESSetUpMatrixFree_Private(SNES snes, PetscBool hasOperat
   if (version == 1) {
     PetscCall(MatCreateSNESMF(snes, &J));
     PetscCall(MatMFFDSetOptionsPrefix(J, ((PetscObject)snes)->prefix));
-    PetscCall(MatSetFromOptions(J));
+    PetscCall(MatSetFromOptions_MFFD(J, NULL));
     /* TODO: the version 2 code should be merged into the MatCreateSNESMF() and MatCreateMFFD() infrastructure and then removed */
   } else /* if (version == 2) */ {
     PetscCheck(snes->vec_func, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "SNESSetFunction() must be called first");
@@ -630,10 +631,12 @@ static PetscErrorCode SNESSetUpMatrixFree_Private(SNES snes, PetscBool hasOperat
 #endif
   }
 
-  /* attach any user provided null space that was on Amat to the newly created matrix-free matrix */
+  // Preserve both null spaces when the matrix-free operator replaces Amat.
   if (snes->jacobian) {
     PetscCall(MatGetNullSpace(snes->jacobian, &nullsp));
-    if (nullsp) PetscCall(MatSetNullSpace(J, nullsp));
+    if (nullsp != NULL) PetscCall(MatSetNullSpace(J, nullsp));
+    PetscCall(MatGetTransposeNullSpace(snes->jacobian, &nullsp));
+    if (nullsp != NULL) PetscCall(MatSetTransposeNullSpace(J, nullsp));
   }
 
   PetscCall(PetscInfo(snes, "Setting default matrix-free operator routines (version %" PetscInt_FMT ")\n", version));
@@ -777,7 +780,7 @@ PetscErrorCode SNESSetUpMatrices(SNES snes)
     void *functx;
     PetscCall(MatCreateSNESMF(snes, &J));
     PetscCall(MatMFFDSetOptionsPrefix(J, ((PetscObject)snes)->prefix));
-    PetscCall(MatSetFromOptions(J));
+    PetscCall(MatSetFromOptions_MFFD(J, NULL));
     PetscCall(SNESGetFunction(snes, NULL, NULL, &functx));
     PetscCall(SNESSetJacobian(snes, J, J, NULL, NULL));
     PetscCall(MatDestroy(&J));
@@ -785,7 +788,7 @@ PetscErrorCode SNESSetUpMatrices(SNES snes)
     Mat J, B;
     PetscCall(MatCreateSNESMF(snes, &J));
     PetscCall(MatMFFDSetOptionsPrefix(J, ((PetscObject)snes)->prefix));
-    PetscCall(MatSetFromOptions(J));
+    PetscCall(MatSetFromOptions_MFFD(J, NULL));
     PetscCall(DMCreateMatrix(snes->dm, &B));
     /* sdm->computejacobian was already set to reach here */
     PetscCall(SNESSetJacobian(snes, J, B, NULL, NULL));
@@ -3056,26 +3059,15 @@ PetscErrorCode SNESComputeJacobian(SNES snes, Vec X, Mat A, Mat B)
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(DMGetDMSNES(dm, &sdm));
 
-  /* make sure that MatAssemblyBegin/End() is called on A matrix if it is matrix-free */
   if (snes->lagjacobian == -2) {
     snes->lagjacobian = -1;
 
     PetscCall(PetscInfo(snes, "Recomputing Jacobian/preconditioner because lag is -2 (means compute Jacobian, but then never again) \n"));
-  } else if (snes->lagjacobian == -1) {
-    PetscCall(PetscInfo(snes, "Reusing Jacobian/preconditioner because lag is -1\n"));
-    PetscCall(PetscObjectTypeCompare((PetscObject)A, MATMFFD, &flag));
-    if (flag) {
-      PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
-      PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
-    }
-    PetscFunctionReturn(PETSC_SUCCESS);
-  } else if (snes->lagjacobian > 1 && (snes->iter + snes->jac_iter) % snes->lagjacobian) {
+  } else if (snes->lagjacobian == -1 || (snes->lagjacobian > 1 && (snes->iter + snes->jac_iter) % snes->lagjacobian)) {
     PetscCall(PetscInfo(snes, "Reusing Jacobian/preconditioner because lag is %" PetscInt_FMT " and SNES iteration is %" PetscInt_FMT "\n", snes->lagjacobian, snes->iter));
-    PetscCall(PetscObjectTypeCompare((PetscObject)A, MATMFFD, &flag));
-    if (flag) {
-      PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
-      PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
-    }
+    // MatMFFDSetBase() removes this method when SNES no longer manages the base.
+    PetscCall(PetscObjectHasFunction((PetscObject)A, "MatSNESMFSetReuseBase_C", &flag));
+    if (flag == PETSC_TRUE) PetscCall(MatMFFDComputeJacobian(snes, X, A, B, NULL));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   if (snes->npc && snes->npcside == PC_LEFT) {

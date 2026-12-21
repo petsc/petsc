@@ -87,6 +87,20 @@ int main(int argc, char **args)
   PetscCall(VecNorm(Adiag, NORM_2, &dnorm));
   PetscCall(VecNorm(Aijdiag, NORM_2, &Aijdiagnorm));
   PetscCheck(Aijdiagnorm / dnorm <= 100.0 * PETSC_MACHINE_EPSILON, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Altered matrices diagonals do not match, norm of difference %g", (double)(Aijdiagnorm / dnorm));
+
+  {
+    const MatOperation ops[] = {MATOP_MULT, MATOP_MULT_TRANSPOSE, MATOP_MULT_HERMITIAN_TRANSPOSE, MATOP_GET_DIAGONAL, MATOP_GET_DIAGONAL_BLOCK};
+
+    for (size_t i = 0; i < PETSC_STATIC_ARRAY_LENGTH(ops); ++i) {
+      PetscErrorCodeFn *f;
+      PetscBool         has;
+
+      PetscCall(MatShellSetOperation(A, ops[i], NULL));
+      PetscCall(MatShellGetOperation(A, ops[i], &f));
+      PetscCall(MatHasOperation(A, ops[i], &has));
+      PetscCheck(f == NULL && has == PETSC_FALSE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MATSHELL still reports operation %d after removal", (int)ops[i]);
+    }
+  }
   PetscCall(MatDestroy(&A));
   PetscCall(MatDestroy(&Aij));
   PetscCall(VecDestroy(&Adiag));
