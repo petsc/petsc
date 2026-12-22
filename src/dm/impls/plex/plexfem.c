@@ -2754,7 +2754,7 @@ PetscErrorCode DMPlexComputeCellwiseIntegralFEM(DM dm, Vec X, Vec F, PetscCtx ct
 
 .seealso: [](ch_unstructured), `DM`, `DMPLEX`, `DMField`, `DMFieldGetDegree()`, `DMFieldCreateDefaultQuadrature()`
 @*/
-static PetscErrorCode DMPlexGetBdGeometryDegree_Internal(DM dm, DMField coordField, IS facetIS, PetscInt *maxDegree)
+PetscErrorCode DMPlexGetBdGeometryDegree_Internal(DM dm, DMField coordField, IS facetIS, PetscInt *maxDegree)
 {
   IS       cellIS;
   PetscInt cStart, cEnd, cellDegree = 0;
