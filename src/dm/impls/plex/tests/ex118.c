@@ -7,6 +7,7 @@ static char help[] = "Tests replacing and copying the PetscDS of a discretized m
   -test_bd_aux     int_Gamma a n_0 dS = int_Omega da/dx_0 dV for an auxiliary field a = 1 + x_0 + x_1
   -test_bd_curved  int_Gamma x_0 n_0 dS = |Omega|
   -test_bd_orient  int_Gamma a x_0 n_0 dS = int_Omega (a + x_0 da/dx_0) dV for the auxiliary field a = 1 + x_0 + x_1
+  -test_bd_cell_geometry int_Gamma grad(a) . n dS = 0 for the auxiliary field a = 1 + x_0 + x_1
   -face_orientation o    reorient every boundary face by o before running the tests
 */
 
@@ -14,7 +15,7 @@ static char help[] = "Tests replacing and copying the PetscDS of a discretized m
 #include <petscds.h>
 
 typedef struct {
-  PetscBool regionDS, naturalBC, bdAux, bdCurved, bdOrient;
+  PetscBool regionDS, naturalBC, bdAux, bdCurved, bdOrient, bdCellGeometry;
   PetscInt  faceOrientation;
 } AppCtx;
 
@@ -26,6 +27,7 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
   options->bdAux           = PETSC_FALSE;
   options->bdCurved        = PETSC_FALSE;
   options->bdOrient        = PETSC_FALSE;
+  options->bdCellGeometry  = PETSC_FALSE;
   options->faceOrientation = 0;
   PetscOptionsBegin(comm, "", "PetscDS and boundary integration options", "DMPLEX");
   PetscCall(PetscOptionsBool("-test_region_ds", "Test replacing the PetscDS of a mesh", "ex118.c", options->regionDS, &options->regionDS, NULL));
@@ -34,6 +36,7 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
   PetscCall(PetscOptionsBool("-test_bd_curved", "Test a boundary integral over curved faces", "ex118.c", options->bdCurved, &options->bdCurved, NULL));
   PetscCall(PetscOptionsBool("-test_bd_orient", "Test a boundary integral on reoriented faces", "ex118.c", options->bdOrient, &options->bdOrient, NULL));
   PetscCall(PetscOptionsInt("-face_orientation", "Orientation applied to every boundary face", "ex118.c", options->faceOrientation, &options->faceOrientation, NULL));
+  PetscCall(PetscOptionsBool("-test_bd_cell_geometry", "Test a boundary integral of a gradient", "ex118.c", options->bdCellGeometry, &options->bdCellGeometry, NULL));
   PetscOptionsEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -311,6 +314,28 @@ static PetscErrorCode TestBdIntegralOrientation(DM dm)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+static void bd_grad_a_n(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], const PetscReal n[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f[])
+{
+  f[0] = 0.0;
+  for (PetscInt d = 0; d < dim; ++d) f[0] += a_x[aOff_x[0] + d] * n[d];
+}
+
+/* int_Gamma grad(a) . n dS = 0 for a linear a (constant gradient, closed surface). The gradient on a face is pushed
+   forward with the Jacobian of the supporting cell, and evaluated at the face quadrature points. This Jacobian varies
+   over the face for a non-affine cell even when the face itself is affine */
+static PetscErrorCode TestBdIntegralCellGeometry(DM dm)
+{
+  DM          dmF;
+  PetscScalar bd;
+
+  PetscFunctionBeginUser;
+  PetscCall(CreateFieldWithAux(dm, &dmF));
+  PetscCall(BoundaryIntegral(dmF, bd_grad_a_n, &bd));
+  PetscCheck(PetscAbsScalar(bd) < PETSC_SMALL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Flux of a constant gradient through the closed boundary is %g. It should vanish.", (double)PetscRealPart(bd));
+  PetscCall(DMDestroy(&dmF));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 int main(int argc, char **argv)
 {
   DM     dm;
@@ -325,6 +350,7 @@ int main(int argc, char **argv)
   if (user.bdAux == PETSC_TRUE) PetscCall(TestBdIntegralAux(dm));
   if (user.bdCurved == PETSC_TRUE) PetscCall(TestBdIntegralCurved(dm));
   if (user.bdOrient == PETSC_TRUE) PetscCall(TestBdIntegralOrientation(dm));
+  if (user.bdCellGeometry == PETSC_TRUE) PetscCall(TestBdIntegralCellGeometry(dm));
   PetscCall(DMDestroy(&dm));
   PetscCall(PetscFinalize());
   return 0;
@@ -380,5 +406,13 @@ int main(int argc, char **argv)
     test:
       suffix: bd_orient_quad
       args: -test_bd_orient -dm_plex_dim 2 -dm_plex_box_faces 3,2 -dm_plex_box_lower 1,0 -dm_plex_box_upper 2,1 -face_orientation {{0 -1}separate output}
+
+    test:
+      suffix: bd_cell_geometry_quad
+      args: -test_bd_cell_geometry -dm_plex_dim 2 -dm_plex_box_faces 3,2 -dm_plex_box_lower 1,0 -dm_plex_box_upper 2,1
+
+    test:
+      suffix: bd_cell_geometry_hex
+      args: -test_bd_cell_geometry -dm_plex_dim 3 -dm_plex_box_faces 3,2,2 -dm_plex_box_lower 1,0,0 -dm_plex_box_upper 2,1,1 -face_orientation {{0 1 -2}separate output}
 
 TEST*/

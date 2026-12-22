@@ -909,7 +909,7 @@ static PetscErrorCode DMFieldComputeFaceData_DS(DMField field, IS pointIS, Petsc
     PetscInt (*co)[2][3];
     PetscInt        coneSize;
     PetscInt      **counts;
-    PetscInt        f, i, o, s;
+    PetscInt        f, o, s;
     PetscBool       found = PETSC_FALSE;
     const PetscInt *coneK;
     PetscInt        eStart, minOrient, maxOrient, numOrient;
@@ -997,69 +997,16 @@ static PetscErrorCode DMFieldComputeFaceData_DS(DMField field, IS pointIS, Petsc
         PetscInt orient = o + minOrient;
 
         PetscCall(PetscMalloc1(Nq * dim, &orientPoints[o]));
-        /* rotate the quadrature points appropriately */
-        switch (ct) {
-        case DM_POLYTOPE_POINT:
-          break;
-        case DM_POLYTOPE_SEGMENT:
-          if (orient == -2 || orient == 1) {
-            for (PetscInt q = 0; q < Nq; q++) orientPoints[o][q] = -geom->xi[q];
-          } else {
-            for (PetscInt q = 0; q < Nq; q++) orientPoints[o][q] = geom->xi[q];
-          }
-          break;
-        case DM_POLYTOPE_TRIANGLE:
-          for (PetscInt q = 0; q < Nq; q++) {
-            PetscReal lambda[3];
-            PetscReal lambdao[3];
+        // Orient the reference face by the inverse face orientation, the convention of the face quadrature permutations
+        if (ct != DM_POLYTOPE_POINT) {
+          DM        refdm;
+          PetscReal xi0[3] = {-1., -1., -1.}, v0r[3], Jr[9], detJr;
 
-            /* convert to barycentric */
-            lambda[0] = -(geom->xi[2 * q] + geom->xi[2 * q + 1]) / 2.;
-            lambda[1] = (geom->xi[2 * q] + 1.) / 2.;
-            lambda[2] = (geom->xi[2 * q + 1] + 1.) / 2.;
-            if (orient >= 0) {
-              for (i = 0; i < 3; i++) lambdao[i] = lambda[(orient + i) % 3];
-            } else {
-              for (i = 0; i < 3; i++) lambdao[i] = lambda[(-(orient + i) + 3) % 3];
-            }
-            /* convert to coordinates */
-            orientPoints[o][2 * q + 0] = -(lambdao[0] + lambdao[2]) + lambdao[1];
-            orientPoints[o][2 * q + 1] = -(lambdao[0] + lambdao[1]) + lambdao[2];
-          }
-          break;
-        case DM_POLYTOPE_QUADRILATERAL:
-          for (PetscInt q = 0; q < Nq; q++) {
-            PetscReal xi[2], xio[2];
-            PetscInt  oabs = (orient >= 0) ? orient : -(orient + 1);
-
-            xi[0] = geom->xi[2 * q];
-            xi[1] = geom->xi[2 * q + 1];
-            switch (oabs) {
-            case 1:
-              xio[0] = xi[1];
-              xio[1] = -xi[0];
-              break;
-            case 2:
-              xio[0] = -xi[0];
-              xio[1] = -xi[1];
-              break;
-            case 3:
-              xio[0] = -xi[1];
-              xio[1] = xi[0];
-              break;
-            case 0:
-            default:
-              xio[0] = xi[0];
-              xio[1] = xi[1];
-              break;
-            }
-            if (orient < 0) xio[0] = -xio[0];
-            orientPoints[o][2 * q + 0] = xio[0];
-            orientPoints[o][2 * q + 1] = xio[1];
-          }
-          break;
-        default:
-          SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Cell type %s not yet supported", DMPolytopeTypes[ct]);
+          PetscCall(DMPlexCreateReferenceCell(PETSC_COMM_SELF, ct, &refdm));
+          PetscCall(DMPlexOrientPoint(refdm, 0, DMPolytopeTypeComposeOrientationInv(ct, 0, orient)));
+          PetscCall(DMPlexComputeCellGeometryFEM(refdm, 0, NULL, v0r, Jr, NULL, &detJr));
+          for (PetscInt q = 0; q < Nq; q++) CoordinatesRefToReal(dim, dim, xi0, v0r, Jr, &geom->xi[q * dim], &orientPoints[o][q * dim]);
+          PetscCall(DMDestroy(&refdm));
         }
       }
     }

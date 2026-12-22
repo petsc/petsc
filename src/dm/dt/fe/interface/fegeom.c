@@ -204,8 +204,9 @@ PetscErrorCode PetscFEGeomGetPoint(PetscFEGeom *geom, PetscInt c, PetscInt p, co
   For PETSC_FEGEOM_BOUNDARY mode, this gives the geometry for supporting cell 0. For PETSC_FEGEOM_COHESIVE mode,
   this gives the bulk geometry for that internal face.
 
-  For affine geometries, this only copies to pgeom at point 0. Since we copy pointers into `pgeom`,
-  nothing needs to be done with it afterwards.
+  For affine geometries, this only copies to `pgeom` at point 0. In `PETSC_FEGEOM_BOUNDARY` mode, it instead copies the
+  supporting cell data at point `p`, or at point 0 if `p` is past the last point of the geometry. Since we copy pointers
+  into `pgeom`, nothing needs to be done with it afterwards.
 
 .seealso: `PetscFEGeom`, `PetscFEGeomMode`, `PetscFEGeomRestoreChunk()`, `PetscFEGeomCreate()`
 @*/
@@ -221,17 +222,18 @@ PetscErrorCode PetscFEGeomGetCellPoint(PetscFEGeom *geom, PetscInt c, PetscInt p
   pgeom->dim      = dim;
   pgeom->dimEmbed = dE;
   //pgeom->isAffine = geom->isAffine;
-  if (geom->isAffine) {
+  if (geom->isAffine == PETSC_TRUE && bd == PETSC_TRUE) {
+    // An affine face can bound a non-affine cell, so use the cell data at each point when it was computed there
+    const PetscInt pp = p < Np ? p : 0;
+
+    pgeom->J    = &geom->suppJ[0][(c * Np + pp) * dE * dE];
+    pgeom->invJ = &geom->suppInvJ[0][(c * Np + pp) * dE * dE];
+    pgeom->detJ = &geom->suppDetJ[0][c * Np + pp];
+  } else if (geom->isAffine == PETSC_TRUE) {
     if (!p) {
-      if (bd) {
-        pgeom->J    = &geom->suppJ[0][c * Np * dE * dE];
-        pgeom->invJ = &geom->suppInvJ[0][c * Np * dE * dE];
-        pgeom->detJ = &geom->suppDetJ[0][c * Np];
-      } else {
-        pgeom->J    = &geom->J[c * Np * dE * dE];
-        pgeom->invJ = &geom->invJ[c * Np * dE * dE];
-        pgeom->detJ = &geom->detJ[c * Np];
-      }
+      pgeom->J    = &geom->J[c * Np * dE * dE];
+      pgeom->invJ = &geom->invJ[c * Np * dE * dE];
+      pgeom->detJ = &geom->detJ[c * Np];
     }
   } else {
     if (bd) {

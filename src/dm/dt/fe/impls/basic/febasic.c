@@ -348,10 +348,6 @@ PETSC_INTERN PetscErrorCode PetscFEIntegrateBd_Basic(PetscDS ds, PetscInt field,
       fegeom.invJ = &fgeom->invJ[e * Np * dE * dE];
       fegeom.detJ = &fgeom->detJ[e * Np];
       fegeom.n    = &fgeom->n[e * Np * dE];
-
-      cgeom.J    = &fgeom->suppJ[0][e * Np * dE * dE];
-      cgeom.invJ = &fgeom->suppInvJ[0][e * Np * dE * dE];
-      cgeom.detJ = &fgeom->suppDetJ[0][e * Np];
     } else fegeom.xi = NULL;
     for (q = 0; q < Nq; ++q) {
       const PetscInt qp        = qperm != NULL ? qperm[q] : q;
@@ -359,7 +355,12 @@ PETSC_INTERN PetscErrorCode PetscFEIntegrateBd_Basic(PetscDS ds, PetscInt field,
       PetscReal      w;
 
       if (isAffine) {
+        const PetscInt pp = q < Np ? q : 0; // an affine face can bound a non-affine cell
+
         CoordinatesRefToReal(dE, dim - 1, fegeom.xi, &fgeom->v[e * Np * dE], fegeom.J, &quadPoints[q * (dim - 1)], x);
+        cgeom.J    = &fgeom->suppJ[0][(e * Np + pp) * dE * dE];
+        cgeom.invJ = &fgeom->suppInvJ[0][(e * Np + pp) * dE * dE];
+        cgeom.detJ = &fgeom->suppDetJ[0][e * Np + pp];
       } else {
         fegeom.v    = &fgeom->v[(e * Np + q) * dE];
         fegeom.J    = &fgeom->J[(e * Np + q) * dE * dE];
@@ -1029,10 +1030,6 @@ PETSC_INTERN PetscErrorCode PetscFEIntegrateBdJacobian_Basic(PetscDS ds, PetscWe
       fegeom.invJ = &fgeom->invJ[e * Np * dE * dE];
       fegeom.detJ = &fgeom->detJ[e * Np];
       fegeom.n    = &fgeom->n[e * Np * dE];
-
-      cgeom.J    = &fgeom->suppJ[0][e * Np * dE * dE];
-      cgeom.invJ = &fgeom->suppInvJ[0][e * Np * dE * dE];
-      cgeom.detJ = &fgeom->suppDetJ[0][e * Np];
     } else fegeom.xi = NULL;
     PetscCall(PetscFEGetFaceQuadraturePermutation_Private(quad, ornt, &Na, &perms, &permIS, &qperm));
     for (q = 0; q < Nq; ++q) {
@@ -1041,7 +1038,12 @@ PETSC_INTERN PetscErrorCode PetscFEIntegrateBdJacobian_Basic(PetscDS ds, PetscWe
 
       if (debug) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  quad point %" PetscInt_FMT "\n", q));
       if (isAffine) {
+        const PetscInt pp = q < Np ? q : 0; // an affine face can bound a non-affine cell
+
         CoordinatesRefToReal(dE, dim - 1, fegeom.xi, &fgeom->v[e * Np * dE], fegeom.J, &quadPoints[q * (dim - 1)], x);
+        cgeom.J    = &fgeom->suppJ[0][(e * Np + pp) * dE * dE];
+        cgeom.invJ = &fgeom->suppInvJ[0][(e * Np + pp) * dE * dE];
+        cgeom.detJ = &fgeom->suppDetJ[0][e * Np + pp];
       } else {
         fegeom.v    = &fgeom->v[(e * Np + q) * dE];
         fegeom.J    = &fgeom->J[(e * Np + q) * dE * dE];
