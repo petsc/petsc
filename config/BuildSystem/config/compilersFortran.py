@@ -182,7 +182,7 @@ class Configure(config.base.Configure):
   def checkFortranPointerInit(self):
     '''Determine whether the Fortran compiler supports initializing a pointer in the declaration'''
     self.pushLanguage('FC')
-    if self.checkLink(body = '''
+    if self.checkCompile(body = '''
       implicit none
       integer, target :: targ
       integer, pointer :: point => targ
