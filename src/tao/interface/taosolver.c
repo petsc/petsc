@@ -2847,11 +2847,17 @@ PetscErrorCode TaoGetApplicationContext(Tao tao, PetscCtxRt ctx)
 
   Input Parameters:
 + tao - the `Tao` context
-- M   - matrix that defines the norm
+- M   - symmetric positive definite matrix that defines the norm $\sqrt{g^T M g}$ of the gradient $g$
 
   Level: beginner
 
-.seealso: [](ch_tao), `Tao`, `TaoGetGradientNorm()`, `TaoGradientNorm()`
+  Note:
+  The matrix $M$ defines gradient norms as $\sqrt{g^T M g}$, but for many problems -- especially in PDE-constrained optimization --
+  it is not feasible to explicitly compute and store the matrix $M$ that we want to use. Instead, we can compute and store another
+  matrix $N$ for which $M = N^{-1}$. Typically, $N$ is a finite element mass matrix. For these problems, we can set $M$ to be a
+  `MATSHELL` that applies the inverse of $N$.
+
+.seealso: [](ch_tao), `Tao`, `TaoGetGradientNorm()`, `TaoGradientNorm()`, `MATSHELL`, `TAONTR`, `TAONLS`
 @*/
 PetscErrorCode TaoSetGradientNorm(Tao tao, Mat M)
 {
@@ -2933,6 +2939,17 @@ PetscErrorCode TaoGradientNorm(Tao tao, Vec gradient, NormType type, PetscReal *
   } else {
     PetscCall(VecNorm(gradient, type, gnorm));
   }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+// Get the borrowed vector d with <g, d> = gnorm^2 for the TaoGradientNorm() norm. The next TaoGradientNorm() call can overwrite d.
+PetscErrorCode TaoGetGradientDirection_Internal(Tao tao, Vec *d)
+{
+  PetscFunctionBegin;
+  if (tao->gradient_norm != NULL) {
+    PetscCall(MatMult(tao->gradient_norm, tao->gradient, tao->gradient_norm_tmp));
+    *d = tao->gradient_norm_tmp;
+  } else *d = tao->gradient;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
