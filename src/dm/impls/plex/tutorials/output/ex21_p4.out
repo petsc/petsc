@@ -1,0 +1,3 @@
+Sum factorization: degree 4, 5 1D basis functions, 5 1D quadrature points
+Sum factorization matches dense evaluation: yes
+Sum factorization matches DMPlexComputeResidualByKey(): yes
