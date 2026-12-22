@@ -620,6 +620,7 @@ static PetscErrorCode DMPlexTransformDestroy_Extrude(DMPlexTransform tr)
   }
   PetscCall(PetscFree5(ex->Nt, ex->target, ex->size, ex->cone, ex->ornt));
   PetscCall(PetscFree(ex->layerPos));
+  PetscCall(PetscFree(ex->thicknesses));
   PetscCall(DMDestroy(&ex->dmNormal));
   PetscCall(VecDestroy(&ex->vecNormal));
   PetscCall(PetscFree(ex));
