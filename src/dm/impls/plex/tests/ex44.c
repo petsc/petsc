@@ -174,6 +174,14 @@ int main(int argc, char **argv)
       suffix: quad_periodic_0
       args: -dm_plex_simplex 0 -dm_plex_transform_extrude_periodic -dm_plex_transform_extrude_use_tensor 0
 
+    test:
+      suffix: quad_zero_thickness
+      args: -dm_plex_simplex 0 -dm_plex_transform_extrude_thickness 0
+
+    test:
+      suffix: quad_zero_thicknesses
+      args: -dm_plex_simplex 0 -dm_plex_transform_extrude_thicknesses 0.5,0,0.5
+
   testset:
     args: -dm_adaptor cellrefiner -dm_plex_transform_type extrude \
           -dm_view -adapt_dm_view -dm_plex_check_all

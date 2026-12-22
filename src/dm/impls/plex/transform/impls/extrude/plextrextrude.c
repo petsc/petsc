@@ -989,7 +989,7 @@ PetscErrorCode DMPlexTransformExtrudeGetThickness(DMPlexTransform tr, PetscReal 
 
   Input Parameters:
 + tr        - The `DMPlexTransform`
-- thickness - The total thickness of the layers
+- thickness - The total thickness of the layers, which must be nonnegative
 
   Level: intermediate
 
@@ -1001,7 +1001,7 @@ PetscErrorCode DMPlexTransformExtrudeSetThickness(DMPlexTransform tr, PetscReal 
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
-  PetscCheck(thickness > 0., PetscObjectComm((PetscObject)tr), PETSC_ERR_ARG_OUTOFRANGE, "Height of layers %g must be positive", (double)thickness);
+  PetscCheck(thickness >= 0., PetscObjectComm((PetscObject)tr), PETSC_ERR_ARG_OUTOFRANGE, "Height of layers %g must be nonnegative", (double)thickness);
   ex->thickness = thickness;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1262,7 +1262,7 @@ PetscErrorCode DMPlexTransformExtrudeSetNormalFunction(DMPlexTransform tr, Petsc
   Input Parameters:
 + tr          - The `DMPlexTransform`
 . Nth         - The number of thicknesses
-- thicknesses - The array of thicknesses
+- thicknesses - The array of thicknesses, each of which must be nonnegative
 
   Level: intermediate
 
@@ -1279,7 +1279,7 @@ PetscErrorCode DMPlexTransformExtrudeSetThicknesses(DMPlexTransform tr, PetscInt
   PetscCall(PetscFree(ex->thicknesses));
   PetscCall(PetscMalloc1(ex->Nth, &ex->thicknesses));
   for (PetscInt t = 0; t < ex->Nth; ++t) {
-    PetscCheck(thicknesses[t] > 0., PetscObjectComm((PetscObject)tr), PETSC_ERR_ARG_OUTOFRANGE, "Thickness %g of layer %" PetscInt_FMT " must be positive", (double)thicknesses[t], t);
+    PetscCheck(thicknesses[t] >= 0., PetscObjectComm((PetscObject)tr), PETSC_ERR_ARG_OUTOFRANGE, "Thickness %g of layer %" PetscInt_FMT " must be nonnegative", (double)thicknesses[t], t);
     ex->thicknesses[t] = thicknesses[t];
   }
   PetscFunctionReturn(PETSC_SUCCESS);

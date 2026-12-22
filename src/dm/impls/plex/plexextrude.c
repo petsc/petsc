@@ -7,7 +7,7 @@
   Input Parameters:
 + dm          - The surface mesh
 . layers      - The number of extruded layers
-. thickness   - The total thickness of the extruded layers, or `PETSC_DETERMINE`
+. thickness   - The nonnegative total thickness of the extruded layers, or `PETSC_DETERMINE`
 . tensor      - Flag to create tensor product cells
 . symmetric   - Flag to extrude symmetrically about the surface
 . periodic    - Flag to extrude periodically
@@ -70,7 +70,7 @@ PetscErrorCode DMPlexExtrude(DM dm, PetscInt layers, PetscReal thickness, PetscB
   PetscCall(PetscObjectSetOptions((PetscObject)tr, options));
   if (activeLabel) PetscCall(DMPlexTransformSetActive(tr, activeLabel));
   PetscCall(DMPlexTransformExtrudeSetLayers(tr, layers));
-  if (thickness > 0.) PetscCall(DMPlexTransformExtrudeSetThickness(tr, thickness));
+  if (thickness >= 0.) PetscCall(DMPlexTransformExtrudeSetThickness(tr, thickness));
   PetscCall(DMPlexTransformExtrudeSetTensor(tr, tensor));
   PetscCall(DMPlexTransformExtrudeSetSymmetric(tr, symmetric));
   PetscCall(DMPlexTransformExtrudeSetPeriodic(tr, periodic));
