@@ -5,13 +5,14 @@ static char help[] = "Tests replacing and copying the PetscDS of a discretized m
   -test_natural_bc register the boundary term f0 = -n on the mesh, copy the PetscDS to the refined mesh with
                    PetscDSCopy(), and check that the residual with f1 = I vanishes at every node
   -test_bd_aux     int_Gamma a n_0 dS = int_Omega da/dx_0 dV for an auxiliary field a = 1 + x_0 + x_1
+  -test_bd_curved  int_Gamma x_0 n_0 dS = |Omega|
 */
 
 #include <petscdmplex.h>
 #include <petscds.h>
 
 typedef struct {
-  PetscBool regionDS, naturalBC, bdAux;
+  PetscBool regionDS, naturalBC, bdAux, bdCurved;
 } AppCtx;
 
 static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
@@ -20,10 +21,12 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
   options->regionDS  = PETSC_FALSE;
   options->naturalBC = PETSC_FALSE;
   options->bdAux     = PETSC_FALSE;
+  options->bdCurved  = PETSC_FALSE;
   PetscOptionsBegin(comm, "", "PetscDS and boundary integration options", "DMPLEX");
   PetscCall(PetscOptionsBool("-test_region_ds", "Test replacing the PetscDS of a mesh", "ex118.c", options->regionDS, &options->regionDS, NULL));
   PetscCall(PetscOptionsBool("-test_natural_bc", "Test a natural boundary condition with a copied PetscDS", "ex118.c", options->naturalBC, &options->naturalBC, NULL));
   PetscCall(PetscOptionsBool("-test_bd_aux", "Test a boundary integral of an auxiliary field", "ex118.c", options->bdAux, &options->bdAux, NULL));
+  PetscCall(PetscOptionsBool("-test_bd_curved", "Test a boundary integral over curved faces", "ex118.c", options->bdCurved, &options->bdCurved, NULL));
   PetscOptionsEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -229,6 +232,31 @@ static PetscErrorCode TestBdIntegralAux(DM dm)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+static void bd_x0_n0(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], const PetscReal n[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f[])
+{
+  f[0] = x[0] * n[0];
+}
+
+static void vol_one(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[], const PetscInt uOff_x[], const PetscScalar u[], const PetscScalar u_t[], const PetscScalar u_x[], const PetscInt aOff[], const PetscInt aOff_x[], const PetscScalar a[], const PetscScalar a_t[], const PetscScalar a_x[], PetscReal t, const PetscReal x[], PetscInt numConstants, const PetscScalar constants[], PetscScalar f[])
+{
+  f[0] = 1.0;
+}
+
+// int_Gamma x_0 n_0 dS = |Omega|, which depends only on the geometry of the boundary faces
+static PetscErrorCode TestBdIntegralCurved(DM dm)
+{
+  DM          dmF;
+  PetscScalar bd, vol;
+
+  PetscFunctionBeginUser;
+  PetscCall(CreateFieldWithAux(dm, &dmF));
+  PetscCall(VolumeIntegral(dmF, vol_one, &vol));
+  PetscCall(BoundaryIntegral(dmF, bd_x0_n0, &bd));
+  PetscCheck(PetscAbsScalar(bd - vol) < PETSC_SMALL * PetscAbsScalar(vol), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Boundary integral %g differs from the volume %g", (double)PetscRealPart(bd), (double)PetscRealPart(vol));
+  PetscCall(DMDestroy(&dmF));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 int main(int argc, char **argv)
 {
   DM     dm;
@@ -241,6 +269,7 @@ int main(int argc, char **argv)
   if (user.regionDS == PETSC_TRUE) PetscCall(TestRegionDS(dm));
   if (user.naturalBC == PETSC_TRUE) PetscCall(TestNaturalBoundaryCopy(dm));
   if (user.bdAux == PETSC_TRUE) PetscCall(TestBdIntegralAux(dm));
+  if (user.bdCurved == PETSC_TRUE) PetscCall(TestBdIntegralCurved(dm));
   PetscCall(DMDestroy(&dm));
   PetscCall(PetscFinalize());
   return 0;
@@ -271,5 +300,22 @@ int main(int argc, char **argv)
     test:
       suffix: bd_aux_quad
       args: -test_bd_aux -dm_plex_dim 2 -dm_plex_box_faces 4,3
+
+  testset:
+    args: -dm_plex_simplex 0 -dm_coord_remap -dm_coord_map flare
+    output_file: output/empty.out
+
+    test:
+      suffix: natural_bc_flare_hex
+      args: -test_natural_bc -dm_plex_dim 3 -dm_plex_box_faces 3,2,2 -dm_plex_box_lower 1,0,0 -dm_plex_box_upper 2,1,1
+
+    test:
+      suffix: natural_bc_flare_hex_par
+      nsize: 2
+      args: -test_natural_bc -dm_plex_dim 3 -dm_plex_box_faces 4,2,2 -dm_plex_box_lower 1,0,0 -dm_plex_box_upper 2,1,1 -petscpartitioner_type simple
+
+    test:
+      suffix: bd_curved_hex
+      args: -test_bd_curved -dm_plex_dim 3 -dm_plex_box_faces 3,2,2 -dm_plex_box_lower 1,0,0 -dm_plex_box_upper 2,1,1
 
 TEST*/

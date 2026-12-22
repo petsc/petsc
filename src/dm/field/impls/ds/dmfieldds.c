@@ -663,9 +663,8 @@ static PetscErrorCode DMFieldGetDegree_DS(DMField field, IS pointIS, PetscInt *m
   PetscFunctionBegin;
   dsfield = (DMField_DS *)field->data;
   PetscCall(ISGetMinMax(pointIS, &imin, &imax));
-  if (imin >= imax) {
-    h = 0;
-  } else {
+  if (imin > imax) h = 0; // empty IS
+  else {
     for (h = 0; h < dsfield->height; h++) {
       PetscInt hEnd;
 

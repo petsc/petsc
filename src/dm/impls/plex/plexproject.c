@@ -1030,7 +1030,8 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
             quad      = allPoints;
             allPoints = NULL;
           } else {
-            PetscCall(PetscDualSpaceGetAllPointsUnion(Nf, sp, isCohesive ? dim - htInc - 1 : dim - htInc, funcs, &quad));
+            // sp[] are the height hEff subspaces of the cell dual spaces
+            PetscCall(PetscDualSpaceGetAllPointsUnion(Nf, sp, isCohesive ? dim - hEff - 1 : dim - hEff, funcs, &quad));
           }
         }
         PetscFEGeomMode geommode = htInc && h == minHeight ? PETSC_FEGEOM_BOUNDARY : PETSC_FEGEOM_BASIC;
@@ -1072,7 +1073,7 @@ static PetscErrorCode DMProjectLocal_Generic_Plex(DM dm, PetscReal time, Vec loc
           quad      = allPoints;
           allPoints = NULL;
         } else {
-          PetscCall(PetscDualSpaceGetAllPointsUnion(Nf, sp, dim - htInc, funcs, &quad));
+          PetscCall(PetscDualSpaceGetAllPointsUnion(Nf, sp, dim - hEff, funcs, &quad)); // sp[] are the height hEff subspaces of the cell dual spaces
         }
       }
       PetscCall(DMFieldCreateFEGeom(coordField, pointIS, quad, (htInc && h == minHeight) ? PETSC_FEGEOM_BOUNDARY : PETSC_FEGEOM_BASIC, &fegeom));
