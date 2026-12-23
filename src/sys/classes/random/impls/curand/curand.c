@@ -15,7 +15,7 @@ static PetscErrorCode PetscRandomSeed_CURAND(PetscRandom r)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PETSC_INTERN PetscErrorCode PetscRandomCurandScale_Private(PetscRandom, size_t, PetscReal *, PetscBool, cudaStream_t);
+PETSC_INTERN PetscErrorCode PetscRandomCurandScale_Private(size_t, PetscReal *, PetscBool, PetscReal, PetscReal, PetscReal, PetscReal, cudaStream_t);
 
 static PetscErrorCode PetscRandomGetValuesReal_CURAND(PetscRandom r, PetscInt n, PetscReal *val)
 {
@@ -28,12 +28,15 @@ static PetscErrorCode PetscRandomGetValuesReal_CURAND(PetscRandom r, PetscInt n,
   PetscCall(PetscDeviceContextGetCurrentContextAssertType_Internal(&dctx, PETSC_DEVICE_CUDA));
   PetscCall(PetscDeviceContextGetStreamHandle(dctx, (void **)&stream));
   PetscCallCURAND(curandSetStream(curand->gen, *stream));
+  PetscCall(PetscLogGpuTimeBegin());
 #if PetscDefined(USE_REAL_SINGLE)
   PetscCallCURAND(curandGenerateUniform(curand->gen, val, nn));
 #else
   PetscCallCURAND(curandGenerateUniformDouble(curand->gen, val, nn));
 #endif
-  if (r->iset) PetscCall(PetscRandomCurandScale_Private(r, nn, val, (PetscBool)(n < 0), *stream));
+  PetscCall(PetscLogGpuTimeEnd());
+  // C and CUDA can align the complex interval fields of PetscRandom differently
+  if (r->iset == PETSC_TRUE) PetscCall(PetscRandomCurandScale_Private(nn, val, (PetscBool)(n < 0), PetscRealPart(r->low), PetscRealPart(r->width), PetscImaginaryPart(r->low), PetscImaginaryPart(r->width), *stream));
   PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

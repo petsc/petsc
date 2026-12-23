@@ -288,11 +288,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::HostToDevice_(Mat m, PetscDeviceCont
       const auto src   = mimpl->v;
       const auto dest  = mcu->d_v;
 
-      if (lda > nrows) {
-        PetscCall(PetscCUPMMemcpy2DAsync(dest, lda, src, lda, nrows, ncols, cupmMemcpyHostToDevice, stream));
-      } else {
-        PetscCall(PetscCUPMMemcpyAsync(dest, src, lda * ncols, cupmMemcpyHostToDevice, stream));
-      }
+      PetscCall(PetscCUPMMemcpy2DAsync(dest, lda, src, lda, nrows, ncols, cupmMemcpyHostToDevice, stream));
     }
     PetscCall(PetscLogEventEnd(MAT_DenseCopyToGPU, m, 0, 0, 0));
     // order important, ensure that offloadmask is PETSC_OFFLOAD_BOTH
@@ -324,11 +320,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::DeviceToHost_(Mat m, PetscDeviceCont
       const auto dest = mimpl->v;
       const auto src  = MatCUPMCast(m)->d_v;
 
-      if (lda > nrows) {
-        PetscCall(PetscCUPMMemcpy2DAsync(dest, lda, src, lda, nrows, ncols, cupmMemcpyDeviceToHost, stream));
-      } else {
-        PetscCall(PetscCUPMMemcpyAsync(dest, src, lda * ncols, cupmMemcpyDeviceToHost, stream));
-      }
+      PetscCall(PetscCUPMMemcpy2DAsync(dest, lda, src, lda, nrows, ncols, cupmMemcpyDeviceToHost, stream));
     }
     PetscCall(PetscLogEventEnd(MAT_DenseCopyFromGPU, m, 0, 0, 0));
     // order is important, MatSeqDenseSetPreallocation() might set offloadmask
@@ -937,8 +929,38 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::Convert_Dispatch_(Mat M, MatType typ
 {
   PetscFunctionBegin;
   if (reuse == MAT_REUSE_MATRIX || reuse == MAT_INITIAL_MATRIX) {
-    // TODO these cases should be optimized
-    PetscCall(MatConvert_Basic(M, type, reuse, newmat));
+    const auto         m = M->rmap->n, n = M->cmap->n;
+    const bool         from_device = to_host && M->offloadmask == PETSC_OFFLOAD_GPU;
+    const bool         to_device   = !to_host && (reuse == MAT_INITIAL_MATRIX || (*newmat)->boundtocpu == PETSC_FALSE);
+    const auto         kind        = from_device ? cupmMemcpyDeviceToHost : to_device ? cupmMemcpyHostToDevice : cupmMemcpyHostToHost;
+    const PetscScalar *src;
+    PetscScalar       *dst;
+    cupmStream_t       stream;
+
+    if (reuse == MAT_INITIAL_MATRIX) {
+      PetscCall(MatCreate(PetscObjectComm(PetscObjectCast(M)), newmat));
+      PetscCall(MatSetLayouts(*newmat, M->rmap, M->cmap));
+      PetscCall(MatSetType(*newmat, type));
+      PetscCall(MatSetUp(*newmat));
+    } else MatCheckSameLocalSize(M, 1, *newmat, 4);
+    if (!m || !n) PetscFunctionReturn(PETSC_SUCCESS);
+    // an unbound matrix marked PETSC_OFFLOAD_BOTH may still have a device-to-host copy in flight
+    if (kind == cupmMemcpyHostToHost && (M->boundtocpu == PETSC_TRUE || M->offloadmask != PETSC_OFFLOAD_BOTH)) {
+      PetscCall(MatCopy_SeqDense(M, *newmat, SAME_NONZERO_PATTERN));
+      PetscFunctionReturn(PETSC_SUCCESS);
+    }
+    PetscCall(GetHandles_(&stream));
+    if (from_device) PetscCall(MatDenseCUPMGetArrayRead<T>(M, &src));
+    else PetscCall(MatDenseGetArrayRead(M, &src));
+    if (to_device) PetscCall(MatDenseCUPMGetArrayWrite<T>(*newmat, &dst));
+    else PetscCall(MatDenseGetArrayWrite(*newmat, &dst));
+    PetscCall(PetscCUPMMemcpy2DAsync(dst, MatIMPLCast(*newmat)->lda, src, MatIMPLCast(M)->lda, m, n, kind, stream));
+    // the caller may read or reuse the host array as soon as MatConvert() returns
+    if (to_device || (from_device && stream != nullptr)) PetscCallCUPM(cupmStreamSynchronize(stream));
+    if (to_device) PetscCall(MatDenseCUPMRestoreArrayWrite<T>(*newmat, &dst));
+    else PetscCall(MatDenseRestoreArrayWrite(*newmat, &dst));
+    if (from_device) PetscCall(MatDenseCUPMRestoreArrayRead<T>(M, &src));
+    else PetscCall(MatDenseRestoreArrayRead(M, &src));
   } else {
     const auto B    = *newmat;
     const auto pobj = PetscObjectCast(B);
@@ -946,15 +968,13 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::Convert_Dispatch_(Mat M, MatType typ
     if (to_host) {
       PetscCall(BindToCPU(B, PETSC_TRUE));
       PetscCall(Reset(B));
+      PetscCall(VecDestroy(&MatIMPLCast(B)->cvec));
     } else {
       PetscCall(PetscDeviceInitialize(PETSC_DEVICE_CUPM()));
     }
 
     PetscCall(PetscStrFreeAllocpy(to_host ? VECSTANDARD : VecSeq_CUPM::VECCUPM(), &B->defaultvectype));
     PetscCall(PetscObjectChangeTypeName(pobj, to_host ? MATSEQDENSE : MATSEQDENSECUPM()));
-    // cvec might be the wrong VecType, destroy and rebuild it if necessary
-    // REVIEW ME: this is possibly very inefficient
-    PetscCall(VecDestroy(&MatIMPLCast(B)->cvec));
 
     MatComposeOp_CUPM(to_host, pobj, MatConvert_seqdensecupm_seqdense_C(), nullptr, Convert_SeqDenseCUPM_SeqDense);
     MatComposeOp_CUPM(to_host, pobj, MatDenseCUPMGetArray_C(), nullptr, GetArrayC_<PETSC_MEMTYPE_DEVICE, PETSC_MEMORY_ACCESS_READ_WRITE>);
@@ -976,7 +996,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::Convert_Dispatch_(Mat M, MatType typ
 
       PetscCall(PetscNew(&mcu));
       B->spptr       = mcu;
-      B->offloadmask = PETSC_OFFLOAD_UNALLOCATED; // REVIEW ME: why not offload host??
+      B->offloadmask = MatIMPLCast(B)->v != nullptr ? PETSC_OFFLOAD_CPU : PETSC_OFFLOAD_UNALLOCATED;
       PetscCall(BindToCPU(B, PETSC_FALSE));
     }
 
@@ -1094,14 +1114,14 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::BindToCPU(Mat A, PetscBool to_host) 
   PetscCheck(!mimpl->matinuse, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Need to call MatDenseRestoreSubMatrix() first");
   A->boundtocpu = to_host;
   PetscCall(PetscStrFreeAllocpy(to_host ? PETSCRANDER48 : PETSCDEVICERAND(), &A->defaultrandtype));
-  if (to_host) {
+  if (to_host == PETSC_TRUE && PetscOffloadDevice(A->offloadmask)) {
     PetscDeviceContext dctx;
 
     // make sure we have an up-to-date copy on the CPU
     PetscCall(GetHandles_(&dctx));
     PetscCall(DeviceToHost_(A, dctx));
     PetscCall(PetscDeviceContextSynchronize(dctx));
-  } else {
+  } else if (to_host == PETSC_FALSE) {
     PetscBool iscupm;
 
     if (auto &cvec = mimpl->cvec) {
@@ -1349,8 +1369,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::MatMatMult_Numeric_Dispatch(Mat A, M
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  // we may end up with SEQDENSE as one of the arguments
-  // REVIEW ME: how? and why is it not B and C????????
+  // a preallocated CUPM result C can have a host matrix as either input
   PetscCall(PetscObjectTypeCompare(PetscObjectCast(A), MATSEQDENSECUPM(), &Aiscupm));
   PetscCall(PetscObjectTypeCompare(PetscObjectCast(B), MATSEQDENSECUPM(), &Biscupm));
   if (!Aiscupm) PetscCall(MatConvert(A, MATSEQDENSECUPM(), MAT_INPLACE_MATRIX, &A));
@@ -1403,13 +1422,8 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::Copy(Mat A, Mat B, MatStructure str)
       const auto lda_a = MatIMPLCast(A)->lda;
       const auto lda_b = MatIMPLCast(B)->lda;
 
-      if (lda_a > m || lda_b > m) {
-        PetscAssert(lda_b > 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "B lda (%" PetscBLASInt_FMT ") must be > 0 at this point, this indicates Mat%sSetPreallocation() was not called when it should have been!", lda_b, cupmNAME());
-        PetscAssert(lda_a > 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "A lda (%" PetscBLASInt_FMT ") must be > 0 at this point, this indicates Mat%sSetPreallocation() was not called when it should have been!", lda_a, cupmNAME());
-        PetscCall(PetscCUPMMemcpy2DAsync(vb.data(), lda_b, va.data(), lda_a, m, n, cupmMemcpyDeviceToDevice, stream));
-      } else {
-        PetscCall(PetscCUPMMemcpyAsync(vb.data(), va.data(), m * n, cupmMemcpyDeviceToDevice, stream));
-      }
+      PetscAssert(lda_a >= m && lda_b >= m, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Leading dimension smaller than the local row count");
+      PetscCall(PetscCUPMMemcpy2DAsync(vb.data(), lda_b, va.data(), lda_a, m, n, cupmMemcpyDeviceToDevice, stream));
     }
     PetscCall(PetscLogGpuTimeEnd());
   } else {
@@ -1433,11 +1447,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::ZeroEntries(Mat m) noexcept
     const auto ma  = m->rmap->n;
     const auto na  = m->cmap->n;
 
-    if (lda > ma) {
-      PetscCall(PetscCUPMMemset2DAsync(va.data(), lda, 0, ma, na, stream));
-    } else {
-      PetscCall(PetscCUPMMemsetAsync(va.data(), 0, ma * na, stream));
-    }
+    PetscCall(PetscCUPMMemset2DAsync(va.data(), lda, 0, ma, na, stream));
   }
   PetscCall(PetscLogGpuTimeEnd());
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1482,13 +1492,12 @@ namespace
 {
 
 template <typename T>
-PETSC_NODISCARD inline SubMatrixIterator<typename thrust::device_vector<T>::iterator> make_submat_iterator(PetscInt rstart, PetscInt rend, PetscInt cstart, PetscInt cend, PetscInt lda, T *ptr) noexcept
+PETSC_NODISCARD inline SubMatrixIterator<T *> make_submat_iterator(PetscInt rstart, PetscInt rend, PetscInt cstart, PetscInt cend, PetscInt lda, T *ptr) noexcept
 {
   const auto nrows = rend - rstart;
   const auto ncols = cend - cstart;
-  const auto dptr  = thrust::device_pointer_cast(ptr);
 
-  return {dptr + (rstart * lda) + cstart, dptr + ((rstart + nrows) * lda) + cstart, nrows, ncols, lda};
+  return {ptr + (rstart * lda) + cstart, ptr + ((rstart + nrows) * lda) + cstart, nrows, ncols, lda};
 }
 
 } // namespace
@@ -1572,12 +1581,10 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::Conjugate(Mat A) noexcept
       } else {
         // clang-format off
         PetscCallThrust(
-          const auto aptr = thrust::device_pointer_cast(da.data());
-
           THRUST_CALL(
             thrust::transform,
             stream,
-            aptr, aptr + N, aptr,
+            da.data(), da.data() + N, da.data(),
             detail::conjugate{}
           )
         );
@@ -1709,7 +1716,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::Norm(Mat A, NormType type, PetscReal
             keys, keys + N,
             thrust::make_transform_iterator(sub_mat.begin(), detail::real_abs{}),
             thrust::make_discard_iterator(),
-            thrust::device_pointer_cast(sums)
+            sums
           );
         );
         // clang-format on
@@ -1718,7 +1725,7 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::Norm(Mat A, NormType type, PetscReal
         // clang-format off
         PetscCallThrust(
           const auto row_major = thrust::make_permutation_iterator(
-            thrust::device_pointer_cast(da.data()),
+            da.data(),
             thrust::make_transform_iterator(thrust::make_counting_iterator(PetscInt{0}), detail::RowMajorIndexFunctor<PetscInt>{n, lda})
           );
 
@@ -1728,19 +1735,17 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::Norm(Mat A, NormType type, PetscReal
             keys, keys + N,
             thrust::make_transform_iterator(row_major, detail::real_abs{}),
             thrust::make_discard_iterator(),
-            thrust::device_pointer_cast(sums)
+            sums
           );
         );
         // clang-format on
       }
       // clang-format off
       PetscCallThrust(
-        const auto dsums = thrust::device_pointer_cast(sums);
-
         *nrm = THRUST_CALL(
           thrust::reduce,
           stream,
-          dsums, dsums + ngroups,
+          sums, sums + ngroups,
           PetscReal{0.0},
           device::cupm::functors::maximum<PetscReal>{}
         );
@@ -1881,7 +1886,8 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::AXPY(Mat Y, PetscScalar alpha, Mat X
 template <device::cupm::DeviceType T>
 inline PetscErrorCode MatDense_Seq_CUPM<T>::Duplicate(Mat A, MatDuplicateOption opt, Mat *B) noexcept
 {
-  const auto         hopt = (opt == MAT_COPY_VALUES && A->offloadmask != PETSC_OFFLOAD_CPU) ? MAT_DO_NOT_COPY_VALUES : opt;
+  // upload a freshly converted matrix once instead of uploading both copies on first device use
+  const auto         hopt = (opt == MAT_COPY_VALUES && (A->offloadmask != PETSC_OFFLOAD_CPU || MatCUPMCast(A)->d_v == nullptr)) ? MAT_DO_NOT_COPY_VALUES : opt;
   PetscDeviceContext dctx;
 
   PetscFunctionBegin;
@@ -2029,11 +2035,11 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::GetColumnVec(Mat A, PetscInt col, Ve
   PetscCheck(!mimpl->vecinuse, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Need to call MatDenseRestoreColumnVec() first");
   PetscCheck(!mimpl->matinuse, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Need to call MatDenseRestoreSubMatrix() first");
   mimpl->vecinuse = col + 1;
-  if (!mimpl->cvec) PetscCall(MatDenseCreateColumnVec_Private(A, &mimpl->cvec));
   PetscCall(GetHandles_(&dctx));
   // Writing one column must preserve the other columns on the device
   if (access == PETSC_MEMORY_ACCESS_WRITE && A->cmap->n > 1) PetscCall(GetArray<PETSC_MEMTYPE_DEVICE, PETSC_MEMORY_ACCESS_READ_WRITE>(A, const_cast<PetscScalar **>(&mimpl->ptrinuse), dctx));
   else PetscCall(GetArray<PETSC_MEMTYPE_DEVICE, access>(A, const_cast<PetscScalar **>(&mimpl->ptrinuse), dctx));
+  if (mimpl->cvec == nullptr) PetscCall(MatDenseCreateColumnVec_Private(A, PETSC_MEMTYPE_CUPM(), mimpl->ptrinuse, &mimpl->cvec));
   PetscCall(PlaceColumnVecArray(mimpl->cvec, const_cast<PetscScalar *>(mimpl->ptrinuse) + static_cast<std::size_t>(col) * static_cast<std::size_t>(mimpl->lda)));
   if (access == PETSC_MEMORY_ACCESS_READ) PetscCall(VecLockReadPush(mimpl->cvec));
   *v = mimpl->cvec;
@@ -2103,6 +2109,14 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::GetFactor(Mat A, MatFactorType ftype
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+template <typename Scalar>
+PETSC_KERNEL_DECL static void symmetrize(Scalar *a, PetscCount lda)
+{
+  const PetscCount j = blockIdx.x;
+
+  for (PetscCount i = threadIdx.x; i <= j; i += blockDim.x) a[i + j * lda] = PetscConj(a[j + i * lda]);
+}
+
 template <device::cupm::DeviceType T>
 inline PetscErrorCode MatDense_Seq_CUPM<T>::InvertFactors(Mat A) noexcept
 {
@@ -2133,11 +2147,10 @@ inline PetscErrorCode MatDense_Seq_CUPM<T>::InvertFactors(Mat A) noexcept
     }
     PetscCall(PetscLogGpuTimeBegin());
     PetscCallCUPMSOLVER(cupmSolverXpotri(handle, CUPMSOLVER_FILL_MODE_LOWER, n, da.cupmdata(), lda, mcu->d_fact_work, mcu->d_fact_lwork, mcu->d_fact_info));
+    PetscCallCUPM(cupmLaunchKernel(symmetrize<PetscScalar>, n, 256, 0, stream, da.data(), lda));
     PetscCall(PetscLogGpuTimeEnd());
   }
   PetscCall(CheckCUPMSolverInfo_(mcu->d_fact_info, stream));
-  // TODO (write cuda kernel)
-  PetscCall(MatSeqDenseSymmetrize_Private(A, PETSC_TRUE));
   PetscCall(PetscLogGpuFlops(1.0 * n * n * n / 3.0));
 
   A->ops->solve          = nullptr;

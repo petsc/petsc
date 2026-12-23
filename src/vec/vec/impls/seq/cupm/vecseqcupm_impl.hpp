@@ -16,7 +16,7 @@
 #include <thrust/reduce.h>
 #include <thrust/replace.h>
 #include <thrust/tuple.h>
-#include <thrust/device_ptr.h>
+#include <thrust/fill.h>
 #include <thrust/iterator/zip_iterator.h>
 #include <thrust/iterator/counting_iterator.h>
 #include <thrust/iterator/constant_iterator.h>
@@ -247,13 +247,11 @@ inline PetscErrorCode VecSeq_CUPM<T>::PointwiseUnary_(UnaryFuncT &&unary, Vec xi
       PetscFunctionBegin;
       // clang-format off
       PetscCallThrust(
-        const auto xptr = thrust::device_pointer_cast(xinout);
-
         THRUST_CALL(
           thrust::transform,
           stream,
-          xptr, xptr + n,
-          (yout && (yout != xinout)) ? thrust::device_pointer_cast(yout) : xptr,
+          xinout, xinout + n,
+          yout != nullptr ? yout : xinout,
           std::forward<UnaryFuncT>(unary)
         )
       );
@@ -263,11 +261,8 @@ inline PetscErrorCode VecSeq_CUPM<T>::PointwiseUnary_(UnaryFuncT &&unary, Vec xi
 
     if (!dctx) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
     PetscCall(GetHandlesFrom_(dctx, &stream));
-    if (inplace) {
-      PetscCall(apply(DeviceArrayReadWrite(dctx, xinout).data()));
-    } else {
-      PetscCall(apply(DeviceArrayRead(dctx, xinout).data(), DeviceArrayWrite(dctx, yout).data()));
-    }
+    if (inplace) PetscCall(apply(DeviceArrayReadWrite(dctx, xinout).data()));
+    else PetscCall(apply(DeviceArrayRead(dctx, xinout).data(), DeviceArrayWrite(dctx, yout).data()));
     PetscCall(PetscLogGpuFlops(n));
     PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
   } else {
@@ -473,6 +468,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::AYPXAsync(Vec yin, PetscScalar alpha, Vec 
     PetscCall(PetscLogGpuTimeEnd());
   } else if (alpha == PetscScalar(-1.0)) {
     PetscCall(PointwiseBinary_(device::cupm::functors::minus<PetscScalar>{}, xin, yin, yin, dctx));
+    PetscFunctionReturn(PETSC_SUCCESS);
   } else if (n) {
     const auto       alphaIsOne = alpha == PetscScalar(1.0);
     const auto       calpha     = cupmScalarPtrCast(&alpha);
@@ -901,7 +897,7 @@ struct stdbasis_functor {
 
   stdbasis_functor(PetscInt i) : _i(i) { }
 
-  PETSC_NODISCARD PETSC_HOSTDEVICE_INLINE_DECL PetscScalar operator()(const PetscScalar &, const PetscScalar &i) const noexcept { return i == _i ? 1.0 : 0.0; }
+  PETSC_NODISCARD PETSC_HOSTDEVICE_INLINE_DECL PetscScalar operator()(const PetscInt &i) const noexcept { return i == _i ? 1.0 : 0.0; }
 };
 } // namespace detail
 
@@ -916,19 +912,17 @@ inline PetscErrorCode VecSeq_CUPM<T>::SetStdBasisAsync(Vec s, PetscInt i, PetscD
   PetscCall(GetHandlesFrom_(dctx, &stream));
   {
     const auto nl   = s->map->n;
-    const auto st   = s->map->rstart;
-    auto       nit  = thrust::make_counting_iterator(PetscInt{st});
-    const auto sptr = thrust::device_pointer_cast(DeviceArrayWrite(dctx, s).data());
-    PetscCall(PetscLogGpuTimeBegin());
+    const auto nit  = thrust::make_counting_iterator(PetscInt{s->map->rstart});
+    const auto sptr = DeviceArrayWrite(dctx, s);
+
     // clang-format off
     PetscCallThrust(
       THRUST_CALL(
         thrust::transform,
         stream,
-        sptr,
-        sptr + nl,
         nit,
-        sptr,
+        nit + nl,
+        sptr.data(),
         detail::stdbasis_functor(i)
       )
     );
@@ -967,9 +961,8 @@ inline PetscErrorCode VecSeq_CUPM<T>::SetNoisy(Vec s) noexcept
   {
     const auto nl   = s->map->n;
     const auto nit  = thrust::make_counting_iterator(PetscInt{s->map->rstart});
-    const auto sptr = thrust::device_pointer_cast(DeviceArrayWrite(dctx, s).data());
+    const auto sptr = DeviceArrayWrite(dctx, s);
 
-    PetscCall(PetscLogGpuTimeBegin());
     // clang-format off
     PetscCallThrust(
       THRUST_CALL(
@@ -977,12 +970,11 @@ inline PetscErrorCode VecSeq_CUPM<T>::SetNoisy(Vec s) noexcept
         stream,
         nit,
         nit + nl,
-        sptr,
+        sptr.data(),
         detail::noisy_functor{}
       )
     );
     // clang-format on
-    PetscCall(PetscLogGpuTimeEnd());
     PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1021,17 +1013,11 @@ inline PetscErrorCode VecSeq_CUPM<T>::ReplaceZeros(Vec v, PetscScalar alpha, Pet
   PetscFunctionBegin;
   PetscCall(GetHandles_(&dctx, &stream));
   {
-    const auto xptr = DeviceArrayReadWrite(dctx, v).data();
+    const auto xptr = DeviceArrayReadWrite(dctx, v);
     const auto nit  = thrust::make_counting_iterator(PetscInt{0});
 
-    PetscCall(PetscLogGpuTimeBegin());
-    if (count != nullptr) PetscCallThrust(*count = THRUST_CALL(thrust::transform_reduce, stream, nit, nit + v->map->n, detail::replace_zeros_functor{xptr, alpha}, PetscCount{0}, thrust::plus<PetscCount>{}););
-    else {
-      const auto dptr = thrust::device_pointer_cast(xptr);
-
-      PetscCallThrust(THRUST_CALL(thrust::replace_if, stream, dptr, dptr + v->map->n, detail::is_zero{}, alpha););
-    }
-    PetscCall(PetscLogGpuTimeEnd());
+    if (count != nullptr) PetscCallThrust(*count = THRUST_CALL(thrust::transform_reduce, stream, nit, nit + v->map->n, detail::replace_zeros_functor{xptr.data(), alpha}, PetscCount{0}, thrust::plus<PetscCount>{}););
+    else PetscCallThrust(THRUST_CALL(thrust::replace_if, stream, xptr.data(), xptr.data() + v->map->n, detail::is_zero{}, alpha););
     PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1041,9 +1027,7 @@ namespace kernels
 {
 
 template <std::size_t N>
-struct MAXPYCoefficients {
-  PetscScalar values[N];
-};
+using MAXPYCoefficients = device::cupm::kernels::util::Coefficients<PetscScalar[N]>;
 
 template <typename... Args>
 PETSC_KERNEL_DECL static void MAXPY_kernel(const PetscInt size, PetscScalar *PETSC_RESTRICT xptr, const MAXPYCoefficients<sizeof...(Args)> alpha, Args... yptr)
@@ -1055,7 +1039,7 @@ PETSC_KERNEL_DECL static void MAXPY_kernel(const PetscInt size, PetscScalar *PET
     auto sum = xptr[i];
 
 #pragma unroll
-    for (auto j = 0; j < N; ++j) sum += alpha.values[j] * yptr_p[j][i];
+    for (auto j = 0; j < N; ++j) sum += alpha[j] * yptr_p[j][i];
     xptr[i] = sum;
   });
   return;
@@ -1082,18 +1066,10 @@ template <device::cupm::DeviceType T>
 template <std::size_t... Idx>
 inline PetscErrorCode VecSeq_CUPM<T>::MAXPY_kernel_dispatch_(PetscDeviceContext dctx, cupmStream_t stream, PetscScalar *xptr, const PetscScalar *aptr, const Vec *yin, PetscInt size, util::index_sequence<Idx...>) noexcept
 {
-#if PetscDefined(USE_COMPLEX)
   kernels::MAXPYCoefficients<sizeof...(Idx)> alpha;
-#else
-  const kernels::MAXPYCoefficients<sizeof...(Idx)> alpha{{aptr[Idx]...}};
-#endif
 
   PetscFunctionBegin;
-#if PetscDefined(USE_COMPLEX)
-  /* C complex coefficients may have weaker alignment than the CUDA/HIP complex type.
-     Use a byte copy: PetscArraycpy() can select a typed scalar copy at configure time. */
-  std::memcpy(static_cast<void *>(alpha.values), static_cast<const void *>(aptr), sizeof(alpha.values));
-#endif
+  PetscCall(alpha.copy(aptr));
   // clang-format off
   PetscCall(
     PetscCUPMLaunchKernel1D(
@@ -1265,10 +1241,7 @@ PETSC_KERNEL_DECL static void MDot_kernel(const PetscScalar *PETSC_RESTRICT x, c
       for (auto i = 0; i < N; ++i) shmem[tx + i * MDOT_WORKGROUP_SIZE] += shmem[tx + stride + i * MDOT_WORKGROUP_SIZE];
     }
   }
-  // bottom N threads per block write to global memory
-  // REVIEW ME: I am ~pretty~ sure we don't need another __syncthreads() here since each thread
-  // writes to the same sections in the above loop that it is about to read from below, but
-  // running this under the racecheck tool of compute-sanitizer reports a write-after-write hazard.
+  // thread 0 finishes all sums before the first N threads read them
   __syncthreads();
   if (tx < N) results[bx + tx * gdx] = shmem[tx * MDOT_WORKGROUP_SIZE];
   return;
@@ -1330,20 +1303,16 @@ inline PetscErrorCode VecSeq_CUPM<T>::MDot_(std::false_type, Vec xin, PetscInt n
     auto                cur_stream = stream;
     auto                cur_ctx    = dctx;
     PetscDeviceContext *sub        = nullptr;
-    PetscStreamType     stype;
 
-    // REVIEW ME: maybe PetscDeviceContextFork() should insert dctx into the first entry of
-    // sub. Ideally the parent context should also join in on the fork, but it is extremely
-    // fiddly to do so presently
-    PetscCall(PetscDeviceContextGetStreamType(dctx, &stype));
-    if (stype == PETSC_STREAM_DEFAULT || stype == PETSC_STREAM_DEFAULT_WITH_BARRIER) stype = PETSC_STREAM_NONBLOCKING;
     if (num_sub_streams) {
+      PetscStreamType stype;
+
+      PetscCall(PetscDeviceContextGetStreamType(dctx, &stype));
+      if (stype == PETSC_STREAM_DEFAULT || stype == PETSC_STREAM_DEFAULT_WITH_BARRIER) stype = PETSC_STREAM_NONBLOCKING;
       // Upload inputs before forking so child contexts cannot race on repeated vectors.
       for (PetscInt i = 0; i < nv; ++i) PetscCall(CopyToDevice_(dctx, yin[i]));
+      PetscCall(PetscDeviceContextForkWithStreamType(dctx, stype, num_sub_streams, &sub));
     }
-    // If we have a default stream create nonblocking streams instead (as we can
-    // locally exploit the parallelism). Otherwise use the prescribed stream type.
-    PetscCall(PetscDeviceContextForkWithStreamType(dctx, stype, num_sub_streams, &sub));
     PetscCall(PetscLogGpuTimeBegin());
     do {
       if (num_sub_streams) {
@@ -1380,14 +1349,12 @@ inline PetscErrorCode VecSeq_CUPM<T>::MDot_(std::false_type, Vec xin, PetscInt n
       }
     } while (yidx < nv);
     PetscCall(PetscLogGpuTimeEnd());
-    PetscCall(PetscDeviceContextJoin(dctx, num_sub_streams, PETSC_DEVICE_CONTEXT_JOIN_DESTROY, &sub));
+    if (num_sub_streams) PetscCall(PetscDeviceContextJoin(dctx, num_sub_streams, PETSC_DEVICE_CONTEXT_JOIN_DESTROY, &sub));
   }
 
   PetscCall(PetscCUPMLaunchKernel1D(nv, 0, stream, device::cupm::kernels::sum_dots<PetscScalar>, nv, MDOT_WORKGROUP_NUM, d_results, d_results + nwork));
   // copy result of device reduction to host
   PetscCall(PetscCUPMMemcpyAsync(z, d_results + nwork, nv, cupmMemcpyDeviceToHost, stream));
-  // do these now while final reduction is in flight
-  PetscCall(PetscLogGpuFlops(nwork));
   PetscCall(PetscDeviceFree(dctx, d_results));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1428,7 +1395,6 @@ inline PetscErrorCode VecSeq_CUPM<T>::MDot_(std::true_type, Vec xin, PetscInt nv
   PetscCall(PetscDeviceContextJoin(dctx, n_sub, PETSC_DEVICE_CONTEXT_JOIN_DESTROY, &subctx));
   PetscCall(PetscCUPMMemcpyAsync(z, d_z, nv, cupmMemcpyDeviceToHost, stream));
   PetscCall(PetscDeviceFree(dctx, d_z));
-  // REVIEW ME: flops?????
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1446,8 +1412,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::MDot(Vec xin, PetscInt nv, const Vec yin[]
     PetscCheck(nv > 0, PETSC_COMM_SELF, PETSC_ERR_LIB, "Number of vectors provided to %s %" PetscInt_FMT " not positive", PETSC_FUNCTION_NAME, nv);
     PetscCall(GetHandles_(&dctx));
     PetscCall(MDot_(std::integral_constant<bool, PetscDefined(USE_COMPLEX)>{}, xin, nv, yin, z, dctx));
-    // REVIEW ME: double count of flops??
-    PetscCall(PetscLogGpuFlops(nv * (2 * n - 1)));
+    PetscCall(PetscLogGpuFlops(nv * (2.0 * n - 1)));
     PetscCall(PetscDeviceContextSynchronize(dctx));
   } else {
     PetscCall(PetscArrayzero(z, nv));
@@ -1468,13 +1433,8 @@ inline PetscErrorCode VecSeq_CUPM<T>::SetAsync(Vec xin, PetscScalar alpha, Petsc
   {
     const auto xptr = DeviceArrayWrite(dctx, xin);
 
-    if (alpha == PetscScalar(0.0)) {
-      PetscCall(PetscCUPMMemsetAsync(xptr.data(), 0, n, stream));
-    } else {
-      const auto dptr = thrust::device_pointer_cast(xptr.data());
-
-      PetscCallThrust(THRUST_CALL(thrust::fill, stream, dptr, dptr + n, alpha));
-    }
+    if (alpha == PetscScalar(0.0)) PetscCall(PetscCUPMMemsetAsync(xptr.data(), 0, n, stream));
+    else PetscCallThrust(THRUST_CALL(thrust::fill, stream, xptr.data(), xptr.data() + n, alpha));
   }
   if (n > 0) PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1734,6 +1694,13 @@ inline PetscErrorCode VecSeq_CUPM<T>::AXPBYPCZAsync(Vec zin, PetscScalar alpha, 
   PetscFunctionBegin;
   if (!dctx) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
   if (gamma != PetscScalar(1.0)) PetscCall(ScaleAsync(zin, gamma, dctx));
+  else if (alpha != PetscScalar(0.0) && beta != PetscScalar(0.0) && xin->boundtocpu == PETSC_FALSE && yin->boundtocpu == PETSC_FALSE) {
+    const PetscScalar a[] = {alpha, beta};
+    Vec               v[] = {xin, yin};
+
+    PetscCall(MAXPYAsync(zin, 2, a, v, dctx));
+    PetscFunctionReturn(PETSC_SUCCESS);
+  }
   PetscCall(AXPYAsync(zin, alpha, xin, dctx));
   PetscCall(AXPYAsync(zin, beta, yin, dctx));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1766,12 +1733,9 @@ inline PetscErrorCode VecSeq_CUPM<T>::Norm(Vec xin, NormType type, PetscReal *z)
     switch (type) {
     case NORM_1_AND_2:
     case NORM_1:
-      if (PetscDefined(USE_COMPLEX)) {
-        const auto dptr = thrust::device_pointer_cast(xptr.data());
-
-        // Complex BLAS reductions use |Re(x)| + |Im(x)|, but VecNorm() uses |x|.
-        PetscCallThrust(*z = THRUST_CALL(thrust::transform_reduce, stream, dptr, dptr + n, detail::AbsoluteValue{}, PetscReal{0.0}, device::cupm::functors::plus<PetscReal>{}));
-      } else PetscCallCUPMBLAS(cupmBlasXasum(cupmBlasHandle, n, xptr.cupmdata(), 1, cupmRealPtrCast(z)));
+      // Complex BLAS reductions use |Re(x)| + |Im(x)|, but VecNorm() uses |x|.
+      if (PetscDefined(USE_COMPLEX)) PetscCallThrust(*z = PETSC_THRUST_CALL_PAR_ON(thrust::transform_reduce, stream, xptr.data(), xptr.data() + n, detail::AbsoluteValue{}, PetscReal{0.0}, device::cupm::functors::plus<PetscReal>{}));
+      else PetscCallCUPMBLAS(cupmBlasXasum(cupmBlasHandle, n, xptr.cupmdata(), 1, cupmRealPtrCast(z)));
       flopCount = std::max(n - 1, 0);
       if (type == NORM_1) break;
       ++z; // fall-through
@@ -1784,11 +1748,8 @@ inline PetscErrorCode VecSeq_CUPM<T>::Norm(Vec xin, NormType type, PetscReal *z)
       flopCount += std::max(2 * n - 1, 0); // += in case we've fallen through from NORM_1_AND_2
       break;
     case NORM_INFINITY:
-      if (PetscDefined(USE_COMPLEX)) {
-        const auto dptr = thrust::device_pointer_cast(xptr.data());
-
-        PetscCallThrust(*z = THRUST_CALL(thrust::transform_reduce, stream, dptr, dptr + n, detail::AbsoluteValue{}, PetscReal{0.0}, detail::NormMax{}));
-      } else {
+      if (PetscDefined(USE_COMPLEX)) PetscCallThrust(*z = PETSC_THRUST_CALL_PAR_ON(thrust::transform_reduce, stream, xptr.data(), xptr.data() + n, detail::AbsoluteValue{}, PetscReal{0.0}, detail::NormMax{}));
+      else {
         cupmBlasInt_t max_loc = 0;
         PetscScalar   xv      = 0.;
 
@@ -1797,7 +1758,6 @@ inline PetscErrorCode VecSeq_CUPM<T>::Norm(Vec xin, NormType type, PetscReal *z)
         PetscCall(PetscDeviceContextSynchronize(dctx));
         *z = PetscAbsScalar(xv);
       }
-      // REVIEW ME: flopCount = ???
       break;
     }
     PetscCall(PetscLogGpuTimeEnd());
@@ -1989,26 +1949,13 @@ inline PetscErrorCode VecSeq_CUPM<T>::ErrorWnorm(Vec U, Vec Y, Vec E, NormType w
 #endif
   PetscDeviceContext dctx;
   cupmStream_t       stream;
-
-  PetscFunctionBegin;
-  PetscCall(GetHandles_(&dctx, &stream));
-  {
-    const auto ConditionalDeviceArrayRead = [&](Vec v) {
-      if (v) {
-        return thrust::device_pointer_cast(DeviceArrayRead(dctx, v).data());
-      } else {
-        return thrust::device_ptr<PetscScalar>{nullptr};
-      }
-    };
-
+  const auto         apply = [&](const PetscScalar *eptr, const PetscScalar *rptr, const PetscScalar *aptr) {
     const auto uarr = DeviceArrayRead(dctx, U);
     const auto yarr = DeviceArrayRead(dctx, Y);
-    const auto uptr = thrust::device_pointer_cast(uarr.data());
-    const auto yptr = thrust::device_pointer_cast(yarr.data());
-    const auto eptr = ConditionalDeviceArrayRead(E);
-    const auto rptr = ConditionalDeviceArrayRead(vrtol);
-    const auto aptr = ConditionalDeviceArrayRead(vatol);
+    const auto uptr = uarr.data();
+    const auto yptr = yarr.data();
 
+    PetscFunctionBegin;
     if (!vatol && !vrtol) {
       if (E) {
         // clang-format off
@@ -2098,7 +2045,12 @@ inline PetscErrorCode VecSeq_CUPM<T>::ErrorWnorm(Vec U, Vec Y, Vec E, NormType w
         // clang-format on
       }
     }
-  }
+    PetscFunctionReturn(PETSC_SUCCESS);
+  };
+
+  PetscFunctionBegin;
+  PetscCall(GetHandles_(&dctx, &stream));
+  PetscCall(apply(E != nullptr ? DeviceArrayRead(dctx, E).data() : nullptr, vrtol != nullptr ? DeviceArrayRead(dctx, vrtol).data() : nullptr, vatol != nullptr ? DeviceArrayRead(dctx, vatol).data() : nullptr));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2134,14 +2086,15 @@ inline PetscErrorCode VecSeq_CUPM<T>::DotNorm2(Vec s, Vec t, PetscScalar *dp, Pe
   PetscCall(GetHandles_(&dctx, &stream));
   {
     PetscScalar dpt = 0.0, nmt = 0.0;
-    const auto  sdptr = thrust::device_pointer_cast(DeviceArrayRead(dctx, s).data());
+    const auto  sptr = DeviceArrayRead(dctx, s);
+    const auto  tptr = DeviceArrayRead(dctx, t);
 
     // clang-format off
     PetscCallThrust(
       thrust::tie(*dp, *nm) = THRUST_CALL(
         thrust::inner_product,
         stream,
-        sdptr, sdptr+s->map->n, thrust::device_pointer_cast(DeviceArrayRead(dctx, t).data()),
+        sptr.data(), sptr.data() + s->map->n, tptr.data(),
         thrust::make_tuple(dpt, nmt),
         detail::dotnorm2_tuple_plus{}, detail::dotnorm2_mult{}
       );
@@ -2234,17 +2187,10 @@ inline PetscErrorCode VecSeq_CUPM<T>::MinMax_(TupleFuncT &&tuple_ftr, UnaryFuncT
   #define THRUST_MINMAX_REDUCE(s, b, e, real_part__, ...) THRUST_CALL(thrust::reduce, s, b, e, __VA_ARGS__)
 #endif
     {
-      const auto vptr = thrust::device_pointer_cast(DeviceArrayRead(dctx, v).data());
+      const auto vptr = DeviceArrayRead(dctx, v);
 
       if (p) {
-        // clang-format off
-        const auto zip = thrust::make_zip_iterator(
-          thrust::make_tuple(std::move(vptr), thrust::make_counting_iterator(PetscInt{0}))
-        );
-        // clang-format on
-        // need to use preprocessor conditionals since otherwise thrust complains about not being
-        // able to convert a thrust::device_reference<PetscScalar> to a PetscReal on complex
-        // builds...
+        const auto zip = thrust::make_zip_iterator(thrust::make_tuple(vptr.data(), thrust::make_counting_iterator(PetscInt{0})));
         // clang-format off
         PetscCallThrust(
           thrust::tie(*m, *p) = THRUST_MINMAX_REDUCE(
@@ -2257,7 +2203,7 @@ inline PetscErrorCode VecSeq_CUPM<T>::MinMax_(TupleFuncT &&tuple_ftr, UnaryFuncT
         // clang-format off
         PetscCallThrust(
           *m = THRUST_MINMAX_REDUCE(
-            stream, vptr, vptr + n, detail::real_part{},
+            stream, vptr.data(), vptr.data() + n, detail::real_part{},
             *m, std::forward<UnaryFuncT>(unary_ftr)
           );
         );
@@ -2266,7 +2212,6 @@ inline PetscErrorCode VecSeq_CUPM<T>::MinMax_(TupleFuncT &&tuple_ftr, UnaryFuncT
     }
 #undef THRUST_MINMAX_REDUCE
   }
-  // REVIEW ME: flops?
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2308,9 +2253,12 @@ inline PetscErrorCode VecSeq_CUPM<T>::Sum(Vec v, PetscScalar *sum) noexcept
     cupmStream_t       stream;
 
     PetscCall(GetHandles_(&dctx, &stream));
-    const auto dptr = thrust::device_pointer_cast(DeviceArrayRead(dctx, v).data());
-    // REVIEW ME: why not cupmBlasXasum()?
-    PetscCallThrust(*sum = THRUST_CALL(thrust::reduce, stream, dptr, dptr + n, PetscScalar{0.0}););
+    {
+      const auto vptr = DeviceArrayRead(dctx, v);
+
+      // cupmBlasXasum() sums |Re(x)| + |Im(x)|, but VecSum() needs the algebraic sum.
+      PetscCallThrust(*sum = THRUST_CALL(thrust::reduce, stream, vptr.data(), vptr.data() + n, PetscScalar{0.0}););
+    }
     // REVIEW ME: must be at least n additions
     PetscCall(PetscLogGpuFlops(n));
   } else {
@@ -2350,8 +2298,6 @@ inline PetscErrorCode VecSeq_CUPM<T>::SetRandom(Vec v, PetscRandom rand) noexcep
   } else {
     PetscCall(MaybeIncrementEmptyLocalVec(v));
   }
-  // REVIEW ME: flops????
-  // REVIEW ME: Timing???
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2386,7 +2332,6 @@ inline PetscErrorCode VecSeq_CUPM<T>::SetValuesCOO(Vec x, const PetscScalar v[],
     // If user gave v[] in host, we might need to copy it to device if any
     PetscCall(PetscDeviceMalloc(dctx, PETSC_MEMTYPE_CUPM(), size, PETSC_DECIDE, &vv));
     PetscCall(PetscCUPMMemcpyAsync(vv, v, size, cupmMemcpyHostToDevice, stream));
-    PetscCall(PetscLogCpuToGpu(size * sizeof(PetscScalar)));
   }
 
   if (const auto n = x->map->n) {

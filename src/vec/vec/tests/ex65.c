@@ -14,12 +14,31 @@ static PetscErrorCode TestBindToCPU(Vec x)
 {
   const PetscStreamType streams[] = {PETSC_STREAM_NONBLOCKING, PETSC_STREAM_NONBLOCKING_WITH_BARRIER};
   PetscDeviceContext    saved, dctx;
+  PetscOptions          opts;
+  Vec                   y[2];
   PetscScalar          *a;
   PetscInt              n;
 
   PetscFunctionBeginUser;
   PetscCall(PetscDeviceContextGetCurrentContext(&saved));
   PetscCall(VecGetLocalSize(x, &n));
+  // Use pageable storage for both duplicates so the debug allocator exposes uninitialized entries.
+  PetscCall(PetscOptionsCreate(&opts));
+  PetscCall(PetscOptionsSetValue(opts, "-vec_pinned_memory_min", "1024"));
+  PetscCall(PetscOptionsPush(opts));
+  PetscCall(VecDuplicate(x, &y[0]));
+  PetscCall(VecBindToCPU(y[0], PETSC_TRUE));
+  PetscCall(VecDuplicate(y[0], &y[1]));
+  PetscCall(PetscOptionsPop());
+  PetscCall(PetscOptionsDestroy(&opts));
+  for (size_t k = 0; k < PETSC_STATIC_ARRAY_LENGTH(y); ++k) {
+    const PetscScalar *r;
+
+    PetscCall(VecGetArrayRead(y[k], &r));
+    for (PetscInt i = 0; i < n; ++i) PetscCheck(r[i] == 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Nonzero entry %" PetscInt_FMT " in duplicate %zu", i, k);
+    PetscCall(VecRestoreArrayRead(y[k], &r));
+    PetscCall(VecDestroy(&y[k]));
+  }
   PetscCall(VecSetPinnedMemoryMin(x, 0));
   for (size_t k = 0; k < PETSC_STATIC_ARRAY_LENGTH(streams); ++k) {
     PetscCall(VecGetArrayWrite(x, &a));

@@ -16,12 +16,25 @@ int main(int argc, char **argv)
   PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, m, n));
   PetscCall(MatSetType(A, MATSEQDENSE));
   PetscCall(MatSetFromOptions(A));
+  if (m != n) PetscCall(MatDenseSetLDA(A, m + 1));
   PetscCall(MatSeqDenseSetPreallocation(A, NULL));
   PetscCall(MatSetRandom(A, NULL));
 
   /* Create a CUDA version of A */
 #if PetscDefined(HAVE_CUDA)
   PetscCall(MatConvert(A, MATSEQDENSECUDA, MAT_INITIAL_MATRIX, &AC));
+  {
+    PetscBool equal;
+
+    PetscCall(MatConvert(AC, MATSEQDENSE, MAT_INITIAL_MATRIX, &B));
+    PetscCall(MatZeroEntries(AC));
+    PetscCall(MatConvert(A, MATSEQDENSECUDA, MAT_REUSE_MATRIX, &AC));
+    PetscCall(MatZeroEntries(A));
+    PetscCall(MatConvert(AC, MATSEQDENSE, MAT_REUSE_MATRIX, &A));
+    PetscCall(MatEqual(A, B, &equal));
+    PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Dense conversions disagree");
+    PetscCall(MatDestroy(&B));
+  }
 #else
   PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &AC));
 #endif

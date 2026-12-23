@@ -85,6 +85,29 @@ int main(int argc, char **argv)
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-vec_type", vtype, sizeof(vtype), NULL));
   PetscCall(CheckProductBlockSizes(vtype));
+#if PetscDefined(HAVE_DEVICE) && PetscDefined(USE_LOG)
+  // the first write-only view of a single column overwrites the entire matrix
+  {
+    PetscEventPerfInfo info;
+    PetscLogEvent      event;
+    PetscScalar       *a;
+
+    PetscCall(MatCreateDenseFromVecType(PETSC_COMM_WORLD, vtype, 3, PETSC_DECIDE, PETSC_DETERMINE, 1, PETSC_DECIDE, NULL, &A));
+    PetscCall(MatDenseGetArrayWrite(A, &a));
+    PetscCall(PetscArrayzero(a, 3));
+    PetscCall(MatDenseRestoreArrayWrite(A, &a));
+    PetscCall(PetscLogDefaultBegin());
+    PetscCall(PetscLogEventRegister("ColumnWrite", MAT_CLASSID, &event));
+    PetscCall(PetscLogEventBegin(event, A, 0, 0, 0));
+    PetscCall(MatDenseGetColumnVecWrite(A, 0, &v));
+    PetscCall(PetscLogEventEnd(event, A, 0, 0, 0));
+    PetscCall(VecSet(v, 1.0));
+    PetscCall(MatDenseRestoreColumnVecWrite(A, 0, &v));
+    PetscCall(PetscLogEventGetPerfInfo(PETSC_DETERMINE, event, &info));
+    PetscCheck(info.CpuToGpuCount == 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "%g unexpected CPU to GPU copies in MatDenseGetColumnVecWrite()", info.CpuToGpuCount);
+    PetscCall(MatDestroy(&A));
+  }
+#endif
   /* A VECKOKKOS type gives a MATDENSECUDA/MATDENSEHIP with VECKOKKOS vectors when the Kokkos backend runs on that device */
   PetscCall(MatCreateDenseFromVecType(PETSC_COMM_WORLD, vtype, PETSC_DECIDE, PETSC_DECIDE, M, N, PETSC_DECIDE, NULL, &A));
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));

@@ -2645,23 +2645,21 @@ PetscErrorCode MatCopy_SeqDense(Mat A, Mat B, MatStructure str)
   Mat_SeqDense      *a = (Mat_SeqDense *)A->data, *b = (Mat_SeqDense *)B->data;
   const PetscScalar *va;
   PetscScalar       *vb;
-  PetscInt           lda1 = a->lda, lda2 = b->lda, m = A->rmap->n, n = A->cmap->n, j;
+  PetscCount         m = A->rmap->n, n = A->cmap->n;
 
   PetscFunctionBegin;
-  /* If the two matrices don't have the same copy implementation, they aren't compatible for fast copy. */
-  if (A->ops->copy != B->ops->copy) {
+  // MatConvert() can also call this with a CUPM source whose host values are current
+  if (B->ops->copy != MatCopy_SeqDense) {
     PetscCall(MatCopy_Basic(A, B, str));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCheck(m == B->rmap->n && n == B->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "size(B) != size(A)");
   PetscCall(MatDenseGetArrayRead(A, &va));
-  PetscCall(MatDenseGetArray(B, &vb));
-  if (lda1 > m || lda2 > m) {
-    for (j = 0; j < n; j++) PetscCall(PetscArraycpy(vb + j * lda2, va + j * lda1, m));
-  } else {
-    PetscCall(PetscArraycpy(vb, va, A->rmap->n * A->cmap->n));
-  }
-  PetscCall(MatDenseRestoreArray(B, &vb));
+  PetscCall(MatDenseGetArrayWrite(B, &vb));
+  if (a->lda > m || b->lda > m)
+    for (PetscCount j = 0; j < n; j++) PetscCall(PetscArraycpy(vb + j * b->lda, va + j * a->lda, m));
+  else PetscCall(PetscArraycpy(vb, va, m * n));
+  PetscCall(MatDenseRestoreArrayWrite(B, &vb));
   PetscCall(MatDenseRestoreArrayRead(A, &va));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3404,7 +3402,7 @@ PetscErrorCode MatCreateMPIMatConcatenateSeqMat_SeqDense(MPI_Comm comm, Mat inma
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-PetscErrorCode MatDenseCreateColumnVec_Private(Mat A, Vec *v)
+PetscErrorCode MatDenseCreateColumnVec_Private(Mat A, PetscMemType mtype, const PetscScalar a[], Vec *v)
 {
   PetscBool   isstd, iskok, isdevice;
   PetscMPIInt size;
@@ -3423,20 +3421,8 @@ PetscErrorCode MatDenseCreateColumnVec_Private(Mat A, Vec *v)
     else PetscCall(VecCreateSeqKokkosWithArray(PetscObjectComm((PetscObject)A), A->rmap->bs, A->rmap->n, NULL, v));
 #endif
   } else {
-    PetscMemType       mtype      = PETSC_MEMTYPE_HOST;
-    const PetscScalar *a          = NULL;
-    PetscBool          boundtocpu = PETSC_FALSE;
-
-    if (isdevice) {
-      PetscCall(MatBoundToCPU(A, &boundtocpu));
-      if (!boundtocpu) {
-        /* Pass A's device data to avoid an allocation when VecCUPMPlaceArray() is first called. */
-        PetscCall(MatDenseGetArrayReadAndMemType(A, &a, &mtype));
-      }
-    }
     if (size > 1) PetscCall(VecCreateMPIWithArrayAndMemType(PetscObjectComm((PetscObject)A), mtype, A->rmap->bs, A->rmap->n, A->rmap->N, a, v));
     else PetscCall(VecCreateSeqWithArrayAndMemType(PetscObjectComm((PetscObject)A), mtype, A->rmap->bs, A->rmap->n, a, v));
-    if (isdevice && !boundtocpu) PetscCall(MatDenseRestoreArrayReadAndMemType(A, &a));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3448,7 +3434,7 @@ PetscErrorCode MatDenseGetColumnVec_SeqDense(Mat A, PetscInt col, Vec *v)
   PetscFunctionBegin;
   PetscCheck(!a->vecinuse, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Need to call MatDenseRestoreColumnVec() first");
   PetscCheck(!a->matinuse, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Need to call MatDenseRestoreSubMatrix() first");
-  if (!a->cvec) PetscCall(MatDenseCreateColumnVec_Private(A, &a->cvec));
+  if (a->cvec == NULL) PetscCall(MatDenseCreateColumnVec_Private(A, PETSC_MEMTYPE_HOST, NULL, &a->cvec));
   a->vecinuse = col + 1;
   PetscCall(MatDenseGetArray(A, (PetscScalar **)&a->ptrinuse));
   PetscCall(VecPlaceArray(a->cvec, a->ptrinuse + (size_t)col * (size_t)a->lda));
@@ -3478,7 +3464,7 @@ PetscErrorCode MatDenseGetColumnVecRead_SeqDense(Mat A, PetscInt col, Vec *v)
   PetscFunctionBegin;
   PetscCheck(!a->vecinuse, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Need to call MatDenseRestoreColumnVec() first");
   PetscCheck(!a->matinuse, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Need to call MatDenseRestoreSubMatrix() first");
-  if (!a->cvec) PetscCall(MatDenseCreateColumnVec_Private(A, &a->cvec));
+  if (a->cvec == NULL) PetscCall(MatDenseCreateColumnVec_Private(A, PETSC_MEMTYPE_HOST, NULL, &a->cvec));
   a->vecinuse = col + 1;
   PetscCall(MatDenseGetArrayRead(A, &a->ptrinuse));
   PetscCall(VecPlaceArray(a->cvec, PetscSafePointerPlusOffset(a->ptrinuse, (size_t)col * (size_t)a->lda)));
@@ -3510,7 +3496,7 @@ PetscErrorCode MatDenseGetColumnVecWrite_SeqDense(Mat A, PetscInt col, Vec *v)
   PetscFunctionBegin;
   PetscCheck(!a->vecinuse, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Need to call MatDenseRestoreColumnVec() first");
   PetscCheck(!a->matinuse, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Need to call MatDenseRestoreSubMatrix() first");
-  if (!a->cvec) PetscCall(MatDenseCreateColumnVec_Private(A, &a->cvec));
+  if (a->cvec == NULL) PetscCall(MatDenseCreateColumnVec_Private(A, PETSC_MEMTYPE_HOST, NULL, &a->cvec));
   a->vecinuse = col + 1;
   PetscCall(MatDenseGetArrayWrite(A, (PetscScalar **)&a->ptrinuse));
   PetscCall(VecPlaceArray(a->cvec, PetscSafePointerPlusOffset(a->ptrinuse, (size_t)col * (size_t)a->lda)));

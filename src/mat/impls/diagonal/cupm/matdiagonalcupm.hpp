@@ -11,7 +11,6 @@
 #include <petsc/private/veccupmimpl.h>
 #include <petsc/private/matimpl.h>
 
-#include <thrust/device_ptr.h>
 #include <thrust/iterator/zip_iterator.h>
 #include <thrust/transform_reduce.h>
 #include <thrust/tuple.h>
@@ -58,24 +57,25 @@ inline PetscErrorCode MatDiagonal_CUPM<T, VecType>::ADot(Mat A, Vec x, Vec y, Pe
 
   PetscFunctionBegin;
   PetscCall(GetHandles_(&dctx, &stream));
+  {
+    const auto xptr = base_type::DeviceArrayRead(dctx, x);
+    const auto yptr = base_type::DeviceArrayRead(dctx, y);
+    const auto wptr = base_type::DeviceArrayRead(dctx, ctx->diag);
+    const auto zip  = thrust::make_zip_iterator(thrust::make_tuple(xptr.data(), yptr.data(), wptr.data()));
 
-  const auto xdptr = thrust::device_pointer_cast(base_type::DeviceArrayRead(dctx, x).data());
-  const auto ydptr = thrust::device_pointer_cast(base_type::DeviceArrayRead(dctx, y).data());
-  const auto wdptr = thrust::device_pointer_cast(base_type::DeviceArrayRead(dctx, ctx->diag).data());
-
-  // clang-format off
+    // clang-format off
     PetscCallThrust(
       *z = THRUST_CALL(
         thrust::transform_reduce,
         stream,
-        thrust::make_zip_iterator(thrust::make_tuple(xdptr, ydptr, wdptr)),
-        thrust::make_zip_iterator(thrust::make_tuple(xdptr + n, ydptr + n, wdptr + n)),
+        zip, zip + n,
         detail::adot_transform{},
         zero,
         thrust::plus<PetscScalar>()
       )
     );
-  // clang-format on
+    // clang-format on
+  }
   if (x->map->n > 0) PetscCall(PetscLogGpuFlops(3.0 * x->map->n));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -100,23 +100,24 @@ inline PetscErrorCode MatDiagonal_CUPM<T, VecType>::ANormSq(Mat A, Vec x, PetscR
 
   PetscFunctionBegin;
   PetscCall(GetHandles_(&dctx, &stream));
+  {
+    const auto xptr = base_type::DeviceArrayRead(dctx, x);
+    const auto wptr = base_type::DeviceArrayRead(dctx, ctx->diag);
+    const auto zip  = thrust::make_zip_iterator(thrust::make_tuple(xptr.data(), wptr.data()));
 
-  const auto xdptr = thrust::device_pointer_cast(base_type::DeviceArrayRead(dctx, x).data());
-  const auto wdptr = thrust::device_pointer_cast(base_type::DeviceArrayRead(dctx, ctx->diag).data());
-
-  // clang-format off
-  PetscCallThrust(
-    res = THRUST_CALL(
-      thrust::transform_reduce,
-      stream,
-      thrust::make_zip_iterator(thrust::make_tuple(xdptr, wdptr)),
-      thrust::make_zip_iterator(thrust::make_tuple(xdptr + n, wdptr + n)),
-      detail::anorm_transform{},
-      zero,
-      thrust::plus<PetscScalar>()
-    )
-  );
-  // clang-format on
+    // clang-format off
+    PetscCallThrust(
+      res = THRUST_CALL(
+        thrust::transform_reduce,
+        stream,
+        zip, zip + n,
+        detail::anorm_transform{},
+        zero,
+        thrust::plus<PetscScalar>()
+      )
+    );
+    // clang-format on
+  }
   *z = PetscRealPart(res);
   if (x->map->n > 0) PetscCall(PetscLogGpuFlops(3.0 * x->map->n));
   PetscFunctionReturn(PETSC_SUCCESS);

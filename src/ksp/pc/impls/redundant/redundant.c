@@ -8,7 +8,6 @@ typedef struct {
   KSP                ksp;
   PC                 pc;                    /* actual preconditioner used on each processor */
   Vec                xsub, ysub;            /* vectors of a subcommunicator to hold parallel vectors of PetscObjectComm((PetscObject)pc) */
-  Vec                xdup, ydup;            /* parallel vector that congregates xsub or ysub facilitating vector scattering */
   Mat                pmats;                 /* matrices belong to a subcommunicator */
   VecScatter         scatterin, scatterout; /* scatter used to move all values to each processor group (subcommunicator) */
   PetscBool          useparallelmat;
@@ -69,7 +68,6 @@ static PetscErrorCode PCSetUp_Redundant(PC pc)
   PetscInt      mstart, mend, mlocal, M;
   PetscMPIInt   size;
   MPI_Comm      comm, subcomm;
-  Vec           x;
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)pc, &comm));
@@ -79,7 +77,6 @@ static PetscErrorCode PCSetUp_Redundant(PC pc)
   if (size == 1) red->useparallelmat = PETSC_FALSE;
 
   if (!pc->setupcalled) {
-    PetscInt mloc_sub;
     if (!red->psubcomm) { /* create red->psubcomm, new ksp and pc over subcomm */
       KSP ksp;
       PetscCall(PCRedundantGetKSP(pc, &ksp));
@@ -112,18 +109,16 @@ static PetscErrorCode PCSetUp_Redundant(PC pc)
       /* get working vectors xsub and ysub */
       PetscCall(MatCreateVecs(red->pmats, &red->xsub, &red->ysub));
 
-      /* create working vectors xdup and ydup.
-       xdup concatenates all xsub's contiguously to form a mpi vector over dupcomm  (see PetscSubcommCreate_interlaced())
-       ydup concatenates all ysub and has empty local arrays because ysub's arrays will be place into it.
-       Note: we use communicator dupcomm, not PetscObjectComm((PetscObject)pc)! */
-      PetscCall(MatGetLocalSize(red->pmats, &mloc_sub, NULL));
-      PetscCall(VecCreateMPI(PetscSubcommContiguousParent(red->psubcomm), mloc_sub, PETSC_DECIDE, &red->xdup));
-      PetscCall(VecCreateMPIWithArray(PetscSubcommContiguousParent(red->psubcomm), 1, mloc_sub, PETSC_DECIDE, NULL, &red->ydup));
-
       /* create vecscatters */
       if (!red->scatterin) { /* efficiency of scatterin is independent from psubcomm_type! */
         IS        is1, is2;
-        PetscInt *idx1, *idx2, i, j, k;
+        PetscInt  i, j, k, mloc_sub;
+        PetscInt *idx1, *idx2;
+        Vec       x, xdup;
+
+        // only scatter setup needs the concatenated layout on the reordered parent communicator
+        PetscCall(VecGetLocalSize(red->xsub, &mloc_sub));
+        PetscCall(VecCreateMPIWithArray(PetscSubcommContiguousParent(red->psubcomm), 1, mloc_sub, PETSC_DECIDE, NULL, &xdup));
 
         PetscCall(MatCreateVecs(pc->pmat, &x, NULL));
         PetscCall(VecGetSize(x, &M));
@@ -139,17 +134,18 @@ static PetscErrorCode PCSetUp_Redundant(PC pc)
         }
         PetscCall(ISCreateGeneral(comm, red->psubcomm->n * mlocal, idx1, PETSC_COPY_VALUES, &is1));
         PetscCall(ISCreateGeneral(comm, red->psubcomm->n * mlocal, idx2, PETSC_COPY_VALUES, &is2));
-        PetscCall(VecScatterCreate(x, is1, red->xdup, is2, &red->scatterin));
+        PetscCall(VecScatterCreate(x, is1, xdup, is2, &red->scatterin));
         PetscCall(ISDestroy(&is1));
         PetscCall(ISDestroy(&is2));
 
         /* Impl below is good for PETSC_SUBCOMM_INTERLACED (no inter-process communication) and PETSC_SUBCOMM_CONTIGUOUS (communication within subcomm) */
         PetscCall(ISCreateStride(comm, mlocal, mstart + red->psubcomm->color * M, 1, &is1));
         PetscCall(ISCreateStride(comm, mlocal, mstart, 1, &is2));
-        PetscCall(VecScatterCreate(red->xdup, is1, x, is2, &red->scatterout));
+        PetscCall(VecScatterCreate(xdup, is1, x, is2, &red->scatterout));
         PetscCall(ISDestroy(&is1));
         PetscCall(ISDestroy(&is2));
         PetscCall(PetscFree2(idx1, idx2));
+        PetscCall(VecDestroy(&xdup));
         PetscCall(VecDestroy(&x));
       }
     } else { /* !red->useparallelmat */
@@ -177,79 +173,39 @@ static PetscErrorCode PCSetUp_Redundant(PC pc)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-static PetscErrorCode PCApply_Redundant(PC pc, Vec x, Vec y)
+static PetscErrorCode PCApply_Redundant_Private(PC pc, Vec x, Vec y, PetscBool transpose)
 {
   PC_Redundant *red = (PC_Redundant *)pc->data;
-  PetscScalar  *array;
+  Vec           b = x, z = y;
 
   PetscFunctionBegin;
-  if (!red->useparallelmat) {
-    PetscCall(KSPSolve(red->ksp, x, y));
-    PetscCall(KSPCheckSolve(red->ksp, pc, y));
-    PetscFunctionReturn(PETSC_SUCCESS);
+  if (red->useparallelmat == PETSC_TRUE) {
+    b = red->xsub;
+    z = red->ysub;
+    PetscCall(VecScatterBegin(red->scatterin, x, b, INSERT_VALUES, SCATTER_FORWARD));
+    PetscCall(VecScatterEnd(red->scatterin, x, b, INSERT_VALUES, SCATTER_FORWARD));
   }
+  if (transpose == PETSC_TRUE) PetscCall(KSPSolveTranspose(red->ksp, b, z));
+  else PetscCall(KSPSolve(red->ksp, b, z));
+  PetscCall(KSPCheckSolve(red->ksp, pc, z));
+  if (red->useparallelmat == PETSC_TRUE) {
+    PetscCall(VecScatterBegin(red->scatterout, z, y, INSERT_VALUES, SCATTER_FORWARD));
+    PetscCall(VecScatterEnd(red->scatterout, z, y, INSERT_VALUES, SCATTER_FORWARD));
+  }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
 
-  /* scatter x to xdup */
-  PetscCall(VecScatterBegin(red->scatterin, x, red->xdup, INSERT_VALUES, SCATTER_FORWARD));
-  PetscCall(VecScatterEnd(red->scatterin, x, red->xdup, INSERT_VALUES, SCATTER_FORWARD));
-
-  /* place xdup's local array into xsub */
-  PetscCall(VecGetArray(red->xdup, &array));
-  PetscCall(VecPlaceArray(red->xsub, (const PetscScalar *)array));
-
-  /* apply preconditioner on each processor */
-  PetscCall(KSPSolve(red->ksp, red->xsub, red->ysub));
-  PetscCall(KSPCheckSolve(red->ksp, pc, red->ysub));
-  PetscCall(VecResetArray(red->xsub));
-  PetscCall(VecRestoreArray(red->xdup, &array));
-
-  /* place ysub's local array into ydup */
-  PetscCall(VecGetArray(red->ysub, &array));
-  PetscCall(VecPlaceArray(red->ydup, (const PetscScalar *)array));
-
-  /* scatter ydup to y */
-  PetscCall(VecScatterBegin(red->scatterout, red->ydup, y, INSERT_VALUES, SCATTER_FORWARD));
-  PetscCall(VecScatterEnd(red->scatterout, red->ydup, y, INSERT_VALUES, SCATTER_FORWARD));
-  PetscCall(VecResetArray(red->ydup));
-  PetscCall(VecRestoreArray(red->ysub, &array));
+static PetscErrorCode PCApply_Redundant(PC pc, Vec x, Vec y)
+{
+  PetscFunctionBegin;
+  PetscCall(PCApply_Redundant_Private(pc, x, y, PETSC_FALSE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static PetscErrorCode PCApplyTranspose_Redundant(PC pc, Vec x, Vec y)
 {
-  PC_Redundant *red = (PC_Redundant *)pc->data;
-  PetscScalar  *array;
-
   PetscFunctionBegin;
-  if (!red->useparallelmat) {
-    PetscCall(KSPSolveTranspose(red->ksp, x, y));
-    PetscCall(KSPCheckSolve(red->ksp, pc, y));
-    PetscFunctionReturn(PETSC_SUCCESS);
-  }
-
-  /* scatter x to xdup */
-  PetscCall(VecScatterBegin(red->scatterin, x, red->xdup, INSERT_VALUES, SCATTER_FORWARD));
-  PetscCall(VecScatterEnd(red->scatterin, x, red->xdup, INSERT_VALUES, SCATTER_FORWARD));
-
-  /* place xdup's local array into xsub */
-  PetscCall(VecGetArray(red->xdup, &array));
-  PetscCall(VecPlaceArray(red->xsub, (const PetscScalar *)array));
-
-  /* apply preconditioner on each processor */
-  PetscCall(KSPSolveTranspose(red->ksp, red->xsub, red->ysub));
-  PetscCall(KSPCheckSolve(red->ksp, pc, red->ysub));
-  PetscCall(VecResetArray(red->xsub));
-  PetscCall(VecRestoreArray(red->xdup, &array));
-
-  /* place ysub's local array into ydup */
-  PetscCall(VecGetArray(red->ysub, &array));
-  PetscCall(VecPlaceArray(red->ydup, (const PetscScalar *)array));
-
-  /* scatter ydup to y */
-  PetscCall(VecScatterBegin(red->scatterout, red->ydup, y, INSERT_VALUES, SCATTER_FORWARD));
-  PetscCall(VecScatterEnd(red->scatterout, red->ydup, y, INSERT_VALUES, SCATTER_FORWARD));
-  PetscCall(VecResetArray(red->ydup));
-  PetscCall(VecRestoreArray(red->ysub, &array));
+  PetscCall(PCApply_Redundant_Private(pc, x, y, PETSC_TRUE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -304,8 +260,6 @@ static PetscErrorCode PCReset_Redundant(PC pc)
     PetscCall(VecScatterDestroy(&red->scatterout));
     PetscCall(VecDestroy(&red->ysub));
     PetscCall(VecDestroy(&red->xsub));
-    PetscCall(VecDestroy(&red->xdup));
-    PetscCall(VecDestroy(&red->ydup));
   }
   PetscCall(MatDestroy(&red->pmats));
   PetscCall(KSPReset(red->ksp));
