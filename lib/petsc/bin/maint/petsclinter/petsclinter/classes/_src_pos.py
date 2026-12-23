@@ -67,7 +67,8 @@ class SourceLocation(AttributeCache):
     return
 
   def __hash__(self) -> int:
-    return hash((self.source_location.file, self.offset))
+    # clang.cindex.File is unhashable in newer bindings, so hash its name
+    return hash((str(self.source_location.file), self.offset))
 
   def __str__(self) -> str:
     return f'{Path(str(self.file)).resolve()}:{self.line}:{self.column}'

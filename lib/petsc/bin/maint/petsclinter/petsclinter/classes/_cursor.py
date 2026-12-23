@@ -747,18 +747,11 @@ class Cursor(AttributeCache):
 
     Notes
     -----
-    I don't believe this fully works yet
+    Returns the canonical (first) declaration of a function cursor, and any other cursor unchanged
     """
     if cursor.type.kind in clx_function_type_kinds:
-      cursor_file = cls.get_clang_file_from_cursor(cursor)
-      canon       = cursor.canonical
-      if canon.location.file != cursor_file:
-        return Cursor.cast(canon)
-      for child in canon.get_children():
-        if child.kind.is_attribute() and child.location.file != cursor_file:
-          if refs := cls.find_cursor_references_from_cursor(child):
-            assert len(refs) == 1, 'Don\'t know how to handle >1 ref!'
-            return Cursor.cast(refs[0])
+      # the canonical cursor is the first declaration, which may carry extern or PETSC_EXTERN
+      return Cursor.cast(cursor.canonical)
     return TYPE_CAST(Cursor, cursor)
 
   def get_declaration(self) -> Cursor:

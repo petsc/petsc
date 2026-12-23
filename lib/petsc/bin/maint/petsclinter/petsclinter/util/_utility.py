@@ -162,7 +162,8 @@ def try_to_find_libclang_dir() -> Optional[Path]:
   """
   from ..classes._path import Path
 
-  llvm_lib_dir = ctypes.util.find_library('clang')
+  # find_library() returns a full path on macOS but only the library name on Linux
+  llvm_lib_dir = os.path.dirname(ctypes.util.find_library('clang') or '')
   if not llvm_lib_dir:
     try:
       llvm_lib_dir = subprocess_capture_output(['llvm-config', '--libdir']).stdout.strip()
