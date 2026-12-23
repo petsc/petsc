@@ -448,7 +448,7 @@ PetscErrorCode PetscSpaceCreateSubspace(PetscSpace origSpace, PetscDualSpace dua
 {
   PetscSpace_Subspace *subsp;
   PetscInt             origDim, subDim, origNc, subNc, subNb;
-  PetscInt             order;
+  PetscInt             order, maxOrder;
   DM                   dm;
 
   PetscFunctionBegin;
@@ -469,8 +469,11 @@ PetscErrorCode PetscSpaceCreateSubspace(PetscSpace origSpace, PetscDualSpace dua
   PetscCall(PetscSpaceSetType(*subspace, PETSCSPACESUBSPACE));
   PetscCall(PetscSpaceSetNumVariables(*subspace, subDim));
   PetscCall(PetscSpaceSetNumComponents(*subspace, subNc));
-  PetscCall(PetscSpaceGetDegree(origSpace, &order, NULL));
-  PetscCall(PetscSpaceSetDegree(*subspace, order, PETSC_DETERMINE));
+  PetscCall(PetscSpaceGetDegree(origSpace, &order, &maxOrder));
+  // Bound the trace degree by order * subDim, the bound for spaces such as P_k and Q_k of degree at most order in each variable, when maxOrder is unknown or allows such a space
+  if (order >= 0 && maxOrder < 0) maxOrder = order * subDim;
+  else if (order >= 0 && maxOrder <= order * origDim) maxOrder = PetscMin(maxOrder, order * subDim);
+  PetscCall(PetscSpaceSetDegree(*subspace, order, maxOrder));
   subsp     = (PetscSpace_Subspace *)(*subspace)->data;
   subsp->Nb = subNb;
   switch (copymode) {

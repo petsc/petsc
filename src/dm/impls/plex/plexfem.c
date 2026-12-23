@@ -2731,6 +2731,46 @@ PetscErrorCode DMPlexComputeCellwiseIntegralFEM(DM dm, Vec X, Vec F, PetscCtx ct
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+// PetscClangLinter pragma disable: -fdoc-internal-linkage
+/*@
+  DMPlexGetBdGeometryDegree_Internal - Gets the coordinate degree that governs the geometry of boundary facets and their supporting cells
+
+  Not Collective; No Fortran Support
+
+  Input Parameters:
++ dm         - the `DMPLEX`
+. coordField - the coordinate field of `dm`
+- facetIS    - the boundary facets
+
+  Output Parameter:
+. maxDegree - the larger of the degree of the facets and the degree of all cells of `dm`, as `DMFieldGetDegree()` reports them
+
+  Level: developer
+
+  Note:
+  An affine facet can bound a non-affine cell, for example a straight edge of a trapezoid. The boundary kernels evaluate
+  cell Jacobians at the facet quadrature points, so the reduced quadrature for affine geometry is valid only when the
+  cells are affine as well.
+
+.seealso: [](ch_unstructured), `DM`, `DMPLEX`, `DMField`, `DMFieldGetDegree()`, `DMFieldCreateDefaultQuadrature()`
+@*/
+PetscErrorCode DMPlexGetBdGeometryDegree_Internal(DM dm, DMField coordField, IS facetIS, PetscInt *maxDegree)
+{
+  IS       cellIS;
+  PetscInt cStart, cEnd, cellDegree = 0;
+
+  PetscFunctionBegin;
+  PetscCall(DMFieldGetDegree(coordField, facetIS, NULL, maxDegree));
+  PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
+  if (cEnd > cStart) {
+    PetscCall(ISCreateStride(PETSC_COMM_SELF, cEnd - cStart, cStart, 1, &cellIS));
+    PetscCall(DMFieldGetDegree(coordField, cellIS, NULL, &cellDegree));
+    PetscCall(ISDestroy(&cellIS));
+  }
+  *maxDegree = PetscMax(*maxDegree, cellDegree);
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 static PetscErrorCode DMPlexComputeBdIntegral_Internal(DM dm, Vec locX, IS pointIS, void (**funcs)(PetscInt, PetscInt, PetscInt, const PetscInt[], const PetscInt[], const PetscScalar[], const PetscScalar[], const PetscScalar[], const PetscInt[], const PetscInt[], const PetscScalar[], const PetscScalar[], const PetscScalar[], PetscReal, const PetscReal[], const PetscReal[], PetscInt, const PetscScalar[], PetscScalar[]), PetscScalar *fintegral, PetscCtx ctx)
 {
   DM                 plex = NULL, plexA = NULL;
@@ -2791,7 +2831,7 @@ static PetscErrorCode DMPlexComputeBdIntegral_Internal(DM dm, Vec locX, IS point
     PetscCall(ISGetLocalSize(pointIS, &numFaces));
     PetscCall(ISGetIndices(pointIS, &points));
     PetscCall(PetscCalloc2(numFaces * totDim, &u, (locA ? (size_t)numFaces * totDimAux : 0), &a));
-    PetscCall(DMFieldGetDegree(coordField, pointIS, NULL, &maxDegree));
+    PetscCall(DMPlexGetBdGeometryDegree_Internal(dm, coordField, pointIS, &maxDegree));
     for (face = 0; face < numFaces; ++face) {
       const PetscInt point = points[face], *support;
       PetscScalar   *x     = NULL;
@@ -5026,7 +5066,7 @@ PetscErrorCode DMPlexComputeBdResidualSingleByKey(DM dm, PetscWeakForm wf, Petsc
     PetscCall(ISGetLocalSize(pointIS, &numFaces));
     PetscCall(ISGetIndices(pointIS, &points));
     PetscCall(PetscMalloc4(numFaces * totDim, &u, (locX_t ? (size_t)numFaces * totDim : 0), &u_t, numFaces * totDim, &elemVec, (locA ? (size_t)numFaces * totDimAux : 0), &a));
-    PetscCall(DMFieldGetDegree(coordField, pointIS, NULL, &maxDegree));
+    PetscCall(DMPlexGetBdGeometryDegree_Internal(dm, coordField, pointIS, &maxDegree));
     if (maxDegree <= 1) PetscCall(DMFieldCreateDefaultQuadrature(coordField, pointIS, &qGeom));
     if (!qGeom) {
       PetscFE fe;
@@ -6055,7 +6095,7 @@ PetscErrorCode DMPlexComputeBdJacobianSingleByLabel(DM dm, PetscWeakForm wf, DML
     PetscCall(ISGetLocalSize(pointIS, &numFaces));
     PetscCall(ISGetIndices(pointIS, &points));
     PetscCall(PetscMalloc5(numFaces * totDim, &u, (locX_t ? (size_t)numFaces * totDim : 0), &u_t, (hasJac ? (size_t)numFaces * totDim * totDim : 0), &elemMat, (hasPrec ? (size_t)numFaces * totDim * totDim : 0), &elemMatP, (locA ? (size_t)numFaces * totDimAux : 0), &a));
-    PetscCall(DMFieldGetDegree(coordField, pointIS, NULL, &maxDegree));
+    PetscCall(DMPlexGetBdGeometryDegree_Internal(dm, coordField, pointIS, &maxDegree));
     if (maxDegree <= 1) PetscCall(DMFieldCreateDefaultQuadrature(coordField, pointIS, &qGeom));
     if (!qGeom) {
       PetscFE fe;
