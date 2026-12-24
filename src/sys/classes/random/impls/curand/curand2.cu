@@ -33,6 +33,8 @@ PETSC_INTERN PetscErrorCode PetscRandomCurandScale_Private(size_t n, PetscReal *
 
     PetscCallThrust(THRUST_CALL(thrust::transform, stream, zibit, zibit + n, pval, complexscalelw{rl, rw, il, iw}));
 #else
+    (void)il;
+    (void)iw;
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Negative array size %" PetscInt_FMT, (PetscInt)n);
 #endif
   } else PetscCallThrust(THRUST_CALL(thrust::transform, stream, pval, pval + n, pval, realscalelw(rl, rw)));
