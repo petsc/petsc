@@ -7,7 +7,7 @@ PetscErrorCode path_to_unix(char filein[])
 {
   size_t i, n;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(PetscStrlen(filein, &n));
   for (i = 0; i < n; i++) {
     if (filein[i] == '\\') filein[i] = '/';

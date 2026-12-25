@@ -20,7 +20,7 @@ static PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec U, Vec F, AppCtx *ctx)
   const PetscScalar *u;
   PetscScalar       *f;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(U, &u));
   PetscCall(VecGetArray(F, &f));
   f[0] = u[0] / ctx->a;
@@ -35,7 +35,7 @@ static PetscErrorCode RHSFunctionslow(TS ts, PetscReal t, Vec U, Vec F, AppCtx *
   const PetscScalar *u;
   PetscScalar       *f;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(U, &u));
   PetscCall(VecGetArray(F, &f));
   f[0] = u[0] / ctx->a;
@@ -49,7 +49,7 @@ static PetscErrorCode RHSFunctionfast(TS ts, PetscReal t, Vec U, Vec F, AppCtx *
   const PetscScalar *u;
   PetscScalar       *f;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(U, &u));
   PetscCall(VecGetArray(F, &f));
   f[0] = u[0] * PetscCosScalar(t * ctx->b);
@@ -65,7 +65,7 @@ static PetscErrorCode sol_true(PetscReal t, Vec U, AppCtx *ctx)
 {
   PetscScalar *u;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(VecGetArray(U, &u));
   u[0] = PetscExpScalar(t / ctx->a);
   u[1] = (ctx->a * PetscCosScalar(ctx->b * t) + ctx->a * ctx->a * ctx->b * PetscSinScalar(ctx->b * t)) * PetscExpScalar(t / ctx->a) / (1 + ctx->a * ctx->a * ctx->b * ctx->b);

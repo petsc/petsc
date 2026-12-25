@@ -24,7 +24,7 @@ typedef struct {
 
 PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
 {
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   options->mass[0] = 9.10938356e-31;                                                /* Electron Mass [kg] */
   options->mass[1] = 87.62 * 1.66054e-27;                                           /* Sr+ Mass [kg] */
   options->T[0]    = 1.;                                                            /* Electron Temperature [K] */

@@ -5,7 +5,7 @@ static char help[] = "Test section ordering for FEM discretizations\n\n";
 
 static PetscErrorCode CreateMesh(MPI_Comm comm, DM *dm)
 {
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMCreate(comm, dm));
   PetscCall(DMSetType(*dm, DMPLEX));
   PetscCall(DMSetFromOptions(*dm));
@@ -20,7 +20,7 @@ static PetscErrorCode TestLocalDofOrder(DM dm)
   PetscBool    simplex;
   PetscInt     dim, Nf, f;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMPlexIsSimplex(dm, &simplex));
   PetscCall(PetscFECreateDefault(PETSC_COMM_SELF, dim, dim, simplex, "field0_", -1, &fe[0]));

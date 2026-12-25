@@ -22,7 +22,7 @@ PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
 {
   PetscInt patchSize, commSize, gridSize;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   options->debug = 0;
   options->dim   = 2;
   patchSize      = 0;

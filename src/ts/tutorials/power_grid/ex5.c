@@ -75,7 +75,7 @@ PetscErrorCode SaveSolution(TS ts)
   PetscInt           idx;
   PetscReal          t;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(TSGetApplicationContext(ts, &user));
   PetscCall(TSGetTime(ts, &t));
   PetscCall(TSGetSolution(ts, &X));
@@ -95,7 +95,7 @@ PetscErrorCode WindSpeeds(AppCtx *user)
 {
   PetscScalar *x, *t, avg_dev, sum;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   user->cw       = 5;
   user->kw       = 2; /* Rayleigh distribution */
   user->nsamples = 2000;
@@ -135,7 +135,7 @@ PetscErrorCode WindSpeeds(AppCtx *user)
 /* Sets the parameters for wind turbine */
 PetscErrorCode SetWindTurbineParams(AppCtx *user)
 {
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   user->Rt  = 35;
   user->Ar  = PETSC_PI * user->Rt * user->Rt;
   user->nGB = 1.0 / 89.0;
@@ -147,7 +147,7 @@ PetscErrorCode SetWindTurbineParams(AppCtx *user)
 /* Sets the parameters for induction generator */
 PetscErrorCode SetInductionGeneratorParams(AppCtx *user)
 {
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   user->np = 4;
   user->Xm = 3.0;
   user->Xs = 0.1;
@@ -165,7 +165,7 @@ PetscErrorCode GetWindPower(PetscScalar wm, PetscScalar vw, PetscScalar *Pw, App
 {
   PetscScalar temp, lambda, lambda_i, cp;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   temp     = user->nGB * 2 * user->Rt * ws / user->np;
   lambda   = temp * wm / vw;
   lambda_i = 1 / (1 / lambda + 0.002);
@@ -183,7 +183,7 @@ static PetscErrorCode IFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, AppC
   const PetscScalar *u, *udot;
   PetscInt           stepnum;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(TSGetStepNumber(ts, &stepnum));
   /*  The next three lines allow us to access the entries of the vectors directly */
   PetscCall(VecGetArrayRead(U, &u));

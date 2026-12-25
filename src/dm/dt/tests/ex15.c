@@ -15,7 +15,7 @@ static PetscErrorCode testQuadrature(PetscInt dim, PetscInt degree, PetscDTSimpl
   PetscReal       *eval;
   PetscQuadrature  quad;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(PetscDTSimplexQuadrature(dim, degree, type, &quad));
   PetscCall(PetscQuadratureGetData(quad, NULL, NULL, &num_points, &points, &weights));
   PetscCall(PetscDTBinomialInt(dim + p_degree, dim, &Nb));

@@ -7,7 +7,7 @@ static PetscErrorCode CreateIS(MPI_Comm comm, PetscInt n, PetscInt first, PetscI
   PetscInt   *idx, i, j;
   PetscMPIInt rank;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   *is = NULL;
   first += rank;

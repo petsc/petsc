@@ -10,6 +10,7 @@ int main(int argc, char **argv)
   PetscViewer       viewers[N_MAX];
   PetscViewerFormat formats[N_MAX];
 
+  PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscOptionsCreateViewers(PETSC_COMM_WORLD, NULL, NULL, "-test_view", &n_max, viewers, formats, NULL));
   for (PetscInt i = 0; i < n_max; i++) {

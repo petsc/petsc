@@ -15,7 +15,7 @@ static void identity(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt u
 
 static PetscErrorCode CreateMesh(MPI_Comm comm, DM *dm)
 {
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMCreate(comm, dm));
   PetscCall(DMSetType(*dm, DMPLEX));
   PetscCall(DMSetFromOptions(*dm));

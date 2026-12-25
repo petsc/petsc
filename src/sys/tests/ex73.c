@@ -6,6 +6,7 @@ int main(int argc, char **argv)
 {
   FILE *file;
 
+  PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   file = fopen("test", "w");
   if (argc < 10) fclose(file);

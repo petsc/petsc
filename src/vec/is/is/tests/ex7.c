@@ -8,7 +8,7 @@ static PetscErrorCode TestGeneral(void)
   PetscInt       n = 7, key = 3, nonkey = 1, keylocation = 4, sortedlocation = 2, location;
   IS             is;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, n, idx, PETSC_COPY_VALUES, &is));
   PetscCall(ISLocate(is, key, &location));
   PetscCheck(location == keylocation, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Key %" PetscInt_FMT " not at %" PetscInt_FMT ": %" PetscInt_FMT, key, keylocation, location);
@@ -31,7 +31,7 @@ static PetscErrorCode TestBlock(void)
   PetscInt bs = 5, n = 7, key = 16, nonkey = 7, keylocation = 21, sortedlocation = 11, location;
   IS       is;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(ISCreateBlock(PETSC_COMM_SELF, bs, n, idx, PETSC_COPY_VALUES, &is));
   PetscCall(ISLocate(is, key, &location));
   PetscCheck(location == keylocation, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Key %" PetscInt_FMT " not at %" PetscInt_FMT ": %" PetscInt_FMT, key, keylocation, location);
@@ -52,7 +52,7 @@ static PetscErrorCode TestStride(void)
   PetscInt nonkey[] = {-2, 123}, i, location;
   IS       is;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(ISCreateStride(PETSC_COMM_SELF, n, first, stride, &is));
   PetscCall(ISLocate(is, key, &location));
   PetscCheck(location == keylocation, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Key %" PetscInt_FMT " not at %" PetscInt_FMT ": %" PetscInt_FMT, key, keylocation, location);

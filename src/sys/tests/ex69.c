@@ -10,6 +10,7 @@ int main(int argc, char **args)
   double x[100];
   int    i, maxthreads;
 
+  PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, NULL));
   wtime_start    = omp_get_wtime();
   mpiwtime_start = MPI_Wtime();

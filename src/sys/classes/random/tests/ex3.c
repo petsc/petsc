@@ -14,7 +14,7 @@ static PetscErrorCode PoissonTailProbability(PetscReal lambda, PetscInt Y, Petsc
   PetscInt  i;
   PetscReal logFact = 0.;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   logLambda = PetscLogReal(lambda);
   for (i = 0; i < Y; i++) {
     PetscReal exponent = -lambda + i * logLambda - logFact;

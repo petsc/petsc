@@ -8,7 +8,7 @@ PetscErrorCode Assemble(Mat mat)
   PetscScalar vals[16];
   int         rank;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   for (i = 0; i < 16; ++i) vals[i] = 1;
   if (rank == 0) {

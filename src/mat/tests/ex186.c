@@ -8,6 +8,7 @@ int main(int argc, char **args)
   PetscInt    n = 4, m = 2; // Example dimensions
   PetscMPIInt size;
 
+  PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "This example is for sequential runs only.");

@@ -15,7 +15,7 @@ static PetscErrorCode CheckValuesAIJ(Mat A)
   PetscReal   v, w;
   PetscScalar val;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(MatGetSize(A, &M, &N));
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
   for (i = rstart; i < rend; i++) {

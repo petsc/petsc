@@ -14,7 +14,7 @@ PetscErrorCode ex2_1(void)
   PetscMPIInt rank;
   PetscInt    p, bs, nlocal;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
 
   PetscCall(DMCreate(PETSC_COMM_WORLD, &dms));

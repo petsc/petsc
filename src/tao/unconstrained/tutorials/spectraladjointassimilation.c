@@ -296,7 +296,7 @@ PetscErrorCode ComputeSolutionCoefficients(AppCtx *appctx)
   PetscRandom rand;
   PetscInt    i;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(PetscMalloc1(appctx->ncoeff, &appctx->solutioncoefficients));
   PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rand));
   PetscCall(PetscRandomSetInterval(rand, .9, 1.0));
@@ -324,7 +324,7 @@ PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
   PetscReal          sum, val;
   PetscRandom        rand;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rand));
   PetscCall(PetscRandomSetInterval(rand, .9, 1.0));
   PetscCall(DMDAVecGetArray(appctx->da, u, &s));
@@ -365,7 +365,7 @@ PetscErrorCode TrueSolution(Vec u, AppCtx *appctx)
   PetscInt           i, j, lenglob;
   PetscReal          sum;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMDAVecGetArray(appctx->da, u, &s));
   PetscCall(DMDAVecGetArrayRead(appctx->da, appctx->SEMop.grid, (void *)&xg));
   lenglob = appctx->param.E * (appctx->param.N - 1);
@@ -396,7 +396,7 @@ PetscErrorCode ComputeReference(TS ts, PetscReal t, Vec obj, AppCtx *appctx)
   const PetscScalar *xg;
   PetscInt           i, j, lenglob;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMDAVecGetArray(appctx->da, obj, &s));
   PetscCall(DMDAVecGetArrayRead(appctx->da, appctx->SEMop.grid, (void *)&xg));
   lenglob = appctx->param.E * (appctx->param.N - 1);
@@ -416,7 +416,7 @@ PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec globalin, Vec globalout, Pets
 {
   AppCtx *appctx = (AppCtx *)ctx;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(MatMult(appctx->SEMop.keptstiff, globalin, globalout));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -425,7 +425,7 @@ PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec globalin, Mat A, Mat B, Petsc
 {
   AppCtx *appctx = (AppCtx *)ctx;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(MatCopy(appctx->SEMop.keptstiff, A, DIFFERENT_NONZERO_PATTERN));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -456,7 +456,7 @@ PetscErrorCode RHSLaplacian(TS ts, PetscReal t, Vec X, Mat A, Mat BB, PetscCtx c
   PetscInt    i, xs, xn, l, j;
   PetscInt   *rowsDM;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   /*
    Creates the element stiffness matrix for the given gll
    */
@@ -507,7 +507,7 @@ PetscErrorCode RHSAdvection(TS ts, PetscReal t, Vec X, Mat A, Mat BB, PetscCtx c
   PetscInt    i, xs, xn, l, j;
   PetscInt   *rowsDM;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   /*
    Creates the element stiffness matrix for the given gll
    */
@@ -583,7 +583,7 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec ic, PetscReal *f, Vec G, PetscC
   AppCtx *appctx = (AppCtx *)ctx; /* user-defined application context */
   Vec     temp;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(TSSetTime(appctx->ts, 0.0));
   PetscCall(TSSetStepNumber(appctx->ts, 0));
   PetscCall(TSSetTimeStep(appctx->ts, appctx->initial_dt));
@@ -619,7 +619,7 @@ PetscErrorCode MonitorError(Tao tao, PetscCtx ctx)
   PetscInt  its;
   PetscReal fct, gnorm;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(VecDuplicate(appctx->dat.ic, &temp));
   PetscCall(VecWAXPY(temp, -1.0, appctx->dat.ic, appctx->dat.true_solution));
   PetscCall(VecPointwiseMult(temp, temp, temp));
@@ -642,7 +642,7 @@ PetscErrorCode MonitorError(Tao tao, PetscCtx ctx)
 
 PetscErrorCode MonitorDestroy(PetscCtxRt ctx)
 {
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "];\n"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

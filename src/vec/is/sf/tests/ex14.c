@@ -16,7 +16,6 @@ int main(int argc, char **argv)
   PetscLogStage      stage1, stage2;
   PetscLogEvent      event1, event2;
 
-  PetscFunctionBegin;
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscLogDefaultBegin());

@@ -8,7 +8,7 @@ PetscErrorCode CheckMesh(DM dm)
   PetscReal vol;
   PetscInt  dim, depth, cStart, cEnd, c;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMPlexGetDepth(dm, &depth));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
@@ -25,7 +25,7 @@ PetscErrorCode CheckMesh(DM dm)
 
 PetscErrorCode CreateMesh(MPI_Comm comm, DM *dm)
 {
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMCreate(comm, dm));
   PetscCall(DMSetType(*dm, DMPLEX));
   PetscCall(DMSetFromOptions(*dm));

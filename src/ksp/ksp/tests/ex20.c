@@ -7,6 +7,7 @@ differently from the way it is assembled.  Input arguments are:\n\
 
 PetscErrorCode FormElementStiffness(PetscReal H, PetscScalar *Ke)
 {
+  PetscFunctionBeginUser;
   Ke[0]  = H / 6.0;
   Ke[1]  = -.125 * H;
   Ke[2]  = H / 12.0;
@@ -23,7 +24,7 @@ PetscErrorCode FormElementStiffness(PetscReal H, PetscScalar *Ke)
   Ke[13] = H / 12.0;
   Ke[14] = -.125 * H;
   Ke[15] = H / 6.0;
-  return PETSC_SUCCESS;
+  PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 int main(int argc, char **args)

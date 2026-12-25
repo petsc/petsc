@@ -7,7 +7,7 @@ static PetscErrorCode testOverlappingCommunication(PetscSF sf)
   PetscInt  nroots, maxleaf;
   PetscInt *leafa, *leafb, *roota, *rootb;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(PetscSFSetUp(sf));
   PetscCall(PetscSFGetGraph(sf, &nroots, NULL, NULL, NULL));
   PetscCall(PetscSFGetLeafRange(sf, NULL, &maxleaf));
@@ -72,7 +72,7 @@ static PetscErrorCode createSparseSF(MPI_Comm comm, PetscSF *sf)
   PetscInt    nroots, nleaves;
   PetscSFNode remote;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCall(PetscSFCreate(comm, sf));
   nroots       = (rank & 1) ? 1 : 0;
@@ -88,6 +88,7 @@ int main(int argc, char **argv)
 {
   PetscSF sf;
 
+  PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(createSparseSF(PETSC_COMM_WORLD, &sf));
   PetscCall(PetscSFSetFromOptions(sf));

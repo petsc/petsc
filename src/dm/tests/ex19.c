@@ -11,6 +11,7 @@ PetscErrorCode doit(DM da, Vec global)
 {
   PetscInt i, j, k, M, N, dof;
 
+  PetscFunctionBeginUser;
   PetscCall(DMDAGetInfo(da, 0, &M, &N, 0, 0, 0, 0, &dof, 0, 0, 0, 0, 0));
   {
     struct {

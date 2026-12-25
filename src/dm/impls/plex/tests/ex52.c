@@ -8,7 +8,7 @@ PetscErrorCode CloneDMWithNewSection(DM OriginalDM, DM *NewDM, PetscInt NFields)
   PetscSection section;
   PetscInt    *NumComp, *NumDof;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMClone(OriginalDM, NewDM));
   PetscCall(DMPlexDistributeSetDefault(*NewDM, PETSC_FALSE));
   PetscCall(DMClearDS(*NewDM));

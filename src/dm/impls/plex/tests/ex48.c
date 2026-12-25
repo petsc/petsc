@@ -10,6 +10,7 @@ int main(int argc, char **argv)
   PetscScalar  val[2];
   PetscInt     pStart, pEnd, p;
 
+  PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
 
   PetscCall(DMCreate(PETSC_COMM_WORLD, &dm));

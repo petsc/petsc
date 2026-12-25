@@ -17,7 +17,6 @@ int main(int argc, char **argv)
   const PetscInt *ranges;
   VecScatter      vscat;
 
-  PetscFunctionBegin;
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &nproc));

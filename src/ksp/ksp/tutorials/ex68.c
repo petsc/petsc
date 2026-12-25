@@ -14,7 +14,7 @@ PetscErrorCode ComputeSolution(PetscInt n, PetscReal *nodes, PetscReal *weights,
   PetscScalar *xx;
   PetscReal    xd;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(VecGetSize(x, &m));
   PetscCall(VecGetArray(x, &xx));
   for (PetscInt i = 0; i < m; i++) {
@@ -35,7 +35,7 @@ PetscErrorCode ComputeRhs(PetscInt n, PetscReal *nodes, PetscReal *weights, Vec 
   PetscScalar *bb;
   PetscReal    xd;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(VecGetSize(b, &m));
   PetscCall(VecGetArray(b, &bb));
   for (PetscInt i = 0; i < m; i++) {

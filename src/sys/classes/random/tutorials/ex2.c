@@ -98,7 +98,7 @@ PetscErrorCode stdNormalArray(PetscReal *eps, PetscInt numdim, PetscRandom ran)
   PetscScalar u1, u2;
   PetscReal   t;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   for (i = 0; i < numdim; i += 2) {
     PetscCall(PetscRandomGetValue(ran, &u1));
     PetscCall(PetscRandomGetValue(ran, &u2));

@@ -17,7 +17,7 @@ PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *appctx)
   PetscInt        nv, ne;
   const PetscInt *vtx, *edges;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(SNESGetDM(snes, &networkdm));
   PetscCall(DMGetLocalVector(networkdm, &localX));
   PetscCall(DMGetLocalVector(networkdm, &localF));
@@ -45,7 +45,7 @@ PetscErrorCode SetInitialValues(DM networkdm, Vec X, void *appctx)
   Vec             localX;
   UserCtx_Power  *user_power = (UserCtx_Power *)appctx;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMNetworkGetVertexRange(networkdm, &vStart, &vEnd));
 
   PetscCall(DMGetLocalVector(networkdm, &localX));

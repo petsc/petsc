@@ -21,6 +21,7 @@ PetscErrorCode test_3d(const char filename[])
   PetscScalar    ***va;
   PetscInt          i, j, k;
 
+  PetscFunctionBeginUser;
   PetscCall(DMDACreate3d(comm, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, M, N, P, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, dof, sw, NULL, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
@@ -45,7 +46,7 @@ PetscErrorCode test_3d(const char filename[])
   PetscCall(PetscViewerDestroy(&view));
   PetscCall(VecDestroy(&v));
   PetscCall(DMDestroy(&da));
-  return PETSC_SUCCESS;
+  PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 /*
@@ -64,6 +65,7 @@ PetscErrorCode test_2d(const char filename[])
   PetscScalar     **va;
   PetscInt          i, j;
 
+  PetscFunctionBeginUser;
   PetscCall(DMDACreate2d(comm, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, M, N, PETSC_DECIDE, PETSC_DECIDE, dof, sw, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
@@ -84,7 +86,7 @@ PetscErrorCode test_2d(const char filename[])
   PetscCall(PetscViewerDestroy(&view));
   PetscCall(VecDestroy(&v));
   PetscCall(DMDestroy(&da));
-  return PETSC_SUCCESS;
+  PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 /*
@@ -103,6 +105,7 @@ PetscErrorCode test_2d_nocoord(const char filename[])
   PetscScalar     **va;
   PetscInt          i, j;
 
+  PetscFunctionBeginUser;
   PetscCall(DMDACreate2d(comm, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, M, N, PETSC_DECIDE, PETSC_DECIDE, dof, sw, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
@@ -122,7 +125,7 @@ PetscErrorCode test_2d_nocoord(const char filename[])
   PetscCall(PetscViewerDestroy(&view));
   PetscCall(VecDestroy(&v));
   PetscCall(DMDestroy(&da));
-  return PETSC_SUCCESS;
+  PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 /*
@@ -141,6 +144,7 @@ PetscErrorCode test_3d_nocoord(const char filename[])
   PetscScalar    ***va;
   PetscInt          i, j, k;
 
+  PetscFunctionBeginUser;
   PetscCall(DMDACreate3d(comm, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, M, N, P, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, dof, sw, NULL, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
@@ -164,7 +168,7 @@ PetscErrorCode test_3d_nocoord(const char filename[])
   PetscCall(PetscViewerDestroy(&view));
   PetscCall(VecDestroy(&v));
   PetscCall(DMDestroy(&da));
-  return PETSC_SUCCESS;
+  PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 int main(int argc, char *argv[])

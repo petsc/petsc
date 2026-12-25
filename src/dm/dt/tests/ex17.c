@@ -10,6 +10,7 @@ int main(int argc, char **argv)
   PetscQuadrature quad;
   Mat             mat;
 
+  PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(DMPlexCreateReferenceCell(PETSC_COMM_SELF, DM_POLYTOPE_QUADRILATERAL, &K));
   PetscCall(PetscDualSpaceCreate(PETSC_COMM_SELF, &h_1));

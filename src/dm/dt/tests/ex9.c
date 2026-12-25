@@ -10,7 +10,7 @@ static PetscErrorCode testOrthogonality(PetscInt dim, PetscInt deg)
   PetscInt         Npoly, npoints, i, j, k;
   PetscReal       *p;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(PetscDTStroudConicalQuadrature(dim, 1, deg + 1, -1., 1., &q));
   PetscCall(PetscQuadratureGetData(q, NULL, NULL, &npoints, &points, &weights));
   PetscCall(PetscDTBinomialInt(dim + deg, dim, &Npoly));
@@ -49,7 +49,7 @@ static PetscErrorCode testDerivativesLegendre(PetscInt dim, PetscInt deg, PetscI
   PetscReal      **D;
   PetscReal       *pkd_jet, *pkd_jet_basis;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(PetscDTBinomialInt(dim + deg, dim, &Np));
   PetscCall(PetscDTBinomialInt(dim + k, dim, &Nk));
 

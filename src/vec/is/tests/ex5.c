@@ -95,7 +95,7 @@ typedef struct {
 
 PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
 {
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   options->fname[0]             = '\0';
   options->includes_constraints = PETSC_TRUE;
   PetscOptionsBegin(comm, "", "PetscSectionView()/Load() in HDF5 Test Options", "DMPLEX");

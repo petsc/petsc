@@ -9,6 +9,7 @@ int main(int argc, char **argv)
   Vec      CoordVec;
   MPI_Comm comm;
 
+  PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   comm = PETSC_COMM_WORLD;
   PetscCall(DMCreate(comm, &forest));

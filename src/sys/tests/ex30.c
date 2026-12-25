@@ -52,7 +52,7 @@ static PetscErrorCode CallEvents(PetscLogEvent event1, PetscLogEvent event2, Pet
 {
   char *data;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(PetscLogEventBegin(event1, NULL, NULL, NULL, NULL));
   PetscCall(PetscSleep(0.05));
   PetscCall(PetscLogEventBegin(event2, NULL, NULL, NULL, NULL));

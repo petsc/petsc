@@ -13,7 +13,6 @@ int main(int argc, char **argv)
   IS                 ix;
   VecScatter         vscat1, vscat2;
 
-  PetscFunctionBegin;
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &nproc));

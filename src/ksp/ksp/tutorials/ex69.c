@@ -25,7 +25,7 @@ PetscErrorCode ComputeSolution(DM da, PetscGLL *gll, Vec u)
   PetscReal    xd;
   Vec          x;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xn, NULL, NULL));
   PetscCall(DMGetCoordinates(da, &x));
   PetscCall(DMDAVecGetArray(da, x, &xx));
@@ -51,7 +51,7 @@ PetscErrorCode ComputeRhs(DM da, PetscGLL *gll, Vec b)
   PetscReal    xd;
   Vec          blocal, xlocal;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMDAGetCorners(da, &xs, NULL, NULL, &xn, NULL, NULL));
   xs = xs / (n - 1);
   xn = xn / (n - 1);

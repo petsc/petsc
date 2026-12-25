@@ -29,7 +29,7 @@ static PetscErrorCode DrawFunction(PetscDraw draw, PetscCtx ctx)
   PetscMPIInt size, rank;
   PetscDraw   popup;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(PetscDrawGetWindowSize(draw, &w, &h));
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));

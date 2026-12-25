@@ -96,7 +96,7 @@ typedef struct {
 /* Converts from machine frame (dq) to network (phase a real,imag) reference frame */
 PetscErrorCode dq2ri(PetscScalar Fd, PetscScalar Fq, PetscScalar delta, PetscScalar *Fr, PetscScalar *Fi)
 {
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   *Fr = Fd * PetscSinScalar(delta) + Fq * PetscCosScalar(delta);
   *Fi = -Fd * PetscCosScalar(delta) + Fq * PetscSinScalar(delta);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -105,7 +105,7 @@ PetscErrorCode dq2ri(PetscScalar Fd, PetscScalar Fq, PetscScalar delta, PetscSca
 /* Converts from network frame ([phase a real,imag) to machine (dq) reference frame */
 PetscErrorCode ri2dq(PetscScalar Fr, PetscScalar Fi, PetscScalar delta, PetscScalar *Fd, PetscScalar *Fq)
 {
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   *Fd = Fr * PetscSinScalar(delta) - Fi * PetscCosScalar(delta);
   *Fq = Fr * PetscCosScalar(delta) + Fi * PetscSinScalar(delta);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -122,7 +122,7 @@ PetscErrorCode SetInitialGuess(Vec X, Userctx *user)
   PetscScalar  Id, Iq;      /* Generator dq axis currents */
   PetscScalar  theta, Vd, Vq, SE;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   M[0] = 2 * H[0] / w_s;
   M[1] = 2 * H[1] / w_s;
   M[2] = 2 * H[2] / w_s;
@@ -214,7 +214,7 @@ PetscErrorCode ResidualFunction(SNES snes, Vec X, Vec F, Userctx *user)
   PetscScalar  Zdq_inv[4], det;
   PetscScalar  PD, QD, Vm0, *v0;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(VecZeroEntries(F));
   PetscCall(DMCompositeGetLocalVectors(user->dmpgrid, &Xgen, &Xnet));
   PetscCall(DMCompositeGetLocalVectors(user->dmpgrid, &Fgen, &Fnet));
@@ -329,7 +329,7 @@ PetscErrorCode IFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, Userctx *us
   const PetscScalar *xdot;
   PetscInt           i;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   user->t = t;
 
   PetscCall(TSGetSNES(ts, &snes));
@@ -361,7 +361,7 @@ PetscErrorCode AlgFunction(SNES snes, Vec X, Vec F, PetscCtx ctx)
   PetscScalar *f;
   PetscInt     i;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(ResidualFunction(snes, X, F, user));
   PetscCall(VecGetArray(F, &f));
   for (i = 0; i < ngen; i++) {
@@ -383,7 +383,7 @@ PetscErrorCode PreallocateJacobian(Mat J, Userctx *user)
   PetscInt  i, idx = 0, start = 0;
   PetscInt  ncols;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(PetscMalloc1(user->neqs_pgrid, &d_nnz));
   for (i = 0; i < user->neqs_pgrid; i++) d_nnz[i] = 0;
   /* Generator subsystem */
@@ -450,7 +450,7 @@ PetscErrorCode ResidualJacobian(SNES snes, Vec X, Mat J, Mat B, PetscCtx ctx)
   PetscScalar        dPD_dVr, dPD_dVi, dQD_dVr, dQD_dVi;
   PetscScalar        dIDr_dVr, dIDr_dVi, dIDi_dVr, dIDi_dVi;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(MatZeroEntries(B));
   PetscCall(DMCompositeGetLocalVectors(user->dmpgrid, &Xgen, &Xnet));
   PetscCall(DMCompositeScatter(user->dmpgrid, X, Xgen, Xnet));
@@ -717,7 +717,7 @@ PetscErrorCode AlgJacobian(SNES snes, Vec X, Mat A, Mat B, PetscCtx ctx)
 {
   Userctx *user = (Userctx *)ctx;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(ResidualJacobian(snes, X, A, B, ctx));
   PetscCall(MatSetOption(A, MAT_KEEP_NONZERO_PATTERN, PETSC_TRUE));
   PetscCall(MatZeroRowsIS(A, user->is_diff, 1.0, NULL, NULL));
@@ -735,7 +735,7 @@ PetscErrorCode IJacobian(TS ts, PetscReal t, Vec X, Vec Xdot, PetscReal a, Mat A
   PetscScalar atmp = (PetscScalar)a;
   PetscInt    row;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   user->t = t;
 
   PetscCall(TSGetSNES(ts, &snes));

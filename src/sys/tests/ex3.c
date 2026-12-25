@@ -4,7 +4,7 @@ static char help[] = "Tests catching of floating point exceptions.\n\n";
 
 PetscErrorCode CreateError(PetscReal x)
 {
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   x = 1.0 / x;
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "x = %g\n", (double)x));
   PetscFunctionReturn(PETSC_SUCCESS);

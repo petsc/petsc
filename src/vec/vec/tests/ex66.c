@@ -10,6 +10,7 @@ int main(int argc, char **argv)
   Vec         x, y, z, test;
   VecSignMode types[] = {VEC_SIGN_ZERO_TO_ZERO, VEC_SIGN_ZERO_TO_SIGNED_ZERO, VEC_SIGN_ZERO_TO_SIGNED_UNIT};
 
+  PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   comm = PETSC_COMM_WORLD;
   PetscCall(PetscRandomCreate(comm, &rand));

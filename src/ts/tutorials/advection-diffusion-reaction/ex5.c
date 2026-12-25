@@ -48,7 +48,7 @@ PetscErrorCode InitialConditions(DM da, Vec U)
   Field   **u;
   PetscReal hx, hy, x, y;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMDAGetInfo(da, PETSC_IGNORE, &Mx, &My, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE, PETSC_IGNORE));
 
   hx = 2.5 / (PetscReal)Mx;

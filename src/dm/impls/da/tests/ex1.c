@@ -41,6 +41,7 @@ int main(int argc, char **argv)
   PetscInt      Nx = 4, Ny = 4, Np = 8, bs;
   PetscMPIInt   rank, size;
 
+  PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));

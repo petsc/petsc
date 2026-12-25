@@ -128,7 +128,7 @@ PetscErrorCode EvaluateFunction(Tao tao, Vec X, Vec F, void *ptr)
   PetscReal       *y = user->y, *f, *t = user->t;
   const PetscReal *x;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(X, &x));
   PetscCall(VecGetArray(F, &f));
 
@@ -148,7 +148,7 @@ PetscErrorCode EvaluateJacobian(Tao tao, Vec X, Mat J, Mat Jpre, void *ptr)
   const PetscReal *x;
   PetscReal        base;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(X, &x));
   for (PetscInt i = 0; i < NOBSERVATIONS; i++) {
     base = PetscExpScalar(-x[0] * t[i]) / (x[1] + x[2] * t[i]);
@@ -173,7 +173,7 @@ PetscErrorCode FormStartingPoint(Vec X)
 {
   PetscReal *x;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(VecGetArray(X, &x));
   x[0] = 1.19;
   x[1] = -1.86;
@@ -188,7 +188,7 @@ PetscErrorCode InitializeData(AppCtx *user)
   PetscReal *t = user->t, *y = user->y;
   PetscInt   i = 0;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   y[i]   = 92.9000;
   t[i++] = 0.5000;
   y[i]   = 78.7000;

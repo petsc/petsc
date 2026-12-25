@@ -10,7 +10,7 @@ PetscErrorCode test_vec_ops(void)
   PetscInt    tmp_ind[2];
   Vec         tmp_buf[2];
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "============== %s ==============\n", PETSC_FUNCTION_NAME));
 
   /* create 4 worker vectors */

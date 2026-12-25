@@ -17,6 +17,7 @@ int main(int argc, char **args)
   PetscViewer     singleton;
   PetscInt        indices[] = {0, 1, 2};
 
+  PetscFunctionBeginUser;
   PetscInitialize(&argc, &args, NULL, help);
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));

@@ -11,6 +11,7 @@ int main(int argc, char **argv)
   PetscReal  *rootcoords, *leafcoords;
   PetscViewer viewer;
 
+  PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   comm = PETSC_COMM_WORLD;
   PetscCallMPI(MPI_Comm_rank(comm, &rank));

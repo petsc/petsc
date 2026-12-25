@@ -254,7 +254,7 @@ PetscErrorCode ExactSolution(Vec u, void *c, PetscReal t)
   PetscScalar *uarr;
   PetscReal    x, dx, a = ctxt->a, pi = PETSC_PI;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   dx = (ctxt->xmax - ctxt->xmin) / ((PetscReal)ctxt->imax);
   PetscCall(VecGetOwnershipRange(u, &is, &ie));
   PetscCall(VecGetArray(u, &uarr));
@@ -283,7 +283,7 @@ static PetscErrorCode RKCreate_Gauss(PetscInt nstages, PetscScalar **gauss_A, Pe
   PetscInt     i;
   Mat          G0mat, G1mat, Amat;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(PetscMalloc3(PetscSqr(nstages), &A, nstages, gauss_b, nstages, &c));
   PetscCall(PetscMalloc3(nstages, &b, PetscSqr(nstages), &G0, PetscSqr(nstages), &G1));
   PetscCall(PetscDTGaussQuadrature(nstages, 0., 1., c, b));
@@ -318,7 +318,7 @@ static PetscErrorCode Assemble_AdvDiff(MPI_Comm comm, UserContext *user, Mat *J)
   PetscInt  matis, matie, i;
   PetscReal dx, dx2;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   dx  = (user->xmax - user->xmin) / ((PetscReal)user->imax);
   dx2 = dx * dx;
   PetscCall(MatCreate(comm, J));

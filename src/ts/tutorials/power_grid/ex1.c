@@ -36,7 +36,7 @@ static PetscErrorCode IFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, AppC
   const PetscScalar *u, *udot;
   static PetscScalar R = .4;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(PetscRandomGetValue(ctx->rand, &r));
   if (r > .9) R = .5;
   if (r < .1) R = .4;
@@ -63,7 +63,7 @@ static PetscErrorCode IJacobian(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a
   PetscScalar        J[2][2];
   const PetscScalar *u, *udot;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(U, &u));
   PetscCall(VecGetArrayRead(Udot, &udot));
   J[0][0] = 2.0 * ctx->H * a / ctx->omega_s;

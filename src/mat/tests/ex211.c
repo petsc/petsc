@@ -17,7 +17,7 @@ PetscErrorCode ISGetSeqIS_SameColDist_Private(Mat mat, IS isrow, IS iscol, IS *i
   PetscMPIInt     rank;
   VecScatter      Mvctx;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(PetscObjectGetComm((PetscObject)mat, &comm));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCall(ISGetLocalSize(iscol, &ncols));

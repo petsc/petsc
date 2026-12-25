@@ -14,7 +14,6 @@ int main(int argc, char **argv)
   PetscDrawAxis       axis;
   PetscDrawViewPorts *ports;
 
-  PetscFunctionBegin;
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscViewerDrawResize(PETSC_VIEWER_DRAW_(PETSC_COMM_WORLD), 1200, 800));

@@ -27,7 +27,7 @@ static PetscErrorCode CheckResidual(PetscWeakForm wf, PetscFormKey key, PetscInt
   PetscPointFn **f0, **f1;
   PetscInt       n0, n1, i;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(PetscWeakFormGetResidual(wf, key.label, key.value, key.field, key.part, &n0, &f0, &n1, &f1));
   PetscCheck(n0 == in0, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Found %" PetscInt_FMT " f0 functions != %" PetscInt_FMT " functions input", n0, in0);
   for (i = 0; i < n0; ++i) PetscCheck(f0[i] == if0[i], PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "f0[%" PetscInt_FMT "] != input f0[%" PetscInt_FMT "]", i, i);
@@ -44,7 +44,7 @@ static PetscErrorCode TestSetIndex(PetscWeakForm wf)
   PetscFormKey   key;
   PetscInt       i, j, k, l;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Test", &label));
   key.label = label;
   key.value = value;
@@ -134,7 +134,7 @@ static PetscErrorCode TestAdd(PetscWeakForm wf)
   PetscFormKey   key;
   PetscInt       i, j, k, l;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Test", &label));
   key.label = label;
   key.value = value;
@@ -217,7 +217,7 @@ static PetscErrorCode TestSetIndexAdd(PetscWeakForm wf)
   const PetscInt value = 3, field = 1, part = 2;
   PetscFormKey   key;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Test", &label));
   key.label = label;
   key.value = value;

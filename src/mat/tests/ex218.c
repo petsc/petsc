@@ -11,7 +11,7 @@ static PetscErrorCode MatMult_User(Mat A, Vec X, Vec Y)
 {
   User user;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(MatShellGetContext(A, &user));
   PetscCall(MatMult(user->B, X, Y));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -21,7 +21,7 @@ static PetscErrorCode MatMultTranspose_User(Mat A, Vec X, Vec Y)
 {
   User user;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(MatShellGetContext(A, &user));
   PetscCall(MatMultTranspose(user->B, X, Y));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -31,7 +31,7 @@ static PetscErrorCode MyFunction(PetscCtx ctx, Vec x, Vec y)
 {
   User user = (User)ctx;
 
-  PetscFunctionBegin;
+  PetscFunctionBeginUser;
   PetscCall(MatMult(user->B, x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

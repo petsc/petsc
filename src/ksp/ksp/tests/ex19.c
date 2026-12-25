@@ -178,6 +178,7 @@ PetscErrorCode FormJacobian_Grid(AppCtx *user, GridCtx *grid, Mat *J)
   PetscScalar            two = 2.0, one = 1.0, v[5], hx, hy, hxdhy, hydhx, value;
   ISLocalToGlobalMapping ltogm;
 
+  PetscFunctionBeginUser;
   mx    = grid->mx;
   my    = grid->my;
   hx    = one / (PetscReal)(mx - 1);
@@ -221,8 +222,7 @@ PetscErrorCode FormJacobian_Grid(AppCtx *user, GridCtx *grid, Mat *J)
   PetscCall(ISLocalToGlobalMappingRestoreIndices(ltogm, &ltog));
   PetscCall(MatAssemblyBegin(jac, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(jac, MAT_FINAL_ASSEMBLY));
-
-  return PETSC_SUCCESS;
+  PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 /*TEST
