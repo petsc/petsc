@@ -184,7 +184,7 @@ static PetscErrorCode TSAlpha_Restart(TS ts, PetscBool *initok)
   PetscCall(VecCopy(th->V1, V1));
   PetscCall(TSPostStage(ts, th->stage_time, 0, &X1));
   PetscCall(TSAdaptCheckStage(ts->adapt, ts, th->stage_time, X1, &stageok));
-  if (!stageok) goto finally;
+  if (stageok == PETSC_FALSE) goto finally;
 
   /* Second half step, (t1,X1,V1) -> (t2,X2,V2) */
   th->stage_time += ts->time_step;
@@ -196,7 +196,7 @@ static PetscErrorCode TSAlpha_Restart(TS ts, PetscBool *initok)
   PetscCall(VecCopy(th->V1, V2));
   PetscCall(TSPostStage(ts, th->stage_time, 0, &X2));
   PetscCall(TSAdaptCheckStage(ts->adapt, ts, th->stage_time, X2, &stageok));
-  if (!stageok) goto finally;
+  if (stageok == PETSC_FALSE) goto finally;
 
   /* Compute A0 ~ dV/dt at t0 with backward differences */
   PetscCall(VecZeroEntries(th->A0));
@@ -242,7 +242,7 @@ static PetscErrorCode TSStep_Alpha(TS ts)
   PetscFunctionBegin;
   PetscCall(PetscCitationsRegister(citation, &cited));
 
-  if (!ts->steprollback) {
+  if (ts->steprollback == PETSC_FALSE) {
     if (th->vec_sol_prev) PetscCall(VecCopy(th->X0, th->vec_sol_prev));
     if (th->vec_dot_prev) PetscCall(VecCopy(th->V0, th->vec_dot_prev));
     PetscCall(VecCopy(ts->vec_sol, th->X0));
@@ -252,9 +252,9 @@ static PetscErrorCode TSStep_Alpha(TS ts)
 
   th->status = TS_STEP_INCOMPLETE;
   while (!ts->reason && th->status != TS_STEP_COMPLETE) {
-    if (ts->steprestart) {
+    if (ts->steprestart == PETSC_TRUE) {
       PetscCall(TSAlpha_Restart(ts, &stageok));
-      if (!stageok) goto reject_step;
+      if (stageok == PETSC_FALSE) goto reject_step;
     }
 
     PetscCall(TSAlpha_StageTime(ts));
@@ -263,14 +263,14 @@ static PetscErrorCode TSStep_Alpha(TS ts)
     PetscCall(TSAlpha_SNESSolve(ts, NULL, th->X1));
     PetscCall(TSPostStage(ts, th->stage_time, 0, &th->Xa));
     PetscCall(TSAdaptCheckStage(ts->adapt, ts, th->stage_time, th->Xa, &stageok));
-    if (!stageok) goto reject_step;
+    if (stageok == PETSC_FALSE) goto reject_step;
 
     th->status = TS_STEP_PENDING;
     PetscCall(VecCopy(th->X1, ts->vec_sol));
     PetscCall(VecCopy(th->V1, ts->vec_dot));
     PetscCall(TSAdaptChoose(ts->adapt, ts, ts->time_step, NULL, &next_time_step, &accept));
-    th->status = accept ? TS_STEP_COMPLETE : TS_STEP_INCOMPLETE;
-    if (!accept) {
+    th->status = accept == PETSC_TRUE ? TS_STEP_COMPLETE : TS_STEP_INCOMPLETE;
+    if (accept == PETSC_FALSE) {
       PetscCall(VecCopy(th->X0, ts->vec_sol));
       PetscCall(VecCopy(th->V0, ts->vec_dot));
       ts->time_step = next_time_step;
@@ -318,7 +318,7 @@ static PetscErrorCode TSEvaluateWLTE_Alpha(TS ts, NormType wnormtype, PetscInt *
     *wlte = -1;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (ts->steprestart) {
+  if (ts->steprestart == PETSC_TRUE) {
     /* th->vec_lte_prev is set to the LTE in TSAlpha_Restart() */
     PetscCall(VecAXPY(Y, 1, X));
     PetscCall(VecAXPY(Z, 1, V));
@@ -458,7 +458,7 @@ static PetscErrorCode TSSetUp_Alpha(TS ts)
   PetscCall(TSGetAdapt(ts, &ts->adapt));
   PetscCall(TSAdaptCandidatesClear(ts->adapt));
   PetscCall(PetscObjectTypeCompare((PetscObject)ts->adapt, TSADAPTNONE, &match));
-  if (!match) {
+  if (match == PETSC_FALSE) {
     PetscCall(VecDuplicate(ts->vec_sol, &th->vec_sol_prev));
     PetscCall(VecDuplicate(ts->vec_sol, &th->vec_dot_prev));
     PetscCall(VecDuplicate(ts->vec_sol, &th->vec_lte_work[0]));
@@ -479,7 +479,7 @@ static PetscErrorCode TSSetFromOptions_Alpha(TS ts, PetscOptionItems PetscOption
     PetscBool flg;
     PetscReal radius = 1;
     PetscCall(PetscOptionsReal("-ts_alpha_radius", "Spectral radius (high-frequency dissipation)", "TSAlpha2SetRadius", radius, &radius, &flg));
-    if (flg) PetscCall(TSAlpha2SetRadius(ts, radius));
+    if (flg == PETSC_TRUE) PetscCall(TSAlpha2SetRadius(ts, radius));
     PetscCall(PetscOptionsReal("-ts_alpha_alpha_m", "Algorithmic parameter alpha_m", "TSAlpha2SetParams", th->Alpha_m, &th->Alpha_m, NULL));
     PetscCall(PetscOptionsReal("-ts_alpha_alpha_f", "Algorithmic parameter alpha_f", "TSAlpha2SetParams", th->Alpha_f, &th->Alpha_f, NULL));
     PetscCall(PetscOptionsReal("-ts_alpha_gamma", "Algorithmic parameter gamma", "TSAlpha2SetParams", th->Gamma, &th->Gamma, NULL));
@@ -497,7 +497,7 @@ static PetscErrorCode TSView_Alpha(TS ts, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "  Alpha_m=%g, Alpha_f=%g, Gamma=%g, Beta=%g\n", (double)th->Alpha_m, (double)th->Alpha_f, (double)th->Gamma, (double)th->Beta));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Alpha_m=%g, Alpha_f=%g, Gamma=%g, Beta=%g\n", (double)th->Alpha_m, (double)th->Alpha_f, (double)th->Gamma, (double)th->Beta));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

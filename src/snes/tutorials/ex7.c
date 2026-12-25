@@ -148,7 +148,7 @@ static PetscErrorCode ComputeGamma(PetscInt d, PetscInt ldx, PetscScalar f[])
 // Apply (1 \pm \gamma_\mu)/2
 static PetscErrorCode ComputeGammaFactor(PetscInt d, PetscBool forward, PetscInt ldx, PetscScalar f[])
 {
-  const PetscReal   sign   = forward ? -1. : 1.;
+  const PetscReal   sign   = forward == PETSC_TRUE ? -1. : 1.;
   const PetscScalar fin[4] = {f[0 * ldx], f[1 * ldx], f[2 * ldx], f[3 * ldx]};
 
   PetscFunctionBeginHot;
@@ -197,7 +197,7 @@ static PetscErrorCode ComputeAction(PetscInt d, PetscBool forward, const PetscSc
   PetscFunctionBeginHot;
   // Apply U
   for (PetscInt beta = 0; beta < 4; ++beta) {
-    if (forward) DMPlex_Mult3D_Internal(U, 1, &psi[beta * 3], &tmp[beta * 3]);
+    if (forward == PETSC_TRUE) DMPlex_Mult3D_Internal(U, 1, &psi[beta * 3], &tmp[beta * 3]);
     else DMPlex_MultTranspose3D_Internal(U, 1, &psi[beta * 3], &tmp[beta * 3]);
   }
   // Apply (1 \pm \gamma_\mu)/2 to each color
@@ -429,7 +429,7 @@ static PetscErrorCode TestFreeField(DM dm)
   PetscCall(PetscObjectSetName((PetscObject)DHat, "Dhat"));
   PetscCall(PetscRandomCreate(PETSC_COMM_SELF, &r));
   PetscCall(PetscRandomSetType(r, PETSCRAND48));
-  if (constRhs) PetscCall(VecSet(psi, 1.));
+  if (constRhs == PETSC_TRUE) PetscCall(VecSet(psi, 1.));
   else PetscCall(VecSetRandom(psi, r));
   PetscCall(PetscRandomDestroy(&r));
 
@@ -534,7 +534,7 @@ int main(int argc, char **argv)
   PetscCall(SetupAuxDiscretization(dm, &user));
   PetscCall(DMCreateGlobalVector(dm, &u));
   PetscCall(DMCreateGlobalVector(dm, &f));
-  if (user.printTr) PetscCall(PrintTraversal(dm));
+  if (user.printTr == PETSC_TRUE) PetscCall(PrintTraversal(dm));
   PetscCall(ComputeResidual(dm, u, f));
   PetscCall(VecViewFromOptions(f, NULL, "-res_view"));
   PetscCall(CreateJacobian(dm, &J));

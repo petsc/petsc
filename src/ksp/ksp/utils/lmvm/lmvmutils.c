@@ -36,7 +36,7 @@ PetscErrorCode MatLMVMUpdate(Mat B, Vec X, Vec F)
   PetscValidHeaderSpecific(X, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(F, VEC_CLASSID, 3);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATLMVM, &same));
-  if (!same) PetscFunctionReturn(PETSC_SUCCESS);
+  if (same == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   /* If B has specified layouts, this will check X and F are compatible;
      if B does not have specified layouts, this will adopt them, so that
      this pattern is okay
@@ -122,7 +122,7 @@ PetscErrorCode MatLMVMClearJ0(Mat B)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(B, MAT_CLASSID, 1);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATLMVM, &same));
-  if (!same) PetscFunctionReturn(PETSC_SUCCESS);
+  if (same == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   lmvm = (Mat_LMVM *)B->data;
   PetscCall(MatDestroy(&lmvm->J0));
   PetscCall(KSPDestroy(&lmvm->J0ksp));
@@ -157,10 +157,10 @@ PetscErrorCode MatLMVMSetJ0Scale(Mat B, PetscReal scale)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(B, MAT_CLASSID, 1);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATLMVM, &same));
-  if (!same) PetscFunctionReturn(PETSC_SUCCESS);
+  if (same == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   lmvm = (Mat_LMVM *)B->data;
   PetscCall(PetscObjectTypeCompare((PetscObject)lmvm->J0, MATCONSTANTDIAGONAL, &isconstant));
-  if (!isconstant) PetscCall(MatLMVMClearJ0(B));
+  if (isconstant == PETSC_FALSE) PetscCall(MatLMVMClearJ0(B));
   PetscCall(MatZeroEntries(lmvm->J0));
   PetscCall(MatShift(lmvm->J0, scale));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -169,7 +169,7 @@ PetscErrorCode MatLMVMSetJ0Scale(Mat B, PetscReal scale)
 #if PetscDefined(USE_DEBUG)
   #define PetscValidLogicalCollectiveLayout(layout, v) \
     do { \
-      if (!(layout)->setupcalled) { \
+      if ((layout)->setupcalled == PETSC_FALSE) { \
         PetscMPIInt global[2]; \
         global[0] = (PetscMPIInt)(v); \
         global[1] = -global[0]; \
@@ -192,7 +192,7 @@ static PetscErrorCode MatLMVMCheckArgumentLayout(PetscLayout b, PetscLayout a)
 
   PetscFunctionBegin;
   if (b == a) PetscFunctionReturn(PETSC_SUCCESS); // a layout is compatible with itself
-  if (b->setupcalled && a->setupcalled) {
+  if (b->setupcalled == PETSC_TRUE && a->setupcalled == PETSC_TRUE) {
     // run the standard checks that are guaranteed to error on at least one process if the layouts are incompatible
     PetscCheck(b->N == a->N, b->comm, PETSC_ERR_ARG_SIZ, "argument layout (size %" PetscInt_FMT ") is incompatible with MatLMVM layout (size %" PetscInt_FMT ")", a->N, b->N);
     PetscCheck(b->n == a->n, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "argument layout (local size %" PetscInt_FMT ") is incompatible with MatLMVM layout (local size %" PetscInt_FMT ")", a->n, b->n);
@@ -200,23 +200,23 @@ static PetscErrorCode MatLMVMCheckArgumentLayout(PetscLayout b, PetscLayout a)
   }
   a_is_specified = (a->n >= 0) || (a->N >= 0) ? PETSC_TRUE : PETSC_FALSE;
   PetscValidLogicalCollectiveLayout(a, a_is_specified);
-  PetscCheck(a_is_specified, a->comm, PETSC_ERR_ARG_WRONGSTATE, "argument layout has n == PETSC_DETERMINE and N == PETSC_DECIDE, size must be specified first");
+  PetscCheck(a_is_specified == PETSC_TRUE, a->comm, PETSC_ERR_ARG_WRONGSTATE, "argument layout has n == PETSC_DETERMINE and N == PETSC_DECIDE, size must be specified first");
   b_is_unspecified = (b->n < 0) && (b->N < 0) ? PETSC_TRUE : PETSC_FALSE;
   PetscValidLogicalCollectiveLayout(b, b_is_unspecified);
-  if (b_is_unspecified) PetscFunctionReturn(PETSC_SUCCESS); // any layout can replace an unspecified layout
+  if (b_is_unspecified == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS); // any layout can replace an unspecified layout
   // we don't want to change the setup states in this check, so make duplicates if they have not been setup
-  if (!b->setupcalled) {
+  if (b->setupcalled == PETSC_FALSE) {
     PetscCall(PetscLayoutDuplicate(b, &b_setup));
     PetscCall(PetscLayoutSetUp(b_setup));
   } else PetscCall(PetscLayoutReference(b, &b_setup));
-  if (!a->setupcalled) {
+  if (a->setupcalled == PETSC_FALSE) {
     PetscCall(PetscLayoutDuplicate(a, &a_setup));
     PetscCall(PetscLayoutSetUp(a_setup));
   } else PetscCall(PetscLayoutReference(a, &a_setup));
   PetscCall(PetscLayoutCompare(b_setup, a_setup, &are_compatible));
   PetscCall(PetscLayoutDestroy(&a_setup));
   PetscCall(PetscLayoutDestroy(&b_setup));
-  PetscCheck(are_compatible, b->comm, PETSC_ERR_ARG_SIZ, "argument layout (size %" PetscInt_FMT ") is incompatible with MatLMVM layout (size %" PetscInt_FMT ")", a->N, b->N);
+  PetscCheck(are_compatible == PETSC_TRUE, b->comm, PETSC_ERR_ARG_SIZ, "argument layout (size %" PetscInt_FMT ") is incompatible with MatLMVM layout (size %" PetscInt_FMT ")", a->N, b->N);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -254,7 +254,7 @@ PETSC_INTERN PetscErrorCode MatLMVMUseVecLayoutsIfCompatible(Mat B, Vec X, Vec F
   PetscCall(PetscLayoutSetUp(X->map));
   PetscCall(PetscLayoutReference(F->map, &B->rmap));
   PetscCall(PetscLayoutReference(X->map, &B->cmap));
-  if (lmvm->created_J0) {
+  if (lmvm->created_J0 == PETSC_TRUE) {
     PetscCall(PetscLayoutReference(B->rmap, &lmvm->J0->rmap));
     PetscCall(PetscLayoutReference(B->cmap, &lmvm->J0->cmap));
   }
@@ -287,7 +287,7 @@ PetscErrorCode MatLMVMSetJ0Diag(Mat B, Vec V)
   PetscValidHeaderSpecific(B, MAT_CLASSID, 1);
   PetscValidHeaderSpecific(V, VEC_CLASSID, 2);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATLMVM, &same));
-  if (!same) PetscFunctionReturn(PETSC_SUCCESS);
+  if (same == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCheckSameComm(B, 1, V, 2);
   PetscCall(MatLMVMUseJ0DiagLayoutsIfCompatible(B, V));
   PetscCall(MatCreate(PetscObjectComm((PetscObject)B), &J0diag));
@@ -308,7 +308,7 @@ PETSC_INTERN PetscErrorCode MatLMVMGetJ0InvDiag(Mat B, Vec *V)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)lmvm->J0, MATDIAGONAL, &isvdiag));
-  if (!isvdiag) {
+  if (isvdiag == PETSC_FALSE) {
     PetscCall(MatLMVMClearJ0(B));
     PetscCall(MatSetType(lmvm->J0, MATDIAGONAL));
     PetscCall(MatZeroEntries(lmvm->J0));
@@ -338,12 +338,12 @@ PETSC_INTERN PetscErrorCode MatLMVMJ0KSPIsExact(Mat B, PetscBool *is_exact)
   PetscFunctionBegin;
   *is_exact = PETSC_FALSE;
   PetscCall(PetscObjectTypeCompare((PetscObject)lmvm->J0ksp, KSPPREONLY, &is_preonly));
-  if (!is_preonly) PetscFunctionReturn(PETSC_SUCCESS);
+  if (is_preonly == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(KSPGetPC(lmvm->J0ksp, &pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCMAT, &is_pcmat));
-  if (!is_pcmat) PetscFunctionReturn(PETSC_SUCCESS);
+  if (is_pcmat == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PCGetOperatorsSet(pc, NULL, &has_pmat));
-  if (!has_pmat) PetscFunctionReturn(PETSC_SUCCESS);
+  if (has_pmat == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PCGetOperators(pc, NULL, &pc_pmat));
   if (pc_pmat != lmvm->J0) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PCMatGetApplyOperation(pc, &matop));
@@ -380,7 +380,7 @@ PetscErrorCode MatLMVMSetJ0(Mat B, Mat J0)
   PetscValidHeaderSpecific(B, MAT_CLASSID, 1);
   PetscValidHeaderSpecific(J0, MAT_CLASSID, 2);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATLMVM, &same));
-  if (!same) PetscFunctionReturn(PETSC_SUCCESS);
+  if (same == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   lmvm = (Mat_LMVM *)B->data;
   if (J0 == lmvm->J0) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCheckSameComm(B, 1, J0, 2);
@@ -390,12 +390,12 @@ PetscErrorCode MatLMVMSetJ0(Mat B, Mat J0)
   lmvm->J0         = J0;
   lmvm->created_J0 = PETSC_FALSE;
   PetscCall(MatHasOperation(J0, MATOP_SOLVE, &J0_has_solve));
-  if (J0_has_solve) {
+  if (J0_has_solve == PETSC_TRUE) {
     PetscCall(KSPDestroy(&lmvm->J0ksp));
     PetscCall(MatLMVMCreateJ0KSP_ExactInverse(B, &lmvm->J0ksp));
     lmvm->created_J0ksp = PETSC_TRUE;
   } else {
-    if (lmvm->created_J0ksp) {
+    if (lmvm->created_J0ksp == PETSC_TRUE) {
       PetscBool is_preonly, is_pcmat = PETSC_FALSE, is_pcmat_solve = PETSC_FALSE;
       PC        pc;
 
@@ -403,14 +403,14 @@ PetscErrorCode MatLMVMSetJ0(Mat B, Mat J0)
       PetscCall(KSPGetPC(lmvm->J0ksp, &pc));
       if (pc) {
         PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCMAT, &is_pcmat));
-        if (is_pcmat) {
+        if (is_pcmat == PETSC_TRUE) {
           MatOperation matop;
 
           PetscCall(PCMatGetApplyOperation(pc, &matop));
           if (matop == MATOP_SOLVE) is_pcmat_solve = PETSC_TRUE;
         }
       }
-      if (is_preonly && is_pcmat_solve) {
+      if (is_preonly == PETSC_TRUE && is_pcmat_solve == PETSC_TRUE) {
         /* The KSP is one created by LMVM for a mat that has a MatSolve() implementation.  Because this new J0 doesn't, change it to
            a default KSP */
         PetscCall(KSPDestroy(&lmvm->J0ksp));
@@ -451,11 +451,11 @@ PetscErrorCode MatLMVMSetJ0PC(Mat B, PC J0pc)
   PetscValidHeaderSpecific(B, MAT_CLASSID, 1);
   PetscValidHeaderSpecific(J0pc, PC_CLASSID, 2);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATLMVM, &same));
-  if (!same) PetscFunctionReturn(PETSC_SUCCESS);
+  if (same == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   lmvm = (Mat_LMVM *)B->data;
   PetscCall(PCGetOperatorsSet(J0pc, &mat_set, &pmat_set));
-  PetscCheck(mat_set || pmat_set, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONGSTATE, "PC has not operators, call PCSetOperators() before MatLMVMSetJ0PC()");
-  if (mat_set) PetscCall(PCGetOperators(J0pc, &J0, NULL));
+  PetscCheck(mat_set == PETSC_TRUE || pmat_set == PETSC_TRUE, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONGSTATE, "PC has not operators, call PCSetOperators() before MatLMVMSetJ0PC()");
+  if (mat_set == PETSC_TRUE) PetscCall(PCGetOperators(J0pc, &J0, NULL));
   else PetscCall(PCGetOperators(J0pc, NULL, &J0));
   PetscCall(KSPGetPC(lmvm->J0ksp, &current_pc));
   if (J0pc == current_pc && J0 == lmvm->J0) PetscFunctionReturn(PETSC_SUCCESS);
@@ -493,11 +493,11 @@ PetscErrorCode MatLMVMSetJ0KSP(Mat B, KSP J0ksp)
   PetscValidHeaderSpecific(B, MAT_CLASSID, 1);
   PetscValidHeaderSpecific(J0ksp, KSP_CLASSID, 2);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATLMVM, &same));
-  if (!same) PetscFunctionReturn(PETSC_SUCCESS);
+  if (same == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   lmvm = (Mat_LMVM *)B->data;
   PetscCall(KSPGetOperatorsSet(J0ksp, &mat_set, &pmat_set));
-  PetscCheck(mat_set || pmat_set, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONGSTATE, "PC has not operators, call PCSetOperators() before MatLMVMSetJ0PC()");
-  if (mat_set) PetscCall(KSPGetOperators(J0ksp, &J0, NULL));
+  PetscCheck(mat_set == PETSC_TRUE || pmat_set == PETSC_TRUE, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONGSTATE, "PC has not operators, call PCSetOperators() before MatLMVMSetJ0PC()");
+  if (mat_set == PETSC_TRUE) PetscCall(KSPGetOperators(J0ksp, &J0, NULL));
   else PetscCall(KSPGetOperators(J0ksp, NULL, &J0));
   if (J0ksp == lmvm->J0ksp && lmvm->J0 == J0) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(MatLMVMSetJ0(B, J0));
@@ -536,7 +536,7 @@ PetscErrorCode MatLMVMGetJ0(Mat B, Mat *J0)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(B, MAT_CLASSID, 1);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATLMVM, &same));
-  PetscCheck(same, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONG, "Matrix must be an LMVM-type.");
+  PetscCheck(same == PETSC_TRUE, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONG, "Matrix must be an LMVM-type.");
   lmvm = (Mat_LMVM *)B->data;
   *J0  = lmvm->J0;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -564,7 +564,7 @@ PetscErrorCode MatLMVMGetJ0PC(Mat B, PC *J0pc)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(B, MAT_CLASSID, 1);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATLMVM, &same));
-  PetscCheck(same, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONG, "Matrix must be an LMVM-type.");
+  PetscCheck(same == PETSC_TRUE, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONG, "Matrix must be an LMVM-type.");
   lmvm = (Mat_LMVM *)B->data;
   PetscCall(KSPGetPC(lmvm->J0ksp, J0pc));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -592,7 +592,7 @@ PetscErrorCode MatLMVMGetJ0KSP(Mat B, KSP *J0ksp)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(B, MAT_CLASSID, 1);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATLMVM, &same));
-  PetscCheck(same, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONG, "Matrix must be an LMVM-type.");
+  PetscCheck(same == PETSC_TRUE, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONG, "Matrix must be an LMVM-type.");
   lmvm   = (Mat_LMVM *)B->data;
   *J0ksp = lmvm->J0ksp;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -660,9 +660,9 @@ PetscErrorCode MatLMVMApplyJ0Inv(Mat B, Vec X, Vec Y)
   Mat_LMVM *lmvm = (Mat_LMVM *)B->data;
 
   PetscFunctionBegin;
-  if (lmvm->disable_ksp_viewers) PetscCall(PetscOptionsPushCreateViewerOff(PETSC_TRUE));
+  if (lmvm->disable_ksp_viewers == PETSC_TRUE) PetscCall(PetscOptionsPushCreateViewerOff(PETSC_TRUE));
   PetscCall(KSPSolve(lmvm->J0ksp, X, Y));
-  if (lmvm->disable_ksp_viewers) PetscCall(PetscOptionsPopCreateViewerOff());
+  if (lmvm->disable_ksp_viewers == PETSC_TRUE) PetscCall(PetscOptionsPopCreateViewerOff());
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -671,9 +671,9 @@ PETSC_INTERN PetscErrorCode MatLMVMApplyJ0InvTranspose(Mat B, Vec X, Vec Y)
   Mat_LMVM *lmvm = (Mat_LMVM *)B->data;
 
   PetscFunctionBegin;
-  if (lmvm->disable_ksp_viewers) PetscCall(PetscOptionsPushCreateViewerOff(PETSC_TRUE));
+  if (lmvm->disable_ksp_viewers == PETSC_TRUE) PetscCall(PetscOptionsPushCreateViewerOff(PETSC_TRUE));
   PetscCall(KSPSolveTranspose(lmvm->J0ksp, X, Y));
-  if (lmvm->disable_ksp_viewers) PetscCall(PetscOptionsPopCreateViewerOff());
+  if (lmvm->disable_ksp_viewers == PETSC_TRUE) PetscCall(PetscOptionsPopCreateViewerOff());
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -716,7 +716,7 @@ PetscErrorCode MatLMVMIsAllocated(Mat B, PetscBool *flg)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(B, MAT_CLASSID, 1);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATLMVM, &same));
-  PetscCheck(same, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONG, "Matrix must be an LMVM-type.");
+  PetscCheck(same == PETSC_TRUE, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONG, "Matrix must be an LMVM-type.");
   *flg = B->preallocated;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -750,7 +750,7 @@ PetscErrorCode MatLMVMAllocate(Mat B, Vec X, Vec F)
   PetscValidHeaderSpecific(X, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(F, VEC_CLASSID, 3);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATLMVM, &same));
-  if (!same) PetscFunctionReturn(PETSC_SUCCESS);
+  if (same == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   lmvm = (Mat_LMVM *)B->data;
   PetscCall(MatAllocate_LMVM(B, X, F));
   PetscCall(MatLMVMAllocate(lmvm->J0, X, F));
@@ -775,7 +775,7 @@ PetscErrorCode MatLMVMResetShift(Mat B)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(B, MAT_CLASSID, 1);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATLMVM, &same));
-  if (!same) PetscFunctionReturn(PETSC_SUCCESS);
+  if (same == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   lmvm        = (Mat_LMVM *)B->data;
   lmvm->shift = 0.0;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -789,7 +789,7 @@ PETSC_INTERN PetscErrorCode MatLMVMReset_Internal(Mat B, MatLMVMResetMode mode)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(B, MAT_CLASSID, 1);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATLMVM, &same));
-  if (!same) PetscFunctionReturn(PETSC_SUCCESS);
+  if (same == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   lmvm = (Mat_LMVM *)B->data;
   PetscCall(MatLMVMReset_Internal(lmvm->J0, mode));
   if (lmvm->ops->reset) PetscCall((*lmvm->ops->reset)(B, mode));
@@ -827,10 +827,10 @@ PetscErrorCode MatLMVMReset(Mat B, PetscBool destructive)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(B, MAT_CLASSID, 1);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATLMVM, &same));
-  if (!same) PetscFunctionReturn(PETSC_SUCCESS);
+  if (same == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   lmvm = (Mat_LMVM *)B->data;
   PetscCall(PetscInfo(B, "Resetting %s after %" PetscInt_FMT " iterations\n", ((PetscObject)B)->type_name, lmvm->k));
-  PetscCall(MatLMVMReset_Internal(B, destructive ? MAT_LMVM_RESET_ALL : MAT_LMVM_RESET_HISTORY));
+  PetscCall(MatLMVMReset_Internal(B, destructive == PETSC_TRUE ? MAT_LMVM_RESET_ALL : MAT_LMVM_RESET_HISTORY));
   ++lmvm->nresets;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -858,7 +858,7 @@ PetscErrorCode MatLMVMSetHistorySize(Mat B, PetscInt hist_size)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(B, MAT_CLASSID, 1);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATLMVM, &same));
-  if (!same) PetscFunctionReturn(PETSC_SUCCESS);
+  if (same == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCheck(hist_size >= 0, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONG, "QN history size must be a non-negative integer.");
   if (lmvm->m != hist_size) PetscCall(MatLMVMReset_Internal(B, MAT_LMVM_RESET_BASES));
   lmvm->m = hist_size;
@@ -888,7 +888,7 @@ PetscErrorCode MatLMVMGetHistorySize(Mat B, PetscInt *hist_size)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(B, MAT_CLASSID, 1);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATLMVM, &same));
-  if (!same) PetscFunctionReturn(PETSC_SUCCESS);
+  if (same == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   *hist_size = lmvm->m;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -919,7 +919,7 @@ PetscErrorCode MatLMVMGetUpdateCount(Mat B, PetscInt *nupdates)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(B, MAT_CLASSID, 1);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATLMVM, &same));
-  PetscCheck(same, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONG, "Matrix must be an LMVM-type.");
+  PetscCheck(same == PETSC_TRUE, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONG, "Matrix must be an LMVM-type.");
   lmvm      = (Mat_LMVM *)B->data;
   *nupdates = lmvm->nupdates;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -947,7 +947,7 @@ PetscErrorCode MatLMVMGetRejectCount(Mat B, PetscInt *nrejects)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(B, MAT_CLASSID, 1);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATLMVM, &same));
-  PetscCheck(same, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONG, "Matrix must be an LMVM-type.");
+  PetscCheck(same == PETSC_TRUE, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONG, "Matrix must be an LMVM-type.");
   lmvm      = (Mat_LMVM *)B->data;
   *nrejects = lmvm->nrejects;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -959,7 +959,7 @@ PETSC_INTERN PetscErrorCode MatLMVMGetJ0Scalar(Mat B, PetscBool *is_scalar, Pets
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)lmvm->J0, MATCONSTANTDIAGONAL, is_scalar));
-  if (*is_scalar) PetscCall(MatConstantDiagonalGetConstant(lmvm->J0, scale));
+  if (*is_scalar == PETSC_TRUE) PetscCall(MatConstantDiagonalGetConstant(lmvm->J0, scale));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1059,7 +1059,7 @@ PETSC_INTERN PetscErrorCode MatLMVMGetUpdatedBasis(Mat B, MatLMVMBasisType type,
     PetscAssertPointer(returned_type, 4);
     PetscAssertPointer(scale, 5);
     PetscCall(MatLMVMGetJ0Scalar(B, &is_scalar, &scale_));
-    if (is_scalar) {
+    if (is_scalar == PETSC_TRUE) {
       *basis_p       = lmvm->basis[type == LMBASIS_B0S ? LMBASIS_S : LMBASIS_Y];
       *returned_type = (type == LMBASIS_B0S) ? LMBASIS_S : LMBASIS_Y;
       *scale         = (type == LMBASIS_B0S) ? scale_ : (1.0 / scale_);
@@ -1106,10 +1106,10 @@ PETSC_INTERN PetscErrorCode MatLMVMBasisGetVecRead(Mat B, MatLMVMBasisType type,
   case LMBASIS_H0Y:
     // if B_0 = gamma * I, do not actually compute these bases
     PetscCall(MatLMVMGetJ0Scalar(B, &is_scalar, &scale_));
-    if (is_scalar) {
+    if (is_scalar == PETSC_TRUE) {
       *scale = (type == LMBASIS_B0S) ? scale_ : (1.0 / scale_);
       PetscCall(LMBasisGetVecRead(lmvm->basis[type == LMBASIS_B0S ? LMBASIS_S : LMBASIS_Y], i, y));
-    } else if (lmvm->do_not_cache_J0_products) {
+    } else if (lmvm->do_not_cache_J0_products == PETSC_TRUE) {
       Vec     tmp;
       Vec     w;
       LMBasis orig_basis = (type == LMBASIS_B0S) ? lmvm->basis[LMBASIS_S] : lmvm->basis[LMBASIS_Y];
@@ -1149,9 +1149,9 @@ PETSC_INTERN PetscErrorCode MatLMVMBasisRestoreVecRead(Mat B, MatLMVMBasisType t
   case LMBASIS_H0Y:
     // if B_0 = gamma * I, do not actually compute these bases
     PetscCall(MatLMVMGetJ0Scalar(B, &is_scalar, &scale_));
-    if (is_scalar) {
+    if (is_scalar == PETSC_TRUE) {
       PetscCall(LMBasisRestoreVecRead(lmvm->basis[type == LMBASIS_B0S ? LMBASIS_S : LMBASIS_Y], i, y));
-    } else if (lmvm->do_not_cache_J0_products) {
+    } else if (lmvm->do_not_cache_J0_products == PETSC_TRUE) {
       LMBasis size_basis = lmvm->basis[MatLMVMBasisSizeOf(type)];
 
       PetscCall(LMBasisRestoreWorkVec(size_basis, y));
@@ -1230,13 +1230,13 @@ static PetscErrorCode MatLMVMApplyVecsThenOp(PetscScalar alpha, Mat B, PetscInt 
 PETSC_INTERN PetscErrorCode MatLMVMBasisGEMVH(Mat B, MatLMVMBasisType type, PetscInt oldest, PetscInt next, PetscScalar alpha, Vec v, PetscScalar beta, Vec array)
 {
   Mat_LMVM        *lmvm              = (Mat_LMVM *)B->data;
-  PetscBool        cache_J0_products = lmvm->do_not_cache_J0_products ? PETSC_FALSE : PETSC_TRUE;
+  PetscBool        cache_J0_products = lmvm->do_not_cache_J0_products == PETSC_TRUE ? PETSC_FALSE : PETSC_TRUE;
   LMBasis          basis;
   MatLMVMBasisType basis_t;
   PetscScalar      gamma;
 
   PetscFunctionBegin;
-  if (cache_J0_products || type == LMBASIS_S || type == LMBASIS_Y) {
+  if (cache_J0_products == PETSC_TRUE || type == LMBASIS_S || type == LMBASIS_Y) {
     PetscCall(MatLMVMGetUpdatedBasis(B, type, &basis, &basis_t, &gamma));
     PetscCall(LMBasisGEMVH(basis, oldest, next, alpha * gamma, v, beta, array));
   } else {
@@ -1266,11 +1266,11 @@ PETSC_INTERN PetscErrorCode MatLMVMBasisGEMVH(Mat B, MatLMVMBasisType type, Pets
 PETSC_INTERN PetscErrorCode MatLMVMBasisGEMV(Mat B, MatLMVMBasisType type, PetscInt oldest, PetscInt next, PetscScalar alpha, Vec x, PetscScalar beta, Vec y)
 {
   Mat_LMVM *lmvm              = (Mat_LMVM *)B->data;
-  PetscBool cache_J0_products = lmvm->do_not_cache_J0_products ? PETSC_FALSE : PETSC_TRUE;
+  PetscBool cache_J0_products = lmvm->do_not_cache_J0_products == PETSC_TRUE ? PETSC_FALSE : PETSC_TRUE;
   LMBasis   basis             = NULL; // g++-9.4 reports a false -Wmaybe-uninitialized without this
 
   PetscFunctionBegin;
-  if (cache_J0_products || type == LMBASIS_S || type == LMBASIS_Y) {
+  if (cache_J0_products == PETSC_TRUE || type == LMBASIS_S || type == LMBASIS_Y) {
     PetscScalar      gamma;
     MatLMVMBasisType base_type;
 

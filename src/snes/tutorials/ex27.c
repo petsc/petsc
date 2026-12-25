@@ -687,7 +687,7 @@ int main(int argc, char **argv)
   PetscCall(PetscObjectSetName((PetscObject)u, "Primal Solution "));
   PetscCall(VecViewFromOptions(u, NULL, "-primal_sol_vec_view"));
 
-  if (user.byHand) {
+  if (user.byHand == PETSC_TRUE) {
     // Set up and solve mixed problem
     PetscCall(DMClone(dm, &mdm));
     PetscCall(SNESCreate(PETSC_COMM_WORLD, &msnes));

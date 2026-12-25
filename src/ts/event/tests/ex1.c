@@ -165,7 +165,7 @@ PetscErrorCode PreStep(TS ts)
   PetscCall(TSGetSolution(ts, &x));
   PetscCall(VecGetArrayRead(x, &a));
   PetscCall(TSGetStepResize(ts, &flg));
-  PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), "%-10s-> step %" PetscInt_FMT " time %g value %g%s\n", PETSC_FUNCTION_NAME, n, (double)t, (double)PetscRealPart(a[0]), flg ? " resized" : ""));
+  PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), "%-10s-> step %" PetscInt_FMT " time %g value %g%s\n", PETSC_FUNCTION_NAME, n, (double)t, (double)PetscRealPart(a[0]), flg == PETSC_TRUE ? " resized" : ""));
   PetscCall(VecRestoreArrayRead(x, &a));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -230,7 +230,7 @@ PetscErrorCode TransferSetUp(TS ts, PetscInt n, PetscReal t, Vec x, PetscBool *f
     nt[1] = 2;
   }
   *flg = (PetscBool)(nt[0] && n && n % (nt[0]) == 0);
-  if (*flg) nt[0] += nt[1];
+  if (*flg == PETSC_TRUE) nt[0] += nt[1];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

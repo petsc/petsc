@@ -251,11 +251,11 @@ static PetscErrorCode triangulateAndFormProl(IS selected_2, PetscInt data_stride
       sid /= 2;
       for (jj = 0; jj < nFineLoc; jj++) {
         PetscBool sel = PETSC_TRUE;
-        for (kk = 0; kk < nselected_2 && sel; kk++) {
+        for (kk = 0; kk < nselected_2 && sel == PETSC_TRUE; kk++) {
           PetscInt lid = selected_idx_2[kk];
           if (lid == jj) sel = PETSC_FALSE;
         }
-        if (sel) fprintf(file, "%d %e %e\n", sid++, (double)coords[jj], (double)coords[data_stride + jj]);
+        if (sel == PETSC_TRUE) fprintf(file, "%d %e %e\n", sid++, (double)coords[jj], (double)coords[data_stride + jj]);
       }
       fclose(file);
       PetscCheck(sid == nPlotPts, PETSC_COMM_SELF, PETSC_ERR_PLIB, "sid %d != nPlotPts %d", sid, nPlotPts);
@@ -281,7 +281,7 @@ static PetscErrorCode triangulateAndFormProl(IS selected_2, PetscInt data_stride
     for (mm = clid = 0; mm < nFineLoc; mm++) {
       PetscBool ise;
       PetscCall(PetscCDIsEmptyAt(agg_lists_1, mm, &ise));
-      if (!ise) {
+      if (ise == PETSC_FALSE) {
         const PetscInt lid = mm;
         PetscScalar    AA[3][3];
         PetscBLASInt   N = 3, NRHS = 1, LDA = 3, IPIV[3], LDB = 3;
@@ -304,7 +304,7 @@ static PetscErrorCode triangulateAndFormProl(IS selected_2, PetscInt data_stride
             PetscInt        clids[3];
 
             /* look for it */
-            for (tid = node_tri[clid], jj = 0; jj < 5 && !haveit && tid != -1; jj++) {
+            for (tid = node_tri[clid], jj = 0; jj < 5 && haveit == PETSC_FALSE && tid != -1; jj++) {
               for (tt = 0; tt < 3; tt++) {
                 PetscInt cid2 = mid.trianglelist[3 * tid + tt];
                 PetscInt lid2 = selected_idx_2[cid2];
@@ -332,9 +332,9 @@ static PetscErrorCode triangulateAndFormProl(IS selected_2, PetscInt data_stride
               tid = mid.neighborlist[3 * tid + idx];
             }
 
-            if (!haveit) {
+            if (haveit == PETSC_FALSE) {
               /* brute force */
-              for (tid = 0; tid < mid.numberoftriangles && !haveit; tid++) {
+              for (tid = 0; tid < mid.numberoftriangles && haveit == PETSC_FALSE; tid++) {
                 for (tt = 0; tt < 3; tt++) {
                   PetscInt cid2 = mid.trianglelist[3 * tid + tt];
                   PetscInt lid2 = selected_idx_2[cid2];
@@ -348,7 +348,7 @@ static PetscErrorCode triangulateAndFormProl(IS selected_2, PetscInt data_stride
                 {
                   PetscBool have  = PETSC_TRUE;
                   PetscReal worst = 0.0, v;
-                  for (tt = 0; tt < 3 && have; tt++) {
+                  for (tt = 0; tt < 3 && have == PETSC_TRUE; tt++) {
                     if (PetscRealPart(alpha[tt]) > 1.0 + EPS || PetscRealPart(alpha[tt]) < -EPS) have = PETSC_FALSE;
                     if ((v = PetscAbs(PetscRealPart(alpha[tt]) - 0.5)) > worst) worst = v;
                   }
@@ -360,7 +360,7 @@ static PetscErrorCode triangulateAndFormProl(IS selected_2, PetscInt data_stride
                 }
               }
             }
-            if (!haveit) {
+            if (haveit == PETSC_FALSE) {
               if (best_alpha > *a_worst_best) *a_worst_best = best_alpha;
               /* use best one */
               for (tt = 0; tt < 3; tt++) {
@@ -554,7 +554,7 @@ static PetscErrorCode PCGAMGCoarsen_GEO(PC a_pc, Mat *a_Gmat, PetscCoarsenData *
     for (Ii = 0; Ii < nloc; Ii++) {
       PetscCall(PetscRandomGetValueReal(rand, &rr));
       iSwapIndex = (PetscInt)(rr * nloc);
-      if (!bIndexSet[iSwapIndex] && iSwapIndex != Ii) {
+      if (bIndexSet[iSwapIndex] == PETSC_FALSE && iSwapIndex != Ii) {
         GAMGNode iTemp        = gnodes[iSwapIndex];
         gnodes[iSwapIndex]    = gnodes[Ii];
         gnodes[Ii]            = iTemp;

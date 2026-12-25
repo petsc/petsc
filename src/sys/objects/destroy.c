@@ -110,11 +110,11 @@ PetscErrorCode PetscObjectViewFromOptions(PetscObject obj, PetscObject bobj, con
   PetscFunctionBegin;
   PetscValidHeader(obj, 1);
   if (bobj) PetscValidHeader(bobj, 2);
-  if (incall) PetscFunctionReturn(PETSC_SUCCESS);
+  if (incall == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   incall = PETSC_TRUE;
   prefix = bobj ? bobj->prefix : obj->prefix;
   PetscCall(PetscOptionsCreateViewer(PetscObjectComm(obj), obj->options, prefix, name, &viewer, &format, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscViewerPushFormat(viewer, format));
     PetscCall(PetscObjectView(obj, viewer));
     PetscCall(PetscViewerFlush(viewer));
@@ -157,10 +157,10 @@ PetscErrorCode PetscObjectViewSynchronizedFromOptions(PetscObject obj, PetscObje
   PetscFunctionBegin;
   PetscValidHeader(obj, 1);
   PetscValidHeader(sobj, 2);
-  if (incall) PetscFunctionReturn(PETSC_SUCCESS);
+  if (incall == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   incall = PETSC_TRUE;
   PetscCall(PetscOptionsCreateViewer(PetscObjectComm(sobj), obj->options, obj->prefix, name, &viewer, &format, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscViewer selfviewer;
 
     PetscCall(PetscViewerPushFormat(viewer, format));
@@ -300,7 +300,7 @@ PetscErrorCode PetscObjectTypeCompareAny(PetscObject obj, PetscBool *match, cons
   while (type_name && type_name[0]) {
     PetscBool found;
     PetscCall(PetscObjectTypeCompare(obj, type_name, &found));
-    if (found) {
+    if (found == PETSC_TRUE) {
       *match = PETSC_TRUE;
       break;
     }
@@ -338,7 +338,7 @@ PetscErrorCode PetscObjectBaseTypeCompareAny(PetscObject obj, PetscBool *match, 
   while (type_name && type_name[0]) {
     PetscBool found;
     PetscCall(PetscObjectBaseTypeCompare(obj, type_name, &found));
-    if (found) {
+    if (found == PETSC_TRUE) {
       *match = PETSC_TRUE;
       break;
     }

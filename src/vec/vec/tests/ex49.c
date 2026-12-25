@@ -59,7 +59,7 @@ int main(int argc, char **argv)
       When the vector is destroyed, memory used by the pattern is freed. One can also do it early with a call
           VecSetOption(v, VEC_SUBSET_OFF_PROC_ENTRIES, PETSC_FALSE);
      */
-    if (saveCommunicationPattern) PetscCall(VecSetOption(v, VEC_SUBSET_OFF_PROC_ENTRIES, flag));
+    if (saveCommunicationPattern == PETSC_TRUE) PetscCall(VecSetOption(v, VEC_SUBSET_OFF_PROC_ENTRIES, flag));
     PetscCall(VecSet(v, 0.0));
 
     for (i = 0; i < n; ++i) {

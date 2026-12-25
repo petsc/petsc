@@ -157,7 +157,7 @@ static PetscErrorCode SNESLineSearchApply_CP(SNESLineSearch linesearch)
     }
 
     /* if lambda is infinity or NaN, do not accept update but exit with previous lambda */
-    if (PetscIsInfOrNanReal(lambda_update)) {
+    if (PetscIsInfOrNanReal(lambda_update) == PETSC_TRUE) {
       if (monitor) {
         PetscCall(PetscViewerASCIIAddTab(monitor, ((PetscObject)linesearch)->tablevel));
         PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: lambda_update is infinity or NaN\n"));
@@ -179,8 +179,8 @@ static PetscErrorCode SNESLineSearchApply_CP(SNESLineSearch linesearch)
   /* postcheck */
   PetscCall(SNESLineSearchSetLambda(linesearch, lambda));
   PetscCall(SNESLineSearchPostCheck(linesearch, X, Y, W, &changed_y, &changed_w));
-  if (changed_y) {
-    if (!changed_w) PetscCall(VecWAXPY(W, -lambda, Y, X));
+  if (changed_y == PETSC_TRUE) {
+    if (changed_w == PETSC_FALSE) PetscCall(VecWAXPY(W, -lambda, Y, X));
     if (linesearch->ops->viproject) PetscCall((*linesearch->ops->viproject)(snes, W));
   }
   PetscCall(VecCopy(W, X));

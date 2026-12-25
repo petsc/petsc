@@ -31,7 +31,7 @@ static PetscErrorCode KSPGuessReset_Fischer(KSPGuess guess)
   if (itg->xtilde) PetscCall(VecGetLayout(itg->xtilde[0], &vlay));
   cong = PETSC_FALSE;
   if (vlay && Alay) PetscCall(PetscLayoutCompare(Alay, vlay, &cong));
-  if (!cong) {
+  if (cong == PETSC_FALSE) {
     PetscCall(VecDestroyVecs(itg->maxl, &itg->btilde));
     PetscCall(VecDestroyVecs(itg->maxl, &itg->xtilde));
     PetscCall(VecDestroy(&itg->guess));
@@ -85,7 +85,7 @@ static PetscErrorCode KSPGuessFormGuess_Fischer_1(KSPGuess guess, Vec b, Vec x)
   PetscFunctionBegin;
   PetscCall(VecSet(x, 0.0));
   PetscCall(VecMDot(b, itg->curl, itg->btilde, itg->alpha));
-  if (itg->monitor) {
+  if (itg->monitor == PETSC_TRUE) {
     PetscCall(PetscPrintf(((PetscObject)guess)->comm, "KSPFischerGuess alphas ="));
     for (i = 0; i < itg->curl; i++) PetscCall(PetscPrintf(((PetscObject)guess)->comm, " %g", (double)PetscAbsScalar(itg->alpha[i])));
     PetscCall(PetscPrintf(((PetscObject)guess)->comm, "\n"));
@@ -144,7 +144,7 @@ static PetscErrorCode KSPGuessFormGuess_Fischer_2(KSPGuess guess, Vec b, Vec x)
   PetscFunctionBegin;
   PetscCall(VecSet(x, 0.0));
   PetscCall(VecMDot(b, itg->curl, itg->xtilde, itg->alpha));
-  if (itg->monitor) {
+  if (itg->monitor == PETSC_TRUE) {
     PetscCall(PetscPrintf(((PetscObject)guess)->comm, "KSPFischerGuess alphas ="));
     for (i = 0; i < itg->curl; i++) PetscCall(PetscPrintf(((PetscObject)guess)->comm, " %g", (double)PetscAbsScalar(itg->alpha[i])));
     PetscCall(PetscPrintf(((PetscObject)guess)->comm, "\n"));
@@ -258,7 +258,7 @@ static PetscErrorCode KSPGuessFormGuess_Fischer_3(KSPGuess guess, Vec b, Vec x)
     }
     PetscCall(PetscFPTrapPop());
 
-    if (itg->monitor && info == 0) {
+    if (itg->monitor == PETSC_TRUE && info == 0) {
       PetscCall(PetscPrintf(((PetscObject)guess)->comm, "KSPFischerGuess correlation rank = %" PetscBLASInt_FMT "\n", blas_rank));
       PetscCall(PetscPrintf(((PetscObject)guess)->comm, "KSPFischerGuess singular values = "));
       for (i = 0; i < itg->curl; i++) PetscCall(PetscPrintf(((PetscObject)guess)->comm, " %g", (double)s_values[i]));
@@ -288,7 +288,7 @@ static PetscErrorCode KSPGuessUpdate_Fischer_3(KSPGuess guess, Vec b, Vec x)
   Vec              oldest;
 
   PetscFunctionBegin;
-  if (rotate) {
+  if (rotate == PETSC_TRUE) {
     /* we have the maximum number of vectors so rotate: oldest vector is at index 0 */
     oldest = itg->xtilde[0];
     for (PetscInt i = 1; i < itg->curl; ++i) itg->xtilde[i - 1] = itg->xtilde[i];
@@ -319,7 +319,7 @@ static PetscErrorCode KSPGuessUpdate_Fischer_3(KSPGuess guess, Vec b, Vec x)
   last_column = itg->corr + (itg->curl - 1) * itg->maxl;
   PetscCall(PetscObjectStateGet((PetscObject)b, &b_state));
   if (b_state == itg->last_b_state && b == itg->last_b) {
-    if (rotate) {
+    if (rotate == PETSC_TRUE) {
       for (PetscInt i = 1; i < itg->maxl; ++i) itg->last_b_coefs[i - 1] = itg->last_b_coefs[i];
     }
     PetscCall(VecDot(b, b, &itg->last_b_coefs[itg->curl - 1]));
@@ -342,7 +342,7 @@ static PetscErrorCode KSPGuessSetFromOptions_Fischer(KSPGuess guess)
   model[1] = ITG->maxl;
   PetscOptionsBegin(PetscObjectComm((PetscObject)guess), ((PetscObject)guess)->prefix, "Fischer guess options", "KSPGuess");
   PetscCall(PetscOptionsIntArray("-ksp_guess_fischer_model", "Model type and dimension of basis", "KSPGuessFischerSetModel", model, &nmax, &flg));
-  if (flg) PetscCall(KSPGuessFischerSetModel(guess, model[0], model[1]));
+  if (flg == PETSC_TRUE) PetscCall(KSPGuessFischerSetModel(guess, model[0], model[1]));
   PetscCall(PetscOptionsReal("-ksp_guess_fischer_tol", "Tolerance to determine rank via ratio of singular values", "KSPGuessSetTolerance", ITG->tol, &ITG->tol, NULL));
   PetscCall(PetscOptionsBool("-ksp_guess_fischer_monitor", "Monitor the guess", NULL, ITG->monitor, &ITG->monitor, NULL));
   PetscOptionsEnd();
@@ -365,7 +365,7 @@ static PetscErrorCode KSPGuessView_Fischer(KSPGuess guess, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "Model %" PetscInt_FMT ", size %" PetscInt_FMT "\n", itg->method, itg->maxl));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "Model %" PetscInt_FMT ", size %" PetscInt_FMT "\n", itg->method, itg->maxl));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -391,7 +391,7 @@ int main(int argc, char **argv)
   PetscCall(SNESSetFunction(snes, r, FormFunction, (void *)&user));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-fd_jacobian_coloring", &fd_jacobian_coloring, NULL));
-  if (!fd_jacobian_coloring) {
+  if (fd_jacobian_coloring == PETSC_FALSE) {
     PetscCall(SNESSetJacobian(snes, Jac, Jac, FormJacobian, (void *)&user));
   } else { /* Use matfdcoloring */
     ISColoring  iscoloring;
@@ -478,7 +478,7 @@ int main(int argc, char **argv)
   PetscCall(SNESDestroy(&snes));
   PetscCall(MatDestroy(&Jac));
   /* PetscCall(PetscDrawDestroy(draw));*/
-  if (fd_jacobian_coloring) PetscCall(MatFDColoringDestroy(&matfdcoloring));
+  if (fd_jacobian_coloring == PETSC_TRUE) PetscCall(MatFDColoringDestroy(&matfdcoloring));
   PetscCall(PetscFinalize());
   return 0;
 }

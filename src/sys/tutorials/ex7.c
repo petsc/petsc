@@ -67,7 +67,7 @@ static PetscErrorCode PetscLogHandlerEventBegin_Ex7(PetscLogHandler h, PetscLogE
   // This callback will only be invoked if the event is active
   PetscCall(PetscLogHandlerGetState(h, &state));
   PetscCall(PetscLogStateEventGetActive(state, PETSC_DEFAULT, e, &is_active));
-  PetscAssert(is_active, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Event handler called for inactive event");
+  PetscAssert(is_active == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Event handler called for inactive event");
 
   ctx = (HandlerCtx)h->data;
   PetscCall(PetscHMapIGetWithDefault(ctx->running, e, 0, &count));
@@ -179,7 +179,7 @@ static PetscErrorCode PetscLogHandlerView_Ex7(PetscLogHandler h, PetscViewer vie
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &is_ascii));
-  if (is_ascii) {
+  if (is_ascii == PETSC_TRUE) {
     HandlerCtx ctx;
     PetscInt   num_entries;
 

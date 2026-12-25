@@ -124,7 +124,7 @@ static PetscErrorCode SetupDiscretization(DM dm)
     PetscBool hasLabel;
 
     PetscCall(DMHasLabel(cdm, "marker", &hasLabel));
-    if (!hasLabel) PetscCall(CreateBCLabel(cdm, "marker"));
+    if (hasLabel == PETSC_FALSE) PetscCall(CreateBCLabel(cdm, "marker"));
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
   }

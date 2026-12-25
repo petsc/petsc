@@ -352,7 +352,7 @@ static PetscErrorCode MatDestroy_MKL_CPARDISO(Mat A)
 
   PetscFunctionBegin;
   /* Terminate instance, deallocate memories */
-  if (mat_mkl_cpardiso->CleanUp) {
+  if (mat_mkl_cpardiso->CleanUp == PETSC_TRUE) {
     mat_mkl_cpardiso->phase = JOB_RELEASE_OF_ALL_MEMORY;
 
     PetscCallCluster(cluster_sparse_solver(mat_mkl_cpardiso->pt, &mat_mkl_cpardiso->maxfct, &mat_mkl_cpardiso->mnum, &mat_mkl_cpardiso->mtype, &mat_mkl_cpardiso->phase, &mat_mkl_cpardiso->n, NULL, NULL, NULL, mat_mkl_cpardiso->perm, &mat_mkl_cpardiso->nrhs,
@@ -511,75 +511,75 @@ static PetscErrorCode MatSetFromOptions_MKL_CPARDISO(Mat F, Mat A)
   PetscFunctionBegin;
   PetscOptionsBegin(PetscObjectComm((PetscObject)F), ((PetscObject)F)->prefix, "MKL Cluster PARDISO Options", "Mat");
   PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_65", "Suggested number of threads to use within MKL Cluster PARDISO", "None", threads, &threads, &flg));
-  if (flg) mkl_set_num_threads((int)threads);
+  if (flg == PETSC_TRUE) mkl_set_num_threads((int)threads);
 
   PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_66", "Maximum number of factors with identical sparsity structure that must be kept in memory at the same time", "None", mat_mkl_cpardiso->maxfct, &icntl, &flg));
-  if (flg) mat_mkl_cpardiso->maxfct = icntl;
+  if (flg == PETSC_TRUE) mat_mkl_cpardiso->maxfct = icntl;
 
   PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_67", "Indicates the actual matrix for the solution phase", "None", mat_mkl_cpardiso->mnum, &icntl, &flg));
-  if (flg) mat_mkl_cpardiso->mnum = icntl;
+  if (flg == PETSC_TRUE) mat_mkl_cpardiso->mnum = icntl;
 
   PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_68", "Message level information", "None", mat_mkl_cpardiso->msglvl, &icntl, &flg));
-  if (flg) mat_mkl_cpardiso->msglvl = icntl;
+  if (flg == PETSC_TRUE) mat_mkl_cpardiso->msglvl = icntl;
 
   PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_69", "Defines the matrix type", "None", mat_mkl_cpardiso->mtype, &icntl, &flg));
-  if (flg) mat_mkl_cpardiso->mtype = icntl;
+  if (flg == PETSC_TRUE) mat_mkl_cpardiso->mtype = icntl;
   PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_1", "Use default values", "None", mat_mkl_cpardiso->iparm[0], &icntl, &flg));
 
-  if (flg && icntl != 0) {
+  if (flg == PETSC_TRUE && icntl != 0) {
     PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_2", "Fill-in reducing ordering for the input matrix", "None", mat_mkl_cpardiso->iparm[1], &icntl, &flg));
-    if (flg) mat_mkl_cpardiso->iparm[1] = icntl;
+    if (flg == PETSC_TRUE) mat_mkl_cpardiso->iparm[1] = icntl;
 
     PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_4", "Preconditioned CGS/CG", "None", mat_mkl_cpardiso->iparm[3], &icntl, &flg));
-    if (flg) mat_mkl_cpardiso->iparm[3] = icntl;
+    if (flg == PETSC_TRUE) mat_mkl_cpardiso->iparm[3] = icntl;
 
     PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_5", "User permutation", "None", mat_mkl_cpardiso->iparm[4], &icntl, &flg));
-    if (flg) mat_mkl_cpardiso->iparm[4] = icntl;
+    if (flg == PETSC_TRUE) mat_mkl_cpardiso->iparm[4] = icntl;
 
     PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_6", "Write solution on x", "None", mat_mkl_cpardiso->iparm[5], &icntl, &flg));
-    if (flg) mat_mkl_cpardiso->iparm[5] = icntl;
+    if (flg == PETSC_TRUE) mat_mkl_cpardiso->iparm[5] = icntl;
 
     PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_8", "Iterative refinement step", "None", mat_mkl_cpardiso->iparm[7], &icntl, &flg));
-    if (flg) mat_mkl_cpardiso->iparm[7] = icntl;
+    if (flg == PETSC_TRUE) mat_mkl_cpardiso->iparm[7] = icntl;
 
     PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_10", "Pivoting perturbation", "None", mat_mkl_cpardiso->iparm[9], &icntl, &flg));
-    if (flg) mat_mkl_cpardiso->iparm[9] = icntl;
+    if (flg == PETSC_TRUE) mat_mkl_cpardiso->iparm[9] = icntl;
 
     PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_11", "Scaling vectors", "None", mat_mkl_cpardiso->iparm[10], &icntl, &flg));
-    if (flg) mat_mkl_cpardiso->iparm[10] = icntl;
+    if (flg == PETSC_TRUE) mat_mkl_cpardiso->iparm[10] = icntl;
 
     PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_12", "Solve with transposed or conjugate transposed matrix A", "None", mat_mkl_cpardiso->iparm[11], &icntl, &flg));
-    if (flg) mat_mkl_cpardiso->iparm[11] = icntl;
+    if (flg == PETSC_TRUE) mat_mkl_cpardiso->iparm[11] = icntl;
 
     PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_13", "Improved accuracy using (non-) symmetric weighted matching", "None", mat_mkl_cpardiso->iparm[12], &icntl, &flg));
-    if (flg) mat_mkl_cpardiso->iparm[12] = icntl;
+    if (flg == PETSC_TRUE) mat_mkl_cpardiso->iparm[12] = icntl;
 
     PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_18", "Numbers of non-zero elements", "None", mat_mkl_cpardiso->iparm[17], &icntl, &flg));
-    if (flg) mat_mkl_cpardiso->iparm[17] = icntl;
+    if (flg == PETSC_TRUE) mat_mkl_cpardiso->iparm[17] = icntl;
 
     PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_19", "Report number of floating point operations", "None", mat_mkl_cpardiso->iparm[18], &icntl, &flg));
-    if (flg) mat_mkl_cpardiso->iparm[18] = icntl;
+    if (flg == PETSC_TRUE) mat_mkl_cpardiso->iparm[18] = icntl;
 
     PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_21", "Pivoting for symmetric indefinite matrices", "None", mat_mkl_cpardiso->iparm[20], &icntl, &flg));
-    if (flg) mat_mkl_cpardiso->iparm[20] = icntl;
+    if (flg == PETSC_TRUE) mat_mkl_cpardiso->iparm[20] = icntl;
 
     PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_24", "Parallel factorization control", "None", mat_mkl_cpardiso->iparm[23], &icntl, &flg));
-    if (flg) mat_mkl_cpardiso->iparm[23] = icntl;
+    if (flg == PETSC_TRUE) mat_mkl_cpardiso->iparm[23] = icntl;
 
     PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_25", "Parallel forward/backward solve control", "None", mat_mkl_cpardiso->iparm[24], &icntl, &flg));
-    if (flg) mat_mkl_cpardiso->iparm[24] = icntl;
+    if (flg == PETSC_TRUE) mat_mkl_cpardiso->iparm[24] = icntl;
 
     PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_27", "Matrix checker", "None", mat_mkl_cpardiso->iparm[26], &icntl, &flg));
-    if (flg) mat_mkl_cpardiso->iparm[26] = icntl;
+    if (flg == PETSC_TRUE) mat_mkl_cpardiso->iparm[26] = icntl;
 
     PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_31", "Partial solve and computing selected components of the solution vectors", "None", mat_mkl_cpardiso->iparm[30], &icntl, &flg));
-    if (flg) mat_mkl_cpardiso->iparm[30] = icntl;
+    if (flg == PETSC_TRUE) mat_mkl_cpardiso->iparm[30] = icntl;
 
     PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_34", "Optimal number of threads for conditional numerical reproducibility (CNR) mode", "None", mat_mkl_cpardiso->iparm[33], &icntl, &flg));
-    if (flg) mat_mkl_cpardiso->iparm[33] = icntl;
+    if (flg == PETSC_TRUE) mat_mkl_cpardiso->iparm[33] = icntl;
 
     PetscCall(PetscOptionsInt("-mat_mkl_cpardiso_60", "Intel MKL Cluster PARDISO mode", "None", mat_mkl_cpardiso->iparm[59], &icntl, &flg));
-    if (flg) mat_mkl_cpardiso->iparm[59] = icntl;
+    if (flg == PETSC_TRUE) mat_mkl_cpardiso->iparm[59] = icntl;
   }
 
   PetscOptionsEnd();
@@ -629,7 +629,7 @@ static PetscErrorCode PetscInitialize_MKL_CPARDISO(Mat A, Mat_MKL_CPARDISO *mat_
     mat_mkl_cpardiso->iparm[41] = A->rmap->rend - 1;
   }
   PetscCall(PetscObjectTypeCompareAny((PetscObject)A, &match, MATMPIBAIJ, MATMPISBAIJ, ""));
-  if (match) {
+  if (match == PETSC_TRUE) {
     PetscCall(MatGetBlockSize(A, &bs));
     mat_mkl_cpardiso->iparm[36] = bs;
     mat_mkl_cpardiso->iparm[40] /= bs;
@@ -726,7 +726,7 @@ static PetscErrorCode MatView_MKL_CPARDISO(Mat A, PetscViewer viewer)
   if (A->ops->solve != MatSolve_MKL_CPARDISO) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "MKL Cluster PARDISO run parameters:\n"));
@@ -879,9 +879,9 @@ static PetscErrorCode MatGetFactor_mpiaij_mkl_cpardiso(Mat A, MatFactorType ftyp
 
   PetscCall(PetscNew(&mat_mkl_cpardiso));
 
-  if (isSeqAIJ) mat_mkl_cpardiso->ConvertToTriples = MatCopy_seqaij_seqaij_MKL_CPARDISO;
-  else if (isMPIBAIJ) mat_mkl_cpardiso->ConvertToTriples = MatConvertToTriples_mpibaij_mpibaij_MKL_CPARDISO;
-  else if (isMPISBAIJ) mat_mkl_cpardiso->ConvertToTriples = MatConvertToTriples_mpisbaij_mpisbaij_MKL_CPARDISO;
+  if (isSeqAIJ == PETSC_TRUE) mat_mkl_cpardiso->ConvertToTriples = MatCopy_seqaij_seqaij_MKL_CPARDISO;
+  else if (isMPIBAIJ == PETSC_TRUE) mat_mkl_cpardiso->ConvertToTriples = MatConvertToTriples_mpibaij_mpibaij_MKL_CPARDISO;
+  else if (isMPISBAIJ == PETSC_TRUE) mat_mkl_cpardiso->ConvertToTriples = MatConvertToTriples_mpisbaij_mpisbaij_MKL_CPARDISO;
   else mat_mkl_cpardiso->ConvertToTriples = MatConvertToTriples_mpiaij_mpiaij_MKL_CPARDISO;
 
   if (ftype == MAT_FACTOR_LU) B->ops->lufactorsymbolic = MatLUFactorSymbolic_AIJMKL_CPARDISO;

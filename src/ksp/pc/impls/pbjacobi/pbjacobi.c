@@ -274,25 +274,25 @@ static PetscErrorCode PCSetUp_PBJacobi(PC pc)
   // pmat (e.g., MatCEED from libCEED) might have its own method to provide a matrix (diagPB)
   // made of the diagonal blocks. So we check both pmat and diagVPB.
   PetscCall(MatHasOperation(pc->pmat, MATOP_GET_BLOCK_DIAGONAL, &flg));
-  if (flg) PetscUseTypeMethod(pc->pmat, getblockdiagonal, &diagPB); // diagPB's reference count is increased upon return
+  if (flg == PETSC_TRUE) PetscUseTypeMethod(pc->pmat, getblockdiagonal, &diagPB); // diagPB's reference count is increased upon return
 
 #if PetscDefined(HAVE_CUDA)
   PetscBool isCuda;
   PetscCall(PetscObjectTypeCompareAny((PetscObject)pc->pmat, &isCuda, MATSEQAIJCUSPARSE, MATMPIAIJCUSPARSE, ""));
-  if (!isCuda && diagPB) PetscCall(PetscObjectTypeCompareAny((PetscObject)diagPB, &isCuda, MATSEQAIJCUSPARSE, MATMPIAIJCUSPARSE, ""));
+  if (isCuda == PETSC_FALSE && diagPB) PetscCall(PetscObjectTypeCompareAny((PetscObject)diagPB, &isCuda, MATSEQAIJCUSPARSE, MATMPIAIJCUSPARSE, ""));
 #endif
 #if PetscDefined(HAVE_KOKKOS_KERNELS)
   PetscBool isKok;
   PetscCall(PetscObjectTypeCompareAny((PetscObject)pc->pmat, &isKok, MATSEQAIJKOKKOS, MATMPIAIJKOKKOS, ""));
-  if (!isKok && diagPB) PetscCall(PetscObjectTypeCompareAny((PetscObject)diagPB, &isKok, MATSEQAIJKOKKOS, MATMPIAIJKOKKOS, ""));
+  if (isKok == PETSC_FALSE && diagPB) PetscCall(PetscObjectTypeCompareAny((PetscObject)diagPB, &isKok, MATSEQAIJKOKKOS, MATMPIAIJKOKKOS, ""));
 #endif
 
 #if PetscDefined(HAVE_CUDA)
-  if (isCuda) PetscCall(PCSetUp_PBJacobi_CUDA(pc, diagPB));
+  if (isCuda == PETSC_TRUE) PetscCall(PCSetUp_PBJacobi_CUDA(pc, diagPB));
   else
 #endif
 #if PetscDefined(HAVE_KOKKOS_KERNELS)
-    if (isKok)
+    if (isKok == PETSC_TRUE)
     PetscCall(PCSetUp_PBJacobi_Kokkos(pc, diagPB));
   else
 #endif
@@ -324,7 +324,7 @@ static PetscErrorCode PCView_PBJacobi(PC pc, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "  point-block size %" PetscInt_FMT "\n", jac->bs));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  point-block size %" PetscInt_FMT "\n", jac->bs));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

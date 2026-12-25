@@ -101,7 +101,7 @@ static PetscErrorCode SetInitialCoordinates(DM sw)
           PetscCall(PetscRandomGetValueReal(rnd, &refcoords[d]));
           sum += refcoords[d];
         }
-        if (simplex && sum > 0.0)
+        if (simplex == PETSC_TRUE && sum > 0.0)
           for (d = 0; d < dim; ++d) refcoords[d] -= PetscSqrtReal(dim) * sum;
         vals[n] = 1.0;
         PetscCall(DMPlexReferenceToCoordinates(dm, c, 1, refcoords, &coords[n * dim]));
@@ -175,7 +175,7 @@ static PetscErrorCode CreateParticles(DM dm, DM *sw, AppCtx *user)
   /* From Section 4 in [1], \epsilon = 0.64 h^.98 */
   if (user->epsilon < 0.) user->epsilon = 0.64 * pow(user->h, 1.98);
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-param_view", &view, NULL));
-  if (view) PetscCall(PetscPrintf(PETSC_COMM_SELF, "N: %" PetscInt_FMT " L: %g h: %g eps: %g\n", user->N, (double)user->L, (double)user->h, (double)user->epsilon));
+  if (view == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "N: %" PetscInt_FMT " L: %g h: %g eps: %g\n", user->N, (double)user->L, (double)user->h, (double)user->epsilon));
   PetscCall(DMSwarmSetType(*sw, DMSWARM_PIC));
   PetscCall(DMSwarmSetCellDM(*sw, dm));
   PetscCall(DMSwarmRegisterPetscDatatypeField(*sw, "velocity", dim, PETSC_REAL));

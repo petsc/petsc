@@ -623,7 +623,7 @@ PetscErrorCode PetscCheckDupsInt(PetscInt n, const PetscInt X[], PetscBool *dups
     PetscCall(PetscHSetIResize(ht, n));
     for (PetscInt i = 0; i < n; i++) {
       PetscCall(PetscHSetIQueryAdd(ht, X[i], &missing));
-      if (!missing) {
+      if (missing == PETSC_FALSE) {
         *dups = PETSC_TRUE;
         break;
       }
@@ -1204,25 +1204,25 @@ PetscErrorCode PetscProcessTree(PetscInt n, const PetscBool mask[], const PetscI
   PetscBool done = PETSC_FALSE;
 
   PetscFunctionBegin;
-  PetscCheck(mask[0], PETSC_COMM_SELF, PETSC_ERR_SUP, "Mask of 0th location must be set");
+  PetscCheck(mask[0] == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Mask of 0th location must be set");
   for (i = 0; i < n; i++) {
-    if (mask[i]) continue;
+    if (mask[i] == PETSC_TRUE) continue;
     PetscCheck(parentid[i] != i, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Node labeled as own parent");
-    PetscCheck(!parentid[i] || !mask[parentid[i]], PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Parent is masked");
+    PetscCheck(!parentid[i] || mask[parentid[i]] == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Parent is masked");
   }
 
   for (i = 0; i < n; i++) {
-    if (!mask[i]) nmask++;
+    if (mask[i] == PETSC_FALSE) nmask++;
   }
 
   /* determine the level in the tree of each node */
   PetscCall(PetscCalloc1(n, &level));
 
   level[0] = 1;
-  while (!done) {
+  while (done == PETSC_FALSE) {
     done = PETSC_TRUE;
     for (i = 0; i < n; i++) {
-      if (mask[i]) continue;
+      if (mask[i] == PETSC_TRUE) continue;
       if (!level[i] && level[parentid[i]]) level[i] = level[parentid[i]] + 1;
       else if (!level[i]) done = PETSC_FALSE;
     }
@@ -1235,7 +1235,7 @@ PetscErrorCode PetscProcessTree(PetscInt n, const PetscBool mask[], const PetscI
   /* count the number of nodes on each level and its max */
   PetscCall(PetscCalloc1(nlevels, &levelcnt));
   for (i = 0; i < n; i++) {
-    if (mask[i]) continue;
+    if (mask[i] == PETSC_TRUE) continue;
     levelcnt[level[i] - 1]++;
   }
   for (i = 0; i < nlevels; i++) levelmax = PetscMax(levelmax, levelcnt[i]);
@@ -1246,7 +1246,7 @@ PetscErrorCode PetscProcessTree(PetscInt n, const PetscBool mask[], const PetscI
   for (j = 1; j <= nlevels; j++) {
     cnt = 0;
     for (i = 0; i < n; i++) {
-      if (mask[i]) continue;
+      if (mask[i] == PETSC_TRUE) continue;
       if (level[i] != j) continue;
       workid[cnt]         = i;
       workparentid[cnt++] = parentid[i];

@@ -64,7 +64,7 @@ PETSC_INTERN PetscErrorCode PetscInitFortran_Private(const char *, PetscInt);
 */
 #define FIXRETURNCHAR(flg, a, n) \
   do { \
-    if (flg) { \
+    if (flg == PETSC_TRUE) { \
       PETSC_FORTRAN_CHARLEN_T __i; \
       for (__i = 0; __i < (n) && (a)[__i] != 0; __i++) { }; \
       for (; __i < (n); __i++) (a)[__i] = ' '; \

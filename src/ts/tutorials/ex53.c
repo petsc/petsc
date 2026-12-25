@@ -1669,7 +1669,7 @@ static PetscErrorCode SetupParameters(MPI_Comm comm, AppCtx *ctx)
       SETERRQ(comm, PETSC_ERR_ARG_WRONG, "Invalid solution type: %s (%d)", solutionTypes[PetscMin(ctx->solType, NUM_SOLUTION_TYPES)], ctx->solType);
     }
     PetscCall(PetscOptionsCreateViewer(comm, NULL, NULL, "-param_view", &viewer, &format, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(PetscViewerPushFormat(viewer, format));
       PetscCall(PetscBagView(bag, viewer));
       PetscCall(PetscViewerFlush(viewer));
@@ -2064,7 +2064,7 @@ static PetscErrorCode SetupMonitor(TS ts, AppCtx *ctx)
   PetscCall(PetscObjectGetOptions((PetscObject)ts, &options));
   PetscCall(PetscObjectGetOptionsPrefix((PetscObject)ts, &prefix));
   PetscCall(PetscOptionsCreateViewer(PetscObjectComm((PetscObject)ts), options, prefix, "-monitor_solution", &viewer, &format, &flg));
-  if (flg) PetscCall(TSMonitorSet(ts, SolutionMonitor, ctx, NULL));
+  if (flg == PETSC_TRUE) PetscCall(TSMonitorSet(ts, SolutionMonitor, ctx, NULL));
   PetscCall(PetscViewerDestroy(&viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

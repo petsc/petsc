@@ -236,7 +236,7 @@ static PetscErrorCode ValidateParameters(PetscInt *nx, PetscInt *ny, PetscInt *s
 
   PetscCheck(*dt > 0.0, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Time step must be positive");
   PetscCheck(*obs_error_std > 0.0, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Observation error std must be positive");
-  PetscCheck(PetscIsNormalReal(*g), PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Gravitational constant must be a normal real number");
+  PetscCheck(PetscIsNormalReal(*g) == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Gravitational constant must be a normal real number");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -276,7 +276,7 @@ static PetscErrorCode ConfigureLETKFLocalization(PetscDA da, DM da_state, PetscI
 
   PetscCall(PetscObjectGetOptionsPrefix((PetscObject)da, &da_prefix));
   PetscCall(PetscOptionsHasName(NULL, da_prefix, "-petscda_letkf_localization_radius", &radius_set));
-  if (!radius_set) PetscCall(PetscDALETKFSetLocalizationRadius(da, *localization_radius));
+  if (radius_set == PETSC_FALSE) PetscCall(PetscDALETKFSetLocalizationRadius(da, *localization_radius));
   PetscCall(PetscDALETKFGetLocalizationRadius(da, localization_radius));
   PetscCall(PetscDALETKFSetLocalizationCoordinates(da, xyz, bd, H1));
   for (PetscInt d = 0; d < 2; d++) PetscCall(VecDestroy(&xyz[d]));
@@ -472,7 +472,7 @@ int main(int argc, char **argv)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n"));
 
   /* Open output file if requested - only in serial mode */
-  if (output_enabled) {
+  if (output_enabled == PETSC_TRUE) {
     PetscMPIInt size;
 
     PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
@@ -496,7 +496,7 @@ int main(int argc, char **argv)
   PetscCall(ComputeRMSE(x_mean, truth_state, rmse_work, nx * ny * ndof, &rmse_initial));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Step %4" PetscInt_FMT ", time %6.3f  RMSE_forecast %.5f  RMSE_analysis %.5f [initial]\n", (PetscInt)0, 0.0, (double)rmse_initial, (double)rmse_initial));
 
-  if (output_enabled && fp) {
+  if (output_enabled == PETSC_TRUE && fp) {
     const PetscScalar *truth_array, *mean_array;
     PetscInt           i;
     PetscCall(VecGetArrayRead(truth_state, &truth_array));
@@ -558,7 +558,7 @@ int main(int argc, char **argv)
     n_stat_steps++;
 
     /* Write data to output file */
-    if (output_enabled && fp) {
+    if (output_enabled == PETSC_TRUE && fp) {
       const PetscScalar *truth_array, *mean_array, *obs_array;
       PetscInt           i;
       PetscCall(VecGetArrayRead(truth_state, &truth_array));
@@ -594,7 +594,7 @@ int main(int argc, char **argv)
   }
 
   /* Close output file */
-  if (output_enabled && fp) {
+  if (output_enabled == PETSC_TRUE && fp) {
     PetscCall(PetscFClose(PETSC_COMM_WORLD, fp));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Output written to: %s\n", output_file));
   }

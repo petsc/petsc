@@ -109,7 +109,7 @@ int main(int argc, char **argv)
   /* Attach a constant-pressure nullspace to the operator
   (logically, this should be in CreateSystem, but we separate it here to highlight
    the features of DMStag exposed, in particular DMStagMigrateVec()) */
-  if (!pinPressure) PetscCall(AttachNullspace(dmSol, A));
+  if (pinPressure == PETSC_FALSE) PetscCall(AttachNullspace(dmSol, A));
 
   /* Solve, using the default FieldSplit (Approximate Block Factorization) Preconditioner
      This is not intended to be an example of a good solver!  */
@@ -478,7 +478,7 @@ static PetscErrorCode CreateSystem(DM dmSol, Mat *pA, Vec *pRhs, PetscBool pinPr
       /* P equation : u_x + v_y = g
          Note that this includes an explicit zero on the diagonal. This is only needed for
          direct solvers (not required if using an iterative solver and setting the constant-pressure nullspace) */
-      if (pinPressure && ex == 0 && ey == 0) { /* Pin the first pressure node, if requested */
+      if (pinPressure == PETSC_TRUE && ex == 0 && ey == 0) { /* Pin the first pressure node, if requested */
         DMStagStencil row;
         PetscScalar   valA, valRhs;
         row.i   = ex;

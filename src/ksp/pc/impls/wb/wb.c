@@ -180,7 +180,7 @@ static PetscErrorCode DMDAGetWireBasketInterpolation(PC pc, DM da, PC_Exotic *ex
   */
   PetscCall(MatMatMult(Ais, Xsurf, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &Xint_tmp));
   PetscCall(MatScale(Xint_tmp, -1.0));
-  if (exotic->directSolve) {
+  if (exotic->directSolve == PETSC_TRUE) {
     PetscCall(MatGetFactor(Aii, MATSOLVERPETSC, MAT_FACTOR_LU, &iAii));
     PetscCall(MatFactorInfoInitialize(&info));
     PetscCall(MatGetOrdering(Aii, MATORDERINGND, &row, &col));
@@ -299,7 +299,7 @@ static PetscErrorCode DMDAGetWireBasketInterpolation(PC pc, DM da, PC_Exotic *ex
     PetscBool     missing = PETSC_TRUE;
 
     PetscCall(PetscHMapIPut(ht, globals[i] + 1, &it, &missing));
-    if (missing) {
+    if (missing == PETSC_TRUE) {
       ++cnt;
       PetscCall(PetscHMapIIterSet(ht, it, cnt));
     }
@@ -502,7 +502,7 @@ static PetscErrorCode DMDAGetFaceInterpolation(PC pc, DM da, PC_Exotic *exotic, 
   PetscCall(MatMatMult(Ais, Xsurf, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &Xint_tmp));
   PetscCall(MatScale(Xint_tmp, -1.0));
 
-  if (exotic->directSolve) {
+  if (exotic->directSolve == PETSC_TRUE) {
     PetscCall(MatGetFactor(Aii, MATSOLVERPETSC, MAT_FACTOR_LU, &iAii));
     PetscCall(MatFactorInfoInitialize(&info));
     PetscCall(MatGetOrdering(Aii, MATORDERINGND, &row, &col));
@@ -588,7 +588,7 @@ static PetscErrorCode DMDAGetFaceInterpolation(PC pc, DM da, PC_Exotic *exotic, 
     PetscBool     missing = PETSC_TRUE;
 
     PetscCall(PetscHMapIPut(ht, globals[i] + 1, &it, &missing));
-    if (missing) {
+    if (missing == PETSC_TRUE) {
       ++cnt;
       PetscCall(PetscHMapIIterSet(ht, it, cnt));
     }
@@ -742,9 +742,9 @@ static PetscErrorCode PCView_Exotic(PC pc, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "    Exotic type = %s\n", PCExoticTypes[ctx->type]));
-    if (ctx->directSolve) {
+    if (ctx->directSolve == PETSC_TRUE) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "      Using direct solver to construct interpolation\n"));
     } else {
       PetscViewer sviewer;
@@ -775,9 +775,9 @@ static PetscErrorCode PCSetFromOptions_Exotic(PC pc, PetscOptionItems PetscOptio
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "Exotic coarse space options");
   PetscCall(PetscOptionsEnum("-pc_exotic_type", "face or wirebasket", "PCExoticSetType", PCExoticTypes, (PetscEnum)ctx->type, (PetscEnum *)&mgctype, &flg));
-  if (flg) PetscCall(PCExoticSetType(pc, mgctype));
+  if (flg == PETSC_TRUE) PetscCall(PCExoticSetType(pc, mgctype));
   PetscCall(PetscOptionsBool("-pc_exotic_direct_solver", "use direct solver to construct interpolation", "None", ctx->directSolve, &ctx->directSolve, NULL));
-  if (!ctx->directSolve) {
+  if (ctx->directSolve == PETSC_FALSE) {
     if (!ctx->ksp) {
       const char *prefix;
       PetscCall(KSPCreate(PETSC_COMM_SELF, &ctx->ksp));

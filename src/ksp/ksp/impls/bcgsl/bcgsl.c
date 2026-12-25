@@ -160,12 +160,12 @@ static PetscErrorCode KSPSolve_BCGSL(KSP ksp)
     /* Copy MZa to MZb */
     PetscCall(PetscArraycpy(MZb, MZa, ldMZ * ldMZ));
 
-    if (!bcgsl->bConvex || bcgsl->ell == 1) {
+    if (bcgsl->bConvex == PETSC_FALSE || bcgsl->ell == 1) {
       PetscBLASInt ione = 1, bell, info;
       PetscCall(PetscBLASIntCast(bcgsl->ell, &bell));
 
       AY0c[0] = -1;
-      if (bcgsl->pinv) {
+      if (bcgsl->pinv == PETSC_TRUE) {
 #if PetscDefined(USE_COMPLEX)
         PetscCallBLAS("LAPACKgesvd", LAPACKgesvd_("A", "A", &bell, &bell, &MZa[1 + ldMZ], &ldMZ, bcgsl->s, bcgsl->u, &bell, bcgsl->v, &bell, bcgsl->work, &bcgsl->lwork, bcgsl->realwork, &info));
 #else
@@ -270,13 +270,13 @@ static PetscErrorCode KSPSolve_BCGSL(KSP ksp)
       if (rnmax_true < zeta) rnmax_true = zeta;
 
       bUpdateX = (PetscBool)(zeta < bcgsl->delta * zeta0 && zeta0 <= rnmax_computed);
-      if ((zeta < bcgsl->delta * rnmax_true && zeta0 <= rnmax_true) || bUpdateX) {
+      if ((zeta < bcgsl->delta * rnmax_true && zeta0 <= rnmax_true) || bUpdateX == PETSC_TRUE) {
         /* r0 <- b-inv(K)*A*X */
         PetscCall(KSP_PCApplyBAorAB(ksp, VX, VVR[0], VTM));
         PetscCall(VecAYPX(VVR[0], -1.0, VB));
         rnmax_true = zeta;
 
-        if (bUpdateX) {
+        if (bUpdateX == PETSC_TRUE) {
           PetscCall(VecAXPY(VXR, 1.0, VX));
           PetscCall(VecSet(VX, 0.0));
           PetscCall(VecCopy(VVR[0], VB));
@@ -434,7 +434,7 @@ static PetscErrorCode KSPView_BCGSL(KSP ksp, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
 
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Ell = %" PetscInt_FMT "\n", bcgsl->ell));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Delta = %g\n", (double)bcgsl->delta));
   }
@@ -453,11 +453,11 @@ static PetscErrorCode KSPSetFromOptions_BCGSL(KSP ksp, PetscOptionItems PetscOpt
 
   /* Set number of search directions */
   PetscCall(PetscOptionsInt("-ksp_bcgsl_ell", "Number of Krylov search directions", "KSPBCGSLSetEll", bcgsl->ell, &this_ell, &flg));
-  if (flg) PetscCall(KSPBCGSLSetEll(ksp, this_ell));
+  if (flg == PETSC_TRUE) PetscCall(KSPBCGSLSetEll(ksp, this_ell));
 
   /* Set polynomial type */
   PetscCall(PetscOptionsBool("-ksp_bcgsl_cxpoly", "Polynomial part of BiCGStabL is MinRes + OR", "KSPBCGSLSetPol", flga, &flga, NULL));
-  if (flga) PetscCall(KSPBCGSLSetPol(ksp, PETSC_TRUE));
+  if (flga == PETSC_TRUE) PetscCall(KSPBCGSLSetPol(ksp, PETSC_TRUE));
   else {
     flg = PETSC_FALSE;
     PetscCall(PetscOptionsBool("-ksp_bcgsl_mrpoly", "Polynomial part of BiCGStabL is MinRes", "KSPBCGSLSetPol", flg, &flg, NULL));
@@ -466,7 +466,7 @@ static PetscErrorCode KSPSetFromOptions_BCGSL(KSP ksp, PetscOptionItems PetscOpt
 
   /* Will computed residual be refreshed? */
   PetscCall(PetscOptionsReal("-ksp_bcgsl_xres", "Threshold used to decide when to refresh computed residuals", "KSPBCGSLSetXRes", bcgsl->delta, &delta, &flg));
-  if (flg) PetscCall(KSPBCGSLSetXRes(ksp, delta));
+  if (flg == PETSC_TRUE) PetscCall(KSPBCGSLSetXRes(ksp, delta));
 
   /* Use pseudoinverse? */
   flg = bcgsl->pinv;

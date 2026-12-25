@@ -136,12 +136,12 @@ static PetscErrorCode MatMatMultEqual_Private(Mat A, Mat B, Mat C, PetscInt n, P
   PetscCall(MatGetLocalSize(A, &am, &an));
   PetscCall(MatGetLocalSize(B, &bm, &bn));
   PetscCall(MatGetLocalSize(C, &cm, &cn));
-  if (At) {
+  if (At == PETSC_TRUE) {
     PetscInt tt = an;
     an          = am;
     am          = tt;
   }
-  if (Bt) {
+  if (Bt == PETSC_TRUE) {
     PetscInt tt = bn;
     bn          = bm;
     bm          = tt;
@@ -149,16 +149,16 @@ static PetscErrorCode MatMatMultEqual_Private(Mat A, Mat B, Mat C, PetscInt n, P
   PetscCheck(an == bm && am == cm && bn == cn, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Mat A, B, C local dim %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT, am, an, bm, bn, cm, cn);
 
 #if PetscDefined(USE_INFO)
-  sop = sops[(At ? 1 : 0) + 2 * (Bt ? 1 : 0)];
+  sop = sops[(At == PETSC_TRUE ? 1 : 0) + 2 * (Bt == PETSC_TRUE ? 1 : 0)];
 #endif
   PetscCall(PetscRandomCreate(PetscObjectComm((PetscObject)C), &rctx));
   PetscCall(PetscRandomSetFromOptions(rctx));
-  if (Bt) {
+  if (Bt == PETSC_TRUE) {
     PetscCall(MatCreateVecs(B, &s1, &Bx));
   } else {
     PetscCall(MatCreateVecs(B, &Bx, &s1));
   }
-  if (At) {
+  if (At == PETSC_TRUE) {
     PetscCall(MatCreateVecs(A, &s2, &Ax));
   } else {
     PetscCall(MatCreateVecs(A, &Ax, &s2));
@@ -168,13 +168,13 @@ static PetscErrorCode MatMatMultEqual_Private(Mat A, Mat B, Mat C, PetscInt n, P
   *flg = PETSC_TRUE;
   for (k = 0; k < n; k++) {
     PetscCall(VecSetRandom(Bx, rctx));
-    if (Bt) {
+    if (Bt == PETSC_TRUE) {
       PetscCall(MatMultTranspose(B, Bx, s1));
     } else {
       PetscCall(MatMult(B, Bx, s1));
     }
     PetscCall(VecCopy(s1, Ax));
-    if (At) {
+    if (At == PETSC_TRUE) {
       PetscCall(MatMultTranspose(A, Ax, s2));
     } else {
       PetscCall(MatMult(A, Ax, s2));
@@ -443,7 +443,7 @@ static PetscErrorCode MatProjMultEqual_Private(Mat A, Mat B, Mat C, PetscInt n, 
   PetscFunctionBegin;
   PetscCall(MatGetLocalSize(A, &am, &an));
   PetscCall(MatGetLocalSize(B, &bm, &bn));
-  if (rart) {
+  if (rart == PETSC_TRUE) {
     PetscInt t = bm;
     bm         = bn;
     bn         = t;
@@ -455,7 +455,7 @@ static PetscErrorCode MatProjMultEqual_Private(Mat A, Mat B, Mat C, PetscInt n, 
   PetscCall(MatCreateVecs(A, &Bx, &v2));
 
   /* Create right vectors of B: x, v3, v4 */
-  if (rart) {
+  if (rart == PETSC_TRUE) {
     PetscCall(MatCreateVecs(B, &v1, &x));
   } else {
     PetscCall(MatCreateVecs(B, &x, &v1));
@@ -471,7 +471,7 @@ static PetscErrorCode MatProjMultEqual_Private(Mat A, Mat B, Mat C, PetscInt n, 
     PetscCall(VecSetRandom(x, rdm));
     PetscCall(VecCopy(x, Cx));
     PetscCall(MatMult(C, Cx, v4)); /* v4 = C*x   */
-    if (rart) {
+    if (rart == PETSC_TRUE) {
       PetscCall(MatMultTranspose(B, x, v1));
     } else {
       PetscCall(MatMult(B, x, v1));
@@ -479,7 +479,7 @@ static PetscErrorCode MatProjMultEqual_Private(Mat A, Mat B, Mat C, PetscInt n, 
     PetscCall(VecCopy(v1, Bx));
     PetscCall(MatMult(A, Bx, v2)); /* v2 = A*B*x */
     PetscCall(VecCopy(v2, v1));
-    if (rart) {
+    if (rart == PETSC_TRUE) {
       PetscCall(MatMult(B, v1, v3)); /* v3 = R*A*R^t*x */
     } else {
       PetscCall(MatMultTranspose(B, v1, v3)); /* v3 = Bt*A*B*x */
@@ -489,9 +489,9 @@ static PetscErrorCode MatProjMultEqual_Private(Mat A, Mat B, Mat C, PetscInt n, 
     PetscCall(VecNorm(v4, NORM_2, &norm_rel));
 
     if (norm_abs > tol) norm_rel /= norm_abs;
-    if (norm_rel > tol || PetscIsInfOrNanReal(norm_rel)) {
+    if (norm_rel > tol || PetscIsInfOrNanReal(norm_rel) == PETSC_TRUE) {
       *flg = PETSC_FALSE;
-      PetscCall(PetscInfo(A, "Error: %" PetscInt_FMT "-th Mat%sMult() %g\n", i, rart ? "RARt" : "PtAP", (double)norm_rel));
+      PetscCall(PetscInfo(A, "Error: %" PetscInt_FMT "-th Mat%sMult() %g\n", i, rart == PETSC_TRUE ? "RARt" : "PtAP", (double)norm_rel));
       break;
     }
   }

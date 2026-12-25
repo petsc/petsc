@@ -58,7 +58,7 @@ PetscErrorCode PCShellGetContext(PC pc, PetscCtxRt ctx)
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
   PetscAssertPointer(ctx, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCSHELL, &flg));
-  if (!flg) *(void **)ctx = NULL;
+  if (flg == PETSC_FALSE) *(void **)ctx = NULL;
   else *(void **)ctx = ((PC_Shell *)pc->data)->ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -93,7 +93,7 @@ PetscErrorCode PCShellSetContext(PC pc, PetscCtx ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCSHELL, &flg));
-  if (flg) shell->ctx = ctx;
+  if (flg == PETSC_TRUE) shell->ctx = ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -294,7 +294,7 @@ static PetscErrorCode PCView_Shell(PC pc, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     if (shell->name) PetscCall(PetscViewerASCIIPrintf(viewer, "  %s\n", shell->name));
     else PetscCall(PetscViewerASCIIPrintf(viewer, "  no name\n"));
   }

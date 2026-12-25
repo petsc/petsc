@@ -68,16 +68,16 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
   PetscCall(PetscOptionsReal("-mesh_perturbation", "Relative perturbation of mesh points (0,1)", "ex2.c", options->meshRelDx, &options->meshRelDx, NULL));
   PetscCall(PetscOptionsString("-function", "Name of test function", "ex2.c", fstring, fstring, sizeof(fstring), NULL));
   PetscCall(PetscStrcmp(fstring, "linear", &flag));
-  if (flag) {
+  if (flag == PETSC_TRUE) {
     options->func = linear;
   } else {
     PetscCall(PetscStrcmp(fstring, "sin", &flag));
-    if (flag) {
+    if (flag == PETSC_TRUE) {
       options->func = sinx;
     } else {
       PetscCall(PetscStrcmp(fstring, "x2_x4", &flag));
       options->func = x2_x4;
-      PetscCheck(flag, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unknown function %s", fstring);
+      PetscCheck(flag == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unknown function %s", fstring);
     }
   }
   PetscCall(PetscOptionsReal("-moment_tol", "Tolerance for moment checks", "ex2.c", options->momentTol, &options->momentTol, NULL));
@@ -232,7 +232,7 @@ static PetscErrorCode CreateParticles(DM dm, DM *sw, AppCtx *user)
           refcoords[d] = PetscRealPart(value);
           sum += refcoords[d];
         }
-        if (simplex && sum > 0.0)
+        if (simplex == PETSC_TRUE && sum > 0.0)
           for (d = 0; d < dim; ++d) refcoords[d] -= PetscSqrtReal(dim) * sum;
         CoordinatesRefToReal(dim, dim, xi0, v0, J, refcoords, &coords[n * dim]);
       }
@@ -656,7 +656,7 @@ int main(int argc, char *argv[])
   PetscCall(ProcessOptions(comm, &user));
   PetscCall(CreateMesh(comm, &dm, &user));
   PetscCall(CreateFEM(dm, &user));
-  if (!user.shape) {
+  if (user.shape == PETSC_FALSE) {
     Vec fhat;
 
     PetscCall(CreateParticles(dm, &sw, &user));

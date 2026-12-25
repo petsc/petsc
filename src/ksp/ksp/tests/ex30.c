@@ -58,14 +58,14 @@ int main(int argc, char **args)
      (matrix and right-hand-side vector).
   */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file[0], sizeof(file[0]), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscStrncpy(file[1], file[0], sizeof(file[1])));
     preload = PETSC_FALSE;
   } else {
     PetscCall(PetscOptionsGetString(NULL, NULL, "-f0", file[0], sizeof(file[0]), &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate binary file with the -f0 or -f option");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate binary file with the -f0 or -f option");
     PetscCall(PetscOptionsGetString(NULL, NULL, "-f1", file[1], sizeof(file[1]), &flg));
-    if (!flg) preload = PETSC_FALSE; /* don't bother with second system */
+    if (flg == PETSC_FALSE) preload = PETSC_FALSE; /* don't bother with second system */
   }
 
   /* -----------------------------------------------------------
@@ -101,7 +101,7 @@ int main(int argc, char **args)
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetString(NULL, NULL, "-rhs", file[2], sizeof(file[2]), &flg));
-  if (flg) { /* rhs is stored in a separate file */
+  if (flg == PETSC_TRUE) { /* rhs is stored in a separate file */
     PetscCall(PetscViewerDestroy(&fd));
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file[2], FILE_MODE_READ, &fd));
     PetscCall(VecCreate(PETSC_COMM_WORLD, &b));
@@ -119,18 +119,18 @@ int main(int argc, char **args)
   PetscCall(PetscViewerDestroy(&fd));
 
   /* Test MatDuplicate() */
-  if (Test_MatDuplicate) {
+  if (Test_MatDuplicate == PETSC_TRUE) {
     PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &B));
     PetscCall(MatEqual(A, B, &flg));
-    if (!flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  A != B \n"));
+    if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  A != B \n"));
     PetscCall(MatDestroy(&B));
   }
 
   /* Add a shift to A */
   PetscCall(PetscOptionsGetScalar(NULL, NULL, "-mat_sigma", &sigma, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscOptionsGetString(NULL, NULL, "-fB", file[2], sizeof(file[2]), &flgB));
-    if (flgB) {
+    if (flgB == PETSC_TRUE) {
       /* load B to get A = A + sigma*B */
       PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file[2], FILE_MODE_READ, &fd));
       PetscCall(MatCreate(PETSC_COMM_WORLD, &B));
@@ -147,7 +147,7 @@ int main(int argc, char **args)
   /* Example: ./ex30 -f0 <datafile> -test_zeropivot -set_row_zero -pc_factor_shift_nonzero */
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_zeropivot", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscInt           row, ncols;
     const PetscInt    *cols;
     const PetscScalar *vals;
@@ -158,7 +158,7 @@ int main(int argc, char **args)
     PetscCall(PetscCalloc1(ncols + 1, &zeros));
     flg1 = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-set_row_zero", &flg1, NULL));
-    if (flg1) { /* set entire row as zero */
+    if (flg1 == PETSC_TRUE) { /* set entire row as zero */
       PetscCall(MatSetValues(A, 1, &row, ncols, cols, zeros, INSERT_VALUES));
     } else { /* only set (row,row) entry as zero */
       PetscCall(MatSetValues(A, 1, &row, 1, &row, zeros, INSERT_VALUES));
@@ -170,11 +170,11 @@ int main(int argc, char **args)
   /* Check whether A is symmetric */
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-check_symmetry", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Mat Atrans;
     PetscCall(MatTranspose(A, MAT_INITIAL_MATRIX, &Atrans));
     PetscCall(MatEqual(A, Atrans, &isSymmetric));
-    if (isSymmetric) {
+    if (isSymmetric == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "A is symmetric \n"));
     } else {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "A is non-symmetric \n"));
@@ -188,7 +188,7 @@ int main(int argc, char **args)
   PetscCall(VecDuplicate(b, &u));
   PetscCall(PetscObjectSetName((PetscObject)u, "True Solution vector"));
 
-  if (ckerror) { /* Set true solution */
+  if (ckerror == PETSC_TRUE) { /* Set true solution */
     PetscCall(VecSet(u, 1.0));
     PetscCall(MatMult(A, u, b));
   }
@@ -197,7 +197,7 @@ int main(int argc, char **args)
                     Setup solve for system
    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-  if (partition) {
+  if (partition == PETSC_TRUE) {
     MatPartitioning mpart;
     IS              mis, nis, is;
     PetscInt       *count;
@@ -253,7 +253,7 @@ int main(int argc, char **args)
     /*
      Solve linear system;
     */
-    if (trans) {
+    if (trans == PETSC_TRUE) {
       PetscCall(KSPSolveTranspose(ksp, b, x));
       PetscCall(KSPGetIterationNumber(ksp, &its));
     } else {
@@ -262,8 +262,8 @@ int main(int argc, char **args)
 
       while (num_rhs--) PetscCall(KSPSolve(ksp, b, x));
       PetscCall(KSPGetIterationNumber(ksp, &its));
-      if (ckrnorm) { /* Check residual for each rhs */
-        if (trans) {
+      if (ckrnorm == PETSC_TRUE) { /* Check residual for each rhs */
+        if (trans == PETSC_TRUE) {
           PetscCall(MatMultTranspose(A, x, b2));
         } else {
           PetscCall(MatMult(A, x, b2));
@@ -273,7 +273,7 @@ int main(int argc, char **args)
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Number of iterations = %3" PetscInt_FMT "\n", its));
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Residual norm %g\n", (double)rnorm));
       }
-      if (ckerror && !trans) { /* Check error for each rhs */
+      if (ckerror == PETSC_TRUE && trans == PETSC_FALSE) { /* Check error for each rhs */
         /* PetscCall(VecView(x,PETSC_VIEWER_STDOUT_WORLD)); */
         PetscCall(VecAXPY(u, -1.0, x));
         PetscCall(VecNorm(u, NORM_2, &enorm));
@@ -288,7 +288,7 @@ int main(int argc, char **args)
         by printing from only one processor in the communicator.
       - KSPView() prints information about the linear solver.
     */
-    if (table && ckrnorm) {
+    if (table == PETSC_TRUE && ckrnorm == PETSC_TRUE) {
       char       *matrixname = NULL, kspinfo[120];
       PetscViewer viewer;
 
@@ -307,7 +307,7 @@ int main(int argc, char **args)
     }
 
     PetscCall(PetscOptionsGetString(NULL, NULL, "-solution", file[3], sizeof(file[3]), &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscViewer viewer;
       Vec         xstar;
 
@@ -320,7 +320,7 @@ int main(int argc, char **args)
       PetscCall(VecDestroy(&xstar));
       PetscCall(PetscViewerDestroy(&viewer));
     }
-    if (outputSoln) {
+    if (outputSoln == PETSC_TRUE) {
       PetscViewer viewer;
 
       PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "solution.petsc", FILE_MODE_WRITE, &viewer));
@@ -330,7 +330,7 @@ int main(int argc, char **args)
 
     flg = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-ksp_reason", &flg, NULL));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       KSPConvergedReason reason;
       PetscCall(KSPGetConvergedReason(ksp, &reason));
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "KSPConvergedReason: %s\n", KSPConvergedReasons[reason]));
@@ -348,7 +348,7 @@ int main(int argc, char **args)
   PetscCall(VecDestroy(&x));
   PetscCall(VecDestroy(&b2));
   PetscCall(KSPDestroy(&ksp));
-  if (flgB) PetscCall(MatDestroy(&B));
+  if (flgB == PETSC_TRUE) PetscCall(MatDestroy(&B));
   PetscPreLoadEnd();
   /* -----------------------------------------------------------
                       End of linear solver loop

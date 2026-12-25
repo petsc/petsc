@@ -41,7 +41,7 @@ static PetscErrorCode MatCoarsenApply_MIS_private(IS perm, Mat Gmat, PetscBool s
   PetscCall(PetscInfo(info_is, "mis: nloc = %d\n", (int)nloc));
   /* get submatrices */
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)Gmat, MATMPIAIJ, &isMPI));
-  if (isMPI) {
+  if (isMPI == PETSC_TRUE) {
     mpimat = (Mat_MPIAIJ *)Gmat->data;
     matA   = (Mat_SeqAIJ *)mpimat->A->data;
     matB   = (Mat_SeqAIJ *)mpimat->B->data;
@@ -50,12 +50,12 @@ static PetscErrorCode MatCoarsenApply_MIS_private(IS perm, Mat Gmat, PetscBool s
   } else {
     matA = (Mat_SeqAIJ *)Gmat->data;
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)Gmat, MATSEQAIJ, &isAIJ));
-    PetscCheck(isAIJ, comm, PETSC_ERR_PLIB, "Require AIJ matrix.");
+    PetscCheck(isAIJ == PETSC_TRUE, comm, PETSC_ERR_PLIB, "Require AIJ matrix.");
   }
   PetscCall(MatGetOwnershipRange(Gmat, &my0, &Iend));
   PetscCall(PetscMalloc4(nloc, &lid_gid, nloc, &lid_cprowID, nloc, &lid_removed, nloc, &lid_state));
-  if (strict_aggs) PetscCall(PetscMalloc1(nloc, &lid_parent_gid));
-  if (isMPI) {
+  if (strict_aggs == PETSC_TRUE) PetscCall(PetscMalloc1(nloc, &lid_parent_gid));
+  if (isMPI == PETSC_TRUE) {
     for (kk = 0, gid = my0; kk < nloc; kk++, gid++) lid_gid[kk] = gid;
     PetscCall(VecGetLocalSize(mpimat->lvec, &num_fine_ghosts));
     PetscCall(PetscMalloc2(num_fine_ghosts, &cpcol_gid, num_fine_ghosts, &cpcol_state));
@@ -66,14 +66,14 @@ static PetscErrorCode MatCoarsenApply_MIS_private(IS perm, Mat Gmat, PetscBool s
   } else num_fine_ghosts = 0;
 
   /* has ghost nodes for !strict and uses local indexing (yuck) */
-  PetscCall(PetscCDCreate(strict_aggs ? nloc : num_fine_ghosts + nloc, &agg_lists));
+  PetscCall(PetscCDCreate(strict_aggs == PETSC_TRUE ? nloc : num_fine_ghosts + nloc, &agg_lists));
   if (a_locals_llist) *a_locals_llist = agg_lists;
 
   /* need an inverse map - locals */
   for (kk = 0; kk < nloc; kk++) {
     lid_cprowID[kk] = -1;
     lid_removed[kk] = PETSC_FALSE;
-    if (strict_aggs) lid_parent_gid[kk] = -1.0;
+    if (strict_aggs == PETSC_TRUE) lid_parent_gid[kk] = -1.0;
     lid_state[kk] = MIS_NOT_DONE;
   }
   /* set index into cmpressed row 'lid_cprowID' */
@@ -92,7 +92,7 @@ static PetscErrorCode MatCoarsenApply_MIS_private(IS perm, Mat Gmat, PetscBool s
     for (kk = 0; kk < nloc; kk++) {
       lid   = perm_ix[kk];
       state = lid_state[lid];
-      if (lid_removed[lid]) continue;
+      if (lid_removed[lid] == PETSC_TRUE) continue;
       if (state == MIS_NOT_DONE) {
         /* parallel test, delete if selected ghost */
         isOK = PETSC_TRUE;
@@ -111,7 +111,7 @@ static PetscErrorCode MatCoarsenApply_MIS_private(IS perm, Mat Gmat, PetscBool s
             }
           }
         } /* parallel test */
-        if (isOK) { /* select or remove this vertex */
+        if (isOK == PETSC_TRUE) { /* select or remove this vertex */
           nDone++;
           /* check for singleton */
           ii = matA->i;
@@ -130,7 +130,7 @@ static PetscErrorCode MatCoarsenApply_MIS_private(IS perm, Mat Gmat, PetscBool s
           /* SELECTED state encoded with global index */
           lid_state[lid] = lid + my0;
           nselected++;
-          if (strict_aggs) {
+          if (strict_aggs == PETSC_TRUE) {
             PetscCall(PetscCDAppendID(agg_lists, lid, lid + my0));
           } else {
             PetscCall(PetscCDAppendID(agg_lists, lid, lid));
@@ -142,7 +142,7 @@ static PetscErrorCode MatCoarsenApply_MIS_private(IS perm, Mat Gmat, PetscBool s
             statej = lid_state[lidj];
             if (statej == MIS_NOT_DONE) {
               nDone++;
-              if (strict_aggs) {
+              if (strict_aggs == PETSC_TRUE) {
                 PetscCall(PetscCDAppendID(agg_lists, lid, lidj + my0));
               } else {
                 PetscCall(PetscCDAppendID(agg_lists, lid, lidj));
@@ -151,7 +151,7 @@ static PetscErrorCode MatCoarsenApply_MIS_private(IS perm, Mat Gmat, PetscBool s
             }
           }
           /* delete ghost adj of lid - deleted ghost done later for strict_aggs */
-          if (!strict_aggs) {
+          if (strict_aggs == PETSC_FALSE) {
             if ((ix = lid_cprowID[lid]) != -1) { /* if I have any ghost neighbors */
               ii  = matB->compressedrow.i;
               n   = ii[ix + 1] - ii[ix];
@@ -168,7 +168,7 @@ static PetscErrorCode MatCoarsenApply_MIS_private(IS perm, Mat Gmat, PetscBool s
     } /* vertex loop */
 
     /* update ghost states and count todos */
-    if (isMPI) {
+    if (isMPI == PETSC_TRUE) {
       /* scatter states, check for done */
       PetscCall(PetscSFBcastBegin(sf, MPIU_INT, lid_state, cpcol_state, MPI_REPLACE));
       PetscCall(PetscSFBcastEnd(sf, MPIU_INT, lid_state, cpcol_state, MPI_REPLACE));
@@ -186,7 +186,7 @@ static PetscErrorCode MatCoarsenApply_MIS_private(IS perm, Mat Gmat, PetscBool s
             if (MIS_IS_SELECTED(statej)) { /* lid is now deleted, do it */
               nDone++;
               lid_state[lid] = MIS_DELETED; /* delete this */
-              if (!strict_aggs) {
+              if (strict_aggs == PETSC_FALSE) {
                 lidj = nloc + cpid;
                 PetscCall(PetscCDAppendID(agg_lists, lidj, lid));
               } else {
@@ -208,7 +208,7 @@ static PetscErrorCode MatCoarsenApply_MIS_private(IS perm, Mat Gmat, PetscBool s
   PetscCall(PetscInfo(info_is, "\t removed %" PetscInt_FMT " of %" PetscInt_FMT " vertices.  %" PetscInt_FMT " selected.\n", nremoved, nloc, nselected));
 
   /* tell adj who my lid_parent_gid vertices belong to - fill in agg_lists selected ghost lists */
-  if (strict_aggs && matB) {
+  if (strict_aggs == PETSC_TRUE && matB) {
     /* need to copy this to free buffer -- should do this globally */
     PetscCall(PetscMalloc2(num_fine_ghosts, &cpcol_sel_gid, num_fine_ghosts, &icpcol_gid));
     for (cpid = 0; cpid < num_fine_ghosts; cpid++) icpcol_gid[cpid] = cpcol_gid[cpid];
@@ -226,9 +226,9 @@ static PetscErrorCode MatCoarsenApply_MIS_private(IS perm, Mat Gmat, PetscBool s
     }
     PetscCall(PetscFree2(cpcol_sel_gid, icpcol_gid));
   }
-  if (isMPI) PetscCall(PetscFree2(cpcol_gid, cpcol_state));
+  if (isMPI == PETSC_TRUE) PetscCall(PetscFree2(cpcol_gid, cpcol_state));
   PetscCall(PetscFree4(lid_gid, lid_cprowID, lid_removed, lid_state));
-  if (strict_aggs) {
+  if (strict_aggs == PETSC_TRUE) {
     // check sizes -- all vertices must get in graph
     PetscInt bb[2] = {0, nrm_tot}, MM;
 
@@ -278,7 +278,7 @@ static PetscErrorCode MatCoarsenView_MIS(MatCoarsen coarse, PetscViewer viewer)
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)coarse), &rank));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscViewerGetFormat(viewer, &format));
-  if (isascii && format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
+  if (isascii == PETSC_TRUE && format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
     if (coarse->agg_lists) {
       PetscCall(PetscViewerASCIIPushSynchronized(viewer));
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "  [%d] MIS aggregator\n", rank));

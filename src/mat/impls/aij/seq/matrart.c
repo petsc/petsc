@@ -125,7 +125,7 @@ static PetscErrorCode MatMatMatMultNumeric_SeqAIJ_SeqAIJ_SeqDense(Mat R, Mat A, 
      */
     PetscBool via_matmatmult = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-matrart_via_matmatmult", &via_matmatmult, NULL));
-    if (via_matmatmult) {
+    if (via_matmatmult == PETSC_TRUE) {
       Mat AB_den = NULL;
       PetscCall(MatCreate(PetscObjectComm((PetscObject)A), &AB_den));
       PetscCall(MatMatMultSymbolic_SeqAIJ_SeqDense(A, B, 0.0, AB_den));
@@ -372,19 +372,19 @@ PetscErrorCode MatProductSymbolic_RARt_SeqAIJ_SeqAIJ(Mat C)
 
   PetscFunctionBegin;
   PetscCall(PetscStrcmp(alg, "r*a*rt", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatRARtSymbolic_SeqAIJ_SeqAIJ(A, R, fill, C));
     goto next;
   }
 
   PetscCall(PetscStrcmp(alg, "r*art", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatRARtSymbolic_SeqAIJ_SeqAIJ_matmattransposemult(A, R, fill, C));
     goto next;
   }
 
   PetscCall(PetscStrcmp(alg, "coloring_rart", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatRARtSymbolic_SeqAIJ_SeqAIJ_colorrart(A, R, fill, C));
     goto next;
   }

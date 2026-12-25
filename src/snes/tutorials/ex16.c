@@ -133,7 +133,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-ploading", &user.ploading, NULL));
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-poisson", &poisson, &poissonflg));
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-young", &young, &youngflg));
-  if (youngflg || poissonflg || !(muflg || lambdaflg)) {
+  if (youngflg == PETSC_TRUE || poissonflg == PETSC_TRUE || !(muflg == PETSC_TRUE || lambdaflg == PETSC_TRUE)) {
     /* set the lame' parameters based upon the poisson ratio and young's modulus */
     user.lambda = poisson * young / ((1. + poisson) * (1. - 2. * poisson));
     user.mu     = young / (2. * (1. + poisson));
@@ -152,10 +152,10 @@ int main(int argc, char **argv)
   PetscCall(SNESSetFromOptions(snes));
   PetscCall(SNESNewtonALSetFunction(snes, TangentLoad, &user));
   PetscCall(PetscObjectTypeCompare((PetscObject)snes, SNESNEWTONAL, &alflg));
-  if (alflg) {
+  if (alflg == PETSC_TRUE) {
     user.load_factor = 0.0;
 
-    if (al_rescale) {
+    if (al_rescale == PETSC_TRUE) {
       Vec scaling;
 
       PetscCall(DMCreateGlobalVector(da, &scaling));
@@ -176,7 +176,7 @@ int main(int argc, char **argv)
   PetscCall(PetscPrintf(comm, "lambda: %f mu: %f\n", (double)user.lambda, (double)user.mu));
 
   /* show a cross-section of the initial state */
-  if (viewline) PetscCall(DisplayLine(snes, x));
+  if (viewline == PETSC_TRUE) PetscCall(DisplayLine(snes, x));
 
   /* get the loaded configuration */
   PetscCall(SNESSolve(snes, b, x));
@@ -185,9 +185,9 @@ int main(int argc, char **argv)
   PetscCall(PetscPrintf(comm, "Number of SNES iterations = %" PetscInt_FMT "\n", its));
   PetscCall(SNESGetSolution(snes, &X));
   /* show a cross-section of the final state */
-  if (viewline) PetscCall(DisplayLine(snes, X));
+  if (viewline == PETSC_TRUE) PetscCall(DisplayLine(snes, X));
 
-  if (view) {
+  if (view == PETSC_TRUE) {
     PetscViewer viewer;
     Vec         coords;
     PetscCall(PetscViewerVTKOpen(PETSC_COMM_WORLD, filename, FILE_MODE_WRITE, &viewer));

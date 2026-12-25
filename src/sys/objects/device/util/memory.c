@@ -8,7 +8,7 @@ PetscErrorCode PetscDeviceGetAllocationAlignment_Private(size_t requested, size_
   PetscCheck(requested > 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Alignment must be PETSC_DECIDE or a positive power of two, got %zu", requested);
   PetscCheck(requested == (size_t)PETSC_DECIDE || !(requested & (requested - 1)), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Alignment %zu must be a power of two", requested);
   PetscCheck(type_alignment && !(type_alignment & (type_alignment - 1)), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Type alignment %zu must be a positive power of two", type_alignment);
-  if (host_fallback) {
+  if (host_fallback == PETSC_TRUE) {
     PetscCheck(requested == (size_t)PETSC_DECIDE || !(PETSC_MEMALIGN % requested), PETSC_COMM_SELF, PETSC_ERR_SUP, "Host allocation fallback guarantees %d-byte alignment; requested %zu-byte alignment is not supported", PETSC_MEMALIGN, requested);
     *alignment = PETSC_MEMALIGN;
   } else *alignment = requested == (size_t)PETSC_DECIDE ? type_alignment : PetscMax(requested, type_alignment);
@@ -46,7 +46,7 @@ PetscErrorCode PetscGetMemType(const void *ptr, PetscMemType *type)
   *type = PETSC_MEMTYPE_HOST;
   if (!ptr) PetscFunctionReturn(PETSC_SUCCESS);
 #if PetscDefined(HAVE_CUDA)
-  if (PetscDeviceInitialized(PETSC_DEVICE_CUDA)) {
+  if (PetscDeviceInitialized(PETSC_DEVICE_CUDA) == PETSC_TRUE) {
     cudaError_t                  cerr;
     struct cudaPointerAttributes attr;
     enum cudaMemoryType          mtype;
@@ -60,7 +60,7 @@ PetscErrorCode PetscGetMemType(const void *ptr, PetscMemType *type)
 #endif
 
 #if PetscDefined(HAVE_HIP)
-  if (PetscDeviceInitialized(PETSC_DEVICE_HIP)) {
+  if (PetscDeviceInitialized(PETSC_DEVICE_HIP) == PETSC_TRUE) {
     hipError_t                   cerr;
     struct hipPointerAttribute_t attr;
     enum hipMemoryType           mtype;

@@ -67,9 +67,9 @@ int main(int argc, char **args)
 
   /* Load the matrix from a binary file */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", matfile, PETSC_MAX_PATH_LEN, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate a PETSc matrix binary file with the -f option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate a PETSc matrix binary file with the -f option");
   PetscCall(PetscOptionsGetString(NULL, NULL, "-mat_type", mattype, sizeof(mattype), &flg));
-  if (!flg) PetscCall(PetscStrncpy(mattype, MATAIJ, sizeof(mattype)));
+  if (flg == PETSC_FALSE) PetscCall(PetscStrncpy(mattype, MATAIJ, sizeof(mattype)));
 
   /* Read the matrix file to A2 */
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, matfile, FILE_MODE_READ, &fd));

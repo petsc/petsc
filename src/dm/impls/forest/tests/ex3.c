@@ -33,7 +33,7 @@ int main(int argc, char **argv)
   PetscCall(DMDestroy(&base));
   PetscCall(DMViewFromOptions(forest, NULL, "-dm_view"));
 
-  if (adapt) {
+  if (adapt == PETSC_TRUE) {
     /* Adaptively refine the cell 0 of the mesh */
     for (i = 0; i < 3; ++i) {
       DM      postforest;
@@ -72,7 +72,7 @@ int main(int argc, char **argv)
   PetscCall(DMViewFromOptions(forest, NULL, "-dm_view"));
 
   /*  Setup the section*/
-  if (userSection) {
+  if (userSection == PETSC_TRUE) {
     PetscCall(DMConvert(forest, DMPLEX, &plex));
     PetscCall(DMViewFromOptions(plex, NULL, "-dm_view"));
     PetscCall(DMPlexGetDepthStratum(plex, 0, &vStart, &vEnd));

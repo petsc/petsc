@@ -39,7 +39,7 @@ static PetscErrorCode PCApply_Composite_Multiplicative(PC pc, Vec x, Vec y)
   if (next->next && !jac->work2) { /* allocate second work vector */
     PetscCall(VecDuplicate(jac->work1, &jac->work2));
   }
-  if (pc->useAmat) mat = pc->mat;
+  if (pc->useAmat == PETSC_TRUE) mat = pc->mat;
   PetscCall(PCApply(next->pc, x, y)); /* y <- B x */
   while (next->next) {
     next = next->next;
@@ -71,7 +71,7 @@ static PetscErrorCode PCApplyTranspose_Composite_Multiplicative(PC pc, Vec x, Ve
   if (next->next && !jac->work2) { /* allocate second work vector */
     PetscCall(VecDuplicate(jac->work1, &jac->work2));
   }
-  if (pc->useAmat) mat = pc->mat;
+  if (pc->useAmat == PETSC_TRUE) mat = pc->mat;
   /* locate last PC */
   while (next->next) next = next->next;
   PetscCall(PCApplyTranspose(next->pc, x, y));
@@ -247,10 +247,10 @@ static PetscErrorCode PCSetFromOptions_Composite(PC pc, PetscOptionItems PetscOp
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "Composite preconditioner options");
   PetscCall(PetscOptionsEnum("-pc_composite_type", "Type of composition", "PCCompositeSetType", PCCompositeTypes, (PetscEnum)jac->type, (PetscEnum *)&jac->type, &flg));
-  if (flg) PetscCall(PCCompositeSetType(pc, jac->type));
+  if (flg == PETSC_TRUE) PetscCall(PCCompositeSetType(pc, jac->type));
   nmax = (PetscInt)PETSC_STATIC_ARRAY_LENGTH(pcs);
   PetscCall(PetscOptionsStringArray("-pc_composite_pcs", "List of composite solvers", "PCCompositeAddPCType", pcs, &nmax, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     for (PetscInt i = 0; i < nmax; i++) {
       PetscCall(PCCompositeAddPCType(pc, pcs[i]));
       PetscCall(PetscFree(pcs[i])); /* deallocate string pcs[i], which is allocated in PetscOptionsStringArray() */
@@ -274,17 +274,17 @@ static PetscErrorCode PCView_Composite(PC pc, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "Composite PC type - %s\n", PCCompositeTypes[jac->type]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "PCs on composite preconditioner follow\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "---------------------------------\n"));
   }
-  if (isascii) PetscCall(PetscViewerASCIIPushTab(viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPushTab(viewer));
   while (next) {
     PetscCall(PCView(next->pc, viewer));
     next = next->next;
   }
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPopTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "---------------------------------\n"));
   }

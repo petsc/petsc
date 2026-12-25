@@ -136,7 +136,7 @@ int main(int argc, char **argv)
   PetscCall(CreateSystem(dmSol, &A, &rhs, pinPressure));
 
   /* Attach a constant-pressure nullspace to the operator */
-  if (!pinPressure) PetscCall(AttachNullspace(dmSol, A));
+  if (pinPressure == PETSC_FALSE) PetscCall(AttachNullspace(dmSol, A));
 
   /* Solve */
   PetscCall(DMCreateGlobalVector(dmSol, &sol));
@@ -1686,7 +1686,7 @@ static PetscErrorCode CreateSystem(DM dmSol, Mat *pA, Vec *pRhs, PetscBool pinPr
         /* P equation : u_x + v_y + w_z = g
            Note that this includes an explicit zero on the diagonal. This is only needed for
            direct solvers (not required if using an iterative solver and setting the constant-pressure nullspace) */
-        if (pinPressure && ex == 0 && ey == 0 && ez == 0) { /* Pin the first pressure node, if requested */
+        if (pinPressure == PETSC_TRUE && ex == 0 && ey == 0 && ez == 0) { /* Pin the first pressure node, if requested */
           DMStagStencil row;
           PetscScalar   valA, valRhs;
           row.i   = ex;

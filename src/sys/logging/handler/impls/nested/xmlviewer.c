@@ -178,8 +178,8 @@ static PetscErrorCode PetscPrintXMLGlobalPerformanceElement(PetscViewer viewer, 
   PetscCall(PetscViewerXMLPutDouble(viewer, "max", max[0], "%e"));
   PetscCall(PetscViewerXMLPutInt(viewer, "maxrank", "rank at which max was found", (PetscMPIInt)max[1]));
   PetscCall(PetscViewerXMLPutDouble(viewer, "ratio", ratio, "%f"));
-  if (print_average) PetscCall(PetscViewerXMLPutDouble(viewer, "average", avg, "%e"));
-  if (print_total) PetscCall(PetscViewerXMLPutDouble(viewer, "total", tot, "%e"));
+  if (print_average == PETSC_TRUE) PetscCall(PetscViewerXMLPutDouble(viewer, "average", avg, "%e"));
+  if (print_total == PETSC_TRUE) PetscCall(PetscViewerXMLPutDouble(viewer, "total", tot, "%e"));
   PetscCall(PetscViewerXMLEndSection(viewer, name));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -365,7 +365,7 @@ static PetscErrorCode PetscLogNestedTreePrint(PetscViewer viewer, double total_t
   }
   // sort descending by time
   PetscCall(PetscSortRealWithArrayInt(num_children + 2, times, perm));
-  if (type == PETSC_LOG_NESTED_XML && print_events) PetscCall(PetscViewerXMLStartSection(viewer, "events", NULL));
+  if (type == PETSC_LOG_NESTED_XML && print_events == PETSC_TRUE) PetscCall(PetscViewerXMLStartSection(viewer, "events", NULL));
   for (PetscInt i = 0; i < num_children + 2; i++) {
     PetscInt       node       = perm[i];
     PetscLogDouble child_time = -times[i];
@@ -389,7 +389,7 @@ static PetscErrorCode PetscLogNestedTreePrint(PetscViewer viewer, double total_t
       }
     }
   }
-  if (type == PETSC_LOG_NESTED_XML && print_events) PetscCall(PetscViewerXMLEndSection(viewer, "events"));
+  if (type == PETSC_LOG_NESTED_XML && print_events == PETSC_TRUE) PetscCall(PetscViewerXMLEndSection(viewer, "events"));
   PetscCall(PetscFree2(times, perm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

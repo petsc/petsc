@@ -194,7 +194,7 @@ int main(int argc, char **args)
 
     /* finish KSP/PC setup */
     PetscCall(KSPSetOperators(ksp, Amat, Amat));
-    if (use_coords) {
+    if (use_coords == PETSC_TRUE) {
       PC pc;
 
       PetscCall(KSPGetPC(ksp, &pc));

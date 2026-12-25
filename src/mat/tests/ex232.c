@@ -16,7 +16,7 @@ int main(int argc, char **args)
 
   PetscCall(MatCreate(PETSC_COMM_SELF, &ssbaij));
   PetscCall(MatCreate(PETSC_COMM_SELF, &msbaij));
-  if (!v2) {
+  if (v2 == PETSC_FALSE) {
     PetscCall(MatSetType(ssbaij, MATSEQSBAIJ));
     PetscCall(MatSetType(msbaij, MATMPISBAIJ));
   }
@@ -24,7 +24,7 @@ int main(int argc, char **args)
   PetscCall(MatSetSizes(ssbaij, 4, 4, 4, 4));
   PetscCall(MatSetBlockSize(msbaij, 2));
   PetscCall(MatSetSizes(msbaij, 4, 4, 4, 4));
-  if (v2) {
+  if (v2 == PETSC_TRUE) {
     PetscCall(MatSetUp(ssbaij));
     PetscCall(MatSetUp(msbaij));
     PetscCall(MatSetType(ssbaij, MATSEQSBAIJ));

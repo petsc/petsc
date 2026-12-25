@@ -193,7 +193,7 @@ static PetscErrorCode MatSetUp_HYPREStruct(Mat mat)
   PetscCallHYPRE(HYPRE_StructMatrixCreate(ex->hcomm, ex->hgrid, ex->hstencil, &ex->hmat));
   PetscCallHYPRE(HYPRE_StructGridDestroy(ex->hgrid));
   PetscCallHYPRE(HYPRE_StructStencilDestroy(ex->hstencil));
-  if (ex->needsinitialization) {
+  if (ex->needsinitialization == PETSC_TRUE) {
     PetscCallHYPRE(HYPRE_StructMatrixInitialize(ex->hmat));
     ex->needsinitialization = PETSC_FALSE;
   }
@@ -657,7 +657,7 @@ static PetscErrorCode MatSetUp_HYPRESStruct(Mat mat)
   PetscCallHYPRE(HYPRE_SStructMatrixCreate(ex->hcomm, ex->ss_graph, &ex->ss_mat));
   PetscCallHYPRE(HYPRE_SStructGridDestroy(ex->ss_grid));
   PetscCallHYPRE(HYPRE_SStructStencilDestroy(ex->ss_stencil));
-  if (ex->needsinitialization) {
+  if (ex->needsinitialization == PETSC_TRUE) {
     PetscCallHYPRE(HYPRE_SStructMatrixInitialize(ex->ss_mat));
     ex->needsinitialization = PETSC_FALSE;
   }

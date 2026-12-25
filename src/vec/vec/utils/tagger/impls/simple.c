@@ -30,7 +30,7 @@ PetscErrorCode VecTaggerSetFromOptions_Simple(VecTagger tagger, PetscOptionItems
   PetscOptionsHeadBegin(PetscOptionsObject, headstring);
   PetscCall(PetscOptionsScalarArray("-vec_tagger_box", "lower and upper bounds of the box", funcstring, inBoxVals, &nvals, &set));
   PetscOptionsHeadEnd();
-  if (set) {
+  if (set == PETSC_TRUE) {
     PetscCheck(nvals == 2 * bs, PetscObjectComm((PetscObject)tagger), PETSC_ERR_ARG_INCOMP, "Expect array of %" PetscInt_FMT " values for -vec_tagger_box, got %" PetscInt_FMT, 2 * bs, nvals);
     PetscCall(VecTaggerSetBox_Simple(tagger, (VecTaggerBox *)inBoxVals));
   }
@@ -54,7 +54,7 @@ PetscErrorCode VecTaggerView_Simple(VecTagger tagger, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscInt    bs;
     const char *name;
 

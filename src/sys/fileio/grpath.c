@@ -104,7 +104,7 @@ PetscErrorCode PetscGetRealPath(const char path[], char rpath[])
     PetscBool    flg;
 
     PetscCall(PetscStrncmp(garbage, rpath, garbage_len, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       const size_t no_slash_len = garbage_len - 1; // 8
 
       PetscCall(PetscStrlen(rpath, &len));

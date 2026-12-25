@@ -42,7 +42,7 @@ static PetscErrorCode TestVector(PetscSF sf, const char *sfname)
         PetscCall(PetscArraycmp(ldata, ldatav, bs * ldl, &flg));
 
         PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &flg, 1, MPI_C_BOOL, MPI_LAND, comm));
-        if (!flg) {
+        if (flg == PETSC_FALSE) {
           PetscCall(PetscPrintf(comm, "Error with Bcast on %s: block size %" PetscInt_FMT ", ldr %" PetscInt_FMT ", ldl %" PetscInt_FMT "\n", sfname, bs, ldr, ldl));
           PetscCall(PetscPrintf(comm, "Single SF\n"));
           PetscCall(PetscIntView(bs * ldl, ldata, PETSC_VIEWER_STDOUT_(comm)));
@@ -60,7 +60,7 @@ static PetscErrorCode TestVector(PetscSF sf, const char *sfname)
         PetscCall(PetscSFReduceEnd(vsf, MPIU_INT, ldata, rdatav, MPI_SUM));
         PetscCall(PetscArraycmp(rdata, rdatav, bs * ldr, &flg));
         PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &flg, 1, MPI_C_BOOL, MPI_LAND, comm));
-        if (!flg) {
+        if (flg == PETSC_FALSE) {
           PetscCall(PetscPrintf(comm, "Error with Reduce on %s: block size %" PetscInt_FMT ", ldr %" PetscInt_FMT ", ldl %" PetscInt_FMT "\n", sfname, bs, ldr, ldl));
           PetscCall(PetscPrintf(comm, "Single SF\n"));
           PetscCall(PetscIntView(bs * ldr, rdata, PETSC_VIEWER_STDOUT_(comm)));
@@ -104,7 +104,7 @@ int main(int argc, char **argv)
     PetscBool iswin;
 
     PetscCall(PetscObjectTypeCompare((PetscObject)sfA, PETSCSFWINDOW, &iswin));
-    if (iswin) test_vector = PETSC_FALSE;
+    if (iswin == PETSC_TRUE) test_vector = PETSC_FALSE;
   }
 #endif
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_vector", &test_vector, NULL));
@@ -151,8 +151,8 @@ int main(int argc, char **argv)
   PetscCall(PetscSFViewFromOptions(sfA, NULL, "-view"));
   PetscCall(PetscSFViewFromOptions(sfB, NULL, "-view"));
 
-  if (test_vector) PetscCall(TestVector(sfA, "sfA"));
-  if (test_vector) PetscCall(TestVector(sfB, "sfB"));
+  if (test_vector == PETSC_TRUE) PetscCall(TestVector(sfA, "sfA"));
+  if (test_vector == PETSC_TRUE) PetscCall(TestVector(sfB, "sfB"));
 
   PetscCall(PetscSFGetLeafRange(sfA, NULL, &mA));
   PetscCall(PetscSFGetLeafRange(sfB, NULL, &mB));
@@ -179,7 +179,7 @@ int main(int argc, char **argv)
   PetscCall(PetscSFSetUp(sfBA));
   PetscCall(PetscObjectSetName((PetscObject)sfBA, "sfBA"));
   PetscCall(PetscSFViewFromOptions(sfBA, NULL, "-view"));
-  if (test_vector) PetscCall(TestVector(sfBA, "sfBA"));
+  if (test_vector == PETSC_TRUE) PetscCall(TestVector(sfBA, "sfBA"));
 
   for (i = 0; i < nldataB; i++) ldB[i] = -1;
   PetscCall(PetscViewerASCIIPrintf(PETSC_VIEWER_STDOUT_WORLD, "BcastBA\n"));
@@ -194,9 +194,9 @@ int main(int argc, char **argv)
   PetscCall(PetscSFSetFromOptions(sfAm));
   PetscCall(PetscObjectSetName((PetscObject)sfAm, "sfAm"));
   PetscCall(PetscSFViewFromOptions(sfAm, NULL, "-view"));
-  if (test_vector) PetscCall(TestVector(sfAm, "sfAm"));
+  if (test_vector == PETSC_TRUE) PetscCall(TestVector(sfAm, "sfAm"));
 
-  if (!inverse) {
+  if (inverse == PETSC_FALSE) {
     PetscCall(PetscSFComposeInverse(sfA, sfA, &sfAAm));
   } else {
     PetscCall(PetscSFCompose(sfA, sfAm, &sfAAm));
@@ -205,15 +205,15 @@ int main(int argc, char **argv)
   PetscCall(PetscSFSetUp(sfAAm));
   PetscCall(PetscObjectSetName((PetscObject)sfAAm, "sfAAm"));
   PetscCall(PetscSFViewFromOptions(sfAAm, NULL, "-view"));
-  if (test_vector) PetscCall(TestVector(sfAAm, "sfAAm"));
+  if (test_vector == PETSC_TRUE) PetscCall(TestVector(sfAAm, "sfAAm"));
 
   PetscCall(PetscSFCreateInverseSF(sfB, &sfBm));
   PetscCall(PetscSFSetFromOptions(sfBm));
   PetscCall(PetscObjectSetName((PetscObject)sfBm, "sfBm"));
   PetscCall(PetscSFViewFromOptions(sfBm, NULL, "-view"));
-  if (test_vector) PetscCall(TestVector(sfBm, "sfBm"));
+  if (test_vector == PETSC_TRUE) PetscCall(TestVector(sfBm, "sfBm"));
 
-  if (!inverse) {
+  if (inverse == PETSC_FALSE) {
     PetscCall(PetscSFComposeInverse(sfB, sfB, &sfBBm));
   } else {
     PetscCall(PetscSFCompose(sfB, sfBm, &sfBBm));
@@ -222,7 +222,7 @@ int main(int argc, char **argv)
   PetscCall(PetscSFSetUp(sfBBm));
   PetscCall(PetscObjectSetName((PetscObject)sfBBm, "sfBBm"));
   PetscCall(PetscSFViewFromOptions(sfBBm, NULL, "-view"));
-  if (test_vector) PetscCall(TestVector(sfBBm, "sfBBm"));
+  if (test_vector == PETSC_TRUE) PetscCall(TestVector(sfBBm, "sfBBm"));
 
   PetscCall(PetscFree2(rdA, ldA));
   PetscCall(PetscFree2(rdB, ldB));

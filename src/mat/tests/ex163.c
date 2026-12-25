@@ -21,7 +21,7 @@ int main(int argc, char **args)
 
   /* Determine file from which we read the matrix A */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
 
   /* Load matrix A */
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file, FILE_MODE_READ, &fd));
@@ -31,14 +31,14 @@ int main(int argc, char **args)
 
   /* Print (for testing only) */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-view_mats", &viewmats));
-  if (viewmats) {
+  if (viewmats == PETSC_TRUE) {
     if (rank == 0) printf("A_aij:\n");
     PetscCall(MatView(A, NULL));
   }
 
   /* Test MatTransposeMatMult_aij_aij() */
   PetscCall(MatTransposeMatMult(A, A, MAT_INITIAL_MATRIX, fill, &C));
-  if (viewmats) {
+  if (viewmats == PETSC_TRUE) {
     if (rank == 0) printf("\nC = A_aij^T * A_aij:\n");
     PetscCall(MatView(C, NULL));
   }
@@ -69,7 +69,7 @@ int main(int argc, char **args)
   PetscCall(MatAssemblyEnd(Bdense, MAT_FINAL_ASSEMBLY));
   PetscCall(PetscRandomDestroy(&rand));
   PetscCall(PetscFree3(rows, cols, array));
-  if (viewmats) {
+  if (viewmats == PETSC_TRUE) {
     if (rank == 0) printf("\nBdense:\n");
     PetscCall(MatView(Bdense, NULL));
   }
@@ -77,7 +77,7 @@ int main(int argc, char **args)
   /* Test MatTransposeMatMult_aij_dense() */
   PetscCall(MatTransposeMatMult(A, Bdense, MAT_INITIAL_MATRIX, fill, &C));
   PetscCall(MatTransposeMatMult(A, Bdense, MAT_REUSE_MATRIX, fill, &C));
-  if (viewmats) {
+  if (viewmats == PETSC_TRUE) {
     if (rank == 0) printf("\nC=A^T*Bdense:\n");
     PetscCall(MatView(C, NULL));
   }
@@ -116,13 +116,13 @@ int main(int argc, char **args)
   }
   PetscCall(MatDenseRestoreArray(Bdense, &Barray));
   PetscCall(MatDenseRestoreArray(Cdense, &Carray));
-  if (viewmats) {
+  if (viewmats == PETSC_TRUE) {
     if (rank == 0) printf("\nCdense:\n");
     PetscCall(MatView(Cdense, NULL));
   }
 
   PetscCall(MatEqual(C, Cdense, &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     if (rank == 0) printf(" C != Cdense\n");
   }
 

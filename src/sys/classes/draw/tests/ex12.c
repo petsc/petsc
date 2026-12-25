@@ -23,7 +23,7 @@ int main(int argc, char **argv)
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-nolabels", &nolabels));
-  if (nolabels) {
+  if (nolabels == PETSC_TRUE) {
     xlabel   = NULL;
     ylabel   = NULL;
     toplabel = NULL;
@@ -40,7 +40,7 @@ int main(int argc, char **argv)
   PetscCall(PetscDrawBarSetColor(bar, color));
   PetscCall(PetscDrawBarSetFromOptions(bar));
 
-  if (setlimits) PetscCall(PetscDrawBarSetLimits(bar, limits[0], limits[1]));
+  if (setlimits == PETSC_TRUE) PetscCall(PetscDrawBarSetLimits(bar, limits[0], limits[1]));
   PetscCall(PetscDrawBarSetData(bar, 4, values, labels));
   PetscCall(PetscDrawBarDraw(bar));
   PetscCall(PetscDrawBarSave(bar));

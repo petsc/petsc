@@ -42,10 +42,10 @@ static PetscErrorCode CheckStack(int depth, int remaining, PetscBool check)
     PetscCall(PetscMallocGetDebug(&mdebug, NULL, NULL));
     PetscCall(PetscMalloc1(8, &ptr));
     PetscCall(PetscMallocGetStack(ptr, &stack));
-    PetscCheck(mdebug ? stack && stack->currentsize == depth + 1 : !stack, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrect allocation stack");
+    PetscCheck(mdebug == PETSC_TRUE ? stack && stack->currentsize == depth + 1 : !stack, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrect allocation stack");
     PetscCall(PetscRealloc(16, &ptr));
     PetscCall(PetscMallocGetStack(ptr, &stack));
-    PetscCheck(mdebug ? stack && stack->currentsize == depth : !stack, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrect reallocation stack");
+    PetscCheck(mdebug == PETSC_TRUE ? stack && stack->currentsize == depth : !stack, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrect reallocation stack");
     PetscCall(PetscMallocDump(file));
     PetscCall(PetscFree(ptr));
     PetscCallExternal(fclose, file);

@@ -74,7 +74,7 @@ int main(int argc, char **args)
   */
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-norandom", &flg, NULL));
-  if (flg) use_random = 0;
+  if (flg == PETSC_TRUE) use_random = 0;
   else use_random = 1;
   if (use_random) {
     PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rctx));
@@ -178,7 +178,7 @@ int main(int argc, char **args)
   */
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-print_x3", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(VecGetArray(x, &xa));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "The first three entries of x are:\n"));
     for (i = 0; i < 3; i++) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "x[%" PetscInt_FMT "] = %g + %g i\n", i, (double)PetscRealPart(xa[i]), (double)PetscImaginaryPart(xa[i])));

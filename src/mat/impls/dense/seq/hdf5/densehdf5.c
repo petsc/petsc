@@ -76,7 +76,7 @@ PetscErrorCode MatLoad_Dense_HDF5(Mat mat, PetscViewer viewer)
     PetscBool     flg;
     Mat_SeqDense *impl;
     PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATSEQDENSE, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       impl = (Mat_SeqDense *)mat->data;
       PetscCall(MatSeqDenseSetPreallocation(mat, a));
     } else {

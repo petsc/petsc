@@ -222,9 +222,9 @@ static PetscErrorCode MatGetRowIJ_SeqAIJ_Inode(Mat A, PetscInt oshift, PetscBool
   PetscFunctionBegin;
   if (n) *n = a->inode.node_count;
   if (!ia) PetscFunctionReturn(PETSC_SUCCESS);
-  if (!blockcompressed) {
+  if (blockcompressed == PETSC_FALSE) {
     PetscCall(MatGetRowIJ_SeqAIJ(A, oshift, symmetric, blockcompressed, n, ia, ja, done));
-  } else if (symmetric) {
+  } else if (symmetric == PETSC_TRUE) {
     PetscCall(MatGetRowIJ_SeqAIJ_Inode_Symmetric(A, ia, ja, 0, oshift));
   } else {
     PetscCall(MatGetRowIJ_SeqAIJ_Inode_Nonsymmetric(A, ia, ja, 0, oshift));
@@ -237,7 +237,7 @@ static PetscErrorCode MatRestoreRowIJ_SeqAIJ_Inode(Mat A, PetscInt oshift, Petsc
   PetscFunctionBegin;
   if (!ia) PetscFunctionReturn(PETSC_SUCCESS);
 
-  if (!blockcompressed) {
+  if (blockcompressed == PETSC_FALSE) {
     PetscCall(MatRestoreRowIJ_SeqAIJ(A, oshift, symmetric, blockcompressed, n, ia, ja, done));
   } else {
     PetscCall(PetscFree(*ia));
@@ -329,9 +329,9 @@ static PetscErrorCode MatGetColumnIJ_SeqAIJ_Inode(Mat A, PetscInt oshift, PetscB
   PetscCall(MatCreateColInode_Private(A, n, NULL));
   if (!ia) PetscFunctionReturn(PETSC_SUCCESS);
 
-  if (!blockcompressed) {
+  if (blockcompressed == PETSC_FALSE) {
     PetscCall(MatGetColumnIJ_SeqAIJ(A, oshift, symmetric, blockcompressed, n, ia, ja, done));
-  } else if (symmetric) {
+  } else if (symmetric == PETSC_TRUE) {
     /* Since the indices are symmetric it doesn't matter */
     PetscCall(MatGetRowIJ_SeqAIJ_Inode_Symmetric(A, ia, ja, 0, oshift));
   } else {
@@ -344,7 +344,7 @@ static PetscErrorCode MatRestoreColumnIJ_SeqAIJ_Inode(Mat A, PetscInt oshift, Pe
 {
   PetscFunctionBegin;
   if (!ia) PetscFunctionReturn(PETSC_SUCCESS);
-  if (!blockcompressed) {
+  if (blockcompressed == PETSC_FALSE) {
     PetscCall(MatRestoreColumnIJ_SeqAIJ(A, oshift, symmetric, blockcompressed, n, ia, ja, done));
   } else {
     PetscCall(PetscFree(*ia));
@@ -1346,7 +1346,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_Inode(Mat B, Mat A, const MatFactorInfo
         sctx.rs = rs;
         sctx.pv = rtmp1[i];
         PetscCall(MatPivotCheck(B, A, info, &sctx, i));
-        if (sctx.newshift) break;
+        if (sctx.newshift == PETSC_TRUE) break;
 
         /* Mark diagonal and invert diagonal for simpler triangular solves */
         pv  = b->a + bdiag[i];
@@ -1438,7 +1438,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_Inode(Mat B, Mat A, const MatFactorInfo
         sctx.rs = rs;
         sctx.pv = rtmp1[i];
         PetscCall(MatPivotCheck(B, A, info, &sctx, i));
-        if (sctx.newshift) break;
+        if (sctx.newshift == PETSC_TRUE) break;
         pc1  = b->a + bdiag[i]; /* Mark diagonal */
         *pc1 = 1.0 / sctx.pv;
 
@@ -1480,7 +1480,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_Inode(Mat B, Mat A, const MatFactorInfo
         sctx.rs = rs;
         sctx.pv = rtmp2[i + 1];
         PetscCall(MatPivotCheck(B, A, info, &sctx, i + 1));
-        if (sctx.newshift) break;
+        if (sctx.newshift == PETSC_TRUE) break;
         pc2  = b->a + bdiag[i + 1];
         *pc2 = 1.0 / sctx.pv;
         break;
@@ -1579,7 +1579,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_Inode(Mat B, Mat A, const MatFactorInfo
         sctx.rs = rs;
         sctx.pv = rtmp1[i];
         PetscCall(MatPivotCheck(B, A, info, &sctx, i));
-        if (sctx.newshift) break;
+        if (sctx.newshift == PETSC_TRUE) break;
         pc1  = b->a + bdiag[i]; /* Mark diag[i] */
         *pc1 = 1.0 / sctx.pv;
 
@@ -1625,7 +1625,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_Inode(Mat B, Mat A, const MatFactorInfo
         sctx.rs = rs;
         sctx.pv = rtmp2[i + 1];
         PetscCall(MatPivotCheck(B, A, info, &sctx, i + 1));
-        if (sctx.newshift) break;
+        if (sctx.newshift == PETSC_TRUE) break;
         pc2  = b->a + bdiag[i + 1];
         *pc2 = 1.0 / sctx.pv; /* Mark diag[i+1] */
 
@@ -1667,7 +1667,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_Inode(Mat B, Mat A, const MatFactorInfo
         sctx.rs = rs;
         sctx.pv = rtmp3[i + 2];
         PetscCall(MatPivotCheck(B, A, info, &sctx, i + 2));
-        if (sctx.newshift) break;
+        if (sctx.newshift == PETSC_TRUE) break;
         pc3  = b->a + bdiag[i + 2];
         *pc3 = 1.0 / sctx.pv; /* Mark diag[i+2] */
         break;
@@ -1774,7 +1774,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_Inode(Mat B, Mat A, const MatFactorInfo
         sctx.rs = rs;
         sctx.pv = rtmp1[i];
         PetscCall(MatPivotCheck(B, A, info, &sctx, i));
-        if (sctx.newshift) break;
+        if (sctx.newshift == PETSC_TRUE) break;
         pc1  = b->a + bdiag[i]; /* Mark diag[i] */
         *pc1 = 1.0 / sctx.pv;
 
@@ -1824,7 +1824,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_Inode(Mat B, Mat A, const MatFactorInfo
         sctx.rs = rs;
         sctx.pv = rtmp2[i + 1];
         PetscCall(MatPivotCheck(B, A, info, &sctx, i + 1));
-        if (sctx.newshift) break;
+        if (sctx.newshift == PETSC_TRUE) break;
         pc2  = b->a + bdiag[i + 1];
         *pc2 = 1.0 / sctx.pv; /* Mark diag[i+1] */
 
@@ -1870,7 +1870,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_Inode(Mat B, Mat A, const MatFactorInfo
         sctx.rs = rs;
         sctx.pv = rtmp3[i + 2];
         PetscCall(MatPivotCheck(B, A, info, &sctx, i + 2));
-        if (sctx.newshift) break;
+        if (sctx.newshift == PETSC_TRUE) break;
         pc3  = b->a + bdiag[i + 2];
         *pc3 = 1.0 / sctx.pv; /* Mark diag[i+2] */
 
@@ -1912,7 +1912,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_Inode(Mat B, Mat A, const MatFactorInfo
         sctx.rs = rs;
         sctx.pv = rtmp4[i + 3];
         PetscCall(MatPivotCheck(B, A, info, &sctx, i + 3));
-        if (sctx.newshift) break;
+        if (sctx.newshift == PETSC_TRUE) break;
         pc4  = b->a + bdiag[i + 3];
         *pc4 = 1.0 / sctx.pv; /* Mark diag[i+3] */
         break;
@@ -1920,12 +1920,12 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_Inode(Mat B, Mat A, const MatFactorInfo
       default:
         SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Node size not yet supported ");
       }
-      if (sctx.newshift) break; /* break for (inod=0,i=0; inod<node_max; inod++) */
-      i += nodesz;              /* Update the row */
+      if (sctx.newshift == PETSC_TRUE) break; /* break for (inod=0,i=0; inod<node_max; inod++) */
+      i += nodesz;                            /* Update the row */
     }
 
     /* MatPivotRefine() */
-    if (info->shifttype == (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE && !sctx.newshift && sctx.shift_fraction > 0 && sctx.nshift < sctx.nshift_max) {
+    if (info->shifttype == (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE && sctx.newshift == PETSC_FALSE && sctx.shift_fraction > 0 && sctx.nshift < sctx.nshift_max) {
       /*
        * if no shift in this attempt & shifting & started shifting & can refine,
        * then try lower shift
@@ -1936,7 +1936,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_Inode(Mat B, Mat A, const MatFactorInfo
       sctx.newshift       = PETSC_TRUE;
       sctx.nshift++;
     }
-  } while (sctx.newshift);
+  } while (sctx.newshift == PETSC_TRUE);
 
   PetscCall(PetscFree4(rtmp1, rtmp2, rtmp3, rtmp4));
   PetscCall(PetscFree(tmp_vec2));
@@ -2449,7 +2449,7 @@ static PetscErrorCode MatInvertDiagonalForSOR_SeqAIJ_Inode(Mat A, PetscScalar om
     case 1:
       /* Create matrix data structure */
       if (PetscAbsScalar(ibdiag[cnt]) < zeropivot) {
-        PetscCheck(allowzeropivot, PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot on row %" PetscInt_FMT, row);
+        PetscCheck(allowzeropivot == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot on row %" PetscInt_FMT, row);
         A->factorerrortype             = MAT_FACTOR_NUMERIC_ZEROPIVOT;
         A->factorerror_zeropivot_value = PetscAbsScalar(ibdiag[cnt]);
         A->factorerror_zeropivot_row   = row;
@@ -2459,19 +2459,19 @@ static PetscErrorCode MatInvertDiagonalForSOR_SeqAIJ_Inode(Mat A, PetscScalar om
       break;
     case 2:
       PetscCall(PetscKernel_A_gets_inverse_A_2(ibdiag + cnt, shift, allowzeropivot, &zeropivotdetected));
-      if (zeropivotdetected) A->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
+      if (zeropivotdetected == PETSC_TRUE) A->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
       break;
     case 3:
       PetscCall(PetscKernel_A_gets_inverse_A_3(ibdiag + cnt, shift, allowzeropivot, &zeropivotdetected));
-      if (zeropivotdetected) A->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
+      if (zeropivotdetected == PETSC_TRUE) A->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
       break;
     case 4:
       PetscCall(PetscKernel_A_gets_inverse_A_4(ibdiag + cnt, shift, allowzeropivot, &zeropivotdetected));
-      if (zeropivotdetected) A->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
+      if (zeropivotdetected == PETSC_TRUE) A->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
       break;
     case 5:
       PetscCall(PetscKernel_A_gets_inverse_A_5(ibdiag + cnt, ipvt, work, shift, allowzeropivot, &zeropivotdetected));
-      if (zeropivotdetected) A->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
+      if (zeropivotdetected == PETSC_TRUE) A->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
       break;
     default:
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_COR, "Node size not supported, node row %" PetscInt_FMT " size %" PetscInt_FMT, row, nodesz);
@@ -3917,12 +3917,12 @@ PetscErrorCode MatSeqAIJCheckInode(Mat A)
   const PetscInt *idx, *idy, *ii;
 
   PetscFunctionBegin;
-  if (!a->inode.use) {
+  if (a->inode.use == PETSC_FALSE) {
     PetscCall(MatSeqAIJ_Inode_ResetOps(A));
     PetscCall(PetscFree(a->inode.size_csr));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (a->inode.checked && A->nonzerostate == a->inode.mat_nonzerostate) PetscFunctionReturn(PETSC_SUCCESS);
+  if (a->inode.checked == PETSC_TRUE && A->nonzerostate == a->inode.mat_nonzerostate) PetscFunctionReturn(PETSC_SUCCESS);
 
   m = A->rmap->n;
   if (!a->inode.size_csr) PetscCall(PetscMalloc1(m + 1, &a->inode.size_csr));
@@ -3942,7 +3942,7 @@ PetscErrorCode MatSeqAIJCheckInode(Mat A)
         if (nzy != nzx) break;
         idy += nzx; /* Same nonzero pattern */
         PetscCall(PetscArraycmp(idx, idy, nzx, &flag));
-        if (!flag) break;
+        if (flag == PETSC_FALSE) break;
       }
       ns[node_count + 1] = ns[node_count] + blk_size;
       node_count++;
@@ -3992,8 +3992,8 @@ PetscErrorCode MatDuplicate_SeqAIJ_Inode(Mat A, MatDuplicateOption cpvalues, Mat
   c->inode.ibdiag           = NULL;
   c->inode.bdiag            = NULL;
   c->inode.mat_nonzerostate = -1;
-  if (a->inode.use) {
-    if (a->inode.checked && a->inode.size_csr) {
+  if (a->inode.use == PETSC_TRUE) {
+    if (a->inode.checked == PETSC_TRUE && a->inode.size_csr) {
       PetscCall(PetscMalloc1(m + 1, &c->inode.size_csr));
       PetscCall(PetscArraycpy(c->inode.size_csr, a->inode.size_csr, m + 1));
 
@@ -4046,8 +4046,8 @@ PetscErrorCode MatSeqAIJCheckInode_FactorLU(Mat A)
   PetscBool       flag;
 
   PetscFunctionBegin;
-  if (!a->inode.use) PetscFunctionReturn(PETSC_SUCCESS);
-  if (a->inode.checked) PetscFunctionReturn(PETSC_SUCCESS);
+  if (a->inode.use == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
+  if (a->inode.checked == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   m = A->rmap->n;
   if (a->inode.size_csr) ns = a->inode.size_csr;
@@ -4071,7 +4071,7 @@ PetscErrorCode MatSeqAIJCheckInode_FactorLU(Mat A)
       if (nzy != nzx) break;
       PetscCall(MatGetRow_FactoredLU(cols2, nzl2, nzu2, nzy, ai, aj, adiag, j));
       PetscCall(PetscArraycmp(cols1, cols2, nzx, &flag));
-      if (!flag) break;
+      if (flag == PETSC_FALSE) break;
     }
     ns[node_count + 1] = ns[node_count] + blk_size;
     node_count++;
@@ -4217,7 +4217,7 @@ PetscErrorCode MatInodeGetInodeSizes(Mat A, PetscInt *node_count, PetscInt *size
   PetscErrorCode (*f)(Mat, PetscInt *, PetscInt **, PetscInt *);
 
   PetscFunctionBegin;
-  PetscCheck(A->assembled, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
+  PetscCheck(A->assembled == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCall(PetscObjectQueryFunction((PetscObject)A, "MatInodeGetInodeSizes_C", &f));
   if (f) PetscCall((*f)(A, node_count, sizes, limit));
   PetscFunctionReturn(PETSC_SUCCESS);

@@ -8,7 +8,7 @@ static PetscErrorCode DMPlexTransformView_ToBox(DMPlexTransform tr, PetscViewer 
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     const char *name;
 
     PetscCall(PetscObjectGetName((PetscObject)tr, &name));
@@ -73,7 +73,7 @@ static PetscErrorCode DMPlexTransformGetSubcellOrientation_ToBox(DMPlexTransform
   *rnew = r;
   *onew = o;
   if (!so) PetscFunctionReturn(PETSC_SUCCESS);
-  if (convertTensor) {
+  if (convertTensor == PETSC_TRUE) {
     switch (sct) {
     case DM_POLYTOPE_POINT:
     case DM_POLYTOPE_SEGMENT:
@@ -493,7 +493,7 @@ static PetscErrorCode DMPlexTransformCellRefine_ToBox(DMPlexTransform tr, DMPoly
 
   PetscFunctionBeginHot;
   if (rt) *rt = 0;
-  if (convertTensor) {
+  if (convertTensor == PETSC_TRUE) {
     switch (source) {
     case DM_POLYTOPE_POINT:
     case DM_POLYTOPE_SEGMENT:

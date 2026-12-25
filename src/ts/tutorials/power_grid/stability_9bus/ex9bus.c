@@ -1162,7 +1162,7 @@ int main(int argc, char **argv)
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
-  if (user.semiexplicit) {
+  if (user.semiexplicit == PETSC_TRUE) {
     PetscCall(TSSetType(ts, TSRK));
     PetscCall(TSSetRHSFunction(ts, NULL, RHSFunction, &user));
     PetscCall(TSSetRHSJacobian(ts, J, J, RHSJacobian, &user));
@@ -1216,7 +1216,7 @@ int main(int argc, char **argv)
 
   PetscCall(TSSetEventHandler(ts, 2 * ngen + 2, direction, terminate, EventFunction, PostEventFunction, (void *)&user));
 
-  if (user.semiexplicit) {
+  if (user.semiexplicit == PETSC_TRUE) {
     /* Use a semi-explicit approach with the time-stepping done by an explicit method and the
        algrebraic part solved via PostStage and PostEvaluate callbacks
     */
@@ -1225,7 +1225,7 @@ int main(int argc, char **argv)
     PetscCall(TSSetPostEvaluate(ts, PostEvaluate));
   }
 
-  if (user.setisdiff) {
+  if (user.setisdiff == PETSC_TRUE) {
     /* Create vector of absolute tolerances and set the algebraic part to infinity */
     PetscCall(VecDuplicate(X, &vatol));
     PetscCall(VecSet(vatol, 100000.0));
@@ -1282,7 +1282,7 @@ int main(int argc, char **argv)
   PetscCall(ISDestroy(&user.is_diff));
   PetscCall(ISDestroy(&user.is_alg));
   PetscCall(TSDestroy(&ts));
-  if (user.setisdiff) PetscCall(VecDestroy(&vatol));
+  if (user.setisdiff == PETSC_TRUE) PetscCall(VecDestroy(&vatol));
   PetscCall(PetscFinalize());
   return 0;
 }

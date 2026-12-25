@@ -81,11 +81,11 @@ static PetscErrorCode TaoTermCreateHessianMatrices_Halfl2squared(TaoTerm term, M
   PetscCall(PetscInfo(term, "%s: Creating TAOTERMHALFL2SQUARED Hessian Matrices. TAOTERMHALFL2SQUARED only accepts MATDIAGONAL for MatType, overriding any user-set MatType.\n", ((PetscObject)term)->prefix));
   PetscCall(PetscStrcmp(term->H_mattype, MATDIAGONAL, &is_hdiag));
   PetscCall(PetscStrcmp(term->Hpre_mattype, MATDIAGONAL, &is_hprediag));
-  if (!is_hdiag) {
+  if (is_hdiag == PETSC_FALSE) {
     PetscCall(PetscFree(term->H_mattype));
     PetscCall(PetscStrallocpy(MATDIAGONAL, (char **)&term->H_mattype));
   }
-  if (!is_hprediag) {
+  if (is_hprediag == PETSC_FALSE) {
     PetscCall(PetscFree(term->Hpre_mattype));
     PetscCall(PetscStrallocpy(MATDIAGONAL, (char **)&term->Hpre_mattype));
   }

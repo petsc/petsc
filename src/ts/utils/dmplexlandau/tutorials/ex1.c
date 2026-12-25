@@ -393,7 +393,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetSolution(ts, X));
   PetscCall(TSMonitorSet(ts, Monitor, ctx, NULL));
   /* Create NRL timestepping */
-  if (use_nrl || print_nrl) {
+  if (use_nrl == PETSC_TRUE || print_nrl == PETSC_TRUE) {
     Vec NRL_vec;
     PetscCall(createVec_NRL(ctx, &NRL_vec));
     PetscCall(createTS_NRL(ctx, NRL_vec));
@@ -407,7 +407,7 @@ int main(int argc, char **argv)
   PetscCall(DMPlexLandauAccess(pack, X, landau_field_print_access_callback, NULL));
   // run NRL in separate TS
   ts_nrl = (TS)ctx->data;
-  if (print_nrl) {
+  if (print_nrl == PETSC_TRUE) {
     PetscReal    finalTime, dt_real, tstart = dt0 * ctx->t_0 / 2; // hack
     Vec          U;
     PetscScalar *x;

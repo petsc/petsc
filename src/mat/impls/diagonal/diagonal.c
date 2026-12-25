@@ -6,8 +6,8 @@ static PetscErrorCode MatDiagonalSetUpDiagonal(Mat A)
   Mat_Diagonal *ctx = (Mat_Diagonal *)A->data;
 
   PetscFunctionBegin;
-  if (!ctx->diag_valid) {
-    PetscAssert(ctx->inv_diag_valid, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Neither diagonal nor inverse diagonal is in a valid state");
+  if (ctx->diag_valid == PETSC_FALSE) {
+    PetscAssert(ctx->inv_diag_valid == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Neither diagonal nor inverse diagonal is in a valid state");
     PetscCall(VecCopy(ctx->inv_diag, ctx->diag));
     PetscCall(VecReciprocal(ctx->diag));
     ctx->diag_valid = PETSC_TRUE;
@@ -20,8 +20,8 @@ static PetscErrorCode MatDiagonalSetUpInverseDiagonal(Mat A)
   Mat_Diagonal *ctx = (Mat_Diagonal *)A->data;
 
   PetscFunctionBegin;
-  if (!ctx->inv_diag_valid) {
-    PetscAssert(ctx->diag_valid, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Neither diagonal nor inverse diagonal is in a valid state");
+  if (ctx->inv_diag_valid == PETSC_FALSE) {
+    PetscAssert(ctx->diag_valid == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Neither diagonal nor inverse diagonal is in a valid state");
     PetscCall(VecCopy(ctx->diag, ctx->inv_diag));
     PetscCall(VecReciprocal(ctx->inv_diag));
     ctx->inv_diag_valid = PETSC_TRUE;
@@ -345,7 +345,7 @@ static PetscErrorCode MatView_Diagonal(Mat J, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscViewerFormat format;
 
     PetscCall(MatDiagonalSetUpDiagonal(J));
@@ -492,11 +492,11 @@ PetscErrorCode MatDiagonalSetDiagonal(Mat J, Vec diag)
   PetscCall(PetscObjectTypeCompareAny((PetscObject)ctx->diag, &iship, VECHIP, VECMPIHIP, VECSEQHIP, ""));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)ctx->diag, &iskokkos, VECKOKKOS, VECMPIKOKKOS, VECSEQKOKKOS, ""));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)ctx->diag, VECMPI, &ismpi));
-  ismpi               = ismpi || comm_size > 1;
+  ismpi               = ismpi == PETSC_TRUE || comm_size > 1;
   J->ops->adot_local  = MatADot_Diagonal_Local;
   J->ops->adot        = MatADot_Diagonal_Local;
   J->ops->anorm_local = MatANorm_Diagonal_Local;
-  if (iskokkos) {
+  if (iskokkos == PETSC_TRUE) {
     PetscCheck(PetscDefined(HAVE_KOKKOS_KERNELS), PetscObjectComm((PetscObject)ctx->diag), PETSC_ERR_SUP, "Reconfigure using KOKKOS kernels support");
 #if PetscDefined(HAVE_KOKKOS_KERNELS)
     J->ops->adot_local  = MatADot_Diagonal_SeqKokkos;
@@ -504,7 +504,7 @@ PetscErrorCode MatDiagonalSetDiagonal(Mat J, Vec diag)
     J->ops->anorm_local = MatANormSq_Diagonal_SeqKokkos;
 #endif
   }
-  if (iscuda) {
+  if (iscuda == PETSC_TRUE) {
     PetscCheck(PetscDefined(HAVE_CUDA), PetscObjectComm((PetscObject)ctx->diag), PETSC_ERR_SUP, "Reconfigure using CUDA support");
 #if PetscDefined(HAVE_CUDA)
     J->ops->adot_local  = MatADot_Diagonal_SeqCUDA;
@@ -512,7 +512,7 @@ PetscErrorCode MatDiagonalSetDiagonal(Mat J, Vec diag)
     J->ops->anorm_local = MatANormSq_Diagonal_SeqCUDA;
 #endif
   }
-  if (iship) {
+  if (iship == PETSC_TRUE) {
     PetscCheck(PetscDefined(HAVE_HIP), PetscObjectComm((PetscObject)ctx->diag), PETSC_ERR_SUP, "Reconfigure using HIP support");
 #if PetscDefined(HAVE_HIP)
     J->ops->adot_local  = MatADot_Diagonal_SeqHIP;
@@ -520,7 +520,7 @@ PetscErrorCode MatDiagonalSetDiagonal(Mat J, Vec diag)
     J->ops->anorm_local = MatANormSq_Diagonal_SeqHIP;
 #endif
   }
-  if (ismpi) {
+  if (ismpi == PETSC_TRUE) {
     J->ops->adot  = MatADot_Diagonal_MPI;
     J->ops->anorm = MatANorm_Diagonal_MPI;
   } else {
@@ -613,11 +613,11 @@ static PetscErrorCode MatConjugate_Diagonal(Mat Y)
   PetscFunctionBegin;
   Mat_Diagonal *ctx = (Mat_Diagonal *)Y->data;
 
-  if (ctx->diag_valid) {
+  if (ctx->diag_valid == PETSC_TRUE) {
     PetscCall(VecConjugate(ctx->diag));
     PetscCall(PetscObjectStateGet((PetscObject)ctx->diag, &ctx->diag_state));
   }
-  if (ctx->inv_diag_valid) {
+  if (ctx->inv_diag_valid == PETSC_TRUE) {
     PetscCall(VecConjugate(ctx->inv_diag));
     PetscCall(PetscObjectStateGet((PetscObject)ctx->inv_diag, &ctx->inv_diag_state));
   }
@@ -1092,10 +1092,10 @@ static PetscErrorCode MatProductSetFromOptions_Diagonal_Anytype(Mat C)
   PetscCall(PetscObjectTypeCompare((PetscObject)product->A, MATDIAGONAL, &Adiag));
   PetscCall(PetscObjectTypeCompare((PetscObject)product->B, MATDIAGONAL, &Bdiag));
   PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)product->B, &Bdense, MATSEQDENSE, MATMPIDENSE, ""));
-  if (Adiag && !Bdiag && (product->type == MATPRODUCT_PtAP)) C->ops->productsymbolic = MatProductSymbolic_PtAP_Diagonal_Anytype;
-  else if (Bdiag && !Adiag && (product->type == MATPRODUCT_PtAP)) C->ops->productsymbolic = MatProductSymbolic_PtAP_Anytype_Diagonal;
-  else if (Adiag && !Bdiag && (product->type == MATPRODUCT_AB || (product->type == MATPRODUCT_AtB && Bdense))) C->ops->productsymbolic = MatProductSymbolic_AB_Diagonal_Anytype;
-  else if (Bdiag && !Adiag && (product->type == MATPRODUCT_AB)) C->ops->productsymbolic = MatProductSymbolic_AB_Anytype_Diagonal;
+  if (Adiag == PETSC_TRUE && Bdiag == PETSC_FALSE && (product->type == MATPRODUCT_PtAP)) C->ops->productsymbolic = MatProductSymbolic_PtAP_Diagonal_Anytype;
+  else if (Bdiag == PETSC_TRUE && Adiag == PETSC_FALSE && (product->type == MATPRODUCT_PtAP)) C->ops->productsymbolic = MatProductSymbolic_PtAP_Anytype_Diagonal;
+  else if (Adiag == PETSC_TRUE && Bdiag == PETSC_FALSE && (product->type == MATPRODUCT_AB || (product->type == MATPRODUCT_AtB && Bdense == PETSC_TRUE))) C->ops->productsymbolic = MatProductSymbolic_AB_Diagonal_Anytype;
+  else if (Bdiag == PETSC_TRUE && Adiag == PETSC_FALSE && (product->type == MATPRODUCT_AB)) C->ops->productsymbolic = MatProductSymbolic_AB_Anytype_Diagonal;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

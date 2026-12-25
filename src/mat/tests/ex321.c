@@ -36,18 +36,18 @@ static PetscErrorCode CheckViews(Mat A, PetscBool subfirst)
   PetscCall(MatGetDiagonalBlock(B, &dB));
   PetscCall(MatGetOwnershipRange(A, &start, &end));
   PetscCall(ISCreateStride(PETSC_COMM_SELF, end - start, start, 1, &rows));
-  if (!subfirst) PetscCall(MatGetDiagonalBlock(A, &dA));
+  if (subfirst == PETSC_FALSE) PetscCall(MatGetDiagonalBlock(A, &dA));
   PetscCall(MatCreateSubMatrices(A, 1, &rows, &rows, MAT_INITIAL_MATRIX, &sub));
-  if (subfirst) PetscCall(MatGetDiagonalBlock(A, &dA));
+  if (subfirst == PETSC_TRUE) PetscCall(MatGetDiagonalBlock(A, &dA));
   PetscCall(MatMultEqual(dA, dB, 3, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Stale diagonal block");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Stale diagonal block");
   PetscCall(MatMultEqual(sub[0], dB, 3, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Stale assembled submatrix");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Stale assembled submatrix");
   PetscCall(MatGetState(dA, &before));
   PetscCall(MatGetDiagonalBlock(A, &dA));
   PetscCall(MatGetState(dA, &after));
   PetscCall(MatStateCompare(before, after, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "An unchanged diagonal block was rebuilt");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "An unchanged diagonal block was rebuilt");
   PetscCall(MatDestroySubMatrices(1, &sub));
   PetscCall(ISDestroy(&rows));
   PetscCall(MatDestroy(&B));
@@ -77,7 +77,7 @@ static PetscErrorCode TestState(Mat A)
   PetscCall(MatGetState(A, &after));
   PetscCheck(after.state > before.state && after.nonzerostate == before.nonzerostate, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatCopy() did not propagate a numerical change");
   PetscCall(MatMultEqual(A, B, 3, &same));
-  PetscCheck(same, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "MatCopy() with the same nonzero pattern produced incorrect values");
+  PetscCheck(same == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "MatCopy() with the same nonzero pattern produced incorrect values");
   PetscCall(CheckViews(A, PETSC_TRUE));
   PetscCall(MatDestroy(&B));
   before = after;
@@ -109,7 +109,7 @@ static PetscErrorCode TestState(Mat A)
   PetscCall(MatGetState(A, &after));
   PetscCheck(after.state > before.state && after.nonzerostate > before.nonzerostate, PETSC_COMM_SELF, PETSC_ERR_PLIB, "A structural change on one rank was not propagated");
   PetscCall(MatMultEqual(A, C, 3, &same));
-  PetscCheck(same, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Zeroing a local row without keeping its nonzero pattern produced incorrect values");
+  PetscCheck(same == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Zeroing a local row without keeping its nonzero pattern produced incorrect values");
   PetscCall(CheckViews(A, PETSC_FALSE));
   PetscCall(MatDestroy(&C));
 
@@ -119,7 +119,7 @@ static PetscErrorCode TestState(Mat A)
   PetscCall(MatGetState(A, &after));
   PetscCheck(after.state > before.state && after.nonzerostate > before.nonzerostate, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatCopy() did not propagate a structural change");
   PetscCall(MatMultEqual(A, B, 3, &same));
-  PetscCheck(same, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "MatCopy() with different nonzero patterns produced incorrect values");
+  PetscCheck(same == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "MatCopy() with different nonzero patterns produced incorrect values");
   PetscCall(CheckViews(A, PETSC_TRUE));
 
   PetscCall(MatConvert(A, MATAIJ, MAT_INITIAL_MATRIX, &C));
@@ -131,7 +131,7 @@ static PetscErrorCode TestState(Mat A)
   PetscCall(MatGetState(A, &after));
   PetscCheck(after.state > before.state && after.nonzerostate > before.nonzerostate, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatZeroRows() did not propagate a structural change");
   PetscCall(MatMultEqual(A, C, 3, &same));
-  PetscCheck(same, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "MatZeroRows() without keeping the nonzero pattern produced incorrect values");
+  PetscCheck(same == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "MatZeroRows() without keeping the nonzero pattern produced incorrect values");
   PetscCall(CheckViews(A, PETSC_FALSE));
 
   // MatAXPY() must add the missing entries and invalidate both cached views.
@@ -142,7 +142,7 @@ static PetscErrorCode TestState(Mat A)
   PetscCall(MatGetState(A, &after));
   PetscCheck(after.state > before.state && after.nonzerostate > before.nonzerostate, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatAXPY() did not propagate a structural change");
   PetscCall(MatMultEqual(A, C, 3, &same));
-  PetscCheck(same, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "MatAXPY() with different nonzero patterns produced incorrect values");
+  PetscCheck(same == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "MatAXPY() with different nonzero patterns produced incorrect values");
   PetscCall(CheckViews(A, PETSC_TRUE));
   PetscCall(MatDestroy(&D));
   PetscCall(MatDestroy(&C));
@@ -200,7 +200,7 @@ static PetscErrorCode TestReuse(Mat A)
   PetscCall(MatConvert(A, MATAIJ, MAT_INITIAL_MATRIX, &C));
   PetscCall(MatConvert(A, MATAIJ, MAT_REUSE_MATRIX, &C));
   PetscCall(MatMultEqual(A, C, 3, &equal));
-  PetscCheck(equal, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Reuse with the same source failed");
+  PetscCheck(equal == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Reuse with the same source failed");
   PetscCall(MatDestroy(&C));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -261,7 +261,7 @@ int main(int argc, char **args)
   PetscCall(MatGetDiagonalBlock(A, &dA));
   PetscCall(DiagonalView(dA, "diagonal block:"));
 
-  if (teststate) {
+  if (teststate == PETSC_TRUE) {
     PetscCall(TestReuse(A));
     PetscCall(TestState(A));
   }

@@ -73,7 +73,7 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   PetscCall(DMViewFromOptions(*dm, NULL, "-init_dm_view"));
   PetscCall(DMGetDimension(*dm, &dim));
 
-  if (testp4est_seq) {
+  if (testp4est_seq == PETSC_TRUE) {
     PetscCheck(PetscDefined(HAVE_P4EST), PETSC_COMM_WORLD, PETSC_ERR_SUP, "Reconfigure PETSc with --download-p4est");
     DM dmConv = NULL;
 
@@ -120,7 +120,7 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   }
 
   PetscCall(PetscLogStagePop());
-  if (!testp4est_seq) {
+  if (testp4est_seq == PETSC_FALSE) {
     PetscCall(PetscLogStagePush(user->stages[STAGE_DISTRIBUTE]));
     PetscCall(DMViewFromOptions(*dm, NULL, "-dm_pre_dist_view"));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)*dm, "dist_"));
@@ -135,7 +135,7 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   PetscCall(PetscObjectSetOptionsPrefix((PetscObject)*dm, NULL));
   PetscCall(PetscLogStagePop());
 
-  if (testp4est_par) {
+  if (testp4est_par == PETSC_TRUE) {
     PetscCheck(PetscDefined(HAVE_P4EST), PETSC_COMM_WORLD, PETSC_ERR_SUP, "Reconfigure PETSc with --download-p4est");
     DM dmConv = NULL;
 
@@ -176,7 +176,7 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   }
 
   /* test redistribution of an already distributed mesh */
-  if (user->redistribute) {
+  if (user->redistribute == PETSC_TRUE) {
     DM       distributedMesh;
     PetscSF  sf;
     PetscInt nranks;
@@ -212,7 +212,7 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscCall(DMViewFromOptions(*dm, NULL, "-dm_post_overlap_view"));
     PetscCall(PetscLogStagePop());
   }
-  if (user->final_ref) {
+  if (user->final_ref == PETSC_TRUE) {
     DM refinedMesh = NULL;
 
     PetscCall(DMPlexSetRefinementUniform(*dm, PETSC_TRUE));
@@ -225,7 +225,7 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
 
   PetscCall(PetscObjectSetName((PetscObject)*dm, "Generated Mesh"));
   PetscCall(DMViewFromOptions(*dm, NULL, "-dm_view"));
-  if (user->final_diagnostics) PetscCall(DMPlexCheck(*dm));
+  if (user->final_diagnostics == PETSC_TRUE) PetscCall(DMPlexCheck(*dm));
   PetscCall(PetscLogEventEnd(user->createMeshEvent, 0, 0, 0, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

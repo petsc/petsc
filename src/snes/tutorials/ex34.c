@@ -126,7 +126,7 @@ static PetscErrorCode SetupParameters(MPI_Comm comm, AppCtx *ctx)
     PetscBool         flg;
 
     PetscCall(PetscOptionsCreateViewer(comm, NULL, NULL, "-param_view", &viewer, &format, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(PetscViewerPushFormat(viewer, format));
       PetscCall(PetscBagView(bag, viewer));
       PetscCall(PetscViewerFlush(viewer));

@@ -48,7 +48,7 @@ static PetscErrorCode PetscParseLayerYAML(PetscOptions options, yaml_document_t 
 
     /* "<<" is the merge key: don't increment the prefix */
     PetscCall(PetscStrcmp(STR(keynode), "<<", &isMergeKey));
-    if (isMergeKey) {
+    if (isMergeKey == PETSC_TRUE) {
       if (valnode->type == YAML_SEQUENCE_NODE) {
         for (yaml_node_item_t *item = SEQ(valnode).start; item < SEQ(valnode).top; item++) {
           yaml_node_t *itemnode = yaml_document_get_node(doc, *item);
@@ -64,9 +64,9 @@ static PetscErrorCode PetscParseLayerYAML(PetscOptions options, yaml_document_t 
 
     /* "$$*" are treated as dummy keys, we use them for !include tags and to define anchors */
     PetscCall(PetscStrbeginswith(STR(keynode), "$$", &isDummyKey));
-    if (isDummyKey) {
+    if (isDummyKey == PETSC_TRUE) {
       PetscCall(PetscStrendswith(TAG(valnode), "!include", &isIncludeTag));
-      if (isIncludeTag) { /* TODO: add proper support relative paths */
+      if (isIncludeTag == PETSC_TRUE) { /* TODO: add proper support relative paths */
         PetscCall(PetscOptionsInsertFileYAML(comm, options, STR(valnode), PETSC_TRUE));
       }
       continue; /* to next pair */
@@ -106,10 +106,10 @@ static PetscErrorCode PetscParseLayerYAML(PetscOptions options, yaml_document_t 
             PetscCheck(kn->type == YAML_SCALAR_NODE, comm, PETSC_ERR_SUP, "Unsupported YAML node type: expected scalar");
 
             PetscCall(PetscStrcmp(STR(kn), "<<", &isMergeKey));
-            PetscCheck(!isMergeKey, comm, PETSC_ERR_SUP, "Unsupported YAML node value: merge key '<<' not supported here");
+            PetscCheck(isMergeKey == PETSC_FALSE, comm, PETSC_ERR_SUP, "Unsupported YAML node value: merge key '<<' not supported here");
 
             PetscCall(PetscStrbeginswith(STR(kn), "$$", &isDummyKey));
-            if (isDummyKey) continue;
+            if (isDummyKey == PETSC_TRUE) continue;
             itemstr = STR(kn);
           }
 
@@ -122,7 +122,7 @@ static PetscErrorCode PetscParseLayerYAML(PetscOptions options, yaml_document_t 
 
         PetscCall(PetscStrlen(itemstr, &itemlen));
         if (itemlen) {
-          if (addSep) {
+          if (addSep == PETSC_TRUE) {
             PetscCall(PetscSegBufferGet(seg, 1, &buf));
             PetscCall(PetscArraycpy(buf, ",", 1));
           }
@@ -260,7 +260,7 @@ PetscErrorCode PetscOptionsInsertFileYAML(MPI_Comm comm, PetscOptions options, c
   }
 
   PetscCallMPI(MPI_Bcast(&yamlLength, 1, MPI_INT, 0, comm));
-  PetscCheck(!require || yamlLength >= 0, comm, PETSC_ERR_FILE_OPEN, "Unable to open YAML option file: %s", file);
+  PetscCheck(require == PETSC_FALSE || yamlLength >= 0, comm, PETSC_ERR_FILE_OPEN, "Unable to open YAML option file: %s", file);
   if (yamlLength < 0) PetscFunctionReturn(PETSC_SUCCESS);
 
   if (rank) PetscCall(PetscMalloc1(yamlLength + 1, &yamlString));

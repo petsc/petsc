@@ -82,14 +82,14 @@ int main(int argc, char **argv)
   PetscCall(TSSetDM(ts, da));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
   PetscCall(TSSetEquationType(ts, TS_EQ_ODE_EXPLICIT)); /* less Jacobian evaluations when adjoint BEuler is used, otherwise no effect */
-  if (!implicitform) {
+  if (implicitform == PETSC_FALSE) {
     PetscCall(TSSetType(ts, TSRK));
     PetscCall(TSSetRHSFunction(ts, NULL, RHSFunction, &appctx));
     PetscCall(TSSetRHSJacobian(ts, NULL, NULL, RHSJacobian, &appctx));
   } else {
     PetscCall(TSSetType(ts, TSCN));
     PetscCall(TSSetIFunction(ts, NULL, IFunction, &appctx));
-    if (appctx.aijpc) {
+    if (appctx.aijpc == PETSC_TRUE) {
       Mat A, B;
 
       PetscCall(DMSetMatType(da, MATSELL));
@@ -113,7 +113,7 @@ int main(int argc, char **argv)
   /*
     Have the TS save its trajectory so that TSAdjointSolve() may be used
   */
-  if (!forwardonly) PetscCall(TSSetSaveTrajectory(ts));
+  if (forwardonly == PETSC_FALSE) PetscCall(TSSetSaveTrajectory(ts));
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
      Set solver options
@@ -127,7 +127,7 @@ int main(int argc, char **argv)
      Solve ODE system
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   PetscCall(TSSolve(ts, x));
-  if (!forwardonly) {
+  if (forwardonly == PETSC_FALSE) {
     /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
        Start the Adjoint model
        - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */

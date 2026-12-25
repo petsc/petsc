@@ -74,7 +74,7 @@ int main(int argc, char **args)
   /*
      Make the matrix nonsymmetric if desired
   */
-  if (mat_nonsymmetric) {
+  if (mat_nonsymmetric == PETSC_TRUE) {
     for (I = Istart; I < Iend; I++) {
       v = -1.5;
       i = I / n;

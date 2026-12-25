@@ -142,7 +142,7 @@ PetscErrorCode DMPlexGetLocalOffsets(DM dm, DMLabel domain_label, PetscInt label
 
     for (PetscInt i = 0; i < *cell_size; i++) {
       PetscInt ii = i;
-      if (flip) {
+      if (flip == PETSC_TRUE) {
         if (*cell_size == P) ii = *cell_size - 1 - i;
         else if (*cell_size == P * P) {
           PetscInt row = i / P, col = i % P;

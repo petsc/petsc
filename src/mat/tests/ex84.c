@@ -41,12 +41,12 @@ static PetscErrorCode GetReader(MPI_Comm comm, const char option[], PetscViewer 
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsCreateViewer(PETSC_COMM_SELF, NULL, NULL, option, r, fmt, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscFileMode mode;
     PetscCall(PetscViewerFileGetMode(*r, &mode));
     flg = (PetscBool)(mode == FILE_MODE_READ);
   }
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Need to specify %s viewer_type:file:format:read", option);
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Need to specify %s viewer_type:file:format:read", option);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

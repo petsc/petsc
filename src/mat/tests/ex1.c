@@ -43,7 +43,7 @@ static PetscErrorCode createMatsAndVecs(PetscInt m, PetscInt n, PetscInt nrhs, P
   PetscCall(MatSetUp(mat));
   PetscCall(MatGetOwnershipRange(mat, &rstart, &rend));
   PetscCall(MatGetOwnershipRangeColumn(mat, &cstart, &cend));
-  if (!full) {
+  if (full == PETSC_FALSE) {
     for (PetscInt i = rstart; i < rend; i++) {
       if (m == n) {
         value = (PetscReal)i + 1;
@@ -122,10 +122,10 @@ int main(int argc, char **argv)
 
   /* Cholesky factorization - perm and factinfo are ignored by LAPACK */
   /* in-place Cholesky */
-  if (inplace) {
+  if (inplace == PETSC_TRUE) {
     Mat RHS2;
 
-    if (!ldl) PetscCall(MatSetOption(mat, MAT_SPD, PETSC_TRUE));
+    if (ldl == PETSC_FALSE) PetscCall(MatSetOption(mat, MAT_SPD, PETSC_TRUE));
     PetscCall(MatDuplicate(mat, MAT_COPY_VALUES, &F));
     PetscCall(MatCholeskyFactor(F, perm, NULL));
     PetscCall(MatSolve(F, b, y));
@@ -143,7 +143,7 @@ int main(int argc, char **argv)
   }
 
   /* out-of-place Cholesky */
-  if (!ldl) PetscCall(MatSetOption(mat, MAT_SPD, PETSC_TRUE));
+  if (ldl == PETSC_FALSE) PetscCall(MatSetOption(mat, MAT_SPD, PETSC_TRUE));
   PetscCall(MatGetFactor(mat, solver, MAT_FACTOR_CHOLESKY, &F));
   PetscCall(MatCholeskyFactorSymbolic(F, mat, perm, NULL));
   PetscCall(MatCholeskyFactorNumeric(F, mat, NULL));
@@ -159,7 +159,7 @@ int main(int argc, char **argv)
   PetscCall(MatMult(mat, x, b));
 
   /* in-place LU */
-  if (inplace) {
+  if (inplace == PETSC_TRUE) {
     Mat RHS2;
 
     PetscCall(MatDuplicate(mat, MAT_COPY_VALUES, &F));
@@ -197,7 +197,7 @@ int main(int argc, char **argv)
   PetscCall(VecDestroy(&y));
   PetscCall(VecDestroy(&ytmp));
 
-  if (qr) {
+  if (qr == PETSC_TRUE) {
     /* setup rectangular */
     PetscCall(createMatsAndVecs(m, n, nrhs, full, &mat, &RHS, &SOLU, &x, &y, &b));
     PetscCall(VecDuplicate(y, &ytmp));
@@ -206,7 +206,7 @@ int main(int argc, char **argv)
     PetscCall(MatMult(mat, x, b));
 
     /* in-place QR */
-    if (inplace) {
+    if (inplace == PETSC_TRUE) {
       Mat SOLU2;
 
       PetscCall(MatDuplicate(mat, MAT_COPY_VALUES, &F));

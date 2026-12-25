@@ -26,11 +26,11 @@ PetscErrorCode MatMAIJGetAIJ(Mat A, Mat *B)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATMPIMAIJ, &ismpimaij));
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQMAIJ, &isseqmaij));
-  if (ismpimaij) {
+  if (ismpimaij == PETSC_TRUE) {
     Mat_MPIMAIJ *b = (Mat_MPIMAIJ *)A->data;
 
     *B = b->A;
-  } else if (isseqmaij) {
+  } else if (isseqmaij == PETSC_TRUE) {
     Mat_SeqMAIJ *b = (Mat_SeqMAIJ *)A->data;
 
     *B = b->AIJ;
@@ -207,9 +207,9 @@ PETSC_FORCE_INLINE static inline PetscErrorCode MatMult_MatMultAdd_SeqMAIJ_Templ
 
   PetscFunctionBegin;
   PetscAssert(N <= MAT_SEQMAIJ_MAX_TEMPLATE_SIZE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "%s() called with N = %d > max size %d", PETSC_FUNCTION_NAME, N, MAT_SEQMAIJ_MAX_TEMPLATE_SIZE);
-  if (mult_add && yy != zz) PetscCall(VecCopy(yy, zz));
+  if (mult_add == PETSC_TRUE && yy != zz) PetscCall(VecCopy(yy, zz));
   PetscCall(VecGetArrayRead(xx, &x));
-  if (mult_add) {
+  if (mult_add == PETSC_TRUE) {
     PetscCall(VecGetArray(zz, &z));
   } else {
     PetscCall(VecGetArrayWrite(zz, &z));
@@ -234,16 +234,16 @@ PETSC_FORCE_INLINE static inline PetscErrorCode MatMult_MatMultAdd_SeqMAIJ_Templ
     for (int k = 0; k < N; ++k) {
       const PetscInt z_idx = N * i + k;
 
-      if (mult_add) {
+      if (mult_add == PETSC_TRUE) {
         z[z_idx] += sum[k];
       } else {
         z[z_idx] = sum[k];
       }
     }
   }
-  PetscCall(PetscLogFlops(2 * N * nz - (mult_add ? 0 : (N * nonzerorow))));
+  PetscCall(PetscLogFlops(2 * N * nz - (mult_add == PETSC_TRUE ? 0 : (N * nonzerorow))));
   PetscCall(VecRestoreArrayRead(xx, &x));
-  if (mult_add) {
+  if (mult_add == PETSC_TRUE) {
     PetscCall(VecRestoreArray(zz, &z));
   } else {
     PetscCall(VecRestoreArrayWrite(zz, &z));
@@ -267,7 +267,7 @@ PETSC_FORCE_INLINE static inline PetscErrorCode MatMultTranspose_MatMultTranspos
 
   PetscFunctionBegin;
   PetscAssert(N <= MAT_SEQMAIJ_MAX_TEMPLATE_SIZE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "%s() called with N = %d > max size %d", PETSC_FUNCTION_NAME, N, MAT_SEQMAIJ_MAX_TEMPLATE_SIZE);
-  if (mult_add) {
+  if (mult_add == PETSC_TRUE) {
     if (yy != zz) PetscCall(VecCopy(yy, zz));
   } else {
     PetscCall(VecSet(zz, 0.0));
@@ -552,22 +552,22 @@ static PetscErrorCode MatProductSetFromOptions_MPIAIJ_MPIMAIJ(Mat C)
 
   /* Set the default algorithm */
   PetscCall(PetscStrcmp(C->product->alg, "default", &flg));
-  if (flg) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
+  if (flg == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
   /* Get runtime option */
   PetscOptionsBegin(PetscObjectComm((PetscObject)C), ((PetscObject)C)->prefix, "MatProduct_PtAP", "Mat");
   PetscCall(PetscOptionsEList("-mat_product_algorithm", "Algorithmic approach", "MatPtAP", algTypes, nalg, algTypes[alg], &alg, &flg));
-  if (flg) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
+  if (flg == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
   PetscOptionsEnd();
 
   PetscCall(PetscStrcmp(C->product->alg, "allatonce", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     C->ops->productsymbolic = MatProductSymbolic_PtAP_MPIAIJ_MPIMAIJ;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   PetscCall(PetscStrcmp(C->product->alg, "allatonce_merged", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     C->ops->productsymbolic = MatProductSymbolic_PtAP_MPIAIJ_MPIMAIJ;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -854,14 +854,14 @@ PETSC_INTERN PetscErrorCode MatProductSymbolic_PtAP_MPIAIJ_MPIMAIJ(Mat C)
 
   PetscFunctionBegin;
   PetscCall(PetscStrcmp(product->alg, "allatonce", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatPtAPSymbolic_MPIAIJ_MPIMAIJ_allatonce(A, P, product->fill, C));
     C->ops->productnumeric = MatProductNumeric_PtAP;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   PetscCall(PetscStrcmp(product->alg, "allatonce_merged", &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)C), PETSC_ERR_SUP, "Mat Product Algorithm is not supported");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)C), PETSC_ERR_SUP, "Mat Product Algorithm is not supported");
   PetscCall(MatPtAPSymbolic_MPIAIJ_MPIMAIJ_allatonce_merged(A, P, product->fill, C));
   C->ops->productnumeric = MatProductNumeric_PtAP;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1047,7 +1047,7 @@ PetscErrorCode MatCreateMAIJ(Mat A, PetscInt dof, Mat *maij)
     B->assembled = PETSC_TRUE;
 
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQAIJ, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       Mat_SeqMAIJ *b;
 
       PetscCall(MatSetType(B, MATSEQMAIJ));
@@ -1191,9 +1191,9 @@ PetscErrorCode MatCreateMAIJ(Mat A, PetscInt dof, Mat *maij)
     B->ops->createsubmatrices = MatCreateSubMatrices_MAIJ;
     PetscCall(MatSetUp(B));
     /* temporary until we have device implementations of MAIJ */
-    if (convert) {
+    if (convert == PETSC_TRUE) {
       PetscCall(PetscObjectTypeCompareAny((PetscObject)A, &flg, MATSEQAIJCUSPARSE, MATMPIAIJCUSPARSE, MATAIJCUSPARSE, MATSEQAIJKOKKOS, MATMPIAIJKOKKOS, MATAIJKOKKOS, ""));
-      if (flg) PetscCall(MatConvert(B, ((PetscObject)A)->type_name, MAT_INPLACE_MATRIX, &B));
+      if (flg == PETSC_TRUE) PetscCall(MatConvert(B, ((PetscObject)A)->type_name, MAT_INPLACE_MATRIX, &B));
     }
     *maij = B;
   }

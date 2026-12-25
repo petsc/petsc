@@ -26,7 +26,7 @@ static PetscErrorCode DMView_DA_3d(DM da, PetscViewer viewer)
 #if PetscDefined(HAVE_MATLAB)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERMATLAB, &ismatlab));
 #endif
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscViewerFormat format;
 
     PetscCall(PetscViewerASCIIPushSynchronized(viewer));
@@ -71,7 +71,7 @@ static PetscErrorCode DMView_DA_3d(DM da, PetscViewer viewer)
       PetscCall(PetscViewerFlush(viewer));
       PetscCall(PetscViewerASCIIPopSynchronized(viewer));
     } else if (format == PETSC_VIEWER_ASCII_GLVIS) PetscCall(DMView_DA_GLVis(da, viewer));
-  } else if (isdraw) {
+  } else if (isdraw == PETSC_TRUE) {
     PetscDraw       draw;
     PetscReal       ymin = -1.0, ymax = (PetscReal)dd->N;
     PetscReal       xmin = -1.0, xmax = (PetscReal)((dd->M + 2) * dd->P), x, y, ycoord, xcoord;
@@ -82,7 +82,7 @@ static PetscErrorCode DMView_DA_3d(DM da, PetscViewer viewer)
 
     PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
     PetscCall(PetscDrawIsNull(draw, &isnull));
-    if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+    if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
     PetscCall(PetscDrawCheckResizedWindow(draw));
     PetscCall(PetscDrawClear(draw));
@@ -175,12 +175,12 @@ static PetscErrorCode DMView_DA_3d(DM da, PetscViewer viewer)
     PetscCall(PetscDrawFlush(draw));
     PetscCall(PetscDrawPause(draw));
     PetscCall(PetscDrawSave(draw));
-  } else if (isglvis) {
+  } else if (isglvis == PETSC_TRUE) {
     PetscCall(DMView_DA_GLVis(da, viewer));
-  } else if (isbinary) {
+  } else if (isbinary == PETSC_TRUE) {
     PetscCall(DMView_DA_Binary(da, viewer));
 #if PetscDefined(HAVE_MATLAB)
-  } else if (ismatlab) {
+  } else if (ismatlab == PETSC_TRUE) {
     PetscCall(DMView_DA_Matlab(da, viewer));
 #endif
   }
@@ -816,7 +816,7 @@ PetscErrorCode DMSetUp_DA_3D(DM da)
         y_t = ly[(n0 % (m * n)) / m];
         z_t = lz[n0 / (m * n)];
         s_t = bases[n0] + x_t * y_t * z_t - (s_y - i) * x_t - s_x - (s_z - k - 1) * x_t * y_t;
-        if (twod && (s_t < 0)) s_t = bases[n0] + x_t * y_t * z_t - (s_y - i) * x_t - s_x; /* 2D case */
+        if (twod == PETSC_TRUE && (s_t < 0)) s_t = bases[n0] + x_t * y_t * z_t - (s_y - i) * x_t - s_x; /* 2D case */
         for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
       }
       if (n1 >= 0) { /* directly below */
@@ -824,7 +824,7 @@ PetscErrorCode DMSetUp_DA_3D(DM da)
         y_t = ly[(n1 % (m * n)) / m];
         z_t = lz[n1 / (m * n)];
         s_t = bases[n1] + x_t * y_t * z_t - (s_y + 1 - i) * x_t - (s_z - k - 1) * x_t * y_t;
-        if (twod && (s_t < 0)) s_t = bases[n1] + x_t * y_t * z_t - (s_y + 1 - i) * x_t; /* 2D case */
+        if (twod == PETSC_TRUE && (s_t < 0)) s_t = bases[n1] + x_t * y_t * z_t - (s_y + 1 - i) * x_t; /* 2D case */
         for (j = 0; j < x_t; j++) idx[nn++] = s_t++;
       }
       if (n2 >= 0) { /* right below */
@@ -832,7 +832,7 @@ PetscErrorCode DMSetUp_DA_3D(DM da)
         y_t = ly[(n2 % (m * n)) / m];
         z_t = lz[n2 / (m * n)];
         s_t = bases[n2] + x_t * y_t * z_t - (s_y + 1 - i) * x_t - (s_z - k - 1) * x_t * y_t;
-        if (twod && (s_t < 0)) s_t = bases[n2] + x_t * y_t * z_t - (s_y + 1 - i) * x_t; /* 2D case */
+        if (twod == PETSC_TRUE && (s_t < 0)) s_t = bases[n2] + x_t * y_t * z_t - (s_y + 1 - i) * x_t; /* 2D case */
         for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
       }
     }
@@ -843,7 +843,7 @@ PetscErrorCode DMSetUp_DA_3D(DM da)
         y_t = y;
         z_t = lz[n3 / (m * n)];
         s_t = bases[n3] + (i + 1) * x_t - s_x + x_t * y_t * z_t - (s_z - k) * x_t * y_t;
-        if (twod && (s_t < 0)) s_t = bases[n3] + (i + 1) * x_t - s_x + x_t * y_t * z_t - x_t * y_t; /* 2D case */
+        if (twod == PETSC_TRUE && (s_t < 0)) s_t = bases[n3] + (i + 1) * x_t - s_x + x_t * y_t * z_t - x_t * y_t; /* 2D case */
         for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
       }
 
@@ -852,7 +852,7 @@ PetscErrorCode DMSetUp_DA_3D(DM da)
         y_t = y;
         z_t = lz[n4 / (m * n)];
         s_t = bases[n4] + i * x_t + x_t * y_t * z_t - (s_z - k) * x_t * y_t;
-        if (twod && (s_t < 0)) s_t = bases[n4] + i * x_t + x_t * y_t * z_t - x_t * y_t; /* 2D case */
+        if (twod == PETSC_TRUE && (s_t < 0)) s_t = bases[n4] + i * x_t + x_t * y_t * z_t - x_t * y_t; /* 2D case */
         for (j = 0; j < x_t; j++) idx[nn++] = s_t++;
       } else if (bz == DM_BOUNDARY_MIRROR) {
         for (j = 0; j < x; j++) idx[nn++] = bases[rank] + j + x * i + (s_z - k - 1) * x * y;
@@ -863,7 +863,7 @@ PetscErrorCode DMSetUp_DA_3D(DM da)
         y_t = y;
         z_t = lz[n5 / (m * n)];
         s_t = bases[n5] + i * x_t + x_t * y_t * z_t - (s_z - k) * x_t * y_t;
-        if (twod && (s_t < 0)) s_t = bases[n5] + i * x_t + x_t * y_t * z_t - x_t * y_t; /* 2D case */
+        if (twod == PETSC_TRUE && (s_t < 0)) s_t = bases[n5] + i * x_t + x_t * y_t * z_t - x_t * y_t; /* 2D case */
         for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
       }
     }
@@ -874,7 +874,7 @@ PetscErrorCode DMSetUp_DA_3D(DM da)
         y_t = ly[(n6 % (m * n)) / m];
         z_t = lz[n6 / (m * n)];
         s_t = bases[n6] + i * x_t - s_x + x_t * y_t * z_t - (s_z - k) * x_t * y_t;
-        if (twod && (s_t < 0)) s_t = bases[n6] + i * x_t - s_x + x_t * y_t * z_t - x_t * y_t; /* 2D case */
+        if (twod == PETSC_TRUE && (s_t < 0)) s_t = bases[n6] + i * x_t - s_x + x_t * y_t * z_t - x_t * y_t; /* 2D case */
         for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
       }
       if (n7 >= 0) { /* directly above */
@@ -882,7 +882,7 @@ PetscErrorCode DMSetUp_DA_3D(DM da)
         y_t = ly[(n7 % (m * n)) / m];
         z_t = lz[n7 / (m * n)];
         s_t = bases[n7] + (i - 1) * x_t + x_t * y_t * z_t - (s_z - k) * x_t * y_t;
-        if (twod && (s_t < 0)) s_t = bases[n7] + (i - 1) * x_t + x_t * y_t * z_t - x_t * y_t; /* 2D case */
+        if (twod == PETSC_TRUE && (s_t < 0)) s_t = bases[n7] + (i - 1) * x_t + x_t * y_t * z_t - x_t * y_t; /* 2D case */
         for (j = 0; j < x_t; j++) idx[nn++] = s_t++;
       }
       if (n8 >= 0) { /* right above */
@@ -890,7 +890,7 @@ PetscErrorCode DMSetUp_DA_3D(DM da)
         y_t = ly[(n8 % (m * n)) / m];
         z_t = lz[n8 / (m * n)];
         s_t = bases[n8] + (i - 1) * x_t + x_t * y_t * z_t - (s_z - k) * x_t * y_t;
-        if (twod && (s_t < 0)) s_t = bases[n8] + (i - 1) * x_t + x_t * y_t * z_t - x_t * y_t; /* 2D case */
+        if (twod == PETSC_TRUE && (s_t < 0)) s_t = bases[n8] + (i - 1) * x_t + x_t * y_t * z_t - x_t * y_t; /* 2D case */
         for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
       }
     }
@@ -985,7 +985,7 @@ PetscErrorCode DMSetUp_DA_3D(DM da)
         y_t = ly[(n18 % (m * n)) / m];
         /* z_t = lz[n18 / (m*n)]; */
         s_t = bases[n18] - (s_y - i) * x_t - s_x + (k + 1) * x_t * y_t;
-        if (twod && (s_t >= M * N * P)) s_t = bases[n18] - (s_y - i) * x_t - s_x + x_t * y_t; /* 2d case */
+        if (twod == PETSC_TRUE && (s_t >= M * N * P)) s_t = bases[n18] - (s_y - i) * x_t - s_x + x_t * y_t; /* 2d case */
         for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
       }
       if (n19 >= 0) { /* directly below */
@@ -993,7 +993,7 @@ PetscErrorCode DMSetUp_DA_3D(DM da)
         y_t = ly[(n19 % (m * n)) / m];
         /* z_t = lz[n19 / (m*n)]; */
         s_t = bases[n19] - (s_y + 1 - i) * x_t + (k + 1) * x_t * y_t;
-        if (twod && (s_t >= M * N * P)) s_t = bases[n19] - (s_y + 1 - i) * x_t + x_t * y_t; /* 2d case */
+        if (twod == PETSC_TRUE && (s_t >= M * N * P)) s_t = bases[n19] - (s_y + 1 - i) * x_t + x_t * y_t; /* 2d case */
         for (j = 0; j < x_t; j++) idx[nn++] = s_t++;
       }
       if (n20 >= 0) { /* right below */
@@ -1001,7 +1001,7 @@ PetscErrorCode DMSetUp_DA_3D(DM da)
         y_t = ly[(n20 % (m * n)) / m];
         /* z_t = lz[n20 / (m*n)]; */
         s_t = bases[n20] - (s_y + 1 - i) * x_t + (k + 1) * x_t * y_t;
-        if (twod && (s_t >= M * N * P)) s_t = bases[n20] - (s_y + 1 - i) * x_t + x_t * y_t; /* 2d case */
+        if (twod == PETSC_TRUE && (s_t >= M * N * P)) s_t = bases[n20] - (s_y + 1 - i) * x_t + x_t * y_t; /* 2d case */
         for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
       }
     }
@@ -1012,7 +1012,7 @@ PetscErrorCode DMSetUp_DA_3D(DM da)
         y_t = y;
         /* z_t = lz[n21 / (m*n)]; */
         s_t = bases[n21] + (i + 1) * x_t - s_x + k * x_t * y_t;
-        if (twod && (s_t >= M * N * P)) s_t = bases[n21] + (i + 1) * x_t - s_x; /* 2d case */
+        if (twod == PETSC_TRUE && (s_t >= M * N * P)) s_t = bases[n21] + (i + 1) * x_t - s_x; /* 2d case */
         for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
       }
 
@@ -1021,7 +1021,7 @@ PetscErrorCode DMSetUp_DA_3D(DM da)
         y_t = y;
         /* z_t = lz[n22 / (m*n)]; */
         s_t = bases[n22] + i * x_t + k * x_t * y_t;
-        if (twod && (s_t >= M * N * P)) s_t = bases[n22] + i * x_t; /* 2d case */
+        if (twod == PETSC_TRUE && (s_t >= M * N * P)) s_t = bases[n22] + i * x_t; /* 2d case */
         for (j = 0; j < x_t; j++) idx[nn++] = s_t++;
       } else if (bz == DM_BOUNDARY_MIRROR) {
         for (j = 0; j < x; j++) idx[nn++] = bases[rank] + j + (z - k - 1) * x * y + i * x;
@@ -1032,7 +1032,7 @@ PetscErrorCode DMSetUp_DA_3D(DM da)
         y_t = y;
         /* z_t = lz[n23 / (m*n)]; */
         s_t = bases[n23] + i * x_t + k * x_t * y_t;
-        if (twod && (s_t >= M * N * P)) s_t = bases[n23] + i * x_t; /* 2d case */
+        if (twod == PETSC_TRUE && (s_t >= M * N * P)) s_t = bases[n23] + i * x_t; /* 2d case */
         for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
       }
     }
@@ -1043,7 +1043,7 @@ PetscErrorCode DMSetUp_DA_3D(DM da)
         y_t = ly[(n24 % (m * n)) / m];
         /* z_t = lz[n24 / (m*n)]; */
         s_t = bases[n24] + i * x_t - s_x + k * x_t * y_t;
-        if (twod && (s_t >= M * N * P)) s_t = bases[n24] + i * x_t - s_x; /* 2d case */
+        if (twod == PETSC_TRUE && (s_t >= M * N * P)) s_t = bases[n24] + i * x_t - s_x; /* 2d case */
         for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
       }
       if (n25 >= 0) { /* directly above */
@@ -1051,7 +1051,7 @@ PetscErrorCode DMSetUp_DA_3D(DM da)
         y_t = ly[(n25 % (m * n)) / m];
         /* z_t = lz[n25 / (m*n)]; */
         s_t = bases[n25] + (i - 1) * x_t + k * x_t * y_t;
-        if (twod && (s_t >= M * N * P)) s_t = bases[n25] + (i - 1) * x_t; /* 2d case */
+        if (twod == PETSC_TRUE && (s_t >= M * N * P)) s_t = bases[n25] + (i - 1) * x_t; /* 2d case */
         for (j = 0; j < x_t; j++) idx[nn++] = s_t++;
       }
       if (n26 >= 0) { /* right above */
@@ -1059,7 +1059,7 @@ PetscErrorCode DMSetUp_DA_3D(DM da)
         y_t = ly[(n26 % (m * n)) / m];
         /* z_t = lz[n26 / (m*n)]; */
         s_t = bases[n26] + (i - 1) * x_t + k * x_t * y_t;
-        if (twod && (s_t >= M * N * P)) s_t = bases[n26] + (i - 1) * x_t; /* 2d case */
+        if (twod == PETSC_TRUE && (s_t >= M * N * P)) s_t = bases[n26] + (i - 1) * x_t; /* 2d case */
         for (j = 0; j < s_x; j++) idx[nn++] = s_t++;
       }
     }

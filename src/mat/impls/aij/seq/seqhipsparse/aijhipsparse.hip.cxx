@@ -188,7 +188,7 @@ static PetscErrorCode MatSetOption_SeqAIJHIPSPARSE(Mat A, MatOption op, PetscBoo
   switch (op) {
   case MAT_FORM_EXPLICIT_TRANSPOSE:
     /* need to destroy the transpose matrix if present to prevent from logic errors if flg is set to true later */
-    if (A->form_explicit_transpose && !flg) PetscCall(MatSeqAIJHIPSPARSEInvalidateTranspose(A, PETSC_TRUE));
+    if (A->form_explicit_transpose == PETSC_TRUE && flg == PETSC_FALSE) PetscCall(MatSeqAIJHIPSPARSEInvalidateTranspose(A, PETSC_TRUE));
     A->form_explicit_transpose = flg;
     break;
   default:
@@ -208,18 +208,18 @@ static PetscErrorCode MatSetFromOptions_SeqAIJHIPSPARSE(Mat A, PetscOptionItems 
   PetscOptionsHeadBegin(PetscOptionsObject, "SeqAIJHIPSPARSE options");
   if (A->factortype == MAT_FACTOR_NONE) {
     PetscCall(PetscOptionsEnum("-mat_hipsparse_mult_storage_format", "sets storage format of (seq)aijhipsparse gpu matrices for SpMV", "MatHIPSPARSESetFormat", MatHIPSPARSEStorageFormats, (PetscEnum)hipsparsestruct->format, (PetscEnum *)&format, &flg));
-    if (flg) PetscCall(MatHIPSPARSESetFormat(A, MAT_HIPSPARSE_MULT, format));
+    if (flg == PETSC_TRUE) PetscCall(MatHIPSPARSESetFormat(A, MAT_HIPSPARSE_MULT, format));
     PetscCall(PetscOptionsEnum("-mat_hipsparse_storage_format", "sets storage format of (seq)aijhipsparse gpu matrices for SpMV and TriSolve", "MatHIPSPARSESetFormat", MatHIPSPARSEStorageFormats, (PetscEnum)hipsparsestruct->format, (PetscEnum *)&format, &flg));
-    if (flg) PetscCall(MatHIPSPARSESetFormat(A, MAT_HIPSPARSE_ALL, format));
+    if (flg == PETSC_TRUE) PetscCall(MatHIPSPARSESetFormat(A, MAT_HIPSPARSE_ALL, format));
     PetscCall(PetscOptionsBool("-mat_hipsparse_use_cpu_solve", "Use CPU (I)LU solve", "MatHIPSPARSESetUseCPUSolve", hipsparsestruct->use_cpu_solve, &hipsparsestruct->use_cpu_solve, &flg));
-    if (flg) PetscCall(MatHIPSPARSESetUseCPUSolve(A, hipsparsestruct->use_cpu_solve));
+    if (flg == PETSC_TRUE) PetscCall(MatHIPSPARSESetUseCPUSolve(A, hipsparsestruct->use_cpu_solve));
     PetscCall(
       PetscOptionsEnum("-mat_hipsparse_spmv_alg", "sets hipSPARSE algorithm used in sparse-mat dense-vector multiplication (SpMV)", "hipsparseSpMVAlg_t", MatHIPSPARSESpMVAlgorithms, (PetscEnum)hipsparsestruct->spmvAlg, (PetscEnum *)&hipsparsestruct->spmvAlg, &flg));
     /* If user did use this option, check its consistency with hipSPARSE, since PetscOptionsEnum() sets enum values based on their position in MatHIPSPARSESpMVAlgorithms[] */
-    PetscCheck(!flg || HIPSPARSE_SPMV_CSR_ALG1 == 2, PETSC_COMM_SELF, PETSC_ERR_SUP, "hipSPARSE enum hipsparseSpMVAlg_t has been changed but PETSc has not been updated accordingly");
+    PetscCheck(flg == PETSC_FALSE || HIPSPARSE_SPMV_CSR_ALG1 == 2, PETSC_COMM_SELF, PETSC_ERR_SUP, "hipSPARSE enum hipsparseSpMVAlg_t has been changed but PETSc has not been updated accordingly");
     PetscCall(
       PetscOptionsEnum("-mat_hipsparse_spmm_alg", "sets hipSPARSE algorithm used in sparse-mat dense-mat multiplication (SpMM)", "hipsparseSpMMAlg_t", MatHIPSPARSESpMMAlgorithms, (PetscEnum)hipsparsestruct->spmmAlg, (PetscEnum *)&hipsparsestruct->spmmAlg, &flg));
-    PetscCheck(!flg || HIPSPARSE_SPMM_CSR_ALG1 == 4, PETSC_COMM_SELF, PETSC_ERR_SUP, "hipSPARSE enum hipsparseSpMMAlg_t has been changed but PETSc has not been updated accordingly");
+    PetscCheck(flg == PETSC_FALSE || HIPSPARSE_SPMM_CSR_ALG1 == 4, PETSC_COMM_SELF, PETSC_ERR_SUP, "hipSPARSE enum hipsparseSpMMAlg_t has been changed but PETSc has not been updated accordingly");
     /*
     PetscCall(PetscOptionsEnum("-mat_hipsparse_csr2csc_alg", "sets hipSPARSE algorithm used in converting CSR matrices to CSC matrices", "hipsparseCsr2CscAlg_t", MatHIPSPARSECsr2CscAlgorithms, (PetscEnum)hipsparsestruct->csr2cscAlg, (PetscEnum*)&hipsparsestruct->csr2cscAlg, &flg));
     PetscCheck(!flg || HIPSPARSE_CSR2CSC_ALG1 == 1, PETSC_COMM_SELF, PETSC_ERR_SUP, "hipSPARSE enum hipsparseCsr2CscAlg_t has been changed but PETSc has not been updated accordingly");
@@ -358,7 +358,7 @@ static PetscErrorCode MatSeqAIJHIPSPARSEILUAnalysisAndCopyToGPU(Mat A)
   A->offloadmask = PETSC_OFFLOAD_BOTH; // factored matrix is sync'ed to GPU
   /* lower triangular indices */
   PetscCall(ISIdentity(isrow, &row_identity));
-  if (!row_identity && !hipsparseTriFactors->rpermIndices) {
+  if (row_identity == PETSC_FALSE && !hipsparseTriFactors->rpermIndices) {
     const PetscInt *r;
 
     PetscCall(ISGetIndices(isrow, &r));
@@ -375,7 +375,7 @@ static PetscErrorCode MatSeqAIJHIPSPARSEILUAnalysisAndCopyToGPU(Mat A)
 
   /* upper triangular indices */
   PetscCall(ISIdentity(isicol, &col_identity));
-  if (!col_identity && !hipsparseTriFactors->cpermIndices) {
+  if (col_identity == PETSC_FALSE && !hipsparseTriFactors->cpermIndices) {
     const PetscInt *c;
 
     PetscCall(ISGetIndices(isicol, &c));
@@ -607,7 +607,7 @@ static PetscErrorCode MatSeqAIJHIPSPARSEICCAnalysisAndCopyToGPU(Mat A)
 
   /* lower triangular indices */
   PetscCall(ISIdentity(ip, &perm_identity));
-  if (!perm_identity) {
+  if (perm_identity == PETSC_FALSE) {
     IS              iip;
     const PetscInt *irip, *rip;
 
@@ -662,8 +662,8 @@ static PetscErrorCode MatSeqAIJHIPSPARSEFormExplicitTranspose(Mat A)
   matstruct = (Mat_SeqAIJHIPSPARSEMultStruct *)hipsparsestruct->mat;
   PetscCheck(matstruct, PETSC_COMM_SELF, PETSC_ERR_GPU, "Missing mat struct");
   matstructT = (Mat_SeqAIJHIPSPARSEMultStruct *)hipsparsestruct->matTranspose;
-  PetscCheck(!A->transupdated || matstructT, PETSC_COMM_SELF, PETSC_ERR_GPU, "Missing matTranspose struct");
-  if (A->transupdated) PetscFunctionReturn(PETSC_SUCCESS);
+  PetscCheck(A->transupdated == PETSC_FALSE || matstructT, PETSC_COMM_SELF, PETSC_ERR_GPU, "Missing matTranspose struct");
+  if (A->transupdated == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogEventBegin(MAT_HIPSPARSEGenerateTranspose, A, 0, 0, 0));
   PetscCall(PetscLogGpuTimeBegin());
   if (hipsparsestruct->format != MAT_HIPSPARSE_CSR) PetscCall(MatSeqAIJHIPSPARSEInvalidateTranspose(A, PETSC_TRUE));
@@ -851,7 +851,7 @@ static PetscErrorCode MatSolveTranspose_SeqAIJHIPSPARSE_LU(Mat A, Vec b, Vec x)
     const SparsePointerModeGuard pointer_mode{handle, HIPSPARSE_POINTER_MODE_HOST};
 
     PetscCall(PetscLogGpuTimeBegin());
-    if (!fs->createdTransposeSpSVDescr) { // Call MatSolveTranspose() for the first time
+    if (fs->createdTransposeSpSVDescr == PETSC_FALSE) { // Call MatSolveTranspose() for the first time
       PetscCall(MatSeqAIJHIPSPARSECreateTransposeSolveMat(fs->spMatDescr_L, &fs->spMatDescr_Lt));
       PetscCall(MatSeqAIJHIPSPARSECreateTransposeSolveMat(fs->spMatDescr_U, &fs->spMatDescr_Ut));
       PetscCallHIPSPARSE(hipsparseSpSV_createDescr(&fs->spsvDescr_Lt));
@@ -865,7 +865,7 @@ static PetscErrorCode MatSolveTranspose_SeqAIJHIPSPARSE_LU(Mat A, Vec b, Vec x)
       fs->createdTransposeSpSVDescr = PETSC_TRUE;
     }
 
-    if (!fs->updatedTransposeSpSVAnalysis) {
+    if (fs->updatedTransposeSpSVAnalysis == PETSC_FALSE) {
       PetscCallHIPSPARSE(hipsparseSpSV_analysis(handle, opA, &PETSC_HIPSPARSE_ONE, fs->spMatDescr_Lt, fs->dnVecDescr_X, fs->dnVecDescr_Y, hipsparse_scalartype, alg, fs->spsvDescr_Lt, fs->spsvBuffer_Lt));
 
       PetscCallHIPSPARSE(hipsparseSpSV_analysis(handle, opA, &PETSC_HIPSPARSE_ONE, fs->spMatDescr_Ut, fs->dnVecDescr_X, fs->dnVecDescr_Y, hipsparse_scalartype, alg, fs->spsvDescr_Ut, fs->spsvBuffer_Ut));
@@ -932,7 +932,7 @@ static PetscErrorCode MatILUFactorNumeric_SeqAIJHIPSPARSE_ILU0(Mat fact, Mat A, 
 
     if (PetscDefined(USE_DEBUG)) {
       PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQAIJHIPSPARSE, &flg));
-      PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_GPU, "Expected MATSEQAIJHIPSPARSE, but input is %s", ((PetscObject)A)->type_name);
+      PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_GPU, "Expected MATSEQAIJHIPSPARSE, but input is %s", ((PetscObject)A)->type_name);
     }
 
     /* Copy A's value to fact */
@@ -997,10 +997,10 @@ static PetscErrorCode MatILUFactorSymbolic_SeqAIJHIPSPARSE_ILU0(Mat fact, Mat A,
       PetscBool flg, diagDense;
 
       PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQAIJHIPSPARSE, &flg));
-      PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_GPU, "Expected MATSEQAIJHIPSPARSE, but input is %s", ((PetscObject)A)->type_name);
+      PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_GPU, "Expected MATSEQAIJHIPSPARSE, but input is %s", ((PetscObject)A)->type_name);
       PetscCheck(A->rmap->n == A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must be square matrix, rows %" PetscInt_FMT " columns %" PetscInt_FMT, A->rmap->n, A->cmap->n);
       PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, NULL, &diagDense));
-      PetscCheck(diagDense, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is missing a diagonal entry");
+      PetscCheck(diagDense == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is missing a diagonal entry");
     }
 
     /* Free the old stale stuff */
@@ -1212,7 +1212,7 @@ static PetscErrorCode MatICCFactorNumeric_SeqAIJHIPSPARSE_ICC0(Mat fact, Mat A, 
 
     if (PetscDefined(USE_DEBUG)) {
       PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQAIJHIPSPARSE, &flg));
-      PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_GPU, "Expected MATSEQAIJHIPSPARSE, but input is %s", ((PetscObject)A)->type_name);
+      PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_GPU, "Expected MATSEQAIJHIPSPARSE, but input is %s", ((PetscObject)A)->type_name);
     }
 
     /* Copy A's value to fact */
@@ -1276,10 +1276,10 @@ static PetscErrorCode MatICCFactorSymbolic_SeqAIJHIPSPARSE_ICC0(Mat fact, Mat A,
       PetscBool flg, diagDense;
 
       PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQAIJHIPSPARSE, &flg));
-      PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_GPU, "Expected MATSEQAIJHIPSPARSE, but input is %s", ((PetscObject)A)->type_name);
+      PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_GPU, "Expected MATSEQAIJHIPSPARSE, but input is %s", ((PetscObject)A)->type_name);
       PetscCheck(A->rmap->n == A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must be square matrix, rows %" PetscInt_FMT " columns %" PetscInt_FMT, A->rmap->n, A->cmap->n);
       PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, NULL, &diagDense));
-      PetscCheck(diagDense, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is missing diagonal entries");
+      PetscCheck(diagDense == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is missing diagonal entries");
     }
 
     /* Free the old stale stuff */
@@ -1421,7 +1421,7 @@ static PetscErrorCode MatLUFactorNumeric_SeqAIJHIPSPARSE(Mat B, Mat A, const Mat
   PetscCall(MatLUFactorNumeric_SeqAIJ(B, A, info));
   B->offloadmask = PETSC_OFFLOAD_CPU;
 
-  if (!hipsparsestruct->use_cpu_solve) {
+  if (hipsparsestruct->use_cpu_solve == PETSC_FALSE) {
     B->ops->solve          = MatSolve_SeqAIJHIPSPARSE_LU;
     B->ops->solvetranspose = MatSolveTranspose_SeqAIJHIPSPARSE_LU;
   }
@@ -1429,7 +1429,7 @@ static PetscErrorCode MatLUFactorNumeric_SeqAIJHIPSPARSE(Mat B, Mat A, const Mat
   B->ops->matsolvetranspose = NULL;
 
   /* get the triangular factors */
-  if (!hipsparsestruct->use_cpu_solve) PetscCall(MatSeqAIJHIPSPARSEILUAnalysisAndCopyToGPU(B));
+  if (hipsparsestruct->use_cpu_solve == PETSC_FALSE) PetscCall(MatSeqAIJHIPSPARSEILUAnalysisAndCopyToGPU(B));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1450,11 +1450,11 @@ static PetscErrorCode MatILUFactorSymbolic_SeqAIJHIPSPARSE(Mat B, Mat A, IS isro
 
   PetscFunctionBegin;
   PetscBool row_identity = PETSC_FALSE, col_identity = PETSC_FALSE;
-  if (!info->factoronhost) {
+  if (info->factoronhost == PETSC_FALSE) {
     PetscCall(ISIdentity(isrow, &row_identity));
     PetscCall(ISIdentity(iscol, &col_identity));
   }
-  if (!info->levels && row_identity && col_identity) PetscCall(MatILUFactorSymbolic_SeqAIJHIPSPARSE_ILU0(B, A, isrow, iscol, info));
+  if (!info->levels && row_identity == PETSC_TRUE && col_identity == PETSC_TRUE) PetscCall(MatILUFactorSymbolic_SeqAIJHIPSPARSE_ILU0(B, A, isrow, iscol, info));
   else {
     PetscCall(MatSeqAIJHIPSPARSETriFactors_Reset(&hipsparseTriFactors));
     PetscCall(MatILUFactorSymbolic_SeqAIJ(B, A, isrow, iscol, info));
@@ -1469,8 +1469,8 @@ static PetscErrorCode MatICCFactorSymbolic_SeqAIJHIPSPARSE(Mat B, Mat A, IS perm
 
   PetscFunctionBegin;
   PetscBool perm_identity = PETSC_FALSE;
-  if (!info->factoronhost) PetscCall(ISIdentity(perm, &perm_identity));
-  if (!info->levels && perm_identity) PetscCall(MatICCFactorSymbolic_SeqAIJHIPSPARSE_ICC0(B, A, perm, info));
+  if (info->factoronhost == PETSC_FALSE) PetscCall(ISIdentity(perm, &perm_identity));
+  if (!info->levels && perm_identity == PETSC_TRUE) PetscCall(MatICCFactorSymbolic_SeqAIJHIPSPARSE_ICC0(B, A, perm, info));
   else {
     PetscCall(MatSeqAIJHIPSPARSETriFactors_Reset(&hipsparseTriFactors));
     PetscCall(MatICCFactorSymbolic_SeqAIJ(B, A, perm, info));
@@ -1520,10 +1520,10 @@ PETSC_EXTERN PetscErrorCode MatGetFactor_seqaijhipsparse_hipsparse(Mat A, MatFac
   (*B)->factortype = ftype; // factortype makes MatSetType() allocate spptr of type Mat_SeqAIJHIPSPARSETriFactors
   PetscCall(MatSetType(*B, MATSEQAIJHIPSPARSE));
 
-  if (A->boundtocpu && A->bindingpropagates) PetscCall(MatBindToCPU(*B, PETSC_TRUE));
+  if (A->boundtocpu == PETSC_TRUE && A->bindingpropagates == PETSC_TRUE) PetscCall(MatBindToCPU(*B, PETSC_TRUE));
   if (ftype == MAT_FACTOR_LU || ftype == MAT_FACTOR_ILU || ftype == MAT_FACTOR_ILUDT) {
     PetscCall(MatSetBlockSizesFromMats(*B, A, A));
-    if (!A->boundtocpu) {
+    if (A->boundtocpu == PETSC_FALSE) {
       (*B)->ops->ilufactorsymbolic = MatILUFactorSymbolic_SeqAIJHIPSPARSE;
       (*B)->ops->lufactorsymbolic  = MatLUFactorSymbolic_SeqAIJHIPSPARSE;
     } else {
@@ -1534,7 +1534,7 @@ PETSC_EXTERN PetscErrorCode MatGetFactor_seqaijhipsparse_hipsparse(Mat A, MatFac
     PetscCall(PetscStrallocpy(MATORDERINGNATURAL, (char **)&(*B)->preferredordering[MAT_FACTOR_ILU]));
     PetscCall(PetscStrallocpy(MATORDERINGNATURAL, (char **)&(*B)->preferredordering[MAT_FACTOR_ILUDT]));
   } else if (ftype == MAT_FACTOR_CHOLESKY || ftype == MAT_FACTOR_ICC) {
-    if (!A->boundtocpu) {
+    if (A->boundtocpu == PETSC_FALSE) {
       (*B)->ops->iccfactorsymbolic      = MatICCFactorSymbolic_SeqAIJHIPSPARSE;
       (*B)->ops->choleskyfactorsymbolic = MatCholeskyFactorSymbolic_SeqAIJHIPSPARSE;
     } else {
@@ -1639,7 +1639,7 @@ PETSC_INTERN PetscErrorCode MatSeqAIJHIPSPARSECopyToGPU(Mat A)
 
   PetscFunctionBegin;
   PetscCall(MatSeqAIJHIPSPARSE_CUPM_t::GetHandles_(&dctx, &stream));
-  PetscCheck(!A->boundtocpu, PETSC_COMM_SELF, PETSC_ERR_GPU, "Cannot copy to GPU");
+  PetscCheck(A->boundtocpu == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_GPU, "Cannot copy to GPU");
   if (A->offloadmask == PETSC_OFFLOAD_UNALLOCATED || A->offloadmask == PETSC_OFFLOAD_CPU) {
     if (A->nonzerostate == hipsparsestruct->nonzerostate && hipsparsestruct->format == MAT_HIPSPARSE_CSR) { /* Copy values only */
       CsrMatrix *matrix;
@@ -1662,7 +1662,7 @@ PETSC_INTERN PetscErrorCode MatSeqAIJHIPSPARSECopyToGPU(Mat A)
       hipsparsestruct->workVector     = NULL;
       hipsparsestruct->rowoffsets_gpu = NULL;
       try {
-        if (a->compressedrow.use) {
+        if (a->compressedrow.use == PETSC_TRUE) {
           m    = a->compressedrow.nrows;
           ii   = a->compressedrow.i;
           ridx = a->compressedrow.rindex;
@@ -1723,7 +1723,7 @@ PETSC_INTERN PetscErrorCode MatSeqAIJHIPSPARSECopyToGPU(Mat A)
         }
 
         /* assign the compressed row indices */
-        if (a->compressedrow.use) {
+        if (a->compressedrow.use == PETSC_TRUE) {
 #if THRUST_VERSION >= 300100
           PetscCallCXX(hipsparsestruct->workVector = new THRUSTARRAY(m, thrust::default_init));
           PetscCallCXX(matstruct->cprowIndices = new THRUSTINTARRAY(m, thrust::default_init));
@@ -1749,7 +1749,7 @@ PETSC_INTERN PetscErrorCode MatSeqAIJHIPSPARSECopyToGPU(Mat A)
       PetscCall(PetscLogEventEnd(MAT_HIPSPARSECopyToGPU, A, 0, 0, 0));
       hipsparsestruct->nonzerostate = A->nonzerostate;
     }
-    if (both) A->offloadmask = PETSC_OFFLOAD_BOTH;
+    if (both == PETSC_TRUE) A->offloadmask = PETSC_OFFLOAD_BOTH;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1852,10 +1852,10 @@ static PetscErrorCode MatProductNumeric_SeqAIJHIPSPARSE_SeqDENSEHIP(Mat C)
     A      = product->A;
     B      = product->B;
     PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQAIJHIPSPARSE, &flg));
-    PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_GPU, "Not for type %s", ((PetscObject)A)->type_name);
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_GPU, "Not for type %s", ((PetscObject)A)->type_name);
     /* currently CopyToGpu does not copy if the matrix is bound to CPU
        Instead of silently accepting the wrong answer, I prefer to raise the error */
-    PetscCheck(!A->boundtocpu, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Cannot bind to CPU a HIPSPARSE matrix between MatProductSymbolic and MatProductNumeric phases");
+    PetscCheck(A->boundtocpu == PETSC_FALSE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Cannot bind to CPU a HIPSPARSE matrix between MatProductSymbolic and MatProductNumeric phases");
     PetscCall(MatSeqAIJHIPSPARSECopyToGPU(A));
     a    = (Mat_SeqAIJ *)A->data;
     cusp = (Mat_SeqAIJHIPSPARSE *)A->spptr;
@@ -1868,7 +1868,7 @@ static PetscErrorCode MatProductNumeric_SeqAIJHIPSPARSE_SeqDENSEHIP(Mat C)
       n   = B->cmap->n;
       break;
     case MATPRODUCT_AtB:
-      if (!A->form_explicit_transpose) {
+      if (A->form_explicit_transpose == PETSC_FALSE) {
         mat = cusp->mat;
         opA = HIPSPARSE_OPERATION_TRANSPOSE;
       } else {
@@ -1896,7 +1896,7 @@ static PetscErrorCode MatProductNumeric_SeqAIJHIPSPARSE_SeqDENSEHIP(Mat C)
     compressed = (PetscBool)(mat->cprowIndices != NULL);
     /* if the user passed a CPU matrix, copy the data to the GPU */
     PetscCall(PetscObjectTypeCompare((PetscObject)B, MATSEQDENSEHIP, &biship));
-    if (!biship) PetscCall(MatConvert(B, MATSEQDENSEHIP, MAT_INPLACE_MATRIX, &B));
+    if (biship == PETSC_FALSE) PetscCall(MatConvert(B, MATSEQDENSEHIP, MAT_INPLACE_MATRIX, &B));
     PetscCall(MatDenseGetArrayReadAndMemType(B, &barray, nullptr));
     PetscCall(MatDenseGetLDA(B, &blda));
     PetscCall(MatGetSize(B, &brows, &bcols));
@@ -1912,7 +1912,7 @@ static PetscErrorCode MatProductNumeric_SeqAIJHIPSPARSE_SeqDENSEHIP(Mat C)
     hipsparseOperation_t opB = (product->type == MATPRODUCT_ABt || product->type == MATPRODUCT_RARt) ? HIPSPARSE_OPERATION_TRANSPOSE : HIPSPARSE_OPERATION_NON_TRANSPOSE;
     /* mat->matDescr is also used by the SpGEMM code, which relies on its compressed dimensions, so when A is
        compressed the SpMM needs a descriptor of its own */
-    hipsparseSpMatDescr_t &matADescr = compressed ? mat->matDescr_SpMM[opA] : mat->matDescr;
+    hipsparseSpMatDescr_t &matADescr = compressed == PETSC_TRUE ? mat->matDescr_SpMM[opA] : mat->matDescr;
     PetscCall(PetscObjectGetId((PetscObject)A, &aid));
     PetscCall(MatGetNonzeroState(A, &anonzerostate));
 
@@ -1940,7 +1940,7 @@ static PetscErrorCode MatProductNumeric_SeqAIJHIPSPARSE_SeqDENSEHIP(Mat C)
         mmdata->Ccols = n;
       }
       if (matADescr == NULL) {
-        if (compressed) {
+        if (compressed == PETSC_TRUE) {
           if (!cusp->rowoffsets_gpu) { /* the full row offsets may be absent when we did not construct the transpose with csr2csc */
 #if THRUST_VERSION >= 300100
             PetscCallCXX(cusp->rowoffsets_gpu = new THRUSTINTARRAY(A->rmap->n + 1, thrust::default_init));
@@ -1992,8 +1992,8 @@ static PetscErrorCode MatProductNumeric_SeqAIJHIPSPARSE_SeqDENSEHIP(Mat C)
       PetscCall(MatDenseRestoreArrayWriteAndMemType(mmdata->X, &carray));
       PetscCall(MatMatMultNumeric_SeqDenseHIP_SeqDenseHIP_Internal(B, mmdata->X, C, PETSC_TRUE, PETSC_FALSE));
     } else PetscCall(MatDenseRestoreArrayWriteAndMemType(C, &carray));
-    if (mmdata->cisdense) PetscCall(MatConvert(C, MATSEQDENSE, MAT_INPLACE_MATRIX, &C));
-    if (!biship) PetscCall(MatConvert(B, MATSEQDENSE, MAT_INPLACE_MATRIX, &B));
+    if (mmdata->cisdense == PETSC_TRUE) PetscCall(MatConvert(C, MATSEQDENSE, MAT_INPLACE_MATRIX, &C));
+    if (biship == PETSC_FALSE) PetscCall(MatConvert(B, MATSEQDENSE, MAT_INPLACE_MATRIX, &B));
     PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2014,7 +2014,7 @@ static PetscErrorCode MatProductSymbolic_SeqAIJHIPSPARSE_SeqDENSEHIP(Mat C)
   A = product->A;
   B = product->B;
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQAIJHIPSPARSE, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)C), PETSC_ERR_GPU, "Not for type %s", ((PetscObject)A)->type_name);
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)C), PETSC_ERR_GPU, "Not for type %s", ((PetscObject)A)->type_name);
   cusp = (Mat_SeqAIJHIPSPARSE *)A->spptr;
   PetscCheck(cusp->format == MAT_HIPSPARSE_CSR, PetscObjectComm((PetscObject)C), PETSC_ERR_GPU, "Only for MAT_HIPSPARSE_CSR format");
   switch (product->type) {
@@ -2047,7 +2047,7 @@ static PetscErrorCode MatProductSymbolic_SeqAIJHIPSPARSE_SeqDENSEHIP(Mat C)
   PetscCall(MatSetType(C, MATSEQDENSEHIP));
   /* keep the VecType of B, e.g. VECKOKKOS from MatCreateDenseFromVecType(), but only if B is a MATSEQDENSEHIP like C, since the VecType of a MATSEQDENSE B, e.g. VECSTANDARD, is not valid for C */
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATSEQDENSEHIP, &flg));
-  if (flg) PetscCall(MatSetVecType(C, B->defaultvectype));
+  if (flg == PETSC_TRUE) PetscCall(MatSetVecType(C, B->defaultvectype));
 
   /* product data */
   PetscCall(PetscNew(&mmdata));
@@ -2090,11 +2090,11 @@ static PetscErrorCode MatProductNumeric_SeqAIJHIPSPARSE_SeqAIJHIPSPARSE(Mat C)
     MatCheckProduct(C, 1);
     PetscCheck(C->product->data, PetscObjectComm((PetscObject)C), PETSC_ERR_GPU, "Product data empty");
     PetscCall(PetscObjectTypeCompare((PetscObject)C, MATSEQAIJHIPSPARSE, &flg));
-    PetscCheck(flg, PetscObjectComm((PetscObject)C), PETSC_ERR_GPU, "Not for C of type %s", ((PetscObject)C)->type_name);
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)C), PETSC_ERR_GPU, "Not for C of type %s", ((PetscObject)C)->type_name);
     mmdata = (MatProductCtx_MatMatHipsparse *)C->product->data;
     A      = product->A;
     B      = product->B;
-    if (mmdata->reusesym) { /* this happens when api_user is true, meaning that the matrix values have been already computed in the MatProductSymbolic phase */
+    if (mmdata->reusesym == PETSC_TRUE) { /* this happens when api_user is true, meaning that the matrix values have been already computed in the MatProductSymbolic phase */
       mmdata->reusesym = PETSC_FALSE;
       Ccusp            = (Mat_SeqAIJHIPSPARSE *)C->spptr;
       PetscCheck(Ccusp->format == MAT_HIPSPARSE_CSR, PetscObjectComm((PetscObject)C), PETSC_ERR_GPU, "Only for MAT_HIPSPARSE_CSR format");
@@ -2106,11 +2106,11 @@ static PetscErrorCode MatProductNumeric_SeqAIJHIPSPARSE_SeqAIJHIPSPARSE(Mat C)
     }
     if (!c->nz) goto finalize;
     PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQAIJHIPSPARSE, &flg));
-    PetscCheck(flg, PetscObjectComm((PetscObject)C), PETSC_ERR_GPU, "Not for type %s", ((PetscObject)A)->type_name);
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)C), PETSC_ERR_GPU, "Not for type %s", ((PetscObject)A)->type_name);
     PetscCall(PetscObjectTypeCompare((PetscObject)B, MATSEQAIJHIPSPARSE, &flg));
-    PetscCheck(flg, PetscObjectComm((PetscObject)C), PETSC_ERR_GPU, "Not for B of type %s", ((PetscObject)B)->type_name);
-    PetscCheck(!A->boundtocpu, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONG, "Cannot bind to CPU a HIPSPARSE matrix between MatProductSymbolic and MatProductNumeric phases");
-    PetscCheck(!B->boundtocpu, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONG, "Cannot bind to CPU a HIPSPARSE matrix between MatProductSymbolic and MatProductNumeric phases");
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)C), PETSC_ERR_GPU, "Not for B of type %s", ((PetscObject)B)->type_name);
+    PetscCheck(A->boundtocpu == PETSC_FALSE, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONG, "Cannot bind to CPU a HIPSPARSE matrix between MatProductSymbolic and MatProductNumeric phases");
+    PetscCheck(B->boundtocpu == PETSC_FALSE, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONG, "Cannot bind to CPU a HIPSPARSE matrix between MatProductSymbolic and MatProductNumeric phases");
     Acusp = (Mat_SeqAIJHIPSPARSE *)A->spptr;
     Bcusp = (Mat_SeqAIJHIPSPARSE *)B->spptr;
     Ccusp = (Mat_SeqAIJHIPSPARSE *)C->spptr;
@@ -2123,11 +2123,11 @@ static PetscErrorCode MatProductNumeric_SeqAIJHIPSPARSE_SeqAIJHIPSPARSE(Mat C)
     ptype = product->type;
     if (A->symmetric == PETSC_BOOL3_TRUE && ptype == MATPRODUCT_AtB) {
       ptype = MATPRODUCT_AB;
-      PetscCheck(product->symbolic_used_the_fact_A_is_symmetric, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Symbolic should have been built using the fact that A is symmetric");
+      PetscCheck(product->symbolic_used_the_fact_A_is_symmetric == PETSC_TRUE, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Symbolic should have been built using the fact that A is symmetric");
     }
     if (B->symmetric == PETSC_BOOL3_TRUE && ptype == MATPRODUCT_ABt) {
       ptype = MATPRODUCT_AB;
-      PetscCheck(product->symbolic_used_the_fact_B_is_symmetric, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Symbolic should have been built using the fact that B is symmetric");
+      PetscCheck(product->symbolic_used_the_fact_B_is_symmetric == PETSC_TRUE, PetscObjectComm((PetscObject)C), PETSC_ERR_PLIB, "Symbolic should have been built using the fact that B is symmetric");
     }
     switch (ptype) {
     case MATPRODUCT_AB:
@@ -2209,9 +2209,9 @@ static PetscErrorCode MatProductSymbolic_SeqAIJHIPSPARSE_SeqAIJHIPSPARSE(Mat C)
     A = product->A;
     B = product->B;
     PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQAIJHIPSPARSE, &flg));
-    PetscCheck(flg, PetscObjectComm((PetscObject)C), PETSC_ERR_GPU, "Not for type %s", ((PetscObject)A)->type_name);
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)C), PETSC_ERR_GPU, "Not for type %s", ((PetscObject)A)->type_name);
     PetscCall(PetscObjectTypeCompare((PetscObject)B, MATSEQAIJHIPSPARSE, &flg));
-    PetscCheck(flg, PetscObjectComm((PetscObject)C), PETSC_ERR_GPU, "Not for B of type %s", ((PetscObject)B)->type_name);
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)C), PETSC_ERR_GPU, "Not for B of type %s", ((PetscObject)B)->type_name);
     a = (Mat_SeqAIJ *)A->data;
     b = (Mat_SeqAIJ *)B->data;
     /* product data */
@@ -2244,8 +2244,8 @@ static PetscErrorCode MatProductSymbolic_SeqAIJHIPSPARSE_SeqAIJHIPSPARSE(Mat C)
       k    = A->cmap->n;
       Amat = Acusp->mat;
       Bmat = Bcusp->mat;
-      if (a->compressedrow.use) ciscompressed = PETSC_TRUE;
-      if (b->compressedrow.use) biscompressed = PETSC_TRUE;
+      if (a->compressedrow.use == PETSC_TRUE) ciscompressed = PETSC_TRUE;
+      if (b->compressedrow.use == PETSC_TRUE) biscompressed = PETSC_TRUE;
       break;
     case MATPRODUCT_AtB:
       m = A->cmap->n;
@@ -2254,7 +2254,7 @@ static PetscErrorCode MatProductSymbolic_SeqAIJHIPSPARSE_SeqAIJHIPSPARSE(Mat C)
       PetscCall(MatSeqAIJHIPSPARSEFormExplicitTranspose(A));
       Amat = Acusp->matTranspose;
       Bmat = Bcusp->mat;
-      if (b->compressedrow.use) biscompressed = PETSC_TRUE;
+      if (b->compressedrow.use == PETSC_TRUE) biscompressed = PETSC_TRUE;
       break;
     case MATPRODUCT_ABt:
       m = A->rmap->n;
@@ -2263,7 +2263,7 @@ static PetscErrorCode MatProductSymbolic_SeqAIJHIPSPARSE_SeqAIJHIPSPARSE(Mat C)
       PetscCall(MatSeqAIJHIPSPARSEFormExplicitTranspose(B));
       Amat = Acusp->mat;
       Bmat = Bcusp->matTranspose;
-      if (a->compressedrow.use) ciscompressed = PETSC_TRUE;
+      if (a->compressedrow.use == PETSC_TRUE) ciscompressed = PETSC_TRUE;
       break;
     default:
       SETERRQ(PetscObjectComm((PetscObject)C), PETSC_ERR_GPU, "Unsupported product type %s", MatProductTypes[product->type]);
@@ -2278,7 +2278,7 @@ static PetscErrorCode MatProductSymbolic_SeqAIJHIPSPARSE_SeqAIJHIPSPARSE(Mat C)
     Ccsr  = new CsrMatrix;
 
     c->compressedrow.use = ciscompressed;
-    if (c->compressedrow.use) { /* if a is in compressed row, than c will be in compressed row format */
+    if (c->compressedrow.use == PETSC_TRUE) { /* if a is in compressed row, than c will be in compressed row format */
       c->compressedrow.nrows = a->compressedrow.nrows;
       PetscCall(PetscMalloc2(c->compressedrow.nrows + 1, &c->compressedrow.i, c->compressedrow.nrows, &c->compressedrow.rindex));
       PetscCall(PetscArraycpy(c->compressedrow.rindex, a->compressedrow.rindex, c->compressedrow.nrows));
@@ -2297,7 +2297,7 @@ static PetscErrorCode MatProductSymbolic_SeqAIJHIPSPARSE_SeqAIJHIPSPARSE(Mat C)
       Ccusp->workVector       = NULL;
       Cmat->cprowIndices      = NULL;
     }
-    Ccusp->nrows      = ciscompressed ? c->compressedrow.nrows : m;
+    Ccusp->nrows      = ciscompressed == PETSC_TRUE ? c->compressedrow.nrows : m;
     Ccusp->mat        = Cmat;
     Ccusp->mat->mat   = Ccsr;
     Ccsr->num_rows    = Ccusp->nrows;
@@ -2323,7 +2323,7 @@ static PetscErrorCode MatProductSymbolic_SeqAIJHIPSPARSE_SeqAIJHIPSPARSE(Mat C)
     PetscCheck(Amat, PetscObjectComm((PetscObject)C), PETSC_ERR_GPU, "Missing A mult struct for product type %s", MatProductTypes[ptype]);
     PetscCheck(Bmat, PetscObjectComm((PetscObject)C), PETSC_ERR_GPU, "Missing B mult struct for product type %s", MatProductTypes[ptype]);
     Acsr = (CsrMatrix *)Amat->mat;
-    if (!biscompressed) {
+    if (biscompressed == PETSC_FALSE) {
       Bcsr        = (CsrMatrix *)Bmat->mat;
       BmatSpDescr = Bmat->matDescr;
     } else { /* we need to use row offsets for the full matrix */
@@ -2446,11 +2446,11 @@ static PetscErrorCode MatProductSymbolic_SeqAIJHIPSPARSE_SeqAIJHIPSPARSE(Mat C)
     c->free_ij = PETSC_TRUE;
 
     PetscInt *d_i = c->i;
-    if (ciscompressed) d_i = c->compressedrow.i;
+    if (ciscompressed == PETSC_TRUE) d_i = c->compressedrow.i;
     PetscCallHIP(hipMemcpyAsync(d_i, Ccsr->row_offsets->data().get(), Ccsr->row_offsets->size() * sizeof(PetscInt), hipMemcpyDeviceToHost, stream));
     PetscCallHIP(hipMemcpyAsync(c->j, Ccsr->column_indices->data().get(), Ccsr->column_indices->size() * sizeof(PetscInt), hipMemcpyDeviceToHost, stream));
     PetscCall(PetscDeviceContextSynchronize(dctx));
-    if (ciscompressed) { /* need to expand host row offsets */
+    if (ciscompressed == PETSC_TRUE) { /* need to expand host row offsets */
       PetscInt r = 0;
       c->i[0]    = 0;
       for (k = 0; k < c->compressedrow.nrows; k++) {
@@ -2483,7 +2483,7 @@ static PetscErrorCode MatProductSymbolic_SeqAIJHIPSPARSE_SeqAIJHIPSPARSE(Mat C)
     C->preallocated     = PETSC_TRUE;
     C->assembled        = PETSC_FALSE;
     C->was_assembled    = PETSC_FALSE;
-    if (product->api_user && A->offloadmask == PETSC_OFFLOAD_BOTH && B->offloadmask == PETSC_OFFLOAD_BOTH) { /* flag the matrix C values as computed, so that the numeric phase will only call MatAssembly */
+    if (product->api_user == PETSC_TRUE && A->offloadmask == PETSC_OFFLOAD_BOTH && B->offloadmask == PETSC_OFFLOAD_BOTH) { /* flag the matrix C values as computed, so that the numeric phase will only call MatAssembly */
       mmdata->reusesym = PETSC_TRUE;
       C->offloadmask   = PETSC_OFFLOAD_GPU;
     }
@@ -2501,16 +2501,16 @@ static PetscErrorCode MatProductSetFromOptions_SeqAIJHIPSPARSE(Mat mat)
   PetscFunctionBegin;
   MatCheckProduct(mat, 1);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)product->B, MATSEQDENSE, &isdense));
-  if (!product->A->boundtocpu && !product->B->boundtocpu) PetscCall(PetscObjectTypeCompare((PetscObject)product->B, MATSEQAIJHIPSPARSE, &Biscusp));
+  if (product->A->boundtocpu == PETSC_FALSE && product->B->boundtocpu == PETSC_FALSE) PetscCall(PetscObjectTypeCompare((PetscObject)product->B, MATSEQAIJHIPSPARSE, &Biscusp));
   if (product->type == MATPRODUCT_ABC) {
     Ciscusp = PETSC_FALSE;
-    if (!product->C->boundtocpu) PetscCall(PetscObjectTypeCompare((PetscObject)product->C, MATSEQAIJHIPSPARSE, &Ciscusp));
+    if (product->C->boundtocpu == PETSC_FALSE) PetscCall(PetscObjectTypeCompare((PetscObject)product->C, MATSEQAIJHIPSPARSE, &Ciscusp));
   }
-  if (Biscusp && Ciscusp) { /* we can always select the CPU backend */
+  if (Biscusp == PETSC_TRUE && Ciscusp == PETSC_TRUE) { /* we can always select the CPU backend */
     PetscBool usecpu = PETSC_FALSE;
     switch (product->type) {
     case MATPRODUCT_AB:
-      if (product->api_user) {
+      if (product->api_user == PETSC_TRUE) {
         PetscOptionsBegin(PetscObjectComm((PetscObject)mat), ((PetscObject)mat)->prefix, "MatMatMult", "Mat");
         PetscCall(PetscOptionsBool("-matmatmult_backend_cpu", "Use CPU code", "MatMatMult", usecpu, &usecpu, NULL));
         PetscOptionsEnd();
@@ -2521,7 +2521,7 @@ static PetscErrorCode MatProductSetFromOptions_SeqAIJHIPSPARSE(Mat mat)
       }
       break;
     case MATPRODUCT_AtB:
-      if (product->api_user) {
+      if (product->api_user == PETSC_TRUE) {
         PetscOptionsBegin(PetscObjectComm((PetscObject)mat), ((PetscObject)mat)->prefix, "MatTransposeMatMult", "Mat");
         PetscCall(PetscOptionsBool("-mattransposematmult_backend_cpu", "Use CPU code", "MatTransposeMatMult", usecpu, &usecpu, NULL));
         PetscOptionsEnd();
@@ -2532,7 +2532,7 @@ static PetscErrorCode MatProductSetFromOptions_SeqAIJHIPSPARSE(Mat mat)
       }
       break;
     case MATPRODUCT_PtAP:
-      if (product->api_user) {
+      if (product->api_user == PETSC_TRUE) {
         PetscOptionsBegin(PetscObjectComm((PetscObject)mat), ((PetscObject)mat)->prefix, "MatPtAP", "Mat");
         PetscCall(PetscOptionsBool("-matptap_backend_cpu", "Use CPU code", "MatPtAP", usecpu, &usecpu, NULL));
         PetscOptionsEnd();
@@ -2543,7 +2543,7 @@ static PetscErrorCode MatProductSetFromOptions_SeqAIJHIPSPARSE(Mat mat)
       }
       break;
     case MATPRODUCT_RARt:
-      if (product->api_user) {
+      if (product->api_user == PETSC_TRUE) {
         PetscOptionsBegin(PetscObjectComm((PetscObject)mat), ((PetscObject)mat)->prefix, "MatRARt", "Mat");
         PetscCall(PetscOptionsBool("-matrart_backend_cpu", "Use CPU code", "MatRARt", usecpu, &usecpu, NULL));
         PetscOptionsEnd();
@@ -2554,7 +2554,7 @@ static PetscErrorCode MatProductSetFromOptions_SeqAIJHIPSPARSE(Mat mat)
       }
       break;
     case MATPRODUCT_ABC:
-      if (product->api_user) {
+      if (product->api_user == PETSC_TRUE) {
         PetscOptionsBegin(PetscObjectComm((PetscObject)mat), ((PetscObject)mat)->prefix, "MatMatMatMult", "Mat");
         PetscCall(PetscOptionsBool("-matmatmatmult_backend_cpu", "Use CPU code", "MatMatMatMult", usecpu, &usecpu, NULL));
         PetscOptionsEnd();
@@ -2567,17 +2567,17 @@ static PetscErrorCode MatProductSetFromOptions_SeqAIJHIPSPARSE(Mat mat)
     default:
       break;
     }
-    if (usecpu) Biscusp = Ciscusp = PETSC_FALSE;
+    if (usecpu == PETSC_TRUE) Biscusp = Ciscusp = PETSC_FALSE;
   }
   /* dispatch */
-  if (isdense) {
+  if (isdense == PETSC_TRUE) {
     switch (product->type) {
     case MATPRODUCT_AB:
     case MATPRODUCT_AtB:
     case MATPRODUCT_ABt:
     case MATPRODUCT_PtAP:
     case MATPRODUCT_RARt:
-      if (product->A->boundtocpu) PetscCall(MatProductSetFromOptions_SeqAIJ_SeqDense(mat));
+      if (product->A->boundtocpu == PETSC_TRUE) PetscCall(MatProductSetFromOptions_SeqAIJ_SeqDense(mat));
       else mat->ops->productsymbolic = MatProductSymbolic_SeqAIJHIPSPARSE_SeqDENSEHIP;
       break;
     case MATPRODUCT_ABC:
@@ -2586,7 +2586,7 @@ static PetscErrorCode MatProductSetFromOptions_SeqAIJHIPSPARSE(Mat mat)
     default:
       break;
     }
-  } else if (Biscusp && Ciscusp) {
+  } else if (Biscusp == PETSC_TRUE && Ciscusp == PETSC_TRUE) {
     switch (product->type) {
     case MATPRODUCT_AB:
     case MATPRODUCT_AtB:
@@ -2665,7 +2665,7 @@ static PetscErrorCode MatMultAddKernel_SeqAIJHIPSPARSE(Mat A, Vec xx, Vec yy, Ve
   {
     const SparsePointerModeGuard pointer_mode{handle, HIPSPARSE_POINTER_MODE_DEVICE};
 
-    PetscCheck(!herm || trans, PetscObjectComm((PetscObject)A), PETSC_ERR_GPU, "Hermitian and not transpose not supported");
+    PetscCheck(herm == PETSC_FALSE || trans == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_GPU, "Hermitian and not transpose not supported");
     if (!a->nz) {
       if (yy) PetscCall(VecSeq_HIP::Copy(yy, zz));
       else PetscCall(VecSeq_HIP::Set(zz, 0));
@@ -2673,15 +2673,15 @@ static PetscErrorCode MatMultAddKernel_SeqAIJHIPSPARSE(Mat A, Vec xx, Vec yy, Ve
     }
     /* The line below is necessary due to the operations that modify the matrix on the CPU (axpy, scale, etc) */
     PetscCall(MatSeqAIJHIPSPARSECopyToGPU(A));
-    if (!trans) {
+    if (trans == PETSC_FALSE) {
       matstruct = (Mat_SeqAIJHIPSPARSEMultStruct *)hipsparsestruct->mat;
       PetscCheck(matstruct, PetscObjectComm((PetscObject)A), PETSC_ERR_GPU, "SeqAIJHIPSPARSE does not have a 'mat' (need to fix)");
     } else {
-      if (herm || !A->form_explicit_transpose) {
-        opA       = herm ? HIPSPARSE_OPERATION_CONJUGATE_TRANSPOSE : HIPSPARSE_OPERATION_TRANSPOSE;
+      if (herm == PETSC_TRUE || A->form_explicit_transpose == PETSC_FALSE) {
+        opA       = herm == PETSC_TRUE ? HIPSPARSE_OPERATION_CONJUGATE_TRANSPOSE : HIPSPARSE_OPERATION_TRANSPOSE;
         matstruct = (Mat_SeqAIJHIPSPARSEMultStruct *)hipsparsestruct->mat;
       } else {
-        if (!A->transupdated) PetscCall(MatSeqAIJHIPSPARSEFormExplicitTranspose(A));
+        if (A->transupdated == PETSC_FALSE) PetscCall(MatSeqAIJHIPSPARSEFormExplicitTranspose(A));
         matstruct = (Mat_SeqAIJHIPSPARSEMultStruct *)hipsparsestruct->matTranspose;
       }
     }
@@ -2699,8 +2699,8 @@ static PetscErrorCode MatMultAddKernel_SeqAIJHIPSPARSE(Mat A, Vec xx, Vec yy, Ve
            When A is non-compressed, and z = y, we can set beta=1 to compute y = Ax + y in one call.
         */
         xptr = xarray;
-        dptr = compressed ? hipsparsestruct->workVector->data().get() : zarray;
-        beta = (yy == zz && !compressed) ? matstruct->beta_one : matstruct->beta_zero;
+        dptr = compressed == PETSC_TRUE ? hipsparsestruct->workVector->data().get() : zarray;
+        beta = (yy == zz && compressed == PETSC_FALSE) ? matstruct->beta_one : matstruct->beta_zero;
         /* Get length of x, y for y=Ax. ny might be shorter than the work vector's allocated length, since the work vector is
             allocated to accommodate different uses. So we get the length info directly from mat.
          */
@@ -2714,10 +2714,10 @@ static PetscErrorCode MatMultAddKernel_SeqAIJHIPSPARSE(Mat A, Vec xx, Vec yy, Ve
            If A is compressed, then we need a work vector as the shorter version of x to compute A^T x.
            Note A^Tx is of full length, so we set beta to 1.0 if y exists.
          */
-        xptr = compressed ? hipsparsestruct->workVector->data().get() : xarray;
+        xptr = compressed == PETSC_TRUE ? hipsparsestruct->workVector->data().get() : xarray;
         dptr = zarray;
         beta = yy ? matstruct->beta_one : matstruct->beta_zero;
-        if (compressed) { /* Scatter x to work vector */
+        if (compressed == PETSC_TRUE) { /* Scatter x to work vector */
           thrust::device_ptr<PetscScalar> xarr = thrust::device_pointer_cast(xarray);
 
           PetscCallThrust(thrust::for_each(thrust::device.on(stream), thrust::make_zip_iterator(thrust::make_tuple(hipsparsestruct->workVector->begin(), thrust::make_permutation_iterator(xarr, matstruct->cprowIndices->begin()))),
@@ -2739,7 +2739,7 @@ static PetscErrorCode MatMultAddKernel_SeqAIJHIPSPARSE(Mat A, Vec xx, Vec yy, Ve
 #endif
         PetscCheck(opA >= 0 && opA <= 2, PETSC_COMM_SELF, PETSC_ERR_SUP, "hipSPARSE API on hipsparseOperation_t has changed and PETSc has not been updated accordingly");
 
-        if (!matstruct->hipSpMV[opA].initialized) { /* built on demand */
+        if (matstruct->hipSpMV[opA].initialized == PETSC_FALSE) { /* built on demand */
           CsrMatrix *mat = (CsrMatrix *)matstruct->mat;
           PetscCallHIPSPARSE(hipsparseCreateCsr(&matstruct->hipSpMV[opA].matDescr, mat->num_rows, mat->num_cols, mat->num_entries, mat->row_offsets->data().get(), mat->column_indices->data().get(), mat->values->data().get(), csrRowOffsetsType, csrColIndType, HIPSPARSE_INDEX_BASE_ZERO, hipsparse_scalartype));
           PetscCallHIPSPARSE(hipsparseCreateDnVec(&matstruct->hipSpMV[opA].vecXDescr, nx, xptr, hipsparse_scalartype));
@@ -2764,17 +2764,17 @@ static PetscErrorCode MatMultAddKernel_SeqAIJHIPSPARSE(Mat A, Vec xx, Vec yy, Ve
 
       if (opA == HIPSPARSE_OPERATION_NON_TRANSPOSE) {
         if (yy) {                                     /* MatMultAdd: zz = A*xx + yy */
-          if (compressed) {                           /* A is compressed. We first copy yy to zz, then ScatterAdd the work vector to zz */
+          if (compressed == PETSC_TRUE) {             /* A is compressed. We first copy yy to zz, then ScatterAdd the work vector to zz */
             PetscCall(VecSeq_HIP::Copy(yy, zz));      /* zz = yy */
           } else if (zz != yy) {                      /* A is not compressed. zz already contains A*xx, and we just need to add yy */
             PetscCall(VecSeq_HIP::AXPY(zz, 1.0, yy)); /* zz += yy */
           }
-        } else if (compressed) { /* MatMult: zz = A*xx. A is compressed, so we zero zz first, then ScatterAdd the work vector to zz */
+        } else if (compressed == PETSC_TRUE) { /* MatMult: zz = A*xx. A is compressed, so we zero zz first, then ScatterAdd the work vector to zz */
           PetscCall(VecSeq_HIP::Set(zz, 0));
         }
 
         /* ScatterAdd the result from work vector into the full vector when A is compressed */
-        if (compressed) {
+        if (compressed == PETSC_TRUE) {
           PetscCall(PetscLogGpuTimeBegin());
           /* I wanted to make this for_each asynchronous but failed. thrust::async::for_each() returns an event (internally registered)
              and in the destructor of the scope, it will call hipStreamSynchronize() on this stream. One has to store all events to
@@ -2894,7 +2894,7 @@ static PetscErrorCode MatAXPY_SeqAIJHIPSPARSE(Mat Y, PetscScalar a, Mat X, MatSt
     csry = (CsrMatrix *)cy->mat->mat;
     csrx = (CsrMatrix *)cx->mat->mat;
     /* see if we can turn this into a cublas axpy */
-    if (str != SAME_NONZERO_PATTERN && x->nz == y->nz && !x->compressedrow.use && !y->compressedrow.use) {
+    if (str != SAME_NONZERO_PATTERN && x->nz == y->nz && x->compressedrow.use == PETSC_FALSE && y->compressedrow.use == PETSC_FALSE) {
       bool eq;
 
       PetscCallThrust(eq = thrust::equal(thrust::device.on(stream), csry->row_offsets->begin(), csry->row_offsets->end(), csrx->row_offsets->begin()));
@@ -2989,7 +2989,7 @@ static PetscErrorCode MatBindToCPU_SeqAIJHIPSPARSE(Mat A, PetscBool flg)
     A->boundtocpu = flg;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatSeqAIJHIPSPARSECopyFromGPU(A));
 
     A->ops->scale                     = MatScale_SeqAIJ;
@@ -3044,7 +3044,7 @@ static PetscErrorCode MatBindToCPU_SeqAIJHIPSPARSE(Mat A, PetscBool flg)
     PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatProductSetFromOptions_seqaijhipsparse_seqaijhipsparse_C", MatProductSetFromOptions_SeqAIJHIPSPARSE));
   }
   A->boundtocpu = flg;
-  a->inode.use  = (flg && a->inode.size_csr) ? PETSC_TRUE : PETSC_FALSE;
+  a->inode.use  = (flg == PETSC_TRUE && a->inode.size_csr) ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3190,7 +3190,7 @@ static PetscErrorCode MatSeqAIJHIPSPARSEMultStruct_Destroy(Mat_SeqAIJHIPSPARSEMu
     Mat_SeqAIJHIPSPARSEMultStruct *mdata = *matstruct;
     if (mdata->matDescr) PetscCallHIPSPARSE(hipsparseDestroySpMat(mdata->matDescr));
     for (int i = 0; i < 3; i++) {
-      if (mdata->hipSpMV[i].initialized) {
+      if (mdata->hipSpMV[i].initialized == PETSC_TRUE) {
         PetscCallHIP(hipFree(mdata->hipSpMV[i].spmvBuffer));
         PetscCallHIPSPARSE(hipsparseDestroyDnVec(mdata->hipSpMV[i].vecXDescr));
         PetscCallHIPSPARSE(hipsparseDestroyDnVec(mdata->hipSpMV[i].vecYDescr));
@@ -3268,7 +3268,7 @@ static PetscErrorCode MatSeqAIJHIPSPARSEInvalidateTranspose(Mat A, PetscBool des
   PetscFunctionBegin;
   PetscCheckTypeName(A, MATSEQAIJHIPSPARSE);
   if (!cusp) PetscFunctionReturn(PETSC_SUCCESS);
-  if (destroy) {
+  if (destroy == PETSC_TRUE) {
     PetscCall(MatSeqAIJHIPSPARSEMultStruct_Destroy(&cusp->matTranspose, cusp->format));
     delete cusp->csr2csc_i;
     cusp->csr2csc_i = NULL;
@@ -3567,7 +3567,7 @@ PetscErrorCode MatSeqAIJHIPSPARSEMergeMats(Mat A, Mat B, MatReuse reuse, Mat *C)
 #endif
       THRUSTINTARRAY *Aroff, *Broff;
 
-      if (a->compressedrow.use) { /* need full row offset */
+      if (a->compressedrow.use == PETSC_TRUE) { /* need full row offset */
         if (!Acusp->rowoffsets_gpu) {
 #if THRUST_VERSION >= 300100
           Acusp->rowoffsets_gpu = new THRUSTINTARRAY(A->rmap->n + 1, thrust::default_init);
@@ -3579,7 +3579,7 @@ PetscErrorCode MatSeqAIJHIPSPARSEMergeMats(Mat A, Mat B, MatReuse reuse, Mat *C)
         }
         Aroff = Acusp->rowoffsets_gpu;
       } else Aroff = Acsr->row_offsets;
-      if (b->compressedrow.use) { /* need full row offset */
+      if (b->compressedrow.use == PETSC_TRUE) { /* need full row offset */
         if (!Bcusp->rowoffsets_gpu) {
 #if THRUST_VERSION >= 300100
           Bcusp->rowoffsets_gpu = new THRUSTINTARRAY(B->rmap->n + 1, thrust::default_init);
@@ -3632,14 +3632,14 @@ PetscErrorCode MatSeqAIJHIPSPARSEMergeMats(Mat A, Mat B, MatReuse reuse, Mat *C)
       delete Bcoo;
       delete Ccoo;
       PetscCallHIPSPARSE(hipsparseCreateCsr(&Cmat->matDescr, Ccsr->num_rows, Ccsr->num_cols, Ccsr->num_entries, Ccsr->row_offsets->data().get(), Ccsr->column_indices->data().get(), Ccsr->values->data().get(), csrRowOffsetsType, csrColIndType, HIPSPARSE_INDEX_BASE_ZERO, hipsparse_scalartype));
-      if (A->form_explicit_transpose && B->form_explicit_transpose) { /* if A and B have the transpose, generate C transpose too */
+      if (A->form_explicit_transpose == PETSC_TRUE && B->form_explicit_transpose == PETSC_TRUE) { /* if A and B have the transpose, generate C transpose too */
         PetscCall(MatSeqAIJHIPSPARSEFormExplicitTranspose(A));
         PetscCall(MatSeqAIJHIPSPARSEFormExplicitTranspose(B));
         PetscBool                      AT = Acusp->matTranspose ? PETSC_TRUE : PETSC_FALSE, BT = Bcusp->matTranspose ? PETSC_TRUE : PETSC_FALSE;
         Mat_SeqAIJHIPSPARSEMultStruct *CmatT = new Mat_SeqAIJHIPSPARSEMultStruct;
         CsrMatrix                     *CcsrT = new CsrMatrix;
-        CsrMatrix                     *AcsrT = AT ? (CsrMatrix *)Acusp->matTranspose->mat : NULL;
-        CsrMatrix                     *BcsrT = BT ? (CsrMatrix *)Bcusp->matTranspose->mat : NULL;
+        CsrMatrix                     *AcsrT = AT == PETSC_TRUE ? (CsrMatrix *)Acusp->matTranspose->mat : NULL;
+        CsrMatrix                     *BcsrT = BT == PETSC_TRUE ? (CsrMatrix *)Bcusp->matTranspose->mat : NULL;
 
         (*C)->form_explicit_transpose = PETSC_TRUE;
         (*C)->transupdated            = PETSC_TRUE;
@@ -3656,21 +3656,21 @@ PetscErrorCode MatSeqAIJHIPSPARSEMergeMats(Mat A, Mat B, MatReuse reuse, Mat *C)
 
         PetscCall(PetscLogGpuTimeBegin());
         auto rT = CcsrT->row_offsets->begin();
-        if (AT) {
+        if (AT == PETSC_TRUE) {
           PetscCallThrust(rT = thrust::copy(thrust::device.on(stream), AcsrT->row_offsets->begin(), AcsrT->row_offsets->end(), rT));
           thrust::advance(rT, -1);
         }
-        if (BT) {
+        if (BT == PETSC_TRUE) {
           auto titb = thrust::make_transform_iterator(BcsrT->row_offsets->begin(), Shift(a->nz));
           auto tite = thrust::make_transform_iterator(BcsrT->row_offsets->end(), Shift(a->nz));
           PetscCallThrust(thrust::copy(thrust::device.on(stream), titb, tite, rT));
         }
         auto cT = CcsrT->column_indices->begin();
-        if (AT) PetscCallThrust(cT = thrust::copy(thrust::device.on(stream), AcsrT->column_indices->begin(), AcsrT->column_indices->end(), cT));
-        if (BT) PetscCallThrust(thrust::copy(thrust::device.on(stream), BcsrT->column_indices->begin(), BcsrT->column_indices->end(), cT));
+        if (AT == PETSC_TRUE) PetscCallThrust(cT = thrust::copy(thrust::device.on(stream), AcsrT->column_indices->begin(), AcsrT->column_indices->end(), cT));
+        if (BT == PETSC_TRUE) PetscCallThrust(thrust::copy(thrust::device.on(stream), BcsrT->column_indices->begin(), BcsrT->column_indices->end(), cT));
         auto vT = CcsrT->values->begin();
-        if (AT) PetscCallThrust(vT = thrust::copy(thrust::device.on(stream), AcsrT->values->begin(), AcsrT->values->end(), vT));
-        if (BT) PetscCallThrust(thrust::copy(thrust::device.on(stream), BcsrT->values->begin(), BcsrT->values->end(), vT));
+        if (AT == PETSC_TRUE) PetscCallThrust(vT = thrust::copy(thrust::device.on(stream), AcsrT->values->begin(), AcsrT->values->end(), vT));
+        if (BT == PETSC_TRUE) PetscCallThrust(thrust::copy(thrust::device.on(stream), BcsrT->values->begin(), BcsrT->values->end(), vT));
         PetscCall(PetscLogGpuTimeEnd());
 
         PetscCallHIPSPARSE(hipsparseCreateMatDescr(&CmatT->descr));
@@ -3742,15 +3742,15 @@ PetscErrorCode MatSeqAIJHIPSPARSEMergeMats(Mat A, Mat B, MatReuse reuse, Mat *C)
       auto ziebit = thrust::make_zip_iterator(thrust::make_tuple(Bcsr->values->end(), thrust::make_permutation_iterator(Ccsr->values->begin(), Ccusp->coords->end())));
       PetscCallThrust(thrust::for_each(thrust::device.on(stream), zibbit, ziebit, VecHIPEquals()));
       PetscCall(MatSeqAIJHIPSPARSEInvalidateTranspose(*C, PETSC_FALSE));
-      if (A->form_explicit_transpose && B->form_explicit_transpose && (*C)->form_explicit_transpose) {
+      if (A->form_explicit_transpose == PETSC_TRUE && B->form_explicit_transpose == PETSC_TRUE && (*C)->form_explicit_transpose == PETSC_TRUE) {
         PetscCheck(Ccusp->matTranspose, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing transpose Mat_SeqAIJHIPSPARSEMultStruct");
         PetscBool  AT = Acusp->matTranspose ? PETSC_TRUE : PETSC_FALSE, BT = Bcusp->matTranspose ? PETSC_TRUE : PETSC_FALSE;
-        CsrMatrix *AcsrT = AT ? (CsrMatrix *)Acusp->matTranspose->mat : NULL;
-        CsrMatrix *BcsrT = BT ? (CsrMatrix *)Bcusp->matTranspose->mat : NULL;
+        CsrMatrix *AcsrT = AT == PETSC_TRUE ? (CsrMatrix *)Acusp->matTranspose->mat : NULL;
+        CsrMatrix *BcsrT = BT == PETSC_TRUE ? (CsrMatrix *)Bcusp->matTranspose->mat : NULL;
         CsrMatrix *CcsrT = (CsrMatrix *)Ccusp->matTranspose->mat;
         auto       vT    = CcsrT->values->begin();
-        if (AT) PetscCallThrust(vT = thrust::copy(thrust::device.on(stream), AcsrT->values->begin(), AcsrT->values->end(), vT));
-        if (BT) PetscCallThrust(thrust::copy(thrust::device.on(stream), BcsrT->values->begin(), BcsrT->values->end(), vT));
+        if (AT == PETSC_TRUE) PetscCallThrust(vT = thrust::copy(thrust::device.on(stream), AcsrT->values->begin(), AcsrT->values->end(), vT));
+        if (BT == PETSC_TRUE) PetscCallThrust(thrust::copy(thrust::device.on(stream), BcsrT->values->begin(), BcsrT->values->end(), vT));
         (*C)->transupdated = PETSC_TRUE;
       }
       PetscCall(PetscLogGpuTimeEnd());

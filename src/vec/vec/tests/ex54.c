@@ -37,9 +37,9 @@ static PetscErrorCode CheckPointwiseMaxMin(Vec result, Vec x, Vec y, PetscBool m
   PetscCall(VecGetArrayRead(y, &y_array));
   for (PetscInt i = 0; i < n; ++i) {
     const PetscReal rx = PetscRealPart(x_array[i]), ry = PetscRealPart(y_array[i]);
-    const PetscReal expected = max ? PetscMax(rx, ry) : PetscMin(rx, ry);
+    const PetscReal expected = max == PETSC_TRUE ? PetscMax(rx, ry) : PetscMin(rx, ry);
 
-    PetscCheck(array[i] == (PetscScalar)expected, PETSC_COMM_SELF, PETSC_ERR_PLIB, "%s returned array[%" PetscInt_FMT "] %g + %gi != expected %g", max ? "VecPointwiseMax()" : "VecPointwiseMin()", i, (double)PetscRealPart(array[i]), (double)PetscImaginaryPart(array[i]), (double)expected);
+    PetscCheck(array[i] == (PetscScalar)expected, PETSC_COMM_SELF, PETSC_ERR_PLIB, "%s returned array[%" PetscInt_FMT "] %g + %gi != expected %g", max == PETSC_TRUE ? "VecPointwiseMax()" : "VecPointwiseMin()", i, (double)PetscRealPart(array[i]), (double)PetscImaginaryPart(array[i]), (double)expected);
   }
   PetscCall(VecRestoreArrayRead(y, &y_array));
   PetscCall(VecRestoreArrayRead(x, &x_array));
@@ -144,7 +144,7 @@ int main(int argc, char **argv)
 
   // Test a Kokkos result with an input that is not a Kokkos vector
   PetscCall(PetscObjectTypeCompareAny((PetscObject)x, &is_kokkos, VECSEQKOKKOS, VECMPIKOKKOS, ""));
-  if (is_kokkos) {
+  if (is_kokkos == PETSC_TRUE) {
     Vec      y_standard;
     PetscInt n;
 

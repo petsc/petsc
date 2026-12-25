@@ -210,7 +210,7 @@ PetscErrorCode Postevent(TS ts, PetscInt nev_zero, PetscInt evs_zero[], PetscRea
   AppCtx *Ctx = (AppCtx *)ctx;
 
   PetscFunctionBeginUser;
-  if (Ctx->flg) {
+  if (Ctx->flg == PETSC_TRUE) {
     PetscCallBack("EventFunction", EventFunction(ts, t, U, Ctx->fvals, ctx));
     PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "[%d] At t = %20.16g : %" PetscInt_FMT " events triggered, fvalues =", Ctx->rank, (double)t, nev_zero));
     for (PetscInt j = 0; j < nev_zero; j++) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "\t%g", (double)Ctx->fvals[evs_zero[j]]));
@@ -238,7 +238,7 @@ PetscErrorCode Postevent(TS ts, PetscInt nev_zero, PetscInt evs_zero[], PetscRea
     PetscCall(TSSetEventTolerances(ts, PETSC_DECIDE, Ctx->vtol));
   }
 
-  if (Ctx->restart) PetscCall(TSRestartStep(ts));
+  if (Ctx->restart == PETSC_TRUE) PetscCall(TSRestartStep(ts));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -24,7 +24,7 @@ static PetscErrorCode private_PetscFECreateDefault_scalar_pk1(DM dm, PetscInt di
   PetscSpace      P;
   PetscDualSpace  Q;
   PetscInt        order, quadPointsPerEdge;
-  PetscBool       tensor = isSimplex ? PETSC_FALSE : PETSC_TRUE;
+  PetscBool       tensor = isSimplex == PETSC_TRUE ? PETSC_FALSE : PETSC_TRUE;
 
   PetscFunctionBegin;
   /* Create space */
@@ -66,7 +66,7 @@ static PetscErrorCode private_PetscFECreateDefault_scalar_pk1(DM dm, PetscInt di
   /* Create quadrature (with specified order if given) */
   qorder            = qorder >= 0 ? qorder : order;
   quadPointsPerEdge = PetscMax(qorder + 1, 1);
-  if (isSimplex) {
+  if (isSimplex == PETSC_TRUE) {
     PetscCall(PetscDTStroudConicalQuadrature(dim, 1, quadPointsPerEdge, -1.0, 1.0, &q));
     PetscCall(PetscDTStroudConicalQuadrature(dim - 1, 1, quadPointsPerEdge, -1.0, 1.0, &fq));
   } else {
@@ -176,7 +176,7 @@ static PetscErrorCode private_DMSwarmInsertPointsUsingCellDM_PLEX2D_Regular(DM d
   PetscCall(DMPlexGetHeightStratum(dmc, 0, &ps, &pe));
   PetscCall(DMPlexGetConeSize(dmc, ps, &nfaces));
   if (nfaces == (dim + 1)) is_simplex = PETSC_TRUE;
-  PetscCheck(is_simplex, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only the simplex is supported");
+  PetscCheck(is_simplex == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only the simplex is supported");
 
   PetscCall(PetscMalloc1(dim * npoints * npoints, &xi));
   pcnt = 0;
@@ -309,7 +309,7 @@ PetscErrorCode private_DMSwarmSetPointCoordinatesCellwise_PLEX(DM dm, DM dmc, Pe
   }
 
   /* check points provided fail inside the reference cell */
-  if (is_simplex) {
+  if (is_simplex == PETSC_TRUE) {
     for (PetscInt p = 0; p < npoints; p++) {
       PetscReal sum;
       for (PetscInt d = 0; d < dim; d++) PetscCheck(xi[dim * p + d] >= -1.0, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Points do not fail inside the simplex domain");
@@ -317,7 +317,7 @@ PetscErrorCode private_DMSwarmSetPointCoordinatesCellwise_PLEX(DM dm, DM dmc, Pe
       for (PetscInt d = 0; d < dim; d++) sum += xi[dim * p + d];
       PetscCheck(sum <= 0.0, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Points do not fail inside the simplex domain");
     }
-  } else if (is_tensorcell) {
+  } else if (is_tensorcell == PETSC_TRUE) {
     for (PetscInt p = 0; p < npoints; p++) {
       for (PetscInt d = 0; d < dim; d++) PetscCheck(PetscAbsReal(xi[dim * p + d]) <= 1.0, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Points do not fail inside the tensor domain [-1,1]^d");
     }

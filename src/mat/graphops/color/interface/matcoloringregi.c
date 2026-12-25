@@ -21,7 +21,7 @@ PETSC_EXTERN PetscErrorCode MatColoringCreate_LF(MatColoring);
 PetscErrorCode MatColoringRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (MatColoringRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (MatColoringRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   MatColoringRegisterAllCalled = PETSC_TRUE;
   PetscCall(MatColoringRegister(MATCOLORINGJP, MatColoringCreate_JP));
   PetscCall(MatColoringRegister(MATCOLORINGGREEDY, MatColoringCreate_Greedy));

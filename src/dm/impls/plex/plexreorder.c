@@ -80,7 +80,7 @@ PetscErrorCode DMPlexGetOrdering(DM dm, MatOrderingType otype, DMLabel label, IS
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(perm, 4);
   PetscCall(DMPlexCurveTypeResolve_Internal(PetscObjectComm((PetscObject)dm), otype, &iscurve));
-  if (iscurve) {
+  if (iscurve == PETSC_TRUE) {
     /* A space-filling curve orders the cells from their coordinates, so it needs no adjacency graph */
     Vec      coordinates;
     PetscInt cStart, cEnd, cdim;
@@ -654,9 +654,9 @@ PetscErrorCode DMCreateSectionPermutation_Plex(DM dm, IS *perm, PetscBT *blockSt
   PetscCall(PetscStrncmp(otype, "cohesive_old", 1024, &iscohesiveOld));
   PetscCall(PetscStrncmp(otype, "cohesive", 1024, &iscohesive));
   PetscCall(PetscStrncmp(otype, "reverse", 1024, &isreverse));
-  if (iscohesive) PetscCall(DMCreateSectionPermutation_Plex_Cohesive(dm, perm, blockStarts));
-  else if (iscohesiveOld) PetscCall(DMCreateSectionPermutation_Plex_Cohesive_Old(dm, perm, blockStarts));
-  else if (isreverse) PetscCall(DMCreateSectionPermutation_Plex_Reverse(dm, perm, blockStarts));
+  if (iscohesive == PETSC_TRUE) PetscCall(DMCreateSectionPermutation_Plex_Cohesive(dm, perm, blockStarts));
+  else if (iscohesiveOld == PETSC_TRUE) PetscCall(DMCreateSectionPermutation_Plex_Cohesive_Old(dm, perm, blockStarts));
+  else if (isreverse == PETSC_TRUE) PetscCall(DMCreateSectionPermutation_Plex_Reverse(dm, perm, blockStarts));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

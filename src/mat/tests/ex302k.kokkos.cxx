@@ -17,9 +17,9 @@ static PetscErrorCode CheckBlockTypes(Mat A, MatType type)
   PetscFunctionBeginUser;
   PetscCall(MatMPIAIJGetSeqAIJ(A, &Ad, &Ao, NULL));
   PetscCall(PetscObjectTypeCompare((PetscObject)Ad, type, &same));
-  PetscCheck(same, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Diagonal block is not %s", type);
+  PetscCheck(same == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Diagonal block is not %s", type);
   PetscCall(PetscObjectTypeCompare((PetscObject)Ao, type, &same));
-  PetscCheck(same, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Off-diagonal block is not %s", type);
+  PetscCheck(same == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Off-diagonal block is not %s", type);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -37,14 +37,14 @@ static PetscErrorCode TestConvertFromHost(Mat A)
   PetscCall(CheckBlockTypes(kok, MATSEQAIJKOKKOS));
   PetscCall(CheckBlockTypes(host, MATSEQAIJ));
   PetscCall(MatMultEqual(host, kok, 3, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatConvert() with MAT_INITIAL_MATRIX gave wrong values");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatConvert() with MAT_INITIAL_MATRIX gave wrong values");
 
   PetscCall(MatScale(host, 2.0));
   PetscCall(MatConvert(host, MATAIJKOKKOS, MAT_REUSE_MATRIX, &kok));
   PetscCall(CheckBlockTypes(kok, MATSEQAIJKOKKOS));
   PetscCall(CheckBlockTypes(host, MATSEQAIJ));
   PetscCall(MatMultEqual(host, kok, 3, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatConvert() with MAT_REUSE_MATRIX gave wrong values");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatConvert() with MAT_REUSE_MATRIX gave wrong values");
 
   PetscCall(MatDestroy(&kok));
   PetscCall(MatDestroy(&host));
@@ -186,7 +186,7 @@ int main(int argc, char **argv)
     PetscCall(MatSeqAIJRestoreArray(AA, &da));
     PetscCall(MatRestoreRowIJ(AB, 0, PETSC_FALSE, PETSC_FALSE, &nd, (const PetscInt **)&oi, (const PetscInt **)&oj, &done));
     PetscCall(MatSeqAIJRestoreArray(AB, &oa));
-    PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Likely a bug in MatCreateSeqAIJKokkosWithKokkosViews()");
+    PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Likely a bug in MatCreateSeqAIJKokkosWithKokkosViews()");
 
     // ~~~~~~~~~~~~~~~~~
     // Test MatSeqAIJ{Get,Restore}KokkosView{,Write}

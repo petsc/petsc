@@ -258,16 +258,16 @@ static PetscErrorCode SNESNewtonALComputeFunction_NEWTONAL(SNES snes, Vec X, Vec
   PetscCall(SNESNewtonALGetFunction(snes, &computealfunction, &ctx));
 
   PetscCall(VecZeroEntries(Q));
-  PetscCheck(computealfunction || (snes->vec_rhs && al->scale_rhs), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "No tangent load function or rhs vector has been set");
+  PetscCheck(computealfunction || (snes->vec_rhs && al->scale_rhs == PETSC_TRUE), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "No tangent load function or rhs vector has been set");
   if (computealfunction) {
     PetscCall(VecLockReadPush(X));
     PetscCallBack("SNES callback NewtonAL tangent load function", (*computealfunction)(snes, X, Q, ctx));
     PetscCall(VecLockReadPop(X));
   }
-  if (al->scale_rhs && snes->vec_rhs) {
+  if (al->scale_rhs == PETSC_TRUE && snes->vec_rhs) {
     /* Save original RHS vector values, then scale `snes->vec_rhs` by load parameter */
     if (!al->vec_rhs_orig) PetscCall(VecDuplicate(snes->vec_rhs, &al->vec_rhs_orig));
-    if (!al->copied_rhs) {
+    if (al->copied_rhs == PETSC_FALSE) {
       PetscCall(VecCopy(snes->vec_rhs, al->vec_rhs_orig));
       al->copied_rhs = PETSC_TRUE;
     }
@@ -545,7 +545,7 @@ static PetscErrorCode SNESSolve_NEWTONAL(SNES snes)
       PetscCall(VecNormEnd(X, NORM_2, &xnorm));
       PetscCall(VecNormEnd(deltaX, NORM_2, &ynorm));
       SNESCheckFunctionDomainError(snes, fnorm);
-      if (PetscLogPrintInfo) PetscCall(SNESNewtonALCheckArcLength(snes, DeltaX, data->lambda_update, stepSize));
+      if (PetscLogPrintInfo == PETSC_TRUE) PetscCall(SNESNewtonALCheckArcLength(snes, DeltaX, data->lambda_update, stepSize));
 
       /* Monitor convergence */
       PetscCall(PetscObjectSAWsTakeAccess((PetscObject)snes));
@@ -571,7 +571,7 @@ static PetscErrorCode SNESSolve_NEWTONAL(SNES snes)
     }
   }
   /* Reset RHS vector, if changed */
-  if (data->copied_rhs) {
+  if (data->copied_rhs == PETSC_TRUE) {
     PetscCall(VecCopy(data->vec_rhs_orig, snes->vec_rhs));
     data->copied_rhs = PETSC_FALSE;
   }

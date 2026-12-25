@@ -27,7 +27,7 @@ PetscErrorCode PetscViewerDrawGetDraw(PetscViewer viewer, PetscInt windownumber,
   PetscValidLogicalCollectiveInt(viewer, windownumber, 2);
   if (draw) PetscAssertPointer(draw, 3);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
-  PetscCheck(isdraw, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must be draw type PetscViewer");
+  PetscCheck(isdraw == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must be draw type PetscViewer");
   PetscCheck(windownumber >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Window number cannot be negative");
   vdraw = (PetscViewer_Draw *)viewer->data;
 
@@ -95,7 +95,7 @@ PetscErrorCode PetscViewerDrawGetDrawLG(PetscViewer viewer, PetscInt windownumbe
   PetscValidLogicalCollectiveInt(viewer, windownumber, 2);
   PetscAssertPointer(drawlg, 3);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
-  PetscCheck(isdraw, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must be draw type PetscViewer");
+  PetscCheck(isdraw == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must be draw type PetscViewer");
   PetscCheck(windownumber >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Window number cannot be negative");
   vdraw = (PetscViewer_Draw *)viewer->data;
 
@@ -138,7 +138,7 @@ PetscErrorCode PetscViewerDrawGetDrawAxis(PetscViewer viewer, PetscInt windownum
   PetscValidLogicalCollectiveInt(viewer, windownumber, 2);
   PetscAssertPointer(drawaxis, 3);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
-  PetscCheck(isdraw, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must be draw type PetscViewer");
+  PetscCheck(isdraw == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must be draw type PetscViewer");
   PetscCheck(windownumber >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Window number cannot be negative");
   vdraw = (PetscViewer_Draw *)viewer->data;
 
@@ -172,7 +172,7 @@ PetscErrorCode PetscViewerDrawSetDrawType(PetscViewer v, PetscDrawType drawtype)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(v, PETSC_VIEWER_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)v, PETSCVIEWERDRAW, &isdraw));
-  if (!isdraw) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isdraw == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   vdraw = (PetscViewer_Draw *)v->data;
 
   PetscCall(PetscFree(vdraw->drawtype));
@@ -203,7 +203,7 @@ PetscErrorCode PetscViewerDrawGetDrawType(PetscViewer v, PetscDrawType *drawtype
   PetscFunctionBegin;
   PetscValidHeaderSpecific(v, PETSC_VIEWER_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)v, PETSCVIEWERDRAW, &isdraw));
-  PetscCheck(isdraw, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must be draw type PetscViewer");
+  PetscCheck(isdraw == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must be draw type PetscViewer");
   vdraw = (PetscViewer_Draw *)v->data;
 
   *drawtype = vdraw->drawtype;

@@ -67,7 +67,7 @@ static PetscErrorCode KSPCGSolve_NASH(KSP ksp)
 
   PetscCall(KSP_PCApply(ksp, r, z)); /* z = inv(M) r      */
   PetscCall(VecDot(r, z, &rz));      /* rz = r^T inv(M) r */
-  if (PetscIsInfOrNanScalar(rz)) {
+  if (PetscIsInfOrNanScalar(rz) == PETSC_TRUE) {
     /*************************************************************************/
     /* The preconditioner contains not-a-number or an infinite value.        */
     /* Return the gradient direction intersected with the trust region.      */
@@ -179,7 +179,7 @@ static PetscErrorCode KSPCGSolve_NASH(KSP ksp)
   /***************************************************************************/
 
   PetscCall(VecDot(p, z, &kappa)); /* kappa = p^T Q p   */
-  if (PetscIsInfOrNanScalar(kappa)) {
+  if (PetscIsInfOrNanScalar(kappa) == PETSC_TRUE) {
     /*************************************************************************/
     /* The matrix produced not-a-number or an infinite value.  In this case, */
     /* we must stop and use the gradient direction.  This condition need     */
@@ -240,7 +240,7 @@ static PetscErrorCode KSPCGSolve_NASH(KSP ksp)
     /* during the first step, we must follow a direction.                    */
     /*************************************************************************/
 
-    ksp->reason = ksp->converged_neg_curve ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
+    ksp->reason = ksp->converged_neg_curve == PETSC_TRUE ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
     PetscCall(PetscInfo(ksp, "KSPCGSolve_NASH: negative curvature: kappa=%g\n", (double)kappa));
 
     if (cg->radius && norm_p > 0.0) {
@@ -479,7 +479,7 @@ static PetscErrorCode KSPCGSolve_NASH(KSP ksp)
       /* a direction of negative curvature.  Stop at the base.               */
       /***********************************************************************/
 
-      ksp->reason = ksp->converged_neg_curve ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
+      ksp->reason = ksp->converged_neg_curve == PETSC_TRUE ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
       PetscCall(PetscInfo(ksp, "KSPCGSolve_NASH: negative curvature: kappa=%g\n", (double)kappa));
       break;
     }
@@ -578,7 +578,7 @@ static PetscErrorCode KSPCGSetFromOptions_NASH(KSP ksp, PetscOptionItems PetscOp
 
   PetscCall(PetscOptionsDeprecated("-ksp_cg_dtype", "-ksp_cg_tr_norm_type", "3.27", NULL));
   PetscCall(PetscOptionsEnum("-ksp_cg_tr_norm_type", "Norm used for the trust-region constraint", "KSPCGSetTRNormType", KSPCGTRNormTypes, (PetscEnum)dtype, (PetscEnum *)&dtype, &flg));
-  if (flg) PetscCall(KSPCGSetTRNormType(ksp, dtype));
+  if (flg == PETSC_TRUE) PetscCall(KSPCGSetTRNormType(ksp, dtype));
 
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);

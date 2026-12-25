@@ -20,7 +20,7 @@
 @*/
 PetscErrorCode PetscObjectSAWsTakeAccess(PetscObject obj)
 {
-  if (obj->amsmem) {
+  if (obj->amsmem == PETSC_TRUE) {
     /* cannot wrap with PetscPushStack() because that also deals with the locks */
     SAWs_Lock();
   }
@@ -45,7 +45,7 @@ PetscErrorCode PetscObjectSAWsTakeAccess(PetscObject obj)
 @*/
 PetscErrorCode PetscObjectSAWsGrantAccess(PetscObject obj)
 {
-  if (obj->amsmem) {
+  if (obj->amsmem == PETSC_TRUE) {
     /* cannot wrap with PetscPushStack() because that also deals with the locks */
     SAWs_Unlock();
   }
@@ -68,7 +68,7 @@ PetscErrorCode PetscSAWsBlock(void)
   PetscFunctionBegin;
   PetscCallSAWs(SAWs_Register, "__Block", (PetscBool *)&block, 1, SAWs_WRITE, SAWs_BOOLEAN);
   SAWs_Lock();
-  while (block) {
+  while (block == PETSC_TRUE) {
     SAWs_Unlock();
     PetscCall(PetscInfo(NULL, "Blocking on SAWs\n"));
     PetscCall(PetscSleep(.3));
@@ -97,7 +97,7 @@ PetscErrorCode PetscObjectSAWsBlock(PetscObject obj)
   PetscFunctionBegin;
   PetscValidHeader(obj, 1);
 
-  if (!obj->amspublishblock || !obj->amsmem) PetscFunctionReturn(PETSC_SUCCESS);
+  if (obj->amspublishblock == PETSC_FALSE || obj->amsmem == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscSAWsBlock());
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -146,7 +146,7 @@ PetscErrorCode PetscObjectSAWsViewOff(PetscObject obj)
 
   PetscFunctionBegin;
   if (obj->classid == PETSC_VIEWER_CLASSID) PetscFunctionReturn(PETSC_SUCCESS);
-  if (!obj->amsmem) PetscFunctionReturn(PETSC_SUCCESS);
+  if (obj->amsmem == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscSNPrintf(dir, sizeof(dir), "/PETSc/Objects/%s", obj->name));
   PetscCallSAWs(SAWs_Delete, dir);
   PetscFunctionReturn(PETSC_SUCCESS);

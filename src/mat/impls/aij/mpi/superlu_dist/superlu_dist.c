@@ -170,7 +170,7 @@ PETSC_EXTERN PetscMPIInt MPIAPI Petsc_Superlu_dist_keyval_DeleteFn(MPI_Comm comm
   PetscFunctionBegin;
   PetscCheckReturnMPI(keyval == Petsc_Superlu_dist_keyval, PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "Unexpected keyval");
 #if PETSC_PKG_SUPERLU_DIST_VERSION_GE(9, 0, 0)
-  if (context->use3d) {
+  if (context->use3d == PETSC_TRUE) {
     PetscCallExternalVoid("SuperLU_DIST:superlu_gridexit3d", superlu_gridexit3d(&context->grid3d));
   } else
 #endif
@@ -207,20 +207,20 @@ static PetscErrorCode MatDestroy_SuperLU_DIST(Mat A)
 #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
   PetscCall(PetscFree(lu->sbptr));
 #endif
-  if (lu->CleanUpSuperLU_Dist) {
+  if (lu->CleanUpSuperLU_Dist == PETSC_TRUE) {
     /* Deallocate SuperLU_DIST storage */
     PetscCallExternalVoid("SuperLU_DIST:Destroy_CompRowLoc_Matrix_dist", Destroy_CompRowLoc_Matrix_dist(&lu->A_sup));
     if (lu->options.SolveInitialized) {
 #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
-      if (lu->singleprecision) PetscCallExternalVoid("SuperLU_DIST:SolveFinalize", sSolveFinalize(&lu->options, &lu->sSOLVEstruct));
+      if (lu->singleprecision == PETSC_TRUE) PetscCallExternalVoid("SuperLU_DIST:SolveFinalize", sSolveFinalize(&lu->options, &lu->sSOLVEstruct));
       else
 #endif
         PetscCallExternalVoid("SuperLU_DIST:SolveFinalize", SolveFinalize(&lu->options, &lu->SOLVEstruct));
     }
 #if PETSC_PKG_SUPERLU_DIST_VERSION_GE(9, 0, 0)
-    if (lu->use3d) {
+    if (lu->use3d == PETSC_TRUE) {
   #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
-      if (lu->singleprecision) {
+      if (lu->singleprecision == PETSC_TRUE) {
         PetscCallExternalVoid("SuperLU_DIST:Destroy_LU", sDestroy_LU(A->cmap->N, &lu->grid3d.grid2d, &lu->sLUstruct));
         PetscCallExternalVoid("SuperLU_DIST:Destroy_A3d_gathered_on_2d", sDestroy_A3d_gathered_on_2d(&lu->sSOLVEstruct, &lu->grid3d));
         PetscCallExternalVoid("SuperLU_DIST:ScalePermstructFree", sScalePermstructFree(&lu->sScalePermstruct));
@@ -236,7 +236,7 @@ static PetscErrorCode MatDestroy_SuperLU_DIST(Mat A)
     } else
 #endif
 #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
-      if (lu->singleprecision) {
+      if (lu->singleprecision == PETSC_TRUE) {
       PetscCallExternalVoid("SuperLU_DIST:Destroy_LU", sDestroy_LU(A->cmap->N, &lu->grid, &lu->sLUstruct));
       PetscCallExternalVoid("SuperLU_DIST:ScalePermstructFree", sScalePermstructFree(&lu->sScalePermstruct));
       PetscCallExternalVoid("SuperLU_DIST:LUstructFree", sLUstructFree(&lu->sLUstruct));
@@ -250,7 +250,7 @@ static PetscErrorCode MatDestroy_SuperLU_DIST(Mat A)
     /* Release the SuperLU_DIST process grid only if the matrix has its own copy, that is it is not in the communicator context */
     if (lu->comm_superlu) {
 #if PETSC_PKG_SUPERLU_DIST_VERSION_GE(9, 0, 0)
-      if (lu->use3d) {
+      if (lu->use3d == PETSC_TRUE) {
         PetscCallExternalVoid("SuperLU_DIST:superlu_gridexit3d", superlu_gridexit3d(&lu->grid3d));
       } else
 #endif
@@ -302,10 +302,10 @@ static PetscErrorCode MatSolve_SuperLU_DIST(Mat A, Vec b_mpi, Vec x)
                                    "Trans. Mathematical Software},\n  volume = {29},\n  number = {2},\n  pages = {110-140},\n  year = 2003\n}\n",
                                    &cite));
 
-  if (lu->options.SolveInitialized && !lu->matsolve_iscalled) {
+  if (lu->options.SolveInitialized && lu->matsolve_iscalled == PETSC_FALSE) {
     /* see comments in MatMatSolve() */
 #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
-    if (lu->singleprecision) PetscCallExternalVoid("SuperLU_DIST:SolveFinalize", sSolveFinalize(&lu->options, &lu->sSOLVEstruct));
+    if (lu->singleprecision == PETSC_TRUE) PetscCallExternalVoid("SuperLU_DIST:SolveFinalize", sSolveFinalize(&lu->options, &lu->sSOLVEstruct));
     else
 #endif
       PetscCallExternalVoid("SuperLU_DIST:SolveFinalize", SolveFinalize(&lu->options, &lu->SOLVEstruct));
@@ -314,7 +314,7 @@ static PetscErrorCode MatSolve_SuperLU_DIST(Mat A, Vec b_mpi, Vec x)
   PetscCall(VecCopy(b_mpi, x));
   PetscCall(VecGetArray(x, &bptr));
 #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
-  if (lu->singleprecision) {
+  if (lu->singleprecision == PETSC_TRUE) {
     PetscInt n;
     PetscCall(VecGetLocalSize(x, &n));
     if (!lu->sbptr) PetscCall(PetscMalloc1(n, &lu->sbptr));
@@ -324,9 +324,9 @@ static PetscErrorCode MatSolve_SuperLU_DIST(Mat A, Vec b_mpi, Vec x)
 
   PetscCallExternalVoid("SuperLU_DIST:PStatInit", PStatInit(&stat)); /* Initialize the statistics variables. */
 #if PETSC_PKG_SUPERLU_DIST_VERSION_GE(9, 0, 0)
-  if (lu->use3d) {
+  if (lu->use3d == PETSC_TRUE) {
   #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
-    if (lu->singleprecision) PetscCallExternalVoid("SuperLU_DIST:pgssvx3d", psgssvx3d(&lu->options, &lu->A_sup, &lu->sScalePermstruct, lu->sbptr, (int)m, 1, &lu->grid3d, &lu->sLUstruct, &lu->sSOLVEstruct, sberr, &stat, &info));
+    if (lu->singleprecision == PETSC_TRUE) PetscCallExternalVoid("SuperLU_DIST:pgssvx3d", psgssvx3d(&lu->options, &lu->A_sup, &lu->sScalePermstruct, lu->sbptr, (int)m, 1, &lu->grid3d, &lu->sLUstruct, &lu->sSOLVEstruct, sberr, &stat, &info));
     else
   #endif
       PetscCallExternalVoid("SuperLU_DIST:pgssvx3d", pgssvx3d(&lu->options, &lu->A_sup, &lu->ScalePermstruct, CASTDOUBLECOMPLEX bptr, (int)m, 1, &lu->grid3d, &lu->LUstruct, &lu->SOLVEstruct, berr, &stat, &info));
@@ -335,7 +335,7 @@ static PetscErrorCode MatSolve_SuperLU_DIST(Mat A, Vec b_mpi, Vec x)
 #endif
   {
 #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
-    if (lu->singleprecision) PetscCallExternalVoid("SuperLU_DIST:pgssvx", psgssvx(&lu->options, &lu->A_sup, &lu->sScalePermstruct, lu->sbptr, (int)m, 1, &lu->grid, &lu->sLUstruct, &lu->sSOLVEstruct, sberr, &stat, &info));
+    if (lu->singleprecision == PETSC_TRUE) PetscCallExternalVoid("SuperLU_DIST:pgssvx", psgssvx(&lu->options, &lu->A_sup, &lu->sScalePermstruct, lu->sbptr, (int)m, 1, &lu->grid, &lu->sLUstruct, &lu->sSOLVEstruct, sberr, &stat, &info));
     else
 #endif
       PetscCallExternalVoid("SuperLU_DIST:pgssvx", pgssvx(&lu->options, &lu->A_sup, &lu->ScalePermstruct, CASTDOUBLECOMPLEX bptr, (int)m, 1, &lu->grid, &lu->LUstruct, &lu->SOLVEstruct, berr, &stat, &info));
@@ -344,7 +344,7 @@ static PetscErrorCode MatSolve_SuperLU_DIST(Mat A, Vec b_mpi, Vec x)
   if (lu->options.PrintStat) PetscCallExternalVoid("SuperLU_DIST:PStatPrint", PStatPrint(&lu->options, &stat, &lu->grid)); /* Print the statistics. */
   PetscCallExternalVoid("SuperLU_DIST:PStatFree", PStatFree(&stat));
 #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
-  if (lu->singleprecision) {
+  if (lu->singleprecision == PETSC_TRUE) {
     PetscInt n;
     PetscCall(VecGetLocalSize(x, &n));
     for (PetscInt i = 0; i < n; i++) bptr[i] = lu->sbptr[i];
@@ -368,17 +368,17 @@ static PetscErrorCode MatMatSolve_SuperLU_DIST(Mat A, Mat B_mpi, Mat X)
 
   PetscFunctionBegin;
 #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
-  PetscCheck(!lu->singleprecision, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not for -pc_precision single");
+  PetscCheck(lu->singleprecision == PETSC_FALSE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not for -pc_precision single");
 #endif
   PetscCheck(lu->options.Fact == FACTORED, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "SuperLU_DIST options.Fact must equal FACTORED");
   PetscCall(PetscObjectTypeCompareAny((PetscObject)B_mpi, &flg, MATSEQDENSE, MATMPIDENSE, NULL));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Matrix B must be MATDENSE matrix");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Matrix B must be MATDENSE matrix");
   if (X != B_mpi) {
     PetscCall(PetscObjectTypeCompareAny((PetscObject)X, &flg, MATSEQDENSE, MATMPIDENSE, NULL));
-    PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Matrix X must be MATDENSE matrix");
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Matrix X must be MATDENSE matrix");
   }
 
-  if (lu->options.SolveInitialized && !lu->matmatsolve_iscalled) {
+  if (lu->options.SolveInitialized && lu->matmatsolve_iscalled == PETSC_FALSE) {
     /* communication pattern of SOLVEstruct is unlikely created for matmatsolve,
        thus destroy it and create a new SOLVEstruct.
        Otherwise it may result in memory corruption or incorrect solution
@@ -430,9 +430,9 @@ static PetscErrorCode MatGetInertia_SuperLU_DIST(Mat F, PetscInt *nneg, PetscInt
 
   PetscFunctionBegin;
 #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
-  PetscCheck(!lu->singleprecision, PetscObjectComm((PetscObject)F), PETSC_ERR_SUP, "Not for -pc_precision single");
+  PetscCheck(lu->singleprecision == PETSC_FALSE, PetscObjectComm((PetscObject)F), PETSC_ERR_SUP, "Not for -pc_precision single");
 #endif
-  PetscCheck(F->assembled, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Matrix factor F is not assembled");
+  PetscCheck(F->assembled == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Matrix factor F is not assembled");
   PetscCheck(lu->options.RowPerm == NOROWPERM, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must set NOROWPERM");
   PetscCall(MatGetSize(F, &M, NULL));
   PetscCall(PetscMalloc1(M, &diagU));
@@ -477,21 +477,21 @@ static PetscErrorCode MatLUFactorNumeric_SuperLU_DIST(Mat F, Mat A, const MatFac
   PetscFunctionBegin;
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQAIJ, &isseqaij));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIAIJ, &ismpiaij));
-  if (ismpiaij) PetscCall(MatMPIAIJGetLocalMat(A, MAT_INITIAL_MATRIX, &Aloc));
-  else if (isseqaij) {
+  if (ismpiaij == PETSC_TRUE) PetscCall(MatMPIAIJGetLocalMat(A, MAT_INITIAL_MATRIX, &Aloc));
+  else if (isseqaij == PETSC_TRUE) {
     PetscCall(PetscObjectReference((PetscObject)A));
     Aloc = A;
   } else SETERRQ(PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not for type %s", ((PetscObject)A)->type_name);
 
   PetscCall(MatGetRowIJ(Aloc, 0, PETSC_FALSE, PETSC_FALSE, &unused, &ai, &aj, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_SUP, "GetRowIJ failed");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "GetRowIJ failed");
   PetscCall(MatSeqAIJGetArrayRead(Aloc, &av));
   nz = ai[Aloc->rmap->n];
 
   /* Allocations for A_sup */
   if (lu->options.Fact == DOFACT) { /* first numeric factorization */
 #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
-    if (lu->singleprecision) PetscCallExternalVoid("SuperLU_DIST:allocateA_dist", sallocateA_dist(Aloc->rmap->n, nz, &lu->sval, &lu->col, &lu->row));
+    if (lu->singleprecision == PETSC_TRUE) PetscCallExternalVoid("SuperLU_DIST:allocateA_dist", sallocateA_dist(Aloc->rmap->n, nz, &lu->sval, &lu->col, &lu->row));
     else
 #endif
       PetscCallExternalVoid("SuperLU_DIST:allocateA_dist", allocateA_dist(Aloc->rmap->n, nz, CASTDOUBLECOMPLEXSTAR & lu->val, &lu->col, &lu->row));
@@ -500,9 +500,9 @@ static PetscErrorCode MatLUFactorNumeric_SuperLU_DIST(Mat F, Mat A, const MatFac
       lu->options.Fact = SamePattern_SameRowPerm; /* matrix has similar numerical values */
     } else if (lu->FactPattern == SamePattern) {
 #if PETSC_PKG_SUPERLU_DIST_VERSION_GE(9, 0, 0)
-      if (lu->use3d) {
+      if (lu->use3d == PETSC_TRUE) {
   #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
-        if (lu->singleprecision) {
+        if (lu->singleprecision == PETSC_TRUE) {
           PetscCallExternalVoid("SuperLU_DIST:Destroy_LU", sDestroy_LU(A->cmap->N, &lu->grid3d.grid2d, &lu->sLUstruct));
           PetscCallExternalVoid("SuperLU_DIST:SolveFinalize", sSolveFinalize(&lu->options, &lu->sSOLVEstruct));
         } else
@@ -514,7 +514,7 @@ static PetscErrorCode MatLUFactorNumeric_SuperLU_DIST(Mat F, Mat A, const MatFac
       } else
 #endif
 #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
-        if (lu->singleprecision)
+        if (lu->singleprecision == PETSC_TRUE)
         PetscCallExternalVoid("SuperLU_DIST:Destroy_LU", sDestroy_LU(A->rmap->N, &lu->grid, &lu->sLUstruct));
       else
 #endif
@@ -523,13 +523,13 @@ static PetscErrorCode MatLUFactorNumeric_SuperLU_DIST(Mat F, Mat A, const MatFac
     } else if (lu->FactPattern == DOFACT) {
       PetscCallExternalVoid("SuperLU_DIST:Destroy_CompRowLoc_Matrix_dist", Destroy_CompRowLoc_Matrix_dist(&lu->A_sup));
 #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
-      if (lu->singleprecision) PetscCallExternalVoid("SuperLU_DIST:Destroy_LU", sDestroy_LU(A->rmap->N, &lu->grid, &lu->sLUstruct));
+      if (lu->singleprecision == PETSC_TRUE) PetscCallExternalVoid("SuperLU_DIST:Destroy_LU", sDestroy_LU(A->rmap->N, &lu->grid, &lu->sLUstruct));
       else
 #endif
         PetscCallExternalVoid("SuperLU_DIST:Destroy_LU", Destroy_LU(A->rmap->N, &lu->grid, &lu->LUstruct));
       lu->options.Fact = DOFACT;
 #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
-      if (lu->singleprecision) PetscCallExternalVoid("SuperLU_DIST:allocateA_dist", sallocateA_dist(Aloc->rmap->n, nz, &lu->sval, &lu->col, &lu->row));
+      if (lu->singleprecision == PETSC_TRUE) PetscCallExternalVoid("SuperLU_DIST:allocateA_dist", sallocateA_dist(Aloc->rmap->n, nz, &lu->sval, &lu->col, &lu->row));
       else
 #endif
         PetscCallExternalVoid("SuperLU_DIST:allocateA_dist", allocateA_dist(Aloc->rmap->n, nz, CASTDOUBLECOMPLEXSTAR & lu->val, &lu->col, &lu->row));
@@ -540,20 +540,20 @@ static PetscErrorCode MatLUFactorNumeric_SuperLU_DIST(Mat F, Mat A, const MatFac
   PetscCall(PetscArraycpy(lu->row, ai, Aloc->rmap->n + 1));
   PetscCall(PetscArraycpy(lu->col, aj, nz));
 #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
-  if (lu->singleprecision)
+  if (lu->singleprecision == PETSC_TRUE)
     for (PetscInt i = 0; i < nz; i++) lu->sval[i] = PetscRealPart(av[i]); /* PetscRealPart() is a no-op to allow compiling with complex */
   else
 #endif
     PetscCall(PetscArraycpy(lu->val, av, nz));
   PetscCall(MatRestoreRowIJ(Aloc, 0, PETSC_FALSE, PETSC_FALSE, &unused, &ai, &aj, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_SUP, "RestoreRowIJ failed");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "RestoreRowIJ failed");
   PetscCall(MatSeqAIJRestoreArrayRead(Aloc, &av));
   PetscCall(MatDestroy(&Aloc));
 
   /* Create and setup A_sup */
   if (lu->options.Fact == DOFACT) {
 #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
-    if (lu->singleprecision)
+    if (lu->singleprecision == PETSC_TRUE)
       PetscCallExternalVoid("SuperLU_DIST:Create_CompRowLoc_Matrix_dist", sCreate_CompRowLoc_Matrix_dist(&lu->A_sup, A->rmap->N, A->cmap->N, nz, A->rmap->n, A->rmap->rstart, lu->sval, lu->col, lu->row, SLU_NR_loc, SLU_S, SLU_GE));
     else
 #endif
@@ -563,9 +563,9 @@ static PetscErrorCode MatLUFactorNumeric_SuperLU_DIST(Mat F, Mat A, const MatFac
   /* Factor the matrix. */
   PetscCallExternalVoid("SuperLU_DIST:PStatInit", PStatInit(&stat)); /* Initialize the statistics variables. */
 #if PETSC_PKG_SUPERLU_DIST_VERSION_GE(9, 0, 0)
-  if (lu->use3d) {
+  if (lu->use3d == PETSC_TRUE) {
   #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
-    if (lu->singleprecision) PetscCallExternalVoid("SuperLU_DIST:pgssvx3d", psgssvx3d(&lu->options, &lu->A_sup, &lu->sScalePermstruct, 0, (int)A->rmap->n, 0, &lu->grid3d, &lu->sLUstruct, &lu->sSOLVEstruct, sberr, &stat, &sinfo));
+    if (lu->singleprecision == PETSC_TRUE) PetscCallExternalVoid("SuperLU_DIST:pgssvx3d", psgssvx3d(&lu->options, &lu->A_sup, &lu->sScalePermstruct, 0, (int)A->rmap->n, 0, &lu->grid3d, &lu->sLUstruct, &lu->sSOLVEstruct, sberr, &stat, &sinfo));
     else
   #endif
       PetscCallExternalVoid("SuperLU_DIST:pgssvx3d", pgssvx3d(&lu->options, &lu->A_sup, &lu->ScalePermstruct, 0, (int)A->rmap->n, 0, &lu->grid3d, &lu->LUstruct, &lu->SOLVEstruct, berr, &stat, &sinfo));
@@ -573,13 +573,13 @@ static PetscErrorCode MatLUFactorNumeric_SuperLU_DIST(Mat F, Mat A, const MatFac
 #endif
   {
 #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
-    if (lu->singleprecision) PetscCallExternalVoid("SuperLU_DIST:pgssvx", psgssvx(&lu->options, &lu->A_sup, &lu->sScalePermstruct, 0, (int)A->rmap->n, 0, &lu->grid, &lu->sLUstruct, &lu->sSOLVEstruct, sberr, &stat, &sinfo));
+    if (lu->singleprecision == PETSC_TRUE) PetscCallExternalVoid("SuperLU_DIST:pgssvx", psgssvx(&lu->options, &lu->A_sup, &lu->sScalePermstruct, 0, (int)A->rmap->n, 0, &lu->grid, &lu->sLUstruct, &lu->sSOLVEstruct, sberr, &stat, &sinfo));
     else
 #endif
       PetscCallExternalVoid("SuperLU_DIST:pgssvx", pgssvx(&lu->options, &lu->A_sup, &lu->ScalePermstruct, 0, (int)A->rmap->n, 0, &lu->grid, &lu->LUstruct, &lu->SOLVEstruct, berr, &stat, &sinfo));
   }
   if (sinfo > 0) {
-    PetscCheck(!A->erroriffailure, PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot in row %d", sinfo);
+    PetscCheck(A->erroriffailure == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot in row %d", sinfo);
     if (sinfo <= lu->A_sup.ncol) {
       F->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
       PetscCall(PetscInfo(F, "U(i,i) is exactly zero, i= %d\n", sinfo));
@@ -622,10 +622,10 @@ static PetscErrorCode MatLUFactorSymbolic_SuperLU_DIST(Mat F, Mat A, IS r, IS c,
 
   PetscOptionsBegin(PetscObjectComm((PetscObject)F), ((PetscObject)F)->prefix, "SuperLU_Dist Options", "Mat");
   PetscCall(PetscOptionsBool("-mat_superlu_dist_equil", "Equilibrate matrix", "None", lu->options.Equil ? PETSC_TRUE : PETSC_FALSE, &flg, &set));
-  if (set && !flg) lu->options.Equil = NO;
+  if (set == PETSC_TRUE && flg == PETSC_FALSE) lu->options.Equil = NO;
 
   PetscCall(PetscOptionsEnum("-pc_precision", "Precision used by SuperLU_DIST", "MATSOLVERSUPERLU_DIST", PetscPrecisionTypes, (PetscEnum)precision, (PetscEnum *)&precision, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCheck(precision == PETSC_PRECISION_SINGLE || precision == PETSC_PRECISION_DOUBLE, PetscObjectComm((PetscObject)A), PETSC_ERR_USER_INPUT, "-pc_precision only accepts single or double as option for SuperLU_DIST");
 #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
     lu->singleprecision = (PetscBool)(precision == PETSC_PRECISION_SINGLE); // It also implies PetscReal is not single; not merely SuperLU_DIST is running in single
@@ -633,7 +633,7 @@ static PetscErrorCode MatLUFactorSymbolic_SuperLU_DIST(Mat F, Mat A, IS r, IS c,
   }
 
   PetscCall(PetscOptionsEList("-mat_superlu_dist_rowperm", "Row permutation", "None", rowperm, 4, rowperm[1], &indx, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     switch (indx) {
     case 0:
       lu->options.RowPerm = NOROWPERM;
@@ -653,7 +653,7 @@ static PetscErrorCode MatLUFactorSymbolic_SuperLU_DIST(Mat F, Mat A, IS r, IS c,
   }
 
   PetscCall(PetscOptionsEList("-mat_superlu_dist_colperm", "Column permutation", "None", colperm, 5, colperm[3], &indx, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     switch (indx) {
     case 0:
       lu->options.ColPerm = NATURAL;
@@ -677,11 +677,11 @@ static PetscErrorCode MatLUFactorSymbolic_SuperLU_DIST(Mat F, Mat A, IS r, IS c,
 
   lu->options.ReplaceTinyPivot = NO;
   PetscCall(PetscOptionsBool("-mat_superlu_dist_replacetinypivot", "Replace tiny pivots", "None", lu->options.ReplaceTinyPivot ? PETSC_TRUE : PETSC_FALSE, &flg, &set));
-  if (set && flg) lu->options.ReplaceTinyPivot = YES;
+  if (set == PETSC_TRUE && flg == PETSC_TRUE) lu->options.ReplaceTinyPivot = YES;
 
   lu->options.ParSymbFact = NO;
   PetscCall(PetscOptionsBool("-mat_superlu_dist_parsymbfact", "Parallel symbolic factorization", "None", PETSC_FALSE, &flg, &set));
-  if (set && flg && size > 1) {
+  if (set == PETSC_TRUE && flg == PETSC_TRUE && size > 1) {
 #if PetscDefined(HAVE_PARMETIS)
     lu->options.ParSymbFact = YES;
     lu->options.ColPerm     = PARMETIS; /* in v2.2, PARMETIS is forced for ParSymbFact regardless of user ordering setting */
@@ -692,7 +692,7 @@ static PetscErrorCode MatLUFactorSymbolic_SuperLU_DIST(Mat F, Mat A, IS r, IS c,
 
   lu->FactPattern = SamePattern;
   PetscCall(PetscOptionsEList("-mat_superlu_dist_fact", "Sparsity pattern for repeated matrix factorization", "None", factPattern, 3, factPattern[0], &indx, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     switch (indx) {
     case 0:
       lu->FactPattern = SamePattern;
@@ -708,22 +708,22 @@ static PetscErrorCode MatLUFactorSymbolic_SuperLU_DIST(Mat F, Mat A, IS r, IS c,
 
   lu->options.IterRefine = NOREFINE;
   PetscCall(PetscOptionsBool("-mat_superlu_dist_iterrefine", "Use iterative refinement", "None", lu->options.IterRefine == NOREFINE ? PETSC_FALSE : PETSC_TRUE, &flg, &set));
-  if (set && flg) lu->options.IterRefine = SLU_DOUBLE;
+  if (set == PETSC_TRUE && flg == PETSC_TRUE) lu->options.IterRefine = SLU_DOUBLE;
 
-  if (PetscLogPrintInfo) lu->options.PrintStat = YES;
+  if (PetscLogPrintInfo == PETSC_TRUE) lu->options.PrintStat = YES;
   else lu->options.PrintStat = NO;
   PetscCall(PetscOptionsDeprecated("-mat_superlu_dist_statprint", "-mat_superlu_dist_printstat", "3.19", NULL));
   PetscCall(PetscOptionsBool("-mat_superlu_dist_printstat", "Print factorization information", "None", lu->options.PrintStat != NO ? PETSC_TRUE : PETSC_FALSE, &flg, &set));
-  if (set) lu->options.PrintStat = flg ? YES : NO;
+  if (set == PETSC_TRUE) lu->options.PrintStat = flg == PETSC_TRUE ? YES : NO;
 
 #if PETSC_PKG_SUPERLU_DIST_VERSION_GE(8, 0, 0)
   lu->options.superlu_acc_offload = 1;
   PetscCall(PetscOptionsBool("-mat_superlu_dist_gpuoffload", "Offload factorization onto the GPUs", "None", lu->options.superlu_acc_offload ? PETSC_TRUE : PETSC_FALSE, &flg, &set));
-  if (set) lu->options.superlu_acc_offload = flg ? 1 : 0;
+  if (set == PETSC_TRUE) lu->options.superlu_acc_offload = flg == PETSC_TRUE ? 1 : 0;
 #endif
 
   PetscCallMPI(MPI_Comm_get_attr(comm, Petsc_Superlu_dist_keyval, &context, &iflg));
-  if (!iflg || context->busy) { /* additional options */
+  if (!iflg || context->busy == PETSC_TRUE) { /* additional options */
     if (!iflg) {
       PetscCall(PetscNew(&context));
       context->busy = PETSC_TRUE;
@@ -749,7 +749,7 @@ static PetscErrorCode MatLUFactorSymbolic_SuperLU_DIST(Mat F, Mat A, IS r, IS c,
 
 #if PETSC_PKG_SUPERLU_DIST_VERSION_GE(9, 0, 0)
     PetscCall(PetscOptionsBool("-mat_superlu_dist_3d", "Use SuperLU_DIST 3D distribution", "None", lu->use3d, &lu->use3d, NULL));
-    if (lu->use3d) {
+    if (lu->use3d == PETSC_TRUE) {
       PetscInt t;
       PetscCall(PetscOptionsInt("-mat_superlu_dist_d", "Number of z entries in processor partition", "None", lu->npdep, (PetscInt *)&lu->npdep, NULL));
       t = (PetscInt)PetscLog2Real((PetscReal)lu->npdep);
@@ -775,7 +775,7 @@ static PetscErrorCode MatLUFactorSymbolic_SuperLU_DIST(Mat F, Mat A, IS r, IS c,
     /* end of adding additional options */
 
 #if PETSC_PKG_SUPERLU_DIST_VERSION_GE(9, 0, 0)
-    if (lu->use3d) {
+    if (lu->use3d == PETSC_TRUE) {
       PetscCallExternalVoid("SuperLU_DIST:superlu_gridinit3d", superlu_gridinit3d(context ? context->comm : lu->comm_superlu, (int)lu->nprow, (int)lu->npcol, (int)lu->npdep, &lu->grid3d));
       if (context) {
         context->grid3d = lu->grid3d;
@@ -803,7 +803,7 @@ static PetscErrorCode MatLUFactorSymbolic_SuperLU_DIST(Mat F, Mat A, IS r, IS c,
 
   /* Initialize ScalePermstruct and LUstruct. */
 #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
-  if (lu->singleprecision) {
+  if (lu->singleprecision == PETSC_TRUE) {
     PetscCallExternalVoid("SuperLU_DIST:ScalePermstructInit", sScalePermstructInit(M, N, &lu->sScalePermstruct));
     PetscCallExternalVoid("SuperLU_DIST:LUstructInit", sLUstructInit(N, &lu->sLUstruct));
   } else
@@ -852,7 +852,7 @@ static PetscErrorCode MatView_Info_SuperLU_DIST(Mat A, PetscViewer viewer)
    * format spec for int64_t is set to %d for whatever reason */
   PetscCall(PetscViewerASCIIPrintf(viewer, "  Process grid nprow %lld x npcol %lld \n", (long long)lu->nprow, (long long)lu->npcol));
 #if PETSC_PKG_SUPERLU_DIST_VERSION_GE(9, 0, 0)
-  if (lu->use3d) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using 3d decomposition with npdep %lld \n", (long long)lu->npdep));
+  if (lu->use3d == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using 3d decomposition with npdep %lld \n", (long long)lu->npdep));
 #endif
 
   PetscCall(PetscViewerASCIIPrintf(viewer, "  Equilibrate matrix %s \n", PetscBools[options.Equil != NO]));
@@ -908,7 +908,7 @@ static PetscErrorCode MatView_Info_SuperLU_DIST(Mat A, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Repeated factorization DOFACT\n"));
   } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unknown factorization pattern");
 #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
-  if (lu->singleprecision) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using SuperLU_DIST in single precision\n"));
+  if (lu->singleprecision == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using SuperLU_DIST in single precision\n"));
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -920,7 +920,7 @@ static PetscErrorCode MatView_SuperLU_DIST(Mat A, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO) PetscCall(MatView_Info_SuperLU_DIST(A, viewer));
   }

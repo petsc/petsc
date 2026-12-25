@@ -159,7 +159,7 @@ PetscErrorCode MatDisAssemble_MPIAIJ(Mat A, PetscBool use_preallocation)
 
     /* invent new B and copy stuff over */
     PetscCall(PetscMalloc1(m, &nz));
-    if (use_preallocation)
+    if (use_preallocation == PETSC_TRUE)
       for (i = 0; i < m; i++) nz[i] = Baij->ipre[i];
     else
       for (i = 0; i < m; i++) nz[i] = Baij->i[i + 1] - Baij->i[i];

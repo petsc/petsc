@@ -90,7 +90,7 @@ public:
   static PetscErrorCode GetCurrentMemType(Mat A, PetscMemType *mtype) noexcept
   {
     PetscFunctionBegin;
-    *mtype = A->boundtocpu ? PETSC_MEMTYPE_HOST : PETSC_MEMTYPE_CUPM();
+    *mtype = A->boundtocpu == PETSC_TRUE ? PETSC_MEMTYPE_HOST : PETSC_MEMTYPE_CUPM();
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 };
@@ -250,7 +250,7 @@ inline PetscErrorCode MatDense_CUPM<T, D>::CheckSaneSequentialMatSizes_(Mat A) n
     PetscBool isseq;
 
     PetscCall(PetscObjectTypeCompare(PetscObjectCast(A), D::MATSEQDENSECUPM(), &isseq));
-    if (isseq) {
+    if (isseq == PETSC_TRUE) {
       // doing this check allows both sequential and parallel implementations to just pass in
       // A, otherwise they would need to specify rstart, rend, and cols separately!
       PetscCheck(A->rmap->rstart == 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Sequential matrix row start %" PetscInt_FMT " != 0?", A->rmap->rstart);
@@ -481,7 +481,7 @@ inline PetscErrorCode MatDense_CUPM<T, D>::GetDiagonal(Mat A, Vec v) noexcept
 
   #define MatComposeOp_CUPM(use_host, pobj, op_str, op_host, ...) \
     do { \
-      if (use_host) { \
+      if (use_host == PETSC_TRUE) { \
         PetscCall(PetscObjectComposeFunction(pobj, op_str, op_host)); \
       } else { \
         PetscCall(PetscObjectComposeFunction(pobj, op_str, __VA_ARGS__)); \
@@ -490,7 +490,7 @@ inline PetscErrorCode MatDense_CUPM<T, D>::GetDiagonal(Mat A, Vec v) noexcept
 
   #define MatSetOp_CUPM(use_host, mat, op_name, op_host, ...) \
     do { \
-      if (use_host) { \
+      if (use_host == PETSC_TRUE) { \
         (mat)->ops->op_name = op_host; \
       } else { \
         (mat)->ops->op_name = __VA_ARGS__; \
@@ -537,7 +537,7 @@ inline PetscErrorCode MatDenseCUPMGetArray_Private(Mat A, PetscScalar **array) n
     PetscUseMethod(A, impl::MatDense_CUPM_Base<T>::MatDenseCUPMGetArray_C(), (Mat, PetscScalar **), (A, array));
     break;
   }
-  if (PetscMemoryAccessWrite(access)) PetscCall(PetscObjectStateIncrease(PetscObjectCast(A)));
+  if (PetscMemoryAccessWrite(access) == PETSC_TRUE) PetscCall(PetscObjectStateIncrease(PetscObjectCast(A)));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -558,7 +558,7 @@ inline PetscErrorCode MatDenseCUPMRestoreArray_Private(Mat A, PetscScalar **arra
     PetscUseMethod(A, impl::MatDense_CUPM_Base<T>::MatDenseCUPMRestoreArray_C(), (Mat, PetscScalar **), (A, array));
     break;
   }
-  if (PetscMemoryAccessWrite(access)) {
+  if (PetscMemoryAccessWrite(access) == PETSC_TRUE) {
     PetscCall(PetscObjectStateIncrease(PetscObjectCast(A)));
     A->offloadmask = PETSC_OFFLOAD_GPU;
   }

@@ -56,13 +56,13 @@ int main(int argc, char **args)
   /* Read in matrix, rhs and exact solution from ascii files */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-Ain", Ain, sizeof(Ain), &flg_A));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-noshift", &flg));
-  if (flg) shift = 0;
-  if (flg_A) {
+  if (flg == PETSC_TRUE) shift = 0;
+  if (flg_A == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n Read matrix in ascii format ...\n"));
     PetscCall(PetscFOpen(PETSC_COMM_SELF, Ain, "r", &Afile));
     nsizes = 3;
     PetscCall(PetscOptionsGetIntArray(NULL, NULL, "-nosizesinfile", sizes, &nsizes, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCheck(nsizes == 3, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must pass in three m,n,nz as arguments for -nosizesinfile");
       m  = sizes[0];
       n  = sizes[1];
@@ -90,7 +90,7 @@ int main(int argc, char **args)
   }
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-rhs", rhs, sizeof(rhs), &flg_b));
-  if (flg_b) {
+  if (flg_b == PETSC_TRUE) {
     PetscCall(VecCreate(PETSC_COMM_SELF, &b));
     PetscCall(VecSetSizes(b, PETSC_DECIDE, n));
     PetscCall(VecSetFromOptions(b));
@@ -106,7 +106,7 @@ int main(int argc, char **args)
   }
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-solu", solu, sizeof(solu), &flg_u));
-  if (flg_u) {
+  if (flg_u == PETSC_TRUE) {
     PetscCall(VecCreate(PETSC_COMM_SELF, &u));
     PetscCall(VecSetSizes(u, PETSC_DECIDE, n));
     PetscCall(VecSetFromOptions(u));
@@ -126,11 +126,11 @@ int main(int argc, char **args)
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_SELF, "matrix.dat", FILE_MODE_WRITE, &view));
   PetscCall(MatView(A, view));
 
-  if (flg_b) { /* Write rhs in PETSc binary file */
+  if (flg_b == PETSC_TRUE) { /* Write rhs in PETSc binary file */
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n Write rhs in binary to 'matrix.dat' ...\n"));
     PetscCall(VecView(b, view));
   }
-  if (flg_u) {
+  if (flg_u == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n Write exact solution in binary to 'matrix.dat' ...\n"));
     PetscCall(VecView(u, view));
   }
@@ -146,8 +146,8 @@ int main(int argc, char **args)
   }
 
   PetscCall(MatDestroy(&A));
-  if (flg_b) PetscCall(VecDestroy(&b));
-  if (flg_u) PetscCall(VecDestroy(&u));
+  if (flg_b == PETSC_TRUE) PetscCall(VecDestroy(&b));
+  if (flg_u == PETSC_TRUE) PetscCall(VecDestroy(&u));
   PetscCall(PetscViewerDestroy(&view));
   PetscCall(PetscFinalize());
   return 0;

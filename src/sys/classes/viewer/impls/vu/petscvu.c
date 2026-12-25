@@ -22,7 +22,7 @@ static PetscErrorCode PetscViewerFileClose_VU(PetscViewer viewer)
   PetscViewer_VU *vu = (PetscViewer_VU *)viewer->data;
 
   PetscFunctionBegin;
-  if (vu->vecSeen) PetscCall(PetscViewerVUPrintDeferred(viewer, "};\n\n"));
+  if (vu->vecSeen == PETSC_TRUE) PetscCall(PetscViewerVUPrintDeferred(viewer, "};\n\n"));
   PetscCall(PetscViewerVUFlushDeferred(viewer));
   PetscCall(PetscFClose(PetscObjectComm((PetscObject)viewer), vu->fd));
   vu->fd = NULL;

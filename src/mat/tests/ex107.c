@@ -29,12 +29,12 @@ int main(int argc, char **argv)
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATMPIAIJ, &ismpiaij));
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATMPIBAIJ, &ismpibaij));
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATMPISBAIJ, &ismpisbaij));
-  if (struct_only) PetscCall(MatSetOption(mat, MAT_STRUCTURE_ONLY, PETSC_TRUE));
-  if (explicit_preallocation) {
+  if (struct_only == PETSC_TRUE) PetscCall(MatSetOption(mat, MAT_STRUCTURE_ONLY, PETSC_TRUE));
+  if (explicit_preallocation == PETSC_TRUE) {
     PetscCall(MatGetBlockSize(mat, &bs));
-    if (ismpiaij) PetscCall(MatMPIAIJSetPreallocation(mat, nlocal, NULL, n - nlocal, NULL));
-    else if (ismpibaij) PetscCall(MatMPIBAIJSetPreallocation(mat, bs, nlocal / bs, NULL, (n - nlocal) / bs, NULL));
-    else if (ismpisbaij) PetscCall(MatMPISBAIJSetPreallocation(mat, bs, nlocal / bs, NULL, (n - nlocal) / bs, NULL));
+    if (ismpiaij == PETSC_TRUE) PetscCall(MatMPIAIJSetPreallocation(mat, nlocal, NULL, n - nlocal, NULL));
+    else if (ismpibaij == PETSC_TRUE) PetscCall(MatMPIBAIJSetPreallocation(mat, bs, nlocal / bs, NULL, (n - nlocal) / bs, NULL));
+    else if (ismpisbaij == PETSC_TRUE) PetscCall(MatMPISBAIJSetPreallocation(mat, bs, nlocal / bs, NULL, (n - nlocal) / bs, NULL));
     else {
       PetscCall(MatSeqAIJSetPreallocation(mat, n, NULL));
       PetscCall(MatSeqBAIJSetPreallocation(mat, bs, n / bs, NULL));

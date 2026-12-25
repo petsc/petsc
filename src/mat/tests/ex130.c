@@ -23,7 +23,7 @@ int main(int argc, char **args)
 
   /* Determine file from which we read the matrix A */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
 
   /* Load matrix A */
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file, FILE_MODE_READ, &fd));
@@ -61,7 +61,7 @@ int main(int argc, char **args)
   }
 
   PetscCall(MatFactorGetCanUseOrdering(F, &canuseordering));
-  if (canuseordering) PetscCall(MatGetOrdering(A, MATORDERINGNATURAL, &perm, &iperm));
+  if (canuseordering == PETSC_TRUE) PetscCall(MatGetOrdering(A, MATORDERINGNATURAL, &perm, &iperm));
   // MUMPS rejects an external ordering together with ICNTL(7)
   else if (ipack == 2) PetscCall(MatMumpsSetIcntl(F, 7, 5));
 
@@ -73,7 +73,7 @@ int main(int argc, char **args)
     PetscCall(MatLUFactorNumeric(F, A, &info));
 
     /* Test MatSolve() */
-    if (testMatSolve) {
+    if (testMatSolve == PETSC_TRUE) {
       PetscCall(MatSolve(F, b, x));
 
       /* Check the residual */

@@ -131,7 +131,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqBAIJ_SeqBAIJLIBXSMM(Mat A, MatType typ
   PetscFunctionBegin;
   if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &B));
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATSEQBAIJLIBXSMM, &sametype));
-  if (!sametype) {
+  if (sametype == PETSC_FALSE) {
     B->ops->duplicate = MatDuplicate_SeqBAIJLIBXSMM;
     PetscCall(PetscObjectChangeTypeName((PetscObject)B, MATSEQBAIJLIBXSMM));
     PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatProductSetFromOptions_seqbaijlibxsmm_seqdense_C", MatProductSetFromOptions_SeqBAIJLIBXSMM_SeqDense));

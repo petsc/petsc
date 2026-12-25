@@ -59,7 +59,7 @@ int main(int argc, char **argv)
   /* the matrix under test; MatCreateDenseFromVecType() is the construction route Kokkos codes use,
      and it yields MATDENSECUDA or MATDENSEHIP on a device Kokkos build and MATDENSE on a host
      Kokkos build */
-  if (from_vec_type) PetscCall(MatCreateDenseFromVecType(PETSC_COMM_WORLD, vtype, PETSC_DECIDE, PETSC_DECIDE, m, n, PETSC_DECIDE, NULL, &A));
+  if (from_vec_type == PETSC_TRUE) PetscCall(MatCreateDenseFromVecType(PETSC_COMM_WORLD, vtype, PETSC_DECIDE, PETSC_DECIDE, m, n, PETSC_DECIDE, NULL, &A));
   else {
     PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
     PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, m, n));

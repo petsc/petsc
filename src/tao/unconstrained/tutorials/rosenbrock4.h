@@ -673,7 +673,7 @@ PetscErrorCode TestLMVM(Tao tao)
   if (!ksp) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCLMVM, &is_lmvm));
-  if (is_lmvm) {
+  if (is_lmvm == PETSC_TRUE) {
     Mat       M;
     Vec       in, out, out2;
     PetscReal mult_solve_dist;
@@ -739,7 +739,7 @@ PetscErrorCode RosenbrockMain(void)
   PetscCall(TaoSolve(tao));
   PetscCall(PetscLogStagePop());
 
-  if (user->test_lmvm) PetscCall(TestLMVM(tao));
+  if (user->test_lmvm == PETSC_TRUE) PetscCall(TestLMVM(tao));
 
   PetscCall(TaoDestroy(&tao));
   PetscCall(VecDestroy(&g));

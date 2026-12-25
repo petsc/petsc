@@ -127,7 +127,7 @@ static PetscErrorCode PetscRandomSetTypeFromOptions_Private(PetscRandom rnd, Pet
 
   PetscCall(PetscRandomRegisterAll());
   PetscCall(PetscOptionsFList("-random_type", "PetscRandom type", "PetscRandomSetType", PetscRandomList, defaultType, typeName, sizeof(typeName), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscRandomSetType(rnd, typeName));
   } else {
     PetscCall(PetscRandomSetType(rnd, defaultType));
@@ -171,14 +171,14 @@ PetscErrorCode PetscRandomSetFromOptions(PetscRandom rnd)
   /* Handle specific random generator's options */
   PetscTryTypeMethod(rnd, setfromoptions, PetscOptionsObject);
   PetscCall(PetscOptionsInt("-random_seed", "Seed to use to generate random numbers", "PetscRandomSetSeed", 0, &seed, &set));
-  if (set) {
+  if (set == PETSC_TRUE) {
     PetscCall(PetscRandomSetSeed(rnd, (unsigned long int)seed));
     PetscCall(PetscRandomSeed(rnd));
   }
   PetscCall(PetscOptionsBool("-random_no_imaginary_part", "The imaginary part of the random number will be zero", "PetscRandomSetInterval", noimaginary, &noimaginary, &set));
 #if PetscDefined(HAVE_COMPLEX)
-  if (set) {
-    if (noimaginary) {
+  if (set == PETSC_TRUE) {
+    if (noimaginary == PETSC_TRUE) {
       PetscScalar low, high;
       PetscCall(PetscRandomGetInterval(rnd, &low, &high));
       low  = low - PetscImaginaryPart(low);
@@ -339,7 +339,7 @@ PetscErrorCode PetscRandomView(PetscRandom rnd, PetscViewer viewer)
 #if PetscDefined(HAVE_SAWS)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSAWS, &issaws));
 #endif
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscMPIInt rank;
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)rnd, viewer));
     PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)rnd), &rank));
@@ -348,13 +348,13 @@ PetscErrorCode PetscRandomView(PetscRandom rnd, PetscViewer viewer)
     PetscCall(PetscViewerFlush(viewer));
     PetscCall(PetscViewerASCIIPopSynchronized(viewer));
 #if PetscDefined(HAVE_SAWS)
-  } else if (issaws) {
+  } else if (issaws == PETSC_TRUE) {
     PetscMPIInt rank;
     const char *name;
 
     PetscCall(PetscObjectGetName((PetscObject)rnd, &name));
     PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
-    if (!((PetscObject)rnd)->amsmem && rank == 0) {
+    if (((PetscObject)rnd)->amsmem == PETSC_FALSE && rank == 0) {
       char dir[1024];
 
       PetscCall(PetscObjectViewSAWs((PetscObject)rnd, viewer));

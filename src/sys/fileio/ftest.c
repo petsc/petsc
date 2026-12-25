@@ -170,7 +170,7 @@ PetscErrorCode PetscTestFile(const char fname[], char mode, PetscBool *flg)
   if (!fname) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscGetFileStat(fname, &fuid, &fgid, &fmode, &exists));
-  if (!exists) PetscFunctionReturn(PETSC_SUCCESS);
+  if (exists == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   /* Except for systems that have this broken stat macros (rare), this is the correct way to check for a regular file */
   if (!S_ISREG(fmode)) PetscFunctionReturn(PETSC_SUCCESS);
   /* return if asked to check for existence only */
@@ -210,7 +210,7 @@ PetscErrorCode PetscTestDirectory(const char dirname[], char mode, PetscBool *fl
   if (!dirname) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscGetFileStat(dirname, &fuid, &fgid, &fmode, &exists));
-  if (!exists) PetscFunctionReturn(PETSC_SUCCESS);
+  if (exists == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   /* Except for systems that have this broken stat macros (rare), this
      is the correct way to check for a directory */
   if (!S_ISDIR(fmode)) PetscFunctionReturn(PETSC_SUCCESS);
@@ -258,7 +258,7 @@ PetscErrorCode PetscLs(MPI_Comm comm, const char dirname[], char found[], size_t
     PetscCall(PetscStrlen(found, &len));
     f = fgets(found + len, (int)(tlen - len), fp);
   }
-  if (*flg) PetscCall(PetscInfo(NULL, "ls on %s gives \n%s\n", dirname, found));
+  if (*flg == PETSC_TRUE) PetscCall(PetscInfo(NULL, "ls on %s gives \n%s\n", dirname, found));
 #if PetscDefined(HAVE_POPEN)
   PetscCall(PetscPClose(comm, fp));
 #else

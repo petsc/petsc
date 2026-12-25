@@ -77,7 +77,7 @@ PetscErrorCode PetscFortranCallbackRegister(PetscClassId classid, const char *su
     for (link = base->subtypes; link; link = link->next) { /* look for either both NULL or matching values (implies both non-NULL) */
       PetscBool match;
       PetscCall(PetscStrcmp(subtype, link->type_name, &match));
-      if (match) { /* base type or matching subtype */
+      if (match == PETSC_TRUE) { /* base type or matching subtype */
         goto found;
       }
     }

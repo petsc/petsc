@@ -147,10 +147,10 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   PetscCall(DMCreate(comm, dm));
   PetscCall(DMSetType(*dm, DMPLEX));
   PetscCall(DMSetFromOptions(*dm));
-  if (user->shear) PetscCall(DMPlexShearGeometry(*dm, DM_X, NULL));
+  if (user->shear == PETSC_TRUE) PetscCall(DMPlexShearGeometry(*dm, DM_X, NULL));
   PetscCall(DMSetApplicationContext(*dm, user));
   PetscCall(DMViewFromOptions(*dm, NULL, "-dm_view"));
-  if (user->spectral) {
+  if (user->spectral == PETSC_TRUE) {
     PetscInt  planeDir[2]   = {0, 1};
     PetscReal planeCoord[2] = {0., 1.};
 
@@ -164,8 +164,8 @@ static PetscErrorCode SetupPrimalProblem(DM dm, AppCtx *user)
   PetscDS        ds;
   DMLabel        label;
   const PetscInt id                                                                             = 1;
-  PetscPointFn  *f0                                                                             = user->homogeneous ? f0_trig_homogeneous_u : f0_trig_inhomogeneous_u;
-  PetscErrorCode (*ex)(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar *, void *) = user->homogeneous ? trig_homogeneous_u : trig_inhomogeneous_u;
+  PetscPointFn  *f0                                                                             = user->homogeneous == PETSC_TRUE ? f0_trig_homogeneous_u : f0_trig_inhomogeneous_u;
+  PetscErrorCode (*ex)(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar *, void *) = user->homogeneous == PETSC_TRUE ? trig_homogeneous_u : trig_inhomogeneous_u;
 
   PetscFunctionBeginUser;
   PetscCall(DMGetDS(dm, &ds));
@@ -233,7 +233,7 @@ static PetscErrorCode SetupDiscretization(DM dm, const char name[], PetscErrorCo
 #if PetscDefined(HAVE_LIBCEED)
   PetscBool useCeed;
   PetscCall(DMPlexGetUseCeed(dm, &useCeed));
-  if (useCeed) PetscCall(DMCeedCreate(dm, PETSC_TRUE, PlexQFunctionLaplace, PlexQFunctionLaplace_loc));
+  if (useCeed == PETSC_TRUE) PetscCall(DMCeedCreate(dm, PETSC_TRUE, PlexQFunctionLaplace, PlexQFunctionLaplace_loc));
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -248,7 +248,7 @@ static PetscErrorCode ComputeSpectral(Vec u, PetscInt numPlanes, const PetscInt 
   PetscMPIInt        size, rank;
 
   PetscFunctionBeginUser;
-  if (!user->spectral) PetscFunctionReturn(PETSC_SUCCESS);
+  if (user->spectral == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(VecGetDM(u, &dm));
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
@@ -352,7 +352,7 @@ static PetscErrorCode ComputeSpectral(Vec u, PetscInt numPlanes, const PetscInt 
 static PetscErrorCode ComputeAdjoint(Vec u, AppCtx *user)
 {
   PetscFunctionBegin;
-  if (!user->adjoint) PetscFunctionReturn(PETSC_SUCCESS);
+  if (user->adjoint == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   DM   dm, dmAdj;
   SNES snesAdj;
   Vec  uAdj;
@@ -377,7 +377,7 @@ static PetscErrorCode ComputeAdjoint(Vec u, AppCtx *user)
     IS       *subis;
     PetscReal errorEstTot, errorL2Norm, errorL2Tot;
     PetscInt  N;
-    PetscErrorCode (*funcs[1])(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar *, void *) = {user->homogeneous ? trig_homogeneous_u : trig_inhomogeneous_u};
+    PetscErrorCode (*funcs[1])(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar *, void *) = {user->homogeneous == PETSC_TRUE ? trig_homogeneous_u : trig_inhomogeneous_u};
     void (*identity[1])(PetscInt, PetscInt, PetscInt, const PetscInt[], const PetscInt[], const PetscScalar[], const PetscScalar[], const PetscScalar[], const PetscInt[], const PetscInt[], const PetscScalar[], const PetscScalar[], const PetscScalar[], PetscReal, const PetscReal[], PetscInt, const PetscScalar[], PetscScalar[]) = {f0_identityaux_u};
     PetscCtx ctxs[1] = {NULL};
 
@@ -465,7 +465,7 @@ static PetscErrorCode ErrorView(Vec u, AppCtx *user)
   PetscInt  N;
 
   PetscFunctionBegin;
-  if (!user->viewError) PetscFunctionReturn(PETSC_SUCCESS);
+  if (user->viewError == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(VecGetDM(u, &dm));
   PetscCall(DMGetDS(dm, &ds));
   PetscCall(PetscDSGetExactSolution(ds, 0, &sol, &ctx));

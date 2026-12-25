@@ -385,7 +385,7 @@ PetscErrorCode SetInitialGuess(DM networkdm, Vec X)
 
   for (v = vStart; v < vEnd; v++) {
     PetscCall(DMNetworkIsGhostVertex(networkdm, v, &ghostvtex));
-    if (ghostvtex) continue;
+    if (ghostvtex == PETSC_TRUE) continue;
 
     PetscCall(DMNetworkGetNumComponents(networkdm, v, &numComps));
     for (j = 0; j < numComps; j++) {
@@ -539,14 +539,14 @@ PetscErrorCode FormIFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, Userctx
 
         bus = (Bus *)(component);
         PetscCall(DMNetworkGetLocalVecOffset(networkdm, v, j, &offsetbus));
-        if (!ghostvtex) {
+        if (ghostvtex == PETSC_FALSE) {
           Vr = xarr[offsetbus];
           Vi = xarr[offsetbus + 1];
 
           Yffr = bus->yff[1];
           Yffi = bus->yff[0];
 
-          if (user->alg_flg) {
+          if (user->alg_flg == PETSC_TRUE) {
             Yffr += user->ybusfault[bus->id * 2 + 1];
             Yffi += user->ybusfault[bus->id * 2];
           }
@@ -597,7 +597,7 @@ PetscErrorCode FormIFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, Userctx
           }
         }
       } else if (key == 2) {
-        if (!ghostvtex) {
+        if (ghostvtex == PETSC_FALSE) {
           PetscScalar Eqp, Edp, delta, w; /* Generator variables */
           PetscScalar Efd;                /* Exciter field voltage */
           PetscScalar Id, Iq;             /* Generator dq axis currents */
@@ -656,7 +656,7 @@ PetscErrorCode FormIFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, Userctx
           farr[offsetbus + 1] -= IGr;
         }
       } else if (key == 3) {
-        if (!ghostvtex) {
+        if (ghostvtex == PETSC_FALSE) {
           PetscScalar k1, k2, KE, TE, TF, KA, KF, Vref, TA; /* Generator parameters */
           PetscScalar Efd, RF, VR;                          /* Exciter variables */
 
@@ -686,7 +686,7 @@ PetscErrorCode FormIFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, Userctx
           farr[offsetexc + 2] = (VR - KA * RF + KA * KF * Efd / TF - KA * (Vref - Vm)) / TA + xdotarr[offsetexc + 2];
         }
       } else if (key == 4) {
-        if (!ghostvtex) {
+        if (ghostvtex == PETSC_FALSE) {
           PetscInt     ld_nsegsp;
           PetscInt     ld_nsegsq;
           PetscScalar *ld_alphap;
@@ -789,13 +789,13 @@ PetscErrorCode AlgFunction(SNES snes, Vec X, Vec F, PetscCtx ctx)
 
         bus = (Bus *)(component);
         PetscCall(DMNetworkGetLocalVecOffset(networkdm, v, j, &offsetbus));
-        if (!ghostvtex) {
+        if (ghostvtex == PETSC_FALSE) {
           Vr = xarr[offsetbus];
           Vi = xarr[offsetbus + 1];
 
           Yffr = bus->yff[1];
           Yffi = bus->yff[0];
-          if (user->alg_flg) {
+          if (user->alg_flg == PETSC_TRUE) {
             Yffr += user->ybusfault[bus->id * 2 + 1];
             Yffi += user->ybusfault[bus->id * 2];
           }
@@ -841,7 +841,7 @@ PetscErrorCode AlgFunction(SNES snes, Vec X, Vec F, PetscCtx ctx)
           }
         }
       } else if (key == 2) {
-        if (!ghostvtex) {
+        if (ghostvtex == PETSC_FALSE) {
           PetscScalar Eqp, Edp, delta; /* Generator variables */
           PetscScalar Id, Iq;          /* Generator dq axis currents */
           PetscScalar Vd, Vq, IGr, IGi, Zdq_inv[4], det;
@@ -891,7 +891,7 @@ PetscErrorCode AlgFunction(SNES snes, Vec X, Vec F, PetscCtx ctx)
           /* Vm = PetscSqrtScalar(Vd*Vd + Vq*Vq);*/ /* a compiler warning: "Value stored to 'Vm' is never read" - comment out by Hong Zhang */
         }
       } else if (key == 3) {
-        if (!ghostvtex) {
+        if (ghostvtex == PETSC_FALSE) {
           PetscInt offsetexc;
           PetscCall(DMNetworkGetLocalVecOffset(networkdm, v, j, &offsetexc));
           /* Set exciter differential equation residual functions equal to zero*/
@@ -900,7 +900,7 @@ PetscErrorCode AlgFunction(SNES snes, Vec X, Vec F, PetscCtx ctx)
           farr[offsetexc + 2] = 0;
         }
       } else if (key == 4) {
-        if (!ghostvtex) {
+        if (ghostvtex == PETSC_FALSE) {
           PetscInt     k, ld_nsegsp, ld_nsegsq;
           PetscScalar *ld_alphap, *ld_betap, *ld_alphaq, *ld_betaq, PD0, QD0, IDr, IDi;
 

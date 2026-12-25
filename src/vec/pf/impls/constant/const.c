@@ -23,7 +23,7 @@ static PetscErrorCode PFView_Constant(void *value, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
 #if !PetscDefined(USE_COMPLEX)
     PetscCall(PetscViewerASCIIPrintf(viewer, "Constant = %g\n", *(double *)value));
 #else
@@ -98,7 +98,7 @@ static PetscErrorCode PFView_Identity(void *value, PetscViewer viewer)
   PetscFunctionBegin;
   (void)value;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "Identity function\n"));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "Identity function\n"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -104,7 +104,7 @@ PetscErrorCode DMPlexGetSimplexOrBoxCells(DM dm, PetscInt height, PeOp PetscInt 
       PetscCall(DMPlexGetHeightStratum(dm, PetscMax(height, 0), cStart, cEnd));
       break;
     }
-    if (DMPolytopeTypeIsHybrid(ct) || ct == DM_POLYTOPE_FV_GHOST) continue;
+    if (DMPolytopeTypeIsHybrid(ct) == PETSC_TRUE || ct == DM_POLYTOPE_FV_GHOST) continue;
     PetscCall(DMLabelGetStratumBounds(ctLabel, ct, &ctS, &ctE));
     if (ctS >= ctE) continue;
     // Check that a point has the right height
@@ -114,7 +114,7 @@ PetscErrorCode DMPlexGetSimplexOrBoxCells(DM dm, PetscInt height, PeOp PetscInt 
     cE    = PetscMax(cE, ctE);
     found = PETSC_TRUE;
   }
-  if (!Nct || !found) cS = cE = 0;
+  if (!Nct || found == PETSC_FALSE) cS = cE = 0;
   PetscCall(ISDestroy(&valueIS));
   // Reset label for fast lookup
   PetscCall(DMLabelMakeAllInvalid_Internal(ctLabel));
@@ -276,7 +276,7 @@ static PetscErrorCode DMPlexVecFFT1D_Internal(DM dm, PetscBool removeDC, PetscIn
   PetscCall(MatMult(FT, fftX, fftY));
   PetscCall(VecFilter(fftY, PETSC_SMALL));
   PetscCall(VecISCopy(fftY, fftReal, SCATTER_REVERSE, uhat));
-  if (removeDC) PetscCall(VecSetValue(uhat, 0, 0., INSERT_VALUES)); // Remove DC component
+  if (removeDC == PETSC_TRUE) PetscCall(VecSetValue(uhat, 0, 0., INSERT_VALUES)); // Remove DC component
 
   PetscCall(MatDestroy(&FT));
   PetscCall(VecDestroy(&fftX));
@@ -327,7 +327,7 @@ PetscErrorCode DMPlexVecView1D(DM dm, PetscInt n, Vec u[], PetscViewer viewer)
   PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_plex_view_1d_components", &separateCmp, NULL));
   PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_plex_view_1d_remove_dc", &removeDC, NULL));
   if (!n) fft = PETSC_FALSE;
-  if (fft) {
+  if (fft == PETSC_TRUE) {
     PetscCall(PetscMalloc1(n, &uhat));
     for (PetscInt i = 0; i < n; ++i) {
       PetscCall(VecDuplicate(u[i], &uhat[i]));
@@ -374,21 +374,21 @@ PetscErrorCode DMPlexVecView1D(DM dm, PetscInt n, Vec u[], PetscViewer viewer)
 
   PetscCall(DMGetCoordinatesLocal(dm, &coordinates));
   PetscCall(VecGetArrayRead(coordinates, &coords));
-  for (PetscInt i = 0; i < n; ++i) PetscCall(VecGetArrayRead(fft ? uhat[i] : u[i], &sol[i]));
+  for (PetscInt i = 0; i < n; ++i) PetscCall(VecGetArrayRead(fft == PETSC_TRUE ? uhat[i] : u[i], &sol[i]));
 
   PetscDrawLG *lg;
 
-  Nw = separateCmp ? Ntc : 1;
+  Nw = separateCmp == PETSC_TRUE ? Ntc : 1;
   PetscCall(PetscMalloc1(Nw, &lg));
   for (PetscInt w = 0; w < Nw; ++w) {
     PetscDraw      draw   = NULL;
-    const PetscInt Nl     = separateCmp ? 1 : Ntc;
+    const PetscInt Nl     = separateCmp == PETSC_TRUE ? 1 : Ntc;
     PetscInt       vFirst = -1;
     PetscInt       field  = 0;
     PetscInt       cmp    = 0;
     PetscInt       tcmp   = 0;
 
-    if (separateCmp) {
+    if (separateCmp == PETSC_TRUE) {
       for (PetscInt f = 0; f < Nf; ++f) {
         PetscInt c;
 
@@ -419,7 +419,7 @@ PetscErrorCode DMPlexVecView1D(DM dm, PetscInt n, Vec u[], PetscViewer viewer)
         PetscCall(DMPlexPointLocalRead(cdm, cone[0], coords, &xa));
         PetscCall(DMPlexPointLocalRead(cdm, cone[1], coords, &xb));
         for (PetscInt i = 0; i < n; ++i) {
-          if (separateCmp) {
+          if (separateCmp == PETSC_TRUE) {
             PetscCall(DMPlexPointLocalFieldRead(dm, e, field, sol[i], &svals));
             vals[i] = PetscRealPart(svals[cmp]);
           } else {
@@ -436,7 +436,7 @@ PetscErrorCode DMPlexVecView1D(DM dm, PetscInt n, Vec u[], PetscViewer viewer)
 
         PetscCall(DMPlexPointLocalRead(cdm, v, coords, &x));
         for (PetscInt i = 0; i < n; ++i) {
-          if (separateCmp) {
+          if (separateCmp == PETSC_TRUE) {
             PetscCall(DMPlexPointLocalFieldRead(dm, v, field, sol[i], &svals));
             vals[i] = PetscRealPart(svals[cmp]);
           } else {
@@ -457,7 +457,7 @@ PetscErrorCode DMPlexVecView1D(DM dm, PetscInt n, Vec u[], PetscViewer viewer)
         PetscCall(DMPlexPointLocalRead(cdm, cone[1], coords, &xb));
         if (e == eStart) vFirst = cone[0];
         for (PetscInt i = 0; i < n; ++i) {
-          if (separateCmp) {
+          if (separateCmp == PETSC_TRUE) {
             PetscCall(DMPlexPointLocalFieldRead(dm, cone[0], field, sol[i], &svals));
             vals[i] = PetscRealPart(svals[cmp]);
           } else {
@@ -468,7 +468,7 @@ PetscErrorCode DMPlexVecView1D(DM dm, PetscInt n, Vec u[], PetscViewer viewer)
         PetscCall(PetscDrawLGAddCommonPoint(lg[w], PetscRealPart(xa[0]), vals));
         if (e == eEnd - 1 && cone[1] != vFirst) {
           for (PetscInt i = 0; i < n; ++i) {
-            if (separateCmp) {
+            if (separateCmp == PETSC_TRUE) {
               PetscCall(DMPlexPointLocalFieldRead(dm, e, field, sol[i], &svals));
               vals[i] = PetscRealPart(svals[cmp]);
             } else {
@@ -478,7 +478,7 @@ PetscErrorCode DMPlexVecView1D(DM dm, PetscInt n, Vec u[], PetscViewer viewer)
           }
           PetscCall(PetscDrawLGAddCommonPoint(lg[w], 0.5 * (PetscRealPart(xa[0]) + PetscRealPart(xb[0])), vals));
           for (PetscInt i = 0; i < n; ++i) {
-            if (separateCmp) {
+            if (separateCmp == PETSC_TRUE) {
               PetscCall(DMPlexPointLocalFieldRead(dm, cone[1], field, sol[i], &svals));
               vals[i] = PetscRealPart(svals[cmp]);
             } else {
@@ -495,8 +495,8 @@ PetscErrorCode DMPlexVecView1D(DM dm, PetscInt n, Vec u[], PetscViewer viewer)
     }
   }
   PetscCall(VecRestoreArrayRead(coordinates, &coords));
-  for (PetscInt i = 0; i < n; ++i) PetscCall(VecRestoreArrayRead(fft ? uhat[i] : u[i], &sol[i]));
-  if (fft) {
+  for (PetscInt i = 0; i < n; ++i) PetscCall(VecRestoreArrayRead(fft == PETSC_TRUE ? uhat[i] : u[i], &sol[i]));
+  if (fft == PETSC_TRUE) {
     for (PetscInt i = 0; i < n; ++i) PetscCall(VecDestroy(&uhat[i]));
     PetscCall(PetscFree(uhat));
   }
@@ -585,7 +585,7 @@ static PetscErrorCode VecView_Plex_Local_Draw_2D(Vec v, PetscViewer viewer)
 
       /* TODO Get max and min only for this component */
       PetscCall(PetscOptionsGetRealArray(NULL, prefix, "-vec_view_bounds", vbound, &nmax, &flg));
-      if (!flg) {
+      if (flg == PETSC_FALSE) {
         PetscCall(VecMin(fv, NULL, &vbound[0]));
         PetscCall(VecMax(fv, NULL, &vbound[1]));
         if (vbound[1] <= vbound[0]) vbound[1] = vbound[0] + 1.0;
@@ -683,7 +683,7 @@ static PetscErrorCode VecView_Plex_Local_Draw(Vec v, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
   PetscCall(PetscDrawIsNull(draw, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(VecGetDM(v, &dm));
   PetscCall(DMGetCoordinateDim(dm, &dim));
@@ -747,7 +747,7 @@ PetscErrorCode VecView_Plex_Local(Vec v, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERGLVIS, &isglvis));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERCGNS, &iscgns));
   PetscCall(PetscObjectHasFunction((PetscObject)viewer, "PetscViewerPythonViewObject_C", &ispython));
-  if (isvtk || ishdf5 || isdraw || isglvis || iscgns || ispython) {
+  if (isvtk == PETSC_TRUE || ishdf5 == PETSC_TRUE || isdraw == PETSC_TRUE || isglvis == PETSC_TRUE || iscgns == PETSC_TRUE || ispython == PETSC_TRUE) {
     PetscInt    numFields;
     PetscObject fe;
     PetscBool   fem  = PETSC_FALSE;
@@ -764,7 +764,7 @@ PetscErrorCode VecView_Plex_Local(Vec v, PetscViewer viewer)
         break;
       }
     }
-    if (fem) {
+    if (fem == PETSC_TRUE) {
       PetscObject isZero;
 
       PetscCall(DMGetLocalVector(dm, &locv));
@@ -776,30 +776,30 @@ PetscErrorCode VecView_Plex_Local(Vec v, PetscViewer viewer)
       PetscCall(DMGetOutputSequenceNumber(dm, NULL, &time));
       PetscCall(DMPlexInsertBoundaryValues(dm, PETSC_TRUE, locv, time, NULL, NULL, NULL));
     }
-    if (isvtk) {
+    if (isvtk == PETSC_TRUE) {
       PetscCall(VecView_Plex_Local_VTK(locv, viewer));
-    } else if (ishdf5) {
+    } else if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
       PetscCall(VecView_Plex_Local_HDF5_Internal(locv, viewer));
 #else
       SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "HDF5 not supported in this build.\nPlease reconfigure using --download-hdf5");
 #endif
-    } else if (isdraw) {
+    } else if (isdraw == PETSC_TRUE) {
       PetscCall(VecView_Plex_Local_Draw(locv, viewer));
-    } else if (ispython) {
+    } else if (ispython == PETSC_TRUE) {
       PetscCall(PetscViewerPythonViewObject(viewer, (PetscObject)locv));
-    } else if (isglvis) {
+    } else if (isglvis == PETSC_TRUE) {
       PetscCall(DMGetOutputSequenceNumber(dm, &step, NULL));
       PetscCall(PetscViewerGLVisSetSnapId(viewer, step));
       PetscCall(VecView_GLVis(locv, viewer));
-    } else if (iscgns) {
+    } else if (iscgns == PETSC_TRUE) {
 #if PetscDefined(HAVE_CGNS)
       PetscCall(VecView_Plex_Local_CGNS(locv, viewer));
 #else
       SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "CGNS not supported in this build.\nPlease reconfigure using --download-cgns");
 #endif
     }
-    if (fem) {
+    if (fem == PETSC_TRUE) {
       PetscCall(PetscObjectCompose((PetscObject)locv, "__Vec_bc_zero__", NULL));
       PetscCall(DMRestoreLocalVector(dm, &locv));
     }
@@ -807,7 +807,7 @@ PetscErrorCode VecView_Plex_Local(Vec v, PetscViewer viewer)
     PetscBool isseq;
 
     PetscCall(PetscObjectTypeCompare((PetscObject)v, VECSEQ, &isseq));
-    if (isseq) PetscCall(VecView_Seq(v, viewer));
+    if (isseq == PETSC_TRUE) PetscCall(VecView_Seq(v, viewer));
     else PetscCall(VecView_MPI(v, viewer));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -828,7 +828,7 @@ PetscErrorCode VecView_Plex(Vec v, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERCGNS, &iscgns));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWEREXODUSII, &isexodusii));
   PetscCall(PetscObjectHasFunction((PetscObject)viewer, "PetscViewerPythonViewObject_C", &ispython));
-  if (isvtk || isdraw || isglvis || iscgns || ispython) {
+  if (isvtk == PETSC_TRUE || isdraw == PETSC_TRUE || isglvis == PETSC_TRUE || iscgns == PETSC_TRUE || ispython == PETSC_TRUE) {
     Vec         locv;
     PetscObject isZero;
     const char *name;
@@ -843,13 +843,13 @@ PetscErrorCode VecView_Plex(Vec v, PetscViewer viewer)
     PetscCall(VecView_Plex_Local(locv, viewer));
     PetscCall(PetscObjectCompose((PetscObject)locv, "__Vec_bc_zero__", NULL));
     PetscCall(DMRestoreLocalVector(dm, &locv));
-  } else if (ishdf5) {
+  } else if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscCall(VecView_Plex_HDF5_Internal(v, viewer));
 #else
     SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "HDF5 not supported in this build.\nPlease reconfigure using --download-hdf5");
 #endif
-  } else if (isexodusii) {
+  } else if (isexodusii == PETSC_TRUE) {
 #if PetscDefined(HAVE_EXODUSII)
     PetscCall(VecView_PlexExodusII_Internal(v, viewer));
 #else
@@ -859,7 +859,7 @@ PetscErrorCode VecView_Plex(Vec v, PetscViewer viewer)
     PetscBool isseq;
 
     PetscCall(PetscObjectTypeCompare((PetscObject)v, VECSEQ, &isseq));
-    if (isseq) PetscCall(VecView_Seq(v, viewer));
+    if (isseq == PETSC_TRUE) PetscCall(VecView_Seq(v, viewer));
     else PetscCall(VecView_MPI(v, viewer));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -883,7 +883,7 @@ PetscErrorCode VecView_Plex_Native(Vec originalv, PetscViewer viewer)
   if (format == PETSC_VIEWER_NATIVE) {
     /* Natural ordering is the common case for DMDA, NATIVE means plain vector, for PLEX is the opposite */
     /* this need a better fix */
-    if (dm->useNatural) {
+    if (dm->useNatural == PETSC_TRUE) {
       const char *vecname;
       PetscInt    n, nroots;
 
@@ -899,19 +899,19 @@ PetscErrorCode VecView_Plex_Native(Vec originalv, PetscViewer viewer)
     } else v = originalv;
   } else v = originalv;
 
-  if (ishdf5) {
+  if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscCall(VecView_Plex_HDF5_Native_Internal(v, viewer));
 #else
     SETERRQ(comm, PETSC_ERR_SUP, "HDF5 not supported in this build.\nPlease reconfigure using --download-hdf5");
 #endif
-  } else if (isvtk) {
+  } else if (isvtk == PETSC_TRUE) {
     SETERRQ(comm, PETSC_ERR_SUP, "VTK format does not support viewing in natural order. Please switch to HDF5.");
   } else {
     PetscBool isseq;
 
     PetscCall(PetscObjectTypeCompare((PetscObject)v, VECSEQ, &isseq));
-    if (isseq) PetscCall(VecView_Seq(v, viewer));
+    if (isseq == PETSC_TRUE) PetscCall(VecView_Seq(v, viewer));
     else PetscCall(VecView_MPI(v, viewer));
   }
   if (v != originalv) PetscCall(VecDestroy(&v));
@@ -927,7 +927,7 @@ PetscErrorCode VecLoad_Plex_Local(Vec v, PetscViewer viewer)
   PetscCall(VecGetDM(v, &dm));
   PetscCheck(dm, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_WRONG, "Vector not generated from a DM");
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
-  if (ishdf5) {
+  if (ishdf5 == PETSC_TRUE) {
     DM          dmBC;
     Vec         gv;
     const char *name;
@@ -955,19 +955,19 @@ PetscErrorCode VecLoad_Plex(Vec v, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWEREXODUSII, &isexodusii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERCGNS, &iscgns));
-  if (ishdf5) {
+  if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscCall(VecLoad_Plex_HDF5_Internal(v, viewer));
 #else
     SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "HDF5 not supported in this build.\nPlease reconfigure using --download-hdf5");
 #endif
-  } else if (isexodusii) {
+  } else if (isexodusii == PETSC_TRUE) {
 #if PetscDefined(HAVE_EXODUSII)
     PetscCall(VecLoad_PlexExodusII_Internal(v, viewer));
 #else
     SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "ExodusII not supported in this build.\nPlease reconfigure using --download-exodusii");
 #endif
-  } else if (iscgns) {
+  } else if (iscgns == PETSC_TRUE) {
 #if PetscDefined(HAVE_CGNS)
     PetscCall(VecLoad_Plex_CGNS_Internal(v, viewer));
 #else
@@ -989,9 +989,9 @@ PetscErrorCode VecLoad_Plex_Native(Vec originalv, PetscViewer viewer)
   PetscCall(PetscViewerGetFormat(viewer, &format));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
   if (format == PETSC_VIEWER_NATIVE) {
-    if (dm->useNatural) {
+    if (dm->useNatural == PETSC_TRUE) {
       if (dm->sfNatural) {
-        if (ishdf5) {
+        if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
           Vec         v;
           const char *vecname;
@@ -1228,7 +1228,7 @@ static PetscErrorCode DMPlexView_Ascii(DM dm, PetscViewer viewer)
 
       PetscCall(DMGetLabelName(dm, l, &name));
       PetscCall(PetscStrcmp(name, "depth", &isdepth));
-      if (isdepth) continue;
+      if (isdepth == PETSC_TRUE) continue;
       PetscCall(DMGetLabel(dm, name, &label));
       PetscCall(DMLabelView(label, viewer));
     }
@@ -1278,26 +1278,26 @@ static PetscErrorCode DMPlexView_Ascii(DM dm, PetscViewer viewer)
     for (d = 0; d < 4; ++d) drawColors[d] = PETSC_TRUE;
     n = 4;
     PetscCall(PetscOptionsGetBoolArray(((PetscObject)viewer)->options, ((PetscObject)viewer)->prefix, "-dm_plex_view_numbers_depth", drawNumbers, &n, &flg));
-    PetscCheck(!flg || n == dim + 1, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_SIZ, "Number of flags %" PetscInt_FMT " != %" PetscInt_FMT " dim+1", n, dim + 1);
+    PetscCheck(flg == PETSC_FALSE || n == dim + 1, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_SIZ, "Number of flags %" PetscInt_FMT " != %" PetscInt_FMT " dim+1", n, dim + 1);
     n = 4;
     PetscCall(PetscOptionsGetBoolArray(((PetscObject)viewer)->options, ((PetscObject)viewer)->prefix, "-dm_plex_view_colors_depth", drawColors, &n, &flg));
-    PetscCheck(!flg || n == dim + 1, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_SIZ, "Number of flags %" PetscInt_FMT " != %" PetscInt_FMT " dim+1", n, dim + 1);
+    PetscCheck(flg == PETSC_FALSE || n == dim + 1, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_SIZ, "Number of flags %" PetscInt_FMT " != %" PetscInt_FMT " dim+1", n, dim + 1);
     PetscCall(PetscOptionsGetStringArray(((PetscObject)viewer)->options, ((PetscObject)viewer)->prefix, "-dm_plex_view_labels", names, &numLabels, &useLabels));
-    if (!useLabels) numLabels = 0;
+    if (useLabels == PETSC_FALSE) numLabels = 0;
     PetscCall(PetscOptionsGetStringArray(((PetscObject)viewer)->options, ((PetscObject)viewer)->prefix, "-dm_plex_view_colors", colors, &numColors, &useColors));
-    if (!useColors) {
+    if (useColors == PETSC_FALSE) {
       numColors = 3;
       for (c = 0; c < numColors; ++c) PetscCall(PetscStrallocpy(defcolors[c], &colors[c]));
     }
     PetscCall(PetscOptionsGetStringArray(((PetscObject)viewer)->options, ((PetscObject)viewer)->prefix, "-dm_plex_view_lcolors", lcolors, &numLColors, &useColors));
-    if (!useColors) {
+    if (useColors == PETSC_FALSE) {
       numLColors = 4;
       for (c = 0; c < numLColors; ++c) PetscCall(PetscStrallocpy(deflcolors[c], &lcolors[c]));
     }
     PetscCall(PetscOptionsGetString(((PetscObject)viewer)->options, ((PetscObject)viewer)->prefix, "-dm_plex_view_label_filter", lname, sizeof(lname), &lflg));
-    plotEdges = (PetscBool)(depth > 1 && drawNumbers[1] && dim < 3);
+    plotEdges = (PetscBool)(depth > 1 && drawNumbers[1] == PETSC_TRUE && dim < 3);
     PetscCall(PetscOptionsGetBool(((PetscObject)viewer)->options, ((PetscObject)viewer)->prefix, "-dm_plex_view_edges", &plotEdges, &flg));
-    PetscCheck(!flg || !plotEdges || depth >= dim, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Mesh must be interpolated");
+    PetscCheck(flg == PETSC_FALSE || plotEdges == PETSC_FALSE || depth >= dim, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Mesh must be interpolated");
     if (depth < dim) plotEdges = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(((PetscObject)viewer)->options, ((PetscObject)viewer)->prefix, "-dm_plex_view_hasse", &drawHasse, NULL));
 
@@ -1307,7 +1307,7 @@ static PetscErrorCode DMPlexView_Ascii(DM dm, PetscViewer viewer)
     PetscCall(DMPlexGetDepthStratum(dm, 1, &eStart, &eEnd));
     PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
     PetscCall(DMPlexGetHeightStratum(dm, 1, &fStart, &fEnd));
-    if (lflg) {
+    if (lflg == PETSC_TRUE) {
       DMLabel lbl;
 
       PetscCall(DMGetLabel(dm, lname, &lbl));
@@ -1347,7 +1347,7 @@ static PetscErrorCode DMPlexView_Ascii(DM dm, PetscViewer viewer)
       }
       PetscCall(PetscViewerASCIIPrintf(viewer, ".\n\n\n"));
     }
-    if (drawHasse) {
+    if (drawHasse == PETSC_TRUE) {
       PetscInt maxStratum = PetscMax(vEnd - vStart, PetscMax(eEnd - eStart, PetscMax(fEnd - fStart, cEnd - cStart)));
 
       PetscCall(PetscViewerASCIIPrintf(viewer, "\\newcommand{\\vStart}{%" PetscInt_FMT "}\n", vStart));
@@ -1395,7 +1395,7 @@ static PetscErrorCode DMPlexView_Ascii(DM dm, PetscViewer viewer)
         if (d > 0) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, ","));
         PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "%g", tcoords[d]));
       }
-      if (drawHasse) color = colors[0 % numColors];
+      if (drawHasse == PETSC_TRUE) color = colors[0 % numColors];
       else color = colors[rank % numColors];
       for (l = 0; l < numLabels; ++l) {
         PetscInt val;
@@ -1406,16 +1406,16 @@ static PetscErrorCode DMPlexView_Ascii(DM dm, PetscViewer viewer)
           break;
         }
       }
-      if (drawNumbers[0]) {
+      if (drawNumbers[0] == PETSC_TRUE) {
         PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, ") node(%" PetscInt_FMT "_%d) [draw,shape=circle,color=%s] {%" PetscInt_FMT "};\n", v, rank, color, v));
-      } else if (drawColors[0]) {
-        PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, ") node(%" PetscInt_FMT "_%d) [fill,inner sep=%dpt,shape=circle,color=%s] {};\n", v, rank, !isLabeled ? 1 : 2, color));
+      } else if (drawColors[0] == PETSC_TRUE) {
+        PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, ") node(%" PetscInt_FMT "_%d) [fill,inner sep=%dpt,shape=circle,color=%s] {};\n", v, rank, isLabeled == PETSC_FALSE ? 1 : 2, color));
       } else PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, ") node(%" PetscInt_FMT "_%d) [] {};\n", v, rank));
     }
     PetscCall(VecRestoreArray(coordinates, &coords));
     PetscCall(PetscViewerFlush(viewer));
     /* Plot edges */
-    if (plotEdges) {
+    if (plotEdges == PETSC_TRUE) {
       PetscCall(VecGetArray(coordinates, &coords));
       PetscCall(PetscViewerASCIIPrintf(viewer, "\\path\n"));
       for (e = eStart; e < eEnd; ++e) {
@@ -1444,7 +1444,7 @@ static PetscErrorCode DMPlexView_Ascii(DM dm, PetscViewer viewer)
           if (d > 0) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, ","));
           PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "%g", tcoords[d]));
         }
-        if (drawHasse) color = colors[1 % numColors];
+        if (drawHasse == PETSC_TRUE) color = colors[1 % numColors];
         else color = colors[rank % numColors];
         for (l = 0; l < numLabels; ++l) {
           PetscInt val;
@@ -1461,7 +1461,7 @@ static PetscErrorCode DMPlexView_Ascii(DM dm, PetscViewer viewer)
       PetscCall(PetscViewerASCIIPrintf(viewer, "(0,0);\n"));
     }
     /* Plot cells */
-    if (dim == 3 || !drawNumbers[1]) {
+    if (dim == 3 || drawNumbers[1] == PETSC_FALSE) {
       for (e = eStart; e < eEnd; ++e) {
         const PetscInt *cone;
 
@@ -1485,7 +1485,7 @@ static PetscErrorCode DMPlexView_Ascii(DM dm, PetscViewer viewer)
       for (c = cStart; c < cEnd; ++c) {
         if (wp && !PetscBTLookup(wp, c - pStart)) continue;
         PetscCall(DMPlexGetCellType(dm, c, &ct));
-        if (DMPolytopeTypeIsHybrid(ct)) {
+        if (DMPolytopeTypeIsHybrid(ct) == PETSC_TRUE) {
           const PetscInt *cone;
           PetscInt        coneSize;
 
@@ -1512,7 +1512,7 @@ static PetscErrorCode DMPlexView_Ascii(DM dm, PetscViewer viewer)
             const PetscInt vertex = closure[v % Nv];
 
             if (v > 0) {
-              if (plotEdges) {
+              if (plotEdges == PETSC_TRUE) {
                 const PetscInt *edge;
                 PetscInt        endpoints[2], ne;
 
@@ -1563,7 +1563,7 @@ static PetscErrorCode DMPlexView_Ascii(DM dm, PetscViewer viewer)
         if (d > 0) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, ","));
         PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "%g", ccoords[d]));
       }
-      if (drawHasse) color = colors[depth % numColors];
+      if (drawHasse == PETSC_TRUE) color = colors[depth % numColors];
       else color = colors[rank % numColors];
       for (l = 0; l < numLabels; ++l) {
         PetscInt val;
@@ -1574,13 +1574,13 @@ static PetscErrorCode DMPlexView_Ascii(DM dm, PetscViewer viewer)
           break;
         }
       }
-      if (drawNumbers[dim]) {
+      if (drawNumbers[dim] == PETSC_TRUE) {
         PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, ") node(%" PetscInt_FMT "_%d) [draw,shape=circle,color=%s] {%" PetscInt_FMT "};\n", c, rank, color, c));
-      } else if (drawColors[dim]) {
-        PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, ") node(%" PetscInt_FMT "_%d) [fill,inner sep=%dpt,shape=circle,color=%s] {};\n", c, rank, !isLabeled ? 1 : 2, color));
+      } else if (drawColors[dim] == PETSC_TRUE) {
+        PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, ") node(%" PetscInt_FMT "_%d) [fill,inner sep=%dpt,shape=circle,color=%s] {};\n", c, rank, isLabeled == PETSC_FALSE ? 1 : 2, color));
       } else PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, ") node(%" PetscInt_FMT "_%d) [] {};\n", c, rank));
     }
-    if (drawHasse) {
+    if (drawHasse == PETSC_TRUE) {
       int height = 0;
 
       color = colors[depth % numColors];
@@ -1815,7 +1815,7 @@ static PetscErrorCode DMPlexView_Ascii(DM dm, PetscViewer viewer)
       PetscCall(DMViewSectionFromOptions_Internal(cdm, "-plex_view_section"));
       PetscCall(DMGetPeriodicity(dm, &maxCell, NULL, &L));
       PetscCall(DMGetCoordinatesLocalized(dm, &localized));
-      if (L || localized) {
+      if (L || localized == PETSC_TRUE) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "Periodic mesh"));
         PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
         if (L) {
@@ -1826,7 +1826,7 @@ static PetscErrorCode DMPlexView_Ascii(DM dm, PetscViewer viewer)
           }
           PetscCall(PetscViewerASCIIPrintf(viewer, ")"));
         }
-        PetscCall(PetscViewerASCIIPrintf(viewer, " coordinates %s\n", localized ? "localized" : "not localized"));
+        PetscCall(PetscViewerASCIIPrintf(viewer, " coordinates %s\n", localized == PETSC_TRUE ? "localized" : "not localized"));
         PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_TRUE));
       }
     }
@@ -1878,7 +1878,7 @@ static PetscErrorCode DMPlexView_Ascii(DM dm, PetscViewer viewer)
         DMLabel label;
 
         PetscCall(DMHasLabel(dm, labelNames[l], &flg));
-        if (flg) {
+        if (flg == PETSC_TRUE) {
           PetscCall(DMGetLabel(dm, labelNames[l], &label));
           PetscCall(DMLabelView(label, viewer));
         }
@@ -1895,11 +1895,11 @@ static PetscErrorCode DMPlexView_Ascii(DM dm, PetscViewer viewer)
         if (numLabels) PetscCall(PetscViewerASCIIPrintf(viewer, "Field %s:\n", name));
         PetscCall(PetscViewerASCIIPushTab(viewer));
         if (dm->fields[f].label) PetscCall(DMLabelView(dm->fields[f].label, viewer));
-        if (dm->fields[f].adjacency[0]) {
-          if (dm->fields[f].adjacency[1]) PetscCall(PetscViewerASCIIPrintf(viewer, "adjacency FVM++\n"));
+        if (dm->fields[f].adjacency[0] == PETSC_TRUE) {
+          if (dm->fields[f].adjacency[1] == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "adjacency FVM++\n"));
           else PetscCall(PetscViewerASCIIPrintf(viewer, "adjacency FVM\n"));
         } else {
-          if (dm->fields[f].adjacency[1]) PetscCall(PetscViewerASCIIPrintf(viewer, "adjacency FEM\n"));
+          if (dm->fields[f].adjacency[1] == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "adjacency FEM\n"));
           else PetscCall(PetscViewerASCIIPrintf(viewer, "adjacency FUNKY\n"));
         }
         PetscCall(PetscViewerASCIIPopTab(viewer));
@@ -2088,7 +2088,7 @@ static PetscErrorCode DMPlexView_Draw(DM dm, PetscViewer viewer)
   PetscCall(PetscOptionsGetInt(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_view_draw_line_color", &lineColor, NULL));
   PetscCall(PetscOptionsGetInt(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_view_draw_cell_color", &cellColor, NULL));
   PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_view_draw_affine", &drawAffine, NULL));
-  if (!drawAffine) PetscCall(PetscMalloc2((edgeDiv + 1) * dim, &refCoords, (edgeDiv + 1) * dim, &edgeCoords));
+  if (drawAffine == PETSC_FALSE) PetscCall(PetscMalloc2((edgeDiv + 1) * dim, &refCoords, (edgeDiv + 1) * dim, &edgeCoords));
   PetscCall(DMGetCoordinateDM(dm, &cdm));
   PetscCall(DMGetLocalSection(cdm, &coordSection));
   PetscCall(DMGetCoordinatesLocal(dm, &coordinates));
@@ -2097,7 +2097,7 @@ static PetscErrorCode DMPlexView_Draw(DM dm, PetscViewer viewer)
 
   PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
   PetscCall(PetscDrawIsNull(draw, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscDrawSetTitle(draw, "Mesh"));
 
   PetscCall(DMGetBoundingBox(dm, xyl, xyr));
@@ -2111,11 +2111,11 @@ static PetscErrorCode DMPlexView_Draw(DM dm, PetscViewer viewer)
     PetscBool          isDG;
 
     PetscCall(DMPlexGetCellCoordinates(dm, c, &isDG, &numCoords, &coords_arr, &coords));
-    if (drawAffine) PetscCall(DMPlexDrawCell(dm, draw, lineColor, cellColor, c, coords));
+    if (drawAffine == PETSC_TRUE) PetscCall(DMPlexDrawCell(dm, draw, lineColor, cellColor, c, coords));
     else PetscCall(DMPlexDrawCellHighOrder(dm, draw, c, coords, edgeDiv, refCoords, edgeCoords));
     PetscCall(DMPlexRestoreCellCoordinates(dm, c, &isDG, &numCoords, &coords_arr, &coords));
   }
-  if (!drawAffine) PetscCall(PetscFree2(refCoords, edgeCoords));
+  if (drawAffine == PETSC_FALSE) PetscCall(PetscFree2(refCoords, edgeCoords));
   PetscCall(PetscDrawFlush(draw));
   PetscCall(PetscDrawPause(draw));
   PetscCall(PetscDrawSave(draw));
@@ -2137,7 +2137,7 @@ static PetscErrorCode DMPlexCreateHighOrderSurrogate_Internal(DM dm, DM *hdm)
   PetscOptionsEnd();
   PetscCall(PetscObjectReference((PetscObject)dm));
   *hdm = dm;
-  if (!hoView) PetscFunctionReturn(PETSC_SUCCESS);
+  if (hoView == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMGetCoordinateDM(dm, &cdm));
   PetscCall(DMGetField(cdm, 0, NULL, (PetscObject *)&fe));
   PetscCall(PetscObjectGetClassId((PetscObject)fe, &id));
@@ -2188,29 +2188,29 @@ PetscErrorCode DMView_Plex(DM dm, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWEREXODUSII, &isexodus));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERCGNS, &iscgns));
   PetscCall(PetscObjectHasFunction((PetscObject)viewer, "PetscViewerPythonViewObject_C", &ispython));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscViewerFormat format;
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_GLVIS) PetscCall(DMPlexView_GLVis(dm, viewer));
     else PetscCall(DMPlexView_Ascii(dm, viewer));
-  } else if (ishdf5) {
+  } else if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscCall(DMPlexView_HDF5_Internal(dm, viewer));
 #else
     SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "HDF5 not supported in this build.\nPlease reconfigure using --download-hdf5");
 #endif
-  } else if (isvtk) {
+  } else if (isvtk == PETSC_TRUE) {
     PetscCall(DMPlexVTKWriteAll((PetscObject)dm, viewer));
-  } else if (isdraw) {
+  } else if (isdraw == PETSC_TRUE) {
     DM hdm;
 
     PetscCall(DMPlexCreateHighOrderSurrogate_Internal(dm, &hdm));
     PetscCall(DMPlexView_Draw(hdm, viewer));
     PetscCall(DMDestroy(&hdm));
-  } else if (isglvis) {
+  } else if (isglvis == PETSC_TRUE) {
     PetscCall(DMPlexView_GLVis(dm, viewer));
 #if PetscDefined(HAVE_EXODUSII)
-  } else if (isexodus) {
+  } else if (isexodus == PETSC_TRUE) {
     /*
       ExodusII requires that all sets be part of exactly one cell set.
       If the dm does not have a "Cell Sets" label defined, we create one
@@ -2229,15 +2229,15 @@ PetscErrorCode DMView_Plex(DM dm, PetscViewer viewer)
     PetscCall(DMView_PlexExodusII(dm, viewer));
 #endif
 #if PetscDefined(HAVE_CGNS)
-  } else if (iscgns) {
+  } else if (iscgns == PETSC_TRUE) {
     PetscCall(DMView_PlexCGNS(dm, viewer));
 #endif
-  } else if (ispython) {
+  } else if (ispython == PETSC_TRUE) {
     PetscCall(PetscViewerPythonViewObject(viewer, (PetscObject)dm));
   } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlex writing", ((PetscObject)viewer)->type_name);
   /* Optionally view the partition */
   PetscCall(PetscOptionsHasName(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_partition_view", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Vec ranks;
     PetscCall(DMPlexCreateRankField(dm, &ranks));
     PetscCall(VecView(ranks, viewer));
@@ -2245,7 +2245,7 @@ PetscErrorCode DMView_Plex(DM dm, PetscViewer viewer)
   }
   /* Optionally view a label */
   PetscCall(PetscOptionsGetString(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_label_view", name, sizeof(name), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     DMLabel label;
     Vec     val;
 
@@ -2280,7 +2280,7 @@ PetscErrorCode DMPlexTopologyView(DM dm, PetscViewer viewer)
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
   PetscCall(PetscLogEventBegin(DMPLEX_TopologyView, viewer, 0, 0, 0));
-  if (ishdf5) {
+  if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     IS                globalPointNumbering;
     PetscViewerFormat format;
@@ -2320,7 +2320,7 @@ PetscErrorCode DMPlexCoordinatesView(DM dm, PetscViewer viewer)
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
   PetscCall(PetscLogEventBegin(DMPLEX_CoordinatesView, viewer, 0, 0, 0));
-  if (ishdf5) {
+  if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscViewerFormat format;
 
@@ -2357,7 +2357,7 @@ PetscErrorCode DMPlexLabelsView(DM dm, PetscViewer viewer)
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
   PetscCall(PetscLogEventBegin(DMPLEX_LabelsView, viewer, 0, 0, 0));
-  if (ishdf5) {
+  if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     IS                globalPointNumbering;
     PetscViewerFormat format;
@@ -2405,7 +2405,7 @@ PetscErrorCode DMPlexSectionView(DM dm, PetscViewer viewer, DM sectiondm)
   PetscValidHeaderSpecific(sectiondm, DM_CLASSID, 3);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
   PetscCall(PetscLogEventBegin(DMPLEX_SectionView, viewer, 0, 0, 0));
-  if (ishdf5) {
+  if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscCall(DMPlexSectionView_HDF5_Internal(dm, viewer, sectiondm));
 #else
@@ -2476,13 +2476,13 @@ PetscErrorCode DMPlexGlobalVectorView(DM dm, PetscViewer viewer, DM sectiondm, V
     PetscCall(VecGetLocalSize(vec, &m1));
     PetscCall(DMGetGlobalSection(sectiondm, &section));
     PetscCall(PetscSectionGetIncludesConstraints(section, &includesConstraints));
-    if (includesConstraints) PetscCall(PetscSectionGetStorageSize(section, &m));
+    if (includesConstraints == PETSC_TRUE) PetscCall(PetscSectionGetStorageSize(section, &m));
     else PetscCall(PetscSectionGetConstrainedStorageSize(section, &m));
     PetscCheck(m1 == m, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Global vector size (%" PetscInt_FMT ") != global section storage size (%" PetscInt_FMT ")", m1, m);
   }
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
   PetscCall(PetscLogEventBegin(DMPLEX_GlobalVectorView, viewer, 0, 0, 0));
-  if (ishdf5) {
+  if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscCall(DMPlexGlobalVectorView_HDF5_Internal(dm, viewer, sectiondm, vec));
 #else
@@ -2552,13 +2552,13 @@ PetscErrorCode DMPlexLocalVectorView(DM dm, PetscViewer viewer, DM sectiondm, Ve
     PetscCall(VecGetLocalSize(vec, &m1));
     PetscCall(DMGetLocalSection(sectiondm, &section));
     PetscCall(PetscSectionGetIncludesConstraints(section, &includesConstraints));
-    if (includesConstraints) PetscCall(PetscSectionGetStorageSize(section, &m));
+    if (includesConstraints == PETSC_TRUE) PetscCall(PetscSectionGetStorageSize(section, &m));
     else PetscCall(PetscSectionGetConstrainedStorageSize(section, &m));
     PetscCheck(m1 == m, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Local vector size (%" PetscInt_FMT ") != local section storage size (%" PetscInt_FMT ")", m1, m);
   }
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
   PetscCall(PetscLogEventBegin(DMPLEX_LocalVectorView, viewer, 0, 0, 0));
-  if (ishdf5) {
+  if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscCall(DMPlexLocalVectorView_HDF5_Internal(dm, viewer, sectiondm, vec));
 #else
@@ -2577,7 +2577,7 @@ PetscErrorCode DMLoad_Plex(DM dm, PetscViewer viewer)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
-  if (ishdf5) {
+  if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscViewerFormat format;
     PetscCall(PetscViewerGetFormat(viewer, &format));
@@ -2621,7 +2621,7 @@ PetscErrorCode DMPlexTopologyLoad(DM dm, PetscViewer viewer, PetscSF *globalToLo
   if (globalToLocalPointSF) PetscAssertPointer(globalToLocalPointSF, 3);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
   PetscCall(PetscLogEventBegin(DMPLEX_TopologyLoad, viewer, 0, 0, 0));
-  if (ishdf5) {
+  if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscViewerFormat format;
 
@@ -2661,7 +2661,7 @@ PetscErrorCode DMPlexCoordinatesLoad(DM dm, PetscViewer viewer, PetscSF globalTo
   PetscValidHeaderSpecific(globalToLocalPointSF, PETSCSF_CLASSID, 3);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
   PetscCall(PetscLogEventBegin(DMPLEX_CoordinatesLoad, viewer, 0, 0, 0));
-  if (ishdf5) {
+  if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscViewerFormat format;
 
@@ -2704,7 +2704,7 @@ PetscErrorCode DMPlexLabelsLoad(DM dm, PetscViewer viewer, PetscSF globalToLocal
   if (globalToLocalPointSF) PetscValidHeaderSpecific(globalToLocalPointSF, PETSCSF_CLASSID, 3);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
   PetscCall(PetscLogEventBegin(DMPLEX_LabelsLoad, viewer, 0, 0, 0));
-  if (ishdf5) {
+  if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscViewerFormat format;
 
@@ -2782,7 +2782,7 @@ PetscErrorCode DMPlexSectionLoad(DM dm, PetscViewer viewer, PeOp DM sectiondm, P
   if (localDofSF) PetscAssertPointer(localDofSF, 6);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
   PetscCall(PetscLogEventBegin(DMPLEX_SectionLoad, viewer, 0, 0, 0));
-  if (ishdf5) {
+  if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscCall(DMPlexSectionLoad_HDF5_Internal(dm, viewer, sectiondm, globalToLocalPointSF, globalDofSF, localDofSF));
 #else
@@ -2852,13 +2852,13 @@ PetscErrorCode DMPlexGlobalVectorLoad(DM dm, PetscViewer viewer, DM sectiondm, P
     PetscCall(VecGetLocalSize(vec, &m1));
     PetscCall(DMGetGlobalSection(sectiondm, &section));
     PetscCall(PetscSectionGetIncludesConstraints(section, &includesConstraints));
-    if (includesConstraints) PetscCall(PetscSectionGetStorageSize(section, &m));
+    if (includesConstraints == PETSC_TRUE) PetscCall(PetscSectionGetStorageSize(section, &m));
     else PetscCall(PetscSectionGetConstrainedStorageSize(section, &m));
     PetscCheck(m1 == m, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Global vector size (%" PetscInt_FMT ") != global section storage size (%" PetscInt_FMT ")", m1, m);
   }
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
   PetscCall(PetscLogEventBegin(DMPLEX_GlobalVectorLoad, viewer, 0, 0, 0));
-  if (ishdf5) {
+  if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscCall(DMPlexVecLoad_HDF5_Internal(dm, viewer, sectiondm, sf, vec));
 #else
@@ -2928,13 +2928,13 @@ PetscErrorCode DMPlexLocalVectorLoad(DM dm, PetscViewer viewer, DM sectiondm, Pe
     PetscCall(VecGetLocalSize(vec, &m1));
     PetscCall(DMGetLocalSection(sectiondm, &section));
     PetscCall(PetscSectionGetIncludesConstraints(section, &includesConstraints));
-    if (includesConstraints) PetscCall(PetscSectionGetStorageSize(section, &m));
+    if (includesConstraints == PETSC_TRUE) PetscCall(PetscSectionGetStorageSize(section, &m));
     else PetscCall(PetscSectionGetConstrainedStorageSize(section, &m));
     PetscCheck(m1 == m, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Local vector size (%" PetscInt_FMT ") != local section storage size (%" PetscInt_FMT ")", m1, m);
   }
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
   PetscCall(PetscLogEventBegin(DMPLEX_LocalVectorLoad, viewer, 0, 0, 0));
-  if (ishdf5) {
+  if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscCall(DMPlexVecLoad_HDF5_Internal(dm, viewer, sectiondm, sf, vec));
 #else
@@ -3048,14 +3048,14 @@ PetscErrorCode DMCreateMatrix_Plex(DM dm, Mat *J)
   PetscCall(PetscStrcmp(mtype, MATSEQSBAIJ, &isSymSeqBlock));
   PetscCall(PetscStrcmp(mtype, MATMPISBAIJ, &isSymMPIBlock));
   PetscCall(PetscStrcmp(mtype, MATIS, &isMatIS));
-  if (!isShell) {
+  if (isShell == PETSC_FALSE) {
     // There are three states with pblocks, since block starts can have no dofs:
     // UNKNOWN) New Block:   An open block has been signalled by pblocks[p] == 1
     // TRUE)    Block Start: The first entry in a block has been added
     // FALSE)   Block Add:   An additional block entry has been added, since pblocks[p] == 0
     PetscBT         blst;
     PetscBool3      bstate     = PETSC_BOOL3_UNKNOWN;
-    PetscBool       fillMatrix = (PetscBool)(!dm->prealloc_only && !isMatIS);
+    PetscBool       fillMatrix = (PetscBool)(dm->prealloc_only == PETSC_FALSE && isMatIS == PETSC_FALSE);
     const PetscInt *perm       = NULL;
     PetscInt       *dnz, *onz, *dnzu, *onzu, bsLocal[2], bsMinMax[2], *pblocks;
     PetscInt        pStart, pEnd, dof, cdof, num_fields;
@@ -3131,7 +3131,7 @@ PetscErrorCode DMCreateMatrix_Plex(DM dm, Mat *J)
     else bs = bsMinMax[0];
     bs = PetscMax(1, bs);
     PetscCall(MatSetLocalToGlobalMapping(*J, ltog, ltog));
-    if (dm->prealloc_skip) { // User will likely use MatSetPreallocationCOO(), but still set structural parameters
+    if (dm->prealloc_skip == PETSC_TRUE) { // User will likely use MatSetPreallocationCOO(), but still set structural parameters
       PetscCall(MatSetBlockSize(*J, bs));
       PetscCall(MatSetUp(*J));
     } else {
@@ -4099,7 +4099,7 @@ static inline PetscErrorCode DMPlexGetTransitiveClosure_Hot_Private(DM dm, Petsc
 {
   PetscFunctionBeginHot;
   if (PetscDefined(USE_DEBUG) || ((DM_Plex *)dm->data)->tr) {
-    if (useCone) {
+    if (useCone == PETSC_TRUE) {
       PetscCall(DMPlexGetConeSize(dm, p, size));
       PetscCall(DMPlexGetOrientedCone(dm, p, arr, ornt));
     } else {
@@ -4109,7 +4109,7 @@ static inline PetscErrorCode DMPlexGetTransitiveClosure_Hot_Private(DM dm, Petsc
   } else {
     DM_Plex *mesh = (DM_Plex *)dm->data;
 
-    if (useCone) {
+    if (useCone == PETSC_TRUE) {
       const PetscSection s   = mesh->coneSection;
       const PetscInt     ps  = p - s->pStart;
       const PetscInt     off = s->atlasOff[ps];
@@ -4133,7 +4133,7 @@ static inline PetscErrorCode DMPlexRestoreTransitiveClosure_Hot_Private(DM dm, P
 {
   PetscFunctionBeginHot;
   if (PetscDefined(USE_DEBUG) || ((DM_Plex *)dm->data)->tr) {
-    if (useCone) PetscCall(DMPlexRestoreOrientedCone(dm, p, arr, ornt));
+    if (useCone == PETSC_TRUE) PetscCall(DMPlexRestoreOrientedCone(dm, p, arr, ornt));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -4274,7 +4274,7 @@ PetscErrorCode DMPlexGetTransitiveClosure_Internal(DM dm, PetscInt p, PetscInt o
   }
   PetscCall(DMPlexGetCellType(dm, p, &ct));
   if (ct == DM_POLYTOPE_FV_GHOST || ct == DM_POLYTOPE_INTERIOR_GHOST || ct == DM_POLYTOPE_UNKNOWN || ct == DM_POLYTOPE_UNKNOWN_CELL || ct == DM_POLYTOPE_UNKNOWN_FACE) ct = DM_POLYTOPE_UNKNOWN;
-  if (DMPolytopeTypeIsHybrid(ct) && ct != DM_POLYTOPE_POINT_PRISM_TENSOR) {
+  if (DMPolytopeTypeIsHybrid(ct) == PETSC_TRUE && ct != DM_POLYTOPE_POINT_PRISM_TENSOR) {
     PetscCall(DMPlexTransitiveClosure_Tensor_Internal(dm, p, ct, ornt, useCone, numPoints, points));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -4467,7 +4467,7 @@ PetscErrorCode DMCreateSubDM_Plex(DM dm, PetscInt numFields, const PetscInt fiel
   if (subdm) PetscCall(DMClone(dm, subdm));
   PetscCall(DMCreateSectionSubDM(dm, numFields, fields, NULL, NULL, is, subdm));
   if (subdm) (*subdm)->useNatural = dm->useNatural;
-  if (dm->useNatural && dm->sfMigration) {
+  if (dm->useNatural == PETSC_TRUE && dm->sfMigration) {
     PetscSF sfNatural;
 
     (*subdm)->sfMigration = dm->sfMigration;
@@ -4487,7 +4487,7 @@ PetscErrorCode DMCreateSuperDM_Plex(DM dms[], PetscInt len, IS **is, DM *superdm
   PetscCall(DMCreateSectionSuperDM(dms, len, is, superdm));
   (*superdm)->useNatural = PETSC_FALSE;
   for (i = 0; i < len; i++) {
-    if (dms[i]->useNatural && dms[i]->sfMigration) {
+    if (dms[i]->useNatural == PETSC_TRUE && dms[i]->sfMigration) {
       PetscSF sfNatural;
 
       (*superdm)->sfMigration = dms[i]->sfMigration;
@@ -4578,7 +4578,7 @@ static PetscErrorCode DMPlexCreateDepthStratum(DM dm, DMLabel label, PetscInt de
         break;
       }
     }
-    PetscCheck(!overlap, PETSC_COMM_SELF, PETSC_ERR_PLIB, "New depth %" PetscInt_FMT " range [%" PetscInt_FMT ",%" PetscInt_FMT ") overlaps with depth %" PetscInt_FMT " range [%" PetscInt_FMT ",%" PetscInt_FMT ")", depth, pStart, pEnd, level, qStart, qEnd);
+    PetscCheck(overlap == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "New depth %" PetscInt_FMT " range [%" PetscInt_FMT ",%" PetscInt_FMT ") overlaps with depth %" PetscInt_FMT " range [%" PetscInt_FMT ",%" PetscInt_FMT ")", depth, pStart, pEnd, level, qStart, qEnd);
   }
   PetscCall(ISCreateStride(PETSC_COMM_SELF, pEnd - pStart, pStart, 1, &stratumIS));
   PetscCall(DMLabelSetStratumIS(label, depth, stratumIS));
@@ -4712,13 +4712,13 @@ static PetscErrorCode DMPlexStratify_Topological_Private(DM dm, DMLabel label)
         } else {
           if (bounds[l * 2 + 1] > bounds[level * 2 + 0]) intersect = PETSC_TRUE;
         }
-        if (intersect) {
+        if (intersect == PETSC_TRUE) {
           PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] numRoots %" PetscInt_FMT " numLeaves %" PetscInt_FMT "\n", PetscGlobalRank, numRoots, numLeaves));
           for (PetscInt m = 0; m < level; ++m) {
             PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d]   Level %" PetscInt_FMT " [%" PetscInt_FMT ", %" PetscInt_FMT ")\n", PetscGlobalRank, m, bounds[m * 2 + 0], bounds[m * 2 + 1]));
           }
         }
-        PetscCheck(!intersect, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Depth %" PetscInt_FMT " [%" PetscInt_FMT ", %" PetscInt_FMT ") intersects depth %" PetscInt_FMT " [%" PetscInt_FMT ", %" PetscInt_FMT ")", level, bounds[level * 2 + 0], bounds[level * 2 + 1], l, bounds[l * 2 + 0], bounds[l * 2 + 1]);
+        PetscCheck(intersect == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Depth %" PetscInt_FMT " [%" PetscInt_FMT ", %" PetscInt_FMT ") intersects depth %" PetscInt_FMT " [%" PetscInt_FMT ", %" PetscInt_FMT ")", level, bounds[level * 2 + 0], bounds[level * 2 + 1], l, bounds[l * 2 + 0], bounds[l * 2 + 1]);
       }
       PetscCheck(level <= dim + 1 || sMax < sMin, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Mesh of dimension %" PetscInt_FMT " trying to create depth %" PetscInt_FMT " [%" PetscInt_FMT ", %" PetscInt_FMT ") with chart [%" PetscInt_FMT ", %" PetscInt_FMT ")", dim, level, sMin, sMax + 1, pStart, pEnd);
     }
@@ -4784,7 +4784,7 @@ PetscErrorCode DMPlexStratify(DM dm)
   PetscCall(DMPlexGetDepthLabel(dm, &label));
 
   PetscCall(PetscOptionsGetBool(NULL, dm->hdr.prefix, "-dm_plex_stratify_celltype", &flg, NULL));
-  if (flg) PetscCall(DMPlexStratify_CellType_Private(dm, label));
+  if (flg == PETSC_TRUE) PetscCall(DMPlexStratify_CellType_Private(dm, label));
   else PetscCall(DMPlexStratify_Topological_Private(dm, label));
 
   { /* just in case there is an empty process */
@@ -4854,7 +4854,7 @@ PetscErrorCode DMPlexComputeCellType_Internal(DM dm, PetscInt p, PetscInt pdepth
           ct = DM_POLYTOPE_NGON;
           break;
         case 3:
-          ct = preferTensor ? DM_POLYTOPE_TRI_PRISM_TENSOR : DM_POLYTOPE_TRI_PRISM;
+          ct = preferTensor == PETSC_TRUE ? DM_POLYTOPE_TRI_PRISM_TENSOR : DM_POLYTOPE_TRI_PRISM;
           break;
         default:
           break;
@@ -4920,7 +4920,7 @@ PetscErrorCode DMPlexComputeCellType_Internal(DM dm, PetscInt p, PetscInt pdepth
           PetscCall(DMPlexGetConeSize(dm, cone[0], &faceConeSize));
           switch (faceConeSize) {
           case 3:
-            ct = preferTensor ? DM_POLYTOPE_TRI_PRISM_TENSOR : DM_POLYTOPE_TRI_PRISM;
+            ct = preferTensor == PETSC_TRUE ? DM_POLYTOPE_TRI_PRISM_TENSOR : DM_POLYTOPE_TRI_PRISM;
             break;
           case 4:
             ct = DM_POLYTOPE_PYRAMID;
@@ -5966,7 +5966,7 @@ PetscErrorCode DMCreateCoordinateDM_Plex(DM dm, DM *cdm)
   PetscCall(DMSetNumFields(*cdm, 1));
   PetscCall(DMCreateDS(*cdm));
   (*cdm)->cloneOpts = PETSC_TRUE;
-  if (dm->setfromoptionscalled) PetscCall(DMSetFromOptions(*cdm));
+  if (dm->setfromoptionscalled == PETSC_TRUE) PetscCall(DMSetFromOptions(*cdm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -5988,7 +5988,7 @@ PetscErrorCode DMCreateCellCoordinateDM_Plex(DM dm, DM *cdm)
   PetscCall(DMSetNumFields(*cdm, 1));
   PetscCall(DMCreateDS(*cdm));
   (*cdm)->cloneOpts = PETSC_TRUE;
-  if (dm->setfromoptionscalled) PetscCall(DMSetFromOptions(*cdm));
+  if (dm->setfromoptionscalled == PETSC_TRUE) PetscCall(DMSetFromOptions(*cdm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -6171,7 +6171,7 @@ static PetscErrorCode PetscSectionFieldGetTensorDegree_Private(DM dm, PetscSecti
     PetscCall(PetscDualSpaceLagrangeGetContinuity(dsp, continuous));
     PetscCall(PetscDualSpaceLagrangeGetTensor(dsp, tensor));
     /* The roots below are integers in exact arithmetic, so round to nearest. */
-    if (*tensor) {
+    if (*tensor == PETSC_TRUE) {
       *k = (PetscInt)PetscRintReal(PetscPowReal(dual_space_size / *Nc, 1.0 / dim)) - 1;
     } else {
       switch (dim) {
@@ -6198,7 +6198,7 @@ static PetscErrorCode PetscSectionFieldGetTensorDegree_Private(DM dm, PetscSecti
 static PetscErrorCode GetFieldSize_Private(PetscInt dim, PetscInt k, PetscBool tensor, PetscInt *dof)
 {
   PetscFunctionBeginHot;
-  if (tensor) {
+  if (tensor == PETSC_TRUE) {
     *dof = PetscPowInt(k + 1, dim);
   } else {
     switch (dim) {
@@ -6322,8 +6322,8 @@ PetscErrorCode DMPlexSetClosurePermutationTensor(DM dm, PetscInt point, PetscSec
       PetscInt dof;
 
       PetscCall(PetscSectionFieldGetTensorDegree_Private(dm, section, f, eStart, &Nc, &k, &continuous, &tensor));
-      PetscCheck(dim == 1 || tensor || !continuous, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Continuous field %" PetscInt_FMT " must have a tensor product discretization", f);
-      if (!continuous && d < dim) continue;
+      PetscCheck(dim == 1 || tensor == PETSC_TRUE || continuous == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Continuous field %" PetscInt_FMT " must have a tensor product discretization", f);
+      if (continuous == PETSC_FALSE && d < dim) continue;
       PetscCall(GetFieldSize_Private(d, k, tensor, &dof));
       size += dof * Nc;
     }
@@ -6332,12 +6332,12 @@ PetscErrorCode DMPlexSetClosurePermutationTensor(DM dm, PetscInt point, PetscSec
       switch (d) {
       case 1:
         PetscCall(PetscSectionFieldGetTensorDegree_Private(dm, section, f, eStart, &Nc, &k, &continuous, &tensor));
-        if (!continuous && d < dim) continue;
+        if (continuous == PETSC_FALSE && d < dim) continue;
         /*
          Original ordering is [ edge of length k-1; vtx0; vtx1 ]
          We want              [ vtx0; edge of length k-1; vtx1 ]
          */
-        if (continuous) {
+        if (continuous == PETSC_TRUE) {
           for (c = 0; c < Nc; c++, offset++) perm[offset] = (k - 1) * Nc + c + foffset;
           for (i = 0; i < k - 1; i++)
             for (c = 0; c < Nc; c++, offset++) perm[offset] = i * Nc + c + foffset;
@@ -6354,14 +6354,14 @@ PetscErrorCode DMPlexSetClosurePermutationTensor(DM dm, PetscInt point, PetscSec
       case 2:
         /* The original quad closure is oriented clockwise, {f, e_b, e_r, e_t, e_l, v_lb, v_rb, v_tr, v_tl} */
         PetscCall(PetscSectionFieldGetTensorDegree_Private(dm, section, f, eStart, &Nc, &k, &continuous, &tensor));
-        if (!continuous && d < dim) continue;
+        if (continuous == PETSC_FALSE && d < dim) continue;
         /* The SEM order is
 
          v_lb, {e_b}, v_rb,
          e^{(k-1)-i}_l, {f^{i*(k-1)}}, e^i_r,
          v_lt, reverse {e_t}, v_rt
          */
-        if (continuous) {
+        if (continuous == PETSC_TRUE) {
           const PetscInt of   = 0;
           const PetscInt oeb  = of + PetscSqr(k - 1);
           const PetscInt oer  = oeb + (k - 1);
@@ -6408,7 +6408,7 @@ PetscErrorCode DMPlexSetClosurePermutationTensor(DM dm, PetscInt point, PetscSec
          v_blf, v_blb, v_brb, v_brf, v_tlf, v_trf, v_trb, v_tlb}
          */
         PetscCall(PetscSectionFieldGetTensorDegree_Private(dm, section, f, eStart, &Nc, &k, &continuous, &tensor));
-        if (!continuous && d < dim) continue;
+        if (continuous == PETSC_FALSE && d < dim) continue;
         /* The SEM order is
          Bottom Slice
          v_blf, {e^{(k-1)-n}_bf}, v_brf,
@@ -6425,7 +6425,7 @@ PetscErrorCode DMPlexSetClosurePermutationTensor(DM dm, PetscInt point, PetscSec
          e^{(k-1)-i}_tl, {f^{i*(k-1)}_t}, e^{i}_tr,
          v_tlb, {e^{(k-1)-n}_tb}, v_trb,
          */
-        if (continuous) {
+        if (continuous == PETSC_TRUE) {
           const PetscInt oc    = 0;
           const PetscInt ofb   = oc + PetscSqr(k - 1) * (k - 1);
           const PetscInt oft   = ofb + PetscSqr(k - 1);
@@ -6664,8 +6664,8 @@ PetscErrorCode DMPlexSetClosurePermutationLexicographic(DM dm, PetscInt point, P
       PetscInt dof;
 
       PetscCall(PetscSectionFieldGetTensorDegree_Private(dm, section, f, eStart, &Nc, &k, &continuous, &tensor));
-      PetscCheck(dim == 1 || !tensor, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Field %" PetscInt_FMT " should not have a tensor product discretization", f);
-      if (!continuous && d < dim) continue;
+      PetscCheck(dim == 1 || tensor == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Field %" PetscInt_FMT " should not have a tensor product discretization", f);
+      if (continuous == PETSC_FALSE && d < dim) continue;
       PetscCall(GetFieldSize_Private(d, k, tensor, &dof));
       size += dof * Nc;
     }
@@ -6674,12 +6674,12 @@ PetscErrorCode DMPlexSetClosurePermutationLexicographic(DM dm, PetscInt point, P
       switch (d) {
       case 1:
         PetscCall(PetscSectionFieldGetTensorDegree_Private(dm, section, f, eStart, &Nc, &k, &continuous, &tensor));
-        if (!continuous && d < dim) continue;
+        if (continuous == PETSC_FALSE && d < dim) continue;
         /*
          Original ordering is [ edge of length k-1; vtx0; vtx1 ]
          We want              [ vtx0; edge of length k-1; vtx1 ]
          */
-        if (continuous) {
+        if (continuous == PETSC_TRUE) {
           for (c = 0; c < Nc; c++, offset++) perm[offset] = (k - 1) * Nc + c + foffset;
           for (i = 0; i < k - 1; i++)
             for (c = 0; c < Nc; c++, offset++) perm[offset] = i * Nc + c + foffset;
@@ -6696,14 +6696,14 @@ PetscErrorCode DMPlexSetClosurePermutationLexicographic(DM dm, PetscInt point, P
       case 2:
         /* The original tri closure is oriented clockwise, {f, e_b, e_r, e_l, v_lb, v_rb, v_lt} */
         PetscCall(PetscSectionFieldGetTensorDegree_Private(dm, section, f, eStart, &Nc, &k, &continuous, &tensor));
-        if (!continuous && d < dim) continue;
+        if (continuous == PETSC_FALSE && d < dim) continue;
         /* The SEM order is
 
          v_lb, {e_b}, v_rb,
          e^{(k-1)-i}_l, {f^{i*(k-1-i)}}, e^i_r,
          v_lt
          */
-        if (continuous) {
+        if (continuous == PETSC_TRUE) {
           const PetscInt of   = 0;
           const PetscInt oeb  = of + (k - 2) * (k - 1) / 2;
           const PetscInt oer  = oeb + (k - 1);
@@ -6746,7 +6746,7 @@ PetscErrorCode DMPlexSetClosurePermutationLexicographic(DM dm, PetscInt point, P
          v_blf, v_blb, v_brf, v_tlf}
          */
         PetscCall(PetscSectionFieldGetTensorDegree_Private(dm, section, f, eStart, &Nc, &k, &continuous, &tensor));
-        if (!continuous && d < dim) continue;
+        if (continuous == PETSC_FALSE && d < dim) continue;
         /* The SEM order (starting on the left edge since GMsh flips the bottom face) is
          Bottom Slice
          v_blb, {e^{-n}_bl}, v_blf,
@@ -6761,7 +6761,7 @@ PetscErrorCode DMPlexSetClosurePermutationLexicographic(DM dm, PetscInt point, P
          Top Slice
          v_tlf,
          */
-        if (continuous) {
+        if (continuous == PETSC_TRUE) {
           const PetscInt oc    = 0;
           const PetscInt ofb   = oc + (k - 3) * (k - 2) * (k - 1) / 6;
           const PetscInt ofl   = ofb + (k - 2) * (k - 1) / 2;
@@ -7239,7 +7239,7 @@ PetscErrorCode DMPlexVecGetOrientedClosure(DM dm, PetscSection section, PetscBoo
     if (*values) {
       PetscCheck(*csize >= asize, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Provided array size %" PetscInt_FMT " not sufficient to hold closure size %" PetscInt_FMT, *csize, asize);
     } else PetscCall(DMGetWorkArray(dm, asize, MPIU_SCALAR, values));
-    if (useClPerm) PetscCall(PetscSectionGetClosureInversePermutation_Internal(section, (PetscObject)dm, depth, asize, &perm));
+    if (useClPerm == PETSC_TRUE) PetscCall(PetscSectionGetClosureInversePermutation_Internal(section, (PetscObject)dm, depth, asize, &perm));
     PetscCall(VecGetArrayRead(v, &vArray));
     /* Get values */
     if (numFields > 0) PetscCall(DMPlexVecGetClosure_Fields_Static(dm, section, numPoints, points, numFields, perm, vArray, &size, *values));
@@ -7513,7 +7513,7 @@ static inline PetscErrorCode updatePoint_private(PetscSection section, PetscInt 
   PetscCall(PetscSectionGetConstraintDof(section, point, &cdof));
   PetscCall(PetscSectionGetOffset(section, point, &off));
   a = &array[off];
-  if (!cdof || setBC) {
+  if (!cdof || setBC == PETSC_TRUE) {
     if (clperm) {
       if (perm) {
         for (k = 0; k < dof; ++k) fuse(&a[k], values[clperm[offset + perm[k]]] * (flip ? flip[perm[k]] : 1.));
@@ -7632,7 +7632,7 @@ static inline PetscErrorCode updatePointFields_private(PetscSection section, Pet
   PetscCall(PetscSectionGetFieldConstraintDof(section, point, f, &fcdof));
   PetscCall(PetscSectionGetFieldOffset(section, point, f, &foff));
   a = &array[foff];
-  if (!fcdof || setBC) {
+  if (!fcdof || setBC == PETSC_TRUE) {
     if (clperm) {
       if (perm) {
         for (b = 0; b < fdof; b++) fuse(&a[b], values[clperm[foffset + perm[b]]] * (flip ? flip[perm[b]] : 1.));
@@ -7720,7 +7720,7 @@ static inline PetscErrorCode updatePointFieldsBC_private(PetscSection section, P
               ++cind;
               fcSet = PETSC_TRUE;
             }
-            if (ncSet && fcSet) fuse(&a[b], values[clperm[foffset + perm[b]]] * (flip ? flip[perm[b]] : 1.));
+            if (ncSet == PETSC_TRUE && fcSet == PETSC_TRUE) fuse(&a[b], values[clperm[foffset + perm[b]]] * (flip ? flip[perm[b]] : 1.));
           }
         } else {
           for (b = 0; b < fdof; b++) {
@@ -7742,7 +7742,7 @@ static inline PetscErrorCode updatePointFieldsBC_private(PetscSection section, P
               ++cind;
               fcSet = PETSC_TRUE;
             }
-            if (ncSet && fcSet) fuse(&a[b], values[clperm[foffset + b]] * (flip ? flip[b] : 1.));
+            if (ncSet == PETSC_TRUE && fcSet == PETSC_TRUE) fuse(&a[b], values[clperm[foffset + b]] * (flip ? flip[b] : 1.));
           }
         } else {
           for (b = 0; b < fdof; b++) {
@@ -7766,7 +7766,7 @@ static inline PetscErrorCode updatePointFieldsBC_private(PetscSection section, P
               ++cind;
               fcSet = PETSC_TRUE;
             }
-            if (ncSet && fcSet) fuse(&a[b], values[foffset + perm[b]] * (flip ? flip[perm[b]] : 1.));
+            if (ncSet == PETSC_TRUE && fcSet == PETSC_TRUE) fuse(&a[b], values[foffset + perm[b]] * (flip ? flip[perm[b]] : 1.));
           }
         } else {
           for (b = 0; b < fdof; b++) {
@@ -7788,7 +7788,7 @@ static inline PetscErrorCode updatePointFieldsBC_private(PetscSection section, P
               ++cind;
               fcSet = PETSC_TRUE;
             }
-            if (ncSet && fcSet) fuse(&a[b], values[foffset + b] * (flip ? flip[b] : 1.));
+            if (ncSet == PETSC_TRUE && fcSet == PETSC_TRUE) fuse(&a[b], values[foffset + b] * (flip ? flip[b] : 1.));
           }
         } else {
           for (b = 0; b < fdof; b++) {
@@ -8062,7 +8062,7 @@ static inline PetscErrorCode CheckPoint_Private(DMLabel label, PetscInt labelId,
     PetscInt fdof;
 
     PetscCall(DMLabelStratumHasPoint(label, labelId, point, contains));
-    if (!*contains) {
+    if (*contains == PETSC_FALSE) {
       PetscCall(PetscSectionGetFieldDof(section, point, f, &fdof));
       *offset += fdof;
       PetscFunctionReturn(PETSC_SUCCESS);
@@ -8098,7 +8098,7 @@ PetscErrorCode DMPlexVecSetFieldClosure_Internal(DM dm, PetscSection section, Ve
     const PetscScalar **flips = NULL;
     PetscBool           contains;
 
-    if (!fieldActive[f]) {
+    if (fieldActive[f] == PETSC_FALSE) {
       for (p = 0; p < numPoints * 2; p += 2) {
         PetscInt fdof;
         PetscCall(PetscSectionGetFieldDof(section, points[p], f, &fdof));
@@ -8114,7 +8114,7 @@ PetscErrorCode DMPlexVecSetFieldClosure_Internal(DM dm, PetscSection section, Ve
         const PetscInt    *perm  = perms ? perms[p] : NULL;
         const PetscScalar *flip  = flips ? flips[p] : NULL;
         PetscCall(CheckPoint_Private(label, labelId, section, point, f, &offset, &contains));
-        if (!contains) continue;
+        if (contains == PETSC_FALSE) continue;
         PetscCall(updatePointFields_private(section, point, perm, flip, f, insert, PETSC_FALSE, NULL, values, &offset, array));
       }
       break;
@@ -8124,7 +8124,7 @@ PetscErrorCode DMPlexVecSetFieldClosure_Internal(DM dm, PetscSection section, Ve
         const PetscInt    *perm  = perms ? perms[p] : NULL;
         const PetscScalar *flip  = flips ? flips[p] : NULL;
         PetscCall(CheckPoint_Private(label, labelId, section, point, f, &offset, &contains));
-        if (!contains) continue;
+        if (contains == PETSC_FALSE) continue;
         PetscCall(updatePointFields_private(section, point, perm, flip, f, insert, PETSC_TRUE, NULL, values, &offset, array));
       }
       break;
@@ -8134,7 +8134,7 @@ PetscErrorCode DMPlexVecSetFieldClosure_Internal(DM dm, PetscSection section, Ve
         const PetscInt    *perm  = perms ? perms[p] : NULL;
         const PetscScalar *flip  = flips ? flips[p] : NULL;
         PetscCall(CheckPoint_Private(label, labelId, section, point, f, &offset, &contains));
-        if (!contains) continue;
+        if (contains == PETSC_FALSE) continue;
         PetscCall(updatePointFieldsBC_private(section, point, perm, flip, f, Ncc, comps, insert, NULL, values, &offset, array));
       }
       break;
@@ -8144,7 +8144,7 @@ PetscErrorCode DMPlexVecSetFieldClosure_Internal(DM dm, PetscSection section, Ve
         const PetscInt    *perm  = perms ? perms[p] : NULL;
         const PetscScalar *flip  = flips ? flips[p] : NULL;
         PetscCall(CheckPoint_Private(label, labelId, section, point, f, &offset, &contains));
-        if (!contains) continue;
+        if (contains == PETSC_FALSE) continue;
         PetscCall(updatePointFields_private(section, point, perm, flip, f, add, PETSC_FALSE, NULL, values, &offset, array));
       }
       break;
@@ -8154,7 +8154,7 @@ PetscErrorCode DMPlexVecSetFieldClosure_Internal(DM dm, PetscSection section, Ve
         const PetscInt    *perm  = perms ? perms[p] : NULL;
         const PetscScalar *flip  = flips ? flips[p] : NULL;
         PetscCall(CheckPoint_Private(label, labelId, section, point, f, &offset, &contains));
-        if (!contains) continue;
+        if (contains == PETSC_FALSE) continue;
         PetscCall(updatePointFields_private(section, point, perm, flip, f, add, PETSC_TRUE, NULL, values, &offset, array));
       }
       break;
@@ -8223,10 +8223,10 @@ PetscErrorCode DMPlexGetIndicesPoint_Internal(PetscSection section, PetscBool is
   PetscInt        cind = 0, k;
 
   PetscFunctionBegin;
-  PetscCheck(islocal || !setBC, PetscObjectComm((PetscObject)section), PETSC_ERR_ARG_INCOMP, "setBC incompatible with global indices; use a local section or disable setBC");
+  PetscCheck(islocal == PETSC_TRUE || setBC == PETSC_FALSE, PetscObjectComm((PetscObject)section), PETSC_ERR_ARG_INCOMP, "setBC incompatible with global indices; use a local section or disable setBC");
   PetscCall(PetscSectionGetDof(section, point, &dof));
   PetscCall(PetscSectionGetConstraintDof(section, point, &cdof));
-  if (!cdof || setBC) {
+  if (!cdof || setBC == PETSC_TRUE) {
     for (k = 0; k < dof; ++k) {
       const PetscInt preind = perm ? *loff + perm[k] : *loff + k;
       const PetscInt ind    = indperm ? indperm[preind] : preind;
@@ -8244,7 +8244,7 @@ PetscErrorCode DMPlexGetIndicesPoint_Internal(PetscSection section, PetscBool is
         indices[ind] = -(off + k + 1);
         ++cind;
       } else {
-        indices[ind] = off + k - (islocal ? 0 : cind);
+        indices[ind] = off + k - (islocal == PETSC_TRUE ? 0 : cind);
       }
     }
   }
@@ -8296,7 +8296,7 @@ PetscErrorCode DMPlexGetIndicesPointFields_Internal(PetscSection section, PetscB
   PetscInt numFields, foff, f;
 
   PetscFunctionBegin;
-  PetscCheck(islocal || !setBC, PetscObjectComm((PetscObject)section), PETSC_ERR_ARG_INCOMP, "setBC incompatible with global indices; use a local section or disable setBC");
+  PetscCheck(islocal == PETSC_TRUE || setBC == PETSC_FALSE, PetscObjectComm((PetscObject)section), PETSC_ERR_ARG_INCOMP, "setBC incompatible with global indices; use a local section or disable setBC");
   PetscCall(PetscSectionGetNumFields(section, &numFields));
   for (f = 0, foff = 0; f < numFields; ++f) {
     PetscInt        fdof, cfdof;
@@ -8306,7 +8306,7 @@ PetscErrorCode DMPlexGetIndicesPointFields_Internal(PetscSection section, PetscB
 
     PetscCall(PetscSectionGetFieldDof(section, point, f, &fdof));
     PetscCall(PetscSectionGetFieldConstraintDof(section, point, f, &cfdof));
-    if (!cfdof || setBC) {
+    if (!cfdof || setBC == PETSC_TRUE) {
       for (b = 0; b < fdof; ++b) {
         const PetscInt preind = perm ? foffs[f] + perm[b] : foffs[f] + b;
         const PetscInt ind    = indperm ? indperm[preind] : preind;
@@ -8323,11 +8323,11 @@ PetscErrorCode DMPlexGetIndicesPointFields_Internal(PetscSection section, PetscB
           indices[ind] = -(off + foff + b + 1);
           ++cind;
         } else {
-          indices[ind] = off + foff + b - (islocal ? 0 : cind);
+          indices[ind] = off + foff + b - (islocal == PETSC_TRUE ? 0 : cind);
         }
       }
     }
-    foff += (setBC || islocal ? fdof : (fdof - cfdof));
+    foff += (setBC == PETSC_TRUE || islocal == PETSC_TRUE ? fdof : (fdof - cfdof));
     foffs[f] += fdof;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -8516,7 +8516,7 @@ PETSC_INTERN PetscErrorCode DMPlexAnchorsGetSubMatModification(DM dm, PetscSecti
       }
     }
   }
-  if (!anyConstrained) {
+  if (anyConstrained == PETSC_FALSE) {
     if (outNumPoints) *outNumPoints = 0;
     if (outNumIndices) *outNumIndices = 0;
     if (outPoints) *outPoints = NULL;
@@ -8668,7 +8668,7 @@ PETSC_INTERN PetscErrorCode DMPlexAnchorsModifyMat_Internal(DM dm, PetscSection 
   if (modMat) {
     const PetscScalar *newValues = values;
 
-    if (multiplyRight) {
+    if (multiplyRight == PETSC_TRUE) {
       PetscScalar *newNewValues = NULL;
       PetscBLASInt M, N, K;
       PetscScalar  a = 1.0, b = 0.0;
@@ -8685,7 +8685,7 @@ PETSC_INTERN PetscErrorCode DMPlexAnchorsModifyMat_Internal(DM dm, PetscSection 
       newValues = newNewValues;
     }
 
-    if (multiplyLeft) {
+    if (multiplyLeft == PETSC_TRUE) {
       PetscScalar *newNewValues = NULL;
       PetscBLASInt M, N, K;
       PetscScalar  a = 1.0, b = 0.0;
@@ -8773,7 +8773,7 @@ static PetscErrorCode DMPlexGetClosureIndices_Internal(DM dm, PetscSection secti
   PetscCall(PetscArrayzero(offsets, 32));
   /* 1) Get points in closure */
   PetscCall(DMPlexGetCompressedClosure(dm, section, point, 0, &Ncl, &points, &clSection, &clPoints, &clp));
-  if (useClPerm) {
+  if (useClPerm == PETSC_TRUE) {
     PetscInt depth, clsize;
     PetscCall(DMPlexGetPointDepth(dm, point, &depth));
     for (clsize = 0, p = 0; p < Ncl; p++) {
@@ -8801,8 +8801,8 @@ static PetscErrorCode DMPlexGetClosureIndices_Internal(DM dm, PetscSection secti
   for (f = 1; f < Nf; ++f) offsets[f + 1] += offsets[f];
   PetscCheck(!Nf || offsets[Nf] == Ni, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Invalid size for closure %" PetscInt_FMT " should be %" PetscInt_FMT, offsets[Nf], Ni);
   /* 3) Get symmetries and sign flips. Apply sign flips to values if passed in (only works for square values matrix) */
-  if (multiplyRight) PetscCheck(nCols == Ni, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_SIZ, "Expected %" PetscInt_FMT " columns, got %" PetscInt_FMT, Ni, nCols);
-  if (multiplyLeft) PetscCheck(nRows == Ni, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_SIZ, "Expected %" PetscInt_FMT " rows, got %" PetscInt_FMT, Ni, nRows);
+  if (multiplyRight == PETSC_TRUE) PetscCheck(nCols == Ni, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_SIZ, "Expected %" PetscInt_FMT " columns, got %" PetscInt_FMT, Ni, nCols);
+  if (multiplyLeft == PETSC_TRUE) PetscCheck(nRows == Ni, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_SIZ, "Expected %" PetscInt_FMT " rows, got %" PetscInt_FMT, Ni, nRows);
   for (f = 0; f < PetscMax(1, Nf); ++f) {
     if (Nf) PetscCall(PetscSectionGetFieldPointSyms(section, f, Ncl, points, &perms[f], &flips[f]));
     else PetscCall(PetscSectionGetPointSyms(section, Ncl, points, &perms[f], &flips[f]));
@@ -8827,10 +8827,10 @@ static PetscErrorCode DMPlexGetClosureIndices_Internal(DM dm, PetscSection secti
           for (i = 0; i < fdof; ++i) {
             PetscScalar fval = flip[i];
 
-            if (multiplyRight) {
+            if (multiplyRight == PETSC_TRUE) {
               for (k = 0; k < nRows; ++k) valCopy[Ni * k + (foffset + i)] *= fval;
             }
-            if (multiplyLeft) {
+            if (multiplyLeft == PETSC_TRUE) {
               for (k = 0; k < nCols; ++k) valCopy[nCols * (foffset + i) + k] *= fval;
             }
           }
@@ -8842,8 +8842,8 @@ static PetscErrorCode DMPlexGetClosureIndices_Internal(DM dm, PetscSection secti
   /* 4) Apply hanging node constraints. Get new symmetries and replace all storage with constrained storage */
   PetscCall(DMPlexAnchorsModifyMat_Internal(dm, section, Ncl, Ni, points, perms, nRows, nCols, values ? *values : NULL, &NclC, &NiC, &pointsC, values ? &valuesC : NULL, offsets, multiplyRight, multiplyLeft));
   if (NclC) {
-    if (multiplyRight) *numCols = NiC;
-    if (multiplyLeft) *numRows = NiC;
+    if (multiplyRight == PETSC_TRUE) *numCols = NiC;
+    if (multiplyLeft == PETSC_TRUE) *numRows = NiC;
     if (valCopy) PetscCall(DMRestoreWorkArray(dm, Ni * Ni, MPIU_SCALAR, &valCopy));
     for (f = 0; f < PetscMax(1, Nf); ++f) {
       if (Nf) PetscCall(PetscSectionRestoreFieldPointSyms(section, f, Ncl, points, &perms[f], &flips[f]));
@@ -8870,7 +8870,7 @@ static PetscErrorCode DMPlexGetClosureIndices_Internal(DM dm, PetscSection secti
       for (f = 0; f <= Nf; f++) outOffsets[f] = offsets[f];
     }
     PetscCall(PetscSectionGetUseFieldOffsets(idxSection, &useFieldOffsets));
-    if (useFieldOffsets) {
+    if (useFieldOffsets == PETSC_TRUE) {
       for (p = 0; p < Ncl; ++p) {
         const PetscInt pnt = points[p * 2];
 
@@ -9018,7 +9018,7 @@ PetscErrorCode DMPlexMatSetClosure_Internal(DM dm, PetscSection section, PetscSe
 
   PetscCall(DMPlexGetClosureIndices(dm, section, globalSection, point, useClPerm, &numIndices, &indices, NULL, (PetscScalar **)&values));
 
-  if (mesh->printSetValues) PetscCall(DMPlexPrintMatSetValues(PETSC_VIEWER_STDOUT_SELF, A, point, numIndices, indices, 0, NULL, values));
+  if (mesh->printSetValues == PETSC_TRUE) PetscCall(DMPlexPrintMatSetValues(PETSC_VIEWER_STDOUT_SELF, A, point, numIndices, indices, 0, NULL, values));
   /* TODO: fix this code to not use error codes as handle-able exceptions! */
   ierr = MatSetValues(A, numIndices, indices, numIndices, indices, values, mode);
   if (ierr) {
@@ -9119,7 +9119,7 @@ PetscErrorCode DMPlexMatSetClosureGeneral(DM dmRow, PetscSection sectionRow, Pet
   valuesV2 = valuesV1;
   PetscCall(DMPlexGetClosureIndices_Internal(dmCol, sectionCol, globalSectionCol, point, useColPerm, &numIndicesRow, &numIndicesCol, &indicesCol, NULL, (PetscScalar **)&valuesV2, PETSC_TRUE, PETSC_FALSE));
 
-  if (mesh->printSetValues) PetscCall(DMPlexPrintMatSetValues(PETSC_VIEWER_STDOUT_SELF, A, point, numIndicesRow, indicesRow, numIndicesCol, indicesCol, valuesV2));
+  if (mesh->printSetValues == PETSC_TRUE) PetscCall(DMPlexPrintMatSetValues(PETSC_VIEWER_STDOUT_SELF, A, point, numIndicesRow, indicesRow, numIndicesCol, indicesCol, valuesV2));
   /* TODO: fix this code to not use error codes as handle-able exceptions! */
   ierr = MatSetValues(A, numIndicesRow, indicesRow, numIndicesCol, indicesCol, valuesV2, mode);
   if (ierr) {
@@ -9313,7 +9313,7 @@ PetscErrorCode DMPlexMatSetClosureRefined(DM dmf, PetscSection fsection, PetscSe
     PetscCall(PetscSectionRestorePointSyms(fsection, numFPoints, ftotpoints, &permsF, NULL));
     PetscCall(PetscSectionRestorePointSyms(csection, numCPoints, cpoints, &permsC, NULL));
   }
-  if (mesh->printSetValues) PetscCall(DMPlexPrintMatSetValues(PETSC_VIEWER_STDOUT_SELF, A, point, numFIndices, findices, numCIndices, cindices, values));
+  if (mesh->printSetValues == PETSC_TRUE) PetscCall(DMPlexPrintMatSetValues(PETSC_VIEWER_STDOUT_SELF, A, point, numFIndices, findices, numCIndices, cindices, values));
   /* TODO: flips */
   /* TODO: fix this code to not use error codes as handle-able exceptions! */
   ierr = MatSetValues(A, numFIndices, findices, numCIndices, cindices, values, mode);
@@ -9673,7 +9673,7 @@ PetscErrorCode DMPlexCreateCellNumbering(DM dm, PetscBool includeAll, IS *global
 
   PetscFunctionBegin;
   PetscCall(DMPlexGetVTKCellHeight(dm, &cellHeight));
-  if (includeAll) PetscCall(DMPlexGetHeightStratum(dm, cellHeight, &cStart, &cEnd));
+  if (includeAll == PETSC_TRUE) PetscCall(DMPlexGetHeightStratum(dm, cellHeight, &cStart, &cEnd));
   else PetscCall(DMPlexGetSimplexOrBoxCells(dm, cellHeight, &cStart, &cEnd));
   PetscCall(DMPlexCreateNumbering_Plex(dm, cStart, cEnd, 0, NULL, dm->sf, globalCellNumbers));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -9801,7 +9801,7 @@ PetscErrorCode DMPlexCreatePointNumbering(DM dm, IS *globalPointNumbers)
     PetscCall(DMPlexGetDepthStratum(dm, depths[d], &starts[d], &end));
     if (!(starts[d] - end)) empty = PETSC_TRUE;
   }
-  if (empty)
+  if (empty == PETSC_TRUE)
     for (d = 0; d <= depth; ++d) {
       depths[d] = -1;
       starts[d] = -1;
@@ -10042,14 +10042,14 @@ PetscErrorCode DMPlexCheckSymmetry(DM dm)
       for (s = 0; s < supportSize; ++s) {
         if (support[s] == p) break;
       }
-      if (s >= supportSize || (dup && support[s + 1] != p)) {
+      if (s >= supportSize || (dup == PETSC_TRUE && support[s + 1] != p)) {
         PetscCall(PetscPrintf(PETSC_COMM_SELF, "p: %" PetscInt_FMT " cone: ", p));
         for (s = 0; s < coneSize; ++s) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT ", ", cone[s]));
         PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n"));
         PetscCall(PetscPrintf(PETSC_COMM_SELF, "p: %" PetscInt_FMT " support: ", cone[c]));
         for (s = 0; s < supportSize; ++s) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT ", ", support[s]));
         PetscCall(PetscPrintf(PETSC_COMM_SELF, "\n"));
-        PetscCheck(!dup, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Point %" PetscInt_FMT " not repeatedly found in support of repeated cone point %" PetscInt_FMT, p, cone[c]);
+        PetscCheck(dup == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Point %" PetscInt_FMT " not repeatedly found in support of repeated cone point %" PetscInt_FMT, p, cone[c]);
         SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Point %" PetscInt_FMT " not found in support of cone point %" PetscInt_FMT, p, cone[c]);
       }
     }
@@ -10082,7 +10082,7 @@ PetscErrorCode DMPlexCheckSymmetry(DM dm)
       }
     }
   }
-  if (storagecheck) {
+  if (storagecheck == PETSC_TRUE) {
     PetscCall(PetscSectionGetStorageSize(coneSection, &csize));
     PetscCall(PetscSectionGetStorageSize(supportSection, &ssize));
     PetscCheck(csize == ssize, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Total cone size %" PetscInt_FMT " != Total support size %" PetscInt_FMT, csize, ssize);
@@ -10352,12 +10352,12 @@ PetscErrorCode DMPlexCheckGeometry(DM dm)
     PetscCall(DMPlexCellUnsplitVertices_Internal(dm, c, ct, &unsplit));
     if (unsplit) continue;
     PetscCall(DMPlexComputeCellGeometryFEM(dm, c, NULL, NULL, J, NULL, &detJ));
-    PetscCheck(detJ >= -PETSC_SMALL && (detJ > 0.0 || ignoreZeroVol), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Mesh cell %" PetscInt_FMT " of type %s is inverted, |J| = %g", c, DMPolytopeTypes[ct], (double)detJ);
+    PetscCheck(detJ >= -PETSC_SMALL && (detJ > 0.0 || ignoreZeroVol == PETSC_TRUE), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Mesh cell %" PetscInt_FMT " of type %s is inverted, |J| = %g", c, DMPolytopeTypes[ct], (double)detJ);
     PetscCall(PetscInfo(dm, "Cell %" PetscInt_FMT " FEM Volume %g\n", c, (double)(detJ * refVol)));
     /* This should work with periodicity since DG coordinates should be used */
     if (depth > 1) {
       PetscCall(DMPlexComputeCellGeometryFVM(dm, c, &vol, NULL, NULL));
-      PetscCheck(vol >= -PETSC_SMALL && (vol > 0.0 || ignoreZeroVol), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Mesh cell %" PetscInt_FMT " of type %s is inverted, vol = %g", c, DMPolytopeTypes[ct], (double)vol);
+      PetscCheck(vol >= -PETSC_SMALL && (vol > 0.0 || ignoreZeroVol == PETSC_TRUE), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Mesh cell %" PetscInt_FMT " of type %s is inverted, vol = %g", c, DMPolytopeTypes[ct], (double)vol);
       PetscCall(PetscInfo(dm, "Cell %" PetscInt_FMT " FVM Volume %g\n", c, (double)vol));
     }
   }
@@ -10423,7 +10423,7 @@ PetscErrorCode DMPlexCheckPointSF(DM dm, PetscSF pointSF, PetscBool allowExtraRo
   }
   PetscCall(PetscSFGetGraph(pointSF, &nroots, &nleaves, &locals, &remotes));
   PetscCall(DMPlexIsDistributed(dm, &distributed));
-  if (!distributed) {
+  if (distributed == PETSC_FALSE) {
     PetscCheck(nroots < 0 || nleaves == 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Undistributed DMPlex cannot have non-empty PointSF (has %" PetscInt_FMT " roots, %" PetscInt_FMT " leaves)", nroots, nleaves);
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -10436,7 +10436,7 @@ PetscErrorCode DMPlexCheckPointSF(DM dm, PetscSF pointSF, PetscBool allowExtraRo
 
     PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
     PetscCall(PetscSFGetLeafRange(pointSF, NULL, &maxLeaf));
-    PetscCheck(allowExtraRoots || pEnd - pStart == nroots, PETSC_COMM_SELF, PETSC_ERR_PLIB, "pEnd - pStart = %" PetscInt_FMT " != nroots = %" PetscInt_FMT, pEnd - pStart, nroots);
+    PetscCheck(allowExtraRoots == PETSC_TRUE || pEnd - pStart == nroots, PETSC_COMM_SELF, PETSC_ERR_PLIB, "pEnd - pStart = %" PetscInt_FMT " != nroots = %" PetscInt_FMT, pEnd - pStart, nroots);
     PetscCheck(maxLeaf < pEnd, PETSC_COMM_SELF, PETSC_ERR_PLIB, "maxLeaf = %" PetscInt_FMT " >= pEnd = %" PetscInt_FMT, maxLeaf, pEnd);
   }
 
@@ -10692,7 +10692,7 @@ PetscErrorCode DMPlexCheckCellShape(DM dm, PetscBool output, PetscReal condLimit
     stats.sum += cond;
     stats.squaresum += cond2;
     stats.count++;
-    if (output && cond > limit) {
+    if (output == PETSC_TRUE && cond > limit) {
       PetscSection coordSection;
       Vec          coordsLocal;
       PetscScalar *coords = NULL;
@@ -10725,7 +10725,7 @@ PetscErrorCode DMPlexCheckCellShape(DM dm, PetscBool output, PetscReal condLimit
       PetscCall(DMPlexVecRestoreClosure(dm, coordSection, coordsLocal, c, &Nv, &coords));
     }
   }
-  if (output) PetscCall(PetscSynchronizedFlush(comm, NULL));
+  if (output == PETSC_TRUE) PetscCall(PetscSynchronizedFlush(comm, NULL));
 
   if (size > 1) {
     PetscMPIInt  blockLengths[2] = {4, 1};
@@ -10750,7 +10750,7 @@ PetscErrorCode DMPlexCheckCellShape(DM dm, PetscBool output, PetscReal condLimit
     stdev = globalStats.count > 1 ? PetscSqrtReal(PetscMax((globalStats.squaresum - globalStats.count * mean * mean) / (globalStats.count - 1), 0)) : 0.0;
   }
 
-  if (output) PetscCall(PetscPrintf(comm, "Mesh with %" PetscInt_FMT " cells, shape condition numbers: min = %g, max = %g, mean = %g, stddev = %g\n", count, (double)min, (double)max, (double)mean, (double)stdev));
+  if (output == PETSC_TRUE) PetscCall(PetscPrintf(comm, "Mesh with %" PetscInt_FMT " cells, shape condition numbers: min = %g, max = %g, mean = %g, stddev = %g\n", count, (double)min, (double)max, (double)mean, (double)stdev));
   PetscCall(PetscFree2(J, invJ));
 
   PetscCall(DMGetCoarseDM(dm, &dmCoarse));
@@ -10758,7 +10758,7 @@ PetscErrorCode DMPlexCheckCellShape(DM dm, PetscBool output, PetscReal condLimit
     PetscBool isplex;
 
     PetscCall(PetscObjectTypeCompare((PetscObject)dmCoarse, DMPLEX, &isplex));
-    if (isplex) PetscCall(DMPlexCheckCellShape(dmCoarse, output, condLimit));
+    if (isplex == PETSC_TRUE) PetscCall(DMPlexCheckCellShape(dmCoarse, output, condLimit));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -10956,7 +10956,7 @@ static PetscErrorCode DMGetFullDM(DM dm, DM *odm)
   PetscCall(DMGetLocalSection(dm, &section));
   PetscCall(PetscSectionHasConstraints(section, &hasConstraints));
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &hasConstraints, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)dm)));
-  if (!hasConstraints) {
+  if (hasConstraints == PETSC_FALSE) {
     PetscCall(PetscObjectReference((PetscObject)dm));
     *odm = dm;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -11064,12 +11064,12 @@ PetscErrorCode DMCreateInterpolation_Plex(DM dmCoarse, DM dmFine, Mat *interpola
   PetscCall(PetscStrcmp(dmCoarse->mattype, MATIS, &ismatis));
   PetscCall(MatCreate(PetscObjectComm((PetscObject)dmCoarse), interpolation));
   PetscCall(MatSetSizes(*interpolation, m, n, PETSC_DETERMINE, PETSC_DETERMINE));
-  PetscCall(MatSetType(*interpolation, ismatis ? MATAIJ : dmCoarse->mattype));
+  PetscCall(MatSetType(*interpolation, ismatis == PETSC_TRUE ? MATAIJ : dmCoarse->mattype));
   PetscCall(DMGetApplicationContext(dmFine, &ctx));
 
   PetscCall(DMGetCoarseDM(dmFine, &cdm));
   PetscCall(DMPlexGetRegularRefinement(dmFine, &regular));
-  if (!isRefined || (regular && cdm == dmCoarse)) PetscCall(DMPlexComputeInterpolatorNested(dmCoarse, dmFine, isRefined, *interpolation, ctx));
+  if (isRefined == PETSC_FALSE || (regular == PETSC_TRUE && cdm == dmCoarse)) PetscCall(DMPlexComputeInterpolatorNested(dmCoarse, dmFine, isRefined, *interpolation, ctx));
   else PetscCall(DMPlexComputeInterpolatorGeneral(dmCoarse, dmFine, *interpolation, ctx));
   PetscCall(MatViewFromOptions(*interpolation, NULL, "-interp_mat_view"));
   if (scaling) {
@@ -11192,7 +11192,7 @@ PetscErrorCode DMCreateMassMatrix_Plex(DM dmCoarse, DM dmFine, Mat *mass)
 
     PetscCall(DMGetCoarseDM(dmFine, &cdm));
     PetscCall(DMPlexGetRegularRefinement(dmFine, &regular));
-    if (regular && cdm == dmCoarse) PetscCall(DMPlexComputeMassMatrixNested(dmCoarse, dmFine, *mass, ctx));
+    if (regular == PETSC_TRUE && cdm == dmCoarse) PetscCall(DMPlexComputeMassMatrixNested(dmCoarse, dmFine, *mass, ctx));
     else PetscCall(DMPlexComputeMassMatrixGeneral(dmCoarse, dmFine, *mass, ctx));
   }
   PetscCall(MatViewFromOptions(*mass, NULL, "-mass_mat_view"));
@@ -11459,11 +11459,11 @@ static PetscErrorCode DMPlexCreateConstraintMatrix_Anchors(DM dm, PetscSection s
   PetscCall(MatCreate(PETSC_COMM_SELF, cMat));
   PetscCall(MatSetSizes(*cMat, m, n, m, n));
   PetscCall(PetscStrcmp(dm->mattype, MATSEQAIJCUSPARSE, &iscuda));
-  if (!iscuda) PetscCall(PetscStrcmp(dm->mattype, MATMPIAIJCUSPARSE, &iscuda));
+  if (iscuda == PETSC_FALSE) PetscCall(PetscStrcmp(dm->mattype, MATMPIAIJCUSPARSE, &iscuda));
   PetscCall(PetscStrcmp(dm->mattype, MATSEQAIJKOKKOS, &iskokkos));
-  if (!iskokkos) PetscCall(PetscStrcmp(dm->mattype, MATMPIAIJKOKKOS, &iskokkos));
-  if (iscuda) mtype = MATSEQAIJCUSPARSE;
-  else if (iskokkos) mtype = MATSEQAIJKOKKOS;
+  if (iskokkos == PETSC_FALSE) PetscCall(PetscStrcmp(dm->mattype, MATMPIAIJKOKKOS, &iskokkos));
+  if (iscuda == PETSC_TRUE) mtype = MATSEQAIJCUSPARSE;
+  else if (iskokkos == PETSC_TRUE) mtype = MATSEQAIJKOKKOS;
   else mtype = MATSEQAIJ;
   PetscCall(MatSetType(*cMat, mtype));
   PetscCall(DMPlexGetAnchors(dm, &aSec, &aIS));

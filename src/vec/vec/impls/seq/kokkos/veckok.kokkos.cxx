@@ -20,7 +20,7 @@ static PetscErrorCode VecGetKokkosView_Private(Vec v, PetscScalarKokkosViewType<
 
   PetscFunctionBegin;
   VecErrorIfNotKokkos(v);
-  if (!overwrite) { /* If overwrite=true, no need to sync the space, since caller will overwrite the data */
+  if (overwrite == PETSC_FALSE) { /* If overwrite=true, no need to sync the space, since caller will overwrite the data */
     PetscCallCXX(veckok->v_dual.sync<ExecutionSpace>());
   }
   PetscCallCXX(*kv = veckok->v_dual.view<ExecutionSpace>());
@@ -35,7 +35,7 @@ static PetscErrorCode VecRestoreKokkosView_Private(Vec v, PetscScalarKokkosViewT
 
   PetscFunctionBegin;
   VecErrorIfNotKokkos(v);
-  if (overwrite) PetscCallCXX(veckok->v_dual.clear_sync_state()); /* If overwrite=true, clear the old sync state since user forced an overwrite */
+  if (overwrite == PETSC_TRUE) PetscCallCXX(veckok->v_dual.clear_sync_state()); /* If overwrite=true, clear the old sync state since user forced an overwrite */
   PetscCallCXX(veckok->v_dual.modify<ExecutionSpace>());
   PetscCall(PetscObjectStateIncrease((PetscObject)v));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -288,7 +288,7 @@ PetscErrorCode VecAXPY_SeqKokkos(Vec yin, PetscScalar alpha, Vec xin)
 
     PetscCall(PetscObjectTypeCompareAny((PetscObject)xin, &xiskok, VECSEQKOKKOS, VECMPIKOKKOS, ""));
     PetscCall(PetscObjectTypeCompareAny((PetscObject)yin, &yiskok, VECSEQKOKKOS, VECMPIKOKKOS, ""));
-    if (xiskok && yiskok) {
+    if (xiskok == PETSC_TRUE && yiskok == PETSC_TRUE) {
       PetscScalarKokkosView      yv;
       ConstPetscScalarKokkosView xv;
 
@@ -589,7 +589,7 @@ static PetscErrorCode VecMultiDot_SeqKokkos_GEMV(PetscBool conjugate, Vec xin, P
   const PetscScalar         *yarray;
   PetscBool                  stop  = PETSC_FALSE;
   PetscScalar               *z_d   = nullptr;
-  const char                *trans = conjugate ? "C" : "T";
+  const char                *trans = conjugate == PETSC_TRUE ? "C" : "T";
   PetscInt64                 lda   = 0;
   PetscInt                   m, n = xin->map->n;
 
@@ -613,7 +613,7 @@ static PetscErrorCode VecMultiDot_SeqKokkos_GEMV(PetscBool conjugate, Vec xin, P
         stop = PETSC_TRUE;
       }
       PetscCall(VecRestoreKokkosView(yin[j], &ynext));
-      if (stop) break;
+      if (stop == PETSC_TRUE) break;
     }
     PetscCall(VecRestoreKokkosView(yin[i], &yfirst));
 
@@ -639,7 +639,7 @@ static PetscErrorCode VecMultiDot_SeqKokkos_GEMV(PetscBool conjugate, Vec xin, P
     } else {
       // we only allow falling back on VecDot once, to avoid doing VecMultiDot via individual VecDots
       if (nfail++ == 0) {
-        if (conjugate) PetscCall(VecDot_SeqKokkos(xin, yin[i], z_h + i));
+        if (conjugate == PETSC_TRUE) PetscCall(VecDot_SeqKokkos(xin, yin[i], z_h + i));
         else PetscCall(VecTDot_SeqKokkos(xin, yin[i], z_h + i));
       } else break; // break the while loop
     }
@@ -647,7 +647,7 @@ static PetscErrorCode VecMultiDot_SeqKokkos_GEMV(PetscBool conjugate, Vec xin, P
   }
   PetscCall(VecRestoreKokkosView(xin, &xv));
   if (i < nv) { // finish the remaining if any
-    if (conjugate) PetscCall(VecMDot_SeqKokkos(xin, nv - i, yin + i, z_h + i));
+    if (conjugate == PETSC_TRUE) PetscCall(VecMDot_SeqKokkos(xin, nv - i, yin + i, z_h + i));
     else PetscCall(VecMTDot_SeqKokkos(xin, nv - i, yin + i, z_h + i));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -920,7 +920,7 @@ PetscErrorCode VecMAXPY_SeqKokkos_GEMV(Vec yin, PetscInt nv, const PetscScalar *
         stop = PETSC_TRUE;
       }
       PetscCall(VecRestoreKokkosView(xin[j], &xnext));
-      if (stop) break;
+      if (stop == PETSC_TRUE) break;
     }
     PetscCall(VecRestoreKokkosView(xin[i], &xfirst));
 
@@ -962,7 +962,7 @@ PetscErrorCode VecAXPBY_SeqKokkos(Vec yin, PetscScalar alpha, PetscScalar beta, 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompareAny((PetscObject)xin, &xiskok, VECSEQKOKKOS, VECMPIKOKKOS, ""));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)yin, &yiskok, VECSEQKOKKOS, VECMPIKOKKOS, ""));
-  if (xiskok && yiskok) {
+  if (xiskok == PETSC_TRUE && yiskok == PETSC_TRUE) {
     ConstPetscScalarKokkosView xv;
     PetscScalarKokkosView      yv;
 
@@ -1274,9 +1274,9 @@ PetscErrorCode VecErrorWeightedNorms_SeqKokkos(Vec U, Vec Y, Vec E, NormType wno
       KOKKOS_LAMBDA(const PetscInt &i, PetscReal &l_nrm, PetscReal &l_nrma, PetscReal &l_nrmr, PetscInt &l_n_loc, PetscInt &l_na_loc, PetscInt &l_nr_loc) {
         PetscReal err, tol, tola, tolr, l_atol, l_rtol;
         if (PetscAbsScalar(y(i)) >= ignore_max && PetscAbsScalar(u(i)) >= ignore_max) {
-          l_atol = has_atol ? PetscRealPart(atola(i)) : atol;
-          l_rtol = has_rtol ? PetscRealPart(rtola(i)) : rtol;
-          err    = has_E ? PetscAbsScalar(erra(i)) : PetscAbsScalar(y(i) - u(i));
+          l_atol = has_atol == PETSC_TRUE ? PetscRealPart(atola(i)) : atol;
+          l_rtol = has_rtol == PETSC_TRUE ? PetscRealPart(rtola(i)) : rtol;
+          err    = has_E == PETSC_TRUE ? PetscAbsScalar(erra(i)) : PetscAbsScalar(y(i) - u(i));
           tola   = l_atol;
           tolr   = l_rtol * PetscMax(PetscAbsScalar(u(i)), PetscAbsScalar(y(i)));
           tol    = tola + tolr;
@@ -1301,9 +1301,9 @@ PetscErrorCode VecErrorWeightedNorms_SeqKokkos(Vec U, Vec Y, Vec E, NormType wno
       KOKKOS_LAMBDA(const PetscInt &i, PetscReal &l_nrm, PetscReal &l_nrma, PetscReal &l_nrmr, PetscInt &l_n_loc, PetscInt &l_na_loc, PetscInt &l_nr_loc) {
         PetscReal err, tol, tola, tolr, l_atol, l_rtol;
         if (PetscAbsScalar(y(i)) >= ignore_max && PetscAbsScalar(u(i)) >= ignore_max) {
-          l_atol = has_atol ? PetscRealPart(atola(i)) : atol;
-          l_rtol = has_rtol ? PetscRealPart(rtola(i)) : rtol;
-          err    = has_E ? PetscAbsScalar(erra(i)) : PetscAbsScalar(y(i) - u(i));
+          l_atol = has_atol == PETSC_TRUE ? PetscRealPart(atola(i)) : atol;
+          l_rtol = has_rtol == PETSC_TRUE ? PetscRealPart(rtola(i)) : rtol;
+          err    = has_E == PETSC_TRUE ? PetscAbsScalar(erra(i)) : PetscAbsScalar(y(i) - u(i));
           tola   = l_atol;
           tolr   = l_rtol * PetscMax(PetscAbsScalar(u(i)), PetscAbsScalar(y(i)));
           tol    = tola + tolr;
@@ -1540,7 +1540,7 @@ PetscErrorCode VecGetLocalVector_SeqKokkos(Vec v, Vec w)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompareAny((PetscObject)(w), &isKokkos, VECSEQKOKKOS, VECMPIKOKKOS, ""));
-  if (!isKokkos) {
+  if (isKokkos == PETSC_FALSE) {
     PetscScalar *a;
 
     PetscCall(VecGetArray(v, &a));
@@ -1564,7 +1564,7 @@ PetscErrorCode VecRestoreLocalVector_SeqKokkos(Vec v, Vec w)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompareAny((PetscObject)(w), &isKokkos, VECSEQKOKKOS, VECMPIKOKKOS, ""));
-  if (!isKokkos) {
+  if (isKokkos == PETSC_FALSE) {
     PetscScalar *a;
 
     PetscCall(VecGetArray(w, &a));
@@ -1589,7 +1589,7 @@ PetscErrorCode VecGetLocalVectorRead_SeqKokkos(Vec v, Vec w)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompareAny((PetscObject)(w), &isKokkos, VECSEQKOKKOS, VECMPIKOKKOS, ""));
-  if (!isKokkos) {
+  if (isKokkos == PETSC_FALSE) {
     const PetscScalar *a;
 
     PetscCall(VecGetArrayRead(v, &a));
@@ -1613,7 +1613,7 @@ PetscErrorCode VecRestoreLocalVectorRead_SeqKokkos(Vec v, Vec w)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompareAny((PetscObject)(w), &isKokkos, VECSEQKOKKOS, VECMPIKOKKOS, ""));
-  if (!isKokkos) {
+  if (isKokkos == PETSC_FALSE) {
     const PetscScalar *a;
 
     PetscCall(VecGetArrayRead(w, &a));
@@ -1678,7 +1678,7 @@ PetscErrorCode VecRestoreArrayAndMemType_SeqKokkos(Vec v, PetscScalar **)
   Vec_Kokkos *veckok = static_cast<Vec_Kokkos *>(v->spptr);
 
   PetscFunctionBegin;
-  if (PetscMemTypeHost(PETSC_MEMTYPE_KOKKOS)) PetscCallCXX(veckok->v_dual.modify_host());
+  if (PetscMemTypeHost(PETSC_MEMTYPE_KOKKOS) == PETSC_TRUE) PetscCallCXX(veckok->v_dual.modify_host());
   else PetscCallCXX(veckok->v_dual.modify_device());
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1725,13 +1725,13 @@ PetscErrorCode VecGetSubVector_Kokkos_Private(Vec x, PetscBool xIsMPI, IS is, Ve
   PetscCall(ISGetSize(is, &N));
   PetscCall(VecGetSubVectorContiguityAndBS_Private(x, is, &contig, &start, &bs));
 
-  if (contig) { /* We can do a no-copy (in-place) implementation with y sharing x's arrays */
+  if (contig == PETSC_TRUE) { /* We can do a no-copy (in-place) implementation with y sharing x's arrays */
     Vec_Kokkos        *xkok    = static_cast<Vec_Kokkos *>(x->spptr);
     const PetscScalar *array_h = xkok->v_dual.view_host().data() + start;
     const PetscScalar *array_d = xkok->v_dual.view_device().data() + start;
 
     /* These calls assume the input arrays are synced */
-    if (xIsMPI) PetscCall(VecCreateMPIKokkosWithArrays_Private(comm, bs, n, N, array_h, array_d, &z)); /* x could be MPI even when x's comm size = 1 */
+    if (xIsMPI == PETSC_TRUE) PetscCall(VecCreateMPIKokkosWithArrays_Private(comm, bs, n, N, array_h, array_d, &z)); /* x could be MPI even when x's comm size = 1 */
     else PetscCall(VecCreateSeqKokkosWithArrays_Private(comm, bs, n, array_h, array_d, &z));
 
     PetscCall(VecCopySyncState_Kokkos_Private(x, z)); /* Copy x's sync state to z */
@@ -1769,7 +1769,7 @@ PetscErrorCode VecRestoreSubVector_SeqKokkos(Vec x, IS, Vec *y)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectComposedDataGetInt((PetscObject)*y, VecGetSubVectorSavedStateId, dummystate, unchanged));
-  if (unchanged) PetscFunctionReturn(PETSC_SUCCESS); /* If y's state has not changed since VecGetSubVector(), we only need to destroy it */
+  if (unchanged == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS); /* If y's state has not changed since VecGetSubVector(), we only need to destroy it */
 
   PetscCall(PetscObjectQuery((PetscObject)*y, "VecGetSubVector_Scatter", (PetscObject *)&vscat));
   if (vscat) {
@@ -1825,7 +1825,7 @@ static PetscErrorCode VecSetValuesCOO_SeqKokkos(Vec x, const PetscScalar v[], In
   PetscFunctionBegin;
   PetscCall(VecGetLocalSize(x, &m));
   PetscCall(PetscGetMemType(v, &memtype));
-  if (PetscMemTypeHost(memtype)) { /* If user gave v[] in host, we might need to copy it to device if any */
+  if (PetscMemTypeHost(memtype) == PETSC_TRUE) { /* If user gave v[] in host, we might need to copy it to device if any */
     PetscCallCXX(vv = Kokkos::create_mirror_view_and_copy(DefaultMemorySpace(), ConstPetscScalarKokkosViewHost(v, vecseq->coo_n)));
     PetscCall(PetscLogCpuToGpu(vecseq->coo_n * sizeof(PetscScalar)));
   } else {
@@ -2203,14 +2203,14 @@ PetscErrorCode VecCreate_SeqKokkos(Vec v)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-vec_maxpy_use_gemv", &maxpy_use_gemv, NULL));
 
   // allocate multiple vectors together
-  if (mdot_use_gemv || maxpy_use_gemv) v->ops[0].duplicatevecs = VecDuplicateVecs_SeqKokkos_GEMV;
+  if (mdot_use_gemv == PETSC_TRUE || maxpy_use_gemv == PETSC_TRUE) v->ops[0].duplicatevecs = VecDuplicateVecs_SeqKokkos_GEMV;
 
-  if (mdot_use_gemv) {
+  if (mdot_use_gemv == PETSC_TRUE) {
     v->ops[0].mdot        = VecMDot_SeqKokkos_GEMV;
     v->ops[0].mtdot       = VecMTDot_SeqKokkos_GEMV;
     v->ops[0].mdot_local  = VecMDot_SeqKokkos_GEMV;
     v->ops[0].mtdot_local = VecMTDot_SeqKokkos_GEMV;
   }
-  if (maxpy_use_gemv) v->ops[0].maxpy = VecMAXPY_SeqKokkos_GEMV;
+  if (maxpy_use_gemv == PETSC_TRUE) v->ops[0].maxpy = VecMAXPY_SeqKokkos_GEMV;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

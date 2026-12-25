@@ -51,7 +51,7 @@ PetscErrorCode PetscSetDebugTerminal(const char terminal[])
   PetscFunctionBegin;
   PetscCall(PetscStrncpy(DebugTerminal, terminal, sizeof(DebugTerminal)));
   PetscCall(PetscStrcmp(terminal, "xterm", &xterm));
-  if (xterm) PetscCall(PetscStrlcat(DebugTerminal, " -e", sizeof(DebugTerminal)));
+  if (xterm == PETSC_TRUE) PetscCall(PetscStrlcat(DebugTerminal, " -e", sizeof(DebugTerminal)));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -78,7 +78,7 @@ PetscErrorCode PetscSetDebugger(const char debugger[], PetscBool usedebugtermina
 {
   PetscFunctionBegin;
   if (debugger) PetscCall(PetscStrncpy(PetscDebugger, debugger, sizeof(PetscDebugger)));
-  if (UseDebugTerminal) UseDebugTerminal = usedebugterminal;
+  if (UseDebugTerminal == PETSC_TRUE) UseDebugTerminal = usedebugterminal;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -115,7 +115,7 @@ static PetscErrorCode PetscCheckDebugger_Private(const char defaultDbg[], const 
     PetscBool exists;
 
     PetscCall(PetscTestFile(string, 'x', &exists));
-    if (exists) *debugger = string;
+    if (exists == PETSC_TRUE) *debugger = string;
     else *debugger = defaultDbg;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -236,7 +236,7 @@ PetscErrorCode PetscAttachDebugger(void)
     ierr = (*PetscErrorPrintf)("PetscAttachDebugger: Cannot determine program name needed to attach debugger\n");
     return PETSC_ERR_SYS;
   }
-  if (PetscUnlikely(!isatty(fileno(stdin))) && !UseDebugTerminal) printf("If the debugger exits immediately or hangs, this indicates you cannot use PetscAttachDebugger() in this situation\n\n");
+  if (PetscUnlikely(!isatty(fileno(stdin))) && UseDebugTerminal == PETSC_FALSE) printf("If the debugger exits immediately or hangs, this indicates you cannot use PetscAttachDebugger() in this situation\n\n");
   child = fork();
   if (PetscUnlikely(child < 0)) {
     ierr = (*PetscErrorPrintf)("PetscAttachDebugger: Error in fork() prior to attaching debugger\n");
@@ -278,7 +278,7 @@ PetscErrorCode PetscAttachDebugger(void)
     PetscCall(PetscStrcmp(PetscDebugger, "workshop", &isworkshop));
     PetscCall(PetscStrcmp(PetscDebugger, "lldb", &islldb));
 
-    if (isxxgdb || isups || isddd) {
+    if (isxxgdb == PETSC_TRUE || isups == PETSC_TRUE || isddd == PETSC_TRUE) {
       args[1] = program;
       args[2] = pid;
       args[3] = "-display";
@@ -290,7 +290,7 @@ PetscErrorCode PetscAttachDebugger(void)
         perror("Unable to start debugger");
         exit(0);
       }
-    } else if (iskdbg) {
+    } else if (iskdbg == PETSC_TRUE) {
       args[1] = "-p";
       args[2] = pid;
       args[3] = program;
@@ -303,7 +303,7 @@ PetscErrorCode PetscAttachDebugger(void)
         perror("Unable to start debugger");
         exit(0);
       }
-    } else if (isworkshop) {
+    } else if (isworkshop == PETSC_TRUE) {
       args[1] = "-s";
       args[2] = pid;
       args[3] = "-D";
@@ -320,13 +320,13 @@ PetscErrorCode PetscAttachDebugger(void)
       }
     } else {
       j = 0;
-      if (UseDebugTerminal) {
+      if (UseDebugTerminal == PETSC_TRUE) {
         PetscBool cmp;
         char     *tmp, *tmp1 = NULL;
         PetscCall(PetscStrncmp(DebugTerminal, "Terminal", 8, &cmp));
-        if (cmp) {
+        if (cmp == PETSC_TRUE) {
           char command[1024];
-          if (islldb) PetscCall(PetscSNPrintf(command, sizeof(command), "osascript -e 'tell app \"Terminal\" to do script \"lldb  -p %s \"'\n", pid));
+          if (islldb == PETSC_TRUE) PetscCall(PetscSNPrintf(command, sizeof(command), "osascript -e 'tell app \"Terminal\" to do script \"lldb  -p %s \"'\n", pid));
           else {
             char fullprogram[PETSC_MAX_PATH_LEN];
             PetscCall(PetscGetFullPath(program, fullprogram, sizeof(fullprogram)));
@@ -341,8 +341,8 @@ PetscErrorCode PetscAttachDebugger(void)
         }
 
         PetscCall(PetscStrncmp(DebugTerminal, "screen", 6, &cmp));
-        if (!cmp) PetscCall(PetscStrncmp(DebugTerminal, "gnome-terminal", 6, &cmp));
-        if (cmp) display[0] = 0; /* when using screen, we never pass -display */
+        if (cmp == PETSC_FALSE) PetscCall(PetscStrncmp(DebugTerminal, "gnome-terminal", 6, &cmp));
+        if (cmp == PETSC_TRUE) display[0] = 0; /* when using screen, we never pass -display */
         args[j++] = tmp = DebugTerminal;
         if (display[0]) {
           args[j++] = "-display";
@@ -363,7 +363,7 @@ PetscErrorCode PetscAttachDebugger(void)
       args[j++] = pid;
       args[j++] = NULL;
 
-      if (isidb) {
+      if (isidb == PETSC_TRUE) {
         j         = jj;
         args[j++] = "-pid";
         args[j++] = pid;
@@ -371,13 +371,13 @@ PetscErrorCode PetscAttachDebugger(void)
         args[j++] = program;
         args[j++] = NULL;
       }
-      if (islldb) {
+      if (islldb == PETSC_TRUE) {
         j         = jj;
         args[j++] = "-p";
         args[j++] = pid;
         args[j++] = NULL;
       }
-      if (isdbx) {
+      if (isdbx == PETSC_TRUE) {
         j = jj;
   #if PetscDefined(USE_P_FOR_DEBUGGER)
         args[j++] = "-p";
@@ -402,7 +402,7 @@ PetscErrorCode PetscAttachDebugger(void)
   #endif
         args[j++] = NULL;
       }
-      if (UseDebugTerminal) {
+      if (UseDebugTerminal == PETSC_TRUE) {
         if (display[0]) printf("PETSC: Attaching %s to %s of pid %s on display %s on machine %s\n", PetscDebugger, program, pid, display, hostname);
         else printf("PETSC: Attaching %s to %s on pid %s on %s\n", PetscDebugger, program, pid, hostname);
 
@@ -552,9 +552,9 @@ PetscErrorCode PetscStopForDebugger(void)
   PetscCall(PetscStrcmp(PetscDebugger, "dbx", &isdbx));
   PetscCall(PetscStrcmp(PetscDebugger, "lldb", &islldb));
 
-  if (isxxgdb || isups || isddd || iskdbg) printf("[%d]%s>>%s %s %d\n", rank, hostname, PetscDebugger, program, ppid);
-  else if (islldb) printf("[%d]%s>>%s -p %d\n", rank, hostname, PetscDebugger, ppid);
-  else if (isdbx) {
+  if (isxxgdb == PETSC_TRUE || isups == PETSC_TRUE || isddd == PETSC_TRUE || iskdbg == PETSC_TRUE) printf("[%d]%s>>%s %s %d\n", rank, hostname, PetscDebugger, program, ppid);
+  else if (islldb == PETSC_TRUE) printf("[%d]%s>>%s -p %d\n", rank, hostname, PetscDebugger, ppid);
+  else if (isdbx == PETSC_TRUE) {
   #if PetscDefined(USE_P_FOR_DEBUGGER)
     printf("[%d]%s>>%s -p %d %s\n", rank, hostname, PetscDebugger, ppid, program);
   #elif PetscDefined(USE_LARGEP_FOR_DEBUGGER)

@@ -60,7 +60,7 @@ PetscLogStage SetupStage, SolveStage;
 static inline void Eigenvalues_Sym3x3(PetscReal a11, PetscReal a12, PetscReal a13, PetscReal a22, PetscReal a23, PetscReal a33, PetscReal x[3])
 {
   const PetscBool td = (PetscBool)(a13 == 0 && a23 == 0);
-  if (td) { /* two-dimensional case */
+  if (td == PETSC_TRUE) { /* two-dimensional case */
     PetscReal a12_2 = PetscSqr(a12);
     PetscReal delta = PetscSqr(a11 - a22) + 4 * a12_2;
     PetscReal b     = -(a11 + a22);
@@ -104,10 +104,10 @@ static inline void Eigenvalues_Sym3x3(PetscReal a11, PetscReal a12, PetscReal a1
         x[1] = 0.0;
         x[2] = PetscSqrtReal(J2);
       } else {
-        const PetscReal sjn = sj ? 1.0 : -1.0;
+        const PetscReal sjn = sj == PETSC_TRUE ? 1.0 : -1.0;
         //const PetscReal atanarg = sj ? d : 1.0 / d;
         //const PetscReal alpha   = 2.0 * PetscAtanReal(atanarg) / 3.0;
-        const PetscReal atanval = d > tol ? 2.0 * PetscAtanReal(sj ? d : 1.0 / d) : (sj ? 0.0 : PETSC_PI);
+        const PetscReal atanval = d > tol ? 2.0 * PetscAtanReal(sj == PETSC_TRUE ? d : 1.0 / d) : (sj == PETSC_TRUE ? 0.0 : PETSC_PI);
         const PetscReal alpha   = atanval / 3.0;
         const PetscReal cd      = s * PetscCosReal(alpha) * sjn;
         const PetscReal sd      = PetscSqrtReal(J2) * PetscSinReal(alpha);
@@ -131,7 +131,7 @@ static inline PetscReal FIX_C_3d(PetscScalar C00, PetscScalar C01, PetscScalar C
   PetscReal eigs[3], s = 0.0;
   PetscBool twod = (PetscBool)(C02 == 0 && C12 == 0 && C22 == 0);
   Eigenvalues_Sym3x3(C00, C01, C02, C11, C12, C22, eigs);
-  if (twod) eigs[2] = 1.0;
+  if (twod == PETSC_TRUE) eigs[2] = 1.0;
   if (eigs[0] <= 0 || eigs[1] <= 0 || eigs[2] <= 0) s = -PetscMin(eigs[0], PetscMin(eigs[1], eigs[2])) + PETSC_SMALL;
   return s;
 #else
@@ -151,11 +151,11 @@ static void C_0(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[]
   const PetscReal    gamma    = PetscRealPart(constants[GAMMA_ID]);
   const PetscReal    eps      = PetscRealPart(constants[EPS_ID]);
   const PetscBool    split    = (PetscBool)(PetscRealPart(constants[SPLIT_ID]) != 0.0);
-  const PetscScalar *gradp    = split ? a_x + aOff_x[P_FIELD_ID] : u_x + uOff_x[P_FIELD_ID];
+  const PetscScalar *gradp    = split == PETSC_TRUE ? a_x + aOff_x[P_FIELD_ID] : u_x + uOff_x[P_FIELD_ID];
   const PetscScalar  outerp[] = {gradp[0] * gradp[0], gradp[0] * gradp[1], gradp[1] * gradp[1]};
-  const PetscScalar  C00      = split ? a[aOff[C_FIELD_ID]] : u[uOff[C_FIELD_ID]];
-  const PetscScalar  C01      = split ? a[aOff[C_FIELD_ID] + 1] : u[uOff[C_FIELD_ID] + 1];
-  const PetscScalar  C11      = split ? a[aOff[C_FIELD_ID] + 2] : u[uOff[C_FIELD_ID] + 2];
+  const PetscScalar  C00      = split == PETSC_TRUE ? a[aOff[C_FIELD_ID]] : u[uOff[C_FIELD_ID]];
+  const PetscScalar  C01      = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 1] : u[uOff[C_FIELD_ID] + 1];
+  const PetscScalar  C11      = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 2] : u[uOff[C_FIELD_ID] + 2];
   const PetscScalar  norm     = NORM2C(C00, C01, C11) + eps;
   const PetscScalar  nexp     = (gamma - 2.0) / 2.0;
   const PetscScalar  fnorm    = PetscPowScalar(norm, nexp);
@@ -171,14 +171,14 @@ static void C_0_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOf
   const PetscReal    gamma    = PetscRealPart(constants[GAMMA_ID]);
   const PetscReal    eps      = PetscRealPart(constants[EPS_ID]);
   const PetscBool    split    = (PetscBool)(PetscRealPart(constants[SPLIT_ID]) != 0.0);
-  const PetscScalar *gradp    = split ? a_x + aOff_x[P_FIELD_ID] : u_x + uOff_x[P_FIELD_ID];
+  const PetscScalar *gradp    = split == PETSC_TRUE ? a_x + aOff_x[P_FIELD_ID] : u_x + uOff_x[P_FIELD_ID];
   const PetscScalar  outerp[] = {gradp[0] * gradp[0], gradp[0] * gradp[1], gradp[0] * gradp[2], gradp[1] * gradp[1], gradp[1] * gradp[2], gradp[2] * gradp[2]};
-  const PetscScalar  C00      = split ? a[aOff[C_FIELD_ID]] : u[uOff[C_FIELD_ID]];
-  const PetscScalar  C01      = split ? a[aOff[C_FIELD_ID] + 1] : u[uOff[C_FIELD_ID] + 1];
-  const PetscScalar  C02      = split ? a[aOff[C_FIELD_ID] + 2] : u[uOff[C_FIELD_ID] + 2];
-  const PetscScalar  C11      = split ? a[aOff[C_FIELD_ID] + 3] : u[uOff[C_FIELD_ID] + 3];
-  const PetscScalar  C12      = split ? a[aOff[C_FIELD_ID] + 4] : u[uOff[C_FIELD_ID] + 4];
-  const PetscScalar  C22      = split ? a[aOff[C_FIELD_ID] + 5] : u[uOff[C_FIELD_ID] + 5];
+  const PetscScalar  C00      = split == PETSC_TRUE ? a[aOff[C_FIELD_ID]] : u[uOff[C_FIELD_ID]];
+  const PetscScalar  C01      = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 1] : u[uOff[C_FIELD_ID] + 1];
+  const PetscScalar  C02      = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 2] : u[uOff[C_FIELD_ID] + 2];
+  const PetscScalar  C11      = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 3] : u[uOff[C_FIELD_ID] + 3];
+  const PetscScalar  C12      = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 4] : u[uOff[C_FIELD_ID] + 4];
+  const PetscScalar  C22      = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 5] : u[uOff[C_FIELD_ID] + 5];
   const PetscScalar  norm     = NORM2C_3d(C00, C01, C02, C11, C12, C22) + eps;
   const PetscScalar  nexp     = (gamma - 2.0) / 2.0;
   const PetscScalar  fnorm    = PetscPowScalar(norm, nexp);
@@ -194,9 +194,9 @@ static void JC_0_c0c0(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt 
   const PetscReal   gamma  = PetscRealPart(constants[GAMMA_ID]);
   const PetscReal   eps    = PetscRealPart(constants[EPS_ID]);
   const PetscBool   split  = (PetscBool)(PetscRealPart(constants[SPLIT_ID]) != 0.0);
-  const PetscScalar C00    = split ? a[aOff[C_FIELD_ID]] : u[uOff[C_FIELD_ID]];
-  const PetscScalar C01    = split ? a[aOff[C_FIELD_ID] + 1] : u[uOff[C_FIELD_ID] + 1];
-  const PetscScalar C11    = split ? a[aOff[C_FIELD_ID] + 2] : u[uOff[C_FIELD_ID] + 2];
+  const PetscScalar C00    = split == PETSC_TRUE ? a[aOff[C_FIELD_ID]] : u[uOff[C_FIELD_ID]];
+  const PetscScalar C01    = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 1] : u[uOff[C_FIELD_ID] + 1];
+  const PetscScalar C11    = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 2] : u[uOff[C_FIELD_ID] + 2];
   const PetscScalar norm   = NORM2C(C00, C01, C11) + eps;
   const PetscScalar nexp   = (gamma - 2.0) / 2.0;
   const PetscScalar fnorm  = PetscPowScalar(norm, nexp);
@@ -205,7 +205,7 @@ static void JC_0_c0c0(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt 
   const PetscScalar eqss[] = {0.5, 1., 0.5};
 
   for (PetscInt k = 0; k < 3; k++) {
-    if (!split) {
+    if (split == PETSC_FALSE) {
       for (PetscInt j = 0; j < 3; j++) J[k * 3 + j] = eqss[k] * (alpha * dfnorm * dC[j] * u[uOff[C_FIELD_ID] + k]);
     }
     J[k * 3 + k] += eqss[k] * (alpha * fnorm + u_tShift);
@@ -218,12 +218,12 @@ static void JC_0_c0c0_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscI
   const PetscReal   gamma  = PetscRealPart(constants[GAMMA_ID]);
   const PetscReal   eps    = PetscRealPart(constants[EPS_ID]);
   const PetscBool   split  = (PetscBool)(PetscRealPart(constants[SPLIT_ID]) != 0.0);
-  const PetscScalar C00    = split ? a[aOff[C_FIELD_ID]] : u[uOff[C_FIELD_ID]];
-  const PetscScalar C01    = split ? a[aOff[C_FIELD_ID] + 1] : u[uOff[C_FIELD_ID] + 1];
-  const PetscScalar C02    = split ? a[aOff[C_FIELD_ID] + 2] : u[uOff[C_FIELD_ID] + 2];
-  const PetscScalar C11    = split ? a[aOff[C_FIELD_ID] + 3] : u[uOff[C_FIELD_ID] + 3];
-  const PetscScalar C12    = split ? a[aOff[C_FIELD_ID] + 4] : u[uOff[C_FIELD_ID] + 4];
-  const PetscScalar C22    = split ? a[aOff[C_FIELD_ID] + 5] : u[uOff[C_FIELD_ID] + 5];
+  const PetscScalar C00    = split == PETSC_TRUE ? a[aOff[C_FIELD_ID]] : u[uOff[C_FIELD_ID]];
+  const PetscScalar C01    = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 1] : u[uOff[C_FIELD_ID] + 1];
+  const PetscScalar C02    = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 2] : u[uOff[C_FIELD_ID] + 2];
+  const PetscScalar C11    = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 3] : u[uOff[C_FIELD_ID] + 3];
+  const PetscScalar C12    = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 4] : u[uOff[C_FIELD_ID] + 4];
+  const PetscScalar C22    = split == PETSC_TRUE ? a[aOff[C_FIELD_ID] + 5] : u[uOff[C_FIELD_ID] + 5];
   const PetscScalar norm   = NORM2C_3d(C00, C01, C02, C11, C12, C22) + eps;
   const PetscScalar nexp   = (gamma - 2.0) / 2.0;
   const PetscScalar fnorm  = PetscPowScalar(norm, nexp);
@@ -232,7 +232,7 @@ static void JC_0_c0c0_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscI
   const PetscScalar eqss[] = {0.5, 1., 1., 0.5, 1., 0.5};
 
   for (PetscInt k = 0; k < 6; k++) {
-    if (!split) {
+    if (split == PETSC_FALSE) {
       for (PetscInt j = 0; j < 6; j++) J[k * 6 + j] = eqss[k] * (alpha * dfnorm * dC[j] * u[uOff[C_FIELD_ID] + k]);
     }
     J[k * 6 + k] += eqss[k] * (alpha * fnorm + u_tShift);
@@ -343,7 +343,7 @@ static void P_1(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOff[]
   const PetscScalar  C11   = u[uOff[C_FIELD_ID] + 2] + r;
   const PetscScalar *gradp = u_x + uOff_x[P_FIELD_ID];
   const PetscBool    fix_c = (PetscBool)(PetscRealPart(constants[FIXC_ID]) > 1.0);
-  const PetscScalar  s     = fix_c ? FIX_C(C00, C01, C11) : 0.0;
+  const PetscScalar  s     = fix_c == PETSC_TRUE ? FIX_C(C00, C01, C11) : 0.0;
 
   f1[0] = -((C00 + s) * gradp[0] + C01 * gradp[1]);
   f1[1] = -(C10 * gradp[0] + (C11 + s) * gradp[1]);
@@ -363,7 +363,7 @@ static void P_1_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uOf
   const PetscScalar  C22   = u[uOff[C_FIELD_ID] + 5] + r;
   const PetscScalar *gradp = u_x + uOff_x[P_FIELD_ID];
   const PetscBool    fix_c = (PetscBool)(PetscRealPart(constants[FIXC_ID]) > 1.0);
-  const PetscScalar  s     = fix_c ? FIX_C_3d(C00, C01, C02, C11, C12, C22) : 0.0;
+  const PetscScalar  s     = fix_c == PETSC_TRUE ? FIX_C_3d(C00, C01, C02, C11, C12, C22) : 0.0;
 
   f1[0] = -((C00 + s) * gradp[0] + C01 * gradp[1] + C02 * gradp[2]);
   f1[1] = -(C10 * gradp[0] + (C11 + s) * gradp[1] + C12 * gradp[2]);
@@ -380,7 +380,7 @@ static void P_1_aux(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uO
   const PetscScalar  C11   = a[aOff[C_FIELD_ID] + 2] + r;
   const PetscScalar *gradp = u_x + uOff_x[Nf > 1 ? P_FIELD_ID : 0];
   const PetscBool    fix_c = (PetscBool)(PetscRealPart(constants[FIXC_ID]) > 1.0);
-  const PetscScalar  s     = fix_c ? FIX_C(C00, C01, C11) : 0.0;
+  const PetscScalar  s     = fix_c == PETSC_TRUE ? FIX_C(C00, C01, C11) : 0.0;
 
   f1[0] = (C00 + s) * gradp[0] + C01 * gradp[1];
   f1[1] = C10 * gradp[0] + (C11 + s) * gradp[1];
@@ -400,7 +400,7 @@ static void P_1_aux_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt
   const PetscScalar  C22   = a[aOff[C_FIELD_ID] + 5] + r;
   const PetscScalar *gradp = u_x + uOff_x[Nf > 1 ? P_FIELD_ID : 0];
   const PetscBool    fix_c = (PetscBool)(PetscRealPart(constants[FIXC_ID]) > 1.0);
-  const PetscScalar  s     = fix_c ? FIX_C_3d(C00, C01, C02, C11, C12, C22) : 0.0;
+  const PetscScalar  s     = fix_c == PETSC_TRUE ? FIX_C_3d(C00, C01, C02, C11, C12, C22) : 0.0;
 
   f1[0] = (C00 + s) * gradp[0] + C01 * gradp[1] + C02 * gradp[2];
   f1[1] = C10 * gradp[0] + (C11 + s) * gradp[1] + C12 * gradp[2];
@@ -416,7 +416,7 @@ static void JP_1_p1p1(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt 
   const PetscScalar C10   = C01;
   const PetscScalar C11   = u[uOff[C_FIELD_ID] + 2] + r;
   const PetscBool   fix_c = (PetscBool)(PetscRealPart(constants[FIXC_ID]) > 0.0);
-  const PetscScalar s     = fix_c ? FIX_C(C00, C01, C11) : 0.0;
+  const PetscScalar s     = fix_c == PETSC_TRUE ? FIX_C(C00, C01, C11) : 0.0;
 
   J[0] = -(C00 + s);
   J[1] = -C01;
@@ -437,7 +437,7 @@ static void JP_1_p1p1_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscI
   const PetscScalar C21   = C12;
   const PetscScalar C22   = u[uOff[C_FIELD_ID] + 5] + r;
   const PetscBool   fix_c = (PetscBool)(PetscRealPart(constants[FIXC_ID]) > 0.0);
-  const PetscScalar s     = fix_c ? FIX_C_3d(C00, C01, C02, C11, C12, C22) : 0.0;
+  const PetscScalar s     = fix_c == PETSC_TRUE ? FIX_C_3d(C00, C01, C02, C11, C12, C22) : 0.0;
 
   J[0] = -(C00 + s);
   J[1] = -C01;
@@ -458,7 +458,7 @@ static void JP_1_p1p1_aux(PetscInt dim, PetscInt Nf, PetscInt NfAux, const Petsc
   const PetscScalar C10   = C01;
   const PetscScalar C11   = a[aOff[C_FIELD_ID] + 2] + r;
   const PetscBool   fix_c = (PetscBool)(PetscRealPart(constants[FIXC_ID]) > 0.0);
-  const PetscScalar s     = fix_c ? FIX_C(C00, C01, C11) : 0.0;
+  const PetscScalar s     = fix_c == PETSC_TRUE ? FIX_C(C00, C01, C11) : 0.0;
 
   J[0] = C00 + s;
   J[1] = C01;
@@ -479,7 +479,7 @@ static void JP_1_p1p1_aux_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const Pe
   const PetscScalar C21   = C12;
   const PetscScalar C22   = a[aOff[C_FIELD_ID] + 5] + r;
   const PetscBool   fix_c = (PetscBool)(PetscRealPart(constants[FIXC_ID]) > 0.0);
-  const PetscScalar s     = fix_c ? FIX_C_3d(C00, C01, C02, C11, C12, C22) : 0.0;
+  const PetscScalar s     = fix_c == PETSC_TRUE ? FIX_C_3d(C00, C01, C02, C11, C12, C22) : 0.0;
 
   J[0] = C00 + s;
   J[1] = C01;
@@ -668,7 +668,7 @@ static void ellipticity_fail_private(PetscInt dim, PetscInt Nf, PetscInt NfAux, 
 #if !PetscDefined(USE_COMPLEX)
   PetscReal       eigs[3];
   PetscScalar     C00, C01, C02 = 0.0, C11, C12 = 0.0, C22 = 0.0;
-  const PetscReal r = add_reg ? PetscRealPart(constants[R_ID]) : 0.0;
+  const PetscReal r = add_reg == PETSC_TRUE ? PetscRealPart(constants[R_ID]) : 0.0;
 
   if (dim == 2) {
     C00 = u[uOff[C_FIELD_ID]] + r;
@@ -958,26 +958,26 @@ static PetscErrorCode ProcessOptions(AppCtx *options)
   PetscCall(PetscOptionsBool("-amr", "use adaptive mesh refinement", __FILE__, options->amr, &options->amr, NULL));
   PetscCall(PetscOptionsReal("-domain_error_tol", "domain error tolerance", __FILE__, options->function_domain_error_tol, &options->function_domain_error_tol, NULL));
   PetscCall(PetscOptionsBool("-test_restart", "test restarting files", __FILE__, options->test_restart, &options->test_restart, NULL));
-  if (!options->test_restart) {
+  if (options->test_restart == PETSC_FALSE) {
     PetscCall(PetscOptionsString("-load", "filename with data to be loaded for restarting", __FILE__, options->load_filename, options->load_filename, PETSC_MAX_PATH_LEN, &options->load));
     PetscCall(PetscOptionsString("-save", "filename with data to be saved for restarting", __FILE__, options->save_filename, options->save_filename, PETSC_MAX_PATH_LEN, &options->save));
-    if (options->save) PetscCall(PetscOptionsInt("-save_every", "save every n timestep (-1 saves only the last)", __FILE__, options->save_every, &options->save_every, NULL));
+    if (options->save == PETSC_TRUE) PetscCall(PetscOptionsInt("-save_every", "save every n timestep (-1 saves only the last)", __FILE__, options->save_every, &options->save_every, NULL));
   }
   PetscCall(PetscOptionsBool("-exclude_potential_lte", "exclude potential from LTE", __FILE__, options->exclude_potential_lte, &options->exclude_potential_lte, NULL));
   options->view_times_k = 0;
   options->view_times_n = 0;
   PetscCall(PetscOptionsRealArray("-monitor_times", "Save at specific times", NULL, options->view_times, (tmp = 64, &tmp), &flg));
-  if (flg) options->view_times_n = tmp;
+  if (flg == PETSC_TRUE) options->view_times_n = tmp;
 
   PetscCall(PetscOptionsString("-monitor_vtk", "Dump VTK file for diagnostic", "TSMonitorSolutionVTK", NULL, vtkmonfilename, sizeof(vtkmonfilename), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(TSMonitorSolutionVTKCtxCreate(vtkmonfilename, &options->view_vtk_ctx));
     PetscCall(PetscOptionsInt("-monitor_vtk_interval", "Save every interval time steps", NULL, options->view_vtk_ctx->interval, &options->view_vtk_ctx->interval, NULL));
   }
   PetscCall(PetscOptionsString("-monitor_hdf5", "Dump HDF5 file for diagnostic", "TSMonitorSolution", NULL, hdf5monfilename, sizeof(hdf5monfilename), &flg));
   PetscCall(PetscOptionsInt("-monitor_diagnostic_num", "Number of diagnostics to be computed", __FILE__, options->diagnostic_num, &options->diagnostic_num, NULL));
 
-  if (flg) {
+  if (flg == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscViewer viewer;
 
@@ -1377,20 +1377,20 @@ static PetscErrorCode DMGetLumpedMass(DM dm, PetscBool local, Vec *lumped_mass)
   PetscBool has;
 
   PetscFunctionBeginUser;
-  if (local) {
+  if (local == PETSC_TRUE) {
     PetscCall(DMHasNamedLocalVector(dm, "lumped_mass", &has));
     PetscCall(DMGetNamedLocalVector(dm, "lumped_mass", lumped_mass));
   } else {
     PetscCall(DMHasNamedGlobalVector(dm, "lumped_mass", &has));
     PetscCall(DMGetNamedGlobalVector(dm, "lumped_mass", lumped_mass));
   }
-  if (!has) {
+  if (has == PETSC_FALSE) {
     Vec w;
     IS  is;
 
     PetscCall(PetscObjectQuery((PetscObject)dm, "IS potential", (PetscObject *)&is));
     PetscCheck(is, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing potential IS");
-    if (local) {
+    if (local == PETSC_TRUE) {
       Vec w2, wg;
 
       PetscCall(DMCreateMassMatrixLumped(dm, &w, NULL));
@@ -1416,7 +1416,7 @@ static PetscErrorCode DMGetLumpedMass(DM dm, PetscBool local, Vec *lumped_mass)
 static PetscErrorCode DMRestoreLumpedMass(DM dm, PetscBool local, Vec *lumped_mass)
 {
   PetscFunctionBeginUser;
-  if (local) PetscCall(DMRestoreNamedLocalVector(dm, "lumped_mass", lumped_mass));
+  if (local == PETSC_TRUE) PetscCall(DMRestoreNamedLocalVector(dm, "lumped_mass", lumped_mass));
   else PetscCall(DMRestoreNamedGlobalVector(dm, "lumped_mass", lumped_mass));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1438,7 +1438,7 @@ static PetscErrorCode DMPlexTSComputeIFunctionFEM_Private(DM dm, PetscReal time,
     PetscCall(PetscDSSetObjective(ds, C_FIELD_ID, energy));
     if (vals[C_FIELD_ID]) PetscCall(SNESSetFunctionDomainError(ctx->snes));
   }
-  if (ctx->lump) {
+  if (ctx->lump == PETSC_TRUE) {
     PetscCall(DMGetLumpedMass(dm, PETSC_TRUE, &local_lumped_mass));
     PetscCall(DMGetLocalVector(dm, &work));
     PetscCall(VecSet(work, 0.0));
@@ -1459,7 +1459,7 @@ static PetscErrorCode DMPlexTSComputeIJacobianFEM_Private(DM dm, PetscReal time,
   AppCtx *ctx = (AppCtx *)user;
 
   PetscFunctionBeginUser;
-  if (ctx->lump) {
+  if (ctx->lump == PETSC_TRUE) {
     PetscCall(DMGetLumpedMass(dm, PETSC_FALSE, &lumped_mass));
     PetscCall(DMPlexTSComputeIJacobianFEM(dm, time, locX, locX_t, 0.0, Jac, JacP, user));
     PetscCall(DMGetGlobalVector(dm, &work));
@@ -1508,7 +1508,7 @@ static PetscErrorCode SetupProblem(DM dm, AppCtx *ctx)
     PetscCall(PetscDSSetResidual(ds, C_FIELD_ID, C_0, C_1));
     PetscCall(PetscDSSetResidual(ds, P_FIELD_ID, P_0, P_1));
     PetscCall(PetscDSSetJacobian(ds, C_FIELD_ID, C_FIELD_ID, JC_0_c0c0, NULL, NULL, ctx->D > 0 ? JC_1_c1c1 : NULL));
-    if (!ctx->split) { /* we solve a block diagonal system to mimic operator splitting, jacobians will not be correct */
+    if (ctx->split == PETSC_FALSE) { /* we solve a block diagonal system to mimic operator splitting, jacobians will not be correct */
       PetscCall(PetscDSSetJacobian(ds, C_FIELD_ID, P_FIELD_ID, NULL, JC_0_c0p1, NULL, NULL));
       PetscCall(PetscDSSetJacobian(ds, P_FIELD_ID, C_FIELD_ID, NULL, NULL, JP_1_p1c0, NULL));
     }
@@ -1517,7 +1517,7 @@ static PetscErrorCode SetupProblem(DM dm, AppCtx *ctx)
     PetscCall(PetscDSSetResidual(ds, C_FIELD_ID, C_0_3d, C_1_3d));
     PetscCall(PetscDSSetResidual(ds, P_FIELD_ID, P_0, P_1_3d));
     PetscCall(PetscDSSetJacobian(ds, C_FIELD_ID, C_FIELD_ID, JC_0_c0c0_3d, NULL, NULL, ctx->D > 0 ? JC_1_c1c1_3d : NULL));
-    if (!ctx->split) {
+    if (ctx->split == PETSC_FALSE) {
       PetscCall(PetscDSSetJacobian(ds, C_FIELD_ID, P_FIELD_ID, NULL, JC_0_c0p1_3d, NULL, NULL));
       PetscCall(PetscDSSetJacobian(ds, P_FIELD_ID, C_FIELD_ID, NULL, NULL, JP_1_p1c0_3d, NULL));
     }
@@ -1606,7 +1606,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, DM *dm, AppCtx *ctx)
   DM plex;
 
   PetscFunctionBeginUser;
-  if (ctx->load) {
+  if (ctx->load == PETSC_TRUE) {
     PetscInt  refine = 0;
     PetscBool isHierarchy;
     DM       *dms;
@@ -1616,7 +1616,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, DM *dm, AppCtx *ctx)
     PetscCall(LoadFromFile(comm, ctx->load_filename, dm));
     PetscOptionsBegin(comm, "", "Additional mesh options", "DMPLEX");
     PetscCall(PetscOptionsFList("-dm_mat_type", "Matrix type used for created matrices", "DMSetMatType", MatList, MATAIJ, typeName, sizeof(typeName), &flg));
-    if (flg) PetscCall(DMSetMatType(*dm, typeName));
+    if (flg == PETSC_TRUE) PetscCall(DMSetMatType(*dm, typeName));
     PetscCall(PetscOptionsBoundedInt("-dm_refine", "The number of uniform refinements", "DMCreate", refine, &refine, NULL, 0));
     PetscCall(PetscOptionsBoundedInt("-dm_refine_hierarchy", "The number of uniform refinements", "DMCreate", refine, &refine, &isHierarchy, 0));
     PetscOptionsEnd();
@@ -1625,13 +1625,13 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, DM *dm, AppCtx *ctx)
       PetscCall(DMPlexSetRefinementUniform(*dm, PETSC_TRUE));
     }
     PetscCall(PetscCalloc1(refine, &dms));
-    if (isHierarchy) PetscCall(DMRefineHierarchy(*dm, refine, dms));
+    if (isHierarchy == PETSC_TRUE) PetscCall(DMRefineHierarchy(*dm, refine, dms));
     for (PetscInt r = 0; r < refine; r++) {
       Mat M;
       DM  dmr = dms[r];
       Vec u, ur;
 
-      if (!isHierarchy) {
+      if (isHierarchy == PETSC_FALSE) {
         PetscCall(DMRefine(*dm, PetscObjectComm((PetscObject)*dm), &dmr));
         PetscCall(DMSetCoarseDM(dmr, *dm));
       }
@@ -1642,11 +1642,11 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, DM *dm, AppCtx *ctx)
       PetscCall(DMRestoreNamedGlobalVector(*dm, "solution_", &u));
       PetscCall(DMRestoreNamedGlobalVector(dmr, "solution_", &ur));
       PetscCall(MatDestroy(&M));
-      if (!isHierarchy) PetscCall(DMSetCoarseDM(dmr, NULL));
+      if (isHierarchy == PETSC_FALSE) PetscCall(DMSetCoarseDM(dmr, NULL));
       PetscCall(DMDestroy(dm));
       *dm = dmr;
     }
-    if (refine && !isHierarchy) PetscCall(DMSetRefineLevel(*dm, 0));
+    if (refine && isHierarchy == PETSC_FALSE) PetscCall(DMSetRefineLevel(*dm, 0));
     PetscCall(PetscFree(dms));
   } else {
     PetscCall(DMCreate(comm, dm));
@@ -1659,7 +1659,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, DM *dm, AppCtx *ctx)
       PetscOptionsBegin(comm, "", "Additional mesh options", "DMPLEX");
       PetscCall(PetscOptionsFList("-dm_plex_convert_type", "Convert DMPlex to another format", __FILE__, DMList, DMPLEX, convType, sizeof(convType), &flg));
       PetscOptionsEnd();
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         DM dmConv;
         PetscCall(DMConvert(*dm, convType, &dmConv));
         if (dmConv) {
@@ -1729,8 +1729,8 @@ static PetscErrorCode SetInitialConditionsAndTolerances(TS ts, PetscInt nv, Vec 
   PetscCall(TSGetApplicationContext(ts, &ctx));
   PetscCall(PetscObjectQuery((PetscObject)dm, "IS potential", (PetscObject *)&isp));
   PetscCheck(isp, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing potential IS");
-  if (valid) {
-    if (ctx->exclude_potential_lte) {
+  if (valid == PETSC_TRUE) {
+    if (ctx->exclude_potential_lte == PETSC_TRUE) {
       PetscCall(DMCreateGlobalVector(dm, &vatol));
       PetscCall(DMCreateGlobalVector(dm, &vrtol));
       PetscCall(TSGetTolerances(ts, &atol, NULL, &rtol, NULL));
@@ -1773,7 +1773,7 @@ static PetscErrorCode SetInitialConditionsAndTolerances(TS ts, PetscInt nv, Vec 
   /* Loop over input vectors and compute corresponding potential */
   for (PetscInt i = 0; i < nv; i++) {
     u = vecs[i];
-    if (!valid) { /* Assumes entries in u are not valid */
+    if (valid == PETSC_FALSE) { /* Assumes entries in u are not valid */
       PetscErrorCode (*funcs[NUM_FIELDS])(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar *, void *);
       void       *ctxs[NUM_FIELDS] = {NULL};
       PetscRandom r                = NULL;
@@ -1826,7 +1826,7 @@ static PetscErrorCode SetInitialConditionsAndTolerances(TS ts, PetscInt nv, Vec 
   PetscCall(VecScatterDestroy(&sctp));
 
   /* exclude potential from computation of the LTE */
-  if (ctx->exclude_potential_lte) {
+  if (ctx->exclude_potential_lte == PETSC_TRUE) {
     PetscCall(DMCreateGlobalVector(dm, &vatol));
     PetscCall(DMCreateGlobalVector(dm, &vrtol));
     PetscCall(TSGetTolerances(ts, &atol, NULL, &rtol, NULL));
@@ -2034,7 +2034,7 @@ static PetscErrorCode FunctionDomainError(TS ts, PetscReal time, Vec X, PetscBoo
   PetscCall(DMPlexComputeIntegralFEM(dm, X, vals, NULL));
   PetscCall(PetscDSSetObjective(ds, C_FIELD_ID, energy));
   if (PetscAbsScalar(vals[C_FIELD_ID]) > ctx->function_domain_error_tol) *accept = PETSC_FALSE;
-  if (!*accept) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), "Domain error value %g > %g\n", (double)PetscAbsScalar(vals[C_FIELD_ID]), (double)ctx->function_domain_error_tol));
+  if (*accept == PETSC_FALSE) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), "Domain error value %g > %g\n", (double)PetscAbsScalar(vals[C_FIELD_ID]), (double)ctx->function_domain_error_tol));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2073,21 +2073,21 @@ static PetscErrorCode Monitor(TS ts, PetscInt stepnum, PetscReal time, Vec u, vo
     if (ctx->view_vtk_ctx) need_vtk = PETSC_TRUE;
     ctx->view_times_k++;
   }
-  if (need_vtk || need_hdf5) {
+  if (need_vtk == PETSC_TRUE || need_hdf5 == PETSC_TRUE) {
     Vec       diagnostic;
     PetscBool dump_dm = (PetscBool)(!!ctx->view_dm);
 
     PetscCall(ComputeDiagnostic(u, ctx, &diagnostic));
-    if (need_vtk) {
+    if (need_vtk == PETSC_TRUE) {
       PetscCall(PetscObjectSetName((PetscObject)diagnostic, ""));
       PetscCall(TSMonitorSolutionVTK(ts, stepnum, time, diagnostic, ctx->view_vtk_ctx));
     }
-    if (need_hdf5) {
+    if (need_hdf5 == PETSC_TRUE) {
       DM       vdm;
       PetscInt seqnum;
 
       PetscCall(VecGetDM(diagnostic, &vdm));
-      if (!dump_dm) {
+      if (dump_dm == PETSC_FALSE) {
         PetscCall(PetscViewerPushFormat(ctx->view_hdf5_ctx->viewer, ctx->view_hdf5_ctx->format));
         PetscCall(DMView(vdm, ctx->view_hdf5_ctx->viewer));
         PetscCall(PetscViewerPopFormat(ctx->view_hdf5_ctx->viewer));
@@ -2117,7 +2117,7 @@ static PetscErrorCode MonitorSave(TS ts, PetscInt steps, PetscReal time, Vec u, 
   TSConvergedReason reason;
 
   PetscFunctionBeginUser;
-  if (!ctx->save) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ctx->save == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(TSGetDM(ts, &dm));
   PetscCall(TSGetConvergedReason(ts, &reason));
   if ((save_every > 0 && steps % save_every == 0) || (save_every == -1 && reason) || save_every < -1) PetscCall(SaveToFile(dm, u, ctx->save_filename));
@@ -2136,29 +2136,29 @@ static PetscErrorCode PreStage(TS ts, PetscReal stagetime)
   /* in case we need to call SNESSetFunctionDomainError */
   PetscCall(TSGetSNES(ts, &ctx->snes));
 
-  resample = ctx->split ? PETSC_TRUE : PETSC_FALSE;
+  resample = ctx->split == PETSC_TRUE ? PETSC_TRUE : PETSC_FALSE;
   for (PetscInt i = 0; i < ctx->source_ctx->n; i++) {
     if (ctx->source_ctx->k[i] != 0.0) {
       resample = PETSC_TRUE;
       break;
     }
   }
-  if (resample) {
+  if (resample == PETSC_TRUE) {
     DM  dm;
     Vec u = NULL;
 
     PetscCall(TSGetDM(ts, &dm));
     /* In case of a multistage method, we always use the frozen values at the previous time-step */
-    if (ctx->split) PetscCall(TSGetSolution(ts, &u));
+    if (ctx->split == PETSC_TRUE) PetscCall(TSGetSolution(ts, &u));
     PetscCall(ProjectAuxDM(dm, stagetime, u, ctx));
   }
 
   /* element matrices are sparse, ignore zero entries */
   PetscCall(TSGetIJacobian(ts, &A, &P, NULL, NULL));
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATIS, &ismatis));
-  if (!ismatis) PetscCall(MatSetOption(A, MAT_IGNORE_ZERO_ENTRIES, PETSC_TRUE));
+  if (ismatis == PETSC_FALSE) PetscCall(MatSetOption(A, MAT_IGNORE_ZERO_ENTRIES, PETSC_TRUE));
   PetscCall(PetscObjectTypeCompare((PetscObject)P, MATIS, &ismatis));
-  if (!ismatis) PetscCall(MatSetOption(P, MAT_IGNORE_ZERO_ENTRIES, PETSC_TRUE));
+  if (ismatis == PETSC_FALSE) PetscCall(MatSetOption(P, MAT_IGNORE_ZERO_ENTRIES, PETSC_TRUE));
 
   /* Set symmetric flag */
   PetscCall(MatSetOption(A, MAT_SYMMETRIC, PETSC_TRUE));
@@ -2183,7 +2183,7 @@ static PetscErrorCode PostStage(TS ts, PetscReal stagetime, PetscInt stageindex,
 
   PetscCall(ZeroMeanPotential(dm, u, ctx->domain_volume));
 
-  if (ctx->test_restart) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ctx->test_restart == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   /* monitor linear and nonlinear iterations */
   PetscCall(TSGetStepNumber(ts, &stepnum));
@@ -2198,7 +2198,7 @@ static PetscErrorCode PostStage(TS ts, PetscReal stagetime, PetscInt stageindex,
 
     PetscCall(PetscObjectTypeCompare((PetscObject)ts, TSDIRK, &dirk));
     PetscCall(SNESGetNumberFunctionEvals(snes, &nf));
-    if (dirk && nf == 0) nits = 0;
+    if (dirk == PETSC_TRUE && nf == 0) nits = 0;
   }
   PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), "         step %" PetscInt_FMT " stage %" PetscInt_FMT " nonlinear its %" PetscInt_FMT ", linear its %" PetscInt_FMT "\n", stepnum, stageindex, nits, lits));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2247,14 +2247,14 @@ static PetscErrorCode Run(MPI_Comm comm, AppCtx *ctx)
   PetscBool flg;
 
   PetscFunctionBeginUser;
-  if (ctx->test_restart) {
+  if (ctx->test_restart == PETSC_TRUE) {
     PetscViewer subviewer;
     PetscMPIInt rank;
 
     PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
     PetscCall(PetscViewerGetSubViewer(PETSC_VIEWER_STDOUT_WORLD, comm, &subviewer));
-    if (ctx->load) PetscCall(PetscViewerASCIIPrintf(subviewer, "rank %d loading from %s\n", rank, ctx->load_filename));
-    if (ctx->save) PetscCall(PetscViewerASCIIPrintf(subviewer, "rank %d saving to %s\n", rank, ctx->save_filename));
+    if (ctx->load == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(subviewer, "rank %d loading from %s\n", rank, ctx->load_filename));
+    if (ctx->save == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(subviewer, "rank %d saving to %s\n", rank, ctx->save_filename));
     PetscCall(PetscViewerRestoreSubViewer(PETSC_VIEWER_STDOUT_WORLD, comm, &subviewer));
     PetscCall(PetscViewerFlush(PETSC_VIEWER_STDOUT_WORLD));
   } else {
@@ -2266,7 +2266,7 @@ static PetscErrorCode Run(MPI_Comm comm, AppCtx *ctx)
     PetscCall(PetscPrintf(comm, "  alpha: %g\n", (double)ctx->alpha));
     PetscCall(PetscPrintf(comm, "  gamma: %g\n", (double)ctx->gamma));
     PetscCall(PetscPrintf(comm, "  D    : %g\n", (double)ctx->D));
-    if (ctx->load) PetscCall(PetscPrintf(comm, "  load : %s\n", ctx->load_filename));
+    if (ctx->load == PETSC_TRUE) PetscCall(PetscPrintf(comm, "  load : %s\n", ctx->load_filename));
     else PetscCall(PetscPrintf(comm, "  IC   : %" PetscInt_FMT "\n", ctx->ic_num));
     PetscCall(PetscPrintf(comm, "  snum : %" PetscInt_FMT "\n", ctx->source_ctx->n));
     for (PetscInt i = 0; i < ctx->source_ctx->n; i++) {
@@ -2286,7 +2286,7 @@ static PetscErrorCode Run(MPI_Comm comm, AppCtx *ctx)
     PetscCall(PetscPrintf(comm, "----------------------------\n"));
   }
 
-  if (!ctx->test_restart) PetscCall(PetscLogStagePush(SetupStage));
+  if (ctx->test_restart == PETSC_FALSE) PetscCall(PetscLogStagePush(SetupStage));
   PetscCall(CreateMesh(comm, &dm, ctx));
   PetscCall(SetupDiscretization(dm, ctx));
 
@@ -2294,7 +2294,7 @@ static PetscErrorCode Run(MPI_Comm comm, AppCtx *ctx)
   PetscCall(TSSetApplicationContext(ts, ctx));
 
   PetscCall(TSSetDM(ts, dm));
-  if (ctx->test_restart) {
+  if (ctx->test_restart == PETSC_TRUE) {
     PetscViewer subviewer;
     PetscMPIInt rank;
     PetscInt    level;
@@ -2307,19 +2307,19 @@ static PetscErrorCode Run(MPI_Comm comm, AppCtx *ctx)
     PetscCall(PetscViewerFlush(PETSC_VIEWER_STDOUT_WORLD));
   }
 
-  if (ctx->test_restart) PetscCall(TSSetMaxSteps(ts, 1));
+  if (ctx->test_restart == PETSC_TRUE) PetscCall(TSSetMaxSteps(ts, 1));
   PetscCall(TSSetMaxTime(ts, 10.0));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
-  if (!ctx->test_restart) PetscCall(TSMonitorSet(ts, Monitor, NULL, NULL));
+  if (ctx->test_restart == PETSC_FALSE) PetscCall(TSMonitorSet(ts, Monitor, NULL, NULL));
   PetscCall(TSMonitorSet(ts, MonitorSave, ctx, NULL));
   PetscCall(PetscNew(&actx));
-  if (ctx->amr) PetscCall(TSSetResize(ts, PETSC_TRUE, ResizeSetUp, ResizeTransfer, actx));
+  if (ctx->amr == PETSC_TRUE) PetscCall(TSSetResize(ts, PETSC_TRUE, ResizeSetUp, ResizeTransfer, actx));
   PetscCall(TSSetPreStage(ts, PreStage));
   PetscCall(TSSetPostStage(ts, PostStage));
   PetscCall(TSSetMaxSNESFailures(ts, -1));
   PetscCall(TSSetFunctionDomainError(ts, FunctionDomainError));
   PetscCall(TSSetFromOptions(ts));
-  if (ctx->monitor_norms) {
+  if (ctx->monitor_norms == PETSC_TRUE) {
     SNES snes;
 
     PetscCall(TSGetSNES(ts, &snes));
@@ -2329,7 +2329,7 @@ static PetscErrorCode Run(MPI_Comm comm, AppCtx *ctx)
   PetscCall(DMCreateGlobalVector(dm, &u));
   PetscCall(PetscObjectSetName((PetscObject)u, "solution_"));
   PetscCall(DMHasNamedGlobalVector(dm, "solution_", &flg));
-  if (flg) { /* load from restart file */
+  if (flg == PETSC_TRUE) { /* load from restart file */
     Vec ru;
 
     PetscCall(DMGetNamedGlobalVector(dm, "solution_", &ru));
@@ -2340,11 +2340,11 @@ static PetscErrorCode Run(MPI_Comm comm, AppCtx *ctx)
   PetscCall(TSSetSolution(ts, u));
   PetscCall(VecDestroy(&u));
   PetscCall(DMDestroy(&dm));
-  if (!ctx->test_restart) PetscCall(PetscLogStagePop());
+  if (ctx->test_restart == PETSC_FALSE) PetscCall(PetscLogStagePop());
 
-  if (!ctx->test_restart) PetscCall(PetscLogStagePush(SolveStage));
+  if (ctx->test_restart == PETSC_FALSE) PetscCall(PetscLogStagePush(SolveStage));
   PetscCall(TSSolve(ts, NULL));
-  if (!ctx->test_restart) PetscCall(PetscLogStagePop());
+  if (ctx->test_restart == PETSC_FALSE) PetscCall(PetscLogStagePop());
   PetscCall(TSMonitorSolutionVTKDestroy(&ctx->view_vtk_ctx));
   PetscCall(PetscViewerAndFormatDestroy(&ctx->view_hdf5_ctx));
   PetscCall(DMDestroy(&ctx->view_dm));
@@ -2368,7 +2368,7 @@ int main(int argc, char **argv)
   PetscCall(ProcessOptions(&ctx));
   PetscCall(PetscLogStageRegister("Setup", &SetupStage));
   PetscCall(PetscLogStageRegister("Solve", &SolveStage));
-  if (ctx.test_restart) { /* Test sequences of save and loads */
+  if (ctx.test_restart == PETSC_TRUE) { /* Test sequences of save and loads */
     PetscMPIInt rank;
 
     PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));

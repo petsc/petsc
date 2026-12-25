@@ -59,7 +59,7 @@ PetscErrorCode SNESSetUp_NGMRES(SNES snes)
 
   if (!ngmres->Xdot) PetscCall(VecDuplicateVecs(snes->vec_sol, ngmres->msize, &ngmres->Xdot));
   if (!ngmres->Fdot) PetscCall(VecDuplicateVecs(snes->vec_sol, ngmres->msize, &ngmres->Fdot));
-  if (!ngmres->setup_called) {
+  if (ngmres->setup_called == PETSC_FALSE) {
     msize = ngmres->msize; /* restart size */
     hsize = msize * msize;
 
@@ -96,7 +96,7 @@ static PetscErrorCode SNESSetFromOptions_NGMRES(SNES snes, PetscOptionItems Pets
   PetscCall(PetscOptionsInt("-snes_ngmres_restart", "Iterations before forced restart", "SNES", ngmres->restart_periodic, &ngmres->restart_periodic, NULL));
   PetscCall(PetscOptionsInt("-snes_ngmres_restart_it", "Tolerance iterations before restart", "SNES", ngmres->restart_it, &ngmres->restart_it, NULL));
   PetscCall(PetscOptionsBool("-snes_ngmres_monitor", "Monitor actions of NGMRES", "SNES", ngmres->monitor ? PETSC_TRUE : PETSC_FALSE, &debug, NULL));
-  if (debug) ngmres->monitor = PETSC_VIEWER_STDOUT_(PetscObjectComm((PetscObject)snes));
+  if (debug == PETSC_TRUE) ngmres->monitor = PETSC_VIEWER_STDOUT_(PetscObjectComm((PetscObject)snes));
   PetscCall(PetscOptionsReal("-snes_ngmres_gammaA", "Residual selection constant", "SNES", ngmres->gammaA, &ngmres->gammaA, NULL));
   PetscCall(PetscOptionsReal("-snes_ngmres_gammaC", "Residual restart constant", "SNES", ngmres->gammaC, &ngmres->gammaC, NULL));
   PetscCall(PetscOptionsReal("-snes_ngmres_epsilonB", "Difference selection constant", "SNES", ngmres->epsilonB, &ngmres->epsilonB, NULL));
@@ -121,9 +121,9 @@ PetscErrorCode SNESView_NGMRES(SNES snes, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Number of stored past updates: %" PetscInt_FMT "\n", ngmres->msize));
-    if (ngmres->adaptive) PetscCall(PetscViewerASCIIPrintf(viewer, "  Adaptive window: initial size %" PetscInt_FMT ", tolerance %g\n", ngmres->window_size_initial, (double)ngmres->adaptive_tol));
+    if (ngmres->adaptive == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Adaptive window: initial size %" PetscInt_FMT ", tolerance %g\n", ngmres->window_size_initial, (double)ngmres->adaptive_tol));
     if (ngmres->select_type == SNES_NGMRES_SELECT_DIFFERENCE) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual selection: gammaA=%1.0e, gammaC=%1.0e\n", (double)ngmres->gammaA, (double)ngmres->gammaC));
       PetscCall(PetscViewerASCIIPrintf(viewer, "  Difference restart: epsilonB=%1.0e, deltaB=%1.0e\n", (double)ngmres->epsilonB, (double)ngmres->deltaB));
@@ -191,7 +191,7 @@ static PetscErrorCode SNESSolve_NGMRES(SNES snes)
       PetscFunctionReturn(PETSC_SUCCESS);
     }
   } else {
-    if (!snes->vec_func_init_set) PetscCall(SNESComputeFunction(snes, X, F));
+    if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F));
     else snes->vec_func_init_set = PETSC_FALSE;
   }
   PetscCall(VecNorm(F, NORM_2, &fnorm));
@@ -216,7 +216,7 @@ static PetscErrorCode SNESSolve_NGMRES(SNES snes)
   k_restart           = 1;
   l                   = 1;
   ivec                = 0;
-  ngmres->window_size = ngmres->adaptive ? PetscMin(ngmres->window_size_initial, ngmres->msize) : ngmres->msize;
+  ngmres->window_size = ngmres->adaptive == PETSC_TRUE ? PetscMin(ngmres->window_size_initial, ngmres->msize) : ngmres->msize;
   for (k = 1; k < snes->max_its + 1; k++) {
     /* Call general purpose update function */
     PetscTryTypeMethod(snes, update, snes->iter);
@@ -277,7 +277,7 @@ static PetscErrorCode SNESSolve_NGMRES(SNES snes)
     } else obj = fnorm;
 
     // grow the window when theta predicts the residual reduction, which indicates that the higher-order terms are negligible
-    if (ngmres->adaptive) {
+    if (ngmres->adaptive == PETSC_TRUE) {
       ratio         = fnormold > 0.0 ? fnorm / fnormold : 0.0;
       ngmres->theta = fnormold > 0.0 ? ngmres->lsnorm / fnormold : 0.0;
       if (PetscAbsReal(ngmres->theta - ratio) < ngmres->adaptive_tol && ngmres->window_size < ngmres->msize) ngmres->window_size++;
@@ -289,7 +289,7 @@ static PetscErrorCode SNESSolve_NGMRES(SNES snes)
       PetscCall(SNESNGMRESSelectRestart_Private(snes, l, obj, objM, objA, dnorm, objmin, dminnorm, &selectRestart));
 
       /* if the restart conditions persist for more than restart_it iterations, restart. */
-      if (selectRestart) restart_count++;
+      if (selectRestart == PETSC_TRUE) restart_count++;
       else restart_count = 0;
     } else if (ngmres->restart_type == SNES_NGMRES_RESTART_PERIODIC) {
       if (k_restart > ngmres->restart_periodic) {
@@ -314,7 +314,7 @@ static PetscErrorCode SNESSolve_NGMRES(SNES snes)
       if (l < ngmres->window_size) l++;
       k_restart++;
       /* place the current entry in the list of previous entries */
-      if (ngmres->candidate) {
+      if (ngmres->candidate == PETSC_TRUE) {
         objmin = PetscMin(objmin, objM);
         PetscCall(SNESNGMRESUpdateSubspace_Private(snes, ivec, l, FM, fMnorm, XM));
       } else {

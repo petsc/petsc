@@ -330,7 +330,7 @@ M*/
 PetscErrorCode TSRosWRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (TSRosWRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (TSRosWRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   TSRosWRegisterAllCalled = PETSC_TRUE;
 
   {
@@ -781,7 +781,7 @@ PetscErrorCode TSRosWRegisterDestroy(void)
 PetscErrorCode TSRosWInitializePackage(void)
 {
   PetscFunctionBegin;
-  if (TSRosWPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (TSRosWPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   TSRosWPackageInitialized = PETSC_TRUE;
   PetscCall(TSRosWRegisterAll());
   PetscCall(PetscRegisterFinalize(TSRosWFinalizePackage));
@@ -1141,7 +1141,7 @@ static PetscErrorCode TSStep_RosW(TS ts)
   PetscInt         lag;
 
   PetscFunctionBegin;
-  if (!ts->steprollback) PetscCall(VecCopy(ts->vec_sol, ros->vec_sol_prev));
+  if (ts->steprollback == PETSC_FALSE) PetscCall(VecCopy(ts->vec_sol, ros->vec_sol_prev));
 
   ros->status = TS_STEP_INCOMPLETE;
   while (!ts->reason && ros->status != TS_STEP_COMPLETE) {
@@ -1149,7 +1149,7 @@ static PetscErrorCode TSStep_RosW(TS ts)
     for (i = 0; i < s; i++) {
       ros->stage_time = ts->ptime + h * ASum[i];
       PetscCall(TSPreStage(ts, ros->stage_time));
-      if (GammaZeroDiag[i]) {
+      if (GammaZeroDiag[i] == PETSC_TRUE) {
         ros->stage_explicit = PETSC_TRUE;
         ros->scoeff         = 1.;
       } else {
@@ -1170,14 +1170,14 @@ static PetscErrorCode TSStep_RosW(TS ts)
 
       if (!ros->stage_explicit) {
         PetscCall(TSGetSNES(ts, &snes));
-        if (!ros->recompute_jacobian && !i) {
+        if (ros->recompute_jacobian == PETSC_FALSE && !i) {
           PetscCall(SNESGetLagJacobian(snes, &lag));
           if (lag == 1) {                            /* use did not set a nontrivial lag, so lag over all stages */
             PetscCall(SNESSetLagJacobian(snes, -2)); /* Recompute the Jacobian on this solve, but not again for the rest of the stages */
           }
         }
         PetscCall(SNESSolve(snes, NULL, Y[i]));
-        if (!ros->recompute_jacobian && i == s - 1 && lag == 1) PetscCall(SNESSetLagJacobian(snes, lag)); /* Set lag back to 1 so we know user did not set it */
+        if (ros->recompute_jacobian == PETSC_FALSE && i == s - 1 && lag == 1) PetscCall(SNESSetLagJacobian(snes, lag)); /* Set lag back to 1 so we know user did not set it */
         PetscCall(SNESGetIterationNumber(snes, &its));
         PetscCall(SNESGetLinearSolveIterations(snes, &lits));
         ts->snes_its += its;
@@ -1205,7 +1205,7 @@ static PetscErrorCode TSStep_RosW(TS ts)
       PetscCall(TSPostStage(ts, ros->stage_time, i, Y));
       PetscCall(TSGetAdapt(ts, &adapt));
       PetscCall(TSAdaptCheckStage(adapt, ts, ros->stage_time, Y[i], &stageok));
-      if (!stageok) goto reject_step;
+      if (stageok == PETSC_FALSE) goto reject_step;
     }
 
     ros->status = TS_STEP_INCOMPLETE;
@@ -1215,8 +1215,8 @@ static PetscErrorCode TSStep_RosW(TS ts)
     PetscCall(TSAdaptCandidatesClear(adapt));
     PetscCall(TSAdaptCandidateAdd(adapt, tab->name, tab->order, 1, tab->ccfl, (PetscReal)tab->s, PETSC_TRUE));
     PetscCall(TSAdaptChoose(adapt, ts, ts->time_step, NULL, &next_time_step, &accept));
-    ros->status = accept ? TS_STEP_COMPLETE : TS_STEP_INCOMPLETE;
-    if (!accept) { /* Roll back the current step */
+    ros->status = accept == PETSC_TRUE ? TS_STEP_COMPLETE : TS_STEP_INCOMPLETE;
+    if (accept == PETSC_FALSE) { /* Roll back the current step */
       PetscCall(VecCopy(ts->vec_sol0, ts->vec_sol));
       ts->time_step = next_time_step;
       goto reject_step;
@@ -1528,7 +1528,7 @@ static PetscErrorCode TSSetFromOptions_RosW(TS ts, PetscOptionItems PetscOptions
     PetscCall(PetscMalloc1(count, (char ***)&namelist));
     for (link = RosWTableauList, count = 0; link; link = link->next, count++) namelist[count] = link->tab.name;
     PetscCall(PetscOptionsEList("-ts_rosw_type", "Family of Rosenbrock-W method", "TSRosWSetType", (const char *const *)namelist, count, ros->tableau->name, &choice, &flg));
-    if (flg) PetscCall(TSRosWSetType(ts, namelist[choice]));
+    if (flg == PETSC_TRUE) PetscCall(TSRosWSetType(ts, namelist[choice]));
     PetscCall(PetscFree(namelist));
 
     PetscCall(PetscOptionsBool("-ts_rosw_recompute_jacobian", "Recompute the Jacobian at each stage", "TSRosWSetRecomputeJacobian", ros->recompute_jacobian, &ros->recompute_jacobian, NULL));
@@ -1547,7 +1547,7 @@ static PetscErrorCode TSView_RosW(TS ts, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     RosWTableau tab = ros->tableau;
     TSRosWType  rostype;
     char        buf[512];
@@ -1663,14 +1663,14 @@ static PetscErrorCode TSRosWSetType_RosW(TS ts, TSRosWType rostype)
   PetscFunctionBegin;
   if (ros->tableau) {
     PetscCall(PetscStrcmp(ros->tableau->name, rostype, &match));
-    if (match) PetscFunctionReturn(PETSC_SUCCESS);
+    if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   }
   for (link = RosWTableauList; link; link = link->next) {
     PetscCall(PetscStrcmp(link->tab.name, rostype, &match));
-    if (match) {
-      if (ts->setupcalled) PetscCall(TSRosWTableauReset(ts));
+    if (match == PETSC_TRUE) {
+      if (ts->setupcalled == PETSC_TRUE) PetscCall(TSRosWTableauReset(ts));
       ros->tableau = &link->tab;
-      if (ts->setupcalled) PetscCall(TSRosWTableauSetUp(ts));
+      if (ts->setupcalled == PETSC_TRUE) PetscCall(TSRosWTableauSetUp(ts));
       ts->default_adapt_type = ros->tableau->bembed ? TSADAPTBASIC : TSADAPTNONE;
       PetscFunctionReturn(PETSC_SUCCESS);
     }

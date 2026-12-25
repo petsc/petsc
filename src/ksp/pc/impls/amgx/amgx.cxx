@@ -177,7 +177,7 @@ static PetscErrorCode amgx_output_messages(PC_AMGX *amgx)
 {
   PetscFunctionBegin;
   // If AmgX output is enabled and we have a message, output it
-  if (amgx->verbose && !amgx_output.empty()) {
+  if (amgx->verbose == PETSC_TRUE && !amgx_output.empty()) {
     // Only a single rank to output the AmgX messages
     PetscCall(PetscPrintf(amgx->comm, "AMGX: %s", amgx_output.c_str()));
 
@@ -226,7 +226,7 @@ static PetscErrorCode PCSetUp_AMGX(PC pc)
 
   // At the present time, an AmgX matrix is a sequential matrix
   // Non-sequential/MPI matrices must be adapted to extract the local matrix
-  bool partial_setup_allowed = (pc->setupcalled && pc->flag != DIFFERENT_NONZERO_PATTERN);
+  bool partial_setup_allowed = (pc->setupcalled == PETSC_TRUE && pc->flag != DIFFERENT_NONZERO_PATTERN);
   if (amgx->nranks > 1) {
     if (partial_setup_allowed) {
       PetscCall(MatMPIAIJGetLocalMat(Pmat, MAT_REUSE_MATRIX, &amgx->localA));
@@ -234,12 +234,12 @@ static PetscErrorCode PCSetUp_AMGX(PC pc)
       PetscCall(MatMPIAIJGetLocalMat(Pmat, MAT_INITIAL_MATRIX, &amgx->localA));
     }
 
-    if (is_dev_ptrs) PetscCall(MatConvert(amgx->localA, MATSEQAIJCUSPARSE, MAT_INPLACE_MATRIX, &amgx->localA));
+    if (is_dev_ptrs == PETSC_TRUE) PetscCall(MatConvert(amgx->localA, MATSEQAIJCUSPARSE, MAT_INPLACE_MATRIX, &amgx->localA));
   } else {
     amgx->localA = Pmat;
   }
 
-  if (is_dev_ptrs) {
+  if (is_dev_ptrs == PETSC_TRUE) {
     PetscCall(MatSeqAIJCUSPARSEGetArrayRead(amgx->localA, &amgx->values));
   } else {
     PetscCall(MatSeqAIJGetArrayRead(amgx->localA, &amgx->values));
@@ -266,10 +266,10 @@ static PetscErrorCode PCSetUp_AMGX(PC pc)
     const PetscInt *colIndices;
     const PetscInt *rowOffsets;
     PetscCall(MatGetRowIJ(amgx->localA, 0, PETSC_FALSE, PETSC_FALSE, &amgx->nLocalRows, &rowOffsets, &colIndices, &done));
-    PetscCheck(done, amgx->comm, PETSC_ERR_PLIB, "MatGetRowIJ was not successful");
+    PetscCheck(done == PETSC_TRUE, amgx->comm, PETSC_ERR_PLIB, "MatGetRowIJ was not successful");
     PetscCheck(amgx->nLocalRows < std::numeric_limits<int>::max(), PETSC_COMM_SELF, PETSC_ERR_PLIB, "AmgX restricted to int local rows but nLocalRows = %" PetscInt_FMT " > max<int>", amgx->nLocalRows);
 
-    if (is_dev_ptrs) {
+    if (is_dev_ptrs == PETSC_TRUE) {
       PetscCallCUDA(cudaMemcpy(&amgx->nnz, &rowOffsets[amgx->nLocalRows], sizeof(int), cudaMemcpyDefault));
     } else {
       amgx->nnz = rowOffsets[amgx->nLocalRows];
@@ -309,7 +309,7 @@ static PetscErrorCode PCSetUp_AMGX(PC pc)
     PetscCallAmgX(AMGX_solver_resetup(amgx->solver, amgx->A));
   }
 
-  if (is_dev_ptrs) {
+  if (is_dev_ptrs == PETSC_TRUE) {
     PetscCall(MatSeqAIJCUSPARSERestoreArrayRead(amgx->localA, &amgx->values));
   } else {
     PetscCall(MatSeqAIJRestoreArrayRead(amgx->localA, &amgx->values));
@@ -340,7 +340,7 @@ static PetscErrorCode PCApply_AMGX(PC pc, Vec b, Vec x)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompareAny((PetscObject)x, &is_dev_ptrs, VECCUDA, VECMPICUDA, VECSEQCUDA, ""));
 
-  if (is_dev_ptrs) {
+  if (is_dev_ptrs == PETSC_TRUE) {
     PetscCall(VecCUDAGetArrayWrite(x, &x_));
     PetscCall(VecCUDAGetArrayRead(b, &b_));
   } else {
@@ -358,7 +358,7 @@ static PetscErrorCode PCApply_AMGX(PC pc, Vec b, Vec x)
   PetscCheck(status != AMGX_SOLVE_FAILED, amgx->comm, PETSC_ERR_CONV_FAILED, "AmgX solver failed to solve the system! The error code is %d.", status);
   PetscCallAmgX(AMGX_vector_download(amgx->sol, x_));
 
-  if (is_dev_ptrs) {
+  if (is_dev_ptrs == PETSC_TRUE) {
     PetscCall(VecCUDARestoreArrayWrite(x, &x_));
     PetscCall(VecCUDARestoreArrayRead(b, &b_));
   } else {
@@ -440,7 +440,7 @@ static PetscErrorCode PCSetFromOptions_AMGX(PC pc, PetscOptionItems PetscOptions
 
   // Set exact coarse solve
   PetscCall(PetscOptionsBool("-pc_amgx_exact_coarse_solve", "AmgX AMG Exact Coarse Solve", "", amgx->exact_coarse_solve, &amgx->exact_coarse_solve, NULL));
-  if (amgx->exact_coarse_solve) amgx->cfg_contents += "exact_coarse_solve=1,";
+  if (amgx->exact_coarse_solve == PETSC_TRUE) amgx->cfg_contents += "exact_coarse_solve=1,";
 
   amgx->cfg_contents += "solver(amg)=AMG,";
 
@@ -530,7 +530,7 @@ static PetscErrorCode PCSetFromOptions_AMGX(PC pc, PetscOptionItems PetscOptions
   // Set output control parameters
   PetscCall(PetscOptionsBool("-pc_amgx_print_grid_stats", "AmgX Print Grid Stats", "", amgx->print_grid_stats, &amgx->print_grid_stats, NULL));
 
-  if (amgx->print_grid_stats) amgx->cfg_contents += "amg:print_grid_stats=1,";
+  if (amgx->print_grid_stats == PETSC_TRUE) amgx->cfg_contents += "amg:print_grid_stats=1,";
   amgx->cfg_contents += "amg:monitor_residual=0";
 
   // Set whether AmgX output will be seen
@@ -546,7 +546,7 @@ static PetscErrorCode PCView_AMGX(PC pc, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     std::string output_cfg(amgx->cfg_contents);
     std::replace(output_cfg.begin(), output_cfg.end(), ',', '\n');
     PetscCall(PetscViewerASCIIPrintf(viewer, "\n%s\n", output_cfg.c_str()));

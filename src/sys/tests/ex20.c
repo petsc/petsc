@@ -35,7 +35,7 @@ int main(int argc, char *argv[])
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "opts = {%" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT " %" PetscInt_FMT "}\n", opts[0], opts[1], opts[2], opts[3], opts[4], opts[5]));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-cl", &hascl, NULL));
-  if (hascl) {
+  if (hascl == PETSC_TRUE) {
     PetscCall(PetscMemzero(opts, sizeof(opts)));
     PetscCall(PetscOptionsGetInt(NULL, NULL, "-cl_zero", &opts[0], NULL));
     PetscCall(PetscOptionsGetInt(NULL, NULL, "-cl_a_one", &opts[1], NULL));
@@ -47,7 +47,7 @@ int main(int argc, char *argv[])
   }
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-str", &hasstr, NULL));
-  if (hasstr) {
+  if (hasstr == PETSC_TRUE) {
     PetscCall(
       PetscOptionsInsertString(NULL, "-prefix_push str_ -zero 100 -prefix_push a_ -one 101 -prefix_push bb_ -two 102 -prefix_pop -three 103 -prefix_push cc_ -prefix_push ddd_ -four 104 -prefix_pop -prefix_pop -prefix_pop -five 105 -prefix_pop"));
     PetscCall(PetscMemzero(opts, sizeof(opts)));
@@ -61,7 +61,7 @@ int main(int argc, char *argv[])
   }
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-deprecated_prefix", deprecated_prefix, sizeof(deprecated_prefix), &useprefix));
-  PetscOptionsBegin(PETSC_COMM_WORLD, useprefix ? deprecated_prefix : NULL, "test deprecated options", NULL);
+  PetscOptionsBegin(PETSC_COMM_WORLD, useprefix == PETSC_TRUE ? deprecated_prefix : NULL, "test deprecated options", NULL);
   PetscCall(PetscOptionsBool("-old_option", NULL, NULL, oldopt, &oldopt, NULL));
   PetscCall(PetscOptionsDeprecated("-old_option", "-new_option", "0.0", NULL));
   PetscCall(PetscOptionsBool("-new_option", NULL, NULL, newopt, &newopt, NULL));

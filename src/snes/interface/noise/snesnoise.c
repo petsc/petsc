@@ -51,7 +51,7 @@ PetscErrorCode SNESDiffParameterCreate_More(SNES snes, Vec x, void **outneP)
 
   /* Open output file */
   PetscCall(PetscOptionsGetString(((PetscObject)snes)->options, ((PetscObject)snes)->prefix, "-snes_mf_noise_file", noise_file, sizeof(noise_file), &flg));
-  if (flg) neP->fp = fopen(noise_file, "w");
+  if (flg == PETSC_TRUE) neP->fp = fopen(noise_file, "w");
   else neP->fp = fopen("noise.out", "w");
   PetscCheck(neP->fp, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Cannot open file");
   PetscCall(PetscInfo(snes, "Creating Jorge's differencing parameter context\n"));
@@ -92,7 +92,7 @@ PetscErrorCode SNESDiffParameterCompute_More(SNES snes, void *nePv, Vec x, Vec p
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)snes, &comm));
   /* Call to SNESSetUp() just to set data structures in SNES context */
-  if (!snes->setupcalled) PetscCall(SNESSetUp(snes));
+  if (snes->setupcalled == PETSC_FALSE) PetscCall(SNESSetUp(snes));
 
   w    = neP->workv[0];
   xp   = neP->workv[1];
@@ -201,7 +201,7 @@ theend:
   PetscCall(PetscInfo(snes, "fct_now = %" PetscInt_FMT ", fct_cum = %" PetscInt_FMT ", rerrf=%g, sqrt(noise)=%g, h_more=%g\n", fcount, neP->function_count, (double)rerrf, (double)PetscSqrtReal(*fnoise), (double)*hopt));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-noise_test", &noise_test, NULL));
-  if (noise_test) PetscCall(JacMatMultCompare(snes, x, p, *hopt));
+  if (noise_test == PETSC_TRUE) PetscCall(JacMatMultCompare(snes, x, p, *hopt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -237,7 +237,7 @@ static PetscErrorCode JacMatMultCompare(SNES snes, Vec x, Vec p, double hopt)
 
   /* View product vector if desired */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-print_vecs", &printv, NULL));
-  if (printv) {
+  if (printv == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIOpen(comm, "y1.out", &view2));
     PetscCall(PetscViewerPushFormat(view2, PETSC_VIEWER_ASCII_COMMON));
     PetscCall(VecView(yy1, view2));
@@ -257,7 +257,7 @@ static PetscErrorCode JacMatMultCompare(SNES snes, Vec x, Vec p, double hopt)
     PetscCall(VecNorm(yy2, NORM_2, &yy2n));
 
     /* View product vector if desired */
-    if (printv) {
+    if (printv == PETSC_TRUE) {
       PetscCall(PetscSNPrintf(filename, PETSC_STATIC_ARRAY_LENGTH(filename), "y2.%d.out", (int)i));
       PetscCall(PetscViewerASCIIOpen(comm, filename, &view2));
       PetscCall(PetscViewerPushFormat(view2, PETSC_VIEWER_ASCII_COMMON));

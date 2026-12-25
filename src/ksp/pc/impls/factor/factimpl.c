@@ -60,7 +60,7 @@ PetscErrorCode PCFactorSetDropTolerance_Factor(PC pc, PetscReal dt, PetscReal dt
   PC_Factor *ilu = (PC_Factor *)pc->data;
 
   PetscFunctionBegin;
-  PetscCheck(pc->setupcalled && (!ilu->info.usedt || ilu->info.dt != dt || ilu->info.dtcol != dtcol || ilu->info.dtcount != dtcount), PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Cannot change tolerance after use");
+  PetscCheck(pc->setupcalled == PETSC_TRUE && (!ilu->info.usedt || ilu->info.dt != dt || ilu->info.dtcol != dtcol || ilu->info.dtcount != dtcount), PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Cannot change tolerance after use");
   ilu->info.usedt   = PETSC_TRUE;
   ilu->info.dt      = dt;
   ilu->info.dtcol   = dtcol;
@@ -84,12 +84,12 @@ PetscErrorCode PCFactorSetMatOrderingType_Factor(PC pc, MatOrderingType ordering
   PetscBool  flg;
 
   PetscFunctionBegin;
-  if (!pc->setupcalled) {
+  if (pc->setupcalled == PETSC_FALSE) {
     PetscCall(PetscFree(dir->ordering));
     PetscCall(PetscStrallocpy(ordering, (char **)&dir->ordering));
   } else {
     PetscCall(PetscStrcmp(dir->ordering, ordering, &flg));
-    PetscCheck(flg, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Cannot change ordering after use");
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Cannot change ordering after use");
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -135,7 +135,7 @@ PetscErrorCode PCFactorSetLevels_Factor(PC pc, PetscInt levels)
   PC_Factor *ilu = (PC_Factor *)pc->data;
 
   PetscFunctionBegin;
-  if (!pc->setupcalled) ilu->info.levels = levels;
+  if (pc->setupcalled == PETSC_FALSE) ilu->info.levels = levels;
   else if (ilu->info.levels != levels) {
     PetscUseTypeMethod(pc, reset);  /* remove previous factored matrices */
     pc->setupcalled  = PETSC_FALSE; /* force a complete rebuild of preconditioner factored matrices */
@@ -167,7 +167,7 @@ PetscErrorCode PCFactorSetPivotInBlocks_Factor(PC pc, PetscBool pivot)
   PC_Factor *dir = (PC_Factor *)pc->data;
 
   PetscFunctionBegin;
-  dir->info.pivotinblocks = pivot ? 1.0 : 0.0;
+  dir->info.pivotinblocks = pivot == PETSC_TRUE ? 1.0 : 0.0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -189,13 +189,13 @@ PetscErrorCode PCFactorSetMatSolverType_Factor(PC pc, MatSolverType stype)
   PC_Factor *lu = (PC_Factor *)pc->data;
 
   PetscFunctionBegin;
-  if (lu->fact && lu->fact->assembled) {
+  if (lu->fact && lu->fact->assembled == PETSC_TRUE) {
     MatSolverType ltype;
     PetscBool     flg;
 
     PetscCall(MatFactorGetSolverType(lu->fact, &ltype));
     PetscCall(PetscStrcmp(stype, ltype, &flg));
-    PetscCheck(flg, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Cannot change solver matrix package from %s to %s after PC has been setup or used", ltype, stype);
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Cannot change solver matrix package from %s to %s after PC has been setup or used", ltype, stype);
   }
 
   PetscCall(PetscFree(lu->solvertype));
@@ -234,31 +234,31 @@ PetscErrorCode PCSetFromOptions_Factor(PC pc, PetscOptionItems PetscOptionsObjec
   PetscFunctionBegin;
   PetscCall(PCFactorGetUseInPlace(pc, &inplace));
   PetscCall(PetscOptionsBool("-pc_factor_in_place", "Form factored matrix in the same memory as the matrix", "PCFactorSetUseInPlace", inplace, &flg, &set));
-  if (set) PetscCall(PCFactorSetUseInPlace(pc, flg));
+  if (set == PETSC_TRUE) PetscCall(PCFactorSetUseInPlace(pc, flg));
   PetscCall(PetscOptionsReal("-pc_factor_fill", "Expected non-zeros in factored matrix", "PCFactorSetFill", factor->info.fill, &factor->info.fill, NULL));
 
   PetscCall(PetscOptionsEnum("-pc_factor_shift_type", "Type of shift to add to diagonal", "PCFactorSetShiftType", MatFactorShiftTypes, (PetscEnum)(int)factor->info.shifttype, &etmp, &flg));
-  if (flg) PetscCall(PCFactorSetShiftType(pc, (MatFactorShiftType)etmp));
+  if (flg == PETSC_TRUE) PetscCall(PCFactorSetShiftType(pc, (MatFactorShiftType)etmp));
   PetscCall(PetscOptionsReal("-pc_factor_shift_amount", "Shift added to diagonal", "PCFactorSetShiftAmount", factor->info.shiftamount, &factor->info.shiftamount, NULL));
 
   PetscCall(PetscOptionsReal("-pc_factor_zeropivot", "Pivot is considered zero if less than", "PCFactorSetZeroPivot", factor->info.zeropivot, &factor->info.zeropivot, NULL));
   PetscCall(PetscOptionsReal("-pc_factor_column_pivot", "Column pivot tolerance (used only for some factorization)", "PCFactorSetColumnPivot", factor->info.dtcol, &factor->info.dtcol, &flg));
 
   PetscCall(PetscOptionsBool("-pc_factor_pivot_in_blocks", "Pivot inside matrix dense blocks for BAIJ and SBAIJ", "PCFactorSetPivotInBlocks", factor->info.pivotinblocks ? PETSC_TRUE : PETSC_FALSE, &flg, &set));
-  if (set) PetscCall(PCFactorSetPivotInBlocks(pc, flg));
+  if (set == PETSC_TRUE) PetscCall(PCFactorSetPivotInBlocks(pc, flg));
 
   PetscCall(PetscOptionsBool("-pc_factor_reuse_fill", "Use fill from previous factorization", "PCFactorSetReuseFill", PETSC_FALSE, &flg, &set));
-  if (set) PetscCall(PCFactorSetReuseFill(pc, flg));
+  if (set == PETSC_TRUE) PetscCall(PCFactorSetReuseFill(pc, flg));
   PetscCall(PetscOptionsBool("-pc_factor_reuse_ordering", "Reuse ordering from previous factorization", "PCFactorSetReuseOrdering", PETSC_FALSE, &flg, &set));
-  if (set) PetscCall(PCFactorSetReuseOrdering(pc, flg));
+  if (set == PETSC_TRUE) PetscCall(PCFactorSetReuseOrdering(pc, flg));
 
   PetscCall(PetscOptionsDeprecated("-pc_factor_mat_solver_package", "-pc_factor_mat_solver_type", "3.9", NULL));
   PetscCall(PetscOptionsString("-pc_factor_mat_solver_type", "Specific direct solver to use", "MatGetFactor", factor->solvertype, solvertype, sizeof(solvertype), &flg));
-  if (flg) PetscCall(PCFactorSetMatSolverType(pc, solvertype));
+  if (flg == PETSC_TRUE) PetscCall(PCFactorSetMatSolverType(pc, solvertype));
   PetscCall(PCFactorSetDefaultOrdering_Factor(pc));
   PetscCall(MatGetOrderingList(&ordlist));
   PetscCall(PetscOptionsFList("-pc_factor_mat_ordering_type", "Reordering to reduce nonzeros in factored matrix", "PCFactorSetMatOrderingType", ordlist, factor->ordering, tname, sizeof(tname), &flg));
-  if (flg) PetscCall(PCFactorSetMatOrderingType(pc, tname));
+  if (flg == PETSC_TRUE) PetscCall(PCFactorSetMatOrderingType(pc, tname));
   PetscCall(PetscOptionsBool("-pc_factor_mat_factor_on_host", "Do mat factorization on host (with device matrix types)", "MatGetFactor", factor->info.factoronhost, &factor->info.factoronhost, NULL));
   PetscCall(PetscOptionsBool("-pc_factor_mat_solve_on_host", "Do mat solve on host with the factor (with device matrix types)", "MatGetFactor", factor->info.solveonhost, &factor->info.solveonhost, NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -275,15 +275,15 @@ PetscErrorCode PCView_Factor(PC pc, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
-    if (factor->inplace) {
+  if (isascii == PETSC_TRUE) {
+    if (factor->inplace == PETSC_TRUE) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  in-place factorization\n"));
     } else {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  out-of-place factorization\n"));
     }
 
-    if (factor->reusefill) PetscCall(PetscViewerASCIIPrintf(viewer, "  Reusing fill from past factorization\n"));
-    if (factor->reuseordering) PetscCall(PetscViewerASCIIPrintf(viewer, "  Reusing reordering from past factorization\n"));
+    if (factor->reusefill == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Reusing fill from past factorization\n"));
+    if (factor->reuseordering == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Reusing reordering from past factorization\n"));
     if (factor->factortype == MAT_FACTOR_ILU || factor->factortype == MAT_FACTOR_ICC) {
       if (factor->info.dt > 0) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "  drop tolerance %g\n", (double)factor->info.dt));
@@ -303,10 +303,10 @@ PetscErrorCode PCView_Factor(PC pc, PetscViewer viewer)
 
     if (factor->fact) {
       PetscCall(MatFactorGetCanUseOrdering(factor->fact, &canuseordering));
-      if (!canuseordering) ordering = MATORDERINGEXTERNAL;
+      if (canuseordering == PETSC_FALSE) ordering = MATORDERINGEXTERNAL;
       else ordering = factor->ordering;
       PetscCall(PetscViewerASCIIPrintf(viewer, "  matrix ordering: %s\n", ordering));
-      if (!factor->fact->assembled) {
+      if (factor->fact->assembled == PETSC_FALSE) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "  matrix solver type: %s\n", factor->fact->solvertype));
         PetscCall(PetscViewerASCIIPrintf(viewer, "  matrix not yet factored; no additional information available\n"));
       } else {
@@ -326,7 +326,7 @@ PetscErrorCode PCView_Factor(PC pc, PetscViewer viewer)
       }
     }
 
-  } else if (isstring) {
+  } else if (isstring == PETSC_TRUE) {
     MatFactorType t;
     PetscCall(MatGetFactorType(factor->fact, &t));
     if (t == MAT_FACTOR_ILU || t == MAT_FACTOR_ICC) PetscCall(PetscViewerStringSPrintf(viewer, " lvls=%" PetscInt_FMT ",order=%s", (PetscInt)factor->info.levels, factor->ordering));

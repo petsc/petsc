@@ -27,7 +27,7 @@ PetscErrorCode DMDASetSizes(DM da, PetscInt M, PetscInt N, PetscInt P)
   PetscValidLogicalCollectiveInt(da, M, 2);
   PetscValidLogicalCollectiveInt(da, N, 3);
   PetscValidLogicalCollectiveInt(da, P, 4);
-  PetscCheck(!da->setupcalled, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
+  PetscCheck(da->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
   PetscCheck(M >= 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_SIZ, "Number of grid points in X direction must be positive");
   PetscCheck(N >= 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_SIZ, "Number of grid points in Y direction must be positive");
   PetscCheck(P >= 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_SIZ, "Number of grid points in Z direction must be positive");
@@ -62,7 +62,7 @@ PetscErrorCode DMDASetNumProcs(DM da, PetscInt m, PetscInt n, PetscInt p)
   PetscValidLogicalCollectiveInt(da, m, 2);
   PetscValidLogicalCollectiveInt(da, n, 3);
   PetscValidLogicalCollectiveInt(da, p, 4);
-  PetscCheck(!da->setupcalled, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
+  PetscCheck(da->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
   dd->m = m;
   dd->n = n;
   dd->p = p;
@@ -140,7 +140,7 @@ PetscErrorCode DMDASetBoundaryType(DM da, DMBoundaryType bx, DMBoundaryType by, 
   PetscValidLogicalCollectiveEnum(da, bx, 2);
   PetscValidLogicalCollectiveEnum(da, by, 3);
   PetscValidLogicalCollectiveEnum(da, bz, 4);
-  PetscCheck(!da->setupcalled, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
+  PetscCheck(da->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
   dd->bx = bx;
   dd->by = by;
   dd->bz = bz;
@@ -167,7 +167,7 @@ PetscErrorCode DMDASetDof(DM da, PetscInt dof)
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
   PetscValidLogicalCollectiveInt(da, dof, 2);
-  PetscCheck(!da->setupcalled, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
+  PetscCheck(da->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
   dd->w  = dof;
   da->bs = dof;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -481,7 +481,7 @@ PetscErrorCode DMDASetStencilType(DM da, DMDAStencilType stype)
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
   PetscValidLogicalCollectiveEnum(da, stype, 2);
-  PetscCheck(!da->setupcalled, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
+  PetscCheck(da->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
   dd->stencil_type = stype;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -532,7 +532,7 @@ PetscErrorCode DMDASetStencilWidth(DM da, PetscInt width)
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
   PetscValidLogicalCollectiveInt(da, width, 2);
-  PetscCheck(!da->setupcalled, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
+  PetscCheck(da->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
   dd->s = width;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -598,7 +598,7 @@ PetscErrorCode DMDASetOwnershipRanges(DM da, const PetscInt lx[], const PetscInt
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  PetscCheck(!da->setupcalled, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
+  PetscCheck(da->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "This function must be called before DMSetUp()");
   if (lx) {
     PetscCheck(dd->m >= 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONGSTATE, "Cannot set ownership ranges before setting number of processes");
     PetscCall(DMDACheckOwnershipRanges_Private(da, dd->M, dd->m, lx));
@@ -947,7 +947,7 @@ static PetscErrorCode DMDARefineOwnershipRanges(DM da, PetscBool periodic, Petsc
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   for (i = 0; i < m; i++) totalc += lc[i];
-  remaining = (!periodic) + ratio * (totalc - (!periodic));
+  remaining = (periodic == PETSC_FALSE) + ratio * (totalc - (periodic == PETSC_FALSE));
   for (i = 0; i < m; i++) {
     PetscInt want = remaining / (m - i) + !!(remaining % (m - i));
     if (i == m - 1) lf[i] = want;
@@ -988,7 +988,7 @@ static PetscErrorCode DMDACoarsenOwnershipRanges(DM da, PetscBool periodic, Pets
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   for (i = 0, totalf = 0; i < m; i++) totalf += lf[i];
-  remaining = (!periodic) + (totalf - (!periodic)) / ratio;
+  remaining = (periodic == PETSC_FALSE) + (totalf - (periodic == PETSC_FALSE)) / ratio;
   for (i = 0, startc = 0, startf = 0; i < m; i++) {
     PetscInt want = remaining / (m - i) + !!(remaining % (m - i));
     if (i == m - 1) lc[i] = want;
@@ -1419,27 +1419,27 @@ PetscErrorCode DMGetCompatibility_DA(DM da1, DM dm2, PetscBool *compatible, Pets
   PetscBool isda, compatibleLocal;
 
   PetscFunctionBegin;
-  PetscCheck(da1->setupcalled, PetscObjectComm((PetscObject)da1), PETSC_ERR_ARG_WRONGSTATE, "DMSetUp() must be called on first DM before DMGetCompatibility()");
+  PetscCheck(da1->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)da1), PETSC_ERR_ARG_WRONGSTATE, "DMSetUp() must be called on first DM before DMGetCompatibility()");
   PetscCall(DMGetType(dm2, &dmtype2));
   PetscCall(PetscStrcmp(dmtype2, DMDA, &isda));
-  if (isda) {
+  if (isda == PETSC_TRUE) {
     da2 = dm2;
     dd2 = (DM_DA *)da2->data;
-    PetscCheck(da2->setupcalled, PetscObjectComm((PetscObject)da2), PETSC_ERR_ARG_WRONGSTATE, "DMSetUp() must be called on second DM before DMGetCompatibility()");
+    PetscCheck(da2->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)da2), PETSC_ERR_ARG_WRONGSTATE, "DMSetUp() must be called on second DM before DMGetCompatibility()");
     compatibleLocal = (PetscBool)(da1->dim == da2->dim);
-    if (compatibleLocal) compatibleLocal = (PetscBool)(compatibleLocal && (dd1->s == dd2->s)); /* Stencil width */
+    if (compatibleLocal == PETSC_TRUE) compatibleLocal = (PetscBool)(compatibleLocal == PETSC_TRUE && (dd1->s == dd2->s)); /* Stencil width */
     /*                                                                           Global size              ranks               Boundary type */
-    if (compatibleLocal) compatibleLocal = (PetscBool)(compatibleLocal && (dd1->M == dd2->M) && (dd1->m == dd2->m) && (dd1->bx == dd2->bx));
-    if (compatibleLocal && da1->dim > 1) compatibleLocal = (PetscBool)(compatibleLocal && (dd1->N == dd2->N) && (dd1->n == dd2->n) && (dd1->by == dd2->by));
-    if (compatibleLocal && da1->dim > 2) compatibleLocal = (PetscBool)(compatibleLocal && (dd1->P == dd2->P) && (dd1->p == dd2->p) && (dd1->bz == dd2->bz));
-    if (compatibleLocal) {
-      for (PetscInt i = 0; i < dd1->m; ++i) compatibleLocal = (PetscBool)(compatibleLocal && (dd1->lx[i] == dd2->lx[i])); /* Local size     */
+    if (compatibleLocal == PETSC_TRUE) compatibleLocal = (PetscBool)(compatibleLocal == PETSC_TRUE && (dd1->M == dd2->M) && (dd1->m == dd2->m) && (dd1->bx == dd2->bx));
+    if (compatibleLocal == PETSC_TRUE && da1->dim > 1) compatibleLocal = (PetscBool)(compatibleLocal == PETSC_TRUE && (dd1->N == dd2->N) && (dd1->n == dd2->n) && (dd1->by == dd2->by));
+    if (compatibleLocal == PETSC_TRUE && da1->dim > 2) compatibleLocal = (PetscBool)(compatibleLocal == PETSC_TRUE && (dd1->P == dd2->P) && (dd1->p == dd2->p) && (dd1->bz == dd2->bz));
+    if (compatibleLocal == PETSC_TRUE) {
+      for (PetscInt i = 0; i < dd1->m; ++i) compatibleLocal = (PetscBool)(compatibleLocal == PETSC_TRUE && (dd1->lx[i] == dd2->lx[i])); /* Local size     */
     }
-    if (compatibleLocal && da1->dim > 1) {
-      for (PetscInt i = 0; i < dd1->n; ++i) compatibleLocal = (PetscBool)(compatibleLocal && (dd1->ly[i] == dd2->ly[i]));
+    if (compatibleLocal == PETSC_TRUE && da1->dim > 1) {
+      for (PetscInt i = 0; i < dd1->n; ++i) compatibleLocal = (PetscBool)(compatibleLocal == PETSC_TRUE && (dd1->ly[i] == dd2->ly[i]));
     }
-    if (compatibleLocal && da1->dim > 2) {
-      for (PetscInt i = 0; i < dd1->p; ++i) compatibleLocal = (PetscBool)(compatibleLocal && (dd1->lz[i] == dd2->lz[i]));
+    if (compatibleLocal == PETSC_TRUE && da1->dim > 2) {
+      for (PetscInt i = 0; i < dd1->p; ++i) compatibleLocal = (PetscBool)(compatibleLocal == PETSC_TRUE && (dd1->lz[i] == dd2->lz[i]));
     }
     *compatible = compatibleLocal;
     *set        = PETSC_TRUE;

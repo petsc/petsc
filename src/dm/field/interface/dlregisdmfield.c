@@ -18,7 +18,7 @@ PetscBool DMFieldRegisterAllCalled;
 PetscErrorCode DMFieldInitializePackage(void)
 {
   PetscFunctionBegin;
-  if (DMFieldPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (DMFieldPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   DMFieldPackageInitialized = PETSC_TRUE;
 
   PetscCall(PetscClassIdRegister("Field over DM", &DMFIELD_CLASSID));

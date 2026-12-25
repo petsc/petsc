@@ -433,7 +433,7 @@ PetscErrorCode TSHasRHSFunction(TS ts, PetscBool *has)
 PetscErrorCode TSARKIMEXRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (TSARKIMEXRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (TSARKIMEXRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   TSARKIMEXRegisterAllCalled = PETSC_TRUE;
 
 #define RC  PetscRealConstant
@@ -1050,7 +1050,7 @@ PetscErrorCode TSARKIMEXRegisterDestroy(void)
 PetscErrorCode TSARKIMEXInitializePackage(void)
 {
   PetscFunctionBegin;
-  if (TSARKIMEXPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (TSARKIMEXPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   TSARKIMEXPackageInitialized = PETSC_TRUE;
   PetscCall(TSARKIMEXRegisterAll());
   PetscCall(PetscRegisterFinalize(TSARKIMEXFinalizePackage));
@@ -1114,7 +1114,7 @@ PetscErrorCode TSARKIMEXRegister(TSARKIMEXType name, PetscInt order, PetscInt s,
     PetscBool match;
 
     PetscCall(PetscStrcmp(link->tab.name, name, &match));
-    PetscCheck(!match, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Method with name \"%s\" already registered", name);
+    PetscCheck(match == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Method with name \"%s\" already registered", name);
   }
   PetscCall(PetscNew(&link));
   t = &link->tab;
@@ -1132,7 +1132,7 @@ PetscErrorCode TSARKIMEXRegister(TSARKIMEXType name, PetscInt order, PetscInt s,
   else
     for (i = 0; i < s; i++) t->bt[i] = At[(s - 1) * s + i];
 
-  if (t->additive) {
+  if (t->additive == PETSC_TRUE) {
     if (b) PetscCall(PetscArraycpy(t->b, b, s));
     else
       for (i = 0; i < s; i++) t->b[i] = t->bt[i];
@@ -1143,7 +1143,7 @@ PetscErrorCode TSARKIMEXRegister(TSARKIMEXType name, PetscInt order, PetscInt s,
     for (i = 0; i < s; i++)
       for (j = 0, t->ct[i] = 0; j < s; j++) t->ct[i] += At[i * s + j];
 
-  if (t->additive) {
+  if (t->additive == PETSC_TRUE) {
     if (c) PetscCall(PetscArraycpy(t->c, c, s));
     else
       for (i = 0; i < s; i++)
@@ -1159,7 +1159,7 @@ PetscErrorCode TSARKIMEXRegister(TSARKIMEXType name, PetscInt order, PetscInt s,
     if (t->At[i] != 0.0) t->explicit_first_stage = PETSC_FALSE;
 
   /* def of FSAL can be made more precise */
-  t->FSAL_implicit = (PetscBool)(t->explicit_first_stage && t->stiffly_accurate);
+  t->FSAL_implicit = (PetscBool)(t->explicit_first_stage == PETSC_TRUE && t->stiffly_accurate == PETSC_TRUE);
 
   if (bembedt) {
     PetscCall(PetscMalloc2(s, &t->bembedt, s, &t->bembed));
@@ -1245,15 +1245,15 @@ static PetscErrorCode TSEvaluateStep_ARKIMEX(TS ts, PetscInt order, Vec X, Petsc
   }
   if (order == tab->order) {
     if (ark->status == TS_STEP_INCOMPLETE) {
-      if (!ark->imex && tab->stiffly_accurate) { /* Only the stiffly accurate implicit formula is used */
+      if (ark->imex == PETSC_FALSE && tab->stiffly_accurate == PETSC_TRUE) { /* Only the stiffly accurate implicit formula is used */
         PetscCall(VecCopy(ark->Y[s - 1], X));
       } else { /* Use the standard completion formula (bt,b) */
         PetscCall(VecCopy(ts->vec_sol, X));
         for (j = 0; j < s; j++) w[j] = h * tab->bt[j];
         PetscCall(VecMAXPY(X, s, w, ark->YdotI));
-        if (tab->additive && ark->imex) { /* Method is IMEX, complete the explicit formula */
+        if (tab->additive == PETSC_TRUE && ark->imex == PETSC_TRUE) { /* Method is IMEX, complete the explicit formula */
           PetscCall(TSHasRHSFunction(ts, &hasE));
-          if (hasE) {
+          if (hasE == PETSC_TRUE) {
             for (j = 0; j < s; j++) w[j] = h * tab->b[j];
             PetscCall(VecMAXPY(X, s, w, ark->YdotRHS));
           }
@@ -1268,9 +1268,9 @@ static PetscErrorCode TSEvaluateStep_ARKIMEX(TS ts, PetscInt order, Vec X, Petsc
       PetscCall(VecCopy(ts->vec_sol, X));
       for (j = 0; j < s; j++) w[j] = h * tab->bembedt[j];
       PetscCall(VecMAXPY(X, s, w, ark->YdotI));
-      if (tab->additive) {
+      if (tab->additive == PETSC_TRUE) {
         PetscCall(TSHasRHSFunction(ts, &hasE));
-        if (hasE) {
+        if (hasE == PETSC_TRUE) {
           for (j = 0; j < s; j++) w[j] = h * tab->bembed[j];
           PetscCall(VecMAXPY(X, s, w, ark->YdotRHS));
         }
@@ -1279,9 +1279,9 @@ static PetscErrorCode TSEvaluateStep_ARKIMEX(TS ts, PetscInt order, Vec X, Petsc
       PetscCall(VecCopy(ts->vec_sol, X));
       for (j = 0; j < s; j++) w[j] = h * (tab->bembedt[j] - tab->bt[j]);
       PetscCall(VecMAXPY(X, tab->s, w, ark->YdotI));
-      if (tab->additive) {
+      if (tab->additive == PETSC_TRUE) {
         PetscCall(TSHasRHSFunction(ts, &hasE));
-        if (hasE) {
+        if (hasE == PETSC_TRUE) {
           for (j = 0; j < s; j++) w[j] = h * (tab->bembed[j] - tab->b[j]);
           PetscCall(VecMAXPY(X, s, w, ark->YdotRHS));
         }
@@ -1340,28 +1340,28 @@ static PetscErrorCode TSStep_ARKIMEX(TS ts)
   SNES             snes;
   PetscInt         i, j, its, lits;
   PetscInt         rejections = 0;
-  PetscBool        hasE = PETSC_FALSE, dirk = (PetscBool)(!tab->additive), stageok, accept = PETSC_TRUE;
+  PetscBool        hasE = PETSC_FALSE, dirk = (PetscBool)(tab->additive == PETSC_FALSE), stageok, accept = PETSC_TRUE;
   PetscReal        next_time_step = ts->time_step;
 
   PetscFunctionBegin;
-  if (ark->extrapolate && !ark->Y_prev) {
+  if (ark->extrapolate == PETSC_TRUE && !ark->Y_prev) {
     PetscCall(VecDuplicateVecs(ts->vec_sol, tab->s, &ark->Y_prev));
     PetscCall(VecDuplicateVecs(ts->vec_sol, tab->s, &ark->YdotI_prev));
-    if (tab->additive) PetscCall(VecDuplicateVecs(ts->vec_sol, tab->s, &ark->YdotRHS_prev));
+    if (tab->additive == PETSC_TRUE) PetscCall(VecDuplicateVecs(ts->vec_sol, tab->s, &ark->YdotRHS_prev));
   }
 
-  if (!dirk) PetscCall(TSHasRHSFunction(ts, &hasE));
-  if (!hasE) dirk = PETSC_TRUE;
+  if (dirk == PETSC_FALSE) PetscCall(TSHasRHSFunction(ts, &hasE));
+  if (hasE == PETSC_FALSE) dirk = PETSC_TRUE;
 
-  if (!ts->steprollback) {
-    if (dirk || ts->equation_type >= TS_EQ_IMPLICIT) { /* Save the initial slope for the next step */
+  if (ts->steprollback == PETSC_FALSE) {
+    if (dirk == PETSC_TRUE || ts->equation_type >= TS_EQ_IMPLICIT) { /* Save the initial slope for the next step */
       PetscCall(VecCopy(YdotI[s - 1], Ydot0));
     }
-    if (ark->extrapolate && !ts->steprestart) { /* Save the Y, YdotI, YdotRHS for extrapolation initial guess */
+    if (ark->extrapolate == PETSC_TRUE && ts->steprestart == PETSC_FALSE) { /* Save the Y, YdotI, YdotRHS for extrapolation initial guess */
       for (i = 0; i < s; i++) {
         PetscCall(VecCopy(Y[i], ark->Y_prev[i]));
         PetscCall(VecCopy(YdotI[i], ark->YdotI_prev[i]));
-        if (tab->additive && hasE) PetscCall(VecCopy(YdotRHS[i], ark->YdotRHS_prev[i]));
+        if (tab->additive == PETSC_TRUE && hasE == PETSC_TRUE) PetscCall(VecCopy(YdotRHS[i], ark->YdotRHS_prev[i]));
       }
     }
   }
@@ -1376,7 +1376,7 @@ static PetscErrorCode TSStep_ARKIMEX(TS ts)
      Special handling is inside SNESTSFormFunction_ARKIMEX and SNESTSFormJacobian_ARKIMEX
      We compute Ydot0 if we restart the step or if we resized the problem after remeshing
   */
-  if (dirk && tab->explicit_first_stage && (ts->steprestart || ts->stepresize)) {
+  if (dirk == PETSC_TRUE && tab->explicit_first_stage == PETSC_TRUE && (ts->steprestart == PETSC_TRUE || ts->stepresize == PETSC_TRUE)) {
     ark->scoeff     = PETSC_MAX_REAL;
     ark->stage_time = ts->ptime;
     PetscCall(VecCopy(ts->vec_sol, Z));
@@ -1392,12 +1392,12 @@ static PetscErrorCode TSStep_ARKIMEX(TS ts)
   }
 
   /* For IMEX we compute a step */
-  if (!dirk && ts->equation_type >= TS_EQ_IMPLICIT && tab->explicit_first_stage && ts->steprestart) {
+  if (dirk == PETSC_FALSE && ts->equation_type >= TS_EQ_IMPLICIT && tab->explicit_first_stage == PETSC_TRUE && ts->steprestart == PETSC_TRUE) {
     TS ts_start;
-    if (PetscDefined(USE_DEBUG) && hasE) {
+    if (PetscDefined(USE_DEBUG) && hasE == PETSC_TRUE) {
       PetscBool id = PETSC_FALSE;
       PetscCall(TSARKIMEXTestMassIdentity(ts, &id));
-      PetscCheck(id, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_INCOMP, "This scheme requires an identity mass matrix, however the TSIFunctionFn you provided does not utilize an identity mass matrix");
+      PetscCheck(id == PETSC_TRUE, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_INCOMP, "This scheme requires an identity mass matrix, however the TSIFunctionFn you provided does not utilize an identity mass matrix");
     }
     PetscCall(TSClone(ts, &ts_start));
     PetscCall(TSSetSolution(ts_start, ts->vec_sol));
@@ -1442,7 +1442,7 @@ static PetscErrorCode TSStep_ARKIMEX(TS ts)
         PetscCall(VecCopy(ts->vec_sol, Y[i]));
         for (j = 0; j < i; j++) w[j] = h * At[i * s + j];
         PetscCall(VecMAXPY(Y[i], i, w, YdotI));
-        if (tab->additive && hasE) {
+        if (tab->additive == PETSC_TRUE && hasE == PETSC_TRUE) {
           for (j = 0; j < i; j++) w[j] = h * A[i * s + j];
           PetscCall(VecMAXPY(Y[i], i, w, YdotRHS));
         }
@@ -1454,11 +1454,11 @@ static PetscErrorCode TSStep_ARKIMEX(TS ts)
         PetscCall(VecCopy(ts->vec_sol, Z));
         for (j = 0; j < i; j++) w[j] = h * At[i * s + j];
         PetscCall(VecMAXPY(Z, i, w, YdotI));
-        if (tab->additive && hasE) {
+        if (tab->additive == PETSC_TRUE && hasE == PETSC_TRUE) {
           for (j = 0; j < i; j++) w[j] = h * A[i * s + j];
           PetscCall(VecMAXPY(Z, i, w, YdotRHS));
         }
-        if (extrapolate && !ts->steprestart) {
+        if (extrapolate == PETSC_TRUE && ts->steprestart == PETSC_FALSE) {
           /* Initial guess extrapolated from previous time step stage values */
           PetscCall(TSExtrapolate_ARKIMEX(ts, c[i], Y[i]));
         } else {
@@ -1473,31 +1473,31 @@ static PetscErrorCode TSStep_ARKIMEX(TS ts)
         ts->ksp_its += lits;
         PetscCall(TSGetAdapt(ts, &adapt));
         PetscCall(TSAdaptCheckStage(adapt, ts, ark->stage_time, Y[i], &stageok));
-        if (!stageok) {
+        if (stageok == PETSC_FALSE) {
           /* We are likely rejecting the step because of solver or function domain problems so we should not attempt to
            * use extrapolation to initialize the solves on the next attempt. */
           extrapolate = PETSC_FALSE;
           goto reject_step;
         }
       }
-      if (dirk || ts->equation_type >= TS_EQ_IMPLICIT) {
-        if (i == 0 && tab->explicit_first_stage) {
-          PetscCheck(tab->stiffly_accurate, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "%s %s is not stiffly accurate and therefore explicit-first stage methods cannot be used if the equation is implicit because the slope cannot be evaluated",
+      if (dirk == PETSC_TRUE || ts->equation_type >= TS_EQ_IMPLICIT) {
+        if (i == 0 && tab->explicit_first_stage == PETSC_TRUE) {
+          PetscCheck(tab->stiffly_accurate == PETSC_TRUE, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "%s %s is not stiffly accurate and therefore explicit-first stage methods cannot be used if the equation is implicit because the slope cannot be evaluated",
                      ((PetscObject)ts)->type_name, ark->tableau->name);
           PetscCall(VecCopy(Ydot0, YdotI[0])); /* YdotI = YdotI(tn-1) */
         } else {
           PetscCall(VecAXPBYPCZ(YdotI[i], -ark->scoeff / h, ark->scoeff / h, 0, Z, Y[i])); /* YdotI = shift*(X-Z) */
         }
       } else {
-        if (i == 0 && tab->explicit_first_stage) {
+        if (i == 0 && tab->explicit_first_stage == PETSC_TRUE) {
           PetscCall(VecZeroEntries(Ydot));
           PetscCall(TSComputeIFunction(ts, t + h * ct[i], Y[i], Ydot, YdotI[i], ark->imex)); /* YdotI = -G(t,Y,0)   */
           PetscCall(VecScale(YdotI[i], -1.0));
         } else {
           PetscCall(VecAXPBYPCZ(YdotI[i], -ark->scoeff / h, ark->scoeff / h, 0, Z, Y[i])); /* YdotI = shift*(X-Z) */
         }
-        if (hasE) {
-          if (ark->imex) {
+        if (hasE == PETSC_TRUE) {
+          if (ark->imex == PETSC_TRUE) {
             PetscCall(TSComputeRHSFunction(ts, t + h * c[i], Y[i], YdotRHS[i]));
           } else {
             PetscCall(VecZeroEntries(YdotRHS[i]));
@@ -1514,8 +1514,8 @@ static PetscErrorCode TSStep_ARKIMEX(TS ts)
     PetscCall(TSAdaptCandidatesClear(adapt));
     PetscCall(TSAdaptCandidateAdd(adapt, tab->name, tab->order, 1, tab->ccfl, (PetscReal)tab->s, PETSC_TRUE));
     PetscCall(TSAdaptChoose(adapt, ts, ts->time_step, NULL, &next_time_step, &accept));
-    ark->status = accept ? TS_STEP_COMPLETE : TS_STEP_INCOMPLETE;
-    if (!accept) { /* Roll back the current step */
+    ark->status = accept == PETSC_TRUE ? TS_STEP_COMPLETE : TS_STEP_INCOMPLETE;
+    if (accept == PETSC_FALSE) { /* Roll back the current step */
       PetscCall(VecCopy(ts->vec_sol0, ts->vec_sol));
       ts->time_step = next_time_step;
       goto reject_step;
@@ -1593,8 +1593,8 @@ static PetscErrorCode TSAdjointStep_ARKIMEX(TS ts)
        tested for that because TSSetUp() aliases it to ts->Jacprhs when only RHSJacobianP is provided, hence has_jacp follows
        the registered callback instead. */
     if (ts->vecs_sensip) {
-      if (has_jacp) PetscCall(TSComputeIJacobianP(ts, ark->stage_time, Y[i], Ydot, ark->scoeff / adjoint_time_step, ts->Jacp, PETSC_TRUE)); // get dFdP (-dHdP), Ydot not really used since mass matrix is identity
-      if (ts->Jacprhs) PetscCall(TSComputeRHSJacobianP(ts, stage_time_ex, Y[i], ts->Jacprhs));                                              // get dGdP
+      if (has_jacp == PETSC_TRUE) PetscCall(TSComputeIJacobianP(ts, ark->stage_time, Y[i], Ydot, ark->scoeff / adjoint_time_step, ts->Jacp, PETSC_TRUE)); // get dFdP (-dHdP), Ydot not really used since mass matrix is identity
+      if (ts->Jacprhs) PetscCall(TSComputeRHSJacobianP(ts, stage_time_ex, Y[i], ts->Jacprhs));                                                            // get dGdP
     }
     /* Build RHS (stored in VecsDeltaLam) for first-order adjoint */
     for (nadj = 0; nadj < ts->numcost; nadj++) {
@@ -1612,7 +1612,7 @@ static PetscErrorCode TSAdjointStep_ARKIMEX(TS ts)
         PetscCall(MatMultTranspose(Jim, VecsSensiTemp[nadj], VecsDeltaLam[nadj * s + i]));
         /* cancel out shift Temp where shift=-scoeff/h */
         PetscCall(VecAXPY(VecsDeltaLam[nadj * s + i], ark->scoeff / adjoint_time_step, VecsSensiTemp[nadj]));
-        if (ts->vecs_sensip && has_jacp) {
+        if (ts->vecs_sensip && has_jacp == PETSC_TRUE) {
           /* - dHdP Temp */
           PetscCall(MatMultTranspose(ts->Jacp, VecsSensiTemp[nadj], VecsSensiPTemp[nadj]));
           /* mu_n += -h dHdP Temp */
@@ -1655,7 +1655,7 @@ static PetscErrorCode TSAdjointStep_ARKIMEX(TS ts)
           ts->reason = TSADJOINT_DIVERGED_LINEAR_SOLVE;
           PetscCall(PetscInfo(ts, "Step=%" PetscInt_FMT ", %" PetscInt_FMT "th cost function, transposed linear solve fails, stopping 1st-order adjoint solve\n", ts->steps, nadj));
         }
-        if (ts->vecs_sensip && has_jacp) {
+        if (ts->vecs_sensip && has_jacp == PETSC_TRUE) {
           /* -dHdP lambda_s[i] */
           PetscCall(MatMultTranspose(ts->Jacp, VecsDeltaLam[nadj * s + i], VecsSensiPTemp[nadj]));
           /* mu_n += h at[i][i] dHdP lambda_s[i] */
@@ -1705,10 +1705,10 @@ static PetscErrorCode TSInterpolate_ARKIMEX(TS ts, PetscReal itime, Vec X)
   }
   PetscCall(VecCopy(ark->Y[0], X));
   PetscCall(VecMAXPY(X, s, bt, ark->YdotI));
-  if (tab->additive) {
+  if (tab->additive == PETSC_TRUE) {
     PetscBool hasE;
     PetscCall(TSHasRHSFunction(ts, &hasE));
-    if (hasE) PetscCall(VecMAXPY(X, s, b, ark->YdotRHS));
+    if (hasE == PETSC_TRUE) PetscCall(VecMAXPY(X, s, b, ark->YdotRHS));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1737,10 +1737,10 @@ static PetscErrorCode TSExtrapolate_ARKIMEX(TS ts, PetscReal c, Vec X)
   PetscCheck(ark->Y_prev, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "Stages from previous step have not been stored");
   PetscCall(VecCopy(ark->Y_prev[0], X));
   PetscCall(VecMAXPY(X, s, bt, ark->YdotI_prev));
-  if (tab->additive) {
+  if (tab->additive == PETSC_TRUE) {
     PetscBool hasE;
     PetscCall(TSHasRHSFunction(ts, &hasE));
-    if (hasE) PetscCall(VecMAXPY(X, s, b, ark->YdotRHS_prev));
+    if (hasE == PETSC_TRUE) PetscCall(VecMAXPY(X, s, b, ark->YdotRHS_prev));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1767,7 +1767,7 @@ static PetscErrorCode TSReset_ARKIMEX(TS ts)
   TS_ARKIMEX *ark = (TS_ARKIMEX *)ts->data;
 
   PetscFunctionBegin;
-  if (ark->fastslowsplit) {
+  if (ark->fastslowsplit == PETSC_TRUE) {
     PetscTryMethod(ts, "TSReset_ARKIMEX_FastSlowSplit_C", (TS), (ts));
   } else {
     PetscCall(TSARKIMEXTableauReset(ts));
@@ -1938,7 +1938,7 @@ static PetscErrorCode SNESTSFormJacobian_ARKIMEX(SNES snes, Vec X, Mat A, Mat B,
     PetscCall(TSComputeIJacobian(ts, ark->stage_time, Z, X, shift, A, B, ark->imex));
     PetscCall(MatScale(B, PETSC_MACHINE_EPSILON));
     PetscCall(MatHasOperation(B, MATOP_ZERO_ROWS, &hasZeroRows));
-    if (hasZeroRows) {
+    if (hasZeroRows == PETSC_TRUE) {
       PetscCheck(alg_is, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Missing algebraic IS");
       /* the default of AIJ is to not keep the pattern! We should probably change it someday */
       PetscCall(MatSetOption(B, MAT_KEEP_NONZERO_PATTERN, PETSC_TRUE));
@@ -2018,11 +2018,11 @@ static PetscErrorCode TSARKIMEXTableauSetUp(TS ts)
   PetscCall(PetscMalloc1(2 * tab->s, &ark->work));
   PetscCall(VecDuplicateVecs(ts->vec_sol, tab->s, &ark->Y));
   PetscCall(VecDuplicateVecs(ts->vec_sol, tab->s, &ark->YdotI));
-  if (tab->additive) PetscCall(VecDuplicateVecs(ts->vec_sol, tab->s, &ark->YdotRHS));
-  if (ark->extrapolate) {
+  if (tab->additive == PETSC_TRUE) PetscCall(VecDuplicateVecs(ts->vec_sol, tab->s, &ark->YdotRHS));
+  if (ark->extrapolate == PETSC_TRUE) {
     PetscCall(VecDuplicateVecs(ts->vec_sol, tab->s, &ark->Y_prev));
     PetscCall(VecDuplicateVecs(ts->vec_sol, tab->s, &ark->YdotI_prev));
-    if (tab->additive) PetscCall(VecDuplicateVecs(ts->vec_sol, tab->s, &ark->YdotRHS_prev));
+    if (tab->additive == PETSC_TRUE) PetscCall(VecDuplicateVecs(ts->vec_sol, tab->s, &ark->YdotRHS_prev));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2034,7 +2034,7 @@ static PetscErrorCode TSSetUp_ARKIMEX(TS ts)
   SNES        snes;
 
   PetscFunctionBegin;
-  if (ark->fastslowsplit) {
+  if (ark->fastslowsplit == PETSC_TRUE) {
     PetscTryMethod(ts, "TSSetUp_ARKIMEX_FastSlowSplit_C", (TS), (ts));
   } else {
     PetscCall(TSARKIMEXTableauSetUp(ts));
@@ -2062,7 +2062,7 @@ static PetscErrorCode TSAdjointSetUp_ARKIMEX(TS ts)
   if (PetscDefined(USE_DEBUG)) {
     PetscBool id = PETSC_FALSE;
     PetscCall(TSARKIMEXTestMassIdentity(ts, &id));
-    PetscCheck(id, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_INCOMP, "Adjoint ARKIMEX requires an identity mass matrix, however the TSIFunctionFn you provided does not utilize an identity mass matrix");
+    PetscCheck(id == PETSC_TRUE, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_INCOMP, "Adjoint ARKIMEX requires an identity mass matrix, however the TSIFunctionFn you provided does not utilize an identity mass matrix");
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2074,35 +2074,35 @@ static PetscErrorCode TSSetFromOptions_ARKIMEX(TS ts, PetscOptionItems PetscOpti
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)ts, TSDIRK, &dirk));
-  PetscOptionsHeadBegin(PetscOptionsObject, dirk ? "DIRK ODE solver options" : "ARKIMEX ODE solver options");
+  PetscOptionsHeadBegin(PetscOptionsObject, dirk == PETSC_TRUE ? "DIRK ODE solver options" : "ARKIMEX ODE solver options");
   {
     ARKTableauLink link;
     PetscInt       count, choice;
     PetscBool      flg;
     const char   **namelist;
     for (link = ARKTableauList, count = 0; link; link = link->next) {
-      if (!dirk && link->tab.additive) count++;
-      if (dirk && !link->tab.additive) count++;
+      if (dirk == PETSC_FALSE && link->tab.additive == PETSC_TRUE) count++;
+      if (dirk == PETSC_TRUE && link->tab.additive == PETSC_FALSE) count++;
     }
     PetscCall(PetscMalloc1(count, (char ***)&namelist));
     for (link = ARKTableauList, count = 0; link; link = link->next) {
-      if (!dirk && link->tab.additive) namelist[count++] = link->tab.name;
-      if (dirk && !link->tab.additive) namelist[count++] = link->tab.name;
+      if (dirk == PETSC_FALSE && link->tab.additive == PETSC_TRUE) namelist[count++] = link->tab.name;
+      if (dirk == PETSC_TRUE && link->tab.additive == PETSC_FALSE) namelist[count++] = link->tab.name;
     }
-    if (dirk) {
+    if (dirk == PETSC_TRUE) {
       PetscCall(PetscOptionsEList("-ts_dirk_type", "Family of DIRK method", "TSDIRKSetType", (const char *const *)namelist, count, ark->tableau->name, &choice, &flg));
-      if (flg) PetscCall(TSDIRKSetType(ts, namelist[choice]));
+      if (flg == PETSC_TRUE) PetscCall(TSDIRKSetType(ts, namelist[choice]));
     } else {
       PetscBool fastslowsplit;
       PetscCall(PetscOptionsEList("-ts_arkimex_type", "Family of ARK IMEX method", "TSARKIMEXSetType", (const char *const *)namelist, count, ark->tableau->name, &choice, &flg));
-      if (flg) PetscCall(TSARKIMEXSetType(ts, namelist[choice]));
-      flg = (PetscBool)!ark->imex;
+      if (flg == PETSC_TRUE) PetscCall(TSARKIMEXSetType(ts, namelist[choice]));
+      flg = (PetscBool)(ark->imex == PETSC_FALSE);
       PetscCall(PetscOptionsBool("-ts_arkimex_fully_implicit", "Solve the problem fully implicitly", "TSARKIMEXSetFullyImplicit", flg, &flg, NULL));
-      ark->imex = (PetscBool)!flg;
+      ark->imex = (PetscBool)(flg == PETSC_FALSE);
       PetscCall(PetscOptionsBool("-ts_arkimex_fastslowsplit", "Use ARK IMEX for fast-slow systems", "TSARKIMEXSetFastSlowSplit", ark->fastslowsplit, &fastslowsplit, &flg));
-      if (flg) PetscCall(TSARKIMEXSetFastSlowSplit(ts, fastslowsplit));
+      if (flg == PETSC_TRUE) PetscCall(TSARKIMEXSetFastSlowSplit(ts, fastslowsplit));
       PetscCall(TSARKIMEXGetFastSlowSplit(ts, &fastslowsplit));
-      if (fastslowsplit) {
+      if (fastslowsplit == PETSC_TRUE) {
         SNES snes;
 
         PetscCall(TSRHSSplitGetSNES(ts, &snes));
@@ -2124,7 +2124,7 @@ static PetscErrorCode TSView_ARKIMEX(TS ts, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)ts, TSDIRK, &dirk));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscViewerFormat format;
     ARKTableau        tab = ark->tableau;
     TSARKIMEXType     arktype;
@@ -2133,26 +2133,26 @@ static PetscErrorCode TSView_ARKIMEX(TS ts, PetscViewer viewer)
 
     PetscCall(TSARKIMEXGetType(ts, &arktype));
     PetscCall(TSARKIMEXGetFullyImplicit(ts, &flg));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  %s %s\n", dirk ? "DIRK" : "ARK IMEX", arktype));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "  %s %s\n", dirk == PETSC_TRUE ? "DIRK" : "ARK IMEX", arktype));
     PetscCall(PetscFormatRealArray(buf, sizeof(buf), "% 8.6f", tab->s, tab->ct));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  %sabscissa       ct = %s\n", dirk ? "" : "Stiff ", buf));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "  %sabscissa       ct = %s\n", dirk == PETSC_TRUE ? "" : "Stiff ", buf));
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  %sAt =\n", dirk ? "" : "Stiff "));
+      PetscCall(PetscViewerASCIIPrintf(viewer, "  %sAt =\n", dirk == PETSC_TRUE ? "" : "Stiff "));
       for (PetscInt i = 0; i < tab->s; i++) {
         PetscCall(PetscFormatRealArray(buf, sizeof(buf), "% 8.6f", tab->s, tab->At + i * tab->s));
         PetscCall(PetscViewerASCIIPrintf(viewer, "    %s\n", buf));
       }
       PetscCall(PetscFormatRealArray(buf, sizeof(buf), "% 8.6f", tab->s, tab->bt));
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  %sbt = %s\n", dirk ? "" : "Stiff ", buf));
+      PetscCall(PetscViewerASCIIPrintf(viewer, "  %sbt = %s\n", dirk == PETSC_TRUE ? "" : "Stiff ", buf));
       PetscCall(PetscFormatRealArray(buf, sizeof(buf), "% 8.6f", tab->s, tab->bembedt));
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  %sbet = %s\n", dirk ? "" : "Stiff ", buf));
+      PetscCall(PetscViewerASCIIPrintf(viewer, "  %sbet = %s\n", dirk == PETSC_TRUE ? "" : "Stiff ", buf));
     }
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Fully implicit: %s\n", flg ? "yes" : "no"));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Stiffly accurate: %s\n", tab->stiffly_accurate ? "yes" : "no"));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Explicit first stage: %s\n", tab->explicit_first_stage ? "yes" : "no"));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "FSAL property: %s\n", tab->FSAL_implicit ? "yes" : "no"));
-    if (!dirk) {
+    PetscCall(PetscViewerASCIIPrintf(viewer, "Fully implicit: %s\n", flg == PETSC_TRUE ? "yes" : "no"));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "Stiffly accurate: %s\n", tab->stiffly_accurate == PETSC_TRUE ? "yes" : "no"));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "Explicit first stage: %s\n", tab->explicit_first_stage == PETSC_TRUE ? "yes" : "no"));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "FSAL property: %s\n", tab->FSAL_implicit == PETSC_TRUE ? "yes" : "no"));
+    if (dirk == PETSC_FALSE) {
       PetscCall(PetscFormatRealArray(buf, sizeof(buf), "% 8.6f", tab->s, tab->c));
       PetscCall(PetscViewerASCIIPrintf(viewer, "  Nonstiff abscissa     c = %s\n", buf));
     }
@@ -2292,14 +2292,14 @@ static PetscErrorCode TSARKIMEXSetType_ARKIMEX(TS ts, TSARKIMEXType arktype)
   PetscFunctionBegin;
   if (ark->tableau) {
     PetscCall(PetscStrcmp(ark->tableau->name, arktype, &match));
-    if (match) PetscFunctionReturn(PETSC_SUCCESS);
+    if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   }
   for (link = ARKTableauList; link; link = link->next) {
     PetscCall(PetscStrcmp(link->tab.name, arktype, &match));
-    if (match) {
-      if (ts->setupcalled) PetscCall(TSARKIMEXTableauReset(ts));
+    if (match == PETSC_TRUE) {
+      if (ts->setupcalled == PETSC_TRUE) PetscCall(TSARKIMEXTableauReset(ts));
       ark->tableau = &link->tab;
-      if (ts->setupcalled) PetscCall(TSARKIMEXTableauSetUp(ts));
+      if (ts->setupcalled == PETSC_TRUE) PetscCall(TSARKIMEXTableauSetUp(ts));
       ts->default_adapt_type = ark->tableau->bembed ? TSADAPTBASIC : TSADAPTNONE;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -2312,7 +2312,7 @@ static PetscErrorCode TSARKIMEXSetFullyImplicit_ARKIMEX(TS ts, PetscBool flg)
   TS_ARKIMEX *ark = (TS_ARKIMEX *)ts->data;
 
   PetscFunctionBegin;
-  ark->imex = (PetscBool)!flg;
+  ark->imex = (PetscBool)(flg == PETSC_FALSE);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2321,7 +2321,7 @@ static PetscErrorCode TSARKIMEXGetFullyImplicit_ARKIMEX(TS ts, PetscBool *flg)
   TS_ARKIMEX *ark = (TS_ARKIMEX *)ts->data;
 
   PetscFunctionBegin;
-  *flg = (PetscBool)!ark->imex;
+  *flg = (PetscBool)(ark->imex == PETSC_FALSE);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2406,7 +2406,7 @@ PETSC_EXTERN PetscErrorCode TSCreate_ARKIMEX(TS ts)
 
   PetscCall(PetscNew(&ark));
   ts->data  = (void *)ark;
-  ark->imex = dirk ? PETSC_FALSE : PETSC_TRUE;
+  ark->imex = dirk == PETSC_TRUE ? PETSC_FALSE : PETSC_TRUE;
 
   ark->VecsDeltaLam   = NULL;
   ark->VecsSensiTemp  = NULL;
@@ -2414,7 +2414,7 @@ PETSC_EXTERN PetscErrorCode TSCreate_ARKIMEX(TS ts)
 
   PetscCall(PetscObjectComposeFunction((PetscObject)ts, "TSARKIMEXGetType_C", TSARKIMEXGetType_ARKIMEX));
   PetscCall(PetscObjectComposeFunction((PetscObject)ts, "TSARKIMEXGetFullyImplicit_C", TSARKIMEXGetFullyImplicit_ARKIMEX));
-  if (!dirk) {
+  if (dirk == PETSC_FALSE) {
     PetscCall(PetscObjectComposeFunction((PetscObject)ts, "TSARKIMEXSetType_C", TSARKIMEXSetType_ARKIMEX));
     PetscCall(PetscObjectComposeFunction((PetscObject)ts, "TSARKIMEXSetFullyImplicit_C", TSARKIMEXSetFullyImplicit_ARKIMEX));
     PetscCall(PetscObjectComposeFunction((PetscObject)ts, "TSARKIMEXSetFastSlowSplit_C", TSARKIMEXSetFastSlowSplit_ARKIMEX));
@@ -2430,7 +2430,7 @@ static PetscErrorCode TSDIRKSetType_DIRK(TS ts, TSDIRKType dirktype)
 
   PetscFunctionBegin;
   PetscCall(TSARKIMEXSetType_ARKIMEX(ts, dirktype));
-  PetscCheck(!ark->tableau->additive, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONG, "Method \"%s\" is not DIRK", dirktype);
+  PetscCheck(ark->tableau->additive == PETSC_FALSE, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONG, "Method \"%s\" is not DIRK", dirktype);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -63,7 +63,7 @@ static PetscErrorCode PetscSFReduceBegin_Allgather(PetscSF sf, MPI_Datatype unit
     /* REPLACE is only meaningful when all processes have the same leafdata to reduce. Therefore copy from local leafdata is fine */
     PetscCall(PetscLayoutGetRange(sf->map, &rstart, NULL));
     PetscCall((*link->Memcpy)(link, rootmtype, rootdata, leafmtype, (const char *)leafdata + (size_t)rstart * link->unitbytes, (size_t)sf->nroots * link->unitbytes));
-    if (PetscMemTypeDevice(leafmtype) && PetscMemTypeHost(rootmtype)) PetscCall((*link->SyncStream)(link)); /* Sync the device to host memcpy */
+    if (PetscMemTypeDevice(leafmtype) == PETSC_TRUE && PetscMemTypeHost(rootmtype) == PETSC_TRUE) PetscCall((*link->SyncStream)(link)); /* Sync the device to host memcpy */
   } else {
     PetscCall(PetscObjectGetComm((PetscObject)sf, &comm));
     PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -102,7 +102,7 @@ static PetscErrorCode PetscSFBcastToZero_Allgather(PetscSF sf, MPI_Datatype unit
   PetscCall(PetscSFLinkGetInUse(sf, unit, rootdata, leafdata, PETSC_OWN_POINTER, &link));
   PetscCall(PetscSFLinkFinishCommunication(sf, link, PETSCSF_ROOT2LEAF));
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)sf), &rank));
-  if (rank == 0 && PetscMemTypeDevice(leafmtype) && !sf->use_gpu_aware_mpi) {
+  if (rank == 0 && PetscMemTypeDevice(leafmtype) == PETSC_TRUE && sf->use_gpu_aware_mpi == PETSC_FALSE) {
     PetscCall((*link->Memcpy)(link, PETSC_MEMTYPE_DEVICE, leafdata, PETSC_MEMTYPE_HOST, link->leafbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_HOST], sf->leafbuflen[PETSCSF_REMOTE] * link->unitbytes));
   }
   PetscCall(PetscSFLinkReclaim(sf, &link));

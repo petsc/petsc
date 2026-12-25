@@ -40,7 +40,7 @@ static PetscErrorCode KSPSolve_PIPECR(KSP ksp)
 
   ksp->its = 0;
   /* we don't have an R vector, so put the (unpreconditioned) residual in w for now */
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, W)); /*     w <- b - Ax     */
     PetscCall(VecAYPX(W, -1.0, B));
   } else {

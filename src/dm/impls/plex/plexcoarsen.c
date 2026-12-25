@@ -19,7 +19,7 @@ PetscErrorCode DMCoarsenHierarchy_Plex(DM dm, PetscInt nlevels, DM dmCoarsened[]
   for (PetscInt c = nlevels - 1; c >= 0; --c) {
     PetscCall(DMCoarsen(rdm, PetscObjectComm((PetscObject)dm), &dmCoarsened[c]));
     PetscCall(DMCopyDisc(rdm, dmCoarsened[c]));
-    if (localized) PetscCall(DMLocalizeCoordinates(dmCoarsened[c]));
+    if (localized == PETSC_TRUE) PetscCall(DMLocalizeCoordinates(dmCoarsened[c]));
     PetscCall(DMSetCoarseDM(rdm, dmCoarsened[c]));
     rdm = dmCoarsened[c];
   }

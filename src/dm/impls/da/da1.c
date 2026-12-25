@@ -25,7 +25,7 @@ static PetscErrorCode DMView_DA_1d(DM da, PetscViewer viewer)
 #if PetscDefined(HAVE_MATLAB)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERMATLAB, &ismatlab));
 #endif
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscViewerFormat format;
 
     PetscCall(PetscViewerGetFormat(viewer, &format));
@@ -57,7 +57,7 @@ static PetscErrorCode DMView_DA_1d(DM da, PetscViewer viewer)
       PetscCall(PetscViewerFlush(viewer));
       PetscCall(PetscViewerASCIIPopSynchronized(viewer));
     } else if (format == PETSC_VIEWER_ASCII_GLVIS) PetscCall(DMView_DA_GLVis(da, viewer));
-  } else if (isdraw) {
+  } else if (isdraw == PETSC_TRUE) {
     PetscDraw draw;
     double    ymin = -1, ymax = 1, xmin = -1, xmax = dd->M, x;
     PetscInt  base;
@@ -66,7 +66,7 @@ static PetscErrorCode DMView_DA_1d(DM da, PetscViewer viewer)
 
     PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
     PetscCall(PetscDrawIsNull(draw, &isnull));
-    if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+    if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
     PetscCall(PetscDrawCheckResizedWindow(draw));
     PetscCall(PetscDrawClear(draw));
@@ -107,12 +107,12 @@ static PetscErrorCode DMView_DA_1d(DM da, PetscViewer viewer)
     PetscCall(PetscDrawFlush(draw));
     PetscCall(PetscDrawPause(draw));
     PetscCall(PetscDrawSave(draw));
-  } else if (isglvis) {
+  } else if (isglvis == PETSC_TRUE) {
     PetscCall(DMView_DA_GLVis(da, viewer));
-  } else if (isbinary) {
+  } else if (isbinary == PETSC_TRUE) {
     PetscCall(DMView_DA_Binary(da, viewer));
 #if PetscDefined(HAVE_MATLAB)
-  } else if (ismatlab) {
+  } else if (ismatlab == PETSC_TRUE) {
     PetscCall(DMView_DA_Matlab(da, viewer));
 #endif
   }
@@ -160,10 +160,10 @@ PetscErrorCode DMSetUp_DA_1D(DM da)
     PetscCall(PetscMalloc1(m, &dd->lx));
     PetscCall(PetscOptionsGetBool(((PetscObject)da)->options, ((PetscObject)da)->prefix, "-da_partition_blockcomm", &flg1, NULL));
     PetscCall(PetscOptionsGetBool(((PetscObject)da)->options, ((PetscObject)da)->prefix, "-da_partition_nodes_at_end", &flg2, NULL));
-    if (flg1) { /* Block Comm type Distribution */
+    if (flg1 == PETSC_TRUE) { /* Block Comm type Distribution */
       xs = rank * M / m;
       x  = (rank + 1) * M / m - xs;
-    } else if (flg2) { /* The odd nodes are evenly distributed across last nodes */
+    } else if (flg2 == PETSC_TRUE) { /* The odd nodes are evenly distributed across last nodes */
       x = (M + rank) / m;
       if (M / m == x) xs = rank * x;
       else xs = rank * (x - 1) + (M + rank) % (x * m);

@@ -69,16 +69,16 @@ int main(int argc, char **args)
   PetscCall(VecAssemblyEnd(u));
   PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
 
-  if (isbinary) {
+  if (isbinary == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "writing vector in binary to vector.dat ...\n"));
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "vector.dat", FILE_MODE_WRITE, &viewer));
 #if PetscDefined(HAVE_HDF5)
-  } else if (ishdf5) {
+  } else if (ishdf5 == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "writing vector in hdf5 to vector.dat ...\n"));
     PetscCall(PetscViewerHDF5Open(PETSC_COMM_WORLD, "vector.dat", FILE_MODE_WRITE, &viewer));
 #endif
 #if PetscDefined(HAVE_ADIOS)
-  } else if (isadios) {
+  } else if (isadios == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "writing vector in adios to vector.dat ...\n"));
     PetscCall(PetscViewerADIOSOpen(PETSC_COMM_WORLD, "vector.dat", FILE_MODE_WRITE, &viewer));
 #endif
@@ -89,28 +89,28 @@ int main(int argc, char **args)
 
   /* PART 2:  Read in vector in binary format */
   /* Read new vector in binary format */
-  if (mpiio_use) {
+  if (mpiio_use == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Using MPI IO for reading the vector\n"));
     PetscCall(PetscOptionsSetValue(NULL, "-viewer_binary_mpiio", ""));
   }
-  if (isbinary) {
+  if (isbinary == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "reading vector in binary from vector.dat ...\n"));
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "vector.dat", FILE_MODE_READ, &viewer));
     PetscCall(PetscViewerBinarySetFlowControl(viewer, 2));
 #if PetscDefined(HAVE_HDF5)
-  } else if (ishdf5) {
+  } else if (ishdf5 == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "reading vector in hdf5 from vector.dat ...\n"));
     PetscCall(PetscViewerHDF5Open(PETSC_COMM_WORLD, "vector.dat", FILE_MODE_READ, &viewer));
 #endif
 #if PetscDefined(HAVE_ADIOS)
-  } else if (isadios) {
+  } else if (isadios == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "reading vector in adios from vector.dat ...\n"));
     PetscCall(PetscViewerADIOSOpen(PETSC_COMM_WORLD, "vector.dat", FILE_MODE_READ, &viewer));
 #endif
   }
   PetscCall(VecCreate(PETSC_COMM_WORLD, &u));
   PetscCall(PetscObjectSetName((PetscObject)u, "Test_Vec"));
-  if (vstage2) {
+  if (vstage2 == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Setting vector sizes...\n"));
     if (size > 1) {
       if (rank == 0) {

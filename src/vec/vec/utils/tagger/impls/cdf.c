@@ -386,7 +386,7 @@ static PetscErrorCode VecTaggerView_CDF(VecTagger tagger, PetscViewer viewer)
   PetscCall(VecTaggerView_Simple(tagger, viewer));
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)tagger), &size));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (size > 1 && isascii) {
+  if (size > 1 && isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "CDF computation method: %s\n", VecTaggerCDFMethods[cuml->method]));
     if (cuml->method == VECTAGGER_CDF_ITERATIVE) {
       PetscCall(PetscViewerASCIIPushTab(viewer));
@@ -407,7 +407,7 @@ static PetscErrorCode VecTaggerSetFromOptions_CDF(VecTagger tagger, PetscOptionI
   PetscCall(VecTaggerSetFromOptions_Simple(tagger, PetscOptionsObject));
   PetscOptionsHeadBegin(PetscOptionsObject, "VecTagger options for CDF boxes");
   PetscCall(PetscOptionsEList("-vec_tagger_cdf_method", "Method for computing absolute boxes from CDF boxes", "VecTaggerCDFSetMethod", VecTaggerCDFMethods, VECTAGGER_CDF_NUM_METHODS, VecTaggerCDFMethods[cuml->method], &method, &set));
-  if (set) cuml->method = (VecTaggerCDFMethod)method;
+  if (set == PETSC_TRUE) cuml->method = (VecTaggerCDFMethod)method;
   PetscCall(PetscOptionsInt("-vec_tagger_cdf_max_it", "Maximum iterations for iterative computation of absolute boxes from CDF boxes", "VecTaggerCDFIterativeSetTolerances", cuml->maxit, &cuml->maxit, NULL));
   PetscCall(PetscOptionsReal("-vec_tagger_cdf_rtol", "Maximum relative tolerance for iterative computation of absolute boxes from CDF boxes", "VecTaggerCDFIterativeSetTolerances", cuml->rtol, &cuml->rtol, NULL));
   PetscCall(PetscOptionsReal("-vec_tagger_cdf_atol", "Maximum absolute tolerance for iterative computation of absolute boxes from CDF boxes", "VecTaggerCDFIterativeSetTolerances", cuml->atol, &cuml->atol, NULL));

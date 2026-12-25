@@ -148,7 +148,7 @@ static PetscErrorCode VecBindToCPU_MPIViennaCL(Vec vv, PetscBool bind)
   PetscFunctionBegin;
   vv->boundtocpu = bind;
 
-  if (bind) {
+  if (bind == PETSC_TRUE) {
     PetscCall(VecViennaCLCopyFromGPU(vv));
     vv->offloadmask                 = PETSC_OFFLOAD_CPU; /* since the CPU code will likely change values in the vector */
     vv->ops->dotnorm2               = NULL;
@@ -351,7 +351,7 @@ PetscErrorCode VecCreate_MPIViennaCL_Private(Vec vv, PetscBool alloc, PetscInt n
   PetscCall(VecBindToCPU_MPIViennaCL(vv, PETSC_FALSE));
   vv->ops->bindtocpu = VecBindToCPU_MPIViennaCL;
 
-  if (alloc && !array) {
+  if (alloc == PETSC_TRUE && !array) {
     PetscCall(VecViennaCLAllocateCheck(vv));
     PetscCall(VecViennaCLAllocateCheckHost(vv));
     PetscCall(VecSet(vv, 0.0));

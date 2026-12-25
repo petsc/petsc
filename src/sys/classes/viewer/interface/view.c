@@ -45,7 +45,7 @@ PetscErrorCode PetscViewerInitializePackage(void)
   PetscBool opt, pkg;
 
   PetscFunctionBegin;
-  if (PetscViewerPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscViewerPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscViewerPackageInitialized = PETSC_TRUE;
   /* Register Classes */
   PetscCall(PetscClassIdRegister("Viewer", &PETSC_VIEWER_CLASSID));
@@ -60,9 +60,9 @@ PetscErrorCode PetscViewerInitializePackage(void)
   }
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("viewer", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(PETSC_VIEWER_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(PETSC_VIEWER_CLASSID));
   }
 #if PetscDefined(HAVE_MATHEMATICA)
   PetscCall(PetscViewerMathematicaInitializePackage());
@@ -286,7 +286,7 @@ PetscErrorCode PetscViewerSetUp(PetscViewer viewer)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
-  if (viewer->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (viewer->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscTryTypeMethod(viewer, setup);
   viewer->setupcalled = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -354,7 +354,7 @@ PetscErrorCode PetscViewerView(PetscViewer v, PetscViewer viewer)
 #if PetscDefined(HAVE_SAWS)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSAWS, &issaws));
 #endif
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerGetFormat(viewer, &format));
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)v, viewer));
     if (format == PETSC_VIEWER_DEFAULT || format == PETSC_VIEWER_ASCII_INFO || format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
@@ -364,8 +364,8 @@ PetscErrorCode PetscViewerView(PetscViewer v, PetscViewer viewer)
       PetscCall(PetscViewerASCIIPopTab(viewer));
     }
 #if PetscDefined(HAVE_SAWS)
-  } else if (issaws) {
-    if (!((PetscObject)v)->amsmem) {
+  } else if (issaws == PETSC_TRUE) {
+    if (((PetscObject)v)->amsmem == PETSC_FALSE) {
       PetscCall(PetscObjectViewSAWs((PetscObject)v, viewer));
       PetscTryTypeMethod(v, view, viewer);
     }
@@ -536,7 +536,7 @@ PetscErrorCode PetscViewerCheckReadable(PetscViewer viewer)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
   PetscCall(PetscViewerReadable(viewer, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Viewer doesn't support reading, or is not in reading mode (FILE_MODE_READ, FILE_MODE_UPDATE, FILE_MODE_APPEND_UPDATE)");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Viewer doesn't support reading, or is not in reading mode (FILE_MODE_READ, FILE_MODE_UPDATE, FILE_MODE_APPEND_UPDATE)");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -559,6 +559,6 @@ PetscErrorCode PetscViewerCheckWritable(PetscViewer viewer)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
   PetscCall(PetscViewerWritable(viewer, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Viewer doesn't support writing, or is in FILE_MODE_READ mode");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Viewer doesn't support writing, or is in FILE_MODE_READ mode");
   PetscFunctionReturn(PETSC_SUCCESS);
 }

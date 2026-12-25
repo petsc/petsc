@@ -102,7 +102,7 @@ static PetscErrorCode VecGetArrayForHYPRE(Vec v, int rw, HYPRE_MemoryLocation hm
       *res = (PetscErrorCode (*)(Vec, PetscScalar **))VecRestoreArrayRead;
     } else {
       PetscCall(VecGetArrayReadAndMemType(v, (const PetscScalar **)ptr, &mtype));
-      PetscCheck(PetscMemTypeDevice(mtype), comm, PETSC_ERR_ARG_WRONG, "HYPRE_MEMORY_DEVICE expects a device vector. You need to enable PETSc device support, for example, in some cases, -vec_type cuda");
+      PetscCheck(PetscMemTypeDevice(mtype) == PETSC_TRUE, comm, PETSC_ERR_ARG_WRONG, "HYPRE_MEMORY_DEVICE expects a device vector. You need to enable PETSc device support, for example, in some cases, -vec_type cuda");
       *res = (PetscErrorCode (*)(Vec, PetscScalar **))VecRestoreArrayReadAndMemType;
     }
     break;
@@ -112,7 +112,7 @@ static PetscErrorCode VecGetArrayForHYPRE(Vec v, int rw, HYPRE_MemoryLocation hm
       *res = VecRestoreArrayWrite;
     } else {
       PetscCall(VecGetArrayWriteAndMemType(v, (PetscScalar **)ptr, &mtype));
-      PetscCheck(PetscMemTypeDevice(mtype), comm, PETSC_ERR_ARG_WRONG, "HYPRE_MEMORY_DEVICE expects a device vector. You need to enable PETSc device support, for example, in some cases, -vec_type cuda");
+      PetscCheck(PetscMemTypeDevice(mtype) == PETSC_TRUE, comm, PETSC_ERR_ARG_WRONG, "HYPRE_MEMORY_DEVICE expects a device vector. You need to enable PETSc device support, for example, in some cases, -vec_type cuda");
       *res = VecRestoreArrayWriteAndMemType;
     }
     break;
@@ -122,7 +122,7 @@ static PetscErrorCode VecGetArrayForHYPRE(Vec v, int rw, HYPRE_MemoryLocation hm
       *res = VecRestoreArray;
     } else {
       PetscCall(VecGetArrayAndMemType(v, (PetscScalar **)ptr, &mtype));
-      PetscCheck(PetscMemTypeDevice(mtype), comm, PETSC_ERR_ARG_WRONG, "HYPRE_MEMORY_DEVICE expects a device vector. You need to enable PETSc device support, for example, in some cases, -vec_type cuda");
+      PetscCheck(PetscMemTypeDevice(mtype) == PETSC_TRUE, comm, PETSC_ERR_ARG_WRONG, "HYPRE_MEMORY_DEVICE expects a device vector. You need to enable PETSc device support, for example, in some cases, -vec_type cuda");
       *res = VecRestoreArrayAndMemType;
     }
     break;
@@ -203,7 +203,7 @@ PetscErrorCode VecHYPRE_IJVectorPopVec(VecHYPRE_IJVector ij)
 
 PetscErrorCode VecHYPRE_IJBindToCPU(VecHYPRE_IJVector ij, PetscBool bind)
 {
-  HYPRE_MemoryLocation hmem = bind || !PetscDefined(HAVE_HYPRE_DEVICE) ? HYPRE_MEMORY_HOST : HYPRE_MEMORY_DEVICE;
+  HYPRE_MemoryLocation hmem = bind == PETSC_TRUE || !PetscDefined(HAVE_HYPRE_DEVICE) ? HYPRE_MEMORY_HOST : HYPRE_MEMORY_DEVICE;
   hypre_ParVector     *hij;
 
   PetscFunctionBegin;

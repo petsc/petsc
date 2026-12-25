@@ -110,7 +110,7 @@ int main(int argc, char **args)
   /*
      Make the matrix nonsymmetric if desired
   */
-  if (mat_nonsymmetric) {
+  if (mat_nonsymmetric == PETSC_TRUE) {
     for (Ii = Istart; Ii < Iend; Ii++) {
       v = -1.5;
       i = Ii / n;
@@ -213,7 +213,7 @@ int main(int argc, char **args)
   PetscCall(VecNorm(x, NORM_2, &norm));
   PetscCall(VecNorm(b, NORM_2, &bnorm));
   PetscCall(KSPGetIterationNumber(ksp, &its));
-  if (!testscaledMat || (!single && norm / bnorm > 1.e-5)) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Relative norm of the residual %g, Iterations %" PetscInt_FMT "\n", (double)norm / (double)bnorm, its));
+  if (testscaledMat == PETSC_FALSE || (single == PETSC_FALSE && norm / bnorm > 1.e-5)) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Relative norm of the residual %g, Iterations %" PetscInt_FMT "\n", (double)norm / (double)bnorm, its));
 
   /* -------------- Stage 1: Solve Second System ---------------------- */
   /*
@@ -263,7 +263,7 @@ int main(int argc, char **args)
       PetscCall(MatSetValues(C, 1, &Ii, 1, &Ii, &v, ADD_VALUES));
     }
   }
-  if (mat_nonsymmetric) {
+  if (mat_nonsymmetric == PETSC_TRUE) {
     for (Ii = Istart; Ii < Iend; Ii++) {
       v = -1.5;
       i = Ii / n;
@@ -276,7 +276,7 @@ int main(int argc, char **args)
   PetscCall(MatAssemblyBegin(C, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(C, MAT_FINAL_ASSEMBLY));
 
-  if (testscaledMat) {
+  if (testscaledMat == PETSC_TRUE) {
     PetscRandom rctx;
 
     /* Scale a(0,0) and a(M-1,M-1) */
@@ -309,7 +309,7 @@ int main(int argc, char **args)
   }
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_newMat", &testnewC, NULL));
-  if (testnewC) {
+  if (testnewC == PETSC_TRUE) {
     /*
      User may use a new matrix C with same nonzero pattern, e.g.
       ./ex5 -ksp_monitor -mat_type sbaij -pc_type cholesky -pc_factor_mat_solver_type mumps -test_newMat
@@ -341,7 +341,7 @@ int main(int argc, char **args)
   PetscCall(VecAXPY(x, none, u));
   PetscCall(VecNorm(x, NORM_2, &norm));
   PetscCall(KSPGetIterationNumber(ksp, &its));
-  if (!testscaledMat || (!single && norm / bnorm > PETSC_SMALL)) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Relative norm of the residual %g, Iterations %" PetscInt_FMT "\n", (double)norm / (double)bnorm, its));
+  if (testscaledMat == PETSC_FALSE || (single == PETSC_FALSE && norm / bnorm > PETSC_SMALL)) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Relative norm of the residual %g, Iterations %" PetscInt_FMT "\n", (double)norm / (double)bnorm, its));
 
   /*
      Free work space.  All PETSc objects should be destroyed when they

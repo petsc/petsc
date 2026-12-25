@@ -144,7 +144,7 @@ static PetscErrorCode testMatLMVMCopy(PetscRandom rand)
   }
   PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &A_copy));
   PetscCall(testMatEqual(rand, A, A_copy, &equal));
-  PetscCheck(equal, comm, PETSC_ERR_PLIB, "MatCopy() not the same after initial copy");
+  PetscCheck(equal == PETSC_TRUE, comm, PETSC_ERR_PLIB, "MatCopy() not the same after initial copy");
 
   PetscCall(VecDuplicate(x, &x_copy));
   PetscCall(VecCopy(x, x_copy));
@@ -155,13 +155,13 @@ static PetscErrorCode testMatLMVMCopy(PetscRandom rand)
   PetscCall(positiveVectorUpdate(rand, x, f));
   PetscCall(MatLMVMUpdate(A, x, f));
   PetscCall(testUnchangedEnd(rand, A_copy, &v1, &v2, &v3, &equal));
-  PetscCheck(equal, comm, PETSC_ERR_PLIB, "MatLMVMUpdate() to original matrix affects copy");
+  PetscCheck(equal == PETSC_TRUE, comm, PETSC_ERR_PLIB, "MatLMVMUpdate() to original matrix affects copy");
 
   PetscCall(testUnchangedBegin(rand, A, &v1, &v2, &v3));
   PetscCall(positiveVectorUpdate(rand, x_copy, f_copy));
   PetscCall(MatLMVMUpdate(A_copy, x_copy, f_copy));
   PetscCall(testUnchangedEnd(rand, A, &v1, &v2, &v3, &equal));
-  PetscCheck(equal, comm, PETSC_ERR_PLIB, "MatLMVMUpdate() to copy matrix affects original");
+  PetscCheck(equal == PETSC_TRUE, comm, PETSC_ERR_PLIB, "MatLMVMUpdate() to copy matrix affects original");
 
   PetscCall(VecDestroy(&f_copy));
   PetscCall(VecDestroy(&x_copy));

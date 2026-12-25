@@ -26,7 +26,7 @@ PetscErrorCode TSHistoryUpdate(TSHistory tsh, PetscInt id, PetscReal time)
     PetscCall(PetscRealloc(tsh->c * sizeof(*tsh->hist), &tsh->hist));
     PetscCall(PetscRealloc(tsh->c * sizeof(*tsh->hist_id), &tsh->hist_id));
   }
-  tsh->sorted = (PetscBool)(tsh->sorted && (tsh->n ? (PetscBool)(time >= tsh->hist[tsh->n - 1]) : PETSC_TRUE));
+  tsh->sorted = (PetscBool)(tsh->sorted == PETSC_TRUE && (tsh->n ? (PetscBool)(time >= tsh->hist[tsh->n - 1]) : PETSC_TRUE));
   if (PetscDefined(USE_DEBUG) && tsh->n) { /* id should be unique */
     PetscInt loc, *ids;
 
@@ -48,12 +48,12 @@ PetscErrorCode TSHistoryGetTime(TSHistory tsh, PetscBool backward, PetscInt step
   PetscFunctionBegin;
   if (!t) PetscFunctionReturn(PETSC_SUCCESS);
   PetscAssertPointer(t, 4);
-  if (!tsh->sorted) {
+  if (tsh->sorted == PETSC_FALSE) {
     PetscCall(PetscSortRealWithArrayInt(tsh->n, tsh->hist, tsh->hist_id));
     tsh->sorted = PETSC_TRUE;
   }
   PetscCheck(step >= 0 && step < tsh->n, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Given time step %" PetscInt_FMT " does not match any in history [0,%" PetscCount_FMT "]", step, tsh->n);
-  if (!backward) *t = tsh->hist[step];
+  if (backward == PETSC_FALSE) *t = tsh->hist[step];
   else *t = tsh->hist[tsh->n - step - 1];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -63,12 +63,12 @@ PetscErrorCode TSHistoryGetTimeStep(TSHistory tsh, PetscBool backward, PetscInt 
   PetscFunctionBegin;
   if (!dt) PetscFunctionReturn(PETSC_SUCCESS);
   PetscAssertPointer(dt, 4);
-  if (!tsh->sorted) {
+  if (tsh->sorted == PETSC_FALSE) {
     PetscCall(PetscSortRealWithArrayInt(tsh->n, tsh->hist, tsh->hist_id));
     tsh->sorted = PETSC_TRUE;
   }
   PetscCheck(step >= 0 && step <= tsh->n, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Given time step %" PetscInt_FMT " does not match any in history [0,%" PetscCount_FMT "]", step, tsh->n);
-  if (!backward) *dt = tsh->hist[PetscMin(step + 1, tsh->n - 1)] - tsh->hist[PetscMin(step, tsh->n - 1)];
+  if (backward == PETSC_FALSE) *dt = tsh->hist[PetscMin(step + 1, tsh->n - 1)] - tsh->hist[PetscMin(step, tsh->n - 1)];
   else *dt = tsh->hist[PetscMax(tsh->n - step - 1, 0)] - tsh->hist[PetscMax(tsh->n - step - 2, 0)];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -77,7 +77,7 @@ PetscErrorCode TSHistoryGetLocFromTime(TSHistory tsh, PetscReal time, PetscInt *
 {
   PetscFunctionBegin;
   PetscAssertPointer(loc, 3);
-  if (!tsh->sorted) {
+  if (tsh->sorted == PETSC_FALSE) {
     PetscCall(PetscSortRealWithArrayInt(tsh->n, tsh->hist, tsh->hist_id));
     tsh->sorted = PETSC_TRUE;
   }
@@ -101,7 +101,7 @@ PetscErrorCode TSHistorySetHistory(TSHistory tsh, PetscInt n, PetscReal hist[], 
     tsh->hist[i]    = hist[i];
     tsh->hist_id[i] = hist_id ? hist_id[i] : i;
   }
-  if (!sorted) PetscCall(PetscSortRealWithArrayInt(tsh->n, tsh->hist, tsh->hist_id));
+  if (sorted == PETSC_FALSE) PetscCall(PetscSortRealWithArrayInt(tsh->n, tsh->hist, tsh->hist_id));
   tsh->sorted = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

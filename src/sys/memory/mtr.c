@@ -101,7 +101,7 @@ PetscErrorCode PetscMallocValidate(int line, const char function[], const char f
   char     *a;
   PetscInt *nend;
 
-  if (!TRdebug) return PETSC_SUCCESS;
+  if (TRdebug == PETSC_FALSE) return PETSC_SUCCESS;
   head     = TRhead;
   lasthead = NULL;
   if (head && head->prev) {
@@ -189,9 +189,9 @@ static PetscErrorCode PetscTrMallocDefault(size_t a, PetscBool clear, int lineno
   head->specialcookie         = COOKIE_VALUE;
   *(PetscInt *)(inew + nsize) = COOKIE_VALUE;
 
-  TRallocated += TRrequestedSize ? head->rsize : head->size;
+  TRallocated += TRrequestedSize == PETSC_TRUE ? head->rsize : head->size;
   if (TRallocated > TRMaxMem) TRMaxMem = TRallocated;
-  if (PetscLogMemory) {
+  if (PetscLogMemory == PETSC_TRUE) {
     for (PetscInt i = 0; i < NumTRMaxMems; i++) {
       if (TRallocated > TRMaxMems[i]) TRMaxMems[i] = TRallocated;
     }
@@ -203,7 +203,7 @@ static PetscErrorCode PetscTrMallocDefault(size_t a, PetscBool clear, int lineno
   if (head->stack.currentsize > 1 && head->stack.currentsize - 2 < PETSCSTACKSIZE) head->stack.line[head->stack.currentsize - 2] = lineno;
   head->stack.currentsize--;
   #if PetscDefined(USE_REAL_SINGLE) || PetscDefined(USE_REAL_DOUBLE)
-  if (!clear && TRdebugIinitializenan) {
+  if (clear == PETSC_FALSE && TRdebugIinitializenan == PETSC_TRUE) {
     size_t     n = a / sizeof(PetscReal);
     PetscReal *s = (PetscReal *)inew;
       /* from https://www.doc.ic.ac.uk/~eedwards/compsys/float/nan.html */
@@ -298,7 +298,7 @@ static PetscErrorCode PetscTrFreeDefault(void *aa, int lineno, const char functi
   } else {
     head->lineno = -head->lineno;
   }
-  asize = TRrequestedSize ? head->rsize : head->size;
+  asize = TRrequestedSize == PETSC_TRUE ? head->rsize : head->size;
   PetscCheck(TRallocated >= asize, PETSC_COMM_SELF, PETSC_ERR_MEMC, "TRallocate is smaller than memory just freed");
   TRallocated -= asize;
   if (head->prev) head->prev->next = head->next;
@@ -369,7 +369,7 @@ static PetscErrorCode PetscTrReallocDefault(size_t len, int lineno, const char f
   }
 
   /* remove original reference to the memory allocated from the PETSc debugging heap */
-  TRallocated -= TRrequestedSize ? head->rsize : head->size;
+  TRallocated -= TRrequestedSize == PETSC_TRUE ? head->rsize : head->size;
   if (head->prev) head->prev->next = head->next;
   else TRhead = head->next;
   if (head->next) head->next->prev = head->prev;
@@ -394,9 +394,9 @@ static PetscErrorCode PetscTrReallocDefault(size_t len, int lineno, const char f
   head->specialcookie         = COOKIE_VALUE;
   *(PetscInt *)(inew + nsize) = COOKIE_VALUE;
 
-  TRallocated += TRrequestedSize ? head->rsize : head->size;
+  TRallocated += TRrequestedSize == PETSC_TRUE ? head->rsize : head->size;
   if (TRallocated > TRMaxMem) TRMaxMem = TRallocated;
-  if (PetscLogMemory) {
+  if (PetscLogMemory == PETSC_TRUE) {
     for (PetscInt i = 0; i < NumTRMaxMems; i++) {
       if (TRallocated > TRMaxMems[i]) TRMaxMems[i] = TRallocated;
     }
@@ -695,7 +695,7 @@ PetscErrorCode PetscMallocDump(FILE *fp)
   if (!fp) fp = PETSC_STDOUT;
   head = TRhead;
   while (head) {
-    libAlloc += TRrequestedSize ? head->rsize : head->size;
+    libAlloc += TRrequestedSize == PETSC_TRUE ? head->rsize : head->size;
     head = head->next;
   }
   if (TRallocated - libAlloc > 0) fprintf(fp, "[%d]Total space allocated %.0f bytes\n", rank, (PetscLogDouble)TRallocated);
@@ -704,12 +704,12 @@ PetscErrorCode PetscMallocDump(FILE *fp)
     PetscBool isLib;
 
     PetscCall(PetscStrcmp(head->functionname, "PetscDLLibraryOpen", &isLib));
-    if (!isLib) {
+    if (isLib == PETSC_FALSE) {
 #if PetscDefined(USE_DEBUG)
-      fprintf(fp, "[%2d] %.0f bytes\n", rank, (PetscLogDouble)(TRrequestedSize ? head->rsize : head->size));
+      fprintf(fp, "[%2d] %.0f bytes\n", rank, (PetscLogDouble)(TRrequestedSize == PETSC_TRUE ? head->rsize : head->size));
       PetscCall(PetscStackPrint(&head->stack, fp));
 #else
-      fprintf(fp, "[%2d] %.0f bytes %s() at %s:%d\n", rank, (PetscLogDouble)(TRrequestedSize ? head->rsize : head->size), head->functionname, head->filename, head->lineno);
+      fprintf(fp, "[%2d] %.0f bytes %s() at %s:%d\n", rank, (PetscLogDouble)(TRrequestedSize == PETSC_TRUE ? head->rsize : head->size), head->functionname, head->filename, head->lineno);
 #endif
     }
     head = head->next;
@@ -791,7 +791,7 @@ PetscErrorCode PetscMallocViewGet(PetscBool *logging)
 PetscErrorCode PetscMallocTraceSet(PetscViewer viewer, PetscBool active, PetscLogDouble logmin)
 {
   PetscFunctionBegin;
-  if (!active) {
+  if (active == PETSC_FALSE) {
     PetscLogMallocTrace = -1;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -883,7 +883,7 @@ PetscErrorCode PetscMallocView(FILE *fp)
     for (PetscInt i = 0; i < PetscLogMalloc; i++) {
       for (PetscInt j = 0; j < n; j++) {
         PetscCall(PetscStrcmp(shortfunction[j], PetscLogMallocFunction[i], &match));
-        if (match) {
+        if (match == PETSC_TRUE) {
           shortlength[j] += PetscLogMallocLength[i];
           shortcount[j]++;
           goto foundit;

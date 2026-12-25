@@ -699,15 +699,15 @@ int main(int argc, char **argv)
   }
   PetscCall(DMDASNESSetFunctionLocal(da, INSERT_VALUES, (DMDASNESFunctionFn *)FormFunctionLocal, &user));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-fd", &flg, NULL));
-  if (!flg) PetscCall(DMDASNESSetJacobianLocal(da, (DMDASNESJacobianFn *)FormJacobianLocal, &user));
+  if (flg == PETSC_FALSE) PetscCall(DMDASNESSetJacobianLocal(da, (DMDASNESJacobianFn *)FormJacobianLocal, &user));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-obj", &flg, NULL));
-  if (flg) PetscCall(DMDASNESSetObjectiveLocal(da, (DMDASNESObjectiveFn *)FormObjectiveLocal, &user));
+  if (flg == PETSC_TRUE) PetscCall(DMDASNESSetObjectiveLocal(da, (DMDASNESObjectiveFn *)FormObjectiveLocal, &user));
 
   if (PetscDefined(HAVE_MATLAB)) {
     PetscBool matlab_function = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-matlab_function", &matlab_function, NULL));
-    if (matlab_function) {
+    if (matlab_function == PETSC_TRUE) {
       PetscCall(VecDuplicate(x, &r));
       PetscCall(SNESSetFunction(snes, r, FormFunctionMatlab, &user));
     }
@@ -736,7 +736,7 @@ int main(int argc, char **argv)
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
      If using MMS, check the l_2 error
    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-  if (setMMS) {
+  if (setMMS == PETSC_TRUE) {
     Vec       e;
     PetscReal errorl2, errorinf;
     PetscInt  N;

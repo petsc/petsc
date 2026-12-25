@@ -882,7 +882,7 @@ static PetscErrorCode PhysicsRiemann_IsoGas_Exact(void *vctx, PetscInt m, const 
       fr  = (R.rho < rho) ? (rho - R.rho) / PetscSqrtScalar(R.rho * rho) /* shock */
                           : PetscLogScalar(rho) - PetscLogScalar(R.rho); /* rarefaction */
       res = R.u - L.u + c * (fr + fl);
-      PetscCheck(!PetscIsInfOrNanScalar(res), PETSC_COMM_SELF, PETSC_ERR_FP, "Infinity or Not-a-Number generated in computation");
+      PetscCheck(PetscIsInfOrNanScalar(res) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_FP, "Infinity or Not-a-Number generated in computation");
       if (PetscAbsScalar(res) < 1e-10) {
         star.rho = rho;
         star.u   = L.u - c * fl;
@@ -893,7 +893,7 @@ static PetscErrorCode PhysicsRiemann_IsoGas_Exact(void *vctx, PetscInt m, const 
       tmp = rho - res / (c * (dfr + dfl));
       if (tmp <= 0) rho /= 2; /* Guard against Newton shooting off to a negative density */
       else rho = tmp;
-      PetscCheck((rho > 0) && PetscIsNormalScalar(rho), PETSC_COMM_SELF, PETSC_ERR_FP, "non-normal iterate rho=%g", (double)PetscRealPart(rho));
+      PetscCheck((rho > 0) && PetscIsNormalScalar(rho) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FP, "non-normal iterate rho=%g", (double)PetscRealPart(rho));
     }
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_CONV_FAILED, "Newton iteration for star.rho diverged after %" PetscInt_FMT " iterations", i);
   }
@@ -1031,7 +1031,7 @@ static PetscErrorCode PhysicsRiemann_Shallow_Exact(void *vctx, PetscInt m, const
       fr  = (R.h < h) ? PetscSqrtScalar(0.5 * g * (h * h - R.h * R.h) * (1 / R.h - 1 / h)) /* shock */
                       : 2 * PetscSqrtScalar(g * h) - 2 * PetscSqrtScalar(g * R.h);         /* rarefaction */
       res = R.u - L.u + fr + fl;
-      PetscCheck(!PetscIsInfOrNanScalar(res), PETSC_COMM_SELF, PETSC_ERR_FP, "Infinity or Not-a-Number generated in computation");
+      PetscCheck(PetscIsInfOrNanScalar(res) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_FP, "Infinity or Not-a-Number generated in computation");
       if (PetscAbsScalar(res) < 1e-8 || (i > 0 && PetscAbsScalar(h - h0) < 1e-8)) {
         star.h = h;
         star.u = L.u - fl;
@@ -1048,7 +1048,7 @@ static PetscErrorCode PhysicsRiemann_Shallow_Exact(void *vctx, PetscInt m, const
       tmp  = h - res / (dfr + dfl);
       if (tmp <= 0) h /= 2; /* Guard against Newton shooting off to a negative thickness */
       else h = tmp;
-      PetscCheck((h > 0) && PetscIsNormalScalar(h), PETSC_COMM_SELF, PETSC_ERR_FP, "non-normal iterate h=%g", (double)h);
+      PetscCheck((h > 0) && PetscIsNormalScalar(h) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FP, "non-normal iterate h=%g", (double)h);
     }
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_CONV_FAILED, "Newton iteration for star.h diverged after %" PetscInt_FMT " iterations", i);
   }
@@ -1341,7 +1341,7 @@ static PetscErrorCode SolutionStatsView(DM da, Vec X, PetscViewer viewer)
 
   PetscFunctionBeginUser;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  PetscCheck(isascii, PETSC_COMM_SELF, PETSC_ERR_SUP, "Viewer type not supported");
+  PetscCheck(isascii == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Viewer type not supported");
   /* PETSc lacks a function to compute total variation norm (difficult in multiple dimensions), we do it here */
   PetscCall(DMGetLocalVector(da, &Xloc));
   PetscCall(DMGlobalToLocalBegin(da, X, INSERT_VALUES, Xloc));
@@ -1508,7 +1508,7 @@ int main(int argc, char *argv[])
     PetscCall(TSGetStepNumber(ts, &steps));
 
     PetscCall(PetscPrintf(comm, "Final time %8.5f, steps %" PetscInt_FMT "\n", (double)ptime, steps));
-    if (ctx.exact) {
+    if (ctx.exact == PETSC_TRUE) {
       PetscCall(SolutionErrorNorms(&ctx, da, ptime, X, &nrm1, &nrmsup));
       PetscCall(PetscPrintf(comm, "Error ||x-x_e||_1 %8.4e  ||x-x_e||_sup %8.4e\n", (double)nrm1, (double)nrmsup));
     }
@@ -1526,7 +1526,7 @@ int main(int argc, char *argv[])
     PetscCall(VecDestroy(&Y));
   }
 
-  if (view_final) {
+  if (view_final == PETSC_TRUE) {
     PetscViewer viewer;
     PetscCall(PetscViewerASCIIOpen(PETSC_COMM_WORLD, final_fname, &viewer));
     PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_ASCII_MATLAB));

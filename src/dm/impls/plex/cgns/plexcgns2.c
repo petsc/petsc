@@ -445,7 +445,7 @@ PetscErrorCode DMPlexCreateCGNSFromFile_Internal(MPI_Comm comm, const char filen
   PetscCall(PetscViewerCGNSRegisterLogEvents_Internal());
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-dm_plex_cgns_parallel", &use_parallel_viewer, NULL));
 
-  if (use_parallel_viewer) {
+  if (use_parallel_viewer == PETSC_TRUE) {
     PetscCallCGNS(cgp_mpi_comm(comm));
     PetscCallCGNSOpen(cgp_open(filename, CG_MODE_READ, &cgid), 0, 0);
     PetscCheck(cgid > 0, PETSC_COMM_SELF, PETSC_ERR_LIB, "cgp_open(\"%s\",...) did not return a valid file ID", filename);
@@ -618,7 +618,7 @@ PetscErrorCode DMPlexCreateCGNS_Internal_Serial(MPI_Comm comm, PetscInt cgid, Pe
 
   PetscCall(DMPlexSymmetrize(*dm));
   PetscCall(DMPlexStratify(*dm));
-  if (interpolate) PetscCall(DMPlexInterpolateInPlace_Internal(*dm));
+  if (interpolate == PETSC_TRUE) PetscCall(DMPlexInterpolateInPlace_Internal(*dm));
 
   /* Read coordinates */
   PetscCall(DMSetCoordinateDim(*dm, coordDim));
@@ -953,7 +953,7 @@ static PetscErrorCode PetscLayoutFindOwnerIndex_CGNSSectionLayouts(PetscLayout m
   for (PetscInt m = 0; m < nmaps; m++) {
     PetscBool found_owner = PETSC_FALSE;
     PetscCall(PetscLayoutFindOwnerIndex_Internal(maps[m], idx, owner, lidx, &found_owner));
-    if (found_owner) {
+    if (found_owner == PETSC_TRUE) {
       // Now loop back through the previous maps to get the local offset for the containing index
       for (PetscInt mm = m - 1; mm >= 0; mm--) {
         PetscInt size = maps[mm]->range[*owner + 1] - maps[mm]->range[*owner];
@@ -1051,14 +1051,14 @@ static PetscErrorCode PetscSFFindMatchingIndices(PetscLayout layout, PetscInt nu
   PetscCall(PetscLayoutGetLocalSize(layout, &n));
   areIndicesSame = (PetscBool)(leafIndices == rootIndices);
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &areIndicesSame, 1, MPI_C_BOOL, MPI_LAND, comm));
-  PetscCheck(!areIndicesSame || numLeafIndices == numRootIndices, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "leafIndices == rootIndices, but numLeafIndices (%" PetscInt_FMT ") != numRootIndices(%" PetscInt_FMT ")", numLeafIndices, numRootIndices);
+  PetscCheck(areIndicesSame == PETSC_FALSE || numLeafIndices == numRootIndices, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "leafIndices == rootIndices, but numLeafIndices (%" PetscInt_FMT ") != numRootIndices(%" PetscInt_FMT ")", numLeafIndices, numRootIndices);
   if (PetscDefined(USE_DEBUG)) {
     PetscInt N1 = PETSC_INT_MIN;
     for (PetscInt i = 0; i < numRootIndices; i++)
       if (rootIndices[i] > N1) N1 = rootIndices[i];
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &N1, 1, MPIU_INT, MPI_MAX, comm));
     PetscCheck(N1 < N, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Max. root index (%" PetscInt_FMT ") out of layout range [0,%" PetscInt_FMT ")", N1, N);
-    if (!areIndicesSame) {
+    if (areIndicesSame == PETSC_FALSE) {
       N1 = PETSC_INT_MIN;
       for (PetscInt i = 0; i < numLeafIndices; i++)
         if (leafIndices[i] > N1) N1 = leafIndices[i];
@@ -1100,7 +1100,7 @@ static PetscErrorCode PetscSFFindMatchingIndices(PetscLayout layout, PetscInt nu
   }
 
   // Distribute data in buffers to the leaf locations. The chart of `sectionMatches` maps to `leafIndices`, with dofs denoting how many matches there are for each leaf.
-  if (!areIndicesSame) PetscCall(PetscSFSetGraphLayout(sf1, layout, numLeafIndices, NULL, PETSC_OWN_POINTER, leafIndices));
+  if (areIndicesSame == PETSC_FALSE) PetscCall(PetscSFSetGraphLayout(sf1, layout, numLeafIndices, NULL, PETSC_OWN_POINTER, leafIndices));
   PetscCall(PetscSectionCreate(comm, &matchSection_));
   PetscCall(PetscSectionMigrateData(sf1, MPIU_SF_NODE, sectionBuffer, buffer, matchSection_, (void **)&matches_, NULL));
   PetscCall(PetscSectionGetChart(matchSection_, &pStart, &pEnd));
@@ -1239,8 +1239,8 @@ static PetscErrorCode DMPlexCGNS_MatchCGNSFacesToPlexFaces(DM dm, PetscInt nuniq
             PetscCall(PetscSectionGetDof(fvert2mvertSection, idx, &ldndof));
             PetscCall(PetscSectionGetOffset(fvert2mvertSection, idx, &ldoffset));
             // Loop over ranks of the vth vertex to see if it has the candidate rank
-            for (PetscInt ld = 0; ld < ldndof; ld++) vert_has_rank = (fvert2mvert[ldoffset + ld].rank == rank) || vert_has_rank;
-            if (vert_has_rank) continue; // This vertex has the candidate rank, proceed to the next vertex
+            for (PetscInt ld = 0; ld < ldndof; ld++) vert_has_rank = (fvert2mvert[ldoffset + ld].rank == rank) || vert_has_rank == PETSC_TRUE;
+            if (vert_has_rank == PETSC_TRUE) continue; // This vertex has the candidate rank, proceed to the next vertex
             else goto next_candidate_rank;
           }
           face_ranks[nface_ranks++] = rank;
@@ -1383,7 +1383,7 @@ static PetscErrorCode DMPlexCGNS_MatchCGNSFacesToPlexFaces(DM dm, PetscInt nuniq
     // Debugging info
     PetscBool view_connectivity = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-dm_plex_cgns_view_face_connectivity", &view_connectivity, NULL));
-    if (view_connectivity) {
+    if (view_connectivity == PETSC_TRUE) {
       PetscSection conesSection;
       PetscInt    *cones;
 
@@ -1458,7 +1458,7 @@ static PetscErrorCode DMPlexCGNS_MatchCGNSFacesToPlexFaces(DM dm, PetscInt nuniq
     PetscInt  num_plex_faces_found = (PetscInt)PetscBTCountSet(plex_face_found, numfdist);
     PetscBool some_faces_not_found = num_plex_faces_found < numfdist;
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &some_faces_not_found, 1, MPI_C_BOOL, MPI_LOR, comm));
-    if (some_faces_not_found) {
+    if (some_faces_not_found == PETSC_TRUE) {
       PetscSFNode    *iremote_cg2plex_new;
       const PetscInt *root_degree;
       PetscInt        num_roots, *plexFacesNew;
@@ -1649,7 +1649,7 @@ PetscErrorCode DMPlexCreateCGNS_Internal_Parallel(MPI_Comm comm, PetscInt cgid, 
     PetscCall(PetscFree(elementsQ1));
   }
 
-  if (interpolate) PetscCall(DMPlexInterpolateInPlace_Internal(*dm));
+  if (interpolate == PETSC_TRUE) PetscCall(DMPlexInterpolateInPlace_Internal(*dm));
 
   // -- Create SF for naive nodal-data read to elements
   PetscSF plex_to_cgns_sf;
@@ -1738,7 +1738,7 @@ PetscErrorCode DMPlexCreateCGNS_Internal_Parallel(MPI_Comm comm, PetscInt cgid, 
     }
 
     // Read coords from file and set into component-major ordering
-    if (read_with_double) PetscCall(PetscMalloc3(myownedv, &xd[0], myownedv, &xd[1], myownedv, &xd[2]));
+    if (read_with_double == PETSC_TRUE) PetscCall(PetscMalloc3(myownedv, &xd[0], myownedv, &xd[1], myownedv, &xd[2]));
     else PetscCall(PetscMalloc3(myownedv, &x[0], myownedv, &x[1], myownedv, &x[2]));
     PetscCall(PetscMalloc1(myownedv * coordDim, &coords));
     {
@@ -1754,7 +1754,7 @@ PetscErrorCode DMPlexCreateCGNS_Internal_Parallel(MPI_Comm comm, PetscInt cgid, 
       PetscCheck(ngrids <= 1, PETSC_COMM_SELF, PETSC_ERR_LIB, "CGNS file must have a single grid, not %d", ngrids);
       PetscCallCGNSRead(cg_ncoords(cgid, base, zone, &ncoords), *dm, 0);
       PetscCheck(ncoords == coordDim, PETSC_COMM_SELF, PETSC_ERR_LIB, "CGNS file must have a coordinate array for each dimension, not %d", ncoords);
-      if (read_with_double) {
+      if (read_with_double == PETSC_TRUE) {
         PetscCallCGNSReadData(cgp_coord_multi_read_data(cgid, base, zone, coord_indices, range_min, range_max, coordDim, (void **)xd), *dm, 0);
         if (coordDim >= 1) {
           for (PetscInt v = 0; v < myownedv; v++) coords[v * coordDim + 0] = xd[0][v];
@@ -1778,7 +1778,7 @@ PetscErrorCode DMPlexCreateCGNS_Internal_Parallel(MPI_Comm comm, PetscInt cgid, 
         }
       }
     }
-    if (read_with_double) PetscCall(PetscFree3(xd[0], xd[1], xd[2]));
+    if (read_with_double == PETSC_TRUE) PetscCall(PetscFree3(xd[0], xd[1], xd[2]));
     else PetscCall(PetscFree3(x[0], x[1], x[2]));
 
     { // Reduce CGNS-ordered coordinate nodes to Plex ordering, and set DM's coordinates
@@ -1818,7 +1818,7 @@ PetscErrorCode DMPlexCreateCGNS_Internal_Parallel(MPI_Comm comm, PetscInt cgid, 
   //
   // Next, we read the list of CGNS faces for each boco and find the location of that face's owner using cgnsLayouts.
   // Then, we can communicate the label value to the local Plex which corresponds to the CGNS face.
-  if (interpolate && num_face_sections != 0 && nbocos != 0) {
+  if (interpolate == PETSC_TRUE && num_face_sections != 0 && nbocos != 0) {
     PetscSection connSection;
     PetscInt     nCgFaces, nPlexFaces;
     PetscInt    *face_ids, *conn, *plexFaces;
@@ -1829,7 +1829,7 @@ PetscErrorCode DMPlexCreateCGNS_Internal_Parallel(MPI_Comm comm, PetscInt cgid, 
     {
       PetscBool view_connectivity = PETSC_FALSE;
       PetscCall(PetscOptionsGetBool(NULL, NULL, "-dm_plex_cgns_view_face_connectivity", &view_connectivity, NULL));
-      if (view_connectivity) PetscCall(PetscSectionArrayView(connSection, conn, PETSC_INT, NULL));
+      if (view_connectivity == PETSC_TRUE) PetscCall(PetscSectionArrayView(connSection, conn, PETSC_INT, NULL));
     }
     PetscCall(DMPlexCGNS_MatchCGNSFacesToPlexFaces(*dm, nuniq_verts, uniq_verts, myownede, NVertices, connSection, face_ids, conn, &cg2plexSF, &plexFaces));
     PetscCall(PetscSFGetGraph(cg2plexSF, NULL, &nPlexFaces, NULL, NULL));
@@ -1851,12 +1851,12 @@ PetscErrorCode DMPlexCreateCGNS_Internal_Parallel(MPI_Comm comm, PetscInt cgid, 
       PetscCheck(bcinfo.npoints < PETSC_INT_MAX, comm, PETSC_ERR_INT_OVERFLOW, "Number of mesh points too large for PetscInt type, reconfigure with --with-64-bit-indices");
 
       PetscCall(PetscStrbeginswith(bcinfo.name, "FaceSet", &is_faceset));
-      if (is_faceset) {
+      if (is_faceset == PETSC_TRUE) {
         size_t faceset_len;
         PetscCall(PetscStrlen("FaceSet", &faceset_len));
         PetscCall(PetscStrtoInt(bcinfo.name + faceset_len, &label_value));
       }
-      const char *label_name = is_faceset ? "Face Sets" : bcinfo.name;
+      const char *label_name = is_faceset == PETSC_TRUE ? "Face Sets" : bcinfo.name;
 
       if (bcinfo.npoints < 1) continue;
 
@@ -2542,7 +2542,7 @@ PetscErrorCode VecLoad_Plex_CGNS_Internal(Vec V, PetscViewer viewer)
   PetscCall(PetscObjectGetComm((PetscObject)V, &comm));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-dm_plex_cgns_parallel", &use_parallel_viewer, NULL));
-  PetscCheck(use_parallel_viewer, comm, PETSC_ERR_USER_INPUT, "Cannot use VecLoad with CGNS file in serial reader; use -dm_plex_cgns_parallel to enable parallel reader");
+  PetscCheck(use_parallel_viewer == PETSC_TRUE, comm, PETSC_ERR_USER_INPUT, "Cannot use VecLoad with CGNS file in serial reader; use -dm_plex_cgns_parallel to enable parallel reader");
 
   { // Get CGNS node ownership information
     int         nbases, nzones;

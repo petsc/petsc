@@ -100,7 +100,7 @@ int main(int argc, char **argv)
     PetscCall(DMNetworkGetSubnetwork(dmnetwork, net, &nv, &ne, &vtx, &edges));
     for (v = 0; v < nv; v++) {
       PetscCall(DMNetworkIsSharedVertex(dmnetwork, vtx[v], &sharedv));
-      if (sharedv) continue;
+      if (sharedv == PETSC_TRUE) continue;
 
       if (!net) {
         PetscCall(DMNetworkAddComponent(dmnetwork, vtx[v], compkey0, &comp0, 1));
@@ -132,7 +132,7 @@ int main(int argc, char **argv)
 
   /* Redistribute the network layout; use '-distribute false' to skip */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-distribute", &distribute, NULL));
-  if (distribute) {
+  if (distribute == PETSC_TRUE) {
     PetscCall(DMNetworkDistribute(&dmnetwork, 0));
     PetscCall(DMView(dmnetwork, PETSC_VIEWER_STDOUT_WORLD));
   }
@@ -144,7 +144,7 @@ int main(int argc, char **argv)
   PetscCall(DMNetworkGetSharedVertices(dmnetwork, &nv, &vtx));
   for (v = 0; v < nv; v++) {
     PetscCall(DMNetworkIsGhostVertex(dmnetwork, vtx[v], &ghost));
-    if (ghost) continue;
+    if (ghost == PETSC_TRUE) continue;
 
     /* only one process holds a non-ghost vertex */
     PetscCall(DMNetworkGetComponent(dmnetwork, vtx[v], ALL_COMPONENTS, NULL, NULL, &nvar));
@@ -166,7 +166,7 @@ int main(int argc, char **argv)
 
   /* Test DMNetworkGetSubnetwork() */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_getsubnet", &test, NULL));
-  if (test) {
+  if (test == PETSC_TRUE) {
     net = 0;
     PetscCall(PetscOptionsGetInt(NULL, NULL, "-subnet", &net, NULL));
     PetscCall(DMNetworkGetSubnetwork(dmnetwork, net, &nv, &ne, &vtx, &edges));
@@ -179,7 +179,7 @@ int main(int argc, char **argv)
       PetscCall(DMNetworkIsSharedVertex(dmnetwork, vtx[i], &sharedv));
 
       PetscCall(DMNetworkGetNumComponents(dmnetwork, vtx[i], &ncomp));
-      if (sharedv || ghost) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  [%d] v %" PetscInt_FMT " is shared %d, is ghost %d, ncomp %" PetscInt_FMT "\n", rank, vtx[i], sharedv, ghost, ncomp));
+      if (sharedv == PETSC_TRUE || ghost == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  [%d] v %" PetscInt_FMT " is shared %d, is ghost %d, ncomp %" PetscInt_FMT "\n", rank, vtx[i], sharedv, ghost, ncomp));
 
       for (j = 0; j < ncomp; j++) {
         void *component;

@@ -13,9 +13,9 @@ static PetscErrorCode KSPSolve_PREONLY(KSP ksp)
   PCFailedReason pcreason;
 
   PetscFunctionBegin;
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(PetscObjectTypeCompareAny((PetscObject)ksp->pc, &flg, PCREDISTRIBUTE, PCMPI, ""));
-    PetscCheck(flg, PetscObjectComm((PetscObject)ksp), PETSC_ERR_USER, "KSP of type preonly (application of preconditioner only) doesn't make sense with nonzero initial guess you probably want a KSP of type Richardson");
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_USER, "KSP of type preonly (application of preconditioner only) doesn't make sense with nonzero initial guess you probably want a KSP of type Richardson");
   }
   ksp->its = 0;
   if (ksp->numbermonitors) {
@@ -27,7 +27,7 @@ static PetscErrorCode KSPSolve_PREONLY(KSP ksp)
   PetscCall(PCGetFailedReason(ksp->pc, &pcreason));
   PetscCall(VecFlag(ksp->vec_sol, pcreason));
   if (pcreason) {
-    PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has not converged with PCFailedReason %s", PCFailedReasons[pcreason]);
+    PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has not converged with PCFailedReason %s", PCFailedReasons[pcreason]);
     ksp->reason = KSP_DIVERGED_PC_FAILED;
   } else {
     ksp->its    = 1;
@@ -53,14 +53,14 @@ static PetscErrorCode KSPMatSolve_PREONLY(KSP ksp, Mat B, Mat X)
   PCFailedReason pcreason;
 
   PetscFunctionBegin;
-  PetscCheck(ksp->guess_zero, PetscObjectComm((PetscObject)ksp), PETSC_ERR_USER, "Running KSP of preonly doesn't make sense with nonzero initial guess you probably want a KSP type of Richardson");
+  PetscCheck(ksp->guess_zero == PETSC_TRUE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_USER, "Running KSP of preonly doesn't make sense with nonzero initial guess you probably want a KSP type of Richardson");
   ksp->its = 0;
   PetscCall(KSP_PCMatApply(ksp, B, X));
   PetscCall(PCReduceFailedReason(ksp->pc));
   PetscCall(PCGetFailedReason(ksp->pc, &pcreason));
   PetscCall(MatFlag(X, pcreason));
   if (pcreason) {
-    PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPMatSolve%s() has not converged with PCFailedReason %s", ksp->transpose.solve_requested ? "Transpose" : "", PCFailedReasons[pcreason]);
+    PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPMatSolve%s() has not converged with PCFailedReason %s", ksp->transpose.solve_requested == PETSC_TRUE ? "Transpose" : "", PCFailedReasons[pcreason]);
     ksp->reason = KSP_DIVERGED_PC_FAILED;
   } else {
     ksp->its    = 1;

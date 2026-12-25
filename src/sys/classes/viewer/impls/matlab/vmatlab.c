@@ -296,7 +296,7 @@ PetscViewer PETSC_VIEWER_MATLAB_(MPI_Comm comm)
   PetscCallMPINull(MPI_Comm_get_attr(ncomm, Petsc_Viewer_Matlab_keyval, (void **)&viewer, &iflg));
   if (!iflg) { /* PetscViewer not yet created */
     PetscCallNull(PetscOptionsGetenv(ncomm, "PETSC_VIEWER_MATLAB_FILENAME", fname, PETSC_MAX_PATH_LEN, &flg));
-    if (!flg) PetscCallNull(PetscStrncpy(fname, "matlaboutput.mat", sizeof(fname)));
+    if (flg == PETSC_FALSE) PetscCallNull(PetscStrncpy(fname, "matlaboutput.mat", sizeof(fname)));
     PetscCallNull(PetscViewerMatlabOpen(ncomm, fname, FILE_MODE_WRITE, &viewer));
     PetscCallNull(PetscObjectRegisterDestroy((PetscObject)viewer));
     PetscCallMPINull(MPI_Comm_set_attr(ncomm, Petsc_Viewer_Matlab_keyval, (void *)viewer));

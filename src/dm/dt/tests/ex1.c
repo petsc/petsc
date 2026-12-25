@@ -105,7 +105,7 @@ static PetscErrorCode CheckJacobiQuadrature(PetscInt npoints, PetscReal alpha, P
   PetscCall(CheckQuadrature(npoints, alpha, beta, x, w, nexact));
 #if defined(PETSCDTGAUSSIANQUADRATURE_EIG)
   /* compare methods of computing quadrature */
-  PetscDTGaussQuadratureNewton_Internal = (PetscBool)!PetscDTGaussQuadratureNewton_Internal;
+  PetscDTGaussQuadratureNewton_Internal = (PetscBool)(PetscDTGaussQuadratureNewton_Internal == PETSC_FALSE);
   {
     PetscReal *x2, *w2;
     PetscReal  eps;
@@ -129,7 +129,7 @@ static PetscErrorCode CheckJacobiQuadrature(PetscInt npoints, PetscReal alpha, P
     PetscCall(PetscFree2(x2, w2));
   }
   /* restore */
-  PetscDTGaussQuadratureNewton_Internal = (PetscBool)!PetscDTGaussQuadratureNewton_Internal;
+  PetscDTGaussQuadratureNewton_Internal = (PetscBool)(PetscDTGaussQuadratureNewton_Internal == PETSC_FALSE);
 #endif
   PetscCall(PetscFree2(x, w));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -152,14 +152,14 @@ int main(int argc, char **argv)
     degrees[2] = 2;
     PetscCall(PetscOptionsIntArray("-degrees", "list of degrees to evaluate", "", degrees, &ndegrees, &flg));
 
-    if (!flg) ndegrees = 3;
+    if (flg == PETSC_FALSE) ndegrees = 3;
     npoints   = 1000;
     points[0] = 0.0;
     points[1] = -0.5;
     points[2] = 1.0;
     PetscCall(PetscOptionsRealArray("-points", "list of points at which to evaluate", "", points, &npoints, &flg));
 
-    if (!flg) npoints = 3;
+    if (flg == PETSC_FALSE) npoints = 3;
     two         = 2;
     interval[0] = -1.;
     interval[1] = 1.;

@@ -69,7 +69,7 @@ static PetscErrorCode PetscRandomGetValue_Random123(PetscRandom r, PetscScalar *
     PetscReal re = PetscRandom123Step(r123);
     PetscReal im = PetscRandom123Step(r123);
 
-    if (r->iset) {
+    if (r->iset == PETSC_TRUE) {
       re = re * PetscRealPart(r->width) + PetscRealPart(r->low);
       im = im * PetscImaginaryPart(r->width) + PetscImaginaryPart(r->low);
     }
@@ -78,7 +78,7 @@ static PetscErrorCode PetscRandomGetValue_Random123(PetscRandom r, PetscScalar *
   }
 #else
   rscal = PetscRandom123Step(r123);
-  if (r->iset) rscal = rscal * r->width + r->low;
+  if (r->iset == PETSC_TRUE) rscal = rscal * r->width + r->low;
 #endif
   *val = rscal;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -91,7 +91,7 @@ static PetscErrorCode PetscRandomGetValueReal_Random123(PetscRandom r, PetscReal
 
   PetscFunctionBegin;
   rreal = PetscRandom123Step(r123);
-  if (r->iset) rreal = rreal * PetscRealPart(r->width) + PetscRealPart(r->low);
+  if (r->iset == PETSC_TRUE) rreal = rreal * PetscRealPart(r->width) + PetscRealPart(r->low);
   *val = rreal;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -114,7 +114,7 @@ static PetscErrorCode PetscRandomGetValuesReal_Random123(PetscRandom r, PetscInt
   vals += peel_start;
   rem = (n % 4);
   lim = n - rem;
-  if (r->iset) {
+  if (r->iset == PETSC_TRUE) {
     scale *= PetscRealPart(r->width);
     shift *= PetscRealPart(r->width);
     shift += PetscRealPart(r->low);

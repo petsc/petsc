@@ -125,13 +125,13 @@ int main(int argc, char **argv)
   PetscCall(TSSetType(ts, TSCN));
   PetscCall(TSSetDM(ts, da));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
-  if (!implicitform) {
+  if (implicitform == PETSC_FALSE) {
     PetscCall(TSSetRHSFunction(ts, NULL, RHSFunctionPassive, &appctx));
   } else {
     PetscCall(DMDATSSetIFunctionLocal(da, INSERT_VALUES, (DMDATSIFunctionLocalFn *)IFunctionLocalPassive, &appctx));
   }
 
-  if (!adctx->no_an) {
+  if (adctx->no_an == PETSC_FALSE) {
     PetscCall(DMDAGetGhostCorners(da, NULL, NULL, NULL, &gxm, &gym, NULL));
     adctx->m = dofs * gxm * gym;
     adctx->n = dofs * gxm * gym; /* Number of dependent and independent variables */
@@ -139,7 +139,7 @@ int main(int argc, char **argv)
     /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
        Trace function(s) just once
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-    if (!implicitform) {
+    if (implicitform == PETSC_FALSE) {
       PetscCall(RHSFunctionActive(ts, 1.0, x, r, &appctx));
     } else {
       PetscCall(IFunctionActive(ts, 1.0, x, xdot, r, &appctx));
@@ -152,7 +152,7 @@ int main(int argc, char **argv)
       integration, we can save computational effort by only generating
       these objects once.
        - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-    if (adctx->sparse) {
+    if (adctx->sparse == PETSC_TRUE) {
       /*
          Generate sparsity pattern
 
@@ -163,7 +163,7 @@ int main(int argc, char **argv)
       PetscCall(PetscMalloc1(adctx->n, &u_vec));
       JP = (unsigned int **)malloc(adctx->m * sizeof(unsigned int *));
       jac_pat(1, adctx->m, adctx->n, u_vec, JP, ctrl);
-      if (adctx->sparse_view) PetscCall(PrintSparsity(MPI_COMM_WORLD, adctx->m, JP));
+      if (adctx->sparse_view == PETSC_TRUE) PetscCall(PrintSparsity(MPI_COMM_WORLD, adctx->m, JP));
 
       /*
         Extract a column colouring
@@ -207,23 +207,23 @@ int main(int argc, char **argv)
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
      Set Jacobian
    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-  if (!implicitform) {
-    if (!byhand) PetscCall(TSSetRHSJacobian(ts, NULL, NULL, RHSJacobianAdolc, &appctx));
+  if (implicitform == PETSC_FALSE) {
+    if (byhand == PETSC_FALSE) PetscCall(TSSetRHSJacobian(ts, NULL, NULL, RHSJacobianAdolc, &appctx));
     else PetscCall(TSSetRHSJacobian(ts, NULL, NULL, RHSJacobianByHand, &appctx));
   } else {
-    if (appctx.aijpc) {
+    if (appctx.aijpc == PETSC_TRUE) {
       Mat A, B;
 
       PetscCall(DMSetMatType(da, MATSELL));
       PetscCall(DMCreateMatrix(da, &A));
       PetscCall(MatConvert(A, MATAIJ, MAT_INITIAL_MATRIX, &B));
       /* FIXME do we need to change viewer to display matrix in natural ordering as DMCreateMatrix_DA does? */
-      if (!byhand) PetscCall(TSSetIJacobian(ts, A, B, IJacobianAdolc, &appctx));
+      if (byhand == PETSC_FALSE) PetscCall(TSSetIJacobian(ts, A, B, IJacobianAdolc, &appctx));
       else PetscCall(TSSetIJacobian(ts, A, B, IJacobianByHand, &appctx));
       PetscCall(MatDestroy(&A));
       PetscCall(MatDestroy(&B));
     } else {
-      if (!byhand) PetscCall(TSSetIJacobian(ts, NULL, NULL, IJacobianAdolc, &appctx));
+      if (byhand == PETSC_FALSE) PetscCall(TSSetIJacobian(ts, NULL, NULL, IJacobianAdolc, &appctx));
       else PetscCall(TSSetIJacobian(ts, NULL, NULL, IJacobianByHand, &appctx));
     }
   }
@@ -238,7 +238,7 @@ int main(int argc, char **argv)
     Have the TS save its trajectory so that TSAdjointSolve() may be used
     and set solver options
    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-  if (!forwardonly) {
+  if (forwardonly == PETSC_FALSE) {
     PetscCall(TSSetSaveTrajectory(ts));
     PetscCall(TSSetMaxTime(ts, 200.0));
     PetscCall(TSSetTimeStep(ts, 0.5));
@@ -253,7 +253,7 @@ int main(int argc, char **argv)
      Solve ODE system
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   PetscCall(TSSolve(ts, x));
-  if (!forwardonly) {
+  if (forwardonly == PETSC_FALSE) {
     /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
        Start the Adjoint model
        - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
@@ -272,8 +272,8 @@ int main(int argc, char **argv)
   PetscCall(VecDestroy(&r));
   PetscCall(VecDestroy(&x));
   PetscCall(TSDestroy(&ts));
-  if (!adctx->no_an) {
-    if (adctx->sparse) PetscCall(AdolcFree2(Rec));
+  if (adctx->no_an == PETSC_FALSE) {
+    if (adctx->sparse == PETSC_TRUE) PetscCall(AdolcFree2(Rec));
     PetscCall(AdolcFree2(Seed));
   }
   PetscCall(DMDestroy(&da));
@@ -867,7 +867,7 @@ PetscErrorCode IJacobianByHand(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a,
       rowstencil.c = 0;
 
       PetscCall(MatSetValuesStencil(A, 1, &rowstencil, 6, stencil, entries, INSERT_VALUES));
-      if (appctx->aijpc) PetscCall(MatSetValuesStencil(B, 1, &rowstencil, 6, stencil, entries, INSERT_VALUES));
+      if (appctx->aijpc == PETSC_TRUE) PetscCall(MatSetValuesStencil(B, 1, &rowstencil, 6, stencil, entries, INSERT_VALUES));
       stencil[0].c = 1;
       entries[0]   = -appctx->D2 * sy;
       stencil[1].c = 1;
@@ -882,7 +882,7 @@ PetscErrorCode IJacobianByHand(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a,
       entries[5]   = -vc * vc;
 
       PetscCall(MatSetValuesStencil(A, 1, &rowstencil, 6, stencil, entries, INSERT_VALUES));
-      if (appctx->aijpc) PetscCall(MatSetValuesStencil(B, 1, &rowstencil, 6, stencil, entries, INSERT_VALUES));
+      if (appctx->aijpc == PETSC_TRUE) PetscCall(MatSetValuesStencil(B, 1, &rowstencil, 6, stencil, entries, INSERT_VALUES));
       /* f[j][i].v = appctx->D2*(vxx + vyy) + uc*vc*vc - (appctx->gamma + appctx->kappa)*vc; */
     }
   }
@@ -896,7 +896,7 @@ PetscErrorCode IJacobianByHand(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a,
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatSetOption(A, MAT_NEW_NONZERO_LOCATION_ERR, PETSC_TRUE));
-  if (appctx->aijpc) {
+  if (appctx->aijpc == PETSC_TRUE) {
     PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
     PetscCall(MatSetOption(B, MAT_NEW_NONZERO_LOCATION_ERR, PETSC_TRUE));
@@ -1027,7 +1027,7 @@ PetscErrorCode RHSJacobianByHand(TS ts, PetscReal t, Vec U, Mat A, Mat B, PetscC
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatSetOption(A, MAT_NEW_NONZERO_LOCATION_ERR, PETSC_TRUE));
-  if (appctx->aijpc) {
+  if (appctx->aijpc == PETSC_TRUE) {
     PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
     PetscCall(MatSetOption(B, MAT_NEW_NONZERO_LOCATION_ERR, PETSC_TRUE));

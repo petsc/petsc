@@ -154,7 +154,7 @@ int main(int argc, char **args)
      elements of 1.0;  Alternatively, using the runtime option
      -random_sol forms a solution vector with random components.
   */
-  if (random_exact_sol) {
+  if (random_exact_sol == PETSC_TRUE) {
     PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rctx));
     PetscCall(PetscRandomSetFromOptions(rctx));
     PetscCall(VecSetRandom(u, rctx));
@@ -167,9 +167,9 @@ int main(int argc, char **args)
   /*
      View the exact solution vector if desired
   */
-  if (view_exact_sol) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
+  if (view_exact_sol == PETSC_TRUE) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
 
-  if (permute) {
+  if (permute == PETSC_TRUE) {
     Mat Aperm;
     PetscCall(MatGetOrdering(A, ordering, &rowperm, &colperm));
     PetscCall(MatPermute(A, rowperm, colperm, &Aperm));
@@ -224,7 +224,7 @@ int main(int argc, char **args)
                       Check solution and clean up
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-  if (permute) PetscCall(VecPermute(x, colperm, PETSC_TRUE));
+  if (permute == PETSC_TRUE) PetscCall(VecPermute(x, colperm, PETSC_TRUE));
 
   /*
      Check the error

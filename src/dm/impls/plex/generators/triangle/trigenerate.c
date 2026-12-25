@@ -84,7 +84,7 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Triangle(DM boundary, PetscBool inter
   PetscCall(DMGetLabel(boundary, labelName, &label));
   PetscCall(DMGetLabel(boundary, labelName2, &label2));
   PetscCall(PetscOptionsGetString(((PetscObject)boundary)->options, ((PetscObject)boundary)->prefix, "-dm_plex_generate_triangle_opts", opts, sizeof(opts), &flg));
-  if (flg) PetscCall(DMPlexTriangleSetOptions(boundary, opts));
+  if (flg == PETSC_TRUE) PetscCall(DMPlexTriangleSetOptions(boundary, opts));
 
   PetscCall(PetscCIntCast(vEnd - vStart, &in.numberofpoints));
   if (in.numberofpoints > 0) {
@@ -140,8 +140,8 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Triangle(DM boundary, PetscBool inter
     } else {
       PetscCall(PetscStrncpy(args, "pqezQ", sizeof(args)));
     }
-    if (createConvexHull) PetscCall(PetscStrlcat(args, "c", sizeof(args)));
-    if (constrained) PetscCall(PetscStrncpy(args, "zepDQ", sizeof(args)));
+    if (createConvexHull == PETSC_TRUE) PetscCall(PetscStrlcat(args, "c", sizeof(args)));
+    if (constrained == PETSC_TRUE) PetscCall(PetscStrncpy(args, "zepDQ", sizeof(args)));
     if (mesh->triangleOpts) {
       triangulate(mesh->triangleOpts, &in, &out, NULL);
     } else {
@@ -192,7 +192,7 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Triangle(DM boundary, PetscBool inter
     for (v = 0; v < numVertices; ++v) {
       if (out.pointmarkerlist[v] && glabel) PetscCall(DMLabelSetValue(glabel, v + numCells, out.pointmarkerlist[v]));
     }
-    if (interpolate) {
+    if (interpolate == PETSC_TRUE) {
       for (e = 0; e < out.numberofedges; e++) {
         if (out.edgemarkerlist[e]) {
           const PetscInt  vertices[2] = {out.edgelist[e * 2 + 0] + numCells, out.edgelist[e * 2 + 1] + numCells};
@@ -337,7 +337,7 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Triangle(DM dm, PetscReal *inmaxVolumes
     for (v = 0; v < numVertices; ++v) {
       if (out.pointmarkerlist[v] && rlabel) PetscCall(DMLabelSetValue(rlabel, v + numCells, out.pointmarkerlist[v]));
     }
-    if (interpolate) {
+    if (interpolate == PETSC_TRUE) {
       for (PetscInt e = 0; e < out.numberofedges; e++) {
         if (out.edgemarkerlist[e]) {
           const PetscInt  vertices[2] = {out.edgelist[e * 2 + 0] + numCells, out.edgelist[e * 2 + 1] + numCells};

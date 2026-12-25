@@ -1428,7 +1428,7 @@ PetscErrorCode DAView_3DVTK_StructuredGrid_appended(DM da, Vec FIELD, const char
   PetscMPIInt  rank;
   MPI_Comm     comm;
   FILE        *vtk_fp     = NULL;
-  const char  *byte_order = PetscBinaryBigEndian() ? "BigEndian" : "LittleEndian";
+  const char  *byte_order = PetscBinaryBigEndian() == PETSC_TRUE ? "BigEndian" : "LittleEndian";
   PetscInt     si, sj, sk, nx, ny, nz, i;
   PetscInt     f, n_fields, N;
   DM           cda;
@@ -1634,7 +1634,7 @@ PetscErrorCode DAView_3DVTK_PStructuredGrid(DM da, const char file_prefix[], con
   PetscMPIInt size, rank;
   char        vtk_filename[PETSC_MAX_PATH_LEN];
   FILE       *vtk_fp     = NULL;
-  const char *byte_order = PetscBinaryBigEndian() ? "BigEndian" : "LittleEndian";
+  const char *byte_order = PetscBinaryBigEndian() == PETSC_TRUE ? "BigEndian" : "LittleEndian";
   PetscInt    M, N, P, si, sj, sk, nx, ny, nz;
   PetscInt    dofs;
 
@@ -1983,13 +1983,13 @@ static PetscErrorCode solve_stokes_3d_coupled(PetscInt mx, PetscInt my, PetscInt
           if (px % 2) jump = (PetscBool)(rr % 2);
           else jump = (PetscBool)((rr / px) % 2 ? rr % 2 : !(rr % 2));
           rr = PetscGlobalRank / (px * py);
-          if (rr % 2) jump = (PetscBool)!jump;
+          if (rr % 2) jump = (PetscBool)(jump == PETSC_FALSE);
           PetscCall(CellPropertiesGetCell(cell_properties, ei, ej, ek, &cell));
           for (p = 0; p < GAUSS_POINTS; p++) {
             PetscReal xp = PetscRealPart(cell->gp_coords[NSD * p]);
             PetscReal yp = PetscRealPart(cell->gp_coords[NSD * p + 1]);
 
-            cell->eta[p] = jump ? PetscPowReal(10.0, opts_mag) : opts_eta0;
+            cell->eta[p] = jump == PETSC_TRUE ? PetscPowReal(10.0, opts_mag) : opts_eta0;
             cell->fx[p]  = 0.0;
             cell->fy[p]  = -PetscSinReal(2.2 * PETSC_PI * yp) * PetscCosReal(1.0 * PETSC_PI * xp);
             cell->fz[p]  = 0.0;
@@ -2042,7 +2042,7 @@ static PetscErrorCode solve_stokes_3d_coupled(PetscInt mx, PetscInt my, PetscInt
     PetscBool same = PETSC_FALSE;
     PetscCall(KSPGetPC(ksp_S, &pc));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCMG, &same));
-    if (same) PetscCall(PCMGSetupViaCoarsen(pc, da_Stokes));
+    if (same == PETSC_TRUE) PetscCall(PCMGSetupViaCoarsen(pc, da_Stokes));
   }
 
   {
@@ -2050,22 +2050,22 @@ static PetscErrorCode solve_stokes_3d_coupled(PetscInt mx, PetscInt my, PetscInt
     PetscBool same = PETSC_FALSE;
     PetscCall(KSPGetPC(ksp_S, &pc));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCBDDC, &same));
-    if (same) PetscCall(KSPSetOperators(ksp_S, A, A));
+    if (same == PETSC_TRUE) PetscCall(KSPSetOperators(ksp_S, A, A));
   }
 
   {
     PetscBool stokes_monitor = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-stokes_ksp_monitor_blocks", &stokes_monitor, NULL));
-    if (stokes_monitor) PetscCall(KSPMonitorSet(ksp_S, KSPMonitorStokesBlocks, NULL, NULL));
+    if (stokes_monitor == PETSC_TRUE) PetscCall(KSPMonitorSet(ksp_S, KSPMonitorStokesBlocks, NULL, NULL));
   }
 
-  if (resolve) {
+  if (resolve == PETSC_TRUE) {
     /* Test changing matrix data structure and resolve */
     PetscCall(VecDuplicate(X, &X1));
   }
 
   PetscCall(KSPSolve(ksp_S, f, X));
-  if (resolve) {
+  if (resolve == PETSC_TRUE) {
     Mat C;
     PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &C));
     PetscCall(KSPSetOperators(ksp_S, C, C));
@@ -2075,12 +2075,12 @@ static PetscErrorCode solve_stokes_3d_coupled(PetscInt mx, PetscInt my, PetscInt
   }
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-write_pvts", &write_output, NULL));
-  if (write_output) PetscCall(DAView3DPVTS(da_Stokes, X, "up"));
+  if (write_output == PETSC_TRUE) PetscCall(DAView3DPVTS(da_Stokes, X, "up"));
   {
     PetscBool flg = PETSC_FALSE;
     char      filename[PETSC_MAX_PATH_LEN];
     PetscCall(PetscOptionsGetString(NULL, NULL, "-write_binary", filename, sizeof(filename), &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscViewer viewer;
       /* PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD,filename[0]?filename:"ex42-binaryoutput",FILE_MODE_WRITE,&viewer)); */
       PetscCall(PetscViewerVTKOpen(PETSC_COMM_WORLD, "ex42.vts", FILE_MODE_WRITE, &viewer));
@@ -2096,9 +2096,9 @@ static PetscErrorCode solve_stokes_3d_coupled(PetscInt mx, PetscInt my, PetscInt
     Vec X_analytic;
 
     PetscCall(DMDACreateManufacturedSolution(mx, my, mz, &da_Stokes_analytic, &X_analytic));
-    if (write_output) PetscCall(DAView3DPVTS(da_Stokes_analytic, X_analytic, "ms"));
+    if (write_output == PETSC_TRUE) PetscCall(DAView3DPVTS(da_Stokes_analytic, X_analytic, "ms"));
     PetscCall(DMDAIntegrateErrors3D(da_Stokes_analytic, X, X_analytic));
-    if (write_output) PetscCall(DAView3DPVTS(da_Stokes, X, "up2"));
+    if (write_output == PETSC_TRUE) PetscCall(DAView3DPVTS(da_Stokes, X, "up2"));
     PetscCall(DMDestroy(&da_Stokes_analytic));
     PetscCall(VecDestroy(&X_analytic));
   }

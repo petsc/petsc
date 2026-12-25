@@ -43,7 +43,7 @@ const char *const *const SNESFunctionTypes           = SNESFunctionTypes_Shifted
 PetscErrorCode SNESRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (SNESRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (SNESRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   SNESRegisterAllCalled = PETSC_TRUE;
 
   PetscCall(SNESRegister(SNESNEWTONLS, SNESCreate_NEWTONLS));

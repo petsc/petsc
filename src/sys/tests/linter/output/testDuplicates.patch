@@ -165,7 +165,7 @@
 -PetscErrorCode testNoDuplicatesIfElse(PetscInt *a, PetscScalar *b, PetscBool cond)
 +static PetscErrorCode testNoDuplicatesIfElse(PetscInt *a, PetscScalar *b, PetscBool cond)
  {
-   if (cond) {
+   if (cond == PETSC_TRUE) {
 @@ -106,5 +106,5 @@
  }
  
@@ -174,7 +174,7 @@
  {
    /* no remove */
 @@ -113,5 +113,5 @@
-   if (cond) {
+   if (cond == PETSC_TRUE) {
      /* remove */
 -    PetscAssertPointer(a, 1);
 +    
@@ -207,4 +207,4 @@
 -PetscErrorCode testNoDuplicatesIfElseIfElse(PetscInt *a, PetscScalar *b, PetscBool cond)
 +static PetscErrorCode testNoDuplicatesIfElseIfElse(PetscInt *a, PetscScalar *b, PetscBool cond)
  {
-   if (cond) {
+   if (cond == PETSC_TRUE) {

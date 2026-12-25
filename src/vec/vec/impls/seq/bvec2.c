@@ -319,7 +319,7 @@ static PetscErrorCode VecView_Seq_ASCII(Vec xin, PetscViewer viewer)
     PetscCall(PetscObjectQuery((PetscObject)viewer, "_glvis_info_container", (PetscObject *)&glvis_container));
     PetscCheck(glvis_container, PetscObjectComm((PetscObject)viewer), PETSC_ERR_PLIB, "Missing GLVis container");
     PetscCall(PetscContainerGetPointer(glvis_container, &glvis_info));
-    if (glvis_info->enabled) {
+    if (glvis_info->enabled == PETSC_TRUE) {
       PetscCall(VecGetLocalSize(xin, &n));
       PetscCall(VecGetArrayRead(xin, &array));
       for (i = 0; i < n; i++) {
@@ -364,7 +364,7 @@ static PetscErrorCode VecView_Seq_Draw_LG(Vec xin, PetscViewer v)
   PetscFunctionBegin;
   PetscCall(PetscViewerDrawGetDraw(v, 0, &draw));
   PetscCall(PetscDrawIsNull(draw, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscObjectGetName((PetscObject)xin, &name));
   PetscCall(PetscDrawSetTitle(draw, name));
@@ -403,7 +403,7 @@ static PetscErrorCode VecView_Seq_Draw(Vec xin, PetscViewer v)
   PetscFunctionBegin;
   PetscCall(PetscViewerDrawGetDraw(v, 0, &draw));
   PetscCall(PetscDrawIsNull(draw, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(VecView_Seq_Draw_LG(xin, v));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -462,25 +462,25 @@ PetscErrorCode VecView_Seq(Vec xin, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERADIOS, &isadios));
 #endif
 
-  if (isdraw) {
+  if (isdraw == PETSC_TRUE) {
     PetscCall(VecView_Seq_Draw(xin, viewer));
-  } else if (isascii) {
+  } else if (isascii == PETSC_TRUE) {
     PetscCall(VecView_Seq_ASCII(xin, viewer));
-  } else if (isbinary) {
+  } else if (isbinary == PETSC_TRUE) {
     PetscCall(VecView_Seq_Binary(xin, viewer));
 #if PetscDefined(HAVE_HDF5)
-  } else if (ishdf5) {
+  } else if (ishdf5 == PETSC_TRUE) {
     PetscCall(VecView_MPI_HDF5(xin, viewer)); /* Reusing VecView_MPI_HDF5 ... don't want code duplication*/
 #endif
 #if PetscDefined(HAVE_ADIOS)
-  } else if (isadios) {
+  } else if (isadios == PETSC_TRUE) {
     PetscCall(VecView_MPI_ADIOS(xin, viewer)); /* Reusing VecView_MPI_ADIOS ... don't want code duplication*/
 #endif
 #if PetscDefined(HAVE_MATLAB)
-  } else if (ismatlab) {
+  } else if (ismatlab == PETSC_TRUE) {
     PetscCall(VecView_Seq_Matlab(xin, viewer));
 #endif
-  } else if (isglvis) PetscCall(VecView_GLVis(xin, viewer));
+  } else if (isglvis == PETSC_TRUE) PetscCall(VecView_GLVis(xin, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -492,7 +492,7 @@ PetscErrorCode VecGetValues_Seq(Vec xin, PetscInt ni, const PetscInt ix[], Petsc
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(xin, &xx));
   for (PetscInt i = 0; i < ni; ++i) {
-    if (ignorenegidx && (ix[i] < 0)) continue;
+    if (ignorenegidx == PETSC_TRUE && (ix[i] < 0)) continue;
     if (PetscDefined(USE_DEBUG)) {
       PetscCheck(ix[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Out of range index value %" PetscInt_FMT " cannot be negative", ix[i]);
       PetscCheck(ix[i] < xin->map->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Out of range index value %" PetscInt_FMT ", should be less than %" PetscInt_FMT, ix[i], xin->map->n);
@@ -514,7 +514,7 @@ PetscErrorCode VecSetValues_Seq(Vec xin, PetscInt ni, const PetscInt ix[], const
   // unless we are replacing the entire array -- we need to copy them up
   PetscCall(VecGetArray(xin, &xx));
   for (PetscInt i = 0; i < ni; i++) {
-    if (ignorenegidx && (ix[i] < 0)) continue;
+    if (ignorenegidx == PETSC_TRUE && (ix[i] < 0)) continue;
     PetscScalar yv = y ? y[i] : 0.0;
     if (PetscDefined(USE_DEBUG)) {
       PetscCheck(ix[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Out of range index value %" PetscInt_FMT " cannot be negative", ix[i]);
@@ -588,7 +588,7 @@ PetscErrorCode VecSetPreallocationCOO_Seq(Vec x, PetscCount coo_n, const PetscIn
   nneg = k;
 
   PetscCall(VecGetLocalSize(x, &m));
-  PetscCheck(!nneg || x->stash.ignorenegidx, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Found a negative index in VecSetPreallocateCOO() but VEC_IGNORE_NEGATIVE_INDICES was not set");
+  PetscCheck(!nneg || x->stash.ignorenegidx == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Found a negative index in VecSetPreallocateCOO() but VEC_IGNORE_NEGATIVE_INDICES was not set");
   PetscCheck(!coo_n || i[coo_n - 1] < m, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Found index (%" PetscInt_FMT ") greater than the size of the vector (%" PetscInt_FMT ") in VecSetPreallocateCOO()", i[coo_n - 1], m);
 
   PetscCall(PetscCalloc1(m + 1, &jmap1));
@@ -845,15 +845,15 @@ PetscErrorCode VecCreate_Seq_Private(Vec v, const PetscScalar array[])
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-vec_maxpy_use_gemv", &maxpy_use_gemv, NULL));
 
   // allocate multiple vectors together
-  if (mdot_use_gemv || maxpy_use_gemv) v->ops[0].duplicatevecs = VecDuplicateVecs_Seq_GEMV;
+  if (mdot_use_gemv == PETSC_TRUE || maxpy_use_gemv == PETSC_TRUE) v->ops[0].duplicatevecs = VecDuplicateVecs_Seq_GEMV;
 
-  if (mdot_use_gemv) {
+  if (mdot_use_gemv == PETSC_TRUE) {
     v->ops[0].mdot        = VecMDot_Seq_GEMV;
     v->ops[0].mdot_local  = VecMDot_Seq_GEMV;
     v->ops[0].mtdot       = VecMTDot_Seq_GEMV;
     v->ops[0].mtdot_local = VecMTDot_Seq_GEMV;
   }
-  if (maxpy_use_gemv) v->ops[0].maxpy = VecMAXPY_Seq_GEMV;
+  if (maxpy_use_gemv == PETSC_TRUE) v->ops[0].maxpy = VecMAXPY_Seq_GEMV;
 
   v->data            = (void *)s;
   v->petscnative     = PETSC_TRUE;

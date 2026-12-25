@@ -8,7 +8,7 @@ static PetscErrorCode DMPlexTransformView_ToSimplex(DMPlexTransform tr, PetscVie
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     const char *name;
 
     PetscCall(PetscObjectGetName((PetscObject)tr, &name));
@@ -72,7 +72,7 @@ static PetscErrorCode DMPlexTransformGetSubcellOrientation_ToSimplex(DMPlexTrans
   *onew = o;
   if (!so) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMPlexRefineToSimplexGetReflect(tr, &reflect));
-  if (reflect) quad_tri = quad_tri_reflect;
+  if (reflect == PETSC_TRUE) quad_tri = quad_tri_reflect;
   else quad_tri = quad_tri_noreflect;
   PetscCall(DMPlexTransformGetDM(tr, &dm));
   PetscCall(DMGetDimension(dm, &dim));
@@ -142,7 +142,7 @@ static PetscErrorCode DMPlexTransformCellRefine_ToSimplex(DMPlexTransform tr, DM
   PetscFunctionBeginHot;
   if (rt) *rt = 0;
   PetscCall(DMPlexRefineToSimplexGetReflect(tr, &reflect));
-  if (reflect) {
+  if (reflect == PETSC_TRUE) {
     quadC = quadC_reflect;
     quadO = quadO_reflect;
   } else {
@@ -171,7 +171,7 @@ static PetscErrorCode DMPlexTransformSetFromOptions_ToSimplex(DMPlexTransform tr
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "DMPlexRefine ToSimplex Options");
   PetscCall(PetscOptionsBool("-dm_plex_transform_tosimplex_reflect", "Reflect the transformation", "", ts->reflect, &reflect, &flg));
-  if (flg) PetscCall(DMPlexRefineToSimplexSetReflect(tr, reflect));
+  if (flg == PETSC_TRUE) PetscCall(DMPlexRefineToSimplexSetReflect(tr, reflect));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }

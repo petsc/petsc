@@ -55,7 +55,7 @@ PetscErrorCode MatLoad_AIJ_HDF5(Mat mat, PetscViewer viewer)
   PetscOptionsBegin(comm, NULL, "Options for loading matrix from HDF5", "Mat");
   PetscCall(PetscOptionsInt("-matload_block_size", "Set the blocksize used to store the matrix", "MatLoad", bs, &bs, &flg));
   PetscOptionsEnd();
-  if (flg) PetscCall(MatSetBlockSize(mat, bs));
+  if (flg == PETSC_TRUE) PetscCall(MatSetBlockSize(mat, bs));
 
   PetscCall(PetscViewerHDF5PushGroup(viewer, mat_name));
   PetscCall(PetscViewerHDF5ReadAttribute(viewer, NULL, c_name, PETSC_INT, NULL, &N));
@@ -65,7 +65,7 @@ PetscErrorCode MatLoad_AIJ_HDF5(Mat mat, PetscViewer viewer)
   if (format == PETSC_VIEWER_HDF5_MAT && mat->symmetric != PETSC_BOOL3_TRUE) {
     /* Swap row and columns layout for unallocated matrix. I want to avoid calling MatTranspose() just to transpose sparsity pattern and layout. */
     PetscLayout tmp;
-    PetscCheck(!mat->preallocated, comm, PETSC_ERR_SUP, "Not for preallocated matrix - we would need to transpose it here which we want to avoid");
+    PetscCheck(mat->preallocated == PETSC_FALSE, comm, PETSC_ERR_SUP, "Not for preallocated matrix - we would need to transpose it here which we want to avoid");
     tmp       = mat->rmap;
     mat->rmap = mat->cmap;
     mat->cmap = tmp;

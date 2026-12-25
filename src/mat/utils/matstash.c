@@ -44,7 +44,7 @@ PetscErrorCode MatStashCreate_Private(MPI_Comm comm, PetscInt bs, MatStash *stas
   nopt = stash->size;
   PetscCall(PetscMalloc1(nopt, &opt));
   PetscCall(PetscOptionsGetIntArray(NULL, NULL, "-matstash_initial_size", opt, &nopt, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     if (nopt == 1) max = opt[0];
     else if (nopt == stash->size) max = opt[stash->rank];
     else if (stash->rank < nopt) max = opt[stash->rank];
@@ -80,7 +80,7 @@ PetscErrorCode MatStashCreate_Private(MPI_Comm comm, PetscInt bs, MatStash *stas
 #if !PetscDefined(HAVE_MPIUNI)
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-matstash_legacy", &flg, NULL));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     stash->ScatterBegin   = MatStashScatterBegin_BTS;
     stash->ScatterGetMesg = MatStashScatterGetMesg_BTS;
     stash->ScatterEnd     = MatStashScatterEnd_BTS;
@@ -266,7 +266,7 @@ PetscErrorCode MatStashValuesRow_Private(MatStash *stash, PetscInt row, PetscInt
   space = stash->space;
   k     = space->local_used;
   for (i = 0; i < n; i++) {
-    if (ignorezeroentries && values && values[i] == 0.0) continue;
+    if (ignorezeroentries == PETSC_TRUE && values && values[i] == 0.0) continue;
     space->idx[k] = row;
     space->idy[k] = idxn[i];
     space->val[k] = values ? values[i] : 0.0;
@@ -304,7 +304,7 @@ PetscErrorCode MatStashValuesCol_Private(MatStash *stash, PetscInt row, PetscInt
   space = stash->space;
   k     = space->local_used;
   for (i = 0; i < n; i++) {
-    if (ignorezeroentries && values && values[i * stepval] == 0.0) continue;
+    if (ignorezeroentries == PETSC_TRUE && values && values[i * stepval] == 0.0) continue;
     space->idx[k] = row;
     space->idy[k] = idxn[i];
     space->val[k] = values ? values[i * stepval] : 0.0;
@@ -638,8 +638,8 @@ PETSC_INTERN PetscErrorCode MatStashScatterGetMesg_Ref(MatStash *stash, PetscMPI
   bs2 = stash->bs * stash->bs;
   /* If a matching pair of receives are found, process them, and return the data to
      the calling function. Until then keep receiving messages */
-  while (!match_found) {
-    if (stash->reproduce) {
+  while (match_found == PETSC_FALSE) {
+    if (stash->reproduce == PETSC_TRUE) {
       i = stash->reproduce_count++;
       PetscCallMPI(MPI_Wait(stash->recv_waits + i, &recv_status));
     } else {
@@ -832,7 +832,7 @@ static PetscErrorCode MatStashScatterBegin_BTS(Mat mat, MatStash *stash, PetscIn
   PetscCall(MatStashSortCompress_Private(stash, mat->insertmode));
   PetscCall(PetscSegBufferGetSize(stash->segsendblocks, &nblocks));
   PetscCall(PetscSegBufferExtractInPlace(stash->segsendblocks, &sendblocks));
-  if (stash->first_assembly_done) { /* Set up sendhdrs and sendframes for each rank that we sent before */
+  if (stash->first_assembly_done == PETSC_TRUE) { /* Set up sendhdrs and sendframes for each rank that we sent before */
     PetscInt   i;
     PetscCount b;
     for (i = 0, b = 0; i < stash->nsendranks; i++) {
@@ -902,7 +902,7 @@ static PetscErrorCode MatStashScatterBegin_BTS(Mat mat, MatStash *stash, PetscIn
     }
   }
 
-  if (stash->first_assembly_done) {
+  if (stash->first_assembly_done == PETSC_TRUE) {
     PetscMPIInt i, tag;
 
     PetscCall(PetscCommGetNewTag(stash->comm, &tag));
@@ -935,12 +935,12 @@ static PetscErrorCode MatStashScatterGetMesg_BTS(MatStash *stash, PetscMPIInt *n
   while (!stash->recvframe_active || stash->recvframe_i == stash->recvframe_count) {
     if (stash->some_i == stash->some_count) {
       if (stash->recvcount == stash->nrecvranks) PetscFunctionReturn(PETSC_SUCCESS); /* Done */
-      PetscCallMPI(MPI_Waitsome(stash->nrecvranks, stash->recvreqs, &stash->some_count, stash->some_indices, stash->use_status ? stash->some_statuses : MPI_STATUSES_IGNORE));
+      PetscCallMPI(MPI_Waitsome(stash->nrecvranks, stash->recvreqs, &stash->some_count, stash->some_indices, stash->use_status == PETSC_TRUE ? stash->some_statuses : MPI_STATUSES_IGNORE));
       stash->some_i = 0;
     }
     stash->recvframe_active = &stash->recvframes[stash->some_indices[stash->some_i]];
     stash->recvframe_count  = stash->recvframe_active->count; /* From header; maximum count */
-    if (stash->use_status) {                                  /* Count what was actually sent */
+    if (stash->use_status == PETSC_TRUE) {                    /* Count what was actually sent */
       PetscMPIInt ic;
 
       PetscCallMPI(MPI_Get_count(&stash->some_statuses[stash->some_i], stash->blocktype, &ic));
@@ -971,7 +971,7 @@ static PetscErrorCode MatStashScatterEnd_BTS(MatStash *stash)
 {
   PetscFunctionBegin;
   PetscCallMPI(MPI_Waitall(stash->nsendranks, stash->sendreqs, MPI_STATUSES_IGNORE));
-  if (stash->first_assembly_done) { /* Reuse the communication contexts, so consolidate and reset segrecvblocks  */
+  if (stash->first_assembly_done == PETSC_TRUE) { /* Reuse the communication contexts, so consolidate and reset segrecvblocks  */
     PetscCall(PetscSegBufferExtractInPlace(stash->segrecvblocks, NULL));
   } else { /* No reuse, so collect everything. */
     PetscCall(MatStashScatterDestroy_BTS(stash));

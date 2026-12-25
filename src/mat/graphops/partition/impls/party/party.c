@@ -38,12 +38,12 @@ static PetscErrorCode MatPartitioningApply_Party(MatPartitioning part, IS *parti
 #endif
 
   PetscFunctionBegin;
-  PetscCheck(!part->use_edge_weights, PetscObjectComm((PetscObject)part), PETSC_ERR_SUP, "Party does not support edge weights");
+  PetscCheck(part->use_edge_weights == PETSC_FALSE, PetscObjectComm((PetscObject)part), PETSC_ERR_SUP, "Party does not support edge weights");
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)mat), &size));
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)mat), &rank));
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATMPIADJ, &flg));
   if (size > 1) {
-    if (flg) PetscCall(MatMPIAdjToSeq(mat, &matSeq));
+    if (flg == PETSC_TRUE) PetscCall(MatMPIAdjToSeq(mat, &matSeq));
     else {
       PetscCall(PetscInfo(part, "Converting distributed matrix to sequential: this could be a performance loss\n"));
       PetscCall(MatGetSize(mat, &M, &N));
@@ -60,7 +60,7 @@ static PetscErrorCode MatPartitioningApply_Party(MatPartitioning part, IS *parti
     matSeq = mat;
   }
 
-  if (!flg) { /* convert regular matrix to MPIADJ */
+  if (flg == PETSC_FALSE) { /* convert regular matrix to MPIADJ */
     PetscCall(MatConvert(matSeq, MATMPIADJ, MAT_INITIAL_MATRIX, &matAdj));
   } else {
     PetscCall(PetscObjectReference((PetscObject)matSeq));
@@ -70,15 +70,15 @@ static PetscErrorCode MatPartitioningApply_Party(MatPartitioning part, IS *parti
   adj = (Mat_MPIAdj *)matAdj->data; /* finally adj contains adjacency graph */
 
   /* arguments for Party library */
-  n        = mat->rmap->N;             /* number of vertices in full graph */
-  edge_p   = adj->i;                   /* start of edge list for each vertex */
-  edge     = adj->j;                   /* edge list data */
-  vertex_w = part->vertex_weights;     /* weights for all vertices */
-  p        = part->n;                  /* number of parts to create */
-  redl     = party->nbvtxcoarsed;      /* how many vertices to coarsen down to? */
-  rec      = party->recursive ? 1 : 0; /* recursive bisection */
-  redm     = party->redm ? "lam" : ""; /* matching method */
-  redo     = party->redo ? "w3" : "";  /* matching optimization method */
+  n        = mat->rmap->N;                           /* number of vertices in full graph */
+  edge_p   = adj->i;                                 /* start of edge list for each vertex */
+  edge     = adj->j;                                 /* edge list data */
+  vertex_w = part->vertex_weights;                   /* weights for all vertices */
+  p        = part->n;                                /* number of parts to create */
+  redl     = party->nbvtxcoarsed;                    /* how many vertices to coarsen down to? */
+  rec      = party->recursive == PETSC_TRUE ? 1 : 0; /* recursive bisection */
+  redm     = party->redm == PETSC_TRUE ? "lam" : ""; /* matching method */
+  redo     = party->redo == PETSC_TRUE ? "w3" : "";  /* matching optimization method */
 
   PetscCall(PetscMalloc1(mat->rmap->N, &part_party));
 
@@ -108,7 +108,7 @@ static PetscErrorCode MatPartitioningApply_Party(MatPartitioning part, IS *parti
   close(fd_stdout);
   close(fd_pipe[0]);
   close(fd_pipe[1]);
-  if (party->verbose) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)mat), "%s", mesg_log));
+  if (party->verbose == PETSC_TRUE) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)mat), "%s", mesg_log));
   PetscCall(PetscFree(mesg_log));
 #endif
   PetscCheck(!perr, PETSC_COMM_SELF, PETSC_ERR_LIB, "Party failed");
@@ -137,13 +137,13 @@ static PetscErrorCode MatPartitioningView_Party(MatPartitioning part, PetscViewe
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Global method: %s\n", party->global));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Local method: %s\n", party->local));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Number of vertices for the coarse graph: %d\n", party->nbvtxcoarsed));
-    if (party->redm) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using matching method for graph reduction\n"));
-    if (party->redo) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using matching optimization\n"));
-    if (party->recursive) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using recursive bipartitioning\n"));
+    if (party->redm == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using matching method for graph reduction\n"));
+    if (party->redo == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using matching optimization\n"));
+    if (party->recursive == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using recursive bipartitioning\n"));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -346,11 +346,11 @@ static PetscErrorCode MatPartitioningSetFromOptions_Party(MatPartitioning part, 
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "Set Party partitioning options");
   PetscCall(PetscOptionsString("-mat_partitioning_party_global", "Global method", "MatPartitioningPartySetGlobal", party->global, value, sizeof(value), &flag));
-  if (flag) PetscCall(MatPartitioningPartySetGlobal(part, value));
+  if (flag == PETSC_TRUE) PetscCall(MatPartitioningPartySetGlobal(part, value));
   PetscCall(PetscOptionsString("-mat_partitioning_party_local", "Local method", "MatPartitioningPartySetLocal", party->local, value, sizeof(value), &flag));
-  if (flag) PetscCall(MatPartitioningPartySetLocal(part, value));
+  if (flag == PETSC_TRUE) PetscCall(MatPartitioningPartySetLocal(part, value));
   PetscCall(PetscOptionsReal("-mat_partitioning_party_coarse", "Coarse level", "MatPartitioningPartySetCoarseLevel", 0.0, &r, &flag));
-  if (flag) PetscCall(MatPartitioningPartySetCoarseLevel(part, r));
+  if (flag == PETSC_TRUE) PetscCall(MatPartitioningPartySetCoarseLevel(part, r));
   PetscCall(PetscOptionsBool("-mat_partitioning_party_match_optimization", "Matching optimization on/off", "MatPartitioningPartySetMatchOptimization", party->redo, &party->redo, NULL));
   PetscCall(PetscOptionsBool("-mat_partitioning_party_bipart", "Bipartitioning on/off", "MatPartitioningPartySetBipart", party->recursive, &party->recursive, NULL));
   PetscCall(PetscOptionsBool("-mat_partitioning_party_verbose", "Show library output", "", party->verbose, &party->verbose, NULL));

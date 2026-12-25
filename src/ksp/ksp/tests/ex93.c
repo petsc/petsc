@@ -53,16 +53,16 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-check_eigenvalues", &eigenvalues, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-check_objective", &check_objective, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-initial_target", &initial_target, NULL));
-  q.sign = negative ? -1.0 : 1.0;
+  q.sign = negative == PETSC_TRUE ? -1.0 : 1.0;
   PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, 3, 3, 1, NULL, 0, NULL, &q.A));
   PetscCall(MatGetOwnershipRange(q.A, &start, &end));
-  for (PetscInt i = start; i < end; ++i) PetscCall(MatSetValue(q.A, i, i, q.sign * (i ? (1 << i) : (zero_curvature ? -6.0 : (indefinite ? -1.0 : 1.0))), INSERT_VALUES));
+  for (PetscInt i = start; i < end; ++i) PetscCall(MatSetValue(q.A, i, i, q.sign * (i ? (1 << i) : (zero_curvature == PETSC_TRUE ? -6.0 : (indefinite == PETSC_TRUE ? -1.0 : 1.0))), INSERT_VALUES));
   PetscCall(MatAssemblyBegin(q.A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(q.A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatCreateVecs(q.A, &x, &q.b));
   PetscCall(VecDuplicate(x, &q.work));
   PetscCall(VecDuplicate(x, &residual_vec));
-  PetscCall(VecSet(q.b, zero_rhs ? 0.0 : 1.0));
+  PetscCall(VecSet(q.b, zero_rhs == PETSC_TRUE ? 0.0 : 1.0));
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
   PetscCall(KSPSetType(ksp, KSPCG));
   PetscCall(KSPSetOperators(ksp, q.A, q.A));
@@ -71,51 +71,52 @@ int main(int argc, char **argv)
   PetscCall(KSPSetInitialGuessNonzero(ksp, guess != 0.0 ? PETSC_TRUE : PETSC_FALSE));
   PetscCall(KSPSetComputeEigenvalues(ksp, eigenvalues));
   PetscCall(KSPSetTolerances(ksp, 1.e-12, 1.e-12, PETSC_CURRENT, 10));
-  if (check_objective) PetscCall(KSPMonitorSet(ksp, CheckObjective, &q, NULL));
+  if (check_objective == PETSC_TRUE) PetscCall(KSPMonitorSet(ksp, CheckObjective, &q, NULL));
   PetscCall(KSPSetFromOptions(ksp));
   PetscCall(KSPCGSetRadius(ksp, radius));
   PetscCall(KSPCGSetObjectiveTarget(ksp, target));
   PetscCall(KSPGetConvergedNegativeCurvature(ksp, &truncate));
-  if (truncate || radius) q.sign = 1.0;
+  if (truncate == PETSC_TRUE || radius) q.sign = 1.0;
   for (PetscInt solve = 0; solve < 2; ++solve) {
     PetscCall(VecSet(x, guess));
     PetscCall(KSPSolve(ksp, q.b, x));
     PetscCall(KSPGetIterationNumber(ksp, &its));
-    if (check_objective) PetscCall(CheckObjective(ksp, its, 0.0, &q));
+    if (check_objective == PETSC_TRUE) PetscCall(CheckObjective(ksp, its, 0.0, &q));
     PetscCall(KSPGetConvergedReason(ksp, &reason));
-    if (initial_target) {
+    if (initial_target == PETSC_TRUE) {
       PetscCheck(its == 0 && reason == KSP_CONVERGED_ATOL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Did not accept the initial objective target: iterations %" PetscInt_FMT ", reason %s", its, KSPConvergedReasons[reason]);
       PetscCall(VecCopy(x, q.work));
       PetscCall(VecShift(q.work, -guess));
       PetscCall(VecNorm(q.work, NORM_2, &norm));
       PetscCheck(norm < 1.e-10, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Changed an initial guess that satisfies the objective target");
-    } else if ((truncate || radius) && (negative || indefinite || zero_curvature)) {
-      PetscCheck(reason == (truncate ? KSP_CONVERGED_NEG_CURVE : KSP_CONVERGED_STEP_LENGTH), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected curvature reason: %s", KSPConvergedReasons[reason]);
-      if (negative || zero_curvature) PetscCheck(its == 1, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Did not stop at the first nonpositive curvature direction");
-    } else PetscCheck(indefinite || zero_curvature ? reason == KSP_DIVERGED_INDEFINITE_MAT : reason > 0, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected CG reason: %s", KSPConvergedReasons[reason]);
+    } else if ((truncate == PETSC_TRUE || radius) && (negative == PETSC_TRUE || indefinite == PETSC_TRUE || zero_curvature == PETSC_TRUE)) {
+      PetscCheck(reason == (truncate == PETSC_TRUE ? KSP_CONVERGED_NEG_CURVE : KSP_CONVERGED_STEP_LENGTH), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected curvature reason: %s", KSPConvergedReasons[reason]);
+      if (negative == PETSC_TRUE || zero_curvature == PETSC_TRUE) PetscCheck(its == 1, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Did not stop at the first nonpositive curvature direction");
+    } else PetscCheck(indefinite == PETSC_TRUE || zero_curvature == PETSC_TRUE ? reason == KSP_DIVERGED_INDEFINITE_MAT : reason > 0, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected CG reason: %s", KSPConvergedReasons[reason]);
     if (radius > 0.0) {
       PetscCall(VecNorm(x, NORM_2, &norm));
       PetscCheck(norm <= radius + 1.e-10, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Infeasible step norm %g", (double)norm);
-      if (!initial_target)
+      if (initial_target == PETSC_FALSE)
         PetscCheck((reason == KSP_CONVERGED_STEP_LENGTH || reason == KSP_CONVERGED_NEG_CURVE) && PetscAbsReal(norm - radius) < 1.e-10, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect boundary step: norm %g, reason %s", (double)norm, KSPConvergedReasons[reason]);
     }
     if (target < 0.0) PetscCheck(q.previous <= target, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Objective target %g not reached: %g", (double)target, (double)q.previous);
     PetscCall(MatMult(q.A, x, q.work));
     PetscCall(VecAYPX(q.work, -1.0, q.b));
     PetscCall(VecNorm(q.work, NORM_2, &residual));
-    if (!radius && !target && !indefinite && !zero_curvature && !(truncate && negative)) PetscCheck(residual < 1.e-10, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Linear system residual %g", (double)residual);
+    if (!radius && !target && indefinite == PETSC_FALSE && zero_curvature == PETSC_FALSE && !(truncate == PETSC_TRUE && negative == PETSC_TRUE))
+      PetscCheck(residual < 1.e-10, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Linear system residual %g", (double)residual);
     PetscCall(KSPBuildResidual(ksp, NULL, residual_vec, &residual_vec));
     PetscCall(VecAXPY(residual_vec, -1.0, q.work));
     PetscCall(VecNorm(residual_vec, NORM_2, &residual));
     PetscCheck(residual < 1.e-10, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect stored CG residual %g", (double)residual);
-    if (eigenvalues) {
+    if (eigenvalues == PETSC_TRUE) {
       PetscInt  n;
       PetscReal real[3], imag[3];
 
       PetscCall(KSPComputeEigenvalues(ksp, 3, real, imag, &n));
       PetscCheck(n == its, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect number of Ritz values");
       for (PetscInt i = 0; i < n; ++i) {
-        PetscReal expected = n == 1 ? (zero_curvature ? 0.0 : -7.0 / 3.0) : (negative ? -(1 << (2 - i)) : (1 << i));
+        PetscReal expected = n == 1 ? (zero_curvature == PETSC_TRUE ? 0.0 : -7.0 / 3.0) : (negative == PETSC_TRUE ? -(1 << (2 - i)) : (1 << i));
 
         PetscCheck(PetscAbsReal(real[i] - expected) < 1.e-10 && imag[i] == 0.0, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect Ritz value %g + %gi, expected %g", (double)real[i], (double)imag[i], (double)expected);
       }

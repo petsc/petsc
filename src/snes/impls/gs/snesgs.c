@@ -176,15 +176,15 @@ static PetscErrorCode SNESSetFromOptions_NGS(SNES snes, PetscOptionItems PetscOp
   PetscOptionsHeadBegin(PetscOptionsObject, "SNES GS options");
   /* GS Options */
   PetscCall(PetscOptionsInt("-snes_ngs_sweeps", "Number of sweeps of GS to apply", "SNESComputeGS", gs->sweeps, &sweeps, &flg));
-  if (flg) PetscCall(SNESNGSSetSweeps(snes, sweeps));
+  if (flg == PETSC_TRUE) PetscCall(SNESNGSSetSweeps(snes, sweeps));
   PetscCall(PetscOptionsReal("-snes_ngs_atol", "Absolute residual tolerance for GS iteration", "SNESComputeGS", gs->abstol, &atol, &flg));
   PetscCall(PetscOptionsReal("-snes_ngs_rtol", "Relative residual tolerance for GS iteration", "SNESComputeGS", gs->rtol, &rtol, &flg1));
   PetscCall(PetscOptionsReal("-snes_ngs_stol", "Absolute update tolerance for GS iteration", "SNESComputeGS", gs->stol, &stol, &flg2));
   PetscCall(PetscOptionsInt("-snes_ngs_max_it", "Maximum number of sweeps of GS to apply", "SNESComputeGS", gs->max_its, &max_its, &flg3));
-  if (flg || flg1 || flg2 || flg3) PetscCall(SNESNGSSetTolerances(snes, atol, rtol, stol, max_its));
+  if (flg == PETSC_TRUE || flg1 == PETSC_TRUE || flg2 == PETSC_TRUE || flg3 == PETSC_TRUE) PetscCall(SNESNGSSetTolerances(snes, atol, rtol, stol, max_its));
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-snes_ngs_secant", "Use finite difference secant approximation with coloring", "", flg, &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(SNESSetNGS(snes, SNESComputeNGSDefaultSecant, NULL));
     PetscCall(PetscInfo(snes, "Setting default finite difference secant approximation with coloring\n"));
   }
@@ -203,7 +203,7 @@ static PetscErrorCode SNESView_NGS(SNES snes, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(DMSNESGetNGS(snes->dm, &f, NULL));
     if (f == SNESComputeNGSDefaultSecant) PetscCall(PetscViewerASCIIPrintf(viewer, "  Use finite difference secant approximation with coloring with h = %g \n", (double)gs->h));
   }
@@ -235,7 +235,7 @@ static PetscErrorCode SNESSolve_NGS(SNES snes)
   PetscCall(SNESGetNormSchedule(snes, &normschedule));
   if (normschedule == SNES_NORM_ALWAYS || normschedule == SNES_NORM_INITIAL_ONLY || normschedule == SNES_NORM_INITIAL_FINAL_ONLY) {
     /* compute the initial function and preconditioned update delX */
-    if (!snes->vec_func_init_set) PetscCall(SNESComputeFunction(snes, X, F));
+    if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F));
     else snes->vec_func_init_set = PETSC_FALSE;
 
     PetscCall(VecNorm(F, NORM_2, &fnorm)); /* fnorm <- ||F||  */

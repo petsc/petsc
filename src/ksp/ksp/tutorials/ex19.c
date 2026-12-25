@@ -78,7 +78,7 @@ int main(int argc, char **args)
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   /* make explicit block matrix for batch solver */
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIAIJ, &ismpi));
-  if (!ismpi) {
+  if (ismpi == PETSC_FALSE) {
     Aseq = A;
   } else {
     PetscCall(MatMPIAIJGetSeqAIJ(A, &Aseq, NULL, NULL));
@@ -100,7 +100,7 @@ int main(int argc, char **args)
   PetscCall(MatConvert(nest, MATAIJKOKKOS, MAT_INITIAL_MATRIX, &AA));
   PetscCall(MatDestroy(&nest));
   for (PetscInt bid = 0; bid < nblocks; bid++) PetscCall(MatDestroy(&array[bid * nblocks + bid]));
-  if (ismpi) {
+  if (ismpi == PETSC_TRUE) {
     Mat AAseq;
     PetscCall(MatCreate(PETSC_COMM_WORLD, &Pmat));
     PetscCall(MatSetSizes(Pmat, Iend - Istart, Iend - Istart, n * m, n * m));
@@ -135,7 +135,7 @@ int main(int argc, char **args)
   */
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-view_exact_sol", &flg, NULL));
-  if (flg) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
+  if (flg == PETSC_TRUE) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
                 Create the linear solver and set various options
@@ -148,7 +148,7 @@ int main(int argc, char **args)
     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCASM, &flg));
-  if (flg && nblocks > 0) {
+  if (flg == PETSC_TRUE && nblocks > 0) {
     for (PetscInt bid = 0, gid0 = Istart; bid < nblocks; bid++) {
       PetscInt nn;
       IS       new_loc_blocks;

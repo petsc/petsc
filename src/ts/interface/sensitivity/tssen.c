@@ -105,7 +105,7 @@ PetscErrorCode TSComputeRHSJacobianP(TS ts, PetscReal t, Vec U, Mat Amat)
     PetscBool assembled;
     PetscCall(MatZeroEntries(Amat));
     PetscCall(MatAssembled(Amat, &assembled));
-    if (!assembled) {
+    if (assembled == PETSC_FALSE) {
       PetscCall(MatAssemblyBegin(Amat, MAT_FINAL_ASSEMBLY));
       PetscCall(MatAssemblyEnd(Amat, MAT_FINAL_ASSEMBLY));
     }
@@ -238,12 +238,12 @@ PetscErrorCode TSComputeIJacobianP(TS ts, PetscReal t, Vec U, Vec Udot, PetscRea
 
     PetscCall(MatZeroEntries(Amat));
     PetscCall(MatAssembled(Amat, &assembled));
-    if (!assembled) {
+    if (assembled == PETSC_FALSE) {
       PetscCall(MatAssemblyBegin(Amat, MAT_FINAL_ASSEMBLY));
       PetscCall(MatAssemblyEnd(Amat, MAT_FINAL_ASSEMBLY));
     }
   }
-  if (!imex) {
+  if (imex == PETSC_FALSE) {
     if (ts->rhsjacobianp) PetscCall(TSComputeRHSJacobianP(ts, t, U, ts->Jacprhs));
     if (ts->Jacprhs == Amat) { /* No IJacobian, so we only have the RHS matrix */
       PetscCall(MatScale(Amat, -1));
@@ -1084,15 +1084,15 @@ PetscErrorCode TSAdjointSetUp(TS ts)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
-  if (ts->adjointsetupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ts->adjointsetupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCheck(ts->vecs_sensi, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "Must call TSSetCostGradients() first");
   PetscCheck(!ts->vecs_sensip || ts->Jacp || ts->Jacprhs, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "Must call TSSetRHSJacobianP() or TSSetIJacobianP() first");
   PetscCall(TSGetTrajectory(ts, &tj));
   PetscCall(PetscObjectTypeCompare((PetscObject)tj, TSTRAJECTORYBASIC, &match));
-  if (match) {
+  if (match == PETSC_TRUE) {
     PetscBool solution_only;
     PetscCall(TSTrajectoryGetSolutionOnly(tj, &solution_only));
-    PetscCheck(!solution_only, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "TSAdjoint cannot use the solution-only mode when choosing the Basic TSTrajectory type. Turn it off with -ts_trajectory_solution_only 0");
+    PetscCheck(solution_only == PETSC_FALSE, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "TSAdjoint cannot use the solution-only mode when choosing the Basic TSTrajectory type. Turn it off with -ts_trajectory_solution_only 0");
   }
   PetscCall(TSTrajectorySetUseHistory(tj, PETSC_FALSE)); /* not use TSHistory */
 
@@ -1301,7 +1301,7 @@ PetscErrorCode TSAdjointMonitorSetFromOptions(TS ts, const char name[], const ch
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsCreateViewer(PetscObjectComm((PetscObject)ts), ((PetscObject)ts)->options, ((PetscObject)ts)->prefix, name, &viewer, &format, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscViewerAndFormat *vf;
     PetscCall(PetscViewerAndFormatCreate(viewer, format, &vf));
     PetscCall(PetscViewerDestroy(&viewer));
@@ -1353,7 +1353,7 @@ PetscErrorCode TSAdjointMonitorSet(TS ts, PetscErrorCode (*adjointmonitor)(TS ts
     PetscBool identical;
 
     PetscCall(PetscMonitorCompare((PetscErrorCode (*)(void))(PetscVoidFn *)adjointmonitor, adjointmctx, adjointmdestroy, (PetscErrorCode (*)(void))(PetscVoidFn *)ts->adjointmonitor[i], ts->adjointmonitorcontext[i], ts->adjointmonitordestroy[i], &identical));
-    if (identical) PetscFunctionReturn(PETSC_SUCCESS);
+    if (identical == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCheck(ts->numberadjointmonitors < MAXTSMONITORS, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Too many adjoint monitors set");
   ts->adjointmonitor[ts->numberadjointmonitors]          = adjointmonitor;
@@ -1418,7 +1418,7 @@ PetscErrorCode TSAdjointMonitorDefault(TS ts, PetscInt step, PetscReal time, Vec
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 8);
   PetscCall(PetscViewerPushFormat(viewer, vf->format));
   PetscCall(PetscViewerASCIIAddTab(viewer, ((PetscObject)ts)->tablevel));
-  PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " TS dt %g time %g%s", step, (double)ts->time_step, (double)time, ts->steprollback ? " (r)\n" : "\n"));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " TS dt %g time %g%s", step, (double)ts->time_step, (double)time, ts->steprollback == PETSC_TRUE ? " (r)\n" : "\n"));
   PetscCall(PetscViewerASCIISubtractTab(viewer, ((PetscObject)ts)->tablevel));
   PetscCall(PetscViewerPopFormat(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1492,9 +1492,9 @@ PetscErrorCode TSAdjointSetFromOptions(TS ts, PetscOptionItems PetscOptionsObjec
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscOptionsHeadBegin(PetscOptionsObject, "TS Adjoint options");
-  tflg = ts->adjoint_solve ? PETSC_TRUE : PETSC_FALSE;
+  tflg = ts->adjoint_solve == PETSC_TRUE ? PETSC_TRUE : PETSC_FALSE;
   PetscCall(PetscOptionsBool("-ts_adjoint_solve", "Solve the adjoint problem immediately after solving the forward problem", "", tflg, &tflg, &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(TSSetSaveTrajectory(ts));
     ts->adjoint_solve = tflg;
   }
@@ -1502,7 +1502,7 @@ PetscErrorCode TSAdjointSetFromOptions(TS ts, PetscOptionItems PetscOptionsObjec
   PetscCall(TSAdjointMonitorSetFromOptions(ts, "-ts_adjoint_monitor_sensi", "Monitor sensitivity in the adjoint computation", "TSAdjointMonitorSensi", TSAdjointMonitorSensi, NULL));
   opt = PETSC_FALSE;
   PetscCall(PetscOptionsName("-ts_adjoint_monitor_draw_sensi", "Monitor adjoint sensitivities (lambda only) graphically", "TSAdjointMonitorDrawSensi", &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     TSMonitorDrawCtx ctx;
     PetscInt         howoften = 1;
 
@@ -1543,7 +1543,7 @@ PetscErrorCode TSAdjointStep(TS ts)
   ts->adjoint_steps++;
 
   if (ts->reason < 0) {
-    PetscCheck(!ts->errorifstepfailed, PetscObjectComm((PetscObject)ts), PETSC_ERR_NOT_CONVERGED, "TSAdjointStep has failed due to %s", TSConvergedReasons[ts->reason]);
+    PetscCheck(ts->errorifstepfailed == PETSC_FALSE, PetscObjectComm((PetscObject)ts), PETSC_ERR_NOT_CONVERGED, "TSAdjointStep has failed due to %s", TSConvergedReasons[ts->reason]);
   } else if (!ts->reason) {
     if (ts->adjoint_steps >= ts->adjoint_max_steps) ts->reason = TS_CONVERGED_ITS;
   }
@@ -1612,7 +1612,7 @@ PetscErrorCode TSAdjointSolve(TS ts)
     PetscCall(TSAdjointMonitor(ts, ts->steps, ts->ptime, ts->vec_sol, ts->numcost, ts->vecs_sensi, ts->vecs_sensip));
     PetscCall(TSAdjointEventHandler(ts));
     PetscCall(TSAdjointStep(ts));
-    if ((ts->vec_costintegral || ts->quadraturets) && !ts->costintegralfwd) PetscCall(TSAdjointCostIntegral(ts));
+    if ((ts->vec_costintegral || ts->quadraturets) && ts->costintegralfwd == PETSC_FALSE) PetscCall(TSAdjointCostIntegral(ts));
   }
   if (!ts->steps) {
     PetscCall(TSTrajectoryGet(ts->trajectory, ts, ts->steps, &ts->ptime));
@@ -1705,7 +1705,7 @@ PetscErrorCode TSForwardSetUp(TS ts)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
-  if (ts->forwardsetupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ts->forwardsetupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscTryTypeMethod(ts, forwardsetup);
   PetscCall(VecDuplicate(ts->vec_sol, &ts->vec_sensip_col));
   ts->forwardsetupcalled = PETSC_TRUE;
@@ -1808,7 +1808,7 @@ PetscErrorCode TSForwardStep(TS ts)
   PetscCall(PetscLogEventBegin(TS_ForwardStep, ts, 0, 0, 0));
   PetscUseTypeMethod(ts, forwardstep);
   PetscCall(PetscLogEventEnd(TS_ForwardStep, ts, 0, 0, 0));
-  PetscCheck(ts->reason >= 0 || !ts->errorifstepfailed, PetscObjectComm((PetscObject)ts), PETSC_ERR_NOT_CONVERGED, "TSFowardStep has failed due to %s", TSConvergedReasons[ts->reason]);
+  PetscCheck(ts->reason >= 0 || ts->errorifstepfailed == PETSC_FALSE, PetscObjectComm((PetscObject)ts), PETSC_ERR_NOT_CONVERGED, "TSFowardStep has failed due to %s", TSConvergedReasons[ts->reason]);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

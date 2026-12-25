@@ -146,7 +146,7 @@ int main(int argc, char **argv)
      Set optional user-defined monitoring routine
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-  if (!flg_string) PetscCall(TSMonitorSet(ts, Monitor, &appctx, NULL));
+  if (flg_string == PETSC_FALSE) PetscCall(TSMonitorSet(ts, Monitor, &appctx, NULL));
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
@@ -160,10 +160,10 @@ int main(int argc, char **argv)
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-use_ifunc", &flg, NULL));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     appctx.A = NULL;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-time_dependent_rhs", &flg, NULL));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       /*
          For linear problems with a time-dependent f(u,t) in the equation
          u_t = f(u,t), the user provides the discretized right-hand side
@@ -237,7 +237,7 @@ int main(int argc, char **argv)
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "avg. error (2 norm) = %g, avg. error (max norm) = %g\n", (double)(appctx.norm_2 / steps), (double)(appctx.norm_max / steps)));
-  if (!flg_string) {
+  if (flg_string == PETSC_FALSE) {
     PetscCall(TSView(ts, PETSC_VIEWER_STDOUT_SELF));
   } else {
     PetscViewer stringviewer;
@@ -317,7 +317,7 @@ PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
   /*
      Print debugging information if desired
   */
-  if (appctx->debug) {
+  if (appctx->debug == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Initial guess vector\n"));
     PetscCall(VecView(u, PETSC_VIEWER_STDOUT_SELF));
   }
@@ -400,7 +400,7 @@ PetscErrorCode Monitor(TS ts, PetscInt step, PetscReal time, Vec u, PetscCtx ctx
   /*
      Print debugging information if desired
   */
-  if (appctx->debug) {
+  if (appctx->debug == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Computed solution vector\n"));
     PetscCall(VecView(u, PETSC_VIEWER_STDOUT_SELF));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Exact solution vector\n"));
@@ -436,7 +436,7 @@ PetscErrorCode Monitor(TS ts, PetscInt step, PetscReal time, Vec u, PetscCtx ctx
   /*
      Print debugging information if desired
   */
-  if (appctx->debug) {
+  if (appctx->debug == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Error vector\n"));
     PetscCall(VecView(appctx->solution, PETSC_VIEWER_STDOUT_SELF));
   }

@@ -51,7 +51,7 @@ PetscErrorCode KSPLoad(KSP newdm, PetscViewer viewer)
   PetscValidHeaderSpecific(newdm, KSP_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
-  PetscCheck(isbinary, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid viewer; open viewer with PetscViewerBinaryOpen()");
+  PetscCheck(isbinary == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid viewer; open viewer with PetscViewerBinaryOpen()");
 
   PetscCall(PetscViewerBinaryRead(viewer, &classid, 1, NULL, PETSC_INT));
   PetscCheck(classid == KSP_FILE_CLASSID, PetscObjectComm((PetscObject)newdm), PETSC_ERR_ARG_WRONG, "Not KSP next in file");
@@ -123,18 +123,18 @@ PetscErrorCode KSPView(KSP ksp, PetscViewer viewer)
 #if PetscDefined(HAVE_SAWS)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSAWS, &issaws));
 #endif
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)ksp, viewer));
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscTryTypeMethod(ksp, view, viewer);
     PetscCall(PetscViewerASCIIPopTab(viewer));
-    if (ksp->guess_zero) {
+    if (ksp->guess_zero == PETSC_TRUE) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  maximum iterations=%" PetscInt_FMT ", initial guess is zero\n", ksp->max_it));
     } else {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  maximum iterations=%" PetscInt_FMT ", nonzero initial guess\n", ksp->max_it));
     }
     if (ksp->min_it) PetscCall(PetscViewerASCIIPrintf(viewer, "  minimum iterations=%" PetscInt_FMT "\n", ksp->min_it));
-    if (ksp->guess_knoll) PetscCall(PetscViewerASCIIPrintf(viewer, "  using preconditioner applied to right-hand side for initial guess\n"));
+    if (ksp->guess_knoll == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  using preconditioner applied to right-hand side for initial guess\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  tolerances: relative=%g, absolute=%g, divergence=%g\n", (double)ksp->rtol, (double)ksp->abstol, (double)ksp->divtol));
     if (ksp->pc_side == PC_RIGHT) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  right preconditioning\n"));
@@ -150,7 +150,7 @@ PetscErrorCode KSPView(KSP ksp, PetscViewer viewer)
     }
     if (ksp->converged == KSPConvergedSkip || ksp->normtype == KSP_NORM_NONE) PetscCall(PetscViewerASCIIPrintf(viewer, "  not checking for convergence\n"));
     else PetscCall(PetscViewerASCIIPrintf(viewer, "  using %s norm type for convergence test\n", KSPNormTypes[ksp->normtype]));
-  } else if (isbinary) {
+  } else if (isbinary == PETSC_TRUE) {
     PetscInt    classid = KSP_FILE_CLASSID;
     MPI_Comm    comm;
     PetscMPIInt rank;
@@ -164,12 +164,12 @@ PetscErrorCode KSPView(KSP ksp, PetscViewer viewer)
       PetscCall(PetscViewerBinaryWrite(viewer, type, 256, PETSC_CHAR));
     }
     PetscTryTypeMethod(ksp, view, viewer);
-  } else if (isstring) {
+  } else if (isstring == PETSC_TRUE) {
     const char *type;
     PetscCall(KSPGetType(ksp, &type));
     PetscCall(PetscViewerStringSPrintf(viewer, " KSPType: %-7.7s", type));
     PetscTryTypeMethod(ksp, view, viewer);
-  } else if (isdraw) {
+  } else if (isdraw == PETSC_TRUE) {
     PetscDraw draw;
     char      str[36];
     PetscReal x, y, bottom, h;
@@ -178,7 +178,7 @@ PetscErrorCode KSPView(KSP ksp, PetscViewer viewer)
     PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
     PetscCall(PetscDrawGetCurrentPoint(draw, &x, &y));
     PetscCall(PetscObjectTypeCompare((PetscObject)ksp, KSPPREONLY, &flg));
-    if (!flg) {
+    if (flg == PETSC_FALSE) {
       PetscCall(PetscStrncpy(str, "KSP: ", sizeof(str)));
       PetscCall(PetscStrlcat(str, ((PetscObject)ksp)->type_name, sizeof(str)));
       PetscCall(PetscDrawStringBoxed(draw, x, y, PETSC_DRAW_RED, PETSC_DRAW_BLACK, str, NULL, &h));
@@ -188,13 +188,13 @@ PetscErrorCode KSPView(KSP ksp, PetscViewer viewer)
     }
     PetscCall(PetscDrawPushCurrentPoint(draw, x, bottom));
 #if PetscDefined(HAVE_SAWS)
-  } else if (issaws) {
+  } else if (issaws == PETSC_TRUE) {
     PetscMPIInt rank;
     const char *name;
 
     PetscCall(PetscObjectGetName((PetscObject)ksp, &name));
     PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
-    if (!((PetscObject)ksp)->amsmem && rank == 0) {
+    if (((PetscObject)ksp)->amsmem == PETSC_FALSE && rank == 0) {
       char dir[1024];
 
       PetscCall(PetscObjectViewSAWs((PetscObject)ksp, viewer));
@@ -207,7 +207,7 @@ PetscErrorCode KSPView(KSP ksp, PetscViewer viewer)
 #endif
   } else PetscTryTypeMethod(ksp, view, viewer);
   if (ksp->pc) PetscCall(PCView(ksp->pc, viewer));
-  if (isdraw) {
+  if (isdraw == PETSC_TRUE) {
     PetscDraw draw;
     PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
     PetscCall(PetscDrawPopCurrentPoint(draw));
@@ -421,7 +421,7 @@ PetscErrorCode KSPSetUpNorms_Private(KSP ksp, PetscBool errorifnotsupported, KSP
       }
     }
   }
-  if (best < 1 && errorifnotsupported) {
+  if (best < 1 && errorifnotsupported == PETSC_TRUE) {
     PetscCheck(ksp->normtype != KSP_NORM_DEFAULT || ksp->pc_side != PC_SIDE_DEFAULT, PetscObjectComm((PetscObject)ksp), PETSC_ERR_PLIB, "The %s KSP implementation did not call KSPSetSupportedNorm()", ((PetscObject)ksp)->type_name);
     PetscCheck(ksp->normtype != KSP_NORM_DEFAULT, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "KSP %s does not support preconditioner side %s", ((PetscObject)ksp)->type_name, PCSides[ksp->pc_side]);
     PetscCheck(ksp->pc_side != PC_SIDE_DEFAULT, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "KSP %s does not support norm type %s", ((PetscObject)ksp)->type_name, KSPNormTypes[ksp->normtype]);
@@ -886,7 +886,7 @@ PetscErrorCode KSPSetType(KSP ksp, KSPType type)
   PetscAssertPointer(type, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)ksp, type, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(KSPList, type, &r));
   PetscCheck(r, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested KSP type %s", type);

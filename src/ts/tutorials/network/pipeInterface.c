@@ -214,7 +214,7 @@ PetscErrorCode JunctionCreateJacobian(DM dm, PetscInt v, Mat *Jin, Mat *J[])
     isSelf = (v == cone[0]) ? PETSC_TRUE : PETSC_FALSE;
 
     if (Jin) {
-      if (isSelf) {
+      if (isSelf == PETSC_TRUE) {
         Jv[2 * e + 1] = Jin[0];
       } else {
         Jv[2 * e + 1] = Jin[1];
@@ -231,7 +231,7 @@ PetscErrorCode JunctionCreateJacobian(DM dm, PetscInt v, Mat *Jin, Mat *J[])
       PetscCall(MatSetOption(Jv[2 * e + 1], MAT_STRUCTURE_ONLY, PETSC_TRUE));
       PetscCall(MatSeqAIJSetPreallocation(Jv[2 * e + 1], 2, NULL));
       if (N) {
-        if (isSelf) { /* coupling at upstream */
+        if (isSelf == PETSC_TRUE) { /* coupling at upstream */
           for (i = 0; i < 2; i++) cols[i] = i;
         } else { /* coupling at downstream */
           cols[0] = N - 2;

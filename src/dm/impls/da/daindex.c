@@ -71,13 +71,13 @@ PetscErrorCode DMDASetAOType(DM da, AOType aotype)
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
   PetscCall(PetscObjectTypeCompare((PetscObject)da, DMDA, &isdmda));
-  PetscCheck(isdmda, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Requires a DMDA as input");
+  PetscCheck(isdmda == PETSC_TRUE, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Requires a DMDA as input");
   /* now we can safely dereference */
   dd = (DM_DA *)da->data;
   if (dd->ao) { /* check if the already computed AO has the same type as requested */
     PetscBool match;
     PetscCall(PetscObjectTypeCompare((PetscObject)dd->ao, aotype, &match));
-    PetscCheck(match, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Cannot change AO type");
+    PetscCheck(match == PETSC_TRUE, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Cannot change AO type");
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(PetscFree(dd->aotype));
@@ -120,7 +120,7 @@ PetscErrorCode DMDAGetAO(DM da, AO *ao)
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
   PetscAssertPointer(ao, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)da, DMDA, &isdmda));
-  PetscCheck(isdmda, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Requires a DMDA as input");
+  PetscCheck(isdmda == PETSC_TRUE, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Requires a DMDA as input");
   /* now we can safely dereference */
   dd = (DM_DA *)da->data;
 

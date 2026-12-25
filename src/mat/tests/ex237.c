@@ -42,15 +42,15 @@ int main(int argc, char **argv)
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "This is a uniprocessor example only");
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, PETSC_MAX_PATH_LEN, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate binary file with the -f option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate binary file with the -f option");
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-trial", &trial, NULL));
   PetscCall(PetscOptionsGetIntArray(NULL, NULL, "-bs", bs, &nbs, &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     nbs   = 1;
     bs[0] = 1;
   }
   PetscCall(PetscOptionsGetIntArray(NULL, NULL, "-N", N, &nN, &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     nN   = 8;
     N[0] = 1;
     N[1] = 2;
@@ -62,7 +62,7 @@ int main(int argc, char **argv)
     N[7] = 128;
   }
   PetscCall(PetscOptionsGetStringArray(NULL, NULL, "-type", type, &ntype, &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     ntype = 1;
     PetscCall(PetscStrallocpy(MATSEQAIJ, &type[0]));
   }
@@ -77,7 +77,7 @@ int main(int argc, char **argv)
     PetscCall(MatLoad(A, viewer));
     PetscCall(PetscViewerDestroy(&viewer));
     PetscCall(PetscObjectTypeCompareAny((PetscObject)A, &flg, MATSEQAIJ, MATMPIAIJ, ""));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate a MatAIJ input matrix");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate a MatAIJ input matrix");
     PetscCall(MatGetSize(A, &m, &M));
     if (m == M) {
       Mat oA;
@@ -102,7 +102,7 @@ int main(int argc, char **argv)
       PetscCall(MatDestroy(&Tt));
       PetscCall(MatDenseGetArrayRead(T, &ptr));
       PetscCall(MatGetRowIJ(A, 0, PETSC_FALSE, PETSC_FALSE, &An, &Ai, &Aj, &done));
-      PetscCheck(done && An == m, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Inconsistent sizes");
+      PetscCheck(done == PETSC_TRUE && An == m, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Inconsistent sizes");
       PetscCall(MatSeqAIJGetArray(A, &Aa));
       PetscCall(MatCreate(PETSC_COMM_WORLD, &B));
       PetscCall(MatSetType(B, MATSEQBAIJ));
@@ -121,8 +121,8 @@ int main(int argc, char **argv)
       A = B;
     }
     /* reconvert back to SeqAIJ before converting to the desired type later */
-    if (!convert) E = A;
-    PetscCall(MatConvert(A, MATSEQAIJ, convert ? MAT_INITIAL_MATRIX : MAT_INPLACE_MATRIX, &E));
+    if (convert == PETSC_FALSE) E = A;
+    PetscCall(MatConvert(A, MATSEQAIJ, convert == PETSC_TRUE ? MAT_INITIAL_MATRIX : MAT_INPLACE_MATRIX, &E));
     PetscCall(MatSetOption(E, MAT_SYMMETRIC, PETSC_TRUE));
     for (PetscInt i = 0; i < ntype; ++i) {
       char        *tmp = NULL;
@@ -134,7 +134,7 @@ int main(int argc, char **argv)
       descr.type = SPARSE_MATRIX_TYPE_GENERAL;
       descr.diag = SPARSE_DIAG_NON_UNIT;
 #endif
-      if (convert) PetscCall(MatDestroy(&A));
+      if (convert == PETSC_TRUE) PetscCall(MatDestroy(&A));
       PetscCall(PetscStrstr(type[i], "mkl", &tmp));
       if (tmp) {
         size_t mlen, tlen;
@@ -144,45 +144,45 @@ int main(int argc, char **argv)
         PetscCall(PetscStrlen(tmp, &mlen));
         PetscCall(PetscStrlen(type[i], &tlen));
         PetscCall(PetscStrncpy(base, type[i], tlen - mlen + 1));
-        PetscCall(MatConvert(E, base, convert ? MAT_INITIAL_MATRIX : MAT_INPLACE_MATRIX, &A));
+        PetscCall(MatConvert(E, base, convert == PETSC_TRUE ? MAT_INITIAL_MATRIX : MAT_INPLACE_MATRIX, &A));
       } else {
         mkl = PETSC_FALSE;
         PetscCall(PetscStrstr(type[i], "maij", &tmp));
         if (!tmp) {
-          PetscCall(MatConvert(E, type[i], convert ? MAT_INITIAL_MATRIX : MAT_INPLACE_MATRIX, &A));
+          PetscCall(MatConvert(E, type[i], convert == PETSC_TRUE ? MAT_INITIAL_MATRIX : MAT_INPLACE_MATRIX, &A));
         } else {
-          PetscCall(MatConvert(E, MATAIJ, convert ? MAT_INITIAL_MATRIX : MAT_INPLACE_MATRIX, &A));
+          PetscCall(MatConvert(E, MATAIJ, convert == PETSC_TRUE ? MAT_INITIAL_MATRIX : MAT_INPLACE_MATRIX, &A));
           maij = PETSC_TRUE;
         }
       }
       PetscCall(PetscObjectTypeCompareAny((PetscObject)A, &cuda, MATSEQAIJCUSPARSE, MATMPIAIJCUSPARSE, ""));
-      if (mkl) {
+      if (mkl == PETSC_TRUE) {
         const PetscInt *Ai, *Aj;
         PetscInt        An;
         PetscBool       done;
 
         PetscCall(PetscObjectTypeCompareAny((PetscObject)A, &flg, MATSEQAIJ, MATSEQBAIJ, MATSEQSBAIJ, ""));
-        PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Not implemented");
+        PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Not implemented");
         PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQAIJ, &flg));
-        PetscCall(MatGetRowIJ(A, 0, PETSC_FALSE, flg ? PETSC_FALSE : PETSC_TRUE, &An, &Ai, &Aj, &done));
-        PetscCheck(done, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Inconsistent sizes");
+        PetscCall(MatGetRowIJ(A, 0, PETSC_FALSE, flg == PETSC_TRUE ? PETSC_FALSE : PETSC_TRUE, &An, &Ai, &Aj, &done));
+        PetscCheck(done == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Inconsistent sizes");
         PetscCall(PetscMalloc1(An + 1, &ia_ptr));
         PetscCall(PetscMalloc1(Ai[An], &ja_ptr));
-        if (flg) { /* SeqAIJ */
+        if (flg == PETSC_TRUE) { /* SeqAIJ */
           for (k = 0; k < An + 1; ++k) ia_ptr[k] = Ai[k];
           for (k = 0; k < Ai[An]; ++k) ja_ptr[k] = Aj[k];
           PetscCall(MatSeqAIJGetArray(A, &a_ptr));
           PetscCallMKLSparse(mkl_sparse_d_create_csr, &spr, SPARSE_INDEX_BASE_ZERO, An, An, ia_ptr, ia_ptr + 1, ja_ptr, a_ptr);
         } else {
           PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQBAIJ, &flg));
-          if (flg) {
+          if (flg == PETSC_TRUE) {
             for (k = 0; k < An + 1; ++k) ia_ptr[k] = Ai[k] + 1; /* Fortran indexing to maximize cases covered by _mm routines */
             for (k = 0; k < Ai[An]; ++k) ja_ptr[k] = Aj[k] + 1; /* Fortran indexing to maximize cases covered by _mm routines */
             PetscCall(MatSeqBAIJGetArray(A, &a_ptr));
             PetscCallMKLSparse(mkl_sparse_d_create_bsr, &spr, SPARSE_INDEX_BASE_ONE, SPARSE_LAYOUT_COLUMN_MAJOR, An, An, bs[j], ia_ptr, ia_ptr + 1, ja_ptr, a_ptr);
           } else {
             PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQSBAIJ, &flg));
-            if (flg) {
+            if (flg == PETSC_TRUE) {
               for (k = 0; k < An + 1; ++k) ia_ptr[k] = Ai[k] + 1; /* Fortran indexing to maximize cases covered by _mm routines */
               for (k = 0; k < Ai[An]; ++k) ja_ptr[k] = Aj[k] + 1; /* Fortran indexing to maximize cases covered by _mm routines */
               PetscCall(MatSeqSBAIJGetArray(A, &a_ptr));
@@ -196,7 +196,7 @@ int main(int argc, char **argv)
           }
         }
         PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQAIJ, &flg));
-        PetscCall(MatRestoreRowIJ(A, 0, PETSC_FALSE, flg ? PETSC_FALSE : PETSC_TRUE, &An, &Ai, &Aj, &done));
+        PetscCall(MatRestoreRowIJ(A, 0, PETSC_FALSE, flg == PETSC_TRUE ? PETSC_FALSE : PETSC_TRUE, &An, &Ai, &Aj, &done));
       }
 
       PetscCall(MatViewFromOptions(A, NULL, "-A_view"));
@@ -211,11 +211,11 @@ int main(int argc, char **argv)
         PetscCall(MatCreateDense(PETSC_COMM_WORLD, bs[j] * m, PETSC_DECIDE, bs[j] * M, N[k], NULL, &C));
         PetscCall(MatCreateDense(PETSC_COMM_WORLD, bs[j] * m, PETSC_DECIDE, bs[j] * M, N[k], NULL, &D));
         PetscCall(MatSetRandom(C, NULL));
-        if (cuda) { /* convert to GPU if needed */
+        if (cuda == PETSC_TRUE) { /* convert to GPU if needed */
           PetscCall(MatConvert(C, MATDENSECUDA, MAT_INPLACE_MATRIX, &C));
           PetscCall(MatConvert(D, MATDENSECUDA, MAT_INPLACE_MATRIX, &D));
         }
-        if (mkl) {
+        if (mkl == PETSC_TRUE) {
           if (N[k] > 1) PetscCallMKLSparse(mkl_sparse_set_mm_hint, spr, SPARSE_OPERATION_NON_TRANSPOSE, descr, SPARSE_LAYOUT_COLUMN_MAJOR, N[k], 1 + trial);
           else PetscCallMKLSparse(mkl_sparse_set_mv_hint, spr, SPARSE_OPERATION_NON_TRANSPOSE, descr, 1 + trial);
           PetscCallMKLSparse(mkl_sparse_set_memory_hint, spr, SPARSE_MEMORY_AGGRESSIVE);
@@ -226,29 +226,29 @@ int main(int argc, char **argv)
         PetscCall(MatGetSize(A, &AM, &AN));
         PetscCall(MatGetSize(C, &CM, &CN));
 
-        if (!maij || N[k] > 1) {
+        if (maij == PETSC_FALSE || N[k] > 1) {
           PetscCall(PetscSNPrintf(stage_s, sizeof(stage_s), "ab_type_%s-bs_%" PetscInt_FMT "-N_%02d", type[i], bs[j], (int)N[k]));
           PetscCall(PetscLogStageRegister(stage_s, &ab_stage));
         }
-        if (abt && N[k] > 1) {
+        if (abt == PETSC_TRUE && N[k] > 1) {
           PetscCall(PetscSNPrintf(stage_s, sizeof(stage_s), "abt_type_%s-bs_%" PetscInt_FMT "-N_%02d", type[i], bs[j], (int)N[k]));
           PetscCall(PetscLogStageRegister(stage_s, &abt_stage));
         }
-        if (atb) {
+        if (atb == PETSC_TRUE) {
           PetscCall(PetscSNPrintf(stage_s, sizeof(stage_s), "atb_type_%s-bs_%" PetscInt_FMT "-N_%02d", type[i], bs[j], (int)N[k]));
           PetscCall(PetscLogStageRegister(stage_s, &atb_stage));
         }
         /* A*B */
         if (N[k] > 1) {
-          if (!maij) {
+          if (maij == PETSC_FALSE) {
             PetscCall(MatProductCreateWithMat(A, C, NULL, D));
             PetscCall(MatProductSetType(D, MATPRODUCT_AB));
             PetscCall(MatProductSetFromOptions(D));
             PetscCall(MatProductSymbolic(D));
           }
 
-          if (!mkl) {
-            if (!maij) {
+          if (mkl == PETSC_FALSE) {
+            if (maij == PETSC_FALSE) {
               PetscCall(MatProductNumeric(D));
               PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Benchmarking MatProduct %s: with A %s %" PetscInt_FMT "x%" PetscInt_FMT " and B %s %" PetscInt_FMT "x%" PetscInt_FMT "\n", MatProductTypes[MATPRODUCT_AB], Atype, AM, AN, Ctype, CM, CN));
               PetscCall(PetscLogStagePush(ab_stage));
@@ -295,11 +295,11 @@ int main(int argc, char **argv)
             PetscCall(MatDenseRestoreArrayWrite(D, &d_ptr));
             PetscCall(MatDenseRestoreArrayRead(C, &c_ptr));
           }
-        } else if (maij) {
+        } else if (maij == PETSC_TRUE) {
           PetscCall(MatDestroy(&C));
           PetscCall(MatDestroy(&D));
           continue;
-        } else if (!mkl) {
+        } else if (mkl == PETSC_FALSE) {
           Vec cC, cD;
 
           PetscCall(MatDenseGetColumnVecRead(C, 0, &cC));
@@ -326,24 +326,24 @@ int main(int argc, char **argv)
           PetscCall(MatDenseRestoreArrayRead(C, &c_ptr));
         }
 
-        if (check) {
+        if (check == PETSC_TRUE) {
           PetscCall(MatMatMultEqual(A, C, D, 10, &flg));
-          if (!flg) {
+          if (flg == PETSC_FALSE) {
             MatType Dtype;
 
             PetscCall(MatGetType(D, &Dtype));
-            PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error with A %s%s, C %s, D %s, Nk %" PetscInt_FMT "\n", Atype, mkl ? "mkl" : "", Ctype, Dtype, N[k]));
+            PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error with A %s%s, C %s, D %s, Nk %" PetscInt_FMT "\n", Atype, mkl == PETSC_TRUE ? "mkl" : "", Ctype, Dtype, N[k]));
           }
         }
 
         /* MKL implementation seems buggy for ABt */
         /* A*Bt */
-        if (!mkl && abt && N[k] > 1) {
+        if (mkl == PETSC_FALSE && abt == PETSC_TRUE && N[k] > 1) {
           PetscCall(PetscObjectTypeCompareAny((PetscObject)A, &flg, MATSEQAIJ, MATMPIAIJ, ""));
-          if (flg) {
+          if (flg == PETSC_TRUE) {
             PetscCall(MatTranspose(C, MAT_INPLACE_MATRIX, &C));
             PetscCall(MatGetType(C, &Ctype));
-            if (!mkl) {
+            if (mkl == PETSC_FALSE) {
               PetscCall(MatProductCreateWithMat(A, C, NULL, D));
               PetscCall(MatProductSetType(D, MATPRODUCT_ABt));
               PetscCall(MatProductSetFromOptions(D));
@@ -372,19 +372,19 @@ int main(int argc, char **argv)
           }
         }
 
-        if (!mkl && abt && N[k] > 1 && flg && check) {
+        if (mkl == PETSC_FALSE && abt == PETSC_TRUE && N[k] > 1 && flg == PETSC_TRUE && check == PETSC_TRUE) {
           PetscCall(MatMatTransposeMultEqual(A, C, D, 10, &flg));
-          if (!flg) {
+          if (flg == PETSC_FALSE) {
             MatType Dtype;
             PetscCall(MatGetType(D, &Dtype));
-            PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error with A %s%s, C %s, D %s, Nk %" PetscInt_FMT "\n", Atype, mkl ? "mkl" : "", Ctype, Dtype, N[k]));
+            PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error with A %s%s, C %s, D %s, Nk %" PetscInt_FMT "\n", Atype, mkl == PETSC_TRUE ? "mkl" : "", Ctype, Dtype, N[k]));
           }
         }
 
         /* At*B */
-        if (!mkl && atb) {
+        if (mkl == PETSC_FALSE && atb == PETSC_TRUE) {
           PetscCall(MatIsSymmetricKnown(A, &set, &flg));
-          set = (PetscBool)(set && flg);
+          set = (PetscBool)(set == PETSC_TRUE && flg == PETSC_TRUE);
           PetscCall(MatSetOption(A, MAT_SYMMETRIC, PETSC_FALSE));
           if (N[k] > 1) {
             PetscCall(MatProductCreateWithMat(A, C, NULL, D));
@@ -411,24 +411,24 @@ int main(int argc, char **argv)
           }
         }
 
-        if (!mkl && atb && N[k] > 1 && check) {
+        if (mkl == PETSC_FALSE && atb == PETSC_TRUE && N[k] > 1 && check == PETSC_TRUE) {
           PetscCall(MatTransposeMatMultEqual(A, C, D, 10, &flg));
-          if (!flg) {
+          if (flg == PETSC_FALSE) {
             MatType Dtype;
             PetscCall(MatGetType(D, &Dtype));
-            PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error with A %s%s, C %s, D %s, Nk %" PetscInt_FMT "\n", Atype, mkl ? "mkl" : "", Ctype, Dtype, N[k]));
+            PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error with A %s%s, C %s, D %s, Nk %" PetscInt_FMT "\n", Atype, mkl == PETSC_TRUE ? "mkl" : "", Ctype, Dtype, N[k]));
           }
         }
-        if (set) PetscCall(MatSetOption(A, MAT_SYMMETRIC, PETSC_TRUE));
+        if (set == PETSC_TRUE) PetscCall(MatSetOption(A, MAT_SYMMETRIC, PETSC_TRUE));
         PetscCall(MatDestroy(&C));
         PetscCall(MatDestroy(&D));
       }
-      if (mkl) {
+      if (mkl == PETSC_TRUE) {
         PetscCallMKLSparse(mkl_sparse_destroy, spr);
         PetscCall(PetscFree(ia_ptr));
         PetscCall(PetscFree(ja_ptr));
       }
-      if (cuda && i != ntype - 1) {
+      if (cuda == PETSC_TRUE && i != ntype - 1) {
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "AIJCUSPARSE must be last, otherwise MatConvert() to another MatType is too slow\n"));
         break;
       }

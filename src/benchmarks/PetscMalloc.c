@@ -40,7 +40,7 @@ int main(int argc, char **argv)
 
   fprintf(stdout, "%-15s : %e sec, with options : ", "PetscMalloc", (y - x) / 500.0);
   PetscCall(PetscOptionsHasName(NULL, NULL, "-malloc", &flg));
-  if (flg) fprintf(stdout, "-malloc ");
+  if (flg == PETSC_TRUE) fprintf(stdout, "-malloc ");
   fprintf(stdout, "\n");
 
   PetscCall(PetscRandomDestroy(&r));

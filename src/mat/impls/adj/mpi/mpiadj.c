@@ -69,7 +69,7 @@ static PetscErrorCode MatCreateSubMatrix_MPIAdj_data(Mat adj, IS irows, IS icols
   }
   PetscCall(ISRestoreIndices(irows, &irows_indices));
   /*if we need to deal with edge weights ???*/
-  if (a->useedgeweights) PetscCall(PetscCalloc1(Ncols_recv, &values_recv));
+  if (a->useedgeweights == PETSC_TRUE) PetscCall(PetscCalloc1(Ncols_recv, &values_recv));
   nroots = Ncols_send;
   PetscCall(PetscSFCreate(comm, &sf));
   PetscCall(PetscSFSetGraph(sf, nroots, nleaves, NULL, PETSC_OWN_POINTER, iremote, PETSC_OWN_POINTER));
@@ -77,7 +77,7 @@ static PetscErrorCode MatCreateSubMatrix_MPIAdj_data(Mat adj, IS irows, IS icols
   PetscCall(PetscSFSetFromOptions(sf));
   PetscCall(PetscSFBcastBegin(sf, MPIU_INT, adjncy, adjncy_recv, MPI_REPLACE));
   PetscCall(PetscSFBcastEnd(sf, MPIU_INT, adjncy, adjncy_recv, MPI_REPLACE));
-  if (a->useedgeweights) {
+  if (a->useedgeweights == PETSC_TRUE) {
     PetscCall(PetscSFBcastBegin(sf, MPIU_INT, a->values, values_recv, MPI_REPLACE));
     PetscCall(PetscSFBcastEnd(sf, MPIU_INT, a->values, values_recv, MPI_REPLACE));
   }
@@ -91,7 +91,7 @@ static PetscErrorCode MatCreateSubMatrix_MPIAdj_data(Mat adj, IS irows, IS icols
       PetscCall(PetscFindInt(adjncy_recv[j], icols_n, icols_indices, &loc));
       if (loc < 0) {
         adjncy_recv[j] = -1;
-        if (a->useedgeweights) values_recv[j] = -1;
+        if (a->useedgeweights == PETSC_TRUE) values_recv[j] = -1;
         ncols_recv[i]--;
       } else {
         rnclos++;
@@ -100,14 +100,14 @@ static PetscErrorCode MatCreateSubMatrix_MPIAdj_data(Mat adj, IS irows, IS icols
   }
   PetscCall(ISRestoreIndices(icols, &icols_indices));
   PetscCall(PetscCalloc1(rnclos, &sadjncy));
-  if (a->useedgeweights) PetscCall(PetscCalloc1(rnclos, &svalues));
+  if (a->useedgeweights == PETSC_TRUE) PetscCall(PetscCalloc1(rnclos, &svalues));
   PetscCall(PetscCalloc1(nlrows_is + 1, &sxadj));
   rnclos = 0;
   for (i = 0; i < nlrows_is; i++) {
     for (j = ncols_recv_offsets[i]; j < ncols_recv_offsets[i + 1]; j++) {
       if (adjncy_recv[j] < 0) continue;
       sadjncy[rnclos] = adjncy_recv[j];
-      if (a->useedgeweights) svalues[rnclos] = values_recv[j];
+      if (a->useedgeweights == PETSC_TRUE) svalues[rnclos] = values_recv[j];
       rnclos++;
     }
   }
@@ -119,14 +119,14 @@ static PetscErrorCode MatCreateSubMatrix_MPIAdj_data(Mat adj, IS irows, IS icols
     *sadj_adjncy = sadjncy;
   } else PetscCall(PetscFree(sadjncy));
   if (sadj_values) {
-    if (a->useedgeweights) *sadj_values = svalues;
+    if (a->useedgeweights == PETSC_TRUE) *sadj_values = svalues;
     else *sadj_values = NULL;
   } else {
-    if (a->useedgeweights) PetscCall(PetscFree(svalues));
+    if (a->useedgeweights == PETSC_TRUE) PetscCall(PetscFree(svalues));
   }
   PetscCall(PetscFree4(ncols_send, xadj_recv, ncols_recv_offsets, ncols_recv));
   PetscCall(PetscFree(adjncy_recv));
-  if (a->useedgeweights) PetscCall(PetscFree(values_recv));
+  if (a->useedgeweights == PETSC_TRUE) PetscCall(PetscFree(values_recv));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -153,7 +153,7 @@ static PetscErrorCode MatCreateSubMatrices_MPIAdj_Private(Mat mat, PetscInt n, c
   //  if (scall == MAT_INITIAL_MATRIX) PetscCall(PetscMalloc1(n,submat));
 
   for (i = 0; i < n; i++) {
-    if (subcomm) {
+    if (subcomm == PETSC_TRUE) {
       PetscCall(PetscObjectGetComm((PetscObject)irow[i], &scomm_row));
       PetscCall(PetscObjectGetComm((PetscObject)icol[i], &scomm_col));
       PetscCallMPI(MPI_Comm_compare(scomm_row, scomm_col, &issame));
@@ -262,7 +262,7 @@ static PetscErrorCode MatView_MPIAdj(Mat A, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(MatView_MPIAdj_ASCII(A, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(MatView_MPIAdj_ASCII(A, viewer));
   else {
     Mat B;
     PetscCall(MatConvert(A, MATMPIAIJ, MAT_INITIAL_MATRIX, &B));
@@ -279,8 +279,8 @@ static PetscErrorCode MatDestroy_MPIAdj(Mat mat)
   PetscFunctionBegin;
   PetscCall(PetscLogObjectState((PetscObject)mat, "Rows=%" PetscInt_FMT ", Cols=%" PetscInt_FMT ", NZ=%" PetscInt_FMT, mat->rmap->n, mat->cmap->n, a->nz));
   PetscCall(PetscFree(a->diag));
-  if (a->freeaij) {
-    if (a->freeaijwithfree) {
+  if (a->freeaij == PETSC_TRUE) {
+    if (a->freeaijwithfree == PETSC_TRUE) {
       if (a->i) free(a->i);
       if (a->j) free(a->j);
     } else {
@@ -420,14 +420,14 @@ static PetscErrorCode MatConvertFrom_MPIAdj(Mat A, MatType type, MatReuse reuse,
   }
 
   /* malloc space for nonzeros */
-  if (!A->structure_only) PetscCall(PetscMalloc1(nzeros + 1, &a));
+  if (A->structure_only == PETSC_FALSE) PetscCall(PetscMalloc1(nzeros + 1, &a));
   PetscCall(PetscMalloc1(N + 1, &ia));
   PetscCall(PetscMalloc1(nzeros + 1, &ja));
 
   nzeros = 0;
   ia[0]  = 0;
   for (i = 0; i < m; i++) {
-    PetscCall(MatGetRow(A, i + rstart, &len, &rj, A->structure_only ? NULL : &ra));
+    PetscCall(MatGetRow(A, i + rstart, &len, &rj, A->structure_only == PETSC_TRUE ? NULL : &ra));
     cnt = 0;
     for (j = 0; j < len; j++) {
       if (rj[j] != i + rstart) { /* if not diagonal */
@@ -435,7 +435,7 @@ static PetscErrorCode MatConvertFrom_MPIAdj(Mat A, MatType type, MatReuse reuse,
         ja[nzeros + cnt++] = rj[j];
       }
     }
-    PetscCall(MatRestoreRow(A, i + rstart, &len, &rj, A->structure_only ? NULL : &ra));
+    PetscCall(MatRestoreRow(A, i + rstart, &len, &rj, A->structure_only == PETSC_TRUE ? NULL : &ra));
     nzeros += cnt;
     ia[i + 1] = nzeros;
   }

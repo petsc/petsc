@@ -97,7 +97,7 @@ PetscErrorCode PetscDrawSplitViewPort(PetscDraw draw)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(draw, PETSC_DRAW_CLASSID, 1);
   PetscCall(PetscDrawIsNull(draw, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)draw), &rank));
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)draw), &size));
 
@@ -162,7 +162,7 @@ PetscErrorCode PetscDrawViewPortsCreate(PetscDraw draw, PetscInt nports, PetscDr
   PetscCheck(nports >= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of divisions must be positive: %" PetscInt_FMT, nports);
   PetscAssertPointer(newports, 3);
   PetscCall(PetscDrawIsNull(draw, &isnull));
-  if (isnull) {
+  if (isnull == PETSC_TRUE) {
     *newports = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -246,7 +246,7 @@ PetscErrorCode PetscDrawViewPortsCreateRect(PetscDraw draw, PetscInt nx, PetscIn
   PetscCheck(nx >= 1 && ny >= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of divisions must be positive: %" PetscInt_FMT " x %" PetscInt_FMT, nx, ny);
   PetscAssertPointer(newports, 4);
   PetscCall(PetscDrawIsNull(draw, &isnull));
-  if (isnull) {
+  if (isnull == PETSC_TRUE) {
     *newports = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }

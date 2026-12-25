@@ -157,7 +157,7 @@ PetscErrorCode TSMonitorLGCtxNetworkSolution(TS ts, PetscInt step, PetscReal pti
     }
   }
 
-  if (ctx->semilogy) {
+  if (ctx->semilogy == PETSC_TRUE) {
     PetscInt n;
 
     PetscCall(VecDuplicate(u, &uv));
@@ -195,7 +195,7 @@ PetscErrorCode TSMonitorLGCtxNetworkSolution(TS ts, PetscInt step, PetscReal pti
     PetscCall(PetscDrawLGAddCommonPoint(ctx->lg[i], ptime, xv + offset));
     i++;
   }
-  if (ctx->semilogy) {
+  if (ctx->semilogy == PETSC_TRUE) {
     PetscCall(VecRestoreArray(uv, &yv));
     PetscCall(VecDestroy(&uv));
   } else {

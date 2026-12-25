@@ -101,7 +101,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_INTERPOLATE));
   PetscCall(TSSetSolution(ts, x));
 
-  if (mymonitor) {
+  if (mymonitor == PETSC_TRUE) {
     ctx.ports = NULL;
     PetscCall(TSMonitorSet(ts, MyMonitor, &ctx, MyDestroy));
   }
@@ -117,7 +117,7 @@ int main(int argc, char **argv)
   PetscCall(TSSolve(ts, x));
   PetscCall(TSGetStepNumber(ts, &steps));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-square_initial", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "InitialSolution.heat", FILE_MODE_WRITE, &viewer));
     PetscCall(VecView(x, viewer));
     PetscCall(PetscViewerDestroy(&viewer));
@@ -189,7 +189,7 @@ PetscErrorCode FormFunction(TS ts, PetscReal ftime, Vec X, Vec F, PetscCtx Ctx)
   */
   for (i = xs; i < xs + xm; i++) {
     f[i] = ctx->kappa * (x[i - 1] + x[i + 1] - 2.0 * x[i]) * sx;
-    if (ctx->allencahn) f[i] += (x[i] - x[i] * x[i] * x[i]);
+    if (ctx->allencahn == PETSC_TRUE) f[i] += (x[i] - x[i] * x[i] * x[i]);
   }
 
   /*
@@ -231,7 +231,7 @@ PetscErrorCode FormInitialSolution(DM da, Vec U)
       ./heat -ts_monitor -snes_monitor  -pc_type lu   -snes_converged_reason    -ts_type cn  -da_refine 9 -ts_max_time 1.e-4 -ts_time_step .125e-6 -snes_atol 1.e-25 -snes_rtol 1.e-25  -ts_max_steps 15
   */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-square_initial", &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "InitialSolution.heat", FILE_MODE_READ, &viewer));
     PetscCall(VecCreate(PETSC_COMM_WORLD, &finesolution));
     PetscCall(VecLoad(finesolution, viewer));
@@ -254,9 +254,9 @@ PetscErrorCode FormInitialSolution(DM da, Vec U)
     /* this is a smooth initial condition so the method becomes second order in space */
     /*u[i] = PetscSinScalar(2*PETSC_PI*x); */
     /*  u[i] = f[scale*i];*/
-    if (!flg) u[i] = f[scale * i];
+    if (flg == PETSC_FALSE) u[i] = f[scale * i];
   }
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(VecRestoreArrayRead(finesolution, &f));
     PetscCall(VecDestroy(&finesolution));
   }
@@ -318,14 +318,14 @@ PetscErrorCode MyMonitor(TS ts, PetscInt step, PetscReal time, Vec U, PetscCtx C
   /*
       Plot the  energies
   */
-  PetscCall(PetscDrawLGSetDimension(lg, 1 + (ctx->allencahn ? 1 : 0)));
+  PetscCall(PetscDrawLGSetDimension(lg, 1 + (ctx->allencahn == PETSC_TRUE ? 1 : 0)));
   PetscCall(PetscDrawLGSetColors(lg, colors + 1));
   PetscCall(PetscDrawViewPortsSet(ports, 2));
   x = hx * xs;
   for (i = xs; i < xs + xm; i++) {
     xx[0] = xx[1] = x;
     yy[0]         = PetscRealPart(.25 * ctx->kappa * (u[i - 1] - u[i + 1]) * (u[i - 1] - u[i + 1]) * sx);
-    if (ctx->allencahn) yy[1] = .25 * PetscRealPart((1. - u[i] * u[i]) * (1. - u[i] * u[i]));
+    if (ctx->allencahn == PETSC_TRUE) yy[1] = .25 * PetscRealPart((1. - u[i] * u[i]) * (1. - u[i] * u[i]));
     PetscCall(PetscDrawLGAddPoint(lg, xx, yy));
     x += hx;
   }
@@ -346,7 +346,7 @@ PetscErrorCode MyMonitor(TS ts, PetscInt step, PetscReal time, Vec U, PetscCtx C
     xx[0] = xx[1] = x;
     yy[0]         = PetscRealPart(ctx->kappa * (u[i - 1] + u[i + 1] - 2.0 * u[i]) * sx);
     max           = PetscMax(max, PetscAbs(yy[0]));
-    if (ctx->allencahn) {
+    if (ctx->allencahn == PETSC_TRUE) {
       yy[1] = PetscRealPart(u[i] - u[i] * u[i] * u[i]);
       max   = PetscMax(max, PetscAbs(yy[1]));
     }
@@ -386,7 +386,7 @@ PetscErrorCode MyMonitor(TS ts, PetscInt step, PetscReal time, Vec U, PetscCtx C
     y   = PetscRealPart(u[i]);
     len = .5 * PetscRealPart(ctx->kappa * (u[i - 1] + u[i + 1] - 2.0 * u[i]) * sx) / max;
     PetscCall(PetscDrawArrow(draw, x, y, x, y + len, PETSC_DRAW_RED));
-    if (ctx->allencahn) {
+    if (ctx->allencahn == PETSC_TRUE) {
       len = .5 * PetscRealPart(u[i] - u[i] * u[i] * u[i]) / max;
       PetscCall(PetscDrawArrow(draw, x, y, x, y + len, PETSC_DRAW_BLUE));
     }

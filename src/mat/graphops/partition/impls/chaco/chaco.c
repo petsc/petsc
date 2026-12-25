@@ -73,13 +73,13 @@ static PetscErrorCode MatPartitioningApply_Chaco(MatPartitioning part, IS *parti
 #endif
 
   PetscFunctionBegin;
-  PetscCheck(!part->use_edge_weights, PetscObjectComm((PetscObject)part), PETSC_ERR_SUP, "Chaco does not support edge weights");
+  PetscCheck(part->use_edge_weights == PETSC_FALSE, PetscObjectComm((PetscObject)part), PETSC_ERR_SUP, "Chaco does not support edge weights");
   FREE_GRAPH = 0; /* otherwise Chaco will attempt to free memory for adjacency graph */
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)mat), &size));
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)mat), &rank));
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATMPIADJ, &flg));
   if (size > 1) {
-    if (flg) PetscCall(MatMPIAdjToSeq(mat, &matSeq));
+    if (flg == PETSC_TRUE) PetscCall(MatMPIAdjToSeq(mat, &matSeq));
     else {
       PetscCall(PetscInfo(part, "Converting distributed matrix to sequential: this could be a performance loss\n"));
       PetscCall(MatGetSize(mat, &M, &N));
@@ -96,7 +96,7 @@ static PetscErrorCode MatPartitioningApply_Chaco(MatPartitioning part, IS *parti
     matSeq = mat;
   }
 
-  if (!flg) { /* convert regular matrix to MPIADJ */
+  if (flg == PETSC_FALSE) { /* convert regular matrix to MPIADJ */
     PetscCall(MatConvert(matSeq, MATMPIADJ, MAT_INITIAL_MATRIX, &matAdj));
   } else {
     PetscCall(PetscObjectReference((PetscObject)matSeq));
@@ -146,7 +146,7 @@ static PetscErrorCode MatPartitioningApply_Chaco(MatPartitioning part, IS *parti
   close(fd_stdout);
   close(fd_pipe[0]);
   close(fd_pipe[1]);
-  if (chaco->verbose) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)mat), "%s", mesg_log));
+  if (chaco->verbose == PETSC_TRUE) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)mat), "%s", mesg_log));
   PetscCall(PetscFree(mesg_log));
 #endif
   PetscCheck(!cerr, PETSC_COMM_SELF, PETSC_ERR_LIB, "Chaco failed");
@@ -175,7 +175,7 @@ static PetscErrorCode MatPartitioningView_Chaco(MatPartitioning part, PetscViewe
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Global method: %s\n", MPChacoGlobalTypes[chaco->global_method]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Local method: %s\n", MPChacoLocalTypes[chaco->local_method]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Number of vertices for the coarse graph: %" PetscInt_FMT "\n", chaco->nbvtxcoarsed));
@@ -624,17 +624,17 @@ static PetscErrorCode MatPartitioningSetFromOptions_Chaco(MatPartitioning part, 
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "Chaco partitioning options");
   PetscCall(PetscOptionsEnum("-mat_partitioning_chaco_global", "Global method", "MatPartitioningChacoSetGlobal", MPChacoGlobalTypes, (PetscEnum)chaco->global_method, (PetscEnum *)&global, &flag));
-  if (flag) PetscCall(MatPartitioningChacoSetGlobal(part, global));
+  if (flag == PETSC_TRUE) PetscCall(MatPartitioningChacoSetGlobal(part, global));
   PetscCall(PetscOptionsEnum("-mat_partitioning_chaco_local", "Local method", "MatPartitioningChacoSetLocal", MPChacoLocalTypes, (PetscEnum)chaco->local_method, (PetscEnum *)&local, &flag));
-  if (flag) PetscCall(MatPartitioningChacoSetLocal(part, local));
+  if (flag == PETSC_TRUE) PetscCall(MatPartitioningChacoSetLocal(part, local));
   PetscCall(PetscOptionsReal("-mat_partitioning_chaco_coarse", "Coarse level", "MatPartitioningChacoSetCoarseLevel", 0.0, &r, &flag));
-  if (flag) PetscCall(MatPartitioningChacoSetCoarseLevel(part, r));
+  if (flag == PETSC_TRUE) PetscCall(MatPartitioningChacoSetCoarseLevel(part, r));
   PetscCall(PetscOptionsEnum("-mat_partitioning_chaco_eigen_solver", "Eigensolver method", "MatPartitioningChacoSetEigenSolver", MPChacoEigenTypes, (PetscEnum)chaco->eigen_method, (PetscEnum *)&eigen, &flag));
-  if (flag) PetscCall(MatPartitioningChacoSetEigenSolver(part, eigen));
+  if (flag == PETSC_TRUE) PetscCall(MatPartitioningChacoSetEigenSolver(part, eigen));
   PetscCall(PetscOptionsReal("-mat_partitioning_chaco_eigen_tol", "Eigensolver tolerance", "MatPartitioningChacoSetEigenTol", chaco->eigtol, &r, &flag));
-  if (flag) PetscCall(MatPartitioningChacoSetEigenTol(part, r));
+  if (flag == PETSC_TRUE) PetscCall(MatPartitioningChacoSetEigenTol(part, r));
   PetscCall(PetscOptionsInt("-mat_partitioning_chaco_eigen_number", "Number of eigenvectors: 1, 2, or 3 (bi-, quadri-, or octosection)", "MatPartitioningChacoSetEigenNumber", chaco->eignum, &i, &flag));
-  if (flag) PetscCall(MatPartitioningChacoSetEigenNumber(part, i));
+  if (flag == PETSC_TRUE) PetscCall(MatPartitioningChacoSetEigenNumber(part, i));
   PetscCall(PetscOptionsBool("-mat_partitioning_chaco_verbose", "Show library output", "", chaco->verbose, &chaco->verbose, NULL));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);

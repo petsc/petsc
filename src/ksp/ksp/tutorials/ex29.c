@@ -75,7 +75,7 @@ int main(int argc, char **argv)
   PetscCall(KSPSetUp(ksp));
   PetscCall(KSPSolve(ksp, NULL, NULL));
 
-  if (testsolver) {
+  if (testsolver == PETSC_TRUE) {
     PetscCall(KSPGetSolution(ksp, &x));
     PetscCall(KSPGetRhs(ksp, &b));
     PetscCall(KSPSetDMActive(ksp, KSP_DMACTIVE_ALL, PETSC_FALSE));
@@ -239,7 +239,7 @@ PetscErrorCode ComputeMatrix(KSP ksp, Mat J, Mat jac, PetscCtx ctx)
   PetscCall(MatAssemblyEnd(jac, MAT_FINAL_ASSEMBLY));
   PetscCall(MatViewFromOptions(jac, NULL, "-view_mat"));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-check_matis", &check_matis, NULL));
-  if (check_matis) {
+  if (check_matis == PETSC_TRUE) {
     PetscErrorCodeFn *f;
     Mat               J2;
     MatType           jtype;

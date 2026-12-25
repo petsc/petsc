@@ -107,31 +107,31 @@ PetscErrorCode TSSetFromOptions(TS ts)
   if (((PetscObject)ts)->type_name) defaultType = ((PetscObject)ts)->type_name;
   else defaultType = ifun ? TSBEULER : TSEULER;
   PetscCall(PetscOptionsFList("-ts_type", "TS method", "TSSetType", TSList, defaultType, typeName, sizeof(typeName), &opt));
-  if (opt) PetscCall(TSSetType(ts, typeName));
+  if (opt == PETSC_TRUE) PetscCall(TSSetType(ts, typeName));
   else PetscCall(TSSetType(ts, defaultType));
 
   /* Handle generic TS options */
   PetscCall(PetscOptionsDeprecated("-ts_final_time", "-ts_max_time", "3.10", NULL));
   PetscCall(PetscOptionsReal("-ts_max_time", "Maximum time to run to", "TSSetMaxTime", ts->max_time, &ts->max_time, NULL));
   PetscCall(PetscOptionsRealArray("-ts_time_span", "Time span", "TSSetTimeSpan", eval_times, &num_eval_times, &flg));
-  if (flg) PetscCall(TSSetTimeSpan(ts, num_eval_times, eval_times));
+  if (flg == PETSC_TRUE) PetscCall(TSSetTimeSpan(ts, num_eval_times, eval_times));
   num_eval_times = PETSC_STATIC_ARRAY_LENGTH(eval_times);
   PetscCall(PetscOptionsRealArray("-ts_eval_times", "Evaluation time points", "TSSetEvaluationTimes", eval_times, &num_eval_times, &opt));
-  PetscCheck(flg != opt || (!flg && !opt), PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONG, "May not provide -ts_time_span and -ts_eval_times simultaneously");
-  if (opt) PetscCall(TSSetEvaluationTimes(ts, num_eval_times, eval_times));
+  PetscCheck(flg != opt || (flg == PETSC_FALSE && opt == PETSC_FALSE), PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONG, "May not provide -ts_time_span and -ts_eval_times simultaneously");
+  if (opt == PETSC_TRUE) PetscCall(TSSetEvaluationTimes(ts, num_eval_times, eval_times));
   PetscCall(PetscOptionsInt("-ts_max_steps", "Maximum time step number to execute to (possibly with non-zero starting value)", "TSSetMaxSteps", ts->max_steps, &ts->max_steps, NULL));
   PetscCall(PetscOptionsInt("-ts_run_steps", "Maximum number of time steps to take on each call to TSSolve()", "TSSetRunSteps", ts->run_steps, &ts->run_steps, NULL));
   PetscCall(PetscOptionsReal("-ts_init_time", "Initial time", "TSSetTime", ts->ptime, &ts->ptime, NULL));
   PetscCall(PetscOptionsDeprecated("-ts_dt", "-ts_time_step", "3.25", NULL));
   PetscCall(PetscOptionsReal("-ts_time_step", "Initial time step", "TSSetTimeStep", ts->time_step, &time_step, &flg));
-  if (flg) PetscCall(TSSetTimeStep(ts, time_step));
+  if (flg == PETSC_TRUE) PetscCall(TSSetTimeStep(ts, time_step));
   PetscCall(PetscOptionsEnum("-ts_exact_final_time", "Option for handling of final time step", "TSSetExactFinalTime", TSExactFinalTimeOptions, (PetscEnum)ts->exact_final_time, (PetscEnum *)&eftopt, &flg));
-  if (flg) PetscCall(TSSetExactFinalTime(ts, eftopt));
+  if (flg == PETSC_TRUE) PetscCall(TSSetExactFinalTime(ts, eftopt));
   PetscCall(PetscOptionsInt("-ts_max_snes_failures", "Maximum number of nonlinear solve failures", "TSSetMaxSNESFailures", ts->max_snes_failures, &ts->max_snes_failures, &flg));
-  if (flg) PetscCall(TSSetMaxSNESFailures(ts, ts->max_snes_failures));
+  if (flg == PETSC_TRUE) PetscCall(TSSetMaxSNESFailures(ts, ts->max_snes_failures));
   PetscCall(PetscOptionsDeprecated("-ts_max_reject", "-ts_max_step_rejections", "3.25", NULL));
   PetscCall(PetscOptionsInt("-ts_max_step_rejections", "Maximum number of step rejections before step fails", "TSSetMaxStepRejections", ts->max_reject, &ts->max_reject, &flg));
-  if (flg) PetscCall(TSSetMaxStepRejections(ts, ts->max_reject));
+  if (flg == PETSC_TRUE) PetscCall(TSSetMaxStepRejections(ts, ts->max_reject));
   PetscCall(PetscOptionsBool("-ts_error_if_step_fails", "Error if no step succeeds", "TSSetErrorIfStepFails", ts->errorifstepfailed, &ts->errorifstepfailed, NULL));
   PetscCall(PetscOptionsBoundedReal("-ts_rtol", "Relative tolerance for local truncation error", "TSSetTolerances", ts->rtol, &ts->rtol, NULL, 0));
   PetscCall(PetscOptionsBoundedReal("-ts_atol", "Absolute tolerance for local truncation error", "TSSetTolerances", ts->atol, &ts->atol, NULL, 0));
@@ -144,7 +144,7 @@ PetscErrorCode TSSetFromOptions(TS ts)
     PetscBool set;
     flg = PETSC_FALSE;
     PetscCall(PetscOptionsBool("-ts_saws_block", "Block for SAWs memory snooper at end of TSSolve", "PetscObjectSAWsBlock", ((PetscObject)ts)->amspublishblock, &flg, &set));
-    if (set) PetscCall(PetscObjectSAWsSetBlock((PetscObject)ts, flg));
+    if (set == PETSC_TRUE) PetscCall(PetscObjectSAWsSetBlock((PetscObject)ts, flg));
   }
 #endif
 
@@ -156,10 +156,10 @@ PetscErrorCode TSSetFromOptions(TS ts)
   PetscCall(TSMonitorSetFromOptions(ts, "-ts_monitor_solution", "View the solution at each timestep", "TSMonitorSolution", TSMonitorSolution, TSMonitorSolutionSetup));
   PetscCall(TSMonitorSetFromOptions(ts, "-ts_dmswarm_monitor_moments", "Monitor moments of particle distribution", "TSDMSwarmMonitorMoments", TSDMSwarmMonitorMoments, NULL));
   PetscCall(PetscOptionsString("-ts_monitor_python", "Use Python function", "TSMonitorSet", NULL, monfilename, sizeof(monfilename), &flg));
-  if (flg) PetscCall(PetscPythonMonitorSet((PetscObject)ts, monfilename));
+  if (flg == PETSC_TRUE) PetscCall(PetscPythonMonitorSet((PetscObject)ts, monfilename));
 
   PetscCall(PetscOptionsName("-ts_monitor_lg_solution", "Monitor solution graphically", "TSMonitorLGSolution", &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscInt  howoften = 1;
     DM        dm;
     PetscBool net;
@@ -167,7 +167,7 @@ PetscErrorCode TSSetFromOptions(TS ts)
     PetscCall(PetscOptionsInt("-ts_monitor_lg_solution", "Monitor solution graphically", "TSMonitorLGSolution", howoften, &howoften, NULL));
     PetscCall(TSGetDM(ts, &dm));
     PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMNETWORK, &net));
-    if (net) {
+    if (net == PETSC_TRUE) {
       TSMonitorLGCtxNetwork ctx;
       PetscCall(TSMonitorLGCtxNetworkCreate(ts, NULL, NULL, PETSC_DECIDE, PETSC_DECIDE, 600, 400, howoften, &ctx));
       PetscCall(TSMonitorSet(ts, TSMonitorLGCtxNetworkSolution, ctx, (PetscCtxDestroyFn *)TSMonitorLGCtxNetworkDestroy));
@@ -180,7 +180,7 @@ PetscErrorCode TSSetFromOptions(TS ts)
   }
 
   PetscCall(PetscOptionsName("-ts_monitor_lg_error", "Monitor error graphically", "TSMonitorLGError", &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     TSMonitorLGCtx ctx;
     PetscInt       howoften = 1;
 
@@ -191,7 +191,7 @@ PetscErrorCode TSSetFromOptions(TS ts)
   PetscCall(TSMonitorSetFromOptions(ts, "-ts_monitor_error", "View the error at each timestep", "TSMonitorError", TSMonitorError, NULL));
 
   PetscCall(PetscOptionsName("-ts_monitor_lg_timestep", "Monitor timestep size graphically", "TSMonitorLGTimeStep", &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     TSMonitorLGCtx ctx;
     PetscInt       howoften = 1;
 
@@ -200,7 +200,7 @@ PetscErrorCode TSSetFromOptions(TS ts)
     PetscCall(TSMonitorSet(ts, TSMonitorLGTimeStep, ctx, (PetscCtxDestroyFn *)TSMonitorLGCtxDestroy));
   }
   PetscCall(PetscOptionsName("-ts_monitor_lg_timestep_log", "Monitor log timestep size graphically", "TSMonitorLGTimeStep", &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     TSMonitorLGCtx ctx;
     PetscInt       howoften = 1;
 
@@ -211,7 +211,7 @@ PetscErrorCode TSSetFromOptions(TS ts)
   }
 
   PetscCall(PetscOptionsName("-ts_monitor_lg_snes_iterations", "Monitor number of nonlinear iterations for each timestep graphically", "TSMonitorLGSNESIterations", &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     TSMonitorLGCtx ctx;
     PetscInt       howoften = 1;
 
@@ -220,7 +220,7 @@ PetscErrorCode TSSetFromOptions(TS ts)
     PetscCall(TSMonitorSet(ts, TSMonitorLGSNESIterations, ctx, (PetscCtxDestroyFn *)TSMonitorLGCtxDestroy));
   }
   PetscCall(PetscOptionsName("-ts_monitor_lg_ksp_iterations", "Monitor number of linear iterations for each timestep graphically", "TSMonitorLGKSPIterations", &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     TSMonitorLGCtx ctx;
     PetscInt       howoften = 1;
 
@@ -229,7 +229,7 @@ PetscErrorCode TSSetFromOptions(TS ts)
     PetscCall(TSMonitorSet(ts, TSMonitorLGKSPIterations, ctx, (PetscCtxDestroyFn *)TSMonitorLGCtxDestroy));
   }
   PetscCall(PetscOptionsName("-ts_monitor_sp_eig", "Monitor eigenvalues of linearized operator graphically", "TSMonitorSPEig", &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     TSMonitorSPEigCtx ctx;
     PetscInt          howoften = 1;
 
@@ -238,7 +238,7 @@ PetscErrorCode TSSetFromOptions(TS ts)
     PetscCall(TSMonitorSet(ts, TSMonitorSPEig, ctx, (PetscCtxDestroyFn *)TSMonitorSPEigCtxDestroy));
   }
   PetscCall(PetscOptionsName("-ts_monitor_sp_swarm", "Display particle phase space from the DMSwarm", "TSMonitorSPSwarm", &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     TSMonitorSPCtx ctx;
     PetscInt       howoften = 1, retain = 0;
     PetscBool      phase = PETSC_TRUE, create = PETSC_TRUE, multispecies = PETSC_FALSE;
@@ -248,7 +248,7 @@ PetscErrorCode TSSetFromOptions(TS ts)
         create = PETSC_FALSE;
         break;
       }
-    if (create) {
+    if (create == PETSC_TRUE) {
       PetscCall(PetscOptionsInt("-ts_monitor_sp_swarm", "Display particles phase space from the DMSwarm", "TSMonitorSPSwarm", howoften, &howoften, NULL));
       PetscCall(PetscOptionsInt("-ts_monitor_sp_swarm_retain", "Retain n points plotted to show trajectory, -1 for all points", "TSMonitorSPSwarm", retain, &retain, NULL));
       PetscCall(PetscOptionsBool("-ts_monitor_sp_swarm_phase", "Plot in phase space rather than coordinate space", "TSMonitorSPSwarm", phase, &phase, NULL));
@@ -258,7 +258,7 @@ PetscErrorCode TSSetFromOptions(TS ts)
     }
   }
   PetscCall(PetscOptionsName("-ts_monitor_hg_swarm", "Display particle histogram from the DMSwarm", "TSMonitorHGSwarm", &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     TSMonitorHGCtx ctx;
     PetscInt       howoften = 1, Ns = 1;
     PetscBool      velocity = PETSC_FALSE, create = PETSC_TRUE;
@@ -268,7 +268,7 @@ PetscErrorCode TSSetFromOptions(TS ts)
         create = PETSC_FALSE;
         break;
       }
-    if (create) {
+    if (create == PETSC_TRUE) {
       DM       sw, dm;
       PetscInt Nc, Nb;
 
@@ -286,7 +286,7 @@ PetscErrorCode TSSetFromOptions(TS ts)
   }
   opt = PETSC_FALSE;
   PetscCall(PetscOptionsName("-ts_monitor_draw_solution", "Monitor solution graphically", "TSMonitorDrawSolution", &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     TSMonitorDrawCtx ctx;
     PetscInt         howoften = 1;
 
@@ -296,7 +296,7 @@ PetscErrorCode TSSetFromOptions(TS ts)
   }
   opt = PETSC_FALSE;
   PetscCall(PetscOptionsName("-ts_monitor_draw_solution_phase", "Monitor solution graphically", "TSMonitorDrawSolutionPhase", &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     TSMonitorDrawCtx ctx;
     PetscReal        bounds[4];
     PetscInt         n = 4;
@@ -314,7 +314,7 @@ PetscErrorCode TSSetFromOptions(TS ts)
   }
   opt = PETSC_FALSE;
   PetscCall(PetscOptionsName("-ts_monitor_draw_error", "Monitor error graphically", "TSMonitorDrawError", &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     TSMonitorDrawCtx ctx;
     PetscInt         howoften = 1;
 
@@ -324,7 +324,7 @@ PetscErrorCode TSSetFromOptions(TS ts)
   }
   opt = PETSC_FALSE;
   PetscCall(PetscOptionsName("-ts_monitor_draw_solution_function", "Monitor solution provided by TSMonitorSetSolutionFunction() graphically", "TSMonitorDrawSolutionFunction", &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     TSMonitorDrawCtx ctx;
     PetscInt         howoften = 1;
 
@@ -335,7 +335,7 @@ PetscErrorCode TSSetFromOptions(TS ts)
 
   opt = PETSC_FALSE;
   PetscCall(PetscOptionsString("-ts_monitor_solution_vtk", "Save each time step to a binary file, use filename-%%03" PetscInt_FMT ".vts", "TSMonitorSolutionVTK", NULL, monfilename, sizeof(monfilename), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     TSMonitorVTKCtx ctx;
 
     PetscCall(TSMonitorSolutionVTKCtxCreate(monfilename, &ctx));
@@ -344,7 +344,7 @@ PetscErrorCode TSSetFromOptions(TS ts)
   }
 
   PetscCall(PetscOptionsString("-ts_monitor_dmda_ray", "Display a ray of the solution", "None", "y=0", dir, sizeof(dir), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     TSMonitorDMDARayCtx *rayctx;
     int                  ray = 0;
     DMDirection          ddir;
@@ -367,7 +367,7 @@ PetscErrorCode TSSetFromOptions(TS ts)
     PetscCall(TSMonitorSet(ts, TSMonitorDMDARay, rayctx, TSMonitorDMDARayDestroy));
   }
   PetscCall(PetscOptionsString("-ts_monitor_lg_dmda_ray", "Display a ray of the solution", "None", "x=0", dir, sizeof(dir), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     TSMonitorDMDARayCtx *rayctx;
     int                  ray = 0;
     DMDirection          ddir;
@@ -389,7 +389,7 @@ PetscErrorCode TSSetFromOptions(TS ts)
   }
 
   PetscCall(PetscOptionsName("-ts_monitor_envelope", "Monitor maximum and minimum value of each component of the solution", "TSMonitorEnvelope", &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     TSMonitorEnvelopeCtx ctx;
 
     PetscCall(TSMonitorEnvelopeCtxCreate(ts, &ctx));
@@ -397,11 +397,11 @@ PetscErrorCode TSSetFromOptions(TS ts)
   }
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-ts_monitor_cancel", "Remove all monitors", "TSMonitorCancel", flg, &flg, &opt));
-  if (opt && flg) PetscCall(TSMonitorCancel(ts));
+  if (opt == PETSC_TRUE && flg == PETSC_TRUE) PetscCall(TSMonitorCancel(ts));
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-ts_fd_color", "Use finite differences with coloring to compute IJacobian", "TSComputeIJacobianDefaultColor", flg, &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     DM dm;
 
     PetscCall(TSGetDM(ts, &dm));
@@ -421,7 +421,7 @@ PetscErrorCode TSSetFromOptions(TS ts)
   /* TS trajectory must be set after TS, since it may use some TS options above */
   tflg = ts->trajectory ? PETSC_TRUE : PETSC_FALSE;
   PetscCall(PetscOptionsBool("-ts_save_trajectory", "Save the solution at each timestep", "TSSetSaveTrajectory", tflg, &tflg, NULL));
-  if (tflg) PetscCall(TSSetSaveTrajectory(ts));
+  if (tflg == PETSC_TRUE) PetscCall(TSSetSaveTrajectory(ts));
 
   PetscCall(TSAdjointSetFromOptions(ts, PetscOptionsObject));
 
@@ -435,7 +435,7 @@ PetscErrorCode TSSetFromOptions(TS ts)
   PetscCall(TSGetSNES(ts, &ts->snes));
   if (ts->problem_type == TS_LINEAR) {
     PetscCall(PetscObjectTypeCompareAny((PetscObject)ts->snes, &flg, SNESKSPONLY, SNESKSPTRANSPOSEONLY, ""));
-    if (!flg) PetscCall(SNESSetType(ts->snes, SNESKSPONLY));
+    if (flg == PETSC_FALSE) PetscCall(SNESSetType(ts->snes, SNESKSPONLY));
   }
   PetscCall(SNESSetFromOptions(ts->snes));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -584,9 +584,10 @@ PetscErrorCode TSComputeRHSJacobian(TS ts, PetscReal t, Vec U, Mat A, Mat B)
   PetscCall(VecGetState(U, &Ustate));
   PetscCall(VecStateCompare(Ustate, ts->rhsjacobian.Xstate, &same));
 
-  if (ts->rhsjacobian.time == t && (ts->problem_type == TS_LINEAR || same) && (rhsfunction != TSComputeRHSFunctionLinear)) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ts->rhsjacobian.time == t && (ts->problem_type == TS_LINEAR || same == PETSC_TRUE) && (rhsfunction != TSComputeRHSFunctionLinear)) PetscFunctionReturn(PETSC_SUCCESS);
 
-  PetscCheck(ts->rhsjacobian.shift == 0.0 || !ts->rhsjacobian.reuse, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Should not call TSComputeRHSJacobian() on a shifted matrix (shift=%lf) when RHSJacobian is reusable.", (double)ts->rhsjacobian.shift);
+  PetscCheck(ts->rhsjacobian.shift == 0.0 || ts->rhsjacobian.reuse == PETSC_FALSE, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Should not call TSComputeRHSJacobian() on a shifted matrix (shift=%lf) when RHSJacobian is reusable.",
+             (double)ts->rhsjacobian.shift);
   if (rhsjacobianfunc) {
     PetscCall(PetscLogEventBegin(TS_JacobianEval, U, ts, A, B));
     PetscCallBack("TS callback Jacobian", (*rhsjacobianfunc)(ts, t, U, A, B, ctx));
@@ -736,7 +737,7 @@ PetscErrorCode TSGetRHSMats_Private(TS ts, Mat *Arhs, Mat *Brhs)
       PetscBool flg;
       PetscCall(SNESGetUseMatrixFree(ts->snes, NULL, &flg));
       /* Handle case where user provided only RHSJacobian and used -snes_mf_operator */
-      if (flg && !ijacobian && ts->Arhs == ts->Brhs) {
+      if (flg == PETSC_TRUE && !ijacobian && ts->Arhs == ts->Brhs) {
         PetscCall(PetscObjectDereference((PetscObject)ts->Arhs));
         ts->Arhs = A;
         PetscCall(PetscObjectReference((PetscObject)A));
@@ -813,7 +814,7 @@ PetscErrorCode TSComputeIFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec Y, Pe
     PetscCallBack("TS callback implicit function", (*ifunction)(ts, t, U, Udot, Y, ctx));
     ts->ifuncs++;
   }
-  if (imex) {
+  if (imex == PETSC_TRUE) {
     if (!ifunction) PetscCall(VecCopy(Udot, Y));
   } else if (rhsfunction) {
     if (ifunction) {
@@ -899,7 +900,7 @@ PetscErrorCode TSComputeIJacobian_Internal(TS ts, TSIJacobianFn *ijacobian, TSRH
     PetscCallBack("TS callback implicit Jacobian", (*ijacobian)(ts, t, U, Udot, shift, A, B, ctx));
     ts->ijacs++;
   }
-  if (imex) {
+  if (imex == PETSC_TRUE) {
     if (!ijacobian) { /* system was written as Udot = G(t,U) */
       PetscBool assembled;
       if (rhsjacobian) {
@@ -912,7 +913,7 @@ PetscErrorCode TSComputeIJacobian_Internal(TS ts, TSIJacobianFn *ijacobian, TSRH
       }
       PetscCall(MatZeroEntries(A));
       PetscCall(MatAssembled(A, &assembled));
-      if (!assembled) {
+      if (assembled == PETSC_FALSE) {
         PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
         PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
       }
@@ -920,7 +921,7 @@ PetscErrorCode TSComputeIJacobian_Internal(TS ts, TSIJacobianFn *ijacobian, TSRH
       if (A != B) {
         PetscCall(MatZeroEntries(B));
         PetscCall(MatAssembled(B, &assembled));
-        if (!assembled) {
+        if (assembled == PETSC_FALSE) {
           PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
           PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
         }
@@ -942,13 +943,13 @@ PetscErrorCode TSComputeIJacobian_Internal(TS ts, TSIJacobianFn *ijacobian, TSRH
       PetscCall(DMTSGetRHSFunction(dm, &rhsfunction, NULL));
       PetscCall(VecGetState(U, &Ustate));
       PetscCall(VecStateCompare(Ustate, ts->rhsjacobian.Xstate, &same));
-      if ((rhsjacobian == TSComputeRHSJacobianConstant || (ts->rhsjacobian.time == t && (ts->problem_type == TS_LINEAR || same) && rhsfunction != TSComputeRHSFunctionLinear)) && ts->rhsjacobian.scale == -1.) { /* No need to recompute RHSJacobian */
+      if ((rhsjacobian == TSComputeRHSJacobianConstant || (ts->rhsjacobian.time == t && (ts->problem_type == TS_LINEAR || same == PETSC_TRUE) && rhsfunction != TSComputeRHSFunctionLinear)) && ts->rhsjacobian.scale == -1.) { /* No need to recompute RHSJacobian */
         PetscCall(MatShift(A, shift - ts->rhsjacobian.shift)); /* revert the old shift and add the new shift with a single call to MatShift */
         if (A != B) PetscCall(MatShift(B, shift - ts->rhsjacobian.shift));
       } else {
         PetscBool flg;
 
-        if (ts->rhsjacobian.reuse) { /* Undo the damage */
+        if (ts->rhsjacobian.reuse == PETSC_TRUE) { /* Undo the damage */
           /* MatScale has a short path for this case.
              However, this code path is taken the first time TSComputeRHSJacobian is called
              and the matrices have not been assembled yet */
@@ -957,7 +958,7 @@ PetscErrorCode TSComputeIJacobian_Internal(TS ts, TSIJacobianFn *ijacobian, TSRH
         PetscCall(TSComputeRHSJacobian(ts, t, U, A, B));
         PetscCall(SNESGetUseMatrixFree(ts->snes, NULL, &flg));
         /* since -snes_mf_operator uses the full SNES function it does not need to be shifted or scaled here */
-        if (!flg) {
+        if (flg == PETSC_FALSE) {
           PetscCall(MatScale(A, -1));
           PetscCall(MatShift(A, shift));
         }
@@ -2060,7 +2061,7 @@ PetscErrorCode TSLoad(TS ts, PetscViewer viewer)
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
-  PetscCheck(isbinary, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid viewer; open viewer with PetscViewerBinaryOpen()");
+  PetscCheck(isbinary == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid viewer; open viewer with PetscViewerBinaryOpen()");
 
   PetscCall(PetscViewerBinaryRead(viewer, &classid, 1, NULL, PETSC_INT));
   PetscCheck(classid == TS_FILE_CLASSID, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONG, "Not TS next in file");
@@ -2164,7 +2165,7 @@ PetscErrorCode TSView(TS ts, PetscViewer viewer)
 #if PetscDefined(HAVE_SAWS)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSAWS, &issaws));
 #endif
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)ts, viewer));
     if (ts->ops->view) {
       PetscCall(PetscViewerASCIIPushTab(viewer));
@@ -2181,12 +2182,12 @@ PetscErrorCode TSView(TS ts, PetscViewer viewer)
     if (ts->ijacs) PetscCall(PetscViewerASCIIPrintf(viewer, "  total number of I Jacobian evaluations=%" PetscInt_FMT "\n", ts->ijacs));
     if (ts->rhsfuncs) PetscCall(PetscViewerASCIIPrintf(viewer, "  total number of RHS function evaluations=%" PetscInt_FMT "\n", ts->rhsfuncs));
     if (ts->rhsjacs) PetscCall(PetscViewerASCIIPrintf(viewer, "  total number of RHS Jacobian evaluations=%" PetscInt_FMT "\n", ts->rhsjacs));
-    if (ts->usessnes) {
+    if (ts->usessnes == PETSC_TRUE) {
       PetscBool lin;
       if (ts->problem_type == TS_NONLINEAR) PetscCall(PetscViewerASCIIPrintf(viewer, "  total number of nonlinear solver iterations=%" PetscInt_FMT "\n", ts->snes_its));
       PetscCall(PetscViewerASCIIPrintf(viewer, "  total number of linear solver iterations=%" PetscInt_FMT "\n", ts->ksp_its));
       PetscCall(PetscObjectTypeCompareAny((PetscObject)ts->snes, &lin, SNESKSPONLY, SNESKSPTRANSPOSEONLY, ""));
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  total number of %slinear solve failures=%" PetscInt_FMT "\n", lin ? "" : "non", ts->num_snes_failures));
+      PetscCall(PetscViewerASCIIPrintf(viewer, "  total number of %slinear solve failures=%" PetscInt_FMT "\n", lin == PETSC_TRUE ? "" : "non", ts->num_snes_failures));
     }
     PetscCall(PetscViewerASCIIPrintf(viewer, "  total number of rejected steps=%" PetscInt_FMT "\n", ts->reject));
     if (ts->vrtol) PetscCall(PetscViewerASCIIPrintf(viewer, "  using vector of relative error tolerances, "));
@@ -2196,11 +2197,11 @@ PetscErrorCode TSView(TS ts, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(TSAdaptView(ts->adapt, viewer));
     PetscCall(PetscViewerASCIIPopTab(viewer));
-  } else if (isstring) {
+  } else if (isstring == PETSC_TRUE) {
     PetscCall(TSGetType(ts, &type));
     PetscCall(PetscViewerStringSPrintf(viewer, " TSType: %-7.7s", type));
     PetscTryTypeMethod(ts, view, viewer);
-  } else if (isbinary) {
+  } else if (isbinary == PETSC_TRUE) {
     PetscInt    classid = TS_FILE_CLASSID;
     MPI_Comm    comm;
     PetscMPIInt rank;
@@ -2219,7 +2220,7 @@ PetscErrorCode TSView(TS ts, PetscViewer viewer)
     PetscCall(VecView(ts->vec_sol, viewer));
     PetscCall(DMGetDMTS(ts->dm, &sdm));
     PetscCall(DMTSView(sdm, viewer));
-  } else if (isdraw) {
+  } else if (isdraw == PETSC_TRUE) {
     PetscDraw draw;
     char      str[36];
     PetscReal x, y, bottom, h;
@@ -2236,13 +2237,13 @@ PetscErrorCode TSView(TS ts, PetscViewer viewer)
     if (ts->snes) PetscCall(SNESView(ts->snes, viewer));
     PetscCall(PetscDrawPopCurrentPoint(draw));
 #if PetscDefined(HAVE_SAWS)
-  } else if (issaws) {
+  } else if (issaws == PETSC_TRUE) {
     PetscMPIInt rank;
     const char *name;
 
     PetscCall(PetscObjectGetName((PetscObject)ts, &name));
     PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
-    if (!((PetscObject)ts)->amsmem && rank == 0) {
+    if (((PetscObject)ts)->amsmem == PETSC_FALSE && rank == 0) {
       char dir[1024];
 
       PetscCall(PetscObjectViewSAWs((PetscObject)ts, viewer));
@@ -2254,7 +2255,7 @@ PetscErrorCode TSView(TS ts, PetscViewer viewer)
     PetscTryTypeMethod(ts, view, viewer);
 #endif
   }
-  if (ts->snes && ts->usessnes) {
+  if (ts->snes && ts->usessnes == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(SNESView(ts->snes, viewer));
     PetscCall(PetscViewerASCIIPopTab(viewer));
@@ -2628,7 +2629,7 @@ PetscErrorCode TSSetTimeError(TS ts, Vec v)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
-  PetscCheck(ts->setupcalled, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call TSSetUp() first");
+  PetscCheck(ts->setupcalled == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call TSSetUp() first");
   PetscTryTypeMethod(ts, settimeerror, v);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2706,7 +2707,7 @@ static PetscErrorCode TSSetExactFinalTimeDefault(TS ts)
   PetscCall(TSAdaptSetDefaultType(ts->adapt, ts->default_adapt_type));
 
   PetscCall(PetscObjectTypeCompare((PetscObject)ts->adapt, TSADAPTNONE, &isnone));
-  if (!isnone && ts->exact_final_time == TS_EXACTFINALTIME_UNSPECIFIED) ts->exact_final_time = TS_EXACTFINALTIME_MATCHSTEP;
+  if (isnone == PETSC_FALSE && ts->exact_final_time == TS_EXACTFINALTIME_UNSPECIFIED) ts->exact_final_time = TS_EXACTFINALTIME_MATCHSTEP;
   else if (ts->exact_final_time == TS_EXACTFINALTIME_UNSPECIFIED) ts->exact_final_time = TS_EXACTFINALTIME_INTERPOLATE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2742,7 +2743,7 @@ PetscErrorCode TSSetUp(TS ts)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
-  if (ts->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ts->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   if (!((PetscObject)ts)->type_name) {
     PetscCall(TSGetIFunction(ts, NULL, &ifun, NULL));
@@ -2856,7 +2857,7 @@ PetscErrorCode TSReset(TS ts)
 
   PetscCall(MatDestroy(&ts->Jacprhs));
   PetscCall(MatDestroy(&ts->Jacp));
-  if (ts->forward_solve) PetscCall(TSForwardReset(ts));
+  if (ts->forward_solve == PETSC_TRUE) PetscCall(TSForwardReset(ts));
   if (ts->quadraturets) {
     PetscCall(TSReset(ts->quadraturets));
     PetscCall(VecDestroy(&ts->vec_costintegrand));
@@ -2911,7 +2912,7 @@ PetscErrorCode TSDestroy(TS *ts)
 
   PetscCall(TSReset(*ts));
   PetscCall(TSAdjointReset(*ts));
-  if ((*ts)->forward_solve) PetscCall(TSForwardReset(*ts));
+  if ((*ts)->forward_solve == PETSC_TRUE) PetscCall(TSForwardReset(*ts));
   PetscCall(TSResizeReset(*ts));
 
   /* if memory was published with SAWs then destroy it */
@@ -3430,7 +3431,7 @@ PetscErrorCode TSPreStep(TS ts)
     PetscCallBack("TS callback preset", (*ts->prestep)(ts));
     PetscCall(TSGetSolution(ts, &U));
     PetscCall(VecStateCompareUpdate(U, &Ustate, &same));
-    if (!same) PetscCall(TSRestartStep(ts));
+    if (same == PETSC_FALSE) PetscCall(TSRestartStep(ts));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3626,7 +3627,7 @@ PetscErrorCode TSPostEvaluate(TS ts)
     PetscCall(VecGetState(U, &Ustate));
     PetscCallBack("TS callback postevaluate", (*ts->postevaluate)(ts));
     PetscCall(VecStateCompareUpdate(U, &Ustate, &same));
-    if (!same) PetscCall(TSRestartStep(ts));
+    if (same == PETSC_FALSE) PetscCall(TSRestartStep(ts));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3706,7 +3707,7 @@ PetscErrorCode TSPostStep(TS ts)
     PetscCallBack("TS callback poststep", (*ts->poststep)(ts));
     PetscCall(TSGetSolution(ts, &U));
     PetscCall(VecStateCompareUpdate(U, &Ustate, &same));
-    if (!same) PetscCall(TSRestartStep(ts));
+    if (same == PETSC_FALSE) PetscCall(TSRestartStep(ts));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3808,9 +3809,9 @@ PetscErrorCode TSStep(TS ts)
     ts->stepresize   = PETSC_FALSE;
   }
 
-  if (ts->reason < 0 && ts->errorifstepfailed) {
+  if (ts->reason < 0 && ts->errorifstepfailed == PETSC_TRUE) {
     PetscCall(TSMonitorCancel(ts));
-    if (ts->usessnes && ts->snes) PetscCall(SNESMonitorCancel(ts->snes));
+    if (ts->usessnes == PETSC_TRUE && ts->snes) PetscCall(SNESMonitorCancel(ts->snes));
     PetscCheck(ts->reason != TS_DIVERGED_NONLINEAR_SOLVE, PetscObjectComm((PetscObject)ts), PETSC_ERR_NOT_CONVERGED, "TSStep has failed due to %s, increase -ts_max_snes_failures or use unlimited to attempt recovery", TSConvergedReasons[ts->reason]);
     SETERRQ(PetscObjectComm((PetscObject)ts), PETSC_ERR_NOT_CONVERGED, "TSStep has failed due to %s", TSConvergedReasons[ts->reason]);
   }
@@ -4263,8 +4264,8 @@ PetscErrorCode TSResize(TS ts)
     PetscCall(VecLockReadPush(ts->vec_sol));
     PetscCallBack("TS callback resize setup", (*ts->resizesetup)(ts, ts->steps, ts->ptime, ts->vec_sol, &ts->stepresize, ts->resizectx));
     PetscCall(VecLockReadPop(ts->vec_sol));
-    if (ts->stepresize) {
-      if (ts->resizerollback) {
+    if (ts->stepresize == PETSC_TRUE) {
+      if (ts->resizerollback == PETSC_TRUE) {
         PetscCall(TSRollBack(ts));
         ts->time_step = ts->time_step0;
       }
@@ -4343,7 +4344,7 @@ PetscErrorCode TSSolve(TS ts, Vec u)
       PetscCall(VecDestroy(&solution)); /* grant ownership */
     }
     PetscCall(VecCopy(u, ts->vec_sol));
-    PetscCheck(!ts->forward_solve, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "Sensitivity analysis does not support the mode TS_EXACTFINALTIME_INTERPOLATE");
+    PetscCheck(ts->forward_solve == PETSC_FALSE, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "Sensitivity analysis does not support the mode TS_EXACTFINALTIME_INTERPOLATE");
   } else if (u) PetscCall(TSSetSolution(ts, u));
   PetscCall(TSSetUp(ts));
   PetscCall(TSTrajectorySetUp(ts->trajectory, ts));
@@ -4357,12 +4358,12 @@ PetscErrorCode TSSolve(TS ts, Vec u)
     if (!ts->eval_times->sol_vecs) PetscCall(VecDuplicateVecs(ts->vec_sol, ts->eval_times->num_time_points, &ts->eval_times->sol_vecs));
     for (PetscInt i = 0; i < ts->eval_times->num_time_points; i++) {
       PetscBool is_close = PetscIsCloseAtTol(ts->ptime, ts->eval_times->time_points[i], ts->eval_times->reltol * ts->time_step + ts->eval_times->abstol, 0);
-      if (ts->ptime <= ts->eval_times->time_points[i] || is_close) {
+      if (ts->ptime <= ts->eval_times->time_points[i] || is_close == PETSC_TRUE) {
         ts->eval_times->time_point_idx = i;
 
         PetscBool is_ptime_in_sol_times = PETSC_FALSE; // If current solution has already been saved, we should not save it again
         if (ts->eval_times->sol_idx > 0) is_ptime_in_sol_times = PetscIsCloseAtTol(ts->ptime, ts->eval_times->sol_times[ts->eval_times->sol_idx - 1], ts->eval_times->reltol * ts->time_step + ts->eval_times->abstol, 0);
-        if (is_close && !is_ptime_in_sol_times) {
+        if (is_close == PETSC_TRUE && is_ptime_in_sol_times == PETSC_FALSE) {
           PetscCall(VecCopy(ts->vec_sol, ts->eval_times->sol_vecs[ts->eval_times->sol_idx]));
           ts->eval_times->sol_times[ts->eval_times->sol_idx] = ts->ptime;
           ts->eval_times->sol_idx++;
@@ -4373,7 +4374,7 @@ PetscErrorCode TSSolve(TS ts, Vec u)
     }
   }
 
-  if (ts->forward_solve) PetscCall(TSForwardSetUp(ts));
+  if (ts->forward_solve == PETSC_TRUE) PetscCall(TSForwardSetUp(ts));
 
   /* reset number of steps only when the step is not restarted. ARKIMEX
      restarts the step after an event. Resetting these counters in such case causes
@@ -4398,7 +4399,7 @@ PetscErrorCode TSSolve(TS ts, Vec u)
 
     if (ts->eval_times) maxdt = ts->eval_times->time_points[ts->eval_times->time_point_idx] - ts->ptime;
     else maxdt = ts->max_time - ts->ptime;
-    ts->time_step = dt >= maxdt ? maxdt : (PetscIsCloseAtTol(dt, maxdt, 10 * PETSC_MACHINE_EPSILON, 0) ? maxdt : dt);
+    ts->time_step = dt >= maxdt ? maxdt : (PetscIsCloseAtTol(dt, maxdt, 10 * PETSC_MACHINE_EPSILON, 0) == PETSC_TRUE ? maxdt : dt);
   }
   ts->reason = TS_CONVERGED_ITERATING;
 
@@ -4408,10 +4409,10 @@ PetscErrorCode TSSolve(TS ts, Vec u)
     PetscBool         flg;
     static PetscBool  incall = PETSC_FALSE;
 
-    if (!incall) {
+    if (incall == PETSC_FALSE) {
       /* Estimate the convergence rate of the time discretization */
       PetscCall(PetscOptionsCreateViewer(PetscObjectComm((PetscObject)ts), ((PetscObject)ts)->options, ((PetscObject)ts)->prefix, "-ts_convergence_estimate", &viewer, &format, &flg));
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         PetscConvEst conv;
         DM           dm;
         PetscReal   *alpha; /* Convergence rate of the solution error for each field in the L_2 norm */
@@ -4460,38 +4461,38 @@ PetscErrorCode TSSolve(TS ts, Vec u)
     ts->start_step = ts->steps; // records starting step
     while (!ts->reason) {
       PetscCall(TSMonitor(ts, ts->steps, ts->ptime, ts->vec_sol));
-      if (!ts->steprollback || (ts->stepresize && ts->resizerollback)) PetscCall(TSPreStep(ts));
+      if (ts->steprollback == PETSC_FALSE || (ts->stepresize == PETSC_TRUE && ts->resizerollback == PETSC_TRUE)) PetscCall(TSPreStep(ts));
       PetscCall(TSStep(ts));
-      if (ts->testjacobian) PetscCall(TSRHSJacobianTest(ts, NULL));
-      if (ts->testjacobiantranspose) PetscCall(TSRHSJacobianTestTranspose(ts, NULL));
-      if (ts->quadraturets && ts->costintegralfwd) { /* Must evaluate the cost integral before event is handled. The cost integral value can also be rolled back. */
-        if (ts->reason >= 0) ts->steps--;            /* Revert the step number changed by TSStep() */
+      if (ts->testjacobian == PETSC_TRUE) PetscCall(TSRHSJacobianTest(ts, NULL));
+      if (ts->testjacobiantranspose == PETSC_TRUE) PetscCall(TSRHSJacobianTestTranspose(ts, NULL));
+      if (ts->quadraturets && ts->costintegralfwd == PETSC_TRUE) { /* Must evaluate the cost integral before event is handled. The cost integral value can also be rolled back. */
+        if (ts->reason >= 0) ts->steps--;                          /* Revert the step number changed by TSStep() */
         PetscCall(TSForwardCostIntegral(ts));
         if (ts->reason >= 0) ts->steps++;
       }
-      if (ts->forward_solve) {            /* compute forward sensitivities before event handling because postevent() may change RHS and jump conditions may have to be applied */
-        if (ts->reason >= 0) ts->steps--; /* Revert the step number changed by TSStep() */
+      if (ts->forward_solve == PETSC_TRUE) { /* compute forward sensitivities before event handling because postevent() may change RHS and jump conditions may have to be applied */
+        if (ts->reason >= 0) ts->steps--;    /* Revert the step number changed by TSStep() */
         PetscCall(TSForwardStep(ts));
         if (ts->reason >= 0) ts->steps++;
       }
       PetscCall(TSPostEvaluate(ts));
       PetscCall(TSEventHandler(ts)); /* The right-hand side may be changed due to event. Be careful with Any computation using the RHS information after this point. */
-      if (ts->steprollback) PetscCall(TSPostEvaluate(ts));
-      if (!ts->steprollback && ts->resizerollback) PetscCall(TSResize(ts));
+      if (ts->steprollback == PETSC_TRUE) PetscCall(TSPostEvaluate(ts));
+      if (ts->steprollback == PETSC_FALSE && ts->resizerollback == PETSC_TRUE) PetscCall(TSResize(ts));
       /* check convergence */
       if (!ts->reason) {
         if ((ts->steps - ts->start_step) >= ts->run_steps) ts->reason = TS_CONVERGED_ITS;
         else if (ts->steps >= ts->max_steps) ts->reason = TS_CONVERGED_ITS;
         else if (ts->ptime >= ts->max_time) ts->reason = TS_CONVERGED_TIME;
       }
-      if (!ts->steprollback) {
+      if (ts->steprollback == PETSC_FALSE) {
         PetscCall(TSTrajectorySet(ts->trajectory, ts, ts->steps, ts->ptime, ts->vec_sol));
         PetscCall(TSPostStep(ts));
-        if (!ts->resizerollback) PetscCall(TSResize(ts));
+        if (ts->resizerollback == PETSC_FALSE) PetscCall(TSResize(ts));
 
         if (ts->eval_times && ts->eval_times->time_point_idx < ts->eval_times->num_time_points && ts->reason >= 0) {
           PetscCheck(ts->eval_times->worktol > 0, PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "Unexpected state !(eval_times->worktol > 0) in TSSolve()");
-          if (PetscIsCloseAtTol(ts->ptime, ts->eval_times->time_points[ts->eval_times->time_point_idx], ts->eval_times->worktol, 0)) {
+          if (PetscIsCloseAtTol(ts->ptime, ts->eval_times->time_points[ts->eval_times->time_point_idx], ts->eval_times->worktol, 0) == PETSC_TRUE) {
             ts->eval_times->sol_times[ts->eval_times->sol_idx] = ts->ptime;
             PetscCall(VecCopy(ts->vec_sol, ts->eval_times->sol_vecs[ts->eval_times->sol_idx]));
             ts->eval_times->sol_idx++;
@@ -4518,7 +4519,7 @@ PetscErrorCode TSSolve(TS ts, Vec u)
   PetscCall(TSViewFromOptions(ts, NULL, "-ts_view"));
   PetscCall(VecViewFromOptions(solution, (PetscObject)ts, "-ts_view_solution"));
   PetscCall(PetscObjectSAWsBlock((PetscObject)ts));
-  if (ts->adjoint_solve) PetscCall(TSAdjointSolve(ts));
+  if (ts->adjoint_solve == PETSC_TRUE) PetscCall(TSAdjointSolve(ts));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -5542,9 +5543,9 @@ PetscErrorCode TSErrorWeightedNorm(TS ts, Vec U, Vec Y, NormType wnormtype, Pets
     if (norma_loc) *norma = PetscSqrtReal(PetscSqr(*norma) / norma_loc);
     if (normr_loc) *normr = PetscSqrtReal(PetscSqr(*normr) / normr_loc);
   }
-  PetscCheck(!PetscIsInfOrNanScalar(*norm), PetscObjectComm((PetscObject)ts), PETSC_ERR_FP, "Infinite or not-a-number generated in norm");
-  PetscCheck(!PetscIsInfOrNanScalar(*norma), PetscObjectComm((PetscObject)ts), PETSC_ERR_FP, "Infinite or not-a-number generated in norma");
-  PetscCheck(!PetscIsInfOrNanScalar(*normr), PetscObjectComm((PetscObject)ts), PETSC_ERR_FP, "Infinite or not-a-number generated in normr");
+  PetscCheck(PetscIsInfOrNanScalar(*norm) == PETSC_FALSE, PetscObjectComm((PetscObject)ts), PETSC_ERR_FP, "Infinite or not-a-number generated in norm");
+  PetscCheck(PetscIsInfOrNanScalar(*norma) == PETSC_FALSE, PetscObjectComm((PetscObject)ts), PETSC_ERR_FP, "Infinite or not-a-number generated in norma");
+  PetscCheck(PetscIsInfOrNanScalar(*normr) == PETSC_FALSE, PetscObjectComm((PetscObject)ts), PETSC_ERR_FP, "Infinite or not-a-number generated in normr");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -5584,9 +5585,9 @@ PetscErrorCode TSErrorWeightedENorm(TS ts, Vec E, Vec U, Vec Y, NormType wnormty
     if (norma_loc) *norma = PetscSqrtReal(PetscSqr(*norma) / norma_loc);
     if (normr_loc) *normr = PetscSqrtReal(PetscSqr(*normr) / normr_loc);
   }
-  PetscCheck(!PetscIsInfOrNanScalar(*norm), PetscObjectComm((PetscObject)ts), PETSC_ERR_FP, "Infinite or not-a-number generated in norm");
-  PetscCheck(!PetscIsInfOrNanScalar(*norma), PetscObjectComm((PetscObject)ts), PETSC_ERR_FP, "Infinite or not-a-number generated in norma");
-  PetscCheck(!PetscIsInfOrNanScalar(*normr), PetscObjectComm((PetscObject)ts), PETSC_ERR_FP, "Infinite or not-a-number generated in normr");
+  PetscCheck(PetscIsInfOrNanScalar(*norm) == PETSC_FALSE, PetscObjectComm((PetscObject)ts), PETSC_ERR_FP, "Infinite or not-a-number generated in norm");
+  PetscCheck(PetscIsInfOrNanScalar(*norma) == PETSC_FALSE, PetscObjectComm((PetscObject)ts), PETSC_ERR_FP, "Infinite or not-a-number generated in norma");
+  PetscCheck(PetscIsInfOrNanScalar(*normr) == PETSC_FALSE, PetscObjectComm((PetscObject)ts), PETSC_ERR_FP, "Infinite or not-a-number generated in normr");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -5734,7 +5735,7 @@ PetscErrorCode TSRollBack(TS ts)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
-  PetscCheck(!ts->steprollback, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "TSRollBack already called");
+  PetscCheck(ts->steprollback == PETSC_FALSE, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONGSTATE, "TSRollBack already called");
   PetscTryTypeMethod(ts, rollback);
   PetscCall(VecCopy(ts->vec_sol0, ts->vec_sol));
   ts->time_step  = ts->ptime - ts->ptime_prev;
@@ -5871,7 +5872,7 @@ PetscErrorCode TSComputeIJacobianDefaultColor(TS ts, PetscReal t, Vec U, Vec Udo
 
     PetscCall(TSGetDM(ts, &dm));
     PetscCall(DMHasColoring(dm, &hascolor));
-    if (hascolor && !matcolor) {
+    if (hascolor == PETSC_TRUE && matcolor == PETSC_FALSE) {
       PetscCall(DMCreateColoring(dm, IS_COLORING_GLOBAL, &iscoloring));
       PetscCall(MatFDColoringCreate(B, iscoloring, &color));
       PetscCall(MatFDColoringSetFunction(color, (MatFDColoringFn *)SNESTSFormFunction, (void *)ts));
@@ -6278,7 +6279,7 @@ PetscErrorCode TSSetEvaluationTimes(TS ts, PetscInt n, PetscReal time_points[])
   }
   ts->eval_times->num_time_points = n;
   PetscCall(PetscSortedReal(n, time_points, &is_sorted));
-  PetscCheck(is_sorted, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONG, "time_points array must be sorted");
+  PetscCheck(is_sorted == PETSC_TRUE, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONG, "time_points array must be sorted");
   PetscCall(PetscArraycpy(ts->eval_times->time_points, time_points, n));
   // Note: ts->vec_sol not guaranteed to exist, so ts->eval_times->sol_vecs allocated at TSSolve time
   PetscFunctionReturn(PETSC_SUCCESS);

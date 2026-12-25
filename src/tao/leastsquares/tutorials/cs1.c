@@ -63,7 +63,7 @@ static PetscErrorCode SetTaoOptionsFromUserOptions(Tao tao, AppCtx *ctx)
 
   PetscFunctionBeginUser;
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOBRGN, &isbrgn));
-  if (isbrgn) {
+  if (isbrgn == PETSC_TRUE) {
     switch (ctx->tType) {
     case TEST_LM:
       PetscCall(TaoBRGNSetRegularizationType(tao, TAOBRGN_REGULARIZATION_LM));
@@ -87,7 +87,7 @@ static PetscErrorCode TestOutType(Tao tao, AppCtx *ctx)
 
   PetscFunctionBeginUser;
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOBRGN, &isbrgn));
-  if (isbrgn) {
+  if (isbrgn == PETSC_TRUE) {
     TaoBRGNRegularizationType type;
 
     PetscCall(TaoBRGNGetRegularizationType(tao, &type));
@@ -181,7 +181,7 @@ int main(int argc, char **argv)
   PetscCall(TaoSolve(tao));
 
   /* XH: Debug: View the result, function and Jacobian.  */
-  if (user.view_sol) {
+  if (user.view_sol == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "-------- result x, residual f=A*x-b, and Jacobian=A. -------- \n"));
     PetscCall(VecView(x, PETSC_VIEWER_STDOUT_SELF));
     PetscCall(VecView(f, PETSC_VIEWER_STDOUT_SELF));

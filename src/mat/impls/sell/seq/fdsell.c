@@ -29,7 +29,7 @@ PetscErrorCode MatGetColumnIJ_SeqSELL_Color(Mat A, PetscInt oshift, PetscBool sy
   for (i = 0; i < totalslices; i++) { /* loop over slices */
     for (j = a->sliidx[i], row = 0; j < a->sliidx[i + 1]; j++, row = ((row + 1) & 0x07)) {
       isnonzero = (PetscBool)((j - a->sliidx[i]) / 8 < a->rlen[8 * i + row]);
-      if (isnonzero) collengths[a->colidx[j]]++;
+      if (isnonzero == PETSC_TRUE) collengths[a->colidx[j]]++;
     }
   }
 
@@ -40,7 +40,7 @@ PetscErrorCode MatGetColumnIJ_SeqSELL_Color(Mat A, PetscInt oshift, PetscBool sy
   for (i = 0; i < totalslices; i++) { /* loop over slices */
     for (j = a->sliidx[i], row = 0; j < a->sliidx[i + 1]; j++, row = ((row + 1) & 0x07)) {
       isnonzero = (PetscBool)((j - a->sliidx[i]) / 8 < a->rlen[8 * i + row]);
-      if (isnonzero) {
+      if (isnonzero == PETSC_TRUE) {
         col                                         = a->colidx[j];
         cspidx[cia[col] + collengths[col] - oshift] = j;                    /* index of a->colidx */
         cja[cia[col] + collengths[col] - oshift]    = 8 * i + row + oshift; /* row index */

@@ -147,7 +147,7 @@ static PetscErrorCode SetupDiscretization(DM mesh, DM mesh_sum, PetscErrorCode (
     // Turn off automatic quadrature selection as a test
     PetscCall(DMGetDS(mesh_sum, &ds));
     PetscCall(PetscDSGetForceQuad(ds, &force));
-    if (force) PetscCall(PetscDSSetForceQuad(ds, PETSC_FALSE));
+    if (force == PETSC_TRUE) PetscCall(PetscDSSetForceQuad(ds, PETSC_FALSE));
   }
 
   /* Create FE objects and give them names so that options can be set from

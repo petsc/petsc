@@ -181,7 +181,7 @@ static PetscErrorCode PhysicsRiemann_Shallow_Exact(void *vctx, PetscInt m, const
       fr  = (R.h < h) ? PetscSqrtScalar(0.5 * g * (h * h - R.h * R.h) * (1 / R.h - 1 / h)) /* shock */
                       : 2 * PetscSqrtScalar(g * h) - 2 * PetscSqrtScalar(g * R.h);         /* rarefaction */
       res = R.u - L.u + fr + fl;
-      PetscCheck(!PetscIsInfOrNanScalar(res), PETSC_COMM_SELF, PETSC_ERR_FP, "Infinity or Not-a-Number generated in computation");
+      PetscCheck(PetscIsInfOrNanScalar(res) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_FP, "Infinity or Not-a-Number generated in computation");
       if (PetscAbsScalar(res) < PETSC_SQRT_MACHINE_EPSILON || (i > 0 && PetscAbsScalar(h - h0) < PETSC_SQRT_MACHINE_EPSILON)) {
         star.h = h;
         star.u = L.u - fl;
@@ -198,7 +198,7 @@ static PetscErrorCode PhysicsRiemann_Shallow_Exact(void *vctx, PetscInt m, const
       tmp  = h - res / (dfr + dfl);
       if (tmp <= 0) h /= 2; /* Guard against Newton shooting off to a negative thickness */
       else h = tmp;
-      PetscCheck((h > 0) && PetscIsNormalScalar(h), PETSC_COMM_SELF, PETSC_ERR_FP, "non-normal iterate h=%g", (double)h);
+      PetscCheck((h > 0) && PetscIsNormalScalar(h) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FP, "non-normal iterate h=%g", (double)h);
     }
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_NOT_CONVERGED, "Newton iteration for star.h diverged after %" PetscInt_FMT " iterations", i);
   }
@@ -586,7 +586,7 @@ PetscErrorCode FVRHSFunction_2WaySplit(TS ts, PetscReal time, Vec X, Vec F, void
     if (xs == 0) { /* Left Boundary */
       PetscCall(ctx->physics2.inflow(ctx, time, ctx->xmin, ctx->ub));
       for (j = 0; j < dof; j++) {
-        if (ctx->physics2.bcinflowindex[j]) {
+        if (ctx->physics2.bcinflowindex[j] == PETSC_TRUE) {
           for (i = -2; i < 0; i++) x[i * dof + j] = 2.0 * ctx->ub[j] - x[-(i + 1) * dof + j];
         } else {
           for (i = -2; i < 0; i++) x[i * dof + j] = x[j]; /* Outflow */
@@ -596,7 +596,7 @@ PetscErrorCode FVRHSFunction_2WaySplit(TS ts, PetscReal time, Vec X, Vec F, void
     if (xs + xm == Mx) { /* Right Boundary */
       PetscCall(ctx->physics2.inflow(ctx, time, ctx->xmax, ctx->ub));
       for (j = 0; j < dof; j++) {
-        if (ctx->physics2.bcinflowindex[dof + j]) {
+        if (ctx->physics2.bcinflowindex[dof + j] == PETSC_TRUE) {
           for (i = Mx; i < Mx + 2; i++) x[i * dof + j] = 2.0 * ctx->ub[dof + j] - x[(2 * Mx - (i + 1)) * dof + j];
         } else {
           for (i = Mx; i < Mx + 2; i++) x[i * dof + j] = x[(Mx - 1) * dof + j]; /* Outflow */
@@ -1352,12 +1352,12 @@ int main(int argc, char *argv[])
     PetscCall(PetscPrintf(comm, "Mass difference %g\n", (double)mass_difference));
     PetscCall(PetscPrintf(comm, "Final time %g, steps %" PetscInt_FMT "\n", (double)ptime, steps));
     PetscCall(PetscPrintf(comm, "Maximum allowable stepsize according to CFL %g\n", (double)(1.0 / ctx.cfl_idt)));
-    if (ctx.exact) {
+    if (ctx.exact == PETSC_TRUE) {
       PetscReal nrm1 = 0;
       PetscCall(SolutionErrorNorms_2WaySplit(&ctx, da, ptime, X, &nrm1));
       PetscCall(PetscPrintf(comm, "Error ||x-x_e||_1 %g\n", (double)nrm1));
     }
-    if (ctx.simulation) {
+    if (ctx.simulation == PETSC_TRUE) {
       PetscReal          nrm1 = 0;
       PetscViewer        fd;
       char               filename[PETSC_MAX_PATH_LEN] = "binaryoutput";
@@ -1365,7 +1365,7 @@ int main(int argc, char *argv[])
       PetscBool          flg;
       const PetscScalar *ptr_XR;
       PetscCall(PetscOptionsGetString(NULL, NULL, "-f", filename, sizeof(filename), &flg));
-      PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
+      PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
       PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, filename, FILE_MODE_READ, &fd));
       PetscCall(VecDuplicate(X0, &XR));
       PetscCall(VecLoad(XR, fd));
@@ -1397,7 +1397,7 @@ int main(int argc, char *argv[])
     PetscCall(VecDestroy(&Y));
   }
 
-  if (view_final) {
+  if (view_final == PETSC_TRUE) {
     PetscViewer viewer;
     PetscCall(PetscViewerASCIIOpen(PETSC_COMM_WORLD, final_fname, &viewer));
     PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_ASCII_MATLAB));

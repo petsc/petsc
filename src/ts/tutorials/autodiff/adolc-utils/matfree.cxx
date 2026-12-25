@@ -205,7 +205,7 @@ PetscErrorCode PetscAdolcIJacobianTransposeVectorProduct(Mat A_shell, Vec Y, Vec
   /* dF/dx part */
   PetscCall(PetscMalloc1(n, &action));
   PetscCall(PetscLogEventBegin(mctx->event3, 0, 0, 0, 0));
-  if (!mctx->flg) zos_forward(mctx->tag1, m, n, 1, x, NULL);
+  if (mctx->flg == PETSC_FALSE) zos_forward(mctx->tag1, m, n, 1, x, NULL);
   fos_reverse(mctx->tag1, m, n, y, action);
   for (j = info.gys; j < info.gys + info.gym; j++) {
     for (i = info.gxs; i < info.gxs + info.gxm; i++) {
@@ -222,7 +222,7 @@ PetscErrorCode PetscAdolcIJacobianTransposeVectorProduct(Mat A_shell, Vec Y, Vec
 
   /* a * dF/d(xdot) part */
   PetscCall(PetscLogEventBegin(mctx->event4, 0, 0, 0, 0));
-  if (!mctx->flg) {
+  if (mctx->flg == PETSC_FALSE) {
     zos_forward(mctx->tag2, m, n, 1, x, NULL);
     mctx->flg = PETSC_TRUE;
   }
@@ -291,7 +291,7 @@ PetscErrorCode PetscAdolcIJacobianTransposeVectorProductIDMass(Mat A_shell, Vec 
   /* dF/dx part */
   PetscCall(PetscMalloc1(n, &action));
   PetscCall(PetscLogEventBegin(mctx->event3, 0, 0, 0, 0));
-  if (!mctx->flg) zos_forward(mctx->tag1, m, n, 1, x, NULL);
+  if (mctx->flg == PETSC_FALSE) zos_forward(mctx->tag1, m, n, 1, x, NULL);
   fos_reverse(mctx->tag1, m, n, y, action);
   for (j = info.gys; j < info.gys + info.gym; j++) {
     for (i = info.gxs; i < info.gxs + info.gxm; i++) {

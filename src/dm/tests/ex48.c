@@ -36,7 +36,7 @@ PetscErrorCode test_3d(const char filename[], PetscInt dof, PetscBool namefields
   PetscCall(DMDACreate3d(comm, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, M, N, P, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, dof, sw, NULL, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
-  if (namefields) PetscCall(NameFields(da, dof));
+  if (namefields == PETSC_TRUE) PetscCall(NameFields(da, dof));
 
   PetscCall(DMDASetUniformCoordinates(da, 0.0, Lx, 0.0, Ly, 0.0, Lz));
   PetscCall(DMDAGetLocalInfo(da, &info));
@@ -79,7 +79,7 @@ PetscErrorCode test_2d(const char filename[], PetscInt dof, PetscBool namefields
   PetscCall(DMDACreate2d(comm, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, M, N, PETSC_DECIDE, PETSC_DECIDE, dof, sw, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
-  if (namefields) PetscCall(NameFields(da, dof));
+  if (namefields == PETSC_TRUE) PetscCall(NameFields(da, dof));
   PetscCall(DMDASetUniformCoordinates(da, 0.0, Lx, 0.0, Ly, 0.0, Lz));
   PetscCall(DMDAGetLocalInfo(da, &info));
   PetscCall(DMCreateGlobalVector(da, &v));
@@ -118,12 +118,12 @@ PetscErrorCode test_3d_compat(const char filename[], PetscInt dof, PetscBool nam
   PetscCall(DMDACreate3d(comm, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, M, N, P, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, /* dof:*/ 1, sw, NULL, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
-  if (namefields) PetscCall(NameFields(da, 1));
+  if (namefields == PETSC_TRUE) PetscCall(NameFields(da, 1));
 
   PetscCall(DMDASetUniformCoordinates(da, 0.0, Lx, 0.0, Ly, 0.0, Lz));
   PetscCall(DMDAGetLocalInfo(da, &info));
   PetscCall(DMDACreateCompatibleDMDA(da, dof, &daVector));
-  if (namefields) PetscCall(NameFields(daVector, dof));
+  if (namefields == PETSC_TRUE) PetscCall(NameFields(daVector, dof));
   PetscCall(DMCreateGlobalVector(da, &v));
   PetscCall(DMCreateGlobalVector(daVector, &vVector));
   PetscCall(DMDAVecGetArray(da, v, &va));
@@ -170,10 +170,10 @@ PetscErrorCode test_2d_compat(const char filename[], PetscInt dof, PetscBool nam
   PetscCall(DMDACreate2d(comm, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, M, N, PETSC_DECIDE, PETSC_DECIDE, /* dof:*/ 1, sw, NULL, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
-  if (namefields) PetscCall(NameFields(da, 1));
+  if (namefields == PETSC_TRUE) PetscCall(NameFields(da, 1));
   PetscCall(DMDASetUniformCoordinates(da, 0.0, Lx, 0.0, Ly, 0.0, Lz));
   PetscCall(DMDACreateCompatibleDMDA(da, dof, &daVector));
-  if (namefields) PetscCall(NameFields(daVector, dof));
+  if (namefields == PETSC_TRUE) PetscCall(NameFields(daVector, dof));
   PetscCall(DMDAGetLocalInfo(da, &info));
   PetscCall(DMCreateGlobalVector(da, &v));
   PetscCall(DMCreateGlobalVector(daVector, &vVector));

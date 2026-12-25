@@ -113,7 +113,7 @@ PETSC_EXTERN PetscErrorCode DMPlexTransformCreate_Cohesive(DMPlexTransform);
 PetscErrorCode DMPlexTransformRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (DMPlexTransformRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (DMPlexTransformRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   DMPlexTransformRegisterAllCalled = PETSC_TRUE;
 
   PetscCall(DMPlexTransformRegister(DMPLEXTRANSFORMFILTER, DMPlexTransformCreate_Filter));
@@ -202,7 +202,7 @@ PetscErrorCode DMPlexTransformSetType(DMPlexTransform tr, DMPlexTransformType me
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)tr, method, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(DMPlexTransformRegisterAll());
   PetscCall(PetscFunctionListFind(DMPlexTransformList, method, &r));
@@ -317,7 +317,7 @@ PetscErrorCode DMPlexTransformView(DMPlexTransform tr, PetscViewer v)
   PetscCall(PetscViewerCheckWritable(v));
   PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)tr, v));
   PetscCall(PetscObjectTypeCompare((PetscObject)v, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(DMPlexTransformView_Ascii(tr, v));
+  if (isascii == PETSC_TRUE) PetscCall(DMPlexTransformView_Ascii(tr, v));
   PetscTryTypeMethod(tr, view, v);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -351,13 +351,13 @@ PetscErrorCode DMPlexTransformSetFromOptions(DMPlexTransform tr)
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
   PetscObjectOptionsBegin((PetscObject)tr);
   PetscCall(PetscOptionsFList("-dm_plex_transform_type", "DMPlexTransform", "DMPlexTransformSetType", DMPlexTransformList, defName, typeName, sizeof(typeName), &flg));
-  if (flg) PetscCall(DMPlexTransformSetType(tr, typeName));
+  if (flg == PETSC_TRUE) PetscCall(DMPlexTransformSetType(tr, typeName));
   else if (!((PetscObject)tr)->type_name) PetscCall(DMPlexTransformSetType(tr, defName));
   PetscCall(PetscOptionsBool("-dm_plex_transform_label_match_strata", "Only label points of the same stratum as the producing point", "", tr->labelMatchStrata, &match, &flg));
-  if (flg) PetscCall(DMPlexTransformSetMatchStrata(tr, match));
+  if (flg == PETSC_TRUE) PetscCall(DMPlexTransformSetMatchStrata(tr, match));
   PetscCall(PetscOptionsInt("-dm_plex_transform_label_replica_inc", "Increment for the label value to be multiplied by the replica number", "", tr->labelReplicaInc, &tr->labelReplicaInc, NULL));
   PetscCall(PetscOptionsString("-dm_plex_transform_active", "Name for active mesh label", "DMPlexTransformSetActive", active, active, sizeof(active), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     DM       dm;
     DMLabel  label;
     PetscInt values[16];
@@ -366,7 +366,7 @@ PetscErrorCode DMPlexTransformSetFromOptions(DMPlexTransform tr)
     PetscCall(DMPlexTransformGetDM(tr, &dm));
     PetscCall(DMGetLabel(dm, active, &label));
     PetscCall(PetscOptionsIntArray("-dm_plex_transform_active_values", "The label values to be active", "DMPlexTransformSetActive", values, &n, &flg));
-    if (flg && n) {
+    if (flg == PETSC_TRUE && n) {
       DMLabel newlabel;
 
       PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Active", &newlabel));
@@ -582,7 +582,7 @@ PetscErrorCode DMPlexTransformSetUp(DMPlexTransform tr)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
-  if (tr->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (tr->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMPlexTransformGetDM(tr, &dm));
   PetscCall(PetscLogEventBegin(DMPLEXTRANSFORM_SetUp, tr, dm, 0, 0));
   PetscTryTypeMethod(tr, setup);
@@ -2185,7 +2185,7 @@ PetscErrorCode DMPlexTransformMapCoordinates(DMPlexTransform tr, DMPolytopeType 
 static PetscErrorCode DMPlexTransformLabelProducedPoint_Private(DMPlexTransform tr, DMLabel label, PetscInt pp, DMPolytopeType pct, PetscInt p, DMPolytopeType ct, PetscInt r, PetscInt val)
 {
   PetscFunctionBeginHot;
-  if (tr->labelMatchStrata && pct != ct) PetscFunctionReturn(PETSC_SUCCESS);
+  if (tr->labelMatchStrata == PETSC_TRUE && pct != ct) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMLabelSetValue(label, p, val + tr->labelReplicaInc * r));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2255,9 +2255,9 @@ static PetscErrorCode DMPlexTransformCreateLabels(DMPlexTransform tr, DM rdm)
 
     PetscCall(DMGetLabelName(dm, l, &lname));
     PetscCall(PetscStrcmp(lname, "depth", &isDepth));
-    if (isDepth) continue;
+    if (isDepth == PETSC_TRUE) continue;
     PetscCall(PetscStrcmp(lname, "celltype", &isCellType));
-    if (isCellType) continue;
+    if (isCellType == PETSC_TRUE) continue;
     PetscCall(DMCreateLabel(rdm, lname));
     PetscCall(DMGetLabel(dm, lname, &label));
     PetscCall(DMGetLabel(rdm, lname, &labelNew));
@@ -2524,7 +2524,7 @@ static PetscErrorCode DMPlexTransformSetCoordinates(DMPlexTransform tr, DM rdm)
   PetscCall(DMGetSparseLocalize(dm, &sparseLocalize));
   PetscCall(DMSetSparseLocalize(rdm, sparseLocalize));
   PetscCall(DMGetPeriodicity(dm, &maxCell, &Lstart, &L));
-  if (localized) {
+  if (localized == PETSC_TRUE) {
     /* Localize coordinates of new vertices */
     localizeVertices = PETSC_TRUE;
     /* If we do not have a mechanism for automatically localizing cell coordinates, we need to compute them explicitly for every divided cell */
@@ -2565,7 +2565,7 @@ static PetscErrorCode DMPlexTransformSetCoordinates(DMPlexTransform tr, DM rdm)
   PetscCall(PetscSectionSetUp(coordSectionNew));
   PetscCall(DMSetCoordinateSection(rdm, PETSC_DETERMINE, coordSectionNew));
 
-  if (localizeCells) {
+  if (localizeCells == PETSC_TRUE) {
     PetscCall(DMGetCoordinateDM(rdm, &cdmNew));
     PetscCall(DMClone(cdmNew, &cdmCellNew));
     PetscCall(DMSetCellCoordinateDM(rdm, cdmCellNew));
@@ -2650,7 +2650,7 @@ static PetscErrorCode DMPlexTransformSetCoordinates(DMPlexTransform tr, DM rdm)
         break;
       }
     }
-    if (hasVertex) {
+    if (hasVertex == PETSC_TRUE) {
       const PetscScalar *icoords = NULL;
       const PetscScalar *array   = NULL;
       PetscScalar       *pcoords = NULL;
@@ -2662,7 +2662,7 @@ static PetscErrorCode DMPlexTransformSetCoordinates(DMPlexTransform tr, DM rdm)
       icoords = pcoords;
       Nv      = Nc / dEo;
       if (ct != DM_POLYTOPE_POINT) {
-        if (localizeVertices && maxCell) {
+        if (localizeVertices == PETSC_TRUE && maxCell) {
           PetscScalar anchor[3];
 
           for (d = 0; d < dEo; ++d) anchor[d] = pcoords[d];
@@ -2690,7 +2690,7 @@ static PetscErrorCode DMPlexTransformSetCoordinates(DMPlexTransform tr, DM rdm)
   PetscCall(VecDestroy(&coordsLocalNew));
   PetscCall(PetscSectionDestroy(&coordSectionNew));
   /* Then set coordinates for cells by localizing */
-  if (!localizeCells) PetscCall(DMLocalizeCoordinates(rdm));
+  if (localizeCells == PETSC_FALSE) PetscCall(DMLocalizeCoordinates(rdm));
   else {
     VecType     vtype;
     PetscInt    coordSizeNew, bs;
@@ -2859,7 +2859,7 @@ PetscErrorCode DMPlexTransformAdaptLabel(DM dm, PETSC_UNUSED Vec metric, DMLabel
   PetscCall(DMPlexTransformCreateDiscLabels(tr, *rdm));
   PetscCall(DMCopyDisc(dm, *rdm));
   PetscCall(DMPlexGetSaveTransform(dm, &save));
-  if (save) PetscCall(DMPlexSetTransform(*rdm, tr));
+  if (save == PETSC_TRUE) PetscCall(DMPlexSetTransform(*rdm, tr));
   PetscCall(DMPlexTransformDestroy(&tr));
   ((DM_Plex *)(*rdm)->data)->useHashLocation = ((DM_Plex *)dm->data)->useHashLocation;
   PetscFunctionReturn(PETSC_SUCCESS);

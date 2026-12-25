@@ -20,20 +20,20 @@ static PetscErrorCode TSTrajectorySet_Basic(TSTrajectory tj, TS ts, PetscInt ste
   PetscCall(PetscViewerSetUp(tjbasic->viewer));
   PetscCall(VecView(X, tjbasic->viewer));
   PetscCall(PetscViewerBinaryWrite(tjbasic->viewer, &time, 1, PETSC_REAL));
-  if (stepnum && !tj->solution_only) {
+  if (stepnum && tj->solution_only == PETSC_FALSE) {
     Vec      *Y;
     PetscReal tprev;
     PetscCall(TSGetStages(ts, &ns, &Y));
     for (PetscInt i = 0; i < ns; i++) {
       /* For stiffly accurate TS methods, the last stage Y[ns-1] is the same as the solution X, thus does not need to be saved again. */
-      if (ts->stifflyaccurate && i == ns - 1) continue;
+      if (ts->stifflyaccurate == PETSC_TRUE && i == ns - 1) continue;
       PetscCall(VecView(Y[i], tjbasic->viewer));
     }
     PetscCall(TSGetPrevTime(ts, &tprev));
     PetscCall(PetscViewerBinaryWrite(tjbasic->viewer, &tprev, 1, PETSC_REAL));
   }
   /* Tangent linear sensitivities needed by second-order adjoint */
-  if (ts->forward_solve) {
+  if (ts->forward_solve == PETSC_TRUE) {
     Mat A, *S;
 
     PetscCall(TSForwardGetSensitivities(ts, NULL, &A));
@@ -68,21 +68,21 @@ static PetscErrorCode TSTrajectoryGet_Basic(TSTrajectory tj, TS ts, PetscInt ste
   PetscCall(TSGetSolution(ts, &Sol));
   PetscCall(VecLoad(Sol, viewer));
   PetscCall(PetscViewerBinaryRead(viewer, t, 1, NULL, PETSC_REAL));
-  if (stepnum && !tj->solution_only) {
+  if (stepnum && tj->solution_only == PETSC_FALSE) {
     Vec      *Y;
     PetscReal timepre;
     PetscCall(TSGetStages(ts, &ns, &Y));
     for (PetscInt i = 0; i < ns; i++) {
       /* For stiffly accurate TS methods, the last stage Y[ns-1] is the same as the solution X, thus does not need to be loaded again. */
-      if (ts->stifflyaccurate && i == ns - 1) continue;
+      if (ts->stifflyaccurate == PETSC_TRUE && i == ns - 1) continue;
       PetscCall(VecLoad(Y[i], viewer));
     }
     PetscCall(PetscViewerBinaryRead(viewer, &timepre, 1, NULL, PETSC_REAL));
-    if (tj->adjoint_solve_mode) PetscCall(TSSetTimeStep(ts, -(*t) + timepre));
+    if (tj->adjoint_solve_mode == PETSC_TRUE) PetscCall(TSSetTimeStep(ts, -(*t) + timepre));
   }
   /* Tangent linear sensitivities needed by second-order adjoint */
-  if (ts->forward_solve) {
-    if (!ts->stifflyaccurate) {
+  if (ts->forward_solve == PETSC_TRUE) {
+    if (ts->stifflyaccurate == PETSC_FALSE) {
       Mat A;
       PetscCall(TSForwardGetSensitivities(ts, NULL, &A));
       PetscCall(MatLoad(A, viewer));
@@ -105,7 +105,7 @@ PetscErrorCode TSTrajectorySetUp_Basic(TSTrajectory tj, TS ts)
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)tj, &comm));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
-  if (rank == 0 && !tj->dircreated) {
+  if (rank == 0 && tj->dircreated == PETSC_FALSE) {
     char     *dir = tj->dirname;
     PetscBool flg;
 
@@ -115,9 +115,9 @@ PetscErrorCode TSTrajectorySetUp_Basic(TSTrajectory tj, TS ts)
       PetscCall(PetscStrallocpy(dtempname, &tj->dirname));
     } else {
       PetscCall(PetscTestDirectory(dir, 'w', &flg));
-      PetscCheck(!flg, comm, PETSC_ERR_SUP, "Directory %s not empty", tj->dirname);
+      PetscCheck(flg == PETSC_FALSE, comm, PETSC_ERR_SUP, "Directory %s not empty", tj->dirname);
       PetscCall(PetscTestFile(dir, 'r', &flg));
-      PetscCheck(!flg, PETSC_COMM_SELF, PETSC_ERR_USER, "Specified path is a file - not a dir: %s", dir);
+      PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_USER, "Specified path is a file - not a dir: %s", dir);
       PetscCall(PetscMkdir(dir));
     }
     tj->dircreated = PETSC_TRUE;

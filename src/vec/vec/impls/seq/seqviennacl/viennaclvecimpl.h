@@ -12,7 +12,7 @@
 #include "viennacl/vector.hpp"
 
 #define ViennaCLWaitForGPU() \
-  if (PetscViennaCLSynchronize) viennacl::backend::finish();
+  if (PetscViennaCLSynchronize == PETSC_TRUE) viennacl::backend::finish();
 
 typedef viennacl::vector<PetscScalar> ViennaCLVector;
 

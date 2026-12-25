@@ -113,7 +113,7 @@ PetscErrorCode PetscOpenSocket(const char hostname[], int portnum, int *t)
 
   sa.sin_family = (unsigned char)hp->h_addrtype;
   sa.sin_port   = htons((u_short)portnum);
-  while (flg) {
+  while (flg == PETSC_TRUE) {
     if ((s = socket(hp->h_addrtype, SOCK_STREAM, 0)) < 0) {
       perror("SEND: error socket");
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SYS, "system error");
@@ -331,13 +331,13 @@ static PetscErrorCode PetscViewerSetFromOptions_Socket(PetscViewer v, PetscOptio
   */
   PetscOptionsHeadBegin(PetscOptionsObject, "Socket PetscViewer Options");
   PetscCall(PetscOptionsGetenv(PetscObjectComm((PetscObject)v), "PETSC_VIEWER_SOCKET_PORT", sdef, 16, &tflg));
-  if (tflg) PetscCall(PetscOptionsStringToInt(sdef, &def));
+  if (tflg == PETSC_TRUE) PetscCall(PetscOptionsStringToInt(sdef, &def));
   else def = PETSCSOCKETDEFAULTPORT;
   PetscCall(PetscOptionsInt("-viewer_socket_port", "Port number to use for socket", "PetscViewerSocketSetConnection", def, NULL, NULL));
 
   PetscCall(PetscOptionsString("-viewer_socket_machine", "Machine to use for socket", "PetscViewerSocketSetConnection", sdef, NULL, sizeof(sdef), NULL));
   PetscCall(PetscOptionsGetenv(PetscObjectComm((PetscObject)v), "PETSC_VIEWER_SOCKET_MACHINE", sdef, sizeof(sdef), &tflg));
-  if (!tflg) PetscCall(PetscGetHostName(sdef, sizeof(sdef)));
+  if (tflg == PETSC_FALSE) PetscCall(PetscGetHostName(sdef, sizeof(sdef)));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -424,7 +424,7 @@ PetscErrorCode PetscViewerSocketSetConnection(PetscViewer v, const char machine[
   if (port <= 0) {
     char portn[16];
     PetscCall(PetscOptionsGetenv(PetscObjectComm((PetscObject)v), "PETSC_VIEWER_SOCKET_PORT", portn, 16, &tflg));
-    if (tflg) {
+    if (tflg == PETSC_TRUE) {
       PetscInt pport;
       PetscCall(PetscOptionsStringToInt(portn, &pport));
       PetscCall(PetscMPIIntCast(pport, &port));
@@ -432,7 +432,7 @@ PetscErrorCode PetscViewerSocketSetConnection(PetscViewer v, const char machine[
   }
   if (!machine) {
     PetscCall(PetscOptionsGetenv(PetscObjectComm((PetscObject)v), "PETSC_VIEWER_SOCKET_MACHINE", mach, sizeof(mach), &tflg));
-    if (!tflg) PetscCall(PetscGetHostName(mach, sizeof(mach)));
+    if (tflg == PETSC_FALSE) PetscCall(PetscGetHostName(mach, sizeof(mach)));
   } else {
     PetscCall(PetscStrncpy(mach, machine, sizeof(mach)));
   }
@@ -440,7 +440,7 @@ PetscErrorCode PetscViewerSocketSetConnection(PetscViewer v, const char machine[
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)v), &rank));
   if (rank == 0) {
     PetscCall(PetscStrcmp(mach, "server", &tflg));
-    if (tflg) {
+    if (tflg == PETSC_TRUE) {
       int listenport = 0;
 
       PetscCall(PetscInfo(v, "Waiting for connection from socket process on port %d\n", port));

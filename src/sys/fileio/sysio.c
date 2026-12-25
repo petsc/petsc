@@ -325,7 +325,7 @@ PetscErrorCode PetscBinaryRead(int fd, void *data, PetscCount num, PetscInt *cou
 #if PetscDefined(USE_REAL___FLOAT128)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-binary_read_double", &readdouble, NULL));
   /* If using __float128 precision we still read in doubles from file */
-  if ((type == PETSC_REAL || type == PETSC_COMPLEX) && readdouble) {
+  if ((type == PETSC_REAL || type == PETSC_COMPLEX) && readdouble == PETSC_TRUE) {
     PetscInt cnt = num * ((type == PETSC_REAL) ? 1 : 2);
     PetscCall(PetscMalloc1(cnt, &pdouble));
     p = (char *)pdouble;
@@ -351,17 +351,17 @@ PetscErrorCode PetscBinaryRead(int fd, void *data, PetscCount num, PetscInt *cou
   if (count) PetscCall(PetscIntCast(num, count)); /* TODO: This is most likely wrong for PETSC_BIT_LOGICAL */
 
 #if PetscDefined(USE_REAL___FLOAT128)
-  if ((type == PETSC_REAL || type == PETSC_COMPLEX) && readdouble) {
+  if ((type == PETSC_REAL || type == PETSC_COMPLEX) && readdouble == PETSC_TRUE) {
     PetscInt   i, cnt = num * ((type == PETSC_REAL) ? 1 : 2);
     PetscReal *preal = (PetscReal *)data;
-    if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwapDouble(pdouble, cnt));
+    if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwapDouble(pdouble, cnt));
     for (i = 0; i < cnt; i++) preal[i] = pdouble[i];
     PetscCall(PetscFree(pdouble));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 #endif
 
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(ptmp, type, num));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(ptmp, type, num));
 
   if (type == PETSC_FUNCTION) {
     *(void **)data = NULL;
@@ -440,7 +440,7 @@ PetscErrorCode PetscBinaryWrite(int fd, const void *p, PetscCount n, PetscDataTy
 #if PetscDefined(USE_REAL___FLOAT128)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-binary_write_double", &writedouble, NULL));
   /* If using __float128 precision we still write in doubles to file */
-  if ((type == PETSC_SCALAR || type == PETSC_REAL || type == PETSC_COMPLEX) && writedouble) {
+  if ((type == PETSC_SCALAR || type == PETSC_REAL || type == PETSC_COMPLEX) && writedouble == PETSC_TRUE) {
     wtype = PETSC_DOUBLE;
     PetscCall(PetscMalloc1(n, &ppp));
     pv = (PetscReal *)pp;
@@ -468,7 +468,7 @@ PetscErrorCode PetscBinaryWrite(int fd, const void *p, PetscCount n, PetscDataTy
   else if (wtype == PETSC_BIT_LOGICAL) m = PetscBTLength(m) * sizeof(char);
   else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown type: %d", wtype);
 
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap((void *)ptmp, wtype, n));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap((void *)ptmp, wtype, n));
 
   while (m) {
     wsize = (m < maxblock) ? m : maxblock;
@@ -479,11 +479,11 @@ PetscErrorCode PetscBinaryWrite(int fd, const void *p, PetscCount n, PetscDataTy
     pp += wsize;
   }
 
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap((void *)ptmp, wtype, n));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap((void *)ptmp, wtype, n));
 
   if (type == PETSC_FUNCTION) free(fname);
 #if PetscDefined(USE_REAL___FLOAT128)
-  if ((type == PETSC_SCALAR || type == PETSC_REAL || type == PETSC_COMPLEX) && writedouble) PetscCall(PetscFree(ppp));
+  if ((type == PETSC_SCALAR || type == PETSC_REAL || type == PETSC_COMPLEX) && writedouble == PETSC_TRUE) PetscCall(PetscFree(ppp));
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -762,7 +762,7 @@ PETSC_EXTERN PetscMPIInt PetscDataRep_read_conv_fn(void *userbuf, MPI_Datatype d
   userbuf = ((char *)userbuf) + dsize * position;
 
   PetscCall(PetscMemcpy(userbuf, filebuf, count * dsize));
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(userbuf, pdtype, count));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(userbuf, pdtype, count));
   return ierr;
 }
 
@@ -779,7 +779,7 @@ PetscMPIInt PetscDataRep_write_conv_fn(void *userbuf, MPI_Datatype datatype, Pet
   userbuf = ((char *)userbuf) + dsize * position;
 
   PetscCall(PetscMemcpy(filebuf, userbuf, count * dsize));
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(filebuf, pdtype, count));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(filebuf, pdtype, count));
   return ierr;
 }
   #endif
@@ -790,9 +790,9 @@ PetscErrorCode MPIU_File_write_all(MPI_File fd, void *data, PetscMPIInt cnt, MPI
 
   PetscFunctionBegin;
   PetscCall(PetscMPIDataTypeToPetscDataType(dtype, &pdtype));
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(data, pdtype, cnt));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(data, pdtype, cnt));
   PetscCallMPI(MPI_File_write_all(fd, data, cnt, dtype, status));
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(data, pdtype, cnt));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(data, pdtype, cnt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -803,7 +803,7 @@ PetscErrorCode MPIU_File_read_all(MPI_File fd, void *data, PetscMPIInt cnt, MPI_
   PetscFunctionBegin;
   PetscCall(PetscMPIDataTypeToPetscDataType(dtype, &pdtype));
   PetscCallMPI(MPI_File_read_all(fd, data, cnt, dtype, status));
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(data, pdtype, cnt));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(data, pdtype, cnt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -813,9 +813,9 @@ PetscErrorCode MPIU_File_write_at(MPI_File fd, MPI_Offset off, void *data, Petsc
 
   PetscFunctionBegin;
   PetscCall(PetscMPIDataTypeToPetscDataType(dtype, &pdtype));
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(data, pdtype, cnt));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(data, pdtype, cnt));
   PetscCallMPI(MPI_File_write_at(fd, off, data, cnt, dtype, status));
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(data, pdtype, cnt));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(data, pdtype, cnt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -826,7 +826,7 @@ PetscErrorCode MPIU_File_read_at(MPI_File fd, MPI_Offset off, void *data, PetscM
   PetscFunctionBegin;
   PetscCall(PetscMPIDataTypeToPetscDataType(dtype, &pdtype));
   PetscCallMPI(MPI_File_read_at(fd, off, data, cnt, dtype, status));
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(data, pdtype, cnt));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(data, pdtype, cnt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -836,9 +836,9 @@ PetscErrorCode MPIU_File_write_at_all(MPI_File fd, MPI_Offset off, void *data, P
 
   PetscFunctionBegin;
   PetscCall(PetscMPIDataTypeToPetscDataType(dtype, &pdtype));
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(data, pdtype, cnt));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(data, pdtype, cnt));
   PetscCallMPI(MPI_File_write_at_all(fd, off, data, cnt, dtype, status));
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(data, pdtype, cnt));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(data, pdtype, cnt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -849,7 +849,7 @@ PetscErrorCode MPIU_File_read_at_all(MPI_File fd, MPI_Offset off, void *data, Pe
   PetscFunctionBegin;
   PetscCall(PetscMPIDataTypeToPetscDataType(dtype, &pdtype));
   PetscCallMPI(MPI_File_read_at_all(fd, off, data, cnt, dtype, status));
-  if (!PetscBinaryBigEndian()) PetscCall(PetscByteSwap(data, pdtype, cnt));
+  if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap(data, pdtype, cnt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

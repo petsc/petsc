@@ -122,7 +122,7 @@ int main(int argc, char **argv)
 
   /* From command line options, determine if using matrix-free hessian */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-my_tao_mf", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatCreateShell(PETSC_COMM_SELF, user.ndim, user.ndim, user.ndim, user.ndim, (void *)&user, &H));
     PetscCall(MatShellSetOperation(H, MATOP_MULT, (PetscErrorCodeFn *)HessianProductMat));
     PetscCall(MatSetOption(H, MAT_SYMMETRIC, PETSC_TRUE));
@@ -135,7 +135,7 @@ int main(int argc, char **argv)
   }
 
   /* Test the LMVM matrix */
-  if (test_lmvm) {
+  if (test_lmvm == PETSC_TRUE) {
     PetscCall(PetscOptionsSetValue(NULL, "-tao_type", "bntr"));
     PetscCall(PetscOptionsSetValue(NULL, "-tao_bnk_pc_type", "lmvm"));
   }
@@ -147,7 +147,7 @@ int main(int argc, char **argv)
   PetscCall(TaoSolve(tao));
 
   /* Test the LMVM matrix */
-  if (test_lmvm) {
+  if (test_lmvm == PETSC_TRUE) {
     PetscCall(TaoGetKSP(tao, &ksp));
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PCLMVMGetMatLMVM(pc, &M));
@@ -430,7 +430,7 @@ PetscErrorCode FormHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *ptr)
 
   /* Initialize Hessian entries and work vector to zero */
   PetscCall(MatAssembled(H, &assembled));
-  if (assembled) PetscCall(MatZeroEntries(H));
+  if (assembled == PETSC_TRUE) PetscCall(MatZeroEntries(H));
 
   PetscCall(VecSet(user->s, zero));
 

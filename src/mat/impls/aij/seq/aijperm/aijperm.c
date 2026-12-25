@@ -123,7 +123,7 @@ static PetscErrorCode MatDuplicate_SeqAIJPERM(Mat A, MatDuplicateOption op, Mat 
   PetscFunctionBegin;
   PetscCall(MatDuplicate_SeqAIJ(A, op, M));
   PetscCall(PetscObjectTypeCompare((PetscObject)*M, MATSEQAIJPERM, &perm));
-  if (perm) {
+  if (perm == PETSC_TRUE) {
     aijperm_dest = (Mat_SeqAIJPERM *)(*M)->spptr;
     PetscCall(PetscFree(aijperm_dest->xgroup));
     PetscCall(PetscFree(aijperm_dest->nzgroup));
@@ -603,7 +603,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqAIJPERM(Mat A, MatType type, Ma
   PetscFunctionBegin;
   if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &B));
   PetscCall(PetscObjectTypeCompare((PetscObject)A, type, &sametype));
-  if (sametype) PetscFunctionReturn(PETSC_SUCCESS);
+  if (sametype == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscNew(&aijperm));
   B->spptr = (void *)aijperm;
@@ -617,7 +617,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqAIJPERM(Mat A, MatType type, Ma
 
   aijperm->nonzerostate = -1; /* this will trigger the generation of the permutation information the first time through MatAssembly()*/
   /* If A has already been assembled, compute the permutation. */
-  if (A->assembled) PetscCall(MatSeqAIJPERM_create_perm(B));
+  if (A->assembled == PETSC_TRUE) PetscCall(MatSeqAIJPERM_create_perm(B));
 
   PetscCall(PetscObjectComposeFunction((PetscObject)B, "MatConvert_seqaijperm_seqaij_C", MatConvert_SeqAIJPERM_SeqAIJ));
 

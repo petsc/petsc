@@ -146,9 +146,9 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_4_NaturalOrdering(Mat C, Mat A,
     /* invert diagonal block */
     diag = ba + k * 16;
     PetscCall(PetscArraycpy(diag, dk, 16));
-    if (pivotinblocks) {
+    if (pivotinblocks == PETSC_TRUE) {
       PetscCall(PetscKernel_A_gets_inverse_A_4(diag, shift, allowzeropivot, &zeropivotdetected));
-      if (zeropivotdetected) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
+      if (zeropivotdetected == PETSC_TRUE) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
     } else {
       PetscCall(PetscKernel_A_gets_inverse_A_4_nopivot(diag));
     }

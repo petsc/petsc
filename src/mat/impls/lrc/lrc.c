@@ -17,14 +17,14 @@ static PetscErrorCode MatMult_LRC_kernel(Mat N, Vec x, Vec y, PetscBool transpos
   Mat         U, V;
 
   PetscFunctionBegin;
-  U = transpose ? Na->V : Na->U;
-  V = transpose ? Na->U : Na->V;
+  U = transpose == PETSC_TRUE ? Na->V : Na->U;
+  V = transpose == PETSC_TRUE ? Na->U : Na->V;
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)N), &size));
   if (size == 1) {
     PetscCall(MatMultHermitianTranspose(V, x, Na->work1));
     if (Na->c) PetscCall(VecPointwiseMult(Na->work1, Na->c, Na->work1));
     if (Na->A) {
-      if (transpose) {
+      if (transpose == PETSC_TRUE) {
         PetscCall(MatMultTranspose(Na->A, x, y));
       } else {
         PetscCall(MatMult(Na->A, x, y));
@@ -40,8 +40,8 @@ static PetscErrorCode MatMult_LRC_kernel(Mat N, Vec x, Vec y, PetscBool transpos
     PetscScalar       *w2;
     PetscInt           nwork;
 
-    xl = transpose ? Na->yl : Na->xl;
-    yl = transpose ? Na->xl : Na->yl;
+    xl = transpose == PETSC_TRUE ? Na->yl : Na->xl;
+    yl = transpose == PETSC_TRUE ? Na->xl : Na->yl;
     PetscCall(VecGetLocalVector(y, yl));
     PetscCall(MatDenseGetLocalMatrix(U, &Uloc));
     PetscCall(MatDenseGetLocalMatrix(V, &Vloc));
@@ -66,7 +66,7 @@ static PetscErrorCode MatMult_LRC_kernel(Mat N, Vec x, Vec y, PetscBool transpos
 
     if (Na->A) {
       /* form y = A*x or A^t*x */
-      if (transpose) {
+      if (transpose == PETSC_TRUE) {
         PetscCall(MatMultTranspose(Na->A, x, y));
       } else {
         PetscCall(MatMult(Na->A, x, y));
@@ -213,14 +213,14 @@ PetscErrorCode MatLRCSetMats(Mat N, Mat A, Mat U, Vec c, Mat V)
   if (A) PetscCheckSameComm(A, 2, U, 3);
   if (!V) V = U;
   PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)U, &match, MATSEQDENSE, MATMPIDENSE, ""));
-  PetscCheck(match, PetscObjectComm((PetscObject)U), PETSC_ERR_SUP, "Matrix U must be of type dense, found %s", ((PetscObject)U)->type_name);
+  PetscCheck(match == PETSC_TRUE, PetscObjectComm((PetscObject)U), PETSC_ERR_SUP, "Matrix U must be of type dense, found %s", ((PetscObject)U)->type_name);
   PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)V, &match, MATSEQDENSE, MATMPIDENSE, ""));
-  PetscCheck(match, PetscObjectComm((PetscObject)U), PETSC_ERR_SUP, "Matrix V must be of type dense, found %s", ((PetscObject)V)->type_name);
+  PetscCheck(match == PETSC_TRUE, PetscObjectComm((PetscObject)U), PETSC_ERR_SUP, "Matrix V must be of type dense, found %s", ((PetscObject)V)->type_name);
   PetscCall(PetscStrcmp(U->defaultvectype, V->defaultvectype, &match));
-  PetscCheck(match, PetscObjectComm((PetscObject)U), PETSC_ERR_ARG_WRONG, "Matrix U and V must have the same VecType %s != %s", U->defaultvectype, V->defaultvectype);
+  PetscCheck(match == PETSC_TRUE, PetscObjectComm((PetscObject)U), PETSC_ERR_ARG_WRONG, "Matrix U and V must have the same VecType %s != %s", U->defaultvectype, V->defaultvectype);
   if (A) {
     PetscCall(PetscStrcmp(A->defaultvectype, U->defaultvectype, &match));
-    PetscCheck(match, PetscObjectComm((PetscObject)U), PETSC_ERR_ARG_WRONG, "Matrix A and U must have the same VecType %s != %s", A->defaultvectype, U->defaultvectype);
+    PetscCheck(match == PETSC_TRUE, PetscObjectComm((PetscObject)U), PETSC_ERR_ARG_WRONG, "Matrix A and U must have the same VecType %s != %s", A->defaultvectype, U->defaultvectype);
   }
   PetscCall(MatGetSize(U, NULL, &k));
   PetscCall(MatGetSize(V, NULL, &k1));
@@ -261,7 +261,7 @@ static PetscErrorCode MatSetUp_LRC(Mat N)
   PetscFunctionBegin;
   PetscCall(MatSetVecType(N, U->defaultvectype));
   // Flag matrix as symmetric if A is symmetric and U == V
-  if (A && sym) PetscCall(MatIsSymmetricKnown(A, &dummy, &sym));
+  if (A && sym == PETSC_TRUE) PetscCall(MatIsSymmetricKnown(A, &dummy, &sym));
   PetscCall(MatSetOption(N, MAT_SYMMETRIC, sym));
   PetscCall(MatDenseGetLocalMatrix(Na->U, &Uloc));
   PetscCall(MatCreateVecs(Uloc, &Na->work1, NULL));
@@ -294,7 +294,7 @@ static PetscErrorCode MatSetUp_LRC(Mat N)
     PetscCall(VecGetRootType_Private(Na->work1, &rt1));
     PetscCall(VecGetRootType_Private(Na->c, &rt2));
     PetscCall(PetscStrcmp(rt1, rt2, &match));
-    if (!match) {
+    if (match == PETSC_FALSE) {
       PetscCall(VecDuplicate(Na->c, &c));
       PetscCall(VecCopy(Na->c, c));
       PetscCall(VecDestroy(&Na->c));

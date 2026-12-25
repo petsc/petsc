@@ -61,7 +61,7 @@ static PetscErrorCode PostEvent(TS ts, PetscInt nevents, PetscInt event_list[], 
     inflag = PETSC_TRUE; // current process requested to terminate
   }
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &inflag, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)ts)));
-  if (inflag) PetscCall(TSSetConvergedReason(ts, TS_CONVERGED_USER)); // request TS to terminate, sync on all ranks
+  if (inflag == PETSC_TRUE) PetscCall(TSSetConvergedReason(ts, TS_CONVERGED_USER)); // request TS to terminate, sync on all ranks
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

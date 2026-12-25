@@ -26,7 +26,7 @@ int main(int argc, char **argv)
   PetscCheck(start == 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISStrideGetInfo");
   PetscCheck(stride == 2, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISStrideGetInfo");
   PetscCall(PetscObjectTypeCompare((PetscObject)is, ISSTRIDE, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISStride");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISStride");
   PetscCall(ISGetIndices(is, &ii));
   PetscCall(ISRestoreIndices(is, &ii));
   PetscCall(ISDestroy(&is));

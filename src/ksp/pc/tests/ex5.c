@@ -46,11 +46,11 @@ int main(int Argc, char **Args)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-smooths", &smooths, NULL));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-a", &flg));
 
-  if (flg) am = PC_MG_ADDITIVE;
+  if (flg == PETSC_TRUE) am = PC_MG_ADDITIVE;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-f", &flg));
-  if (flg) am = PC_MG_FULL;
+  if (flg == PETSC_TRUE) am = PC_MG_FULL;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-j", &flg));
-  if (flg) use_jacobi = 1;
+  if (flg == PETSC_TRUE) use_jacobi = 1;
 
   PetscCall(PetscMalloc1(levels, &N));
   N[0] = x_mesh;

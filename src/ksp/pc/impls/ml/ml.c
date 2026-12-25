@@ -528,8 +528,8 @@ static PetscErrorCode PCSetUp_ML(PC pc)
   A = pc->pmat;
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)A), &size));
 
-  if (pc->setupcalled) {
-    if (pc->flag == SAME_NONZERO_PATTERN && pc_ml->reuse_interpolation) {
+  if (pc->setupcalled == PETSC_TRUE) {
+    if (pc->flag == SAME_NONZERO_PATTERN && pc_ml->reuse_interpolation == PETSC_TRUE) {
       /*
        Reuse interpolaton instead of recomputing aggregates and updating the whole hierarchy. This is less expensive for
        multiple solves in which the matrix is not changing too quickly.
@@ -542,8 +542,8 @@ static PetscErrorCode PCSetUp_ML(PC pc)
 
       PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQAIJ, &isSeq));
       PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIAIJ, &isMPI));
-      PetscCheck(isMPI || isSeq, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Matrix type '%s' cannot be used with ML. ML can only handle AIJ matrices.", ((PetscObject)A)->type_name);
-      if (isMPI) {
+      PetscCheck(isMPI == PETSC_TRUE || isSeq == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Matrix type '%s' cannot be used with ML. ML can only handle AIJ matrices.", ((PetscObject)A)->type_name);
+      if (isMPI == PETSC_TRUE) {
         PetscCall(MatConvert_MPIAIJ_ML(A, NULL, MAT_INITIAL_MATRIX, &Aloc));
       } else {
         Aloc = A;
@@ -605,8 +605,8 @@ static PetscErrorCode PCSetUp_ML(PC pc)
   pc_ml->size = size;
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQAIJ, &isSeq));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIAIJ, &isMPI));
-  PetscCheck(isMPI || isSeq, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Matrix type '%s' cannot be used with ML. ML can only handle AIJ matrices.", ((PetscObject)A)->type_name);
-  if (isMPI) {
+  PetscCheck(isMPI == PETSC_TRUE || isSeq == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Matrix type '%s' cannot be used with ML. ML can only handle AIJ matrices.", ((PetscObject)A)->type_name);
+  if (isMPI == PETSC_TRUE) {
     PetscCall(MatConvert_MPIAIJ_ML(A, NULL, MAT_INITIAL_MATRIX, &Aloc));
   } else {
     Aloc = A;
@@ -655,7 +655,7 @@ static PetscErrorCode PCSetUp_ML(PC pc)
   PetscCallExternalVoid("ML_Set_Amatrix_Getrow", ML_Set_Amatrix_Getrow(ml_object, 0, PetscML_getrow, ML_PetscML_comm, nlocal_allcols));
   PetscCallExternalVoid("ML_Set_Amatrix_Matvec", ML_Set_Amatrix_Matvec(ml_object, 0, PetscML_matvec));
 
-  PetscCallExternalVoid("ML_Set_Symmetrize", ML_Set_Symmetrize(ml_object, pc_ml->Symmetrize ? ML_YES : ML_NO));
+  PetscCallExternalVoid("ML_Set_Symmetrize", ML_Set_Symmetrize(ml_object, pc_ml->Symmetrize == PETSC_TRUE ? ML_YES : ML_NO));
 
   /* aggregation */
   PetscCallExternalVoid("ML_Aggregate_Create", ML_Aggregate_Create(&agg_object));
@@ -681,15 +681,15 @@ static PetscErrorCode PCSetUp_ML(PC pc)
       PetscCall(MatGetSize(A, &M, NULL));
       PetscCall(MatGetLocalSize(Aloc, &mlocal, NULL));
       PetscCall(MatNullSpaceGetVecs(mnull, &has_const, &nvec, &vecs));
-      PetscCall(PetscMalloc1((nvec + !!has_const) * mlocal, &nullvec));
-      if (has_const)
+      PetscCall(PetscMalloc1((nvec + (has_const == PETSC_TRUE)) * mlocal, &nullvec));
+      if (has_const == PETSC_TRUE)
         for (i = 0; i < mlocal; i++) nullvec[i] = 1.0 / M;
       for (i = 0; i < nvec; i++) {
         PetscCall(VecGetArrayRead(vecs[i], &v));
-        for (j = 0; j < mlocal; j++) nullvec[(i + !!has_const) * mlocal + j] = v[j];
+        for (j = 0; j < mlocal; j++) nullvec[(i + (has_const == PETSC_TRUE)) * mlocal + j] = v[j];
         PetscCall(VecRestoreArrayRead(vecs[i], &v));
       }
-      PetscCallExternalVoid("ML_Aggregate_Set_NullSpace", ML_Aggregate_Set_NullSpace(agg_object, bs, nvec + !!has_const, nullvec, mlocal));
+      PetscCallExternalVoid("ML_Aggregate_Set_NullSpace", ML_Aggregate_Set_NullSpace(agg_object, bs, nvec + (has_const == PETSC_TRUE), nullvec, mlocal));
       PetscCall(PetscFree(nullvec));
     } break;
     case PCML_NULLSPACE_BLOCK:
@@ -716,7 +716,7 @@ static PetscErrorCode PCSetUp_ML(PC pc)
   }
   PetscCallExternalVoid("ML_Aggregate_Set_Threshold", ML_Aggregate_Set_Threshold(agg_object, pc_ml->Threshold));
   PetscCallExternalVoid("ML_Aggregate_Set_DampingFactor", ML_Aggregate_Set_DampingFactor(agg_object, pc_ml->DampingFactor));
-  if (pc_ml->SpectralNormScheme_Anorm) PetscCallExternalVoid("ML_Set_SpectralNormScheme_Anorm", ML_Set_SpectralNormScheme_Anorm(ml_object));
+  if (pc_ml->SpectralNormScheme_Anorm == PETSC_TRUE) PetscCallExternalVoid("ML_Set_SpectralNormScheme_Anorm", ML_Set_SpectralNormScheme_Anorm(ml_object));
   agg_object->keep_agg_information      = (int)pc_ml->KeepAggInfo;
   agg_object->keep_P_tentative          = (int)pc_ml->Reusable;
   agg_object->block_scaled_SA           = (int)pc_ml->BlockScaling;
@@ -724,7 +724,7 @@ static PetscErrorCode PCSetUp_ML(PC pc)
   agg_object->minimizing_energy_droptol = (double)pc_ml->EnergyMinimizationDropTol;
   agg_object->cheap_minimizing_energy   = (int)pc_ml->EnergyMinimizationCheap;
 
-  if (pc_ml->Aux) {
+  if (pc_ml->Aux == PETSC_TRUE) {
     PetscCheck(pc_ml->dim, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "Auxiliary matrix requires coordinates");
     ml_object->Amat[0].aux_data->threshold = pc_ml->AuxThreshold;
     ml_object->Amat[0].aux_data->enable    = 1;
@@ -767,7 +767,7 @@ static PetscErrorCode PCSetUp_ML(PC pc)
   }
 
   /* repartitioning */
-  if (pc_ml->Repartition) {
+  if (pc_ml->Repartition == PETSC_TRUE) {
     PetscCallExternalVoid("ML_Repartition_Activate", ML_Repartition_Activate(ml_object));
     PetscCallExternalVoid("ML_Repartition_Set_LargestMinMaxRatio", ML_Repartition_Set_LargestMinMaxRatio(ml_object, pc_ml->MaxMinRatio));
     PetscCallExternalVoid("ML_Repartition_Set_MinPerProc", ML_Repartition_Set_MinPerProc(ml_object, pc_ml->MinPerProc));
@@ -798,7 +798,7 @@ static PetscErrorCode PCSetUp_ML(PC pc)
     }
   }
 
-  if (pc_ml->OldHierarchy) {
+  if (pc_ml->OldHierarchy == PETSC_TRUE) {
     PetscCallExternalVoid("ML_Gen_MGHierarchy_UsingAggregation", Nlevels = ML_Gen_MGHierarchy_UsingAggregation(ml_object, 0, ML_INCREASING, agg_object));
   } else {
     PetscCallExternalVoid("ML_Gen_MultiLevelHierarchy_UsingAggregation", Nlevels = ML_Gen_MultiLevelHierarchy_UsingAggregation(ml_object, 0, ML_INCREASING, agg_object));
@@ -1025,7 +1025,7 @@ static PetscErrorCode PCSetFromOptions_ML(PC pc, PetscOptionItems PetscOptionsOb
    */
   PetscCall(PetscOptionsBool("-pc_ml_OldHierarchy", "Use old routine to generate hierarchy", "None", pc_ml->OldHierarchy, &pc_ml->OldHierarchy, NULL));
   PetscCall(PetscOptionsBool("-pc_ml_repartition", "Allow ML to repartition levels of the hierarchy", "ML_Repartition_Activate", pc_ml->Repartition, &pc_ml->Repartition, NULL));
-  if (pc_ml->Repartition) {
+  if (pc_ml->Repartition == PETSC_TRUE) {
     PetscCall(PetscOptionsReal("-pc_ml_repartitionMaxMinRatio", "Acceptable ratio of repartitioned sizes", "ML_Repartition_Set_LargestMinMaxRatio", pc_ml->MaxMinRatio, &pc_ml->MaxMinRatio, NULL));
     PetscCall(PetscOptionsInt("-pc_ml_repartitionMinPerProc", "Smallest repartitioned size", "ML_Repartition_Set_MinPerProc", pc_ml->MinPerProc, &pc_ml->MinPerProc, NULL));
     PetscCall(PetscOptionsInt("-pc_ml_repartitionPutOnSingleProc", "Problem size automatically repartitioned to one processor", "ML_Repartition_Set_PutOnSingleProc", pc_ml->PutOnSingleProc, &pc_ml->PutOnSingleProc, NULL));

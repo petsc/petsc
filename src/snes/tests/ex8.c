@@ -408,7 +408,7 @@ static PetscErrorCode SetupFunctions(DM dm, PetscBool usePoly, PetscInt order, P
 
   PetscFunctionBeginUser;
   user->dir = dir;
-  if (usePoly) {
+  if (usePoly == PETSC_TRUE) {
     switch (order) {
     case 0:
       exactFuncs[0]    = constant;
@@ -581,7 +581,7 @@ static PetscErrorCode CheckTransfer(DM dm, InterpType inType, PetscInt order, Ap
     Vec      iV, fV;
     PetscInt k, dim, d, im, fm;
 
-    PetscCall(PetscPrintf(comm, " Adapting interpolator using %s\n", user->usePoly ? "polynomials" : "harmonics"));
+    PetscCall(PetscPrintf(comm, " Adapting interpolator using %s\n", user->usePoly == PETSC_TRUE ? "polynomials" : "harmonics"));
     PetscCall(DMGetDimension(dm, &dim));
     /* Project coarse modes into initial and final FE function space */
     PetscCall(DMGetGlobalVector(idm, &iV));
@@ -596,7 +596,7 @@ static PetscErrorCode CheckTransfer(DM dm, InterpType inType, PetscInt order, Ap
       for (d = 0; d < dim; ++d) {
         PetscCall(MatDenseGetColumnVecWrite(iVM, k * dim + d, &iV));
         PetscCall(MatDenseGetColumnVecWrite(fVM, k * dim + d, &fV));
-        PetscCall(SetupFunctions(idm, user->usePoly, user->usePoly ? k : k + 1, d, exactFuncs, exactFuncDers, user));
+        PetscCall(SetupFunctions(idm, user->usePoly, user->usePoly == PETSC_TRUE ? k : k + 1, d, exactFuncs, exactFuncDers, user));
         PetscCall(DMProjectFunction(idm, 0.0, exactFuncs, exactCtxs, INSERT_ALL_VALUES, iV));
         PetscCall(DMProjectFunction(fdm, 0.0, exactFuncs, exactCtxs, INSERT_ALL_VALUES, fV));
         PetscCall(MatDenseRestoreColumnVecWrite(iVM, k * dim + d, &iV));

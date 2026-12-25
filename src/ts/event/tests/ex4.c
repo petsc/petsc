@@ -170,10 +170,10 @@ int main(int argc, char **argv)
     PetscReal err = 10.0;
     if (j < ctx.cntref) err = PetscAbsReal(ctx.evres[j] - ctx.ref[j]);
     PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "%d\t%g\t%g\t%s\n", ctx.rank, (double)ctx.evres[j], (double)err, err < ctx.errtol ? "pass" : "fail"));
-    pass = (pass && err < ctx.errtol ? PETSC_TRUE : PETSC_FALSE);
+    pass = (pass == PETSC_TRUE && err < ctx.errtol ? PETSC_TRUE : PETSC_FALSE);
   }
   PetscCall(PetscSynchronizedFlush(PETSC_COMM_WORLD, PETSC_STDOUT));
-  PetscCall(PetscPrintf(PETSC_COMM_WORLD, "This test: %s\n", pass ? "PASSED" : "FAILED"));
+  PetscCall(PetscPrintf(PETSC_COMM_WORLD, "This test: %s\n", pass == PETSC_TRUE ? "PASSED" : "FAILED"));
 
   PetscCall(MatDestroy(&A));
   PetscCall(TSDestroy(&ts));
@@ -222,7 +222,7 @@ PetscErrorCode Postevent(TS ts, PetscInt nev_zero, PetscInt evs_zero[], PetscRea
   AppCtx *Ctx = (AppCtx *)ctx;
 
   PetscFunctionBeginUser;
-  if (Ctx->flg) {
+  if (Ctx->flg == PETSC_TRUE) {
     PetscCallBack("EventFunction", EventFunction(ts, t, U, Ctx->fvals, ctx));
     PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "[%d] At t = %20.16g : %" PetscInt_FMT " events triggered, fvalues =", Ctx->rank, (double)t, nev_zero));
     for (PetscInt j = 0; j < nev_zero; j++) PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "\t%g", (double)Ctx->fvals[evs_zero[j]]));
@@ -241,7 +241,7 @@ PetscErrorCode Postevent(TS ts, PetscInt nev_zero, PetscInt evs_zero[], PetscRea
   }
 #endif
 
-  if (Ctx->restart) PetscCall(TSRestartStep(ts));
+  if (Ctx->restart == PETSC_TRUE) PetscCall(TSRestartStep(ts));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 /*---------------------------------------------------------------------------------------------*/

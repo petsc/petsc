@@ -34,7 +34,7 @@ static PetscErrorCode TaoTermView_Quadratic(TaoTerm term, PetscViewer viewer)
 
     PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &iascii));
 
-    if (iascii) {
+    if (iascii == PETSC_TRUE) {
       PetscViewerFormat format;
       PetscBool         pop = PETSC_FALSE;
 
@@ -44,7 +44,7 @@ static PetscErrorCode TaoTermView_Quadratic(TaoTerm term, PetscViewer viewer)
         pop = PETSC_TRUE;
       }
       PetscCall(MatView(quad->A, viewer));
-      if (pop) PetscCall(PetscViewerPopFormat(viewer));
+      if (pop == PETSC_TRUE) PetscCall(PetscViewerPopFormat(viewer));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -128,7 +128,7 @@ static PetscErrorCode TaoTermCreateHessianMatrices_Quadratic(TaoTerm term, Mat *
   PetscCall(PetscInfo(term, "%s: Creating TAOTERMQUADRATIC Hessian Matrices by duplicating quadratic matrix set by TaoTermQuadraticSetMat, overriding custom MatType options.\n", ((PetscObject)term)->prefix));
   if (H) PetscCall(MatDuplicate(quad->A, MAT_DO_NOT_COPY_VALUES, H));
   if (Hpre) {
-    if (term->Hpre_is_H && H) {
+    if (term->Hpre_is_H == PETSC_TRUE && H) {
       PetscCall(PetscObjectReference((PetscObject)*H));
       *Hpre = *H;
     } else PetscCall(MatDuplicate(quad->A, MAT_DO_NOT_COPY_VALUES, Hpre));
@@ -214,7 +214,7 @@ static PetscErrorCode TaoTermQuadraticSetMat_Quadratic(TaoTerm term, Mat A)
     MatType mat_type;
     PetscCall(MatGetLayouts(A, &rmap, &cmap));
     PetscCall(PetscLayoutCompare(rmap, cmap, &is_square));
-    PetscCheck(is_square, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_SIZ, "Matrix for quadratic term must be square");
+    PetscCheck(is_square == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_SIZ, "Matrix for quadratic term must be square");
     PetscCall(PetscObjectReference((PetscObject)A));
     PetscCall(MatDestroy(&quad->A));
     PetscCall(VecDestroy(&quad->_diff));

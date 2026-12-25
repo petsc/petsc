@@ -60,14 +60,14 @@ int main(int argc, char **args)
   PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, m, n));
   PetscCall(MatSetType(A, MATIS));
   PetscCall(MatSetFromOptions(A));
-  if (!negmap && !repmap) {
+  if (negmap == PETSC_FALSE && repmap == PETSC_FALSE) {
     /* This is not the proper setting for MATIS for finite elements, it is just used to test the routines
        Here we use a one-to-one correspondence between local row/column spaces and global row/column spaces
        Equivalent to passing NULL for the mapping */
     PetscCall(ISCreateStride(PETSC_COMM_WORLD, n, 0, 1, &is));
-  } else if (negmap && !repmap) { /* non repeated but with negative indices */
+  } else if (negmap == PETSC_TRUE && repmap == PETSC_FALSE) { /* non repeated but with negative indices */
     PetscCall(ISCreateStride(PETSC_COMM_WORLD, n + 2, -2, 1, &is));
-  } else if (!negmap && repmap) { /* non negative but repeated indices */
+  } else if (negmap == PETSC_FALSE && repmap == PETSC_TRUE) { /* non negative but repeated indices */
     IS isl[2];
 
     PetscCall(ISCreateStride(PETSC_COMM_WORLD, n, 0, 1, &isl[0]));
@@ -87,8 +87,8 @@ int main(int argc, char **args)
   PetscCall(ISLocalToGlobalMappingCreateIS(is, &cmap));
   PetscCall(ISDestroy(&is));
 
-  if (m != n || diffmap) {
-    PetscCall(ISCreateStride(PETSC_COMM_WORLD, m, permute ? m - 1 : 0, permute ? -1 : 1, &is));
+  if (m != n || diffmap == PETSC_TRUE) {
+    PetscCall(ISCreateStride(PETSC_COMM_WORLD, m, permute == PETSC_TRUE ? m - 1 : 0, permute == PETSC_TRUE ? -1 : 1, &is));
     PetscCall(ISLocalToGlobalMappingCreateIS(is, &rmap));
     PetscCall(ISDestroy(&is));
   } else {
@@ -101,7 +101,7 @@ int main(int argc, char **args)
   PetscCall(MatSetBlockSizes(A, rbs, cbs));
   PetscCall(MatISStoreL2L(A, PETSC_FALSE));
   PetscCall(MatISSetPreallocation(A, 3, NULL, 3, NULL));
-  PetscCall(MatSetOption(A, MAT_NEW_NONZERO_ALLOCATION_ERR, (PetscBool)!(repmap || negmap))); /* I do not want to precompute the pattern */
+  PetscCall(MatSetOption(A, MAT_NEW_NONZERO_ALLOCATION_ERR, (PetscBool)!(repmap == PETSC_TRUE || negmap == PETSC_TRUE))); /* I do not want to precompute the pattern */
   PetscCall(ISLocalToGlobalMappingGetSize(rmap, &lm));
   PetscCall(ISLocalToGlobalMappingGetSize(cmap, &ln));
   for (i = 0; i < lm; i++) {
@@ -111,9 +111,9 @@ int main(int argc, char **args)
     cols[0] = (i - 1 + n) % n;
     cols[1] = i % n;
     cols[2] = (i + 1) % n;
-    v[0]    = -1. * (symmetric ? PetscMin(i + 1, cols[0] + 1) : i + 1);
-    v[1]    = 2. * (symmetric ? PetscMin(i + 1, cols[1] + 1) : i + 1);
-    v[2]    = -1. * (symmetric ? PetscMin(i + 1, cols[2] + 1) : i + 1);
+    v[0]    = -1. * (symmetric == PETSC_TRUE ? PetscMin(i + 1, cols[0] + 1) : i + 1);
+    v[1]    = 2. * (symmetric == PETSC_TRUE ? PetscMin(i + 1, cols[1] + 1) : i + 1);
+    v[2]    = -1. * (symmetric == PETSC_TRUE ? PetscMin(i + 1, cols[2] + 1) : i + 1);
     PetscCall(ISGlobalToLocalMappingApply(cmap, IS_GTOLM_MASK, 3, cols, NULL, cols));
     PetscCall(MatSetValuesLocal(A, 1, &i, 3, cols, v, ADD_VALUES));
   }
@@ -122,7 +122,7 @@ int main(int argc, char **args)
 
   /* activate tests for square matrices with same maps only */
   PetscCall(MatHasCongruentLayouts(A, &squaretest));
-  if (squaretest && rmap != cmap) {
+  if (squaretest == PETSC_TRUE && rmap != cmap) {
     PetscInt nr, nc;
 
     PetscCall(ISLocalToGlobalMappingGetSize(rmap, &nr));
@@ -137,13 +137,13 @@ int main(int argc, char **args)
     }
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &squaretest, 1, MPI_C_BOOL, MPI_LAND, PetscObjectComm((PetscObject)A)));
   }
-  if (negmap && repmap) squaretest = PETSC_FALSE;
-  PetscCheck(squaretest || !test_variableblocksizes, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Variable block size test only for square matrices");
+  if (negmap == PETSC_TRUE && repmap == PETSC_TRUE) squaretest = PETSC_FALSE;
+  PetscCheck(squaretest == PETSC_TRUE || test_variableblocksizes == PETSC_FALSE, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Variable block size test only for square matrices");
 
   /* test MatISGetLocalMat */
   PetscCall(MatISGetLocalMat(A, &B));
   PetscCall(MatGetType(B, &lmtype));
-  if (test_variableblocksizes) {
+  if (test_variableblocksizes == PETSC_TRUE) {
     PetscInt bsizes[2] = {rbs, lm - rbs};
 
     PetscCall(MatSetVariableBlockSizes(B, PETSC_STATIC_ARRAY_LENGTH(bsizes), bsizes));
@@ -180,7 +180,7 @@ int main(int argc, char **args)
   PetscCall(MatHYPRESetPreallocation(B, 3, NULL, 3, NULL));
 #endif
   PetscCall(MatISSetPreallocation(B, 3, NULL, 3, NULL));
-  PetscCall(MatSetOption(B, MAT_NEW_NONZERO_ALLOCATION_ERR, (PetscBool)!(repmap || negmap))); /* I do not want to precompute the pattern */
+  PetscCall(MatSetOption(B, MAT_NEW_NONZERO_ALLOCATION_ERR, (PetscBool)!(repmap == PETSC_TRUE || negmap == PETSC_TRUE))); /* I do not want to precompute the pattern */
   for (i = 0; i < lm; i++) {
     PetscScalar v[3];
     PetscInt    cols[3];
@@ -188,9 +188,9 @@ int main(int argc, char **args)
     cols[0] = (i - 1 + n) % n;
     cols[1] = i % n;
     cols[2] = (i + 1) % n;
-    v[0]    = -1. * (symmetric ? PetscMin(i + 1, cols[0] + 1) : i + 1);
-    v[1]    = 2. * (symmetric ? PetscMin(i + 1, cols[1] + 1) : i + 1);
-    v[2]    = -1. * (symmetric ? PetscMin(i + 1, cols[2] + 1) : i + 1);
+    v[0]    = -1. * (symmetric == PETSC_TRUE ? PetscMin(i + 1, cols[0] + 1) : i + 1);
+    v[1]    = 2. * (symmetric == PETSC_TRUE ? PetscMin(i + 1, cols[1] + 1) : i + 1);
+    v[2]    = -1. * (symmetric == PETSC_TRUE ? PetscMin(i + 1, cols[2] + 1) : i + 1);
     PetscCall(ISGlobalToLocalMappingApply(cmap, IS_GTOLM_MASK, 3, cols, NULL, cols));
     PetscCall(MatSetValuesLocal(B, 1, &i, 3, cols, v, ADD_VALUES));
   }
@@ -203,7 +203,7 @@ int main(int argc, char **args)
   PetscCall(MatView(B, NULL));
 
   /* test MATLAB ASCII view */
-  if (test_matlab) { /* output is different when using real or complex numbers */
+  if (test_matlab == PETSC_TRUE) { /* output is different when using real or complex numbers */
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Test MatView ASCII MATLAB\n"));
     PetscCall(PetscViewerPushFormat(PETSC_VIEWER_STDOUT_WORLD, PETSC_VIEWER_ASCII_MATLAB));
     PetscCall(MatView(A, PETSC_VIEWER_STDOUT_WORLD));
@@ -249,7 +249,7 @@ int main(int argc, char **args)
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Test MatLoad from world\n"));
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "world_is", FILE_MODE_READ, &view));
     PetscCall(MatLoad(A2, view));
-    if (test_variableblocksizes) PetscCall(CheckVariableBlockSizes(A2));
+    if (test_variableblocksizes == PETSC_TRUE) PetscCall(CheckVariableBlockSizes(A2));
     PetscCall(CheckMat(A, A2, PETSC_TRUE, "Load"));
     PetscCall(MatView(A2, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(PetscViewerDestroy(&view));
@@ -258,7 +258,7 @@ int main(int argc, char **args)
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Test MatLoad from self\n"));
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "seq_is_0", FILE_MODE_READ, &view));
     PetscCall(MatLoad(A2, view));
-    if (test_variableblocksizes) PetscCall(CheckVariableBlockSizes(A2));
+    if (test_variableblocksizes == PETSC_TRUE) PetscCall(CheckVariableBlockSizes(A2));
     PetscCall(MatView(A2, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(PetscViewerDestroy(&view));
 
@@ -266,7 +266,7 @@ int main(int argc, char **args)
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Test MatLoad from subcomm\n"));
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "color_is_0", FILE_MODE_READ, &view));
     PetscCall(MatLoad(A2, view));
-    if (test_variableblocksizes) PetscCall(CheckVariableBlockSizes(A2));
+    if (test_variableblocksizes == PETSC_TRUE) PetscCall(CheckVariableBlockSizes(A2));
     PetscCall(MatView(A2, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(PetscViewerDestroy(&view));
 
@@ -281,7 +281,7 @@ int main(int argc, char **args)
       PetscCall(PetscViewerPushFormat(PETSC_VIEWER_STDOUT_(comm), PETSC_VIEWER_ASCII_INFO_DETAIL));
       PetscCall(PetscViewerBinaryOpen(comm, "world_is", FILE_MODE_READ, &view));
       PetscCall(MatLoad(A2, view));
-      if (test_variableblocksizes) PetscCall(CheckVariableBlockSizes(A2));
+      if (test_variableblocksizes == PETSC_TRUE) PetscCall(CheckVariableBlockSizes(A2));
       PetscCall(MatView(A2, PETSC_VIEWER_STDOUT_(comm)));
       PetscCall(PetscViewerDestroy(&view));
       PetscCall(PetscViewerPopFormat(PETSC_VIEWER_STDOUT_(comm)));
@@ -317,7 +317,7 @@ int main(int argc, char **args)
   PetscCall(MatDestroy(&A2));
   PetscCall(MatDestroy(&B2));
   PetscCall(PetscStrcmp(lmtype, MATSEQAIJ, &isaij));
-  if (size == 1 && isaij) { /* tests special code paths in MatConvert_IS_XAIJ */
+  if (size == 1 && isaij == PETSC_TRUE) { /* tests special code paths in MatConvert_IS_XAIJ */
     PetscInt               ri, ci, rr[3] = {0, 1, 0}, cr[4] = {1, 2, 0, 1}, rk[3] = {0, 2, 1}, ck[4] = {1, 0, 3, 2};
     ISLocalToGlobalMapping tcmap, trmap;
 
@@ -381,7 +381,7 @@ int main(int argc, char **args)
   PetscCall(MatDuplicate(B, MAT_COPY_VALUES, &B2));
   PetscCall(MatCreateVecs(A, &x, &y));
   PetscCall(VecSetRandom(x, NULL));
-  if (issymmetric) {
+  if (issymmetric == PETSC_TRUE) {
     PetscCall(VecCopy(x, y));
   } else {
     PetscCall(VecSetRandom(y, NULL));
@@ -396,10 +396,10 @@ int main(int argc, char **args)
   PetscCall(VecDestroy(&y));
 
   /* test MatPtAP (A IS and B AIJ) */
-  if (isaij && m == n) {
+  if (isaij == PETSC_TRUE && m == n) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Test MatPtAP\n"));
     /* There's a bug in MatCreateSubMatrices_MPIAIJ I cannot figure out */
-    if (!allow_repeated || !repmap || size == 1) {
+    if (allow_repeated == PETSC_FALSE || repmap == PETSC_FALSE || size == 1) {
       PetscCall(MatISStoreL2L(A, PETSC_TRUE));
       PetscCall(MatPtAP(A, B, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &A2));
       PetscCall(MatPtAP(B, B, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &B2));
@@ -432,9 +432,9 @@ int main(int argc, char **args)
     cols[0] = (i - 1 + n) % n;
     cols[1] = i % n;
     cols[2] = (i + 1) % n;
-    v[0]    = -1. * (symmetric ? PetscMin(i + 1, cols[0] + 1) : i + 1);
-    v[1]    = 2. * (symmetric ? PetscMin(i + 1, cols[1] + 1) : i + 1);
-    v[2]    = -1. * (symmetric ? PetscMin(i + 1, cols[2] + 1) : i + 1);
+    v[0]    = -1. * (symmetric == PETSC_TRUE ? PetscMin(i + 1, cols[0] + 1) : i + 1);
+    v[1]    = 2. * (symmetric == PETSC_TRUE ? PetscMin(i + 1, cols[1] + 1) : i + 1);
+    v[2]    = -1. * (symmetric == PETSC_TRUE ? PetscMin(i + 1, cols[2] + 1) : i + 1);
     PetscCall(ISGlobalToLocalMappingApply(cmap, IS_GTOLM_MASK, 3, cols, NULL, cols));
     for (j = 0, je = 0, jo = 0; j < 3; j++) {
       if (cols[j] % 2) {
@@ -476,7 +476,7 @@ int main(int argc, char **args)
   nc = 2;
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-nr", &nr, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-nc", &nc, NULL));
-  if (testT) {
+  if (testT == PETSC_TRUE) {
     PetscCall(MatGetOwnershipRange(A, &cst, &cen));
     PetscCall(MatGetOwnershipRangeColumn(A, &rst, &ren));
   } else {
@@ -485,7 +485,7 @@ int main(int argc, char **args)
   }
   PetscCall(PetscMalloc3(nr, &rows, nc, &cols, 2 * nr * nc, &mats));
   for (i = 0; i < nr * nc; i++) {
-    if (testT) {
+    if (testT == PETSC_TRUE) {
       PetscCall(MatCreateTranspose(A, &mats[i]));
       PetscCall(MatTranspose(B, MAT_INITIAL_MATRIX, &mats[i + nr * nc]));
     } else {
@@ -542,7 +542,7 @@ int main(int argc, char **args)
   PetscCall(MatDestroy(&A2));
   PetscCall(MatDestroy(&B2));
 
-  if (!issymmetric) {
+  if (issymmetric == PETSC_FALSE) {
     PetscCall(MatCreateSubMatrix(A, is, is2, MAT_INITIAL_MATRIX, &A2));
     PetscCall(MatCreateSubMatrix(B, is, is2, MAT_INITIAL_MATRIX, &B2));
     PetscCall(MatCreateSubMatrix(A, is, is2, MAT_REUSE_MATRIX, &A2));
@@ -599,7 +599,7 @@ int main(int argc, char **args)
   PetscCall(ISLocalToGlobalMappingGetSize(rmap, &lm));
   PetscCall(ISCreateStride(PETSC_COMM_WORLD, lm ? 1 : 0, 0, 1, &lis));
 
-  if (squaretest) { /* tests for square matrices only, with same maps for rows and columns */
+  if (squaretest == PETSC_TRUE) { /* tests for square matrices only, with same maps for rows and columns */
     PetscInt *idx0, *idx1, n0, n1;
     IS        Ais[2], Bis[2];
 
@@ -609,8 +609,8 @@ int main(int argc, char **args)
     PetscCall(MatDuplicate(B, MAT_COPY_VALUES, &B2));
     PetscCall(MatCreateVecs(A, NULL, &x));
     PetscCall(VecSetRandom(x, NULL));
-    PetscCall(MatDiagonalSet(A2, x, allow_repeated ? ADD_VALUES : INSERT_VALUES));
-    PetscCall(MatDiagonalSet(B2, x, allow_repeated ? ADD_VALUES : INSERT_VALUES));
+    PetscCall(MatDiagonalSet(A2, x, allow_repeated == PETSC_TRUE ? ADD_VALUES : INSERT_VALUES));
+    PetscCall(MatDiagonalSet(B2, x, allow_repeated == PETSC_TRUE ? ADD_VALUES : INSERT_VALUES));
     PetscCall(CheckMat(A2, B2, PETSC_FALSE, "MatDiagonalSet"));
     PetscCall(VecDestroy(&x));
     PetscCall(MatDestroy(&A2));
@@ -693,7 +693,7 @@ int main(int argc, char **args)
   PetscCall(MatDestroy(&B2));
 
   /* test MatISFixLocalEmpty */
-  if (isaij) {
+  if (isaij == PETSC_TRUE) {
     PetscInt r[2];
 
     r[0] = 0;
@@ -731,7 +731,7 @@ int main(int argc, char **args)
     PetscCall(MatDestroy(&A2));
     PetscCall(MatDestroy(&B2));
 
-    if (squaretest) {
+    if (squaretest == PETSC_TRUE) {
       PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &A2));
       PetscCall(MatDuplicate(B, MAT_COPY_VALUES, &B2));
       PetscCall(MatZeroRowsColumns(A2, 2, r, 0.0, NULL, NULL));
@@ -823,14 +823,14 @@ int main(int argc, char **args)
             for (PetscInt b1 = 0; b1 < bs; b1++) {
               for (PetscInt b2 = 0; b2 < bs; b2++) {
                 if (PetscAbsScalar(isbd[i * bs * bs + b1 * bs + b2] - aijbd[i * bs * bs + b1 * bs + b2]) > PETSC_SMALL) ok = PETSC_FALSE;
-                if (!ok) {
+                if (ok == PETSC_FALSE) {
                   PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] ERROR block %" PetscInt_FMT ", entry %" PetscInt_FMT " %" PetscInt_FMT ": %g %g\n", rank, i, b1, b2, (double)PetscAbsScalar(isbd[i * bs * bs + b1 * bs + b2]), (double)PetscAbsScalar(aijbd[i * bs * bs + b1 * bs + b2])));
                   break;
                 }
               }
-              if (!ok) break;
+              if (ok == PETSC_FALSE) break;
             }
-            if (!ok) break;
+            if (ok == PETSC_FALSE) break;
           }
           PetscCall(MatDestroy(&Abd));
           PetscCall(MatDestroy(&Bbd));
@@ -855,7 +855,7 @@ int main(int argc, char **args)
 
   /* test MatISSetAllowRepeated on a MATIS */
   PetscCall(MatISSetAllowRepeated(A, allow_repeated));
-  if (allow_repeated) { /* original MATIS maybe with repeated entries, test assembling of local matrices */
+  if (allow_repeated == PETSC_TRUE) { /* original MATIS maybe with repeated entries, test assembling of local matrices */
     Mat lA, lA2;
 
     for (PetscInt i = 0; i < 1; i++) { /* TODO: make MatScatter inherit from MATSHELL and support MatProducts */
@@ -878,10 +878,10 @@ int main(int argc, char **args)
       PetscCall(MatISSetAllowRepeated(A2, PETSC_FALSE));
       PetscCall(MatISGetLocalMat(A, &lA));
       PetscCall(MatISGetLocalMat(A2, &lA2));
-      if (!repmap) PetscCall(CheckMat(lA, lA2, usemult, "MatISSetAllowRepeated(false) with non-repeated entries"));
+      if (repmap == PETSC_FALSE) PetscCall(CheckMat(lA, lA2, usemult, "MatISSetAllowRepeated(false) with non-repeated entries"));
       PetscCall(MatISRestoreLocalMat(A, &lA));
       PetscCall(MatISRestoreLocalMat(A2, &lA2));
-      if (repmap) PetscCall(CheckMat(A2, B, usemult, "MatISSetAllowRepeated(false) with repeated entries"));
+      if (repmap == PETSC_TRUE) PetscCall(CheckMat(A2, B, usemult, "MatISSetAllowRepeated(false) with repeated entries"));
       else PetscCall(CheckMat(A2, B, usemult, "MatISSetAllowRepeated(false) with non-repeated entries"));
       PetscCall(MatDestroy(&A2));
     }
@@ -894,7 +894,7 @@ int main(int argc, char **args)
     PetscCall(MatISSetAllowRepeated(A2, PETSC_TRUE));
     PetscCall(MatISGetLocalMat(A2, &lA));
     PetscCall(MatAssembled(lA, &flg));
-    PetscCheck(!flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Local mat should be unassembled");
+    PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Local mat should be unassembled");
     PetscCall(MatISRestoreLocalMat(A2, &lA));
     PetscCall(MatDestroy(&A2));
   }
@@ -905,7 +905,7 @@ int main(int argc, char **args)
   PetscCall(CheckMat(A, B, PETSC_FALSE, "MatZeroEntries"));
 
   /* Test MatSetValues and MatSetValuesBlocked */
-  if (test_setvalues) {
+  if (test_setvalues == PETSC_TRUE) {
     PetscCall(PetscMalloc1(lm * ln, &vals));
     for (i = 0; i < lm * ln; i++) vals[i] = i + 1.0;
     PetscCall(MatGetLocalSize(A, NULL, &ln));
@@ -962,13 +962,13 @@ PetscErrorCode CheckMat(Mat A, Mat B, PetscBool usemult, const char *func)
   PetscReal error;
 
   PetscFunctionBeginUser;
-  if (!usemult && B) {
+  if (usemult == PETSC_FALSE && B) {
     PetscBool hasnorm;
 
     PetscCall(MatHasOperation(B, MATOP_NORM, &hasnorm));
-    if (!hasnorm) usemult = PETSC_TRUE;
+    if (hasnorm == PETSC_FALSE) usemult = PETSC_TRUE;
   }
-  if (!usemult) {
+  if (usemult == PETSC_FALSE) {
     if (B) {
       MatType Btype;
 
@@ -1008,7 +1008,7 @@ PetscErrorCode CheckMat(Mat A, Mat B, PetscBool usemult, const char *func)
 
     PetscCall(MatMultEqual(A, B, 3, &ok));
     PetscCall(MatMultTransposeEqual(A, B, 3, &okt));
-    PetscCheck(ok && okt, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "ERROR ON %s: mult ok ?  %d, multtranspose ok ? %d", func, ok, okt);
+    PetscCheck(ok == PETSC_TRUE && okt == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "ERROR ON %s: mult ok ?  %d, multtranspose ok ? %d", func, ok, okt);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1219,7 +1219,7 @@ PetscErrorCode TestMatZeroRows(Mat A, Mat Afull, PetscBool squaretest, IS is, Pe
   }
   PetscCall(MatISGetLocalMat(B, &lB));
   PetscCall(MatHasOperation(lB, MATOP_ZERO_ROWS, &haszerorows));
-  if (squaretest && haszerorows) {
+  if (squaretest == PETSC_TRUE && haszerorows == PETSC_TRUE) {
     PetscCall(MatCreateVecs(B, &x, &b));
     PetscCall(MatDuplicate(B, MAT_COPY_VALUES, &B2));
     PetscCall(VecSetLocalToGlobalMapping(b, l2gr));
@@ -1230,7 +1230,7 @@ PetscErrorCode TestMatZeroRows(Mat A, Mat Afull, PetscBool squaretest, IS is, Pe
     PetscCall(VecDuplicate(b, &b2));
     PetscCall(VecSetLocalToGlobalMapping(b2, l2gr));
     PetscCall(VecCopy(b, b2));
-    if (local) {
+    if (local == PETSC_TRUE) {
       PetscCall(ISL2GMapNoNeg(l2gr, is, &gis));
       PetscCall(ISGetLocalSize(gis, &n));
       PetscCall(ISGetIndices(gis, &idxs));
@@ -1245,7 +1245,7 @@ PetscErrorCode TestMatZeroRows(Mat A, Mat Afull, PetscBool squaretest, IS is, Pe
         PetscCall(VecSetValue(x, idxs[i], 1., INSERT_VALUES));
       }
     }
-    if (local) {
+    if (local == PETSC_TRUE) {
       PetscCall(ISRestoreIndices(gis, &idxs));
       PetscCall(ISDestroy(&gis));
     } else {
@@ -1256,7 +1256,7 @@ PetscErrorCode TestMatZeroRows(Mat A, Mat Afull, PetscBool squaretest, IS is, Pe
     PetscCall(VecAssemblyBegin(x));
     PetscCall(VecAssemblyEnd(x));
     /*  test ZeroRows on MATIS */
-    if (local) {
+    if (local == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Test MatZeroRowsLocal (diag %s)\n", diagstr));
       PetscCall(MatZeroRowsLocalIS(B, is, diag, x, b));
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Test MatZeroRowsColumnsLocal (diag %s)\n", diagstr));
@@ -1267,9 +1267,9 @@ PetscErrorCode TestMatZeroRows(Mat A, Mat Afull, PetscBool squaretest, IS is, Pe
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Test MatZeroRowsColumns (diag %s)\n", diagstr));
       PetscCall(MatZeroRowsColumnsIS(B2, is, diag, NULL, NULL));
     }
-  } else if (haszerorows) {
+  } else if (haszerorows == PETSC_TRUE) {
     /*  test ZeroRows on MATIS */
-    if (local) {
+    if (local == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Test MatZeroRowsLocal (diag %s)\n", diagstr));
       PetscCall(MatZeroRowsLocalIS(B, is, diag, NULL, NULL));
     } else {
@@ -1282,7 +1282,7 @@ PetscErrorCode TestMatZeroRows(Mat A, Mat Afull, PetscBool squaretest, IS is, Pe
     b = b2 = x = NULL;
   }
 
-  if (squaretest && haszerorows) {
+  if (squaretest == PETSC_TRUE && haszerorows == PETSC_TRUE) {
     PetscCall(VecAXPY(b2, -1., b));
     PetscCall(VecNorm(b2, NORM_INFINITY, &error));
     PetscCheck(error <= PETSC_SQRT_MACHINE_EPSILON, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "ERROR IN ZEROROWS ON B %g (diag %s)", (double)error, diagstr);
@@ -1293,10 +1293,10 @@ PetscErrorCode TestMatZeroRows(Mat A, Mat Afull, PetscBool squaretest, IS is, Pe
 
   /* check the result of ZeroRows with that from MPIAIJ routines
      assuming that MatConvert_IS_XAIJ and MatZeroRows_MPIAIJ work fine */
-  if (haszerorows) {
+  if (haszerorows == PETSC_TRUE) {
     PetscCall(MatDuplicate(Afull, MAT_COPY_VALUES, &Bcheck));
     PetscCall(MatSetOption(Bcheck, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_FALSE));
-    if (local) {
+    if (local == PETSC_TRUE) {
       PetscCall(ISL2GMapNoNeg(l2gr, is, &gis));
       PetscCall(MatZeroRowsIS(Bcheck, gis, diag, NULL, NULL));
       PetscCall(ISDestroy(&gis));
@@ -1311,7 +1311,7 @@ PetscErrorCode TestMatZeroRows(Mat A, Mat Afull, PetscBool squaretest, IS is, Pe
   if (B2) { /* test MatZeroRowsColumns */
     PetscCall(MatDuplicate(Afull, MAT_COPY_VALUES, &B));
     PetscCall(MatSetOption(B, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_FALSE));
-    if (local) {
+    if (local == PETSC_TRUE) {
       PetscCall(ISL2GMapNoNeg(l2gr, is, &gis));
       PetscCall(MatZeroRowsColumnsIS(B, gis, diag, NULL, NULL));
       PetscCall(ISDestroy(&gis));

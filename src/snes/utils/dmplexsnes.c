@@ -111,7 +111,7 @@ PetscErrorCode SNESConvergedCorrectPressure(SNES snes, PetscInt it, PetscReal xn
 
   PetscFunctionBegin;
   PetscCall(SNESConvergedDefault(snes, it, xnorm, gnorm, f, reason, ctx));
-  if (monitorIntegral) {
+  if (monitorIntegral == PETSC_TRUE) {
     Mat          J;
     Vec          u;
     MatNullSpace nullspace;
@@ -145,7 +145,7 @@ static PetscErrorCode DMSNESConvertPlex(DM dm, DM *plex, PetscBool copy)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMPLEX, &isPlex));
-  if (isPlex) {
+  if (isPlex == PETSC_TRUE) {
     *plex = dm;
     PetscCall(PetscObjectReference((PetscObject)dm));
   } else {
@@ -156,7 +156,7 @@ static PetscErrorCode DMSNESConvertPlex(DM dm, DM *plex, PetscBool copy)
     } else {
       PetscCall(PetscObjectReference((PetscObject)*plex));
     }
-    if (copy) {
+    if (copy == PETSC_TRUE) {
       PetscCall(DMCopyDMSNES(dm, *plex));
       PetscCall(DMCopyAuxiliaryVec(dm, *plex));
     }
@@ -279,8 +279,8 @@ PetscErrorCode SNESMonitorFields(SNES snes, PetscInt its, PetscReal fgnorm, Pets
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 4);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
-  if (isascii) PetscCall(SNESMonitorFields_ASCII(snes, its, fgnorm, viewer, vf->format));
-  else if (isdraw) PetscCall(SNESMonitorFields_Draw(snes, its, viewer, vf->format));
+  if (isascii == PETSC_TRUE) PetscCall(SNESMonitorFields_ASCII(snes, its, fgnorm, viewer, vf->format));
+  else if (isdraw == PETSC_TRUE) PetscCall(SNESMonitorFields_Draw(snes, its, viewer, vf->format));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -716,7 +716,7 @@ PetscErrorCode DMPlexSNESComputeJacobianFEM(DM dm, Vec X, Mat Jac, Mat JacP, Pet
     if (!s) {
       PetscCall(PetscDSHasJacobian(ds, &hasJac));
       PetscCall(PetscDSHasJacobianPreconditioner(ds, &hasPrec));
-      if (hasJac && hasPrec) PetscCall(MatZeroEntries(Jac));
+      if (hasJac == PETSC_TRUE && hasPrec == PETSC_TRUE) PetscCall(MatZeroEntries(Jac));
       PetscCall(MatZeroEntries(JacP));
     }
     PetscCall(DMPlexComputeJacobianByKey(plex, key, cellIS, 0.0, 0.0, X, NULL, Jac, JacP, ctx));
@@ -866,8 +866,8 @@ PetscErrorCode DMPlexSetSNESLocalFEM(DM dm, PetscBool use_obj, PetscCtx ctx)
   PetscFunctionBegin;
   PetscCall(DMPlexGetUseCeed(dm, &useCeed));
   PetscCall(DMSNESSetBoundaryLocal(dm, DMPlexSNESComputeBoundaryFEM, ctx));
-  if (use_obj) PetscCall(DMSNESSetObjectiveLocal(dm, DMPlexSNESComputeObjectiveFEM, ctx));
-  if (useCeed) {
+  if (use_obj == PETSC_TRUE) PetscCall(DMSNESSetObjectiveLocal(dm, DMPlexSNESComputeObjectiveFEM, ctx));
+  if (useCeed == PETSC_TRUE) {
 #if PetscDefined(HAVE_LIBCEED)
     PetscCall(DMSNESSetFunctionLocal(dm, DMPlexSNESComputeResidualCEED, ctx));
 #else
@@ -1061,7 +1061,7 @@ PetscErrorCode DMSNESCheckJacobian(SNES snes, DM dm, Vec u, PetscReal tol, Petsc
   PetscCall(DMGetDS(dm, &ds));
   PetscCall(PetscDSHasJacobian(ds, &hasJac));
   PetscCall(PetscDSHasJacobianPreconditioner(ds, &hasPrec));
-  if (hasJac && hasPrec) {
+  if (hasJac == PETSC_TRUE && hasPrec == PETSC_TRUE) {
     PetscCall(DMCreateMatrix(dm, &M));
     PetscCall(SNESComputeJacobian(snes, u, J, M));
     PetscCall(PetscObjectSetName((PetscObject)M, "Matrix used to construct preconditioner"));
@@ -1079,7 +1079,7 @@ PetscErrorCode DMSNESCheckJacobian(SNES snes, DM dm, Vec u, PetscReal tol, Petsc
   if (nullspace) {
     PetscBool isNull;
     PetscCall(MatNullSpaceTest(nullspace, J, &isNull));
-    PetscCheck(isNull, comm, PETSC_ERR_PLIB, "The null space calculated for the system operator is invalid.");
+    PetscCheck(isNull == PETSC_TRUE, comm, PETSC_ERR_PLIB, "The null space calculated for the system operator is invalid.");
   }
   /* Taylor test */
   {
@@ -1129,12 +1129,12 @@ PetscErrorCode DMSNESCheckJacobian(SNES snes, DM dm, Vec u, PetscReal tol, Petsc
     PetscCall(PetscFree3(es, hs, errors));
     /* Slope should be about 2 */
     if (tol >= 0) {
-      PetscCheck(isLin || PetscAbsReal(2 - slope) <= tol, comm, PETSC_ERR_ARG_WRONG, "Taylor approximation convergence rate should be 2, not %0.2f", (double)slope);
+      PetscCheck(isLin == PETSC_TRUE || PetscAbsReal(2 - slope) <= tol, comm, PETSC_ERR_ARG_WRONG, "Taylor approximation convergence rate should be 2, not %0.2f", (double)slope);
     } else if (isLinear || convRate) {
       if (isLinear) *isLinear = isLin;
       if (convRate) *convRate = slope;
     } else {
-      if (!isLin) PetscCall(PetscPrintf(comm, "Taylor approximation converging at order %3.2f\n", (double)slope));
+      if (isLin == PETSC_FALSE) PetscCall(PetscPrintf(comm, "Taylor approximation converging at order %3.2f\n", (double)slope));
       else PetscCall(PetscPrintf(comm, "Function appears to be linear\n"));
     }
   }
@@ -1173,7 +1173,7 @@ PetscErrorCode DMSNESCheckFromOptions(SNES snes, Vec u)
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsHasName(((PetscObject)snes)->options, ((PetscObject)snes)->prefix, "-dmsnes_check", &check));
-  if (!check) PetscFunctionReturn(PETSC_SUCCESS);
+  if (check == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(VecDuplicate(u, &sol));
   PetscCall(SNESSetSolution(snes, sol));
@@ -1211,7 +1211,7 @@ PetscErrorCode DMPlexSetSNESVariableBounds(DM dm, SNES snes)
 
   PetscFunctionBegin;
   PetscCall(DMHasBound(dm, &hasBound));
-  if (!hasBound) PetscFunctionReturn(PETSC_SUCCESS);
+  if (hasBound == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   // TODO Generalize for multiple DSes
   PetscCall(DMGetDS(dm, &ds));
   PetscCall(PetscDSGetNumFields(ds, &Nf));
@@ -1226,7 +1226,7 @@ PetscErrorCode DMPlexSetSNESVariableBounds(DM dm, SNES snes)
   PetscCall(DMCreateGlobalVector(dm, &ub));
   PetscCall(PetscObjectSetName((PetscObject)lb, "Lower Bound"));
   PetscCall(PetscObjectSetName((PetscObject)ub, "Upper Bound"));
-  if (hasLower) {
+  if (hasLower == PETSC_TRUE) {
     Vec locb;
 
     PetscCall(DMGetLocalVector(dm, &locb));
@@ -1239,7 +1239,7 @@ PetscErrorCode DMPlexSetSNESVariableBounds(DM dm, SNES snes)
   } else {
     PetscCall(VecSet(lb, PETSC_NINFINITY));
   }
-  if (hasUpper) {
+  if (hasUpper == PETSC_TRUE) {
     Vec locb;
 
     PetscCall(DMGetLocalVector(dm, &locb));

@@ -721,7 +721,7 @@ int main(int argc, char *argv[])
   PetscCall(TSRHSSplitSetRHSFunction(ts, "slow", NULL, FVRHSFunctionslow, &ctx));
   PetscCall(TSRHSSplitSetRHSFunction(ts, "fast", NULL, FVRHSFunctionfast, &ctx));
 
-  if (ctx.recursive) {
+  if (ctx.recursive == PETSC_TRUE) {
     TS subts;
     islow = 0;
     ifast = 0;
@@ -769,7 +769,7 @@ int main(int argc, char *argv[])
     PetscCall(VecSum(X, &mass_final));
     mass_difference = (ctx.xmax - ctx.xmin) / (PetscScalar)Mx * (mass_final - mass_initial);
     PetscCall(PetscPrintf(comm, "Mass difference %g\n", (double)mass_difference));
-    if (ctx.simulation) {
+    if (ctx.simulation == PETSC_TRUE) {
       PetscViewer fd;
       char        filename[PETSC_MAX_PATH_LEN] = "binaryoutput";
       Vec         XR;
@@ -777,7 +777,7 @@ int main(int argc, char *argv[])
       PetscBool   flg;
 
       PetscCall(PetscOptionsGetString(NULL, NULL, "-f", filename, sizeof(filename), &flg));
-      PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
+      PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
       PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, filename, FILE_MODE_READ, &fd));
       PetscCall(VecDuplicate(X0, &XR));
       PetscCall(VecLoad(XR, fd));
@@ -803,7 +803,7 @@ int main(int argc, char *argv[])
     PetscCall(VecDestroy(&Y));
   }
 
-  if (view_final) {
+  if (view_final == PETSC_TRUE) {
     PetscViewer viewer;
     PetscCall(PetscViewerASCIIOpen(PETSC_COMM_WORLD, final_fname, &viewer));
     PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_ASCII_MATLAB));

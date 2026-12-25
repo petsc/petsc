@@ -54,7 +54,7 @@ PETSC_INTERN PetscErrorCode PetscSFSetUp_Allgatherv(PetscSF sf)
 
     /* check if we actually have a one-to-all pattern */
     PetscCall(PetscObjectTypeCompare((PetscObject)sf, PETSCSFALLGATHERV, &isallgatherv));
-    if (isallgatherv) {
+    if (isallgatherv == PETSC_TRUE) {
       PetscMPIInt rank, nRanksWithZeroRoots;
 
       nRanksWithZeroRoots = (sf->nroots == 0) ? 1 : 0; /* I have no roots */
@@ -116,11 +116,11 @@ static PetscErrorCode PetscSFBcastBegin_Allgatherv(PetscSF sf, MPI_Datatype unit
   PetscCall(PetscMPIIntCast(sf->nroots, &sendcount));
   PetscCall(PetscSFLinkGetMPIBuffersAndRequests(sf, link, PETSCSF_ROOT2LEAF, &rootbuf, &leafbuf, &req, NULL));
 
-  if (dat->bcast_pattern && rank == dat->bcast_root) PetscCall((*link->Memcpy)(link, link->leafmtype_mpi, leafbuf, link->rootmtype_mpi, rootbuf, (size_t)sendcount * link->unitbytes));
+  if (dat->bcast_pattern == PETSC_TRUE && rank == dat->bcast_root) PetscCall((*link->Memcpy)(link, link->leafmtype_mpi, leafbuf, link->rootmtype_mpi, rootbuf, (size_t)sendcount * link->unitbytes));
   /* Ready the buffers for MPI */
   PetscCall(PetscSFLinkSyncStreamBeforeCallMPI(sf, link));
   PetscCall(PetscMPIIntCast(sf->nleaves, &nleaves));
-  if (dat->bcast_pattern) PetscCallMPI(MPIU_Ibcast(leafbuf, nleaves, unit, dat->bcast_root, comm, req));
+  if (dat->bcast_pattern == PETSC_TRUE) PetscCallMPI(MPIU_Ibcast(leafbuf, nleaves, unit, dat->bcast_root, comm, req));
   else PetscCallMPI(MPIU_Iallgatherv(rootbuf, sendcount, unit, leafbuf, dat->recvcounts, dat->displs, unit, comm, req));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -141,14 +141,14 @@ static PetscErrorCode PetscSFReduceBegin_Allgatherv(PetscSF sf, MPI_Datatype uni
     /* REPLACE is only meaningful when all processes have the same leafdata to reduce. Therefore copying from local leafdata is fine */
     PetscCall(PetscLayoutGetRange(sf->map, &rstart, NULL));
     PetscCall((*link->Memcpy)(link, rootmtype, rootdata, leafmtype, (const char *)leafdata + (size_t)rstart * link->unitbytes, (size_t)sf->nroots * link->unitbytes));
-    if (PetscMemTypeDevice(leafmtype) && PetscMemTypeHost(rootmtype)) PetscCall((*link->SyncStream)(link));
+    if (PetscMemTypeDevice(leafmtype) == PETSC_TRUE && PetscMemTypeHost(rootmtype) == PETSC_TRUE) PetscCall((*link->SyncStream)(link));
   } else {
     PetscCall(PetscObjectGetComm((PetscObject)sf, &comm));
     PetscCall(PetscSFLinkPackLeafData(sf, link, PETSCSF_REMOTE, leafdata));
     PetscCall(PetscSFLinkCopyLeafBufferInCaseNotUseGpuAwareMPI(sf, link, PETSC_TRUE /* device2host before sending */));
     PetscCall(PetscSFLinkGetMPIBuffersAndRequests(sf, link, PETSCSF_LEAF2ROOT, &rootbuf, &leafbuf, &req, NULL));
     PetscCall(PetscSFLinkSyncStreamBeforeCallMPI(sf, link));
-    if (dat->bcast_pattern) {
+    if (dat->bcast_pattern == PETSC_TRUE) {
       PetscInt     nleaves = sf->nleaves;
       PetscInt     nreal;
       PetscMPIInt  nleavesi;
@@ -234,7 +234,8 @@ static PetscErrorCode PetscSFBcastToZero_Allgatherv(PetscSF sf, MPI_Datatype uni
   PetscCall(PetscSFLinkGetInUse(sf, unit, rootdata, leafdata, PETSC_OWN_POINTER, &link));
   PetscCall(PetscSFLinkFinishCommunication(sf, link, PETSCSF_ROOT2LEAF));
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)sf), &rank));
-  if (rank == 0 && PetscMemTypeDevice(leafmtype) && !sf->use_gpu_aware_mpi) PetscCall((*link->Memcpy)(link, PETSC_MEMTYPE_DEVICE, leafdata, PETSC_MEMTYPE_HOST, link->leafbuf[PETSC_MEMTYPE_HOST], sf->leafbuflen[PETSCSF_REMOTE] * link->unitbytes));
+  if (rank == 0 && PetscMemTypeDevice(leafmtype) == PETSC_TRUE && sf->use_gpu_aware_mpi == PETSC_FALSE)
+    PetscCall((*link->Memcpy)(link, PETSC_MEMTYPE_DEVICE, leafdata, PETSC_MEMTYPE_HOST, link->leafbuf[PETSC_MEMTYPE_HOST], sf->leafbuflen[PETSCSF_REMOTE] * link->unitbytes));
   PetscCall(PetscSFLinkReclaim(sf, &link));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -285,7 +286,7 @@ PETSC_INTERN PetscErrorCode PetscSFFetchAndOpBegin_Allgatherv(PetscSF sf, MPI_Da
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)sf, &comm));
-  PetscCheck(!PetscMemTypeDevice(rootmtype) && !PetscMemTypeDevice(leafmtype), comm, PETSC_ERR_SUP, "Do FetchAndOp on device");
+  PetscCheck(PetscMemTypeDevice(rootmtype) == PETSC_FALSE && PetscMemTypeDevice(leafmtype) == PETSC_FALSE, comm, PETSC_ERR_SUP, "Do FetchAndOp on device");
   /* Copy leafdata to leafupdate */
   PetscCall(PetscSFLinkCreate(sf, unit, rootmtype, rootdata, leafmtype, leafdata, op, PETSCSF_FETCH, &link));
   PetscCall(PetscSFLinkPackLeafData(sf, link, PETSCSF_REMOTE, leafdata)); /* Sync the device */

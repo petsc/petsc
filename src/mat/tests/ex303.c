@@ -30,8 +30,8 @@ int main(int argc, char **argv)
   PetscCall(MatMPIAIJGetSeqAIJ(mat, &A, &B, &garray));
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-mat_type", mat_type, sizeof(mat_type), &flg));
-  if (!flg) PetscCall(PetscStrncpy(mat_type, MATSEQAIJ, sizeof(mat_type))); // Default to MATAIJ
-  PetscCall(MatConvert(A, mat_type, MAT_INITIAL_MATRIX, &A2));              // Copy A, B to A2, B2 but in the given mat_type
+  if (flg == PETSC_FALSE) PetscCall(PetscStrncpy(mat_type, MATSEQAIJ, sizeof(mat_type))); // Default to MATAIJ
+  PetscCall(MatConvert(A, mat_type, MAT_INITIAL_MATRIX, &A2));                            // Copy A, B to A2, B2 but in the given mat_type
   PetscCall(MatConvert(B, mat_type, MAT_INITIAL_MATRIX, &B2));
 
   // The garray passed in has to be on the host, but it can be created on device and copied to the host.
@@ -43,9 +43,9 @@ int main(int argc, char **argv)
 
   // 1) Test MatCreateMPIAIJWithSeqAIJ with compressed off-diag.
   PetscCall(MatCreateMPIAIJWithSeqAIJ(PETSC_COMM_WORLD, M, N, A2, B2, garray_h, &mat2));
-  PetscCall(MatEqual(mat, mat2, &equal));                   // might directly compare value arrays
-  if (equal) PetscCall(MatMultEqual(mat, mat2, 2, &equal)); // compare via MatMult()
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Likely a bug in MatCreateMPIAIJWithSeqAIJ()");
+  PetscCall(MatEqual(mat, mat2, &equal));                                 // might directly compare value arrays
+  if (equal == PETSC_TRUE) PetscCall(MatMultEqual(mat, mat2, 2, &equal)); // compare via MatMult()
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Likely a bug in MatCreateMPIAIJWithSeqAIJ()");
   PetscCall(MatDestroy(&mat2)); // A2 and B2 are also destroyed
 
   // 2) Test MatCreateMPIAIJWithSeqAIJ with non-compressed off-diag.
@@ -69,8 +69,8 @@ int main(int argc, char **argv)
 
   PetscCall(MatCreateMPIAIJWithSeqAIJ(PETSC_COMM_WORLD, M, N, A2, B2, NULL, &mat2));
   PetscCall(MatEqual(mat, mat2, &equal));
-  if (equal) PetscCall(MatMultEqual(mat, mat2, 2, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Likely a bug in MatCreateMPIAIJWithSeqAIJ()");
+  if (equal == PETSC_TRUE) PetscCall(MatMultEqual(mat, mat2, 2, &equal));
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Likely a bug in MatCreateMPIAIJWithSeqAIJ()");
 
   PetscCall(MatDestroy(&mat));
   PetscCall(MatDestroy(&mat2));

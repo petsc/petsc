@@ -33,10 +33,10 @@ int main(int argc, char **argv)
   PetscCall(PetscViewerDestroy(&viewer));
 
   PetscCall(MatNullSpaceGetVecs(loaded, &has_cnst, &n, &vecs));
-  PetscCheck(has_cnst, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Loaded null space does not contain the constant vector");
+  PetscCheck(has_cnst == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Loaded null space does not contain the constant vector");
   PetscCheck(n == 1, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Loaded null space contains %" PetscInt_FMT " vectors instead of 1", n);
   PetscCall(VecEqual(v, vecs[0], &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Loaded null space vector differs from the original");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Loaded null space vector differs from the original");
 
   PetscCall(MatNullSpaceDestroy(&loaded));
   PetscCall(MatNullSpaceDestroy(&nsp));

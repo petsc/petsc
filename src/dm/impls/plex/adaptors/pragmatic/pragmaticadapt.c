@@ -38,7 +38,7 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Pragmatic_Plex(DM dm, Vec vertexMetric
   if (bdLabel) {
     PetscCall(PetscObjectGetName((PetscObject)bdLabel, &bdLabelName));
     PetscCall(PetscStrcmp(bdLabelName, bdName, &flg));
-    PetscCheck(!flg, comm, PETSC_ERR_ARG_WRONG, "\"%s\" cannot be used as label for boundary facets", bdLabelName);
+    PetscCheck(flg == PETSC_FALSE, comm, PETSC_ERR_ARG_WRONG, "\"%s\" cannot be used as label for boundary facets", bdLabelName);
   }
   PetscCheck(!rgLabel, comm, PETSC_ERR_ARG_WRONG, "Cannot currently preserve cell tags with Pragmatic");
 #if 0
@@ -140,9 +140,9 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Pragmatic_Plex(DM dm, Vec vertexMetric
   for (v = 0; v < vEnd - vStart; ++v) {
     for (i = 0; i < dim; ++i) {
       for (j = 0; j < dim; ++j) {
-        if (isotropic) {
+        if (isotropic == PETSC_TRUE) {
           if (i == j) {
-            if (uniform) metric[Nd * v + dim * i + j] = PetscRealPart(met[0]);
+            if (uniform == PETSC_TRUE) metric[Nd * v + dim * i + j] = PetscRealPart(met[0]);
             else metric[Nd * v + dim * i + j] = PetscRealPart(met[v]);
           } else metric[Nd * v + dim * i + j] = 0.0;
         } else metric[Nd * v + dim * i + j] = PetscRealPart(met[Nd * v + dim * i + j]);
@@ -169,7 +169,7 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Pragmatic_Plex(DM dm, Vec vertexMetric
   }
   PetscCallExternalVoid("pragmatic_set_boundary", pragmatic_set_boundary(&numBdFaces, bdFaces, bdFaceIds));
   PetscCallExternalVoid("pragmatic_set_metric", pragmatic_set_metric(metric));
-  PetscCallExternalVoid("pragmatic_adapt", pragmatic_adapt(((DM_Plex *)dm->data)->remeshBd ? 1 : 0));
+  PetscCallExternalVoid("pragmatic_adapt", pragmatic_adapt(((DM_Plex *)dm->data)->remeshBd == PETSC_TRUE ? 1 : 0));
   PetscCall(PetscFree(l2gv));
   PetscCall(PetscFPTrapPop());
 

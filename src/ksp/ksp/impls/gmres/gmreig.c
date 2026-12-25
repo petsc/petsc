@@ -140,7 +140,7 @@ PetscErrorCode KSPComputeRitz_GMRES(KSP ksp, PetscBool ritz, PetscBool small, Pe
   PetscCall(PetscArraycpy(H, gmres->fullcycle ? gmres->hes_ritz : gmres->hes_origin, bN * bN));
 
   /* Modify H to compute Harmonic Ritz pairs H = H + H^{-T}*h^2_{m+1,m}e_m*e_m^T */
-  if (!ritz) {
+  if (ritz == PETSC_FALSE) {
     /* Transpose the Hessenberg matrix => Ht */
     PetscCall(PetscMalloc1(bn * bn, &Ht));
     for (i = 0; i < bn; i++) {
@@ -202,7 +202,7 @@ PetscErrorCode KSPComputeRitz_GMRES(KSP ksp, PetscBool ritz, PetscBool small, Pe
   nb = NbrRitz;
   PetscCall(PetscMalloc1(nb * bn, &SR));
   for (i = 0; i < nb; i++) {
-    if (small) {
+    if (small == PETSC_TRUE) {
       tetar[i] = PetscRealPart(wr[perm[i]]);
       tetai[i] = PetscImaginaryPart(wr[perm[i]]);
       PetscCall(PetscArraycpy(&SR[i * bn], &(Q[perm[i] * bn]), bn));
@@ -214,7 +214,7 @@ PetscErrorCode KSPComputeRitz_GMRES(KSP ksp, PetscBool ritz, PetscBool small, Pe
   }
 #else
   /* count the number of extracted (Harmonic) Ritz pairs (with complex conjugates) */
-  if (small) {
+  if (small == PETSC_TRUE) {
     while (nb < NbrRitz) {
       if (!wi[perm[nb]]) nb += 1;
       else {

@@ -31,7 +31,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-N", &N, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-Z", &Z, NULL));
   /* Set up distributed array for fine grid */
-  if (!Test_3D) {
+  if (Test_3D == PETSC_FALSE) {
     PetscCall(DMDACreate2d(comm, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, M, N, PETSC_DECIDE, PETSC_DECIDE, dof, 1, NULL, NULL, &coarsedm));
   } else {
     PetscCall(DMDACreate3d(comm, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, M, N, Z, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, dof, 1, NULL, NULL, NULL, &coarsedm));
@@ -49,7 +49,7 @@ int main(int argc, char **argv)
   /* set val=one to A */
   if (size == 1) {
     PetscCall(MatGetRowIJ(A, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ia, &ja, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(MatSeqAIJGetArray(A, &array));
       for (i = 0; i < ia[nrows]; i++) array[i] = one;
       PetscCall(MatSeqAIJRestoreArray(A, &array));
@@ -59,14 +59,14 @@ int main(int argc, char **argv)
     Mat AA, AB;
     PetscCall(MatMPIAIJGetSeqAIJ(A, &AA, &AB, NULL));
     PetscCall(MatGetRowIJ(AA, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ia, &ja, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(MatSeqAIJGetArray(AA, &array));
       for (i = 0; i < ia[nrows]; i++) array[i] = one;
       PetscCall(MatSeqAIJRestoreArray(AA, &array));
     }
     PetscCall(MatRestoreRowIJ(AA, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ia, &ja, &flg));
     PetscCall(MatGetRowIJ(AB, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ia, &ja, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(MatSeqAIJGetArray(AB, &array));
       for (i = 0; i < ia[nrows]; i++) array[i] = one;
       PetscCall(MatSeqAIJRestoreArray(AB, &array));
@@ -98,7 +98,7 @@ int main(int argc, char **argv)
   }
 
   PetscCall(MatPtAPMultEqual(A, P, C, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatProduct_PtAP");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatProduct_PtAP");
   PetscCall(MatDestroy(&C));
 
   /* (2) User API */
@@ -115,7 +115,7 @@ int main(int argc, char **argv)
   PetscCall(MatProductClear(C));
 
   PetscCall(MatPtAPMultEqual(A, P, C, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatPtAP");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatPtAP");
 
   PetscCall(MatDestroy(&C));
   PetscCall(MatDestroy(&A));

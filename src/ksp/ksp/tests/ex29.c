@@ -58,9 +58,9 @@ int main(int argc, char **argv)
   fine_ctx.mx = 9;
   fine_ctx.my = 9;
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-mx", &mx, &flg));
-  if (flg) fine_ctx.mx = mx;
+  if (flg == PETSC_TRUE) fine_ctx.mx = mx;
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-my", &my, &flg));
-  if (flg) fine_ctx.my = my;
+  if (flg == PETSC_TRUE) fine_ctx.my = my;
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Fine grid size %" PetscInt_FMT " by %" PetscInt_FMT "\n", fine_ctx.mx, fine_ctx.my));
   n = fine_ctx.mx * fine_ctx.my;
 

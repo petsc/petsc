@@ -192,7 +192,7 @@ static PetscErrorCode ShallowWaterRHS2D(TS ts, PetscReal t, Vec X, Vec F_vec, Pe
       f[j][i][1] = -(flux_hu_right - flux_hu_left) / sw->dx - (flux_hu_top - flux_hu_bottom) / sw->dy;
       f[j][i][2] = -(flux_hv_right - flux_hv_left) / sw->dx - (flux_hv_top - flux_hv_bottom) / sw->dy;
 
-      if (sw->verify_mms) {
+      if (sw->verify_mms == PETSC_TRUE) {
         PetscReal x_coord = ((PetscReal)i + 0.5) * sw->dx;
         PetscReal y_coord = ((PetscReal)j + 0.5) * sw->dy;
         PetscReal S_h = 0.0, S_hu = 0.0, S_hv = 0.0;
@@ -219,7 +219,7 @@ static PetscErrorCode ShallowWater2DContextCreate(DM da, const ShallowWater2DCon
   /* ManufacturedSource2D divides by h*h, where h = h0 + A*sin(t)*sx*sy ranges in [h0-A, h0+A].
      Enforce h0 - Ax > EX4_DRY_TOL once on the DA's comm so misuse fails collectively at setup
      instead of deadlocking on a per-cell SETERRQ from one rank during the RHS evaluation. */
-  PetscCheck(!cfg->verify_mms || cfg->h0 - cfg->Ax > EX4_DRY_TOL, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_OUTOFRANGE, "MMS amplitude Ax (%g) must leave h0 (%g) > EX4_DRY_TOL (%g)", (double)cfg->Ax, (double)cfg->h0, (double)EX4_DRY_TOL);
+  PetscCheck(cfg->verify_mms == PETSC_FALSE || cfg->h0 - cfg->Ax > EX4_DRY_TOL, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_OUTOFRANGE, "MMS amplitude Ax (%g) must leave h0 (%g) > EX4_DRY_TOL (%g)", (double)cfg->Ax, (double)cfg->h0, (double)EX4_DRY_TOL);
   PetscCall(PetscNew(&sw));
   /* Borrowed reference; caller owns the DM and ShallowWater2DContextDestroy() does not free it. */
   sw->da         = da;
@@ -316,7 +316,7 @@ static PetscErrorCode SetInitialCondition(DM da_state, Vec x, ShallowWater2DCtx 
   PetscInt       xs, ys, xm, ym;
 
   PetscFunctionBeginUser;
-  PetscCheck(!use_mms || PetscAbsReal(sw->Ax - sw->Ay) <= 100 * PETSC_MACHINE_EPSILON * PetscMax(PetscAbsReal(sw->Ax), PetscAbsReal(sw->Ay)), PetscObjectComm((PetscObject)da_state), PETSC_ERR_ARG_INCOMP, "MMS requires isotropic amplitude (Ax == Ay); got Ax=%g, Ay=%g",
+  PetscCheck(use_mms == PETSC_FALSE || PetscAbsReal(sw->Ax - sw->Ay) <= 100 * PETSC_MACHINE_EPSILON * PetscMax(PetscAbsReal(sw->Ax), PetscAbsReal(sw->Ay)), PetscObjectComm((PetscObject)da_state), PETSC_ERR_ARG_INCOMP, "MMS requires isotropic amplitude (Ax == Ay); got Ax=%g, Ay=%g",
              (double)sw->Ax, (double)sw->Ay);
   PetscCall(DMDAGetCorners(da_state, &xs, &ys, NULL, &xm, &ym, NULL));
   PetscCall(DMDAVecGetArrayDOFWrite(da_state, x, &x_array));
@@ -326,7 +326,7 @@ static PetscErrorCode SetInitialCondition(DM da_state, Vec x, ShallowWater2DCtx 
       PetscReal yc = ((PetscReal)j + 0.5) * sw->dy;
       PetscReal h, hu, hv;
 
-      if (use_mms) ManufacturedSolution2D(sw->Lx, sw->Ly, xc, yc, 0.0, sw->h0, sw->Ax, &h, &hu, &hv);
+      if (use_mms == PETSC_TRUE) ManufacturedSolution2D(sw->Lx, sw->Ly, xc, yc, 0.0, sw->h0, sw->Ax, &h, &hu, &hv);
       else ShallowWaterSolution_Wave2D(sw->Lx, sw->Ly, xc, yc, 0.0, sw->g, sw->h0, sw->Ax, sw->Ay, &h, &hu, &hv);
       x_array[j][i][0] = h;
       x_array[j][i][1] = hu;

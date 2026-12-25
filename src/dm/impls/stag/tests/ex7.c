@@ -85,7 +85,7 @@ int main(int argc, char **argv)
           extra[2] = k == Nz - 1 && boundaryTypez != DM_BOUNDARY_PERIODIC ? 1 : 0;
           { /* vertices */
             PetscScalar expected = 1.0;
-            for (dd = 0; dd < 3; ++dd) expected *= (bnd[dd] ? stencilWidth + 1 + extra[dd] : 2 * stencilWidth + 1);
+            for (dd = 0; dd < 3; ++dd) expected *= (bnd[dd] == PETSC_TRUE ? stencilWidth + 1 + extra[dd] : 2 * stencilWidth + 1);
             for (d = 0; d < dof0; ++d) {
               if (a2[k][j][i][d] != expected) {
                 PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] Element (%" PetscInt_FMT ",%" PetscInt_FMT ",%" PetscInt_FMT ")[%" PetscInt_FMT "] Unexpected value %g (expecting %g)\n", rank, i, j, k, d, (double)PetscRealPart(a2[k][j][i][d]), (double)PetscRealPart(expected)));
@@ -93,8 +93,8 @@ int main(int argc, char **argv)
             }
           }
           { /* back down edges */
-            PetscScalar expected = ((bnd[0] ? 1 : 2) * stencilWidth + 1);
-            for (dd = 1; dd < 3; ++dd) expected *= (bnd[dd] ? stencilWidth + 1 + extra[dd] : 2 * stencilWidth + 1);
+            PetscScalar expected = ((bnd[0] == PETSC_TRUE ? 1 : 2) * stencilWidth + 1);
+            for (dd = 1; dd < 3; ++dd) expected *= (bnd[dd] == PETSC_TRUE ? stencilWidth + 1 + extra[dd] : 2 * stencilWidth + 1);
             for (d = dof0; d < dof0 + dof1; ++d) {
               if (a2[k][j][i][d] != expected) {
                 PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] Element (%" PetscInt_FMT ",%" PetscInt_FMT ",%" PetscInt_FMT ")[%" PetscInt_FMT "] Unexpected value %g (expecting %g)\n", rank, i, j, k, d, (double)PetscRealPart(a2[k][j][i][d]), (double)PetscRealPart(expected)));
@@ -102,8 +102,8 @@ int main(int argc, char **argv)
             }
           }
           { /* back left edges */
-            PetscScalar expected = ((bnd[1] ? 1 : 2) * stencilWidth + 1);
-            for (dd = 0; dd < 3; dd += 2) expected *= (bnd[dd] ? stencilWidth + 1 + extra[dd] : 2 * stencilWidth + 1);
+            PetscScalar expected = ((bnd[1] == PETSC_TRUE ? 1 : 2) * stencilWidth + 1);
+            for (dd = 0; dd < 3; dd += 2) expected *= (bnd[dd] == PETSC_TRUE ? stencilWidth + 1 + extra[dd] : 2 * stencilWidth + 1);
             for (d = dof0 + dof1; d < dof0 + 2 * dof1; ++d) {
               if (a2[k][j][i][d] != expected) {
                 PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] Element (%" PetscInt_FMT ",%" PetscInt_FMT ",%" PetscInt_FMT ")[%" PetscInt_FMT "] Unexpected value %g (expecting %g)\n", rank, i, j, k, d, (double)PetscRealPart(a2[k][j][i][d]), (double)PetscRealPart(expected)));
@@ -111,8 +111,8 @@ int main(int argc, char **argv)
             }
           }
           { /* back faces */
-            PetscScalar expected = (bnd[2] ? stencilWidth + 1 + extra[2] : 2 * stencilWidth + 1);
-            for (dd = 0; dd < 2; ++dd) expected *= ((bnd[dd] ? 1 : 2) * stencilWidth + 1);
+            PetscScalar expected = (bnd[2] == PETSC_TRUE ? stencilWidth + 1 + extra[2] : 2 * stencilWidth + 1);
+            for (dd = 0; dd < 2; ++dd) expected *= ((bnd[dd] == PETSC_TRUE ? 1 : 2) * stencilWidth + 1);
             for (d = dof0 + 2 * dof1; d < dof0 + 2 * dof1 + dof2; ++d) {
               if (a2[k][j][i][d] != expected) {
                 PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] Element (%" PetscInt_FMT ",%" PetscInt_FMT ",%" PetscInt_FMT ")[%" PetscInt_FMT "] Unexpected value %g (expecting %g)\n", rank, i, j, k, d, (double)PetscRealPart(a2[k][j][i][d]), (double)PetscRealPart(expected)));
@@ -120,8 +120,8 @@ int main(int argc, char **argv)
             }
           }
           { /* down left edges */
-            PetscScalar expected = ((bnd[2] ? 1 : 2) * stencilWidth + 1);
-            for (dd = 0; dd < 2; ++dd) expected *= (bnd[dd] ? stencilWidth + 1 + extra[dd] : 2 * stencilWidth + 1);
+            PetscScalar expected = ((bnd[2] == PETSC_TRUE ? 1 : 2) * stencilWidth + 1);
+            for (dd = 0; dd < 2; ++dd) expected *= (bnd[dd] == PETSC_TRUE ? stencilWidth + 1 + extra[dd] : 2 * stencilWidth + 1);
             for (d = dof0 + 2 * dof1 + dof2; d < dof0 + 3 * dof1 + dof2; ++d) {
               if (a2[k][j][i][d] != expected) {
                 PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] Element (%" PetscInt_FMT ",%" PetscInt_FMT ",%" PetscInt_FMT ")[%" PetscInt_FMT "] Unexpected value %g (expecting %g)\n", rank, i, j, k, d, (double)PetscRealPart(a2[k][j][i][d]), (double)PetscRealPart(expected)));
@@ -129,8 +129,8 @@ int main(int argc, char **argv)
             }
           }
           { /* down faces */
-            PetscScalar expected = (bnd[1] ? stencilWidth + 1 + extra[1] : 2 * stencilWidth + 1);
-            for (dd = 0; dd < 3; dd += 2) expected *= ((bnd[dd] ? 1 : 2) * stencilWidth + 1);
+            PetscScalar expected = (bnd[1] == PETSC_TRUE ? stencilWidth + 1 + extra[1] : 2 * stencilWidth + 1);
+            for (dd = 0; dd < 3; dd += 2) expected *= ((bnd[dd] == PETSC_TRUE ? 1 : 2) * stencilWidth + 1);
             for (d = dof0 + 3 * dof1 + dof2; d < dof0 + 3 * dof1 + 2 * dof2; ++d) {
               if (a2[k][j][i][d] != expected) {
                 PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] Element (%" PetscInt_FMT ",%" PetscInt_FMT ",%" PetscInt_FMT ")[%" PetscInt_FMT "] Unexpected value %g (expecting %g)\n", rank, i, j, k, d, (double)PetscRealPart(a2[k][j][i][d]), (double)PetscRealPart(expected)));
@@ -138,8 +138,8 @@ int main(int argc, char **argv)
             }
           }
           { /* left faces */
-            PetscScalar expected = (bnd[0] ? stencilWidth + 1 + extra[0] : 2 * stencilWidth + 1);
-            for (dd = 1; dd < 3; ++dd) expected *= ((bnd[dd] ? 1 : 2) * stencilWidth + 1);
+            PetscScalar expected = (bnd[0] == PETSC_TRUE ? stencilWidth + 1 + extra[0] : 2 * stencilWidth + 1);
+            for (dd = 1; dd < 3; ++dd) expected *= ((bnd[dd] == PETSC_TRUE ? 1 : 2) * stencilWidth + 1);
             for (d = dof0 + 3 * dof1 + 2 * dof2; d < dof0 + 3 * dof1 + 3 * dof2; ++d) {
               if (a2[k][j][i][d] != expected) {
                 PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] Element (%" PetscInt_FMT ",%" PetscInt_FMT ",%" PetscInt_FMT ")[%" PetscInt_FMT "] Unexpected value %g (expecting %g)\n", rank, i, j, k, d, (double)PetscRealPart(a2[k][j][i][d]), (double)PetscRealPart(expected)));
@@ -148,7 +148,7 @@ int main(int argc, char **argv)
           }
           { /* elements */
             PetscScalar expected = 1.0;
-            for (dd = 0; dd < 3; ++dd) expected *= ((bnd[dd] ? 1 : 2) * stencilWidth + 1);
+            for (dd = 0; dd < 3; ++dd) expected *= ((bnd[dd] == PETSC_TRUE ? 1 : 2) * stencilWidth + 1);
             for (d = dofTotal - dof3; d < dofTotal; ++d) {
               if (a2[k][j][i][d] != expected) {
                 PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] Element (%" PetscInt_FMT ",%" PetscInt_FMT ",%" PetscInt_FMT ")[%" PetscInt_FMT "] Unexpected value %g (expecting %g)\n", rank, i, j, k, d, (double)PetscRealPart(a2[k][j][i][d]), (double)PetscRealPart(expected)));

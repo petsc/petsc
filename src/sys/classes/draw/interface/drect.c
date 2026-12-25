@@ -28,7 +28,7 @@ PetscErrorCode PetscDrawIndicatorFunction(PetscDraw draw, PetscReal xmin, PetscR
   PetscFunctionBegin;
   PetscValidHeaderSpecific(draw, PETSC_DRAW_CLASSID, 1);
   PetscCall(PetscDrawIsNull(draw, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscDrawCoordinateToPixel(draw, xmin, ymin, &xstart, &ystart));
   PetscCall(PetscDrawCoordinateToPixel(draw, xmax, ymax, &xend, &yend));
@@ -42,7 +42,7 @@ PetscErrorCode PetscDrawIndicatorFunction(PetscDraw draw, PetscReal xmin, PetscR
     for (j = ystart; j <= yend; j++) {
       PetscCall(PetscDrawPixelToCoordinate(draw, i, j, &x, &y));
       PetscCall(indicator(ctx, x, y, &flg));
-      if (flg) PetscCall(PetscDrawPointPixel(draw, i, j, c));
+      if (flg == PETSC_TRUE) PetscCall(PetscDrawPointPixel(draw, i, j, c));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);

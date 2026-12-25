@@ -23,7 +23,7 @@ PetscErrorCode CreateStarGraphEdgeList(PetscInt k, PetscBool directin, PetscInt 
   *ne = k;
   PetscCall(PetscCalloc1(2 * k, edgelist));
 
-  if (directin) {
+  if (directin == PETSC_TRUE) {
     for (PetscInt i = 0; i < k; i++) {
       (*edgelist)[2 * i]     = i + 1;
       (*edgelist)[2 * i + 1] = 0;

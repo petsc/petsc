@@ -39,14 +39,14 @@ PetscErrorCode PetscFOpen(MPI_Comm comm, const char name[], const char mode[], F
     PetscBool isstdout, isstderr;
     PetscCall(PetscStrcmp(name, "stdout", &isstdout));
     PetscCall(PetscStrcmp(name, "stderr", &isstderr));
-    if (isstdout || !name) fd = PETSC_STDOUT;
-    else if (isstderr) fd = PETSC_STDERR;
+    if (isstdout == PETSC_TRUE || !name) fd = PETSC_STDOUT;
+    else if (isstderr == PETSC_TRUE) fd = PETSC_STDERR;
     else {
       PetscBool devnull = PETSC_FALSE;
       PetscCall(PetscStrreplace(PETSC_COMM_SELF, name, tname, PETSC_MAX_PATH_LEN));
       PetscCall(PetscFixFilename(tname, fname));
       PetscCall(PetscStrbeginswith(fname, "/dev/null", &devnull));
-      if (devnull) PetscCall(PetscStrncpy(fname, "/dev/null", sizeof(fname)));
+      if (devnull == PETSC_TRUE) PetscCall(PetscStrncpy(fname, "/dev/null", sizeof(fname)));
       PetscCall(PetscInfo(0, "Opening file %s\n", fname));
       fd = fopen(fname, mode);
       PetscCheck(fd, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to open file %s", fname);

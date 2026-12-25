@@ -18,16 +18,16 @@ __global__ static void MatMultBatched(PetscInt bs, PetscInt mbs, const PetscScal
     PetscScalar       *yp;
     PetscInt           i, j, k;
 
-    k  = row / bs;                               /* k-th block */
-    i  = row % bs;                               /* this thread deals with i-th row of the block */
-    Ap = &A[bs2 * k + i * (transpose ? bs : 1)]; /* Ap points to the first entry of i-th row */
+    k  = row / bs;                                             /* k-th block */
+    i  = row % bs;                                             /* this thread deals with i-th row of the block */
+    Ap = &A[bs2 * k + i * (transpose == PETSC_TRUE ? bs : 1)]; /* Ap points to the first entry of i-th row */
     xp = &x[bs * k];
     yp = &y[bs * k];
     /* multiply i-th row (column) with x */
     yp[i] = 0.0;
     for (j = 0; j < bs; j++) {
       yp[i] += Ap[0] * xp[j];
-      Ap += (transpose ? 1 : bs); /* block is in column major order */
+      Ap += (transpose == PETSC_TRUE ? 1 : bs); /* block is in column major order */
     }
   }
 }

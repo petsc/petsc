@@ -247,13 +247,13 @@ PetscErrorCode PetscDrawUtilitySetCmap(const char colormap[], int mapsize, unsig
   for (i = 0; i < count; i++) cmap_name_list[i] = PetscDrawCmapTable[i].name;
   if (colormap && colormap[0]) {
     PetscBool match = PETSC_FALSE;
-    for (id = 0; !match && id < count; id++) PetscCall(PetscStrcasecmp(colormap, cmap_name_list[id], &match));
-    PetscCheck(match, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Colormap '%s' not found", colormap);
+    for (id = 0; match == PETSC_FALSE && id < count; id++) PetscCall(PetscStrcasecmp(colormap, cmap_name_list[id], &match));
+    PetscCheck(match == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Colormap '%s' not found", colormap);
   }
   PetscCall(PetscOptionsGetEList(NULL, NULL, "-draw_cmap", cmap_name_list, count, &id, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-draw_cmap_reverse", &reverse, NULL));
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-draw_cmap_brighten", &beta, &brighten));
-  PetscCheck(!brighten || (beta > (PetscReal)-1 && beta < (PetscReal)+1), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "brighten parameter %g must be in the range (-1,1)", (double)beta);
+  PetscCheck(brighten == PETSC_FALSE || (beta > (PetscReal)-1 && beta < (PetscReal)+1), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "brighten parameter %g must be in the range (-1,1)", (double)beta);
 
   if (PetscDrawCmapTable[id].cmap) {
     PetscCall(PetscDrawCmapTable[id].cmap(mapsize, R, G, B));
@@ -267,7 +267,7 @@ PetscErrorCode PetscDrawUtilitySetCmap(const char colormap[], int mapsize, unsig
     }
   }
 
-  if (reverse) {
+  if (reverse == PETSC_TRUE) {
     i = 0;
     j = mapsize - 1;
     while (i < j) {
@@ -286,7 +286,7 @@ PetscErrorCode PetscDrawUtilitySetCmap(const char colormap[], int mapsize, unsig
     }
   }
 
-  if (brighten) {
+  if (brighten == PETSC_TRUE) {
     PetscReal gamma = (beta > 0.0) ? (1 - beta) : (1 / (1 + beta));
     for (i = 0; i < mapsize; i++) {
       PetscReal r = PetscPowReal((PetscReal)R[i] / 255, gamma);

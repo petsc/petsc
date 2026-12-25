@@ -65,7 +65,7 @@ static PetscErrorCode TaoSolve_NTR(Tao tao)
   PetscCall(PetscStrcmp(ksp_type, KSPNASH, &is_nash));
   PetscCall(PetscStrcmp(ksp_type, KSPSTCG, &is_stcg));
   PetscCall(PetscStrcmp(ksp_type, KSPGLTR, &is_gltr));
-  PetscCheck(is_nash || is_stcg || is_gltr, PetscObjectComm((PetscObject)tao), PETSC_ERR_SUP, "TAO_NTR requires nash, stcg, or gltr for the KSP");
+  PetscCheck(is_nash == PETSC_TRUE || is_stcg == PETSC_TRUE || is_gltr == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_SUP, "TAO_NTR requires nash, stcg, or gltr for the KSP");
 
   /* Initialize the radius and modify if it is too large or small */
   tao->trust = tao->trust0;
@@ -76,7 +76,7 @@ static PetscErrorCode TaoSolve_NTR(Tao tao)
   PetscCall(KSPGetPC(tao->ksp, &pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCLMVM, &is_bfgs));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCJACOBI, &is_jacobi));
-  if (is_bfgs) {
+  if (is_bfgs == PETSC_TRUE) {
     tr->bfgs_pre = pc;
     PetscCall(PCLMVMGetMatLMVM(tr->bfgs_pre, &tr->M));
     PetscCall(VecGetLocalSize(tao->solution, &n));
@@ -84,13 +84,13 @@ static PetscErrorCode TaoSolve_NTR(Tao tao)
     PetscCall(MatSetSizes(tr->M, n, n, N, N));
     PetscCall(MatLMVMAllocate(tr->M, tao->solution, tao->gradient));
     PetscCall(MatIsSymmetricKnown(tr->M, &sym_set, &is_symmetric));
-    PetscCheck(sym_set && is_symmetric, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "LMVM matrix in the LMVM preconditioner must be symmetric.");
-  } else if (is_jacobi) PetscCall(PCJacobiSetUseAbs(pc, PETSC_TRUE));
+    PetscCheck(sym_set == PETSC_TRUE && is_symmetric == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "LMVM matrix in the LMVM preconditioner must be symmetric.");
+  } else if (is_jacobi == PETSC_TRUE) PetscCall(PCJacobiSetUseAbs(pc, PETSC_TRUE));
 
   /* Check convergence criteria */
   PetscCall(TaoComputeObjectiveAndGradient(tao, tao->solution, &f, tao->gradient));
   PetscCall(TaoGradientNorm(tao, tao->gradient, NORM_2, &gnorm));
-  PetscCheck(!PetscIsInfOrNanReal(f) && !PetscIsInfOrNanReal(gnorm), PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
+  PetscCheck(PetscIsInfOrNanReal(f) == PETSC_FALSE && PetscIsInfOrNanReal(gnorm) == PETSC_FALSE, PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
   needH = 1;
 
   tao->reason = TAO_CONTINUE_ITERATING;
@@ -123,7 +123,7 @@ static PetscErrorCode TaoSolve_NTR(Tao tao)
         PetscCall(VecAXPY(tr->W, -tao->trust / gnorm, tao->gradient));
         PetscCall(TaoComputeObjective(tao, tr->W, &ftrial));
 
-        if (PetscIsInfOrNanReal(ftrial)) {
+        if (PetscIsInfOrNanReal(ftrial) == PETSC_TRUE) {
           tau = tr->gamma1_i;
         } else {
           if (ftrial < fmin) {
@@ -195,7 +195,7 @@ static PetscErrorCode TaoSolve_NTR(Tao tao)
         PetscCall(TaoComputeGradient(tao, tao->solution, tao->gradient));
 
         PetscCall(TaoGradientNorm(tao, tao->gradient, NORM_2, &gnorm));
-        PetscCheck(!PetscIsInfOrNanReal(f) && !PetscIsInfOrNanReal(gnorm), PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
+        PetscCheck(PetscIsInfOrNanReal(f) == PETSC_FALSE && PetscIsInfOrNanReal(gnorm) == PETSC_FALSE, PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
         needH = 1;
 
         PetscCall(TaoLogConvergenceHistory(tao, f, gnorm, 0.0, tao->ksp_its));
@@ -298,7 +298,7 @@ static PetscErrorCode TaoSolve_NTR(Tao tao)
           PetscCall(VecAXPY(tr->W, 1.0, tao->stepdirection));
           PetscCall(TaoComputeObjective(tao, tr->W, &ftrial));
 
-          if (PetscIsInfOrNanReal(ftrial)) {
+          if (PetscIsInfOrNanReal(ftrial) == PETSC_TRUE) {
             tao->trust = tr->alpha1 * PetscMin(tao->trust, norm_d);
           } else {
             /* Compute and actual reduction */
@@ -345,7 +345,7 @@ static PetscErrorCode TaoSolve_NTR(Tao tao)
           PetscCall(VecCopy(tao->solution, tr->W));
           PetscCall(VecAXPY(tr->W, 1.0, tao->stepdirection));
           PetscCall(TaoComputeObjective(tao, tr->W, &ftrial));
-          if (PetscIsInfOrNanReal(ftrial)) {
+          if (PetscIsInfOrNanReal(ftrial) == PETSC_TRUE) {
             tao->trust = tr->gamma1 * PetscMin(tao->trust, norm_d);
           } else {
             PetscCall(VecDot(tao->gradient, tao->stepdirection, &beta));
@@ -420,7 +420,7 @@ static PetscErrorCode TaoSolve_NTR(Tao tao)
       f = ftrial;
       PetscCall(TaoComputeGradient(tao, tao->solution, tao->gradient));
       PetscCall(TaoGradientNorm(tao, tao->gradient, NORM_2, &gnorm));
-      PetscCheck(!PetscIsInfOrNanReal(f) && !PetscIsInfOrNanReal(gnorm), PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
+      PetscCheck(PetscIsInfOrNanReal(f) == PETSC_FALSE && PetscIsInfOrNanReal(gnorm) == PETSC_FALSE, PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
       needH = 1;
       PetscCall(TaoLogConvergenceHistory(tao, f, gnorm, 0.0, tao->ksp_its));
       PetscCall(TaoMonitor(tao, tao->niter, f, gnorm, 0.0, tao->trust));
@@ -449,7 +449,7 @@ static PetscErrorCode TaoDestroy_NTR(Tao tao)
   TAO_NTR *tr = (TAO_NTR *)tao->data;
 
   PetscFunctionBegin;
-  if (tao->setupcalled) PetscCall(VecDestroy(&tr->W));
+  if (tao->setupcalled == PETSC_TRUE) PetscCall(VecDestroy(&tr->W));
   PetscCall(KSPDestroy(&tao->ksp));
   PetscCall(PetscFree(tao->data));
   PetscFunctionReturn(PETSC_SUCCESS);

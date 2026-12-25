@@ -99,9 +99,9 @@ static PetscErrorCode GarbageKeySortedIntersect_Private(PetscInt64 seta[], Petsc
     PetscBool sorted = PETSC_FALSE;
     /* In debug mode check whether the array are sorted */
     PetscCall(PetscSortedInt64(*lena, seta, &sorted));
-    PetscCheck(sorted, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Provided array in argument 1 is not sorted");
+    PetscCheck(sorted == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Provided array in argument 1 is not sorted");
     PetscCall(PetscSortedInt64(lenb, setb, &sorted));
-    PetscCheck(sorted, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Provided array in argument 3 is not sorted");
+    PetscCheck(sorted == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Provided array in argument 3 is not sorted");
   }
   for (ii = 0; ii < *lena; ii++) {
     while (jj < lenb && seta[ii] > setb[jj]) jj++;
@@ -222,7 +222,7 @@ PetscErrorCode PetscGarbageCleanup(MPI_Comm comm)
   if (!flg) PetscCallMPI(MPI_Comm_get_attr(comm, Petsc_InnerComm_keyval, &attr, &flg));
   known = flg ? PETSC_TRUE : PETSC_FALSE;
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &known, 1, MPI_C_BOOL, MPI_LAND, comm));
-  if (!known) PetscFunctionReturn(PETSC_SUCCESS);
+  if (known == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
 
   /* Duplicate comm to prevent it being cleaned up by PetscObjectDestroy() */
   PetscCall(PetscCommDuplicate(comm, &comm, NULL));

@@ -43,7 +43,7 @@ M*/
     PetscLogStage _stageNum; \
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-preload", &PetscPreLoading, NULL)); \
     PetscPreLoadMax     = (int)(PetscPreLoading); \
-    PetscPreLoadingUsed = PetscPreLoading ? PETSC_TRUE : PetscPreLoadingUsed; \
+    PetscPreLoadingUsed = PetscPreLoading == PETSC_TRUE ? PETSC_TRUE : PetscPreLoadingUsed; \
     PetscCall(PetscLogStageGetId(name, &_stageNum)); \
     for (PetscPreLoadIt = (_stageNum == -1) ? 0 : PetscPreLoadMax; PetscPreLoadIt <= PetscPreLoadMax; PetscPreLoadIt++) { \
       PetscPreLoadingOn = (PetscBool)(PetscPreLoadIt < PetscPreLoadMax); \

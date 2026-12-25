@@ -100,8 +100,8 @@ PetscErrorCode TaoTestGradient(Tao tao, Vec x, Vec g1)
   PetscCall(PetscOptionsName("-tao_test_gradient", "Compare hand-coded and finite difference Gradients", "None", &test));
   PetscCall(PetscOptionsViewer("-tao_test_gradient_view", "View difference between hand-coded and finite difference Gradients element entries", "None", &mviewer, &format, &complete_print));
   PetscOptionsEnd();
-  if (!test) {
-    if (complete_print) PetscCall(PetscViewerDestroy(&mviewer));
+  if (test == PETSC_FALSE) {
+    if (complete_print == PETSC_TRUE) PetscCall(PetscViewerDestroy(&mviewer));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
@@ -110,18 +110,18 @@ PetscErrorCode TaoTestGradient(Tao tao, Vec x, Vec g1)
   PetscCall(PetscViewerASCIIGetTab(viewer, &tabs));
   PetscCall(PetscViewerASCIISetTab(viewer, ((PetscObject)tao)->tablevel));
   PetscCall(PetscViewerASCIIPrintf(viewer, "  ---------- Testing Gradient -------------\n"));
-  if (!complete_print && !directionsprinted) {
+  if (complete_print == PETSC_FALSE && directionsprinted == PETSC_FALSE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Run with -tao_test_gradient_view and optionally -tao_test_gradient <threshold> to show difference\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "    of hand-coded and finite difference gradient entries greater than <threshold>.\n"));
   }
-  if (!directionsprinted) {
+  if (directionsprinted == PETSC_FALSE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Testing hand-coded Gradient, if (for double precision runs) ||G - Gfd||/||G|| is\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "    O(1.e-8), the hand-coded Gradient is probably correct.\n"));
     directionsprinted = PETSC_TRUE;
   }
-  if (complete_print) PetscCall(PetscViewerPushFormat(mviewer, format));
-  PetscCall(TaoTestGradient_Internal(tao, x, g1, viewer, complete_print ? mviewer : NULL));
-  if (complete_print) {
+  if (complete_print == PETSC_TRUE) PetscCall(PetscViewerPushFormat(mviewer, format));
+  PetscCall(TaoTestGradient_Internal(tao, x, g1, viewer, complete_print == PETSC_TRUE ? mviewer : NULL));
+  if (complete_print == PETSC_TRUE) {
     PetscCall(PetscViewerPopFormat(mviewer));
     PetscCall(PetscViewerDestroy(&mviewer));
   }

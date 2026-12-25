@@ -28,7 +28,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, DM *dm, AppCtx *user)
   PetscCall(DMSetType(*dm, DMPLEX));
   PetscCall(DMSetFromOptions(*dm));
   PetscCall(DMViewFromOptions(*dm, NULL, "-dm_view"));
-  if (user->setClosurePermutation) {
+  if (user->setClosurePermutation == PETSC_TRUE) {
     DM cdm;
 
     // -- Set tensor permutation

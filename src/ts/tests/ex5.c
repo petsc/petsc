@@ -247,7 +247,7 @@ int main(int argc, char **argv)
   /* set values for MonitorCtx */
   usermonitor.drawcontours = PETSC_FALSE;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-drawcontours", &usermonitor.drawcontours));
-  if (usermonitor.drawcontours) {
+  if (usermonitor.drawcontours == PETSC_TRUE) {
     PetscReal bounds[] = {1000.0, -1000., -1000., -1000., 1000., -1000., 1000., -1000., 1000, -1000, 100700, 100800};
     PetscCall(PetscViewerDrawOpen(PETSC_COMM_WORLD, NULL, NULL, 0, 0, 300, 300, &usermonitor.drawviewer));
     PetscCall(PetscViewerDrawSetBounds(usermonitor.drawviewer, dof, bounds));
@@ -269,7 +269,7 @@ int main(int argc, char **argv)
   /* Set Jacobian evaluation routine - use coloring to compute finite difference Jacobian efficiently */
   PetscCall(DMSetMatType(da, MATAIJ));
   PetscCall(DMCreateMatrix(da, &J));
-  if (use_coloring) {
+  if (use_coloring == PETSC_TRUE) {
     ISColoring iscoloring;
     PetscInt   ncolors;
 
@@ -288,7 +288,7 @@ int main(int argc, char **argv)
 
   /* Define what to print for ts_monitor option */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-monitor_off", &monitor_off));
-  if (!monitor_off) PetscCall(TSMonitorSet(ts, Monitor, &usermonitor, NULL));
+  if (monitor_off == PETSC_FALSE) PetscCall(TSMonitorSet(ts, Monitor, &usermonitor, NULL));
   dt    = TIMESTEP; /* initial time step */
   ftime = TIMESTEP * time;
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "time %" PetscInt_FMT ", ftime %g hour, TIMESTEP %g\n", time, (double)(ftime / 3600), (double)dt));
@@ -305,7 +305,7 @@ int main(int argc, char **argv)
    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-prune_jacobian", &prunejacobian, NULL));
   PetscCall(TSSetFromOptions(ts));
-  if (prunejacobian && matfdcoloring) {
+  if (prunejacobian == PETSC_TRUE && matfdcoloring) {
     PetscRandom rctx;
     Vec         Tdot;
     /* Compute the Jacobian with randomized vector values to capture the sparsity pattern for coloring */
@@ -331,7 +331,7 @@ int main(int argc, char **argv)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Solution T after %g hours %" PetscInt_FMT " steps\n", (double)(ftime / 3600), steps));
 
   PetscCall(MatFDColoringDestroy(&matfdcoloring));
-  if (usermonitor.drawcontours) PetscCall(PetscViewerDestroy(&usermonitor.drawviewer));
+  if (usermonitor.drawcontours == PETSC_TRUE) PetscCall(PetscViewerDestroy(&usermonitor.drawviewer));
   PetscCall(MatDestroy(&J));
   PetscCall(VecDestroy(&T));
   PetscCall(VecDestroy(&rhs));
@@ -740,7 +740,7 @@ PetscErrorCode Monitor(TS ts, PetscInt step, PetscReal time, Vec T, PetscCtx ctx
     PetscCall(VecRestoreArrayRead(T, &array));
   }
 
-  if (user->drawcontours) PetscCall(VecView(T, viewer));
+  if (user->drawcontours == PETSC_TRUE) PetscCall(VecView(T, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

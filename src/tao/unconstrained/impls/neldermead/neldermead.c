@@ -71,7 +71,7 @@ static PetscErrorCode TaoDestroy_NM(Tao tao)
   TAO_NelderMead *nm = (TAO_NelderMead *)tao->data;
 
   PetscFunctionBegin;
-  if (tao->setupcalled) {
+  if (tao->setupcalled == PETSC_TRUE) {
     PetscCall(VecDestroyVecs(nm->N + 1, &nm->simplex));
     PetscCall(VecDestroy(&nm->Xmuc));
     PetscCall(VecDestroy(&nm->Xmue));
@@ -107,7 +107,7 @@ static PetscErrorCode TaoView_NM(Tao tao, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "expansions: %" PetscInt_FMT "\n", nm->nexpand));
     PetscCall(PetscViewerASCIIPrintf(viewer, "reflections: %" PetscInt_FMT "\n", nm->nreflect));

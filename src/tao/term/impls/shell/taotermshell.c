@@ -122,7 +122,7 @@ static PetscErrorCode TaoTermView_Shell(TaoTerm term, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &iascii));
-  if (iascii) {
+  if (iascii == PETSC_TRUE) {
     PetscBool any;
     if (shell->ctxcontainer) PetscCall(PetscViewerASCIIPrintf(viewer, "Context has been set\n"));
     else PetscCall(PetscViewerASCIIPrintf(viewer, "No context has been set\n"));

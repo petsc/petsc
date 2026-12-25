@@ -37,13 +37,13 @@ static PetscErrorCode TestSingleISStructureOnly(MPI_Comm comm)
     PetscCall(MatSetOption(A, MAT_SUBMAT_SINGLEIS, PETSC_FALSE));
     PetscCall(MatCreateSubMatrices(A, 1, &rows, &cols, MAT_INITIAL_MATRIX, &fresh));
     PetscCall(MatGetRowIJ(reuse[0], 0, PETSC_FALSE, PETSC_FALSE, &nreuse, &ia, &ja, &done));
-    PetscCheck(done, PETSC_COMM_SELF, PETSC_ERR_SUP, "Cannot access reused submatrix graph");
+    PetscCheck(done == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Cannot access reused submatrix graph");
     PetscCall(MatGetRowIJ(fresh[0], 0, PETSC_FALSE, PETSC_FALSE, &nfresh, &iref, &jref, &done));
-    PetscCheck(done && nreuse == nfresh, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Structure-only submatrix row counts differ");
+    PetscCheck(done == PETSC_TRUE && nreuse == nfresh, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Structure-only submatrix row counts differ");
     PetscCall(PetscArraycmp(ia, iref, nreuse + 1, &equal));
-    PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Structure-only submatrix row offsets differ");
+    PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Structure-only submatrix row offsets differ");
     PetscCall(PetscArraycmp(ja, jref, ia[nreuse], &equal));
-    PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Structure-only submatrix column indices differ");
+    PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Structure-only submatrix column indices differ");
     PetscCall(MatRestoreRowIJ(fresh[0], 0, PETSC_FALSE, PETSC_FALSE, &nfresh, &iref, &jref, &done));
     PetscCall(MatRestoreRowIJ(reuse[0], 0, PETSC_FALSE, PETSC_FALSE, &nreuse, &ia, &ja, &done));
     PetscCall(MatDestroySubMatrices(1, &fresh));
@@ -107,7 +107,7 @@ static PetscErrorCode TestSingleISOutputGraph(MPI_Comm comm)
       PetscCall(MatCreateSubMatrices(A, 1, &rows, &cols, MAT_INITIAL_MATRIX, &fresh));
       if (!(mode % 2)) {
         PetscCall(MatEqual(reuse[0], fresh[0], &equal));
-        PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Reused submatrix differs after removing a row, iteration %" PetscInt_FMT, iteration);
+        PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Reused submatrix differs after removing a row, iteration %" PetscInt_FMT, iteration);
       }
       // An inserted explicit zero changes the graph but must not change the numerical result.
       PetscCall(MatDuplicate(reuse[0], MAT_COPY_VALUES, &difference));
@@ -144,10 +144,10 @@ static PetscErrorCode TestSingleISReuse(MPI_Comm comm)
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_empty_rank", &empty_rank, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_rectangular", &rectangular, NULL));
-  if (empty_rank && size > 1 && rank == size - 1) mlocal = 0;
-  nlocal = rectangular && mlocal ? 4 : mlocal;
-  M      = 6 * (empty_rank && size > 1 ? size - 1 : size);
-  N      = (rectangular ? 4 : 6) * (empty_rank && size > 1 ? size - 1 : size);
+  if (empty_rank == PETSC_TRUE && size > 1 && rank == size - 1) mlocal = 0;
+  nlocal = rectangular == PETSC_TRUE && mlocal ? 4 : mlocal;
+  M      = 6 * (empty_rank == PETSC_TRUE && size > 1 ? size - 1 : size);
+  N      = (rectangular == PETSC_TRUE ? 4 : 6) * (empty_rank == PETSC_TRUE && size > 1 ? size - 1 : size);
   PetscCall(MatCreate(comm, &A));
   PetscCall(MatSetSizes(A, mlocal, nlocal, M, N));
   PetscCall(MatSetType(A, MATMPIAIJ));
@@ -211,7 +211,7 @@ static PetscErrorCode TestSingleISReuse(MPI_Comm comm)
       PetscCall(PetscObjectStateGet((PetscObject)reuse[0], &state));
       PetscCall(MatGetNonzeroState(reuse[0], &nzstate));
       PetscCall(MatScale(A, -0.5));
-      if (!rectangular) PetscCall(MatShift(A, iteration + 1));
+      if (rectangular == PETSC_FALSE) PetscCall(MatShift(A, iteration + 1));
       PetscCall(MatCreateSubMatrices(A, 1, &rows, &cols, MAT_REUSE_MATRIX, &reuse));
       PetscCall(PetscObjectStateGet((PetscObject)reuse[0], &newstate));
       PetscCall(MatGetNonzeroState(reuse[0], &newnzstate));
@@ -220,7 +220,7 @@ static PetscErrorCode TestSingleISReuse(MPI_Comm comm)
       PetscCall(MatSetOption(A, MAT_SUBMAT_SINGLEIS, PETSC_FALSE));
       PetscCall(MatCreateSubMatrices(A, 1, &rows, &cols, MAT_INITIAL_MATRIX, &fresh));
       PetscCall(MatEqual(reuse[0], fresh[0], &equal));
-      PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Reused submatrix differs from fresh extraction in scenario %" PetscInt_FMT ", iteration %" PetscInt_FMT, scenario, iteration);
+      PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Reused submatrix differs from fresh extraction in scenario %" PetscInt_FMT ", iteration %" PetscInt_FMT, scenario, iteration);
       PetscCall(MatMult(reuse[0], x, y));
       PetscCall(MatMult(fresh[0], x, reference));
       PetscCall(VecAXPY(y, -1.0, reference));
@@ -233,7 +233,7 @@ static PetscErrorCode TestSingleISReuse(MPI_Comm comm)
     PetscCall(MatDuplicate(retained, MAT_COPY_VALUES, &duplicate));
     PetscCall(MatDestroySubMatrices(1, &reuse));
     PetscCall(MatEqual(retained, duplicate, &equal));
-    PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Retained submatrix values changed after destroying its containing array");
+    PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Retained submatrix values changed after destroying its containing array");
     PetscCall(MatMult(retained, x, y));
     PetscCall(MatDestroy(&duplicate));
     PetscCall(MatDestroy(&retained));
@@ -264,7 +264,7 @@ int main(int argc, char **argv)
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_reuse", &test_reuse, NULL));
-  if (test_reuse) PetscCall(TestSingleISReuse(PETSC_COMM_WORLD));
+  if (test_reuse == PETSC_TRUE) PetscCall(TestSingleISReuse(PETSC_COMM_WORLD));
   PetscCall(PetscViewerPushFormat(PETSC_VIEWER_STDOUT_WORLD, PETSC_VIEWER_ASCII_COMMON));
   PetscCall(PetscViewerPushFormat(PETSC_VIEWER_STDOUT_SELF, PETSC_VIEWER_ASCII_COMMON));
 
@@ -285,7 +285,7 @@ int main(int argc, char **argv)
 
   /* Test MatCreateSubMatrix_XXX_All(), i.e., submatrix = A */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_all", &allA, NULL));
-  if (allA) {
+  if (allA == PETSC_TRUE) {
     PetscCall(ISCreateStride(PETSC_COMM_SELF, m, 0, 1, &irow));
     PetscCall(ISCreateStride(PETSC_COMM_SELF, n, 0, 1, &icol));
     PetscCall(MatCreateSubMatrices(mat, 1, &irow, &icol, MAT_INITIAL_MATRIX, &submatrices));

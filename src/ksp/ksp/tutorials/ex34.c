@@ -268,7 +268,7 @@ PetscErrorCode ComputeMatrix(KSP ksp, Mat J, Mat jac, PetscCtx ctx)
   PetscCall(MatAssemblyBegin(jac, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(jac, MAT_FINAL_ASSEMBLY));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-dump_mat", &dump_mat, NULL));
-  if (dump_mat) {
+  if (dump_mat == PETSC_TRUE) {
     Mat JJ;
 
     PetscCall(MatComputeOperator(jac, MATAIJ, &JJ));
@@ -278,7 +278,7 @@ PetscErrorCode ComputeMatrix(KSP ksp, Mat J, Mat jac, PetscCtx ctx)
   }
   PetscCall(MatViewFromOptions(jac, NULL, "-view_mat"));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-check_matis", &check_matis, NULL));
-  if (check_matis) {
+  if (check_matis == PETSC_TRUE) {
     PetscErrorCodeFn *f;
     Mat               J2;
     MatType           jtype;

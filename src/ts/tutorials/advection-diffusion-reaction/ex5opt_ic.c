@@ -242,7 +242,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetDM(appctx.ts, da));
   PetscCall(TSSetProblemType(appctx.ts, TS_NONLINEAR));
   PetscCall(TSSetEquationType(appctx.ts, TS_EQ_ODE_EXPLICIT)); /* less Jacobian evaluations when adjoint BEuler is used, otherwise no effect */
-  if (!implicitform) {
+  if (implicitform == PETSC_FALSE) {
     PetscCall(TSSetRHSFunction(appctx.ts, NULL, RHSFunction, &appctx));
     PetscCall(TSSetRHSJacobian(appctx.ts, NULL, NULL, RHSJacobian, &appctx));
   } else {
@@ -262,7 +262,7 @@ int main(int argc, char **argv)
 
   PetscCall(GenerateOBs(appctx.ts, appctx.U, &appctx));
 
-  if (!forwardonly) {
+  if (forwardonly == PETSC_FALSE) {
     Tao           tao;
     Vec           P;
     Vec           lambda[1];

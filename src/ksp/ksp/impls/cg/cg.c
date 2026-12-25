@@ -132,14 +132,14 @@ static PetscErrorCode KSPSetUp_CG(KSP ksp)
 
   PetscFunctionBegin;
   /* get work vectors needed by CG */
-  if (cgP->singlereduction) nwork += 2;
+  if (cgP->singlereduction == PETSC_TRUE) nwork += 2;
   PetscCall(KSPSetWorkVecs(ksp, nwork));
 
   /*
      If user requested computations of eigenvalues then allocate
      work space needed
   */
-  if (ksp->calc_sings) {
+  if (ksp->calc_sings == PETSC_TRUE) {
     PetscCall(PetscFree4(cgP->e, cgP->d, cgP->ee, cgP->dd));
     PetscCall(PetscMalloc4(maxit + 1, &cgP->e, maxit, &cgP->d, maxit, &cgP->ee, maxit, &cgP->dd));
 
@@ -164,13 +164,13 @@ static PetscErrorCode KSPCGGradientStep_Private(KSP ksp, Mat Amat, PetscReal nor
 
   PetscFunctionBegin;
   PetscCall(VecXDot(R, R, &rr));
-  if (!ksp->guess_zero) PetscCall(VecDotRealPart(X, R, &xTr));
+  if (ksp->guess_zero == PETSC_FALSE) PetscCall(VecDotRealPart(X, R, &xTr));
   PetscCall(KSPCGBoundarySteps_Private(PetscRealPart(rr), xTr, PetscSqr(cg->radius) - norm_d, &positive, &negative));
   step = PetscMin(1.0, positive);
   PetscCall(KSP_MatMult(ksp, Amat, R, Z));
   PetscCall(VecXDot(R, Z, &rAr));
   KSPCheckDot(ksp, rAr);
-  if (ksp->calc_sings) cg->d[0] = rAr / rr;
+  if (ksp->calc_sings == PETSC_TRUE) cg->d[0] = rAr / rr;
   PetscCall(VecAXPY(X, step, R));
   PetscCall(VecAXPY(R, -step, Z));
   PetscCall(VecDotRealPart(X, X, &norm_d));
@@ -241,8 +241,8 @@ static PetscErrorCode KSPSolve_CG(KSP ksp)
   testobj       = (PetscBool)(cg->obj_min < 0.0);
 
   PetscCheck(cg->radius >= 0.0, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_OUTOFRANGE, "Trust-region radius must be nonnegative");
-  PetscCheck(!metric || ksp->guess_zero, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "A nonzero initial guess is not supported with the preconditioned trust-region norm");
-  PetscCheck(!PetscDefined(USE_COMPLEX) || cg->type == KSP_CG_HERMITIAN || (!cg->radius && !testobj && !metric), PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Trust-region constraints and objective targets require Hermitian CG for complex scalars");
+  PetscCheck(metric == PETSC_FALSE || ksp->guess_zero == PETSC_TRUE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "A nonzero initial guess is not supported with the preconditioned trust-region norm");
+  PetscCheck(!PetscDefined(USE_COMPLEX) || cg->type == KSP_CG_HERMITIAN || (!cg->radius && testobj == PETSC_FALSE && metric == PETSC_FALSE), PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Trust-region constraints and objective targets require Hermitian CG for complex scalars");
 
   if (eigs) {
     e    = cg->e;
@@ -252,7 +252,7 @@ static PetscErrorCode KSPSolve_CG(KSP ksp)
   PetscCall(PCGetOperators(ksp->pc, &Amat, &Pmat));
 
   ksp->its = 0;
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, R)); /*    r <- b - Ax                       */
 
     PetscCall(VecAYPX(R, -1.0, B));
@@ -293,21 +293,21 @@ static PetscErrorCode KSPSolve_CG(KSP ksp)
   /* Initialize objective function
      obj = 1/2 x^T A x - x^T b */
   cg->obj = 0.0;
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(VecXDot(R, X, &a));
     cg->obj = -0.5 * PetscRealPart(a);
     PetscCall(VecXDot(B, X, &a));
     cg->obj -= 0.5 * PetscRealPart(a);
   }
 
-  if (testobj) PetscCall(PetscInfo(ksp, "it %" PetscInt_FMT " obj %g\n", ksp->its, (double)cg->obj));
+  if (testobj == PETSC_TRUE) PetscCall(PetscInfo(ksp, "it %" PetscInt_FMT " obj %g\n", ksp->its, (double)cg->obj));
   ksp->rnorm = dp;
   PetscCall(KSPLogResidualHistory(ksp, dp));
   PetscCall(KSPMonitor(ksp, ksp->its, dp));
 
   PetscCall((*ksp->converged)(ksp, ksp->its, dp, &ksp->reason, ksp->cnvP)); /* test for convergence */
 
-  if (!ksp->reason && testobj && cg->obj <= cg->obj_min) {
+  if (!ksp->reason && testobj == PETSC_TRUE && cg->obj <= cg->obj_min) {
     PetscCall(PetscInfo(ksp, "converged to objective target minimum\n"));
     ksp->reason = KSP_CONVERGED_ATOL;
   }
@@ -326,17 +326,17 @@ static PetscErrorCode KSPSolve_CG(KSP ksp)
       ksp->reason = KSP_CONVERGED_ATOL;
       PetscCall(PetscInfo(ksp, "converged due to beta = 0\n"));
       break;
-    } else if ((metric || cg->radius || testobj) && PetscRealPart(beta) < 0.0) {
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Trust-region minimization requires a positive definite preconditioner, r^H z = %g", (double)PetscRealPart(beta));
+    } else if ((metric == PETSC_TRUE || cg->radius || testobj == PETSC_TRUE) && PetscRealPart(beta) < 0.0) {
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Trust-region minimization requires a positive definite preconditioner, r^H z = %g", (double)PetscRealPart(beta));
       ksp->reason = KSP_DIVERGED_INDEFINITE_PC;
-      if (!i && !metric && cg->radius) {
+      if (!i && metric == PETSC_FALSE && cg->radius) {
         ksp->its = i + 1;
         PetscCall(KSPCGGradientStep_Private(ksp, Amat, norm_d));
       }
       break;
 #if !PetscDefined(USE_COMPLEX)
     } else if (i > 0 && beta * betaold < 0.0) {
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Diverged due to indefinite preconditioner, beta %g, betaold %g", (double)PetscRealPart(beta), (double)PetscRealPart(betaold));
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Diverged due to indefinite preconditioner, beta %g, betaold %g", (double)PetscRealPart(beta), (double)PetscRealPart(betaold));
       ksp->reason = KSP_DIVERGED_INDEFINITE_PC;
       PetscCall(PetscInfo(ksp, "diverging due to indefinite preconditioner\n"));
       break;
@@ -345,11 +345,11 @@ static PetscErrorCode KSPSolve_CG(KSP ksp)
     ksp->its = i + 1;
     if (!i) {
       PetscCall(VecCopy(Z, P)); /*     p <- z                           */
-      if (metric) norm_p = PetscRealPart(beta);
+      if (metric == PETSC_TRUE) norm_p = PetscRealPart(beta);
       else if (cg->radius) {
         PetscCall(VecDotRealPart(P, P, &norm_p));
         dMp = 0.0;
-        if (!ksp->guess_zero) PetscCall(VecDotRealPart(X, P, &dMp));
+        if (ksp->guess_zero == PETSC_FALSE) PetscCall(VecDotRealPart(X, P, &dMp));
       }
       b = 0.0;
     } else {
@@ -359,7 +359,7 @@ static PetscErrorCode KSPSolve_CG(KSP ksp)
         e[i] = PetscSqrtReal(PetscAbsScalar(b)) / a;
       }
       PetscCall(VecAYPX(P, b, Z)); /*     p <- z + b* p                    */
-      if (metric) {
+      if (metric == PETSC_TRUE) {
         dMp    = PetscRealPart(b) * (dMp + PetscRealPart(a) * norm_p);
         norm_p = PetscRealPart(beta) + PetscSqr(PetscRealPart(b)) * norm_p;
       } else if (cg->radius) {
@@ -377,7 +377,7 @@ static PetscErrorCode KSPSolve_CG(KSP ksp)
     /* Stop for nonpositive curvature if requested or a trust-region radius is active.
        Always stop at zero curvature (avoiding division by zero) or a curvature sign
        change (indicating an indefinite matrix). */
-    if (((ksp->converged_neg_curve || cg->radius) && PetscRealPart(dpi) <= 0.0) || (dpi == 0.0) || ((i > 0) && ((PetscSign(PetscRealPart(dpi)) * PetscSign(PetscRealPart(dpiold))) < 0.0))) {
+    if (((ksp->converged_neg_curve == PETSC_TRUE || cg->radius) && PetscRealPart(dpi) <= 0.0) || (dpi == 0.0) || ((i > 0) && ((PetscSign(PetscRealPart(dpi)) * PetscSign(PetscRealPart(dpiold))) < 0.0))) {
       a = 0.0;
       if (cg->radius) {
         PetscReal positive, negative;
@@ -387,19 +387,19 @@ static PetscErrorCode KSPSolve_CG(KSP ksp)
         if (PetscRealPart(negative * (0.5 * negative * dpi - beta)) < PetscRealPart(positive * (0.5 * positive * dpi - beta))) a = negative;
         boundary = (PetscBool)(norm_p > 0.0);
       }
-      if (ksp->converged_neg_curve) {
+      if (ksp->converged_neg_curve == PETSC_TRUE) {
         PetscCall(PetscInfo(ksp, "converged due to negative curvature: %g\n", (double)(PetscRealPart(dpi))));
         ksp->reason = KSP_CONVERGED_NEG_CURVE;
       } else if (cg->radius) {
         PetscCall(PetscInfo(ksp, "converged to the trust region radius %g along a nonpositive curvature direction\n", (double)cg->radius));
         ksp->reason = KSP_CONVERGED_STEP_LENGTH;
       } else {
-        PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Diverged due to indefinite matrix, dpi %g, dpiold %g", (double)PetscRealPart(dpi), (double)PetscRealPart(dpiold));
+        PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Diverged due to indefinite matrix, dpi %g, dpiold %g", (double)PetscRealPart(dpi), (double)PetscRealPart(dpiold));
         ksp->reason = KSP_DIVERGED_INDEFINITE_MAT;
         PetscCall(PetscInfo(ksp, "diverging due to indefinite matrix\n"));
       }
     } else {
-      PetscCheck(PetscRealPart(dpi) >= 0.0 || !testobj, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "An objective target is not supported when continuing CG with negative curvature");
+      PetscCheck(PetscRealPart(dpi) >= 0.0 || testobj == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "An objective target is not supported when continuing CG with negative curvature");
       a = beta / dpi; /*     a = beta/p'w                     */
       if (cg->radius) {
         PetscReal norm_dp1 = norm_d + PetscRealPart(a) * (2.0 * dMp + PetscRealPart(a) * norm_p);
@@ -417,18 +417,18 @@ static PetscErrorCode KSPSolve_CG(KSP ksp)
     }
     PetscCall(VecAXPY(X, a, P));  /*     x <- x + ap                      */
     PetscCall(VecAXPY(R, -a, W)); /*     r <- r - aw                      */
-    if (metric) norm_d = PetscMax(0.0, norm_d + PetscRealPart(a) * (2.0 * dMp + PetscRealPart(a) * norm_p));
+    if (metric == PETSC_TRUE) norm_d = PetscMax(0.0, norm_d + PetscRealPart(a) * (2.0 * dMp + PetscRealPart(a) * norm_p));
     else if (cg->radius) PetscCall(VecDotRealPart(X, X, &norm_d));
-    if (metric || cg->radius) cg->norm_d = PetscSqrtReal(norm_d);
+    if (metric == PETSC_TRUE || cg->radius) cg->norm_d = PetscSqrtReal(norm_d);
     /* TAO uses exact equality with the radius to recognize a boundary step. */
-    if (boundary) cg->norm_d = cg->radius;
+    if (boundary == PETSC_TRUE) cg->norm_d = cg->radius;
     cg->obj += PetscRealPart(a * (0.5 * a * dpi - betaold));
-    computenorm = (PetscBool)(ksp->reason || ksp->chknorm < i + 2 || i + 1 == ksp->max_it || (testobj && cg->obj <= cg->obj_min));
-    if (ksp->normtype == KSP_NORM_PRECONDITIONED && computenorm) {
+    computenorm = (PetscBool)(ksp->reason || ksp->chknorm < i + 2 || i + 1 == ksp->max_it || (testobj == PETSC_TRUE && cg->obj <= cg->obj_min));
+    if (ksp->normtype == KSP_NORM_PRECONDITIONED && computenorm == PETSC_TRUE) {
       PetscCall(KSP_PCApply(ksp, R, Z));  /*     z <- Br                          */
       PetscCall(VecNorm(Z, NORM_2, &dp)); /*     dp <- z'*z                       */
       KSPCheckNorm(ksp, dp);
-    } else if (ksp->normtype == KSP_NORM_UNPRECONDITIONED && computenorm) {
+    } else if (ksp->normtype == KSP_NORM_UNPRECONDITIONED && computenorm == PETSC_TRUE) {
       PetscCall(VecNorm(R, NORM_2, &dp)); /*     dp <- r'*r                       */
       KSPCheckNorm(ksp, dp);
     } else if (ksp->normtype == KSP_NORM_NATURAL) {
@@ -439,14 +439,14 @@ static PetscErrorCode KSPSolve_CG(KSP ksp)
     } else {
       dp = 0.0;
     }
-    if (testobj) PetscCall(PetscInfo(ksp, "it %" PetscInt_FMT " obj %g\n", i + 1, (double)cg->obj));
+    if (testobj == PETSC_TRUE) PetscCall(PetscInfo(ksp, "it %" PetscInt_FMT " obj %g\n", i + 1, (double)cg->obj));
 
     ksp->rnorm = dp;
     PetscCall(KSPLogResidualHistory(ksp, dp));
     PetscCall(KSPMonitor(ksp, i + 1, dp));
     if (!ksp->reason) PetscCall((*ksp->converged)(ksp, i + 1, dp, &ksp->reason, ksp->cnvP));
 
-    if (!ksp->reason && testobj && cg->obj <= cg->obj_min) {
+    if (!ksp->reason && testobj == PETSC_TRUE && cg->obj <= cg->obj_min) {
       PetscCall(PetscInfo(ksp, "converged to objective target minimum\n"));
       ksp->reason = KSP_CONVERGED_ATOL;
     }
@@ -462,7 +462,7 @@ static PetscErrorCode KSPSolve_CG(KSP ksp)
     i++;
   } while (i < ksp->max_it);
   if (i >= ksp->max_it) ksp->reason = KSP_DIVERGED_ITS;
-  if (!metric && !cg->radius) PetscCall(VecNorm(X, NORM_2, &cg->norm_d));
+  if (metric == PETSC_FALSE && !cg->radius) PetscCall(VecNorm(X, NORM_2, &cg->norm_d));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -500,7 +500,7 @@ static PetscErrorCode KSPSolve_CG_SingleReduction(KSP ksp)
 
   PetscCheck(!cg->radius, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Single-reduction CG does not support a trust-region radius");
   PetscCheck(cg->obj_min >= 0.0, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Single-reduction CG does not support an objective target");
-  PetscCheck(!ksp->converged_neg_curve, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Single-reduction CG does not support convergence at negative curvature");
+  PetscCheck(ksp->converged_neg_curve == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Single-reduction CG does not support convergence at negative curvature");
   PetscCheck(cg->dtype == KSP_CG_TR_NORM_UNPRECONDITIONED, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Single-reduction CG does not support the preconditioned trust-region norm");
 
   if (eigs) {
@@ -511,7 +511,7 @@ static PetscErrorCode KSPSolve_CG_SingleReduction(KSP ksp)
   PetscCall(PCGetOperators(ksp->pc, &Amat, &Pmat));
 
   ksp->its = 0;
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, R)); /*    r <- b - Ax                       */
     PetscCall(VecAYPX(R, -1.0, B));
   } else {
@@ -566,7 +566,7 @@ static PetscErrorCode KSPSolve_CG_SingleReduction(KSP ksp)
       break;
 #if !PetscDefined(USE_COMPLEX)
     } else if (i > 0 && beta * betaold < 0.0) {
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Diverged due to indefinite preconditioner");
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Diverged due to indefinite preconditioner");
       ksp->reason = KSP_DIVERGED_INDEFINITE_PC;
       PetscCall(PetscInfo(ksp, "diverging due to indefinite preconditioner\n"));
       break;
@@ -595,7 +595,7 @@ static PetscErrorCode KSPSolve_CG_SingleReduction(KSP ksp)
     KSPCheckDot(ksp, beta);
 
     if ((dpi == 0.0) || ((i > 0) && (PetscRealPart(dpi * dpiold) <= 0.0))) {
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Diverged due to indefinite matrix");
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Diverged due to indefinite matrix");
       ksp->reason = KSP_DIVERGED_INDEFINITE_MAT;
       PetscCall(PetscInfo(ksp, "diverging due to indefinite or negative definite matrix\n"));
       break;
@@ -686,9 +686,9 @@ PetscErrorCode KSPView_CG(KSP ksp, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     if (PetscDefined(USE_COMPLEX)) PetscCall(PetscViewerASCIIPrintf(viewer, "  variant %s\n", KSPCGTypes[cg->type]));
-    if (cg->singlereduction) PetscCall(PetscViewerASCIIPrintf(viewer, "  using single-reduction variant\n"));
+    if (cg->singlereduction == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  using single-reduction variant\n"));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -706,17 +706,17 @@ PetscErrorCode KSPSetFromOptions_CG(KSP ksp, PetscOptionItems PetscOptionsObject
   PetscOptionsHeadBegin(PetscOptionsObject, "KSP CG and CGNE options");
   if (PetscDefined(USE_COMPLEX)) PetscCall(PetscOptionsEnum("-ksp_cg_type", "Matrix is Hermitian or complex symmetric", "KSPCGSetType", KSPCGTypes, (PetscEnum)cg->type, (PetscEnum *)&cg->type, NULL));
   PetscCall(PetscOptionsBool("-ksp_cg_single_reduction", "Merge inner products into single MPI_Allreduce()", "KSPCGUseSingleReduction", cg->singlereduction, &flg2, &flg));
-  if (flg) PetscCall(KSPCGUseSingleReduction(ksp, flg2));
+  if (flg == PETSC_TRUE) PetscCall(KSPCGUseSingleReduction(ksp, flg2));
   PetscCall(PetscObjectHasFunction((PetscObject)ksp, "KSPCGSetRadius_C", &hasradius));
-  if (hasradius) {
+  if (hasradius == PETSC_TRUE) {
     KSPCGTRNormType dtype  = cg->dtype;
     PetscReal       radius = cg->radius;
 
     PetscCall(PetscOptionsReal("-ksp_cg_radius", "Trust-region radius", "KSPCGSetRadius", radius, &radius, &flg));
-    if (flg) PetscCall(KSPCGSetRadius(ksp, radius));
+    if (flg == PETSC_TRUE) PetscCall(KSPCGSetRadius(ksp, radius));
     PetscCall(PetscOptionsDeprecated("-ksp_cg_dtype", "-ksp_cg_tr_norm_type", "3.27", NULL));
     PetscCall(PetscOptionsEnum("-ksp_cg_tr_norm_type", "Norm used for the trust-region constraint", "KSPCGSetTRNormType", KSPCGTRNormTypes, (PetscEnum)dtype, (PetscEnum *)&dtype, &flg));
-    if (flg) PetscCall(KSPCGSetTRNormType(ksp, dtype));
+    if (flg == PETSC_TRUE) PetscCall(KSPCGSetTRNormType(ksp, dtype));
   }
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -750,7 +750,7 @@ static PetscErrorCode KSPCGUseSingleReduction_CG(KSP ksp, PetscBool flg)
   PetscFunctionBegin;
   if (cg->singlereduction != flg) ksp->setupstage = KSP_SETUP_NEW;
   cg->singlereduction = flg;
-  if (cg->singlereduction) {
+  if (cg->singlereduction == PETSC_TRUE) {
     ksp->ops->solve = KSPSolve_CG_SingleReduction;
     PetscCall(PetscObjectComposeFunction((PetscObject)ksp, "KSPCGGetObjFcn_C", NULL));
     PetscCall(PetscObjectComposeFunction((PetscObject)ksp, "KSPCGGetTRSolutionNorm_C", NULL));

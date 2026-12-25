@@ -174,7 +174,7 @@ int main(int argc, char **argv)
 
     PetscCall(MatMult(A, c, cnew));
     PetscCall(VecEqual(c, cnew, &stop));
-    if (stop) break;
+    if (stop == PETSC_TRUE) break;
     cold = c;
     c    = cnew;
   }

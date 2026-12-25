@@ -87,7 +87,7 @@ int main(int argc, char **args)
 
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
-  if (viewexpl) {
+  if (viewexpl == PETSC_TRUE) {
     Mat E;
     PetscCall(MatComputeOperator(A, MATAIJ, &E));
     PetscCall(MatView(E, NULL));
@@ -104,13 +104,13 @@ int main(int argc, char **args)
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-view_exact_sol", &flg, NULL));
-  if (flg) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
+  if (flg == PETSC_TRUE) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
 
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
   PetscCall(KSPSetOperators(ksp, A, A));
   PetscCall(KSPSetTolerances(ksp, 1.e-2 / ((m + 1) * (n + 1)), 1.e-50, PETSC_CURRENT, PETSC_CURRENT));
 
-  if (test) {
+  if (test == PETSC_TRUE) {
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PCSetType(pc, PCHMG));
     PetscCall(PCHMGSetInnerPCType(pc, PCGAMG));
@@ -123,7 +123,7 @@ int main(int argc, char **args)
   PetscCall(KSPSetFromOptions(ksp));
   PetscCall(KSPSolve(ksp, b, x));
 
-  if (reuse) {
+  if (reuse == PETSC_TRUE) {
     PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
     PetscCall(KSPSolve(ksp, b, x));

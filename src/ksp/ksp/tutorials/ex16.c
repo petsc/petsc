@@ -162,7 +162,7 @@ int main(int argc, char **args)
        View the exact solution vector if desired
     */
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-view_exact_sol", &flg, NULL));
-    if (flg) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
+    if (flg == PETSC_TRUE) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
 
     PetscCall(KSPSolve(ksp, b, x));
 

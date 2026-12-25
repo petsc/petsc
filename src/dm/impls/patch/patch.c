@@ -358,7 +358,7 @@ PetscErrorCode DMView_Patch(DM dm, PetscViewer viewer)
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
-  if (isascii) PetscCall(DMPatchView_ASCII(dm, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(DMPatchView_ASCII(dm, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

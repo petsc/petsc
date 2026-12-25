@@ -81,7 +81,7 @@ int main(int argc, char **argv)
   reason = TAO_CONTINUE_ITERATING;
   flg    = PETSC_FALSE;
   PetscCall(TaoGetRecycleHistory(tao, &flg));
-  if (flg) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Recycle: enabled\n"));
+  if (flg == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Recycle: enabled\n"));
   while (reason != TAO_CONVERGED_GATOL) {
     PetscCall(TaoSolve(tao));
     PetscCall(TaoGetConvergedReason(tao, &reason));
@@ -95,7 +95,7 @@ int main(int argc, char **argv)
   PetscCall(TaoSetRecycleHistory(tao, PETSC_FALSE));
   PetscCall(VecSet(x, zero));
   PetscCall(TaoGetRecycleHistory(tao, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Recycle: disabled\n"));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Recycle: disabled\n"));
   PetscCall(TaoSolve(tao));
   PetscCall(TaoGetConvergedReason(tao, &reason));
   PetscCheck(reason == TAO_CONVERGED_GATOL, PETSC_COMM_SELF, PETSC_ERR_NOT_CONVERGED, "Solution failed to converge!");
@@ -144,7 +144,7 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *f, Vec G, void *p
   PetscCall(VecGetArrayWrite(G, &g));
 
   /* Compute G(X) */
-  if (user->chained) {
+  if (user->chained == PETSC_TRUE) {
     g[0] = 0;
     for (i = 0; i < user->n - 1; i++) {
       t1 = x[i + 1] - x[i] * x[i];
@@ -198,13 +198,13 @@ PetscErrorCode FormHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *ptr)
   PetscFunctionBeginUser;
   /* Zero existing matrix entries */
   PetscCall(MatAssembled(H, &assembled));
-  if (assembled || user->chained) PetscCall(MatZeroEntries(H));
+  if (assembled == PETSC_TRUE || user->chained == PETSC_TRUE) PetscCall(MatZeroEntries(H));
 
   /* Get a pointer to vector data */
   PetscCall(VecGetArrayRead(X, &x));
 
   /* Compute H(X) entries */
-  if (user->chained) {
+  if (user->chained == PETSC_TRUE) {
     for (i = 0; i < user->n - 1; i++) {
       PetscScalar t1 = x[i + 1] - x[i] * x[i];
       v[0][0]        = 2 + 2 * alpha * (t1 * (-2) - 2 * x[i]);

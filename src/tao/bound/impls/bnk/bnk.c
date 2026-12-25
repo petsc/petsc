@@ -52,7 +52,7 @@ PetscErrorCode TaoBNKInitialize(Tao tao, PetscInt initType, PetscBool *needH)
   /* Project the current point onto the feasible set */
   PetscCall(TaoComputeVariableBounds(tao));
   PetscCall(TaoSetVariableBounds(bnk->bncg, tao->XL, tao->XU));
-  if (tao->bounded) PetscCall(TaoLineSearchSetVariableBounds(tao->linesearch, tao->XL, tao->XU));
+  if (tao->bounded == PETSC_TRUE) PetscCall(TaoLineSearchSetVariableBounds(tao->linesearch, tao->XL, tao->XU));
 
   /* Project the initial point onto the feasible region */
   PetscCall(TaoBoundSolution(tao->solution, tao->XL, tao->XU, 0.0, &nDiff, tao->solution));
@@ -67,7 +67,7 @@ PetscErrorCode TaoBNKInitialize(Tao tao, PetscInt initType, PetscBool *needH)
   /* Test the initial point for convergence */
   PetscCall(VecFischer(tao->solution, bnk->unprojected_gradient, tao->XL, tao->XU, bnk->W));
   PetscCall(VecNorm(bnk->W, NORM_2, &resnorm));
-  PetscCheck(!PetscIsInfOrNanReal(bnk->f) && !PetscIsInfOrNanReal(resnorm), PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
+  PetscCheck(PetscIsInfOrNanReal(bnk->f) == PETSC_FALSE && PetscIsInfOrNanReal(resnorm) == PETSC_FALSE, PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
   PetscCall(TaoLogConvergenceHistory(tao, bnk->f, resnorm, 0.0, tao->ksp_its));
   PetscCall(TaoMonitor(tao, tao->niter, bnk->f, resnorm, 0.0, 1.0));
   PetscUseTypeMethod(tao, convergencetest, tao->cnvP);
@@ -99,7 +99,7 @@ PetscErrorCode TaoBNKInitialize(Tao tao, PetscInt initType, PetscBool *needH)
   PetscCall(KSPGetPC(tao->ksp, &pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCLMVM, &is_bfgs));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCJACOBI, &is_jacobi));
-  if (is_bfgs) {
+  if (is_bfgs == PETSC_TRUE) {
     bnk->bfgs_pre = pc;
     PetscCall(PCLMVMGetMatLMVM(bnk->bfgs_pre, &bnk->M));
     PetscCall(VecGetLocalSize(tao->solution, &n));
@@ -107,8 +107,8 @@ PetscErrorCode TaoBNKInitialize(Tao tao, PetscInt initType, PetscBool *needH)
     PetscCall(MatSetSizes(bnk->M, n, n, N, N));
     PetscCall(MatLMVMAllocate(bnk->M, tao->solution, bnk->unprojected_gradient));
     PetscCall(MatIsSymmetricKnown(bnk->M, &sym_set, &is_symmetric));
-    PetscCheck(sym_set && is_symmetric, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "LMVM matrix in the LMVM preconditioner must be symmetric.");
-  } else if (is_jacobi) PetscCall(PCJacobiSetUseAbs(pc, PETSC_TRUE));
+    PetscCheck(sym_set == PETSC_TRUE && is_symmetric == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "LMVM matrix in the LMVM preconditioner must be symmetric.");
+  } else if (is_jacobi == PETSC_TRUE) PetscCall(PCJacobiSetUseAbs(pc, PETSC_TRUE));
 
   /* Prepare the min/max vectors for safeguarding diagonal scales */
   PetscCall(VecSet(bnk->Diag_min, bnk->dmin));
@@ -118,7 +118,7 @@ PetscErrorCode TaoBNKInitialize(Tao tao, PetscInt initType, PetscBool *needH)
      when we are using Nash, Steihaug-Toint or the Generalized Lanczos method. */
   *needH = PETSC_TRUE;
   PetscCall(PetscObjectHasFunction((PetscObject)tao->ksp, "KSPCGSetRadius_C", &kspTR));
-  if (kspTR) {
+  if (kspTR == PETSC_TRUE) {
     switch (initType) {
     case BNK_INIT_CONSTANT:
       /* Use the initial radius specified */
@@ -133,7 +133,7 @@ PetscErrorCode TaoBNKInitialize(Tao tao, PetscInt initType, PetscBool *needH)
         f_min = bnk->f;
         sigma = 0.0;
 
-        if (*needH) {
+        if (*needH == PETSC_TRUE) {
           /* Compute the Hessian at the new step, and extract the inactive subsystem */
           PetscCall((*bnk->computehessian)(tao));
           PetscCall(TaoBNKEstimateActiveSet(tao, BNK_AS_NONE));
@@ -151,9 +151,9 @@ PetscErrorCode TaoBNKInitialize(Tao tao, PetscInt initType, PetscBool *needH)
           PetscCall(VecAXPY(bnk->W, -1.0, bnk->Xold));
           /* Compute the objective at the trial */
           PetscCall(TaoComputeObjective(tao, tao->solution, &ftrial));
-          PetscCheck(!PetscIsInfOrNanReal(bnk->f), PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
+          PetscCheck(PetscIsInfOrNanReal(bnk->f) == PETSC_FALSE, PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
           PetscCall(VecCopy(bnk->Xold, tao->solution));
-          if (PetscIsInfOrNanReal(ftrial)) {
+          if (PetscIsInfOrNanReal(ftrial) == PETSC_TRUE) {
             tau = bnk->gamma1_i;
           } else {
             if (ftrial < f_min) {
@@ -248,7 +248,7 @@ PetscErrorCode TaoBNKInitialize(Tao tao, PetscInt initType, PetscBool *needH)
           /* Test the new step for convergence */
           PetscCall(VecFischer(tao->solution, bnk->unprojected_gradient, tao->XL, tao->XU, bnk->W));
           PetscCall(VecNorm(bnk->W, NORM_2, &resnorm));
-          PetscCheck(!PetscIsInfOrNanReal(resnorm), PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
+          PetscCheck(PetscIsInfOrNanReal(resnorm) == PETSC_FALSE, PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
           PetscCall(TaoLogConvergenceHistory(tao, bnk->f, resnorm, 0.0, tao->ksp_its));
           PetscCall(TaoMonitor(tao, tao->niter, bnk->f, resnorm, 0.0, 1.0));
           PetscUseTypeMethod(tao, convergencetest, tao->cnvP);
@@ -314,8 +314,8 @@ PetscErrorCode TaoBNKEstimateActiveSet(Tao tao, PetscInt asType)
     } else {
       hessComputed = diagExists = PETSC_FALSE;
       if (tao->hessian) PetscCall(MatAssembled(tao->hessian, &hessComputed));
-      if (hessComputed) PetscCall(MatHasOperation(tao->hessian, MATOP_GET_DIAGONAL, &diagExists));
-      if (diagExists) {
+      if (hessComputed == PETSC_TRUE) PetscCall(MatHasOperation(tao->hessian, MATOP_GET_DIAGONAL, &diagExists));
+      if (diagExists == PETSC_TRUE) {
         /* BFGS preconditioner doesn't exist so let's invert the absolute diagonal of the Hessian instead onto the gradient */
         PetscCall(MatGetDiagonal(tao->hessian, bnk->Xwork));
         PetscCall(VecAbs(bnk->Xwork));
@@ -334,7 +334,7 @@ PetscErrorCode TaoBNKEstimateActiveSet(Tao tao, PetscInt asType)
   default:
     break;
   }
-  bnk->resetksp = (PetscBool)(bnk->active_idx || hadactive); /* inactive Hessian size may have changed, need to reset operators */
+  bnk->resetksp = (PetscBool)(bnk->active_idx || hadactive == PETSC_TRUE); /* inactive Hessian size may have changed, need to reset operators */
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -410,9 +410,9 @@ PetscErrorCode TaoBNKComputeStep(Tao tao, PetscBool shift, KSPConvergedReason *k
   }
 
   /* Shift the reduced Hessian matrix */
-  if (shift && bnk->pert > 0) {
+  if (shift == PETSC_TRUE && bnk->pert > 0) {
     PetscCall(PetscObjectTypeCompare((PetscObject)tao->hessian, MATLMVM, &is_lmvm));
-    if (is_lmvm) {
+    if (is_lmvm == PETSC_TRUE) {
       PetscCall(MatShift(tao->hessian, bnk->pert));
     } else {
       PetscCall(MatShift(bnk->H_inactive, bnk->pert));
@@ -423,7 +423,7 @@ PetscErrorCode TaoBNKComputeStep(Tao tao, PetscBool shift, KSPConvergedReason *k
   /* Solve the Newton system of equations */
   tao->ksp_its = 0;
   PetscCall(VecSet(tao->stepdirection, 0.0));
-  if (bnk->resetksp) {
+  if (bnk->resetksp == PETSC_TRUE) {
     PetscCall(KSPReset(tao->ksp));
     PetscCall(KSPResetFromOptions(tao->ksp));
     bnk->resetksp = PETSC_FALSE;
@@ -443,7 +443,7 @@ PetscErrorCode TaoBNKComputeStep(Tao tao, PetscBool shift, KSPConvergedReason *k
   tao->ksp_its += kspits;
   tao->ksp_tot_its += kspits;
   PetscCall(PetscObjectHasFunction((PetscObject)tao->ksp, "KSPCGGetTRSolutionNorm_C", &kspTR));
-  if (kspTR) {
+  if (kspTR == PETSC_TRUE) {
     PetscCall(KSPCGGetTRSolutionNorm(tao->ksp, &bnk->dnorm));
 
     if (0.0 == tao->trust) {
@@ -560,7 +560,7 @@ PetscErrorCode TaoBNKSafeguardStep(Tao tao, KSPConvergedReason ksp_reason, Petsc
   switch (*stepType) {
   case BNK_NEWTON:
     PetscCall(VecDot(tao->stepdirection, tao->gradient, &gdx));
-    if ((gdx >= 0.0) || PetscIsInfOrNanReal(gdx)) {
+    if ((gdx >= 0.0) || PetscIsInfOrNanReal(gdx) == PETSC_TRUE) {
       /* Newton step is not descent or direction produced infinity or NaN
         Update the perturbation for next time */
       if (bnk->pert <= 0.0) {
@@ -569,7 +569,7 @@ PetscErrorCode TaoBNKSafeguardStep(Tao tao, KSPConvergedReason ksp_reason, Petsc
         /* Initialize the perturbation */
         bnk->pert = PetscMin(bnk->imax, PetscMax(bnk->imin, bnk->imfac * bnk->gnorm));
         PetscCall(PetscObjectTypeCompare((PetscObject)tao->ksp, KSPGLTR, &is_gltr));
-        if (is_gltr) {
+        if (is_gltr == PETSC_TRUE) {
           PetscCall(KSPGLTRGetMinEig(tao->ksp, &e_min));
           bnk->pert = PetscMax(bnk->pert, -e_min);
         }
@@ -591,7 +591,7 @@ PetscErrorCode TaoBNKSafeguardStep(Tao tao, KSPConvergedReason ksp_reason, Petsc
           NOTE: Negative gdx here means not a descent direction because
           the fall-back step is missing a negative sign. */
         PetscCall(VecDot(tao->gradient, tao->stepdirection, &gdx));
-        if ((gdx <= 0.0) || PetscIsInfOrNanReal(gdx)) {
+        if ((gdx <= 0.0) || PetscIsInfOrNanReal(gdx) == PETSC_TRUE) {
           /* BFGS direction is not descent or direction produced not a number
             We can assert bfgsUpdates > 1 in this case because
             the first solve produces the scaled gradient direction,
@@ -631,7 +631,7 @@ PetscErrorCode TaoBNKSafeguardStep(Tao tao, KSPConvergedReason ksp_reason, Petsc
           /* Initialize the perturbation */
           bnk->pert = PetscMin(bnk->imax, PetscMax(bnk->imin, bnk->imfac * bnk->gnorm));
           PetscCall(PetscObjectTypeCompare((PetscObject)tao->ksp, KSPGLTR, &is_gltr));
-          if (is_gltr) {
+          if (is_gltr == PETSC_TRUE) {
             PetscCall(KSPGLTRGetMinEig(tao->ksp, &e_min));
             bnk->pert = PetscMax(bnk->pert, -e_min);
           }
@@ -654,7 +654,7 @@ PetscErrorCode TaoBNKSafeguardStep(Tao tao, KSPConvergedReason ksp_reason, Petsc
   case BNK_BFGS:
     /* Check for success (descent direction) */
     PetscCall(VecDot(tao->stepdirection, tao->gradient, &gdx));
-    if (gdx >= 0 || PetscIsInfOrNanReal(gdx)) {
+    if (gdx >= 0 || PetscIsInfOrNanReal(gdx) == PETSC_TRUE) {
       /* Step is not descent or solve was not successful
          Use steepest descent direction (scaled) */
       PetscCall(MatLMVMReset(bnk->M, PETSC_FALSE));
@@ -711,7 +711,7 @@ PetscErrorCode TaoBNKPerformLineSearch(Tao tao, PetscInt *stepType, PetscReal *s
         /* Initialize the perturbation */
         bnk->pert = PetscMin(bnk->imax, PetscMax(bnk->imin, bnk->imfac * bnk->gnorm));
         PetscCall(PetscObjectTypeCompare((PetscObject)tao->ksp, KSPGLTR, &is_gltr));
-        if (is_gltr) {
+        if (is_gltr == PETSC_TRUE) {
           PetscCall(KSPGLTRGetMinEig(tao->ksp, &e_min));
           bnk->pert = PetscMax(bnk->pert, -e_min);
         }
@@ -731,7 +731,7 @@ PetscErrorCode TaoBNKPerformLineSearch(Tao tao, PetscInt *stepType, PetscReal *s
         /* Check for success (descent direction)
            NOTE: Negative gdx means not a descent direction because the step here is missing a negative sign. */
         PetscCall(VecDot(tao->gradient, tao->stepdirection, &gdx));
-        if ((gdx <= 0.0) || PetscIsInfOrNanReal(gdx)) {
+        if ((gdx <= 0.0) || PetscIsInfOrNanReal(gdx) == PETSC_TRUE) {
           /* BFGS direction is not descent or direction produced not a number
              We can assert bfgsUpdates > 1 in this case
              Use steepest descent direction (scaled) */
@@ -828,13 +828,13 @@ PetscErrorCode TaoBNKUpdateTrustRadius(Tao tao, PetscReal prered, PetscReal actr
 
   case BNK_UPDATE_REDUCTION:
     if (stepType == BNK_NEWTON) {
-      if ((prered < 0.0) || PetscIsInfOrNanReal(prered)) {
+      if ((prered < 0.0) || PetscIsInfOrNanReal(prered) == PETSC_TRUE) {
         /* The predicted reduction has the wrong sign.  This cannot
            happen in infinite precision arithmetic.  Step should
            be rejected! */
         tao->trust = bnk->alpha1 * PetscMin(tao->trust, bnk->dnorm);
       } else {
-        if (PetscIsInfOrNanReal(actred)) {
+        if (PetscIsInfOrNanReal(actred) == PETSC_TRUE) {
           tao->trust = bnk->alpha1 * PetscMin(tao->trust, bnk->dnorm);
         } else {
           if ((PetscAbsScalar(actred) <= PetscMax(1.0, PetscAbsScalar(bnk->f)) * bnk->epsilon) && (PetscAbsScalar(prered) <= PetscMax(1.0, PetscAbsScalar(bnk->f)) * bnk->epsilon)) {
@@ -882,7 +882,7 @@ PetscErrorCode TaoBNKUpdateTrustRadius(Tao tao, PetscReal prered, PetscReal actr
         /*  be rejected! */
         tao->trust = bnk->gamma1 * PetscMin(tao->trust, bnk->dnorm);
       } else {
-        if (PetscIsInfOrNanReal(actred)) {
+        if (PetscIsInfOrNanReal(actred) == PETSC_TRUE) {
           tao->trust = bnk->gamma1 * PetscMin(tao->trust, bnk->dnorm);
         } else {
           if ((PetscAbsScalar(actred) <= bnk->epsilon) && (PetscAbsScalar(prered) <= bnk->epsilon)) {
@@ -1144,7 +1144,7 @@ PetscErrorCode TaoView_BNK(Tao tao, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(TaoView(bnk->bncg, viewer));
     if (bnk->M) {

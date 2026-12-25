@@ -64,14 +64,14 @@ static PetscErrorCode DMPlexCreateFluent_ReadValues(PetscViewer viewer, void *da
 
   PetscFunctionBegin;
   *numClosingParens = 0;
-  if (binary) {
+  if (binary == PETSC_TRUE) {
     /* Extract raw file descriptor to read binary block */
     PetscCall(PetscViewerASCIIGetPointer(viewer, &file));
     PetscCall(PetscFFlush(file));
     fdes = fileno(file);
   }
 
-  if (!binary && dtype == PETSC_INT) {
+  if (binary == PETSC_FALSE && dtype == PETSC_INT) {
     char         cbuf[256];
     unsigned int ibuf;
     int          snum;
@@ -90,7 +90,7 @@ static PetscErrorCode DMPlexCreateFluent_ReadValues(PetscViewer viewer, void *da
         --len;
       }
     }
-  } else if (binary && dtype == PETSC_INT) {
+  } else if (binary == PETSC_TRUE && dtype == PETSC_INT) {
     /* Always read 32-bit ints and cast to PetscInt */
     int *ibuf;
     PetscCall(PetscMalloc1(count, &ibuf));
@@ -99,7 +99,7 @@ static PetscErrorCode DMPlexCreateFluent_ReadValues(PetscViewer viewer, void *da
     for (PetscInt i = 0; i < count; i++) ((PetscInt *)data)[i] = ibuf[i];
     PetscCall(PetscFree(ibuf));
 
-  } else if (binary && dtype == PETSC_SCALAR) {
+  } else if (binary == PETSC_TRUE && dtype == PETSC_SCALAR) {
     float *fbuf;
     /* Always read 32-bit floats and cast to PetscScalar */
     PetscCall(PetscMalloc1(count, &fbuf));
@@ -387,7 +387,7 @@ static PetscErrorCode ReorderTetrahedron(PetscViewer viewer, DM dm, PetscInt cel
         //   Face 1 should match its edge 2
         //   Face 2 should match its edge 0
         //   Face 3 should match its edge 0
-        if (flip) {
+        if (flip == PETSC_TRUE) {
           newOrnt[faces[e + 1]] = DMPolytopeTypeComposeOrientation(DM_POLYTOPE_TRIANGLE, -((c2 + (!e ? 1 : 2)) % 3 + 1), ornt[c]);
         } else {
           newOrnt[faces[e + 1]] = DMPolytopeTypeComposeOrientation(DM_POLYTOPE_TRIANGLE, !e ? (c2 + 1) % 3 : c2, ornt[c]);
@@ -926,11 +926,11 @@ PetscErrorCode DMPlexCreateFluent(MPI_Comm comm, PetscViewer viewer, PetscBool i
 
     flag[0] = faceSets ? PETSC_TRUE : PETSC_FALSE;
     PetscCallMPI(MPI_Bcast(flag, n, MPI_C_BOOL, 0, comm));
-    if (flag[0]) PetscCall(DMCreateLabel(*dm, "Face Sets"));
+    if (flag[0] == PETSC_TRUE) PetscCall(DMCreateLabel(*dm, "Face Sets"));
     // TODO Code to create all the zone labels on each process
   }
 
-  if (!interpolate) {
+  if (interpolate == PETSC_FALSE) {
     DM udm;
 
     PetscCall(DMPlexUninterpolate(*dm, &udm));

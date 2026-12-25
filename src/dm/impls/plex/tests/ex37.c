@@ -77,7 +77,7 @@ int main(int argc, char *argv[])
   PetscCall(DMViewFromOptions(surface, NULL, "-dm_view"));
   PetscCall(ComputeVolume(surface));
 
-  if (ctx.volumeMesh) {
+  if (ctx.volumeMesh == PETSC_TRUE) {
     PetscCall(DMPlexGenerate(surface, "tetgen", PETSC_TRUE, &dm));
     PetscCall(PetscObjectSetName((PetscObject)dm, "CAD Mesh"));
     PetscCall(DMPlexSetRefinementUniform(dm, PETSC_TRUE));

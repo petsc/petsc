@@ -13,10 +13,10 @@ int main(int argc, char **argv)
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-dim", &dim, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Supply -dim option with value 1, 2, or 3");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Supply -dim option with value 1, 2, or 3");
   setSizes = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-setsizes", &setSizes, NULL));
-  if (setSizes) {
+  if (setSizes == PETSC_TRUE) {
     PetscMPIInt size;
     PetscInt    lx[4] = {2, 3}, ranksx = 2, mx = 5;
     PetscInt    ly[3] = {3, 8, 2}, ranksy = 3, my = 13;

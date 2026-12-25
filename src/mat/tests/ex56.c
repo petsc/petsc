@@ -17,7 +17,7 @@ int main(int argc, char **args)
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-test_mat_sbaij", &testsbaij));
 
-  if (testsbaij) {
+  if (testsbaij == PETSC_TRUE) {
     PetscCall(MatCreateSBAIJ(PETSC_COMM_WORLD, bs, m * bs, n * bs, PETSC_DECIDE, PETSC_DECIDE, 1, NULL, 1, NULL, &A));
   } else {
     PetscCall(MatCreateBAIJ(PETSC_COMM_WORLD, bs, m * bs, n * bs, PETSC_DECIDE, PETSC_DECIDE, 1, NULL, 1, NULL, &A));
@@ -26,7 +26,7 @@ int main(int argc, char **args)
   eval = 9;
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-ass_extern", &flg));
-  if (flg && (size != 1)) rstart = m * ((rank + 1) % size);
+  if (flg == PETSC_TRUE && (size != 1)) rstart = m * ((rank + 1) % size);
   else rstart = m * (rank);
 
   row[0] = rstart + 0;
@@ -59,7 +59,7 @@ int main(int argc, char **args)
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-zero_rows", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     col[0] = rstart * bs + 0;
     col[1] = rstart * bs + 1;
     col[2] = rstart * bs + 2;

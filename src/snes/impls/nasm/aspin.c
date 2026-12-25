@@ -22,7 +22,7 @@ static PetscErrorCode MatMultASPIN(Mat m, Vec X, Vec Y)
   PetscCall(SNESGetNPC(snes, &npc));
   PetscCall(SNESGetFunction(npc, &W, NULL, NULL));
   PetscCall(PetscObjectTypeCompare((PetscObject)npc, SNESNASM, &match));
-  if (!match) {
+  if (match == PETSC_FALSE) {
     PetscCall(PetscObjectGetComm((PetscObject)snes, &comm));
     SETERRQ(comm, PETSC_ERR_ARG_WRONGSTATE, "MatMultASPIN requires that the nonlinear preconditioner be Nonlinear additive Schwarz");
   }

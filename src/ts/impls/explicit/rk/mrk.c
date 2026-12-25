@@ -481,7 +481,7 @@ PetscErrorCode TSRKSetMultirate_RK(TS ts, PetscBool use_multirate)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   rk->use_multirate = use_multirate;
-  if (use_multirate) {
+  if (use_multirate == PETSC_TRUE) {
     rk->dtratio = 2;
     PetscCall(PetscObjectComposeFunction((PetscObject)ts, "TSSetUp_RK_MultirateSplit_C", TSSetUp_RK_MultirateSplit));
     PetscCall(PetscObjectComposeFunction((PetscObject)ts, "TSReset_RK_MultirateSplit_C", TSReset_RK_MultirateSplit));

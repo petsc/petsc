@@ -9,7 +9,7 @@ PetscErrorCode MatView_Binary_BlockSizes(Mat mat, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscViewerBinaryGetSkipInfo(viewer, &skip));
-  if (skip) PetscFunctionReturn(PETSC_SUCCESS);
+  if (skip == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(MatGetBlockSizes(mat, &rbs, &cbs));
   PetscCall(PetscViewerBinaryGetInfoPointer(viewer, &info));
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)viewer), &rank));
@@ -34,7 +34,7 @@ PetscErrorCode MatLoad_Binary_BlockSizes(Mat mat, PetscViewer viewer)
   PetscOptionsBegin(PetscObjectComm((PetscObject)viewer), NULL, "Options for loading matrix block size", "Mat");
   PetscCall(PetscOptionsIntArray("-matload_block_size", "Set the block size used to store the matrix", "MatLoad", bs, &n, &set));
   PetscOptionsEnd();
-  if (!set) PetscFunctionReturn(PETSC_SUCCESS);
+  if (set == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   if (n == 1) bs[1] = bs[0]; /* to support -matload_block_size <bs> */
   /* set matrix block sizes */
   if (bs[0] > 0) rbs = bs[0];

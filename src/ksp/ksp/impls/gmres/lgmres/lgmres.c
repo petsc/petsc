@@ -114,7 +114,7 @@ static PetscErrorCode KSPLGMRESCycle(PetscInt *itcount, KSP ksp)
   /* LGMRES_MOD: determine number of arnoldi steps to take */
   /* if approx_constant then we keep the space the same size even if
      we don't have the full number of aug vectors yet*/
-  if (lgmres->approx_constant) it_arnoldi = restart_size - lgmres->aug_ct;
+  if (lgmres->approx_constant == PETSC_TRUE) it_arnoldi = restart_size - lgmres->aug_ct;
   else it_arnoldi = restart_size - aug_dim;
 
   it_total = it_arnoldi + lgmres->aug_ct;
@@ -220,9 +220,9 @@ static PetscErrorCode KSPLGMRESCycle(PetscInt *itcount, KSP ksp)
     PetscCall((*ksp->converged)(ksp, ksp->its, res, &ksp->reason, ksp->cnvP));
 
     /* Catch error in happy breakdown and signal convergence and break from loop */
-    if (hapend) {
+    if (hapend == PETSC_TRUE) {
       if (!ksp->reason) {
-        PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Reached happy break down, but convergence was not indicated. Residual norm = %g", (double)res);
+        PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Reached happy break down, but convergence was not indicated. Residual norm = %g", (double)res);
         ksp->reason = KSP_DIVERGED_BREAKDOWN;
         break;
       }
@@ -304,7 +304,7 @@ static PetscErrorCode KSPSolve_LGMRES(KSP ksp)
   PetscInt    ii; /* LGMRES_MOD variable */
 
   PetscFunctionBegin;
-  PetscCheck(!ksp->calc_sings || lgmres->Rsvd, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ORDER, "Must call KSPSetComputeSingularValues() before KSPSetUp() is called");
+  PetscCheck(ksp->calc_sings == PETSC_FALSE || lgmres->Rsvd, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ORDER, "Must call KSPSetComputeSingularValues() before KSPSetUp() is called");
 
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)ksp));
 
@@ -373,7 +373,7 @@ static PetscErrorCode KSPLGMRESBuildSoln(PetscScalar *nrs, Vec vguess, Vec vdest
 
   /* LGMRES_MOD - determine if we need to use augvecs for the soln  - do not assume that
      this is called after the total its allowed for an approx space */
-  if (lgmres->approx_constant) {
+  if (lgmres->approx_constant == PETSC_TRUE) {
     it_arnoldi = lgmres->restart_size - lgmres->aug_ct;
   } else {
     it_arnoldi = lgmres->restart_size - lgmres->aug_dim;
@@ -471,7 +471,7 @@ static PetscErrorCode KSPLGMRESUpdateHessenberg(KSP ksp, PetscInt it, PetscBool 
 
   /* compute new plane rotation */
 
-  if (!hapend) {
+  if (hapend == PETSC_FALSE) {
     tt = PetscSqrtScalar(PetscConj(*hh) * *hh + PetscConj(*(hh + 1)) * *(hh + 1));
     if (tt == 0.0) {
       ksp->reason = KSP_DIVERGED_NULL;
@@ -561,10 +561,10 @@ static PetscErrorCode KSPView_LGMRES(KSP ksp, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(KSPView_GMRES(ksp, viewer));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     /* LGMRES_MOD */
     PetscCall(PetscViewerASCIIPrintf(viewer, "  aug. dimension=%" PetscInt_FMT "\n", lgmres->aug_dim));
-    if (lgmres->approx_constant) PetscCall(PetscViewerASCIIPrintf(viewer, "  approx. space size was kept constant.\n"));
+    if (lgmres->approx_constant == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  approx. space size was kept constant.\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  number of matvecs=%" PetscInt_FMT "\n", lgmres->matvecs));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -581,7 +581,7 @@ static PetscErrorCode KSPSetFromOptions_LGMRES(KSP ksp, PetscOptionItems PetscOp
   PetscOptionsHeadBegin(PetscOptionsObject, "KSP LGMRES Options");
   PetscCall(PetscOptionsBool("-ksp_lgmres_constant", "Use constant approx. space size", "KSPGMRESSetConstant", lgmres->approx_constant, &lgmres->approx_constant, NULL));
   PetscCall(PetscOptionsInt("-ksp_lgmres_augment", "Number of error approximations to augment the Krylov space with", "KSPLGMRESSetAugDim", lgmres->aug_dim, &aug, &flg));
-  if (flg) PetscCall(KSPLGMRESSetAugDim(ksp, aug));
+  if (flg == PETSC_TRUE) PetscCall(KSPLGMRESSetAugDim(ksp, aug));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }

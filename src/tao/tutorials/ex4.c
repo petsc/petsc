@@ -614,15 +614,15 @@ int main(int argc, char **argv)
   PetscCall(MatCreateVecs(ctx->F, NULL, &x));
   PetscCall(TaoSetSolution(tao, x));
   PetscCall(TaoSetFromOptions(tao));
-  if (ctx->use_admm) PetscCall(TaoSolveADMM(ctx, x));
+  if (ctx->use_admm == PETSC_TRUE) PetscCall(TaoSolveADMM(ctx, x));
   else PetscCall(TaoSolve(tao));
   /* examine solution */
   PetscCall(VecViewFromOptions(x, NULL, "-view_sol"));
-  if (ctx->taylor) {
+  if (ctx->taylor == PETSC_TRUE) {
     PetscReal rate;
     PetscCall(TaylorTest(ctx, tao, x, &rate));
   }
-  if (ctx->soft) PetscCall(TaoSoftThreshold(x, 0., 0., x));
+  if (ctx->soft == PETSC_TRUE) PetscCall(TaoSoftThreshold(x, 0., 0., x));
   PetscCall(MatDestroy(&H));
   PetscCall(TaoDestroy(&tao));
   PetscCall(VecDestroy(&x));

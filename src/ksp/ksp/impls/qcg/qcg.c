@@ -153,7 +153,7 @@ static PetscErrorCode KSPSolve_QCG(KSP ksp)
   PC          pc = ksp->pc;
 
   PetscFunctionBegin;
-  PetscCheck(!ksp->transpose_solve, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Currently does not support transpose solve");
+  PetscCheck(ksp->transpose_solve == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Currently does not support transpose solve");
 
   ksp->its = 0;
   maxit    = ksp->max_it;
@@ -229,7 +229,7 @@ static PetscErrorCode KSPSolve_QCG(KSP ksp)
         else PetscCall(VecAXPY(X, step2, P));
       }
       pcgP->ltsnrm = pcgP->delta; /* convergence in direction of */
-      ksp->reason  = ksp->converged_neg_curve ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
+      ksp->reason  = ksp->converged_neg_curve == PETSC_TRUE ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
       if (!i) {
         PetscCall(PetscInfo(ksp, "negative curvature: delta=%g\n", (double)pcgP->delta));
       } else {
@@ -360,7 +360,7 @@ static PetscErrorCode KSPSetFromOptions_QCG(KSP ksp, PetscOptionItems PetscOptio
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "KSP QCG Options");
   PetscCall(PetscOptionsReal("-ksp_qcg_trustregionradius", "Trust Region Radius", "KSPQCGSetTrustRegionRadius", cgP->delta, &delta, &flg));
-  if (flg) PetscCall(KSPQCGSetTrustRegionRadius(ksp, delta));
+  if (flg == PETSC_TRUE) PetscCall(KSPQCGSetTrustRegionRadius(ksp, delta));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }

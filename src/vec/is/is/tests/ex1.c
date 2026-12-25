@@ -45,23 +45,23 @@ int main(int argc, char **argv)
   */
   /* ISPermutation doesn't check if not set */
   PetscCall(ISPermutation(is, &flg));
-  PetscCheck(!flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISPermutation");
+  PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISPermutation");
   PetscCall(ISGetInfo(is, IS_PERMUTATION, IS_LOCAL, compute, &flg));
-  PetscCheck(rank != 0 || flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_PERMUTATION,IS_LOCAL)");
-  PetscCheck(rank == 0 || !flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_PERMUTATION,IS_LOCAL)");
+  PetscCheck(rank != 0 || flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_PERMUTATION,IS_LOCAL)");
+  PetscCheck(rank == 0 || flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_PERMUTATION,IS_LOCAL)");
   PetscCall(ISIdentity(is, &flg));
-  PetscCheck(rank != 0 || flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISIdentity");
-  PetscCheck(rank == 0 || !flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISIdentity");
+  PetscCheck(rank != 0 || flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISIdentity");
+  PetscCheck(rank == 0 || flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISIdentity");
   PetscCall(ISGetInfo(is, IS_IDENTITY, IS_LOCAL, compute, &flg));
-  PetscCheck(rank != 0 || flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_IDENTITY,IS_LOCAL)");
-  PetscCheck(rank == 0 || !flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_IDENTITY,IS_LOCAL)");
+  PetscCheck(rank != 0 || flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_IDENTITY,IS_LOCAL)");
+  PetscCheck(rank == 0 || flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_IDENTITY,IS_LOCAL)");
   /* we can override the computed values with ISSetInfo() */
   PetscCall(ISSetInfo(is, IS_PERMUTATION, IS_LOCAL, permanent, PETSC_TRUE));
   PetscCall(ISSetInfo(is, IS_IDENTITY, IS_LOCAL, permanent, PETSC_TRUE));
   PetscCall(ISGetInfo(is, IS_PERMUTATION, IS_LOCAL, compute, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_PERMUTATION,IS_LOCAL)");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_PERMUTATION,IS_LOCAL)");
   PetscCall(ISGetInfo(is, IS_IDENTITY, IS_LOCAL, compute, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_IDENTITY,IS_LOCAL)");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_IDENTITY,IS_LOCAL)");
 
   PetscCall(ISClearInfoCache(is, PETSC_TRUE));
 
@@ -69,28 +69,28 @@ int main(int argc, char **argv)
      Check equality of index sets
   */
   PetscCall(ISEqual(is, is, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISEqual");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISEqual");
 
   /*
      Sorting
   */
   PetscCall(ISSort(is));
   PetscCall(ISSorted(is, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISSort");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISSort");
   PetscCall(ISGetInfo(is, IS_SORTED, IS_LOCAL, compute, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_SORTED,IS_LOCAL)");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_SORTED,IS_LOCAL)");
   PetscCall(ISSorted(is, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISSort");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISSort");
   PetscCall(ISGetInfo(is, IS_SORTED, IS_LOCAL, compute, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_SORTED,IS_LOCAL)");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISGetInfo(IS_SORTED,IS_LOCAL)");
 
   /*
      Thinks it is a different type?
   */
   PetscCall(PetscObjectTypeCompare((PetscObject)is, ISSTRIDE, &flg));
-  PetscCheck(!flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISStride");
+  PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISStride");
   PetscCall(PetscObjectTypeCompare((PetscObject)is, ISBLOCK, &flg));
-  PetscCheck(!flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISBlock");
+  PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "ISBlock");
 
   PetscCall(ISDestroy(&is));
 

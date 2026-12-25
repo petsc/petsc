@@ -119,7 +119,7 @@ PetscErrorCode DMPlexCopy_Internal(DM dmin, PetscBool copyPeriodicity, PetscBool
   PetscCall(DMSetVecType(dmout, vecType));
   PetscCall(DMGetMatType(dmin, &matType));
   PetscCall(DMSetMatType(dmout, matType));
-  if (copyPeriodicity) {
+  if (copyPeriodicity == PETSC_TRUE) {
     PetscCall(DMGetPeriodicity(dmin, &maxCell, &Lstart, &L));
     PetscCall(DMSetPeriodicity(dmout, maxCell, Lstart, L));
     PetscCall(DMLocalizeCoordinates(dmout));
@@ -137,7 +137,7 @@ PetscErrorCode DMPlexCopy_Internal(DM dmin, PetscBool copyPeriodicity, PetscBool
   PetscCall(DMPlexGetPartitionBalance(dmin, &balance_partition));
   PetscCall(DMPlexSetPartitionBalance(dmout, balance_partition));
   PetscCall(DMPlexCopyFlags(dmin, dmout));
-  if (copyOverlap) PetscCall(DMPlexSetOverlap_Plex(dmout, dmin, 0));
+  if (copyOverlap == PETSC_TRUE) PetscCall(DMPlexSetOverlap_Plex(dmout, dmin, 0));
   PetscCall(DMPlexCopyEGADSInfo_Internal(dmin, dmout));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -431,7 +431,7 @@ PetscErrorCode DMPlexCreateCoordinateSpace(DM dm, PetscInt degree, PetscBool loc
     //   Can be seen in plex_tutorials-ex10_1
     if (ct != DM_POLYTOPE_SEG_PRISM_TENSOR && ct != DM_POLYTOPE_TRI_PRISM_TENSOR && ct != DM_POLYTOPE_QUAD_PRISM_TENSOR) {
       PetscCall(PetscFECreateLagrangeByCell(PETSC_COMM_SELF, dim, dE, ct, degree, qorder, &fe));
-      if (localized) {
+      if (localized == PETSC_TRUE) {
         PetscFE dgfe = NULL;
 
         PetscCall(PetscFECreateBrokenElement(fe, &dgfe));
@@ -477,11 +477,11 @@ PetscErrorCode DMPlexCreateDoublet(MPI_Comm comm, PetscInt dim, PetscBool simple
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   switch (dim) {
   case 2:
-    if (simplex) PetscCall(PetscObjectSetName((PetscObject)dm, "triangular"));
+    if (simplex == PETSC_TRUE) PetscCall(PetscObjectSetName((PetscObject)dm, "triangular"));
     else PetscCall(PetscObjectSetName((PetscObject)dm, "quadrilateral"));
     break;
   case 3:
-    if (simplex) PetscCall(PetscObjectSetName((PetscObject)dm, "tetrahedral"));
+    if (simplex == PETSC_TRUE) PetscCall(PetscObjectSetName((PetscObject)dm, "tetrahedral"));
     else PetscCall(PetscObjectSetName((PetscObject)dm, "hexahedral"));
     break;
   default:
@@ -493,7 +493,7 @@ PetscErrorCode DMPlexCreateDoublet(MPI_Comm comm, PetscInt dim, PetscBool simple
   } else {
     switch (dim) {
     case 2:
-      if (simplex) {
+      if (simplex == PETSC_TRUE) {
         PetscInt    numPoints[2]        = {4, 2};
         PetscInt    coneSize[6]         = {3, 3, 0, 0, 0, 0};
         PetscInt    cones[6]            = {2, 3, 4, 5, 4, 3};
@@ -512,7 +512,7 @@ PetscErrorCode DMPlexCreateDoublet(MPI_Comm comm, PetscInt dim, PetscBool simple
       }
       break;
     case 3:
-      if (simplex) {
+      if (simplex == PETSC_TRUE) {
         PetscInt    numPoints[2]        = {5, 2};
         PetscInt    coneSize[7]         = {4, 4, 0, 0, 0, 0, 0};
         PetscInt    cones[8]            = {4, 3, 5, 2, 5, 3, 4, 6};
@@ -548,7 +548,7 @@ PetscErrorCode DMPlexCreateDoublet(MPI_Comm comm, PetscInt dim, PetscBool simple
     PetscCall(DMDestroy(newdm));
     *newdm = rdm;
   }
-  if (interpolate) {
+  if (interpolate == PETSC_TRUE) {
     DM idm;
 
     PetscCall(DMPlexInterpolate(*newdm, &idm));
@@ -573,7 +573,7 @@ static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Tensor_1D_Internal(DM dm, const
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_plex_separate_marker", &markerSeparate, NULL));
-  if (markerSeparate) {
+  if (markerSeparate == PETSC_TRUE) {
     markerRight = 2;
     markerLeft  = 1;
   }
@@ -630,7 +630,7 @@ static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Tensor_2D_Internal(DM dm, const
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_plex_separate_marker", &markerSeparate, NULL));
-  if (markerSeparate) {
+  if (markerSeparate == PETSC_TRUE) {
     markerTop    = 3;
     markerBottom = 1;
     markerRight  = 2;
@@ -751,7 +751,7 @@ static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Tensor_3D_Internal(DM dm, const
   PetscCheck(faces[0] >= 1 && faces[1] >= 1 && faces[2] >= 1, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Must have at least 1 face per side");
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
   PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_plex_separate_marker", &markerSeparate, NULL));
-  if (markerSeparate) {
+  if (markerSeparate == PETSC_TRUE) {
     markerBottom = 1;
     markerTop    = 2;
     markerFront  = 3;
@@ -932,7 +932,7 @@ static PetscErrorCode DMPlexCreateBoxSurfaceMesh_Internal(DM dm, PetscInt dim, c
     SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Dimension not supported: %" PetscInt_FMT, dim);
   }
   PetscCall(PetscLogEventEnd(DMPLEX_Generate, dm, 0, 0, 0));
-  if (interpolate) PetscCall(DMPlexInterpolateInPlace_Internal(dm));
+  if (interpolate == PETSC_TRUE) PetscCall(DMPlexInterpolateInPlace_Internal(dm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -990,7 +990,7 @@ static PetscErrorCode DMPlexCreateLineMesh_Internal(DM dm, PetscInt segments, Pe
 
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
   if (rank == 0) numCells = segments;
-  if (rank == 0) numVerts = segments + (wrap ? 0 : 1);
+  if (rank == 0) numVerts = segments + (wrap == PETSC_TRUE ? 0 : 1);
 
   numPoints[0] = numVerts;
   numPoints[1] = numCells;
@@ -1007,18 +1007,18 @@ static PetscErrorCode DMPlexCreateLineMesh_Internal(DM dm, PetscInt segments, Pe
   PetscCall(PetscFree4(coneSize, cones, coneOrientations, vertexCoords));
 
   PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_plex_separate_marker", &markerSeparate, NULL));
-  if (markerSeparate) {
+  if (markerSeparate == PETSC_TRUE) {
     markerLeft  = faceMarkerLeft;
     markerRight = faceMarkerRight;
   }
-  if (!wrap && rank == 0) {
+  if (wrap == PETSC_FALSE && rank == 0) {
     PetscCall(DMPlexGetHeightStratum(dm, 1, &fStart, &fEnd));
     PetscCall(DMSetLabelValue(dm, "marker", fStart, markerLeft));
     PetscCall(DMSetLabelValue(dm, "marker", fEnd - 1, markerRight));
     PetscCall(DMSetLabelValue(dm, "Face Sets", fStart, faceMarkerLeft));
     PetscCall(DMSetLabelValue(dm, "Face Sets", fEnd - 1, faceMarkerRight));
   }
-  if (wrap) {
+  if (wrap == PETSC_TRUE) {
     L       = upper - lower;
     maxCell = (PetscReal)1.1 * (L / (PetscReal)PetscMax(1, segments));
     PetscCall(DMSetPeriodicity(dm, &maxCell, &lower, &L));
@@ -1305,7 +1305,7 @@ static PetscErrorCode DMPlexCreateSquareMesh_Simplex_CrissCross(DM dm, const Pet
   PetscCall(DMCreateLabel(dm, "marker"));
   PetscCall(DMCreateLabel(dm, "Face Sets"));
   PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_plex_separate_marker", &markerSeparate, NULL));
-  if (markerSeparate) {
+  if (markerSeparate == PETSC_TRUE) {
     markerBottom = faceMarkerBottom;
     markerTop    = faceMarkerTop;
     markerRight  = faceMarkerRight;
@@ -1487,7 +1487,7 @@ static PetscErrorCode DMPlexCreateBoxMesh_Simplex_Internal(DM dm, PetscInt dim, 
   PetscFunctionBegin;
   PetscAssertPointer(dm, 1);
   if (dim == 2) PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_plex_box_crisscross", &crisscross, NULL));
-  if (crisscross) {
+  if (crisscross == PETSC_TRUE) {
     PetscCall(DMPlexCreateSquareMesh_Simplex_CrissCross(dm, faces, lower, upper, periodicity));
   } else {
     for (PetscInt i = 0; i < dim; ++i) PetscCheck(periodicity[i] == DM_BOUNDARY_NONE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Periodicity is not supported for simplex meshes");
@@ -1502,7 +1502,7 @@ static PetscErrorCode DMPlexCreateBoxMesh_Simplex_Internal(DM dm, PetscInt dim, 
     PetscCall(DMPlexReplace_Internal(dm, &vol));
     PetscCall(DMDestroy(&boundary));
   }
-  if (interpolate) {
+  if (interpolate == PETSC_TRUE) {
     PetscCall(DMPlexInterpolateInPlace_Internal(dm));
     PetscCall(DMPlexSetBoxLabel_Internal(dm, periodicity));
   }
@@ -1529,7 +1529,7 @@ static PetscErrorCode DMPlexCreateCubeMesh_Internal(DM dm, const PetscReal lower
   PetscCall(DMCreateLabel(dm, "Face Sets"));
   PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_plex_periodic_cut", &cutMarker, NULL));
   if (bdX == DM_BOUNDARY_PERIODIC || bdX == DM_BOUNDARY_TWIST || bdY == DM_BOUNDARY_PERIODIC || bdY == DM_BOUNDARY_TWIST || bdZ == DM_BOUNDARY_PERIODIC || bdZ == DM_BOUNDARY_TWIST) {
-    if (cutMarker) {
+    if (cutMarker == PETSC_TRUE) {
       PetscCall(DMCreateLabel(dm, "periodic_cut"));
       PetscCall(DMGetLabel(dm, "periodic_cut", &cutLabel));
     }
@@ -1553,7 +1553,7 @@ static PetscErrorCode DMPlexCreateCubeMesh_Internal(DM dm, const PetscReal lower
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Dimension %" PetscInt_FMT " not supported", dim);
   }
   PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_plex_separate_marker", &markerSeparate, NULL));
-  if (markerSeparate) {
+  if (markerSeparate == PETSC_TRUE) {
     markerBottom = faceMarkerBottom;
     markerTop    = faceMarkerTop;
     markerFront  = faceMarkerFront;
@@ -1970,9 +1970,9 @@ static PetscErrorCode DMPlexCreateBoxMesh_Internal(DM dm, DMPlexShape shape, Pet
   PetscCall(PetscLogEventBegin(DMPLEX_Generate, dm, 0, 0, 0));
   if (shape == DM_SHAPE_ZBOX) PetscCall(DMPlexCreateBoxMesh_Tensor_SFC_Internal(dm, dim, faces, lower, upper, periodicity, interpolate));
   else if (dim == 1) PetscCall(DMPlexCreateLineMesh_Internal(dm, faces[0], lower[0], upper[0], periodicity[0]));
-  else if (simplex) PetscCall(DMPlexCreateBoxMesh_Simplex_Internal(dm, dim, faces, lower, upper, periodicity, interpolate));
+  else if (simplex == PETSC_TRUE) PetscCall(DMPlexCreateBoxMesh_Simplex_Internal(dm, dim, faces, lower, upper, periodicity, interpolate));
   else PetscCall(DMPlexCreateBoxMesh_Tensor_Internal(dm, dim, faces, lower, upper, periodicity));
-  if (!interpolate && dim > 1 && !simplex) {
+  if (interpolate == PETSC_FALSE && dim > 1 && simplex == PETSC_FALSE) {
     DM udm;
 
     PetscCall(DMPlexUninterpolate(dm, &udm));
@@ -2137,7 +2137,7 @@ PetscErrorCode DMPlexCreateWedgeBoxMesh(MPI_Comm comm, const PetscInt faces[], c
   PetscCall(DMCreate(comm, dm));
   PetscCall(DMSetType(*dm, DMPLEX));
   PetscCall(DMPlexCreateWedgeBoxMesh_Internal(*dm, faces ? faces : fac, lower ? lower : low, upper ? upper : upp, periodicity ? periodicity : bdt));
-  if (!interpolate) {
+  if (interpolate == PETSC_FALSE) {
     DM udm;
 
     PetscCall(DMPlexUninterpolate(*dm, &udm));
@@ -2271,8 +2271,8 @@ static PetscErrorCode DMPlexCreateHypercubicMesh_Internal(DM dm, PetscInt dim, c
   PetscCall(PetscCalloc7(dim, &ledges, dim, &vertices, dim, &rvertices, dim, &vert, dim, &rvert, dim, &vstart, dim, &vtmp));
   PetscCall(DMCreateLabel(dm, "marker"));
   PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_plex_periodic_cut", &cutMarker, NULL));
-  for (PetscInt d = 0; d < dim; ++d) periodic = (periodic || bd[d] == DM_BOUNDARY_PERIODIC) ? PETSC_TRUE : PETSC_FALSE;
-  if (periodic && cutMarker) {
+  for (PetscInt d = 0; d < dim; ++d) periodic = (periodic == PETSC_TRUE || bd[d] == DM_BOUNDARY_PERIODIC) ? PETSC_TRUE : PETSC_FALSE;
+  if (periodic == PETSC_TRUE && cutMarker == PETSC_TRUE) {
     PetscCall(DMCreateLabel(dm, "periodic_cut"));
     PetscCall(DMGetLabel(dm, "periodic_cut", &cutLabel));
   }
@@ -2346,7 +2346,7 @@ static PetscErrorCode DMPlexCreateHypercubicMesh_Internal(DM dm, PetscInt dim, c
       // Shared vertices are any in the first or last overlap layers
       if (vert[d] < overlap || vert[d] >= vertices[d] - overlap) leaf = PETSC_TRUE;
     }
-    if (size > 1 && leaf) ++Nl;
+    if (size > 1 && leaf == PETSC_TRUE) ++Nl;
     // Define vertex supports
     for (PetscInt d = 0; d < dim; ++d) {
       for (PetscInt e = 0; e < dim; ++e) vtmp[e] = vert[e];
@@ -2389,7 +2389,7 @@ static PetscErrorCode DMPlexCreateHypercubicMesh_Internal(DM dm, PetscInt dim, c
       coords[vertex * dim + d] = lower[d] + ((upper[d] - lower[d]) / edges[d]) * (vert[d] + vstart[d]);
       if (vert[d] < overlap || vert[d] >= vertices[d] - overlap) leaf = PETSC_TRUE;
     }
-    if (size > 1 && leaf) {
+    if (size > 1 && leaf == PETSC_TRUE) {
       PetscInt rnumCells = 1;
 
       for (PetscInt d = 0; d < dim; ++d) rvert[d] = vert[d] + vstart[d];
@@ -3140,7 +3140,7 @@ static PetscErrorCode DMPlexCreateWedgeCylinderMesh_Internal(DM dm, PetscInt n, 
   }
   PetscCall(PetscLogEventEnd(DMPLEX_Generate, dm, 0, 0, 0));
   /* Interpolate */
-  if (interpolate) PetscCall(DMPlexInterpolateInPlace_Internal(dm));
+  if (interpolate == PETSC_TRUE) PetscCall(DMPlexInterpolateInPlace_Internal(dm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3240,7 +3240,7 @@ static PetscErrorCode DMPlexCreateSphereMesh_Internal(DM dm, PetscInt dim, Petsc
     }
     break;
   case 2:
-    if (simplex) {
+    if (simplex == PETSC_TRUE) {
       const PetscReal radius    = PetscSqrtReal(1 + PETSC_PHI * PETSC_PHI) / (1.0 + PETSC_PHI);
       const PetscReal edgeLen   = 2.0 / (1.0 + PETSC_PHI) * (R / radius);
       const PetscInt  degree    = 5;
@@ -3497,7 +3497,7 @@ static PetscErrorCode DMPlexCreateSphereMesh_Internal(DM dm, PetscInt dim, Petsc
     }
     break;
   case 3:
-    if (simplex) {
+    if (simplex == PETSC_TRUE) {
       const PetscReal edgeLen         = 1.0 / PETSC_PHI;
       PetscReal       vertexA[4]      = {0.5, 0.5, 0.5, 0.5};
       PetscReal       vertexB[4]      = {1.0, 0.0, 0.0, 0.0};
@@ -3689,7 +3689,7 @@ static PetscErrorCode DMPlexCreateSphereMesh_Internal(DM dm, PetscInt dim, Petsc
   }
   PetscCall(PetscLogEventEnd(DMPLEX_Generate, dm, 0, 0, 0));
   /* Wait for coordinate creation before doing in-place modification */
-  if (simplex) PetscCall(DMPlexInterpolateInPlace_Internal(dm));
+  if (simplex == PETSC_TRUE) PetscCall(DMPlexInterpolateInPlace_Internal(dm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -4209,7 +4209,7 @@ static PetscErrorCode DMPlexCreateTPSMesh_Internal(DM dm, DMPlexTPSType tpstype,
         }
       }
       for (PetscInt i = 0; i < numBlocksPlus * vertsPerBlock; i++)
-        if (seen[i]) numVertices++;
+        if (seen[i] == PETSC_TRUE) numVertices++;
       count = 0;
       PetscCall(PetscMalloc1(numBlocksPlus * vertsPerBlock, &vertToTrueVert));
       PetscCall(PetscMalloc1(numVertices * 3, &vtxCoords));
@@ -4220,7 +4220,7 @@ static PetscErrorCode DMPlexCreateTPSMesh_Internal(DM dm, DMPlexTPSType tpstype,
             for (PetscInt v = 0; v < vertsPerBlock; v++) {
               PetscInt vIdx = ((k * extentPlus[1] + j) * extentPlus[0] + i) * vertsPerBlock + v;
 
-              if (seen[vIdx]) {
+              if (seen[vIdx] == PETSC_TRUE) {
                 PetscInt thisVert;
 
                 vertToTrueVert[vIdx] = thisVert = count++;
@@ -4310,7 +4310,7 @@ static PetscErrorCode DMPlexCreateTPSMesh_Internal(DM dm, DMPlexTPSType tpstype,
   }
   PetscCall(PetscFree(edges));
   PetscCall(PetscFree(edgeSets));
-  if (tps_distribute) {
+  if (tps_distribute == PETSC_TRUE) {
     DM               pdm = NULL;
     PetscPartitioner part;
 
@@ -4817,7 +4817,7 @@ static PetscErrorCode DMPlexCreateBoundaryLabel_Private(DM dm, const char name[]
 
   PetscFunctionBegin;
   PetscCall(DMHasLabel(dm, name, &hasLabel));
-  if (hasLabel) PetscFunctionReturn(PETSC_SUCCESS);
+  if (hasLabel == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMCreateLabel(dm, name));
   PetscCall(DMGetLabel(dm, name, &label));
   PetscCall(DMConvert(dm, DMPLEX, &plex));
@@ -4907,7 +4907,7 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
   PetscCall(PetscOptionsBool("-dm_plex_orient", "Orient the constructed mesh", "DMPlexOrient", orient, &orient, &flg));
   PetscCall(PetscOptionsBool("-dm_plex_adj_cone", "Set adjacency direction", "DMSetBasicAdjacency", adjCone, &adjCone, &flg));
   PetscCall(PetscOptionsBool("-dm_plex_adj_closure", "Set adjacency size", "DMSetBasicAdjacency", adjClosure, &adjClosure, &flg2));
-  if (flg || flg2) PetscCall(DMSetBasicAdjacency(dm, adjCone, adjClosure));
+  if (flg == PETSC_TRUE || flg2 == PETSC_TRUE) PetscCall(DMSetBasicAdjacency(dm, adjCone, adjClosure));
   PetscCall(PetscOptionsBoundedInt("-dm_plex_print_adj", "Debug output level all adjacency computations", "", 0, &((DM_Plex *)dm->data)->printAdj, NULL, 0));
 
   switch (cell) {
@@ -4925,29 +4925,29 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
     break;
   }
 
-  if (fflg) {
+  if (fflg == PETSC_TRUE) {
     DM          dmnew;
     const char *name;
 
     PetscCall(PetscObjectGetName((PetscObject)dm, &name));
-    PetscCall(DMPlexCreateFromFile(PetscObjectComm((PetscObject)dm), filename, nameflg ? plexname : name, interpolate, &dmnew));
+    PetscCall(DMPlexCreateFromFile(PetscObjectComm((PetscObject)dm), filename, nameflg == PETSC_TRUE ? plexname : name, interpolate, &dmnew));
     PetscCall(DMPlexCopy_Internal(dm, PETSC_FALSE, PETSC_FALSE, dmnew));
     PetscCall(DMPlexReplace_Internal(dm, &dmnew));
-  } else if (refDomain) {
+  } else if (refDomain == PETSC_TRUE) {
     PetscCall(DMPlexCreateReferenceCell_Internal(dm, cell, ngon_sides));
-  } else if (bdfflg) {
+  } else if (bdfflg == PETSC_TRUE) {
     DM          bdm, dmnew;
     const char *name;
 
     PetscCall(PetscObjectGetName((PetscObject)dm, &name));
-    PetscCall(DMPlexCreateFromFile(PetscObjectComm((PetscObject)dm), bdFilename, nameflg ? plexname : name, interpolate, &bdm));
+    PetscCall(DMPlexCreateFromFile(PetscObjectComm((PetscObject)dm), bdFilename, nameflg == PETSC_TRUE ? plexname : name, interpolate, &bdm));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)bdm, "bd_"));
     PetscCall(DMSetFromOptions(bdm));
     PetscCall(DMPlexGenerate(bdm, NULL, interpolate, &dmnew));
     PetscCall(DMDestroy(&bdm));
     PetscCall(DMPlexCopy_Internal(dm, PETSC_FALSE, PETSC_FALSE, dmnew));
     PetscCall(DMPlexReplace_Internal(dm, &dmnew));
-  } else if (strflg) {
+  } else if (strflg == PETSC_TRUE) {
     DM          dmnew;
     PetscViewer viewer;
     const char *contents;
@@ -4997,22 +4997,22 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
       PetscCall(PetscOptionsIntArray("-dm_plex_box_faces", "Number of faces along each dimension", "", faces, &n, &flg));
       n = 3;
       PetscCall(PetscOptionsRealArray("-dm_plex_box_lower", "Lower left corner of box", "", lower, &n, &flg));
-      PetscCheck(!flg || !(n != dim), comm, PETSC_ERR_ARG_SIZ, "Lower box point had %" PetscInt_FMT " values, should have been %" PetscInt_FMT, n, dim);
+      PetscCheck(flg == PETSC_FALSE || !(n != dim), comm, PETSC_ERR_ARG_SIZ, "Lower box point had %" PetscInt_FMT " values, should have been %" PetscInt_FMT, n, dim);
       n = 3;
       PetscCall(PetscOptionsRealArray("-dm_plex_box_upper", "Upper right corner of box", "", upper, &n, &flg));
-      PetscCheck(!flg || !(n != dim), comm, PETSC_ERR_ARG_SIZ, "Upper box point had %" PetscInt_FMT " values, should have been %" PetscInt_FMT, n, dim);
+      PetscCheck(flg == PETSC_FALSE || !(n != dim), comm, PETSC_ERR_ARG_SIZ, "Upper box point had %" PetscInt_FMT " values, should have been %" PetscInt_FMT, n, dim);
       n = 3;
       PetscCall(PetscOptionsEnumArray("-dm_plex_box_bd", "Boundary type for each dimension", "", DMBoundaryTypes, (PetscEnum *)bdt, &n, &flg));
-      PetscCheck(!flg || !(n != dim), comm, PETSC_ERR_ARG_SIZ, "Box boundary types had %" PetscInt_FMT " values, should have been %" PetscInt_FMT, n, dim);
+      PetscCheck(flg == PETSC_FALSE || !(n != dim), comm, PETSC_ERR_ARG_SIZ, "Box boundary types had %" PetscInt_FMT " values, should have been %" PetscInt_FMT, n, dim);
 
-      PetscCheck(!isAnnular || dim == 2, comm, PETSC_ERR_ARG_OUTOFRANGE, "Only two dimensional annuli have been implemented");
-      if (isAnnular)
+      PetscCheck(isAnnular == PETSC_FALSE || dim == 2, comm, PETSC_ERR_ARG_OUTOFRANGE, "Only two dimensional annuli have been implemented");
+      if (isAnnular == PETSC_TRUE)
         for (PetscInt i = 0; i < dim - 1; ++i) bdt[i] = DM_BOUNDARY_PERIODIC;
 
       switch (cell) {
       case DM_POLYTOPE_TRI_PRISM_TENSOR:
         PetscCall(DMPlexCreateWedgeBoxMesh_Internal(dm, faces, lower, upper, bdt));
-        if (!interpolate) {
+        if (interpolate == PETSC_FALSE) {
           DM udm;
 
           PetscCall(DMPlexUninterpolate(dm, &udm));
@@ -5023,7 +5023,7 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
         PetscCall(DMPlexCreateBoxMesh_Internal(dm, shape, dim, simplex, faces, lower, upper, bdt, interpolate));
         break;
       }
-      if (isAnnular) {
+      if (isAnnular == PETSC_TRUE) {
         DM          cdm;
         PetscDS     cds;
         PetscScalar bounds[2] = {lower[0], upper[0]};
@@ -5050,10 +5050,10 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
       PetscCall(PetscOptionsIntArray("-dm_plex_box_faces", "Number of faces along each dimension", "", faces, &n, &flg));
       n = 3;
       PetscCall(PetscOptionsRealArray("-dm_plex_box_lower", "Lower left corner of box", "", lower, &n, &flg));
-      PetscCheck(!flg || !(n != dim + 1), comm, PETSC_ERR_ARG_SIZ, "Lower box point had %" PetscInt_FMT " values, should have been %" PetscInt_FMT, n, dim + 1);
+      PetscCheck(flg == PETSC_FALSE || !(n != dim + 1), comm, PETSC_ERR_ARG_SIZ, "Lower box point had %" PetscInt_FMT " values, should have been %" PetscInt_FMT, n, dim + 1);
       n = 3;
       PetscCall(PetscOptionsRealArray("-dm_plex_box_upper", "Upper right corner of box", "", upper, &n, &flg));
-      PetscCheck(!flg || !(n != dim + 1), comm, PETSC_ERR_ARG_SIZ, "Upper box point had %" PetscInt_FMT " values, should have been %" PetscInt_FMT, n, dim + 1);
+      PetscCheck(flg == PETSC_FALSE || !(n != dim + 1), comm, PETSC_ERR_ARG_SIZ, "Upper box point had %" PetscInt_FMT " values, should have been %" PetscInt_FMT, n, dim + 1);
       PetscCall(DMPlexCreateBoxSurfaceMesh_Internal(dm, dim + 1, faces, lower, upper, interpolate));
     } break;
     case DM_SHAPE_SPHERE: {
@@ -5128,13 +5128,13 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
       PetscCall(PetscOptionsIntArray("-dm_plex_box_faces", "Number of faces along each dimension", "", edges, &n, &flg));
       n = dim;
       PetscCall(PetscOptionsRealArray("-dm_plex_box_lower", "Lower left corner of box", "", lower, &n, &flg));
-      PetscCheck(!flg || n == dim, comm, PETSC_ERR_ARG_SIZ, "Lower box point had %" PetscInt_FMT " values, should have been %" PetscInt_FMT, n, dim);
+      PetscCheck(flg == PETSC_FALSE || n == dim, comm, PETSC_ERR_ARG_SIZ, "Lower box point had %" PetscInt_FMT " values, should have been %" PetscInt_FMT, n, dim);
       n = dim;
       PetscCall(PetscOptionsRealArray("-dm_plex_box_upper", "Upper right corner of box", "", upper, &n, &flg));
-      PetscCheck(!flg || n == dim, comm, PETSC_ERR_ARG_SIZ, "Upper box point had %" PetscInt_FMT " values, should have been %" PetscInt_FMT, n, dim);
+      PetscCheck(flg == PETSC_FALSE || n == dim, comm, PETSC_ERR_ARG_SIZ, "Upper box point had %" PetscInt_FMT " values, should have been %" PetscInt_FMT, n, dim);
       n = dim;
       PetscCall(PetscOptionsEnumArray("-dm_plex_box_bd", "Boundary type for each dimension", "", DMBoundaryTypes, (PetscEnum *)bdt, &n, &flg));
-      PetscCheck(!flg || n == dim, comm, PETSC_ERR_ARG_SIZ, "Box boundary types had %" PetscInt_FMT " values, should have been %" PetscInt_FMT, n, dim);
+      PetscCheck(flg == PETSC_FALSE || n == dim, comm, PETSC_ERR_ARG_SIZ, "Box boundary types had %" PetscInt_FMT " values, should have been %" PetscInt_FMT, n, dim);
       PetscCall(PetscOptionsBoundedInt("-dm_distribute_overlap", "The size of the overlap halo", "DMPlexDistribute", overlap, &overlap, NULL, 0));
       PetscCall(DMPlexCreateHypercubicMesh_Internal(dm, dim, lower, upper, edges, overlap, bdt));
       PetscCall(PetscFree4(edges, lower, upper, bdt));
@@ -5147,11 +5147,11 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
     }
   }
   PetscCall(DMPlexSetRefinementUniform(dm, PETSC_TRUE));
-  if (!((PetscObject)dm)->name && nameflg) PetscCall(PetscObjectSetName((PetscObject)dm, plexname));
-  if (orient) PetscCall(DMPlexOrient(dm));
+  if (!((PetscObject)dm)->name && nameflg == PETSC_TRUE) PetscCall(PetscObjectSetName((PetscObject)dm, plexname));
+  if (orient == PETSC_TRUE) PetscCall(DMPlexOrient(dm));
   // Allow label creation
   PetscCall(PetscOptionsFindPairPrefix_Private(NULL, ((PetscObject)dm)->prefix, "-dm_plex_label_", &option, NULL, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     DMLabel     label;
     PetscInt   *points, cStart, cEnd, n;
     char        fulloption[PETSC_MAX_PATH_LEN];
@@ -5172,7 +5172,7 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
   // Allow cohesive label creation
   //   Faces are input, completed, and all points are marked with their depth
   PetscCall(PetscOptionsFindPairPrefix_Private(NULL, ((PetscObject)dm)->prefix, "-dm_plex_cohesive_label_", &option, NULL, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     DMLabel    label;
     PetscInt   points[1024], n, pStart, pEnd, Nl = 1;
     PetscBool  noCreate = PETSC_FALSE;
@@ -5197,9 +5197,9 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
       PetscCall(PetscStrlcat(fulloption, name, sizeof(fulloption)));
       n = 1024;
       PetscCall(PetscOptionsGetIntArray(NULL, ((PetscObject)dm)->prefix, fulloption, points, &n, &flg));
-      if (!flg) break;
+      if (flg == PETSC_FALSE) break;
       PetscCall(DMHasLabel(dm, name, &noCreate));
-      if (noCreate) {
+      if (noCreate == PETSC_TRUE) {
         DMLabel         inlabel;
         IS              pointIS;
         const PetscInt *lpoints;
@@ -5251,21 +5251,21 @@ PetscErrorCode DMSetFromOptions_NonRefinement_Plex(DM dm, PetscOptionItems Petsc
   PetscCall(PetscOptionsBoundedInt("-dm_plex_print_project", "Debug output level all projection computations", "DMPlexProject", 0, &mesh->printProject, NULL, 0));
   PetscCall(PetscOptionsBoundedInt("-dm_plex_print_cohesive", "Debug output level all cohesive computations", "DMPlexLabelCohesiveComplete", 0, &mesh->printCohesive, NULL, 0));
   PetscCall(DMMonitorSetFromOptions(dm, "-dm_plex_monitor_throughput", "Monitor the simulation throughput", "DMPlexMonitorThroughput", DMPlexMonitorThroughput, NULL, &flg));
-  if (flg) PetscCall(PetscLogDefaultBegin());
+  if (flg == PETSC_TRUE) PetscCall(PetscLogDefaultBegin());
   // Interpolation
   PetscCall(PetscOptionsBool("-dm_plex_interpolate_prefer_tensor", "When different orderings exist, prefer the tensor order", "DMPlexSetInterpolationPreferTensor", mesh->interpolatePreferTensor, &mesh->interpolatePreferTensor, NULL));
   /* Labeling */
   PetscCall(PetscOptionsString("-dm_plex_boundary_label", "Label to mark the mesh boundary", "", NULL, bdLabel, sizeof(bdLabel), &flg));
-  if (flg) PetscCall(DMPlexCreateBoundaryLabel_Private(dm, bdLabel));
+  if (flg == PETSC_TRUE) PetscCall(DMPlexCreateBoundaryLabel_Private(dm, bdLabel));
   /* Point Location */
   PetscCall(PetscOptionsBool("-dm_plex_hash_location", "Use grid hashing for point location", "DMInterpolate", PETSC_FALSE, &mesh->useHashLocation, NULL));
   /* Partitioning and distribution */
   PetscCall(PetscOptionsBool("-dm_plex_partition_balance", "Attempt to evenly divide points on partition boundary between processes", "DMPlexSetPartitionBalance", PETSC_FALSE, &mesh->partitionBalance, NULL));
   /* Reordering */
   PetscCall(PetscOptionsBool("-dm_reorder_section", "Compute point permutation for local section", "DMReorderSectionSetDefault", PETSC_FALSE, &flg2, &flg));
-  if (flg) PetscCall(DMReorderSectionSetDefault(dm, flg2 ? DM_REORDER_DEFAULT_TRUE : DM_REORDER_DEFAULT_FALSE));
+  if (flg == PETSC_TRUE) PetscCall(DMReorderSectionSetDefault(dm, flg2 == PETSC_TRUE ? DM_REORDER_DEFAULT_TRUE : DM_REORDER_DEFAULT_FALSE));
   PetscCall(PetscOptionsString("-dm_reorder_section_type", "Reordering method for local section", "DMReorderSectionSetType", NULL, method, PETSC_MAX_PATH_LEN, &flg));
-  if (flg) PetscCall(DMReorderSectionSetType(dm, method));
+  if (flg == PETSC_TRUE) PetscCall(DMReorderSectionSetType(dm, method));
   /* Generation and remeshing */
   PetscCall(PetscOptionsBool("-dm_plex_remesh_bd", "Allow changes to the boundary on remeshing", "DMAdapt", PETSC_FALSE, &mesh->remeshBd, NULL));
   PetscCall(PetscOptionsBool("-dm_plex_save_transform", "Save the transform producing this mesh", "DMAdapt", PETSC_FALSE, &mesh->saveTransform, NULL));
@@ -5277,31 +5277,31 @@ PetscErrorCode DMSetFromOptions_NonRefinement_Plex(DM dm, PetscOptionItems Petsc
     PetscBool all = PETSC_FALSE;
 
     PetscCall(PetscOptionsBool("-dm_plex_check_all", "Perform all basic checks", "DMPlexCheck", PETSC_FALSE, &all, NULL));
-    if (all) PetscCall(DMPlexCheck(dm));
+    if (all == PETSC_TRUE) PetscCall(DMPlexCheck(dm));
     else {
       PetscCall(PetscOptionsBool("-dm_plex_check_symmetry", "Check that the adjacency information in the mesh is symmetric", "DMPlexCheckSymmetry", PETSC_FALSE, &flg, &flg2));
-      if (flg && flg2) PetscCall(DMPlexCheckSymmetry(dm));
+      if (flg == PETSC_TRUE && flg2 == PETSC_TRUE) PetscCall(DMPlexCheckSymmetry(dm));
       PetscCall(PetscOptionsBool("-dm_plex_check_skeleton", "Check that each cell has the correct number of vertices (only for homogeneous simplex or tensor meshes)", "DMPlexCheckSkeleton", PETSC_FALSE, &flg, &flg2));
-      if (flg && flg2) PetscCall(DMPlexCheckSkeleton(dm, 0));
+      if (flg == PETSC_TRUE && flg2 == PETSC_TRUE) PetscCall(DMPlexCheckSkeleton(dm, 0));
       PetscCall(PetscOptionsBool("-dm_plex_check_faces", "Check that the faces of each cell give a vertex order this is consistent with what we expect from the cell type", "DMPlexCheckFaces", PETSC_FALSE, &flg, &flg2));
-      if (flg && flg2) PetscCall(DMPlexCheckFaces(dm, 0));
+      if (flg == PETSC_TRUE && flg2 == PETSC_TRUE) PetscCall(DMPlexCheckFaces(dm, 0));
       PetscCall(PetscOptionsBool("-dm_plex_check_geometry", "Check that cells have positive volume", "DMPlexCheckGeometry", PETSC_FALSE, &flg, &flg2));
-      if (flg && flg2) PetscCall(DMPlexCheckGeometry(dm));
+      if (flg == PETSC_TRUE && flg2 == PETSC_TRUE) PetscCall(DMPlexCheckGeometry(dm));
       PetscCall(PetscOptionsBool("-dm_plex_check_pointsf", "Check some necessary conditions for PointSF", "DMPlexCheckPointSF", PETSC_FALSE, &flg, &flg2));
-      if (flg && flg2) PetscCall(DMPlexCheckPointSF(dm, NULL, PETSC_FALSE));
+      if (flg == PETSC_TRUE && flg2 == PETSC_TRUE) PetscCall(DMPlexCheckPointSF(dm, NULL, PETSC_FALSE));
       PetscCall(PetscOptionsBool("-dm_plex_check_interface_cones", "Check points on inter-partition interfaces have conforming order of cone points", "DMPlexCheckInterfaceCones", PETSC_FALSE, &flg, &flg2));
-      if (flg && flg2) PetscCall(DMPlexCheckInterfaceCones(dm));
+      if (flg == PETSC_TRUE && flg2 == PETSC_TRUE) PetscCall(DMPlexCheckInterfaceCones(dm));
       PetscCall(PetscOptionsBool("-dm_plex_check_transform", "Check that the produced mesh is consistent with the transform", "DMPlexCheckTransform", PETSC_FALSE, &flg, &flg2));
-      if (flg && flg2) PetscCall(DMPlexCheckTransform(dm));
+      if (flg == PETSC_TRUE && flg2 == PETSC_TRUE) PetscCall(DMPlexCheckTransform(dm));
     }
     PetscCall(PetscOptionsBool("-dm_plex_check_cell_shape", "Check cell shape", "DMPlexCheckCellShape", PETSC_FALSE, &flg, &flg2));
-    if (flg && flg2) PetscCall(DMPlexCheckCellShape(dm, PETSC_TRUE, PETSC_DETERMINE));
+    if (flg == PETSC_TRUE && flg2 == PETSC_TRUE) PetscCall(DMPlexCheckCellShape(dm, PETSC_TRUE, PETSC_DETERMINE));
   }
   {
     PetscReal scale = 1.0;
 
     PetscCall(PetscOptionsReal("-dm_plex_scale", "Scale factor for mesh coordinates", "DMPlexScale", scale, &scale, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       Vec coordinates, coordinatesLocal;
 
       PetscCall(DMGetCoordinates(dm, &coordinates));
@@ -5324,7 +5324,7 @@ PetscErrorCode DMSetFromOptions_Overlap_Plex(DM dm, PetscOptionItems PetscOption
   PetscFunctionBegin;
   PetscCall(PetscOptionsBoundedInt("-dm_distribute_overlap", "The size of the overlap halo", "DMPlexDistribute", *overlap, overlap, NULL, 0));
   PetscCall(PetscOptionsStringArray("-dm_distribute_overlap_labels", "List of overlap label names", "DMPlexDistribute", ovLabelNames, &numOvLabels, &flg));
-  if (!flg) numOvLabels = 0;
+  if (flg == PETSC_FALSE) numOvLabels = 0;
   if (numOvLabels) {
     ((DM_Plex *)dm->data)->numOvLabels = numOvLabels;
     for (l = 0; l < numOvLabels; ++l) {
@@ -5333,11 +5333,11 @@ PetscErrorCode DMSetFromOptions_Overlap_Plex(DM dm, PetscOptionItems PetscOption
       PetscCall(PetscFree(ovLabelNames[l]));
     }
     PetscCall(PetscOptionsIntArray("-dm_distribute_overlap_values", "List of overlap label values", "DMPlexDistribute", ((DM_Plex *)dm->data)->ovValues, &numOvValues, &flg));
-    if (!flg) numOvValues = 0;
+    if (flg == PETSC_FALSE) numOvValues = 0;
     PetscCheck(numOvLabels == numOvValues, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "The number of labels %" PetscInt_FMT " must match the number of values %" PetscInt_FMT, numOvLabels, numOvValues);
 
     PetscCall(PetscOptionsStringArray("-dm_distribute_overlap_exclude_labels", "List of overlap exclude label names", "DMPlexDistribute", ovExLabelNames, &numOvExLabels, &flg));
-    if (!flg) numOvExLabels = 0;
+    if (flg == PETSC_FALSE) numOvExLabels = 0;
     ((DM_Plex *)dm->data)->numOvExLabels = numOvExLabels;
     for (l = 0; l < numOvExLabels; ++l) {
       PetscCall(DMGetLabel(dm, ovExLabelNames[l], &((DM_Plex *)dm->data)->ovExLabels[l]));
@@ -5345,7 +5345,7 @@ PetscErrorCode DMSetFromOptions_Overlap_Plex(DM dm, PetscOptionItems PetscOption
       PetscCall(PetscFree(ovExLabelNames[l]));
     }
     PetscCall(PetscOptionsIntArray("-dm_distribute_overlap_exclude_values", "List of overlap exclude label values", "DMPlexDistribute", ((DM_Plex *)dm->data)->ovExValues, &numOvExValues, &flg));
-    if (!flg) numOvExValues = 0;
+    if (flg == PETSC_FALSE) numOvExValues = 0;
     PetscCheck(numOvExLabels == numOvExValues, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "The number of exclude labels %" PetscInt_FMT " must match the number of values %" PetscInt_FMT, numOvExLabels, numOvExValues);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -5364,23 +5364,23 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
 
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "DMPlex Options");
-  if (dm->cloneOpts) goto non_refine;
+  if (dm->cloneOpts == PETSC_TRUE) goto non_refine;
   /* Handle automatic creation */
   PetscCall(DMGetDimension(dm, &dim));
   if (dim < 0) PetscCall(DMPlexCreateFromOptions_Internal(PetscOptionsObject, &coordSpace, dm));
   PetscCall(DMGetDimension(dm, &dim));
   /* Handle interpolation before distribution */
   PetscCall(PetscOptionsBool("-dm_plex_interpolate_pre", "Flag to interpolate mesh before distribution", "", interpolate, &interpolate, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     DMPlexInterpolatedFlag interpolated;
 
     PetscCall(DMPlexIsInterpolated(dm, &interpolated));
-    if (interpolated == DMPLEX_INTERPOLATED_FULL && !interpolate) {
+    if (interpolated == DMPLEX_INTERPOLATED_FULL && interpolate == PETSC_FALSE) {
       DM udm;
 
       PetscCall(DMPlexUninterpolate(dm, &udm));
       PetscCall(DMPlexReplace_Internal(dm, &udm));
-    } else if (interpolated != DMPLEX_INTERPOLATED_FULL && interpolate) {
+    } else if (interpolated != DMPLEX_INTERPOLATED_FULL && interpolate == PETSC_TRUE) {
       DM idm;
 
       PetscCall(DMPlexInterpolate(dm, &idm));
@@ -5389,7 +5389,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
   }
   // Handle submesh selection before distribution
   PetscCall(PetscOptionsString("-dm_plex_submesh", "Label to use for submesh selection", "", sublabelname, sublabelname, PETSC_MAX_PATH_LEN, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     DM              subdm;
     DMLabel         label;
     IS              valueIS, pointIS;
@@ -5428,9 +5428,9 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
   PetscCall(PetscOptionsBoundedInt("-dm_refine_pre", "The number of refinements before distribution", "DMCreate", prerefine, &prerefine, NULL, 0));
   PetscCall(PetscOptionsBool("-dm_refine_remap_pre", "Flag to control coordinate remapping", "DMCreate", remap, &remap, NULL));
   PetscCall(PetscOptionsBool("-dm_refine_uniform_pre", "Flag for uniform refinement before distribution", "DMCreate", uniform, &uniform, &flg));
-  if (flg) PetscCall(DMPlexSetRefinementUniform(dm, uniform));
+  if (flg == PETSC_TRUE) PetscCall(DMPlexSetRefinementUniform(dm, uniform));
   PetscCall(PetscOptionsReal("-dm_refine_volume_limit_pre", "The maximum cell volume after refinement before distribution", "DMCreate", volume, &volume, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(DMPlexSetRefinementUniform(dm, PETSC_FALSE));
     PetscCall(DMPlexSetRefinementLimit(dm, volume));
     prerefine = PetscMax(prerefine, 1);
@@ -5445,7 +5445,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
     PetscCall(DMRefine(dm, PetscObjectComm((PetscObject)dm), &rdm));
     PetscCall(DMPlexReplace_Internal(dm, &rdm));
     PetscCall(DMSetFromOptions_NonRefinement_Plex(dm, PetscOptionsObject));
-    if (coordFunc && remap) {
+    if (coordFunc && remap == PETSC_TRUE) {
       PetscCall(DMPlexRemapGeometry(dm, 0.0, coordFunc));
       PetscCall(DMPlexSetCoordinateMap(dm, coordFunc));
     }
@@ -5468,7 +5468,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
   PetscCall(MatGetOrderingList(&ordlist));
   PetscCall(PetscStrncpy(oname, MATORDERINGNATURAL, sizeof(oname)));
   PetscCall(PetscOptionsFList("-dm_plex_reorder", "Set mesh reordering type", "DMPlexGetOrdering", ordlist, MATORDERINGNATURAL, oname, sizeof(oname), &flg));
-  if (reorder == DM_REORDER_DEFAULT_TRUE || flg) {
+  if (reorder == DM_REORDER_DEFAULT_TRUE || flg == PETSC_TRUE) {
     DM pdm;
     IS perm;
 
@@ -5483,7 +5483,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
   PetscCall(PetscOptionsBool("-dm_distribute", "Flag to redistribute a mesh among processes", "DMPlexDistribute", distribute, &distribute, NULL));
   PetscCall(PetscOptionsBool("-dm_distribute_save_sf", "Flag to save the migration SF", "DMPlexSetMigrationSF", saveSF, &saveSF, NULL));
   PetscCall(DMSetFromOptions_Overlap_Plex(dm, PetscOptionsObject, &overlap));
-  if (distribute) {
+  if (distribute == PETSC_TRUE) {
     DM               pdm = NULL;
     PetscPartitioner part;
     PetscSF          sfMigration;
@@ -5493,26 +5493,26 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
     PetscCall(PetscPartitionerSetFromOptions(part));
     PetscCall(DMPlexGetPartitionBalance(dm, &use_partition_balance));
     PetscCall(PetscOptionsBool("-dm_plex_partition_balance", "Attempt to evenly divide points on partition boundary between processes", "DMPlexSetPartitionBalance", use_partition_balance, &use_partition_balance, &flg));
-    if (flg) PetscCall(DMPlexSetPartitionBalance(dm, use_partition_balance));
+    if (flg == PETSC_TRUE) PetscCall(DMPlexSetPartitionBalance(dm, use_partition_balance));
     PetscCall(DMPlexDistribute(dm, overlap, &sfMigration, &pdm));
     if (pdm) {
       // Delete the local section to force the existing one to be rebuilt with the distributed DM
       PetscCall(DMSetLocalSection(dm, pdm->localSection));
       PetscCall(DMPlexReplace_Internal(dm, &pdm));
     }
-    if (saveSF) PetscCall(DMPlexSetMigrationSF(dm, sfMigration));
+    if (saveSF == PETSC_TRUE) PetscCall(DMPlexSetMigrationSF(dm, sfMigration));
     PetscCall(PetscSFDestroy(&sfMigration));
   }
 
   {
     PetscBool useBoxLabel = PETSC_FALSE;
     PetscCall(PetscOptionsBool("-dm_plex_box_label", "Create 'Face Sets' assuming boundary faces align with cartesian directions", "DMCreate", useBoxLabel, &useBoxLabel, NULL));
-    if (useBoxLabel) {
+    if (useBoxLabel == PETSC_TRUE) {
       PetscInt       n      = 3;
       DMBoundaryType bdt[3] = {DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE};
 
       PetscCall(PetscOptionsEnumArray("-dm_plex_box_label_bd", "Boundary type for each dimension when using -dm_plex_box_label", "", DMBoundaryTypes, (PetscEnum *)bdt, &n, &flg));
-      PetscCheck(!flg || !(n != dim), PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_SIZ, "Box boundary types had %" PetscInt_FMT " values, should have been %" PetscInt_FMT, n, dim);
+      PetscCheck(flg == PETSC_FALSE || !(n != dim), PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_SIZ, "Box boundary types had %" PetscInt_FMT " values, should have been %" PetscInt_FMT, n, dim);
       PetscCall(DMPlexSetBoxLabel_Internal(dm, bdt));
     }
   }
@@ -5521,11 +5521,11 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
     PetscBool useCeed = PETSC_FALSE, flg;
 
     PetscCall(PetscOptionsBool("-dm_plex_use_ceed", "Use LibCEED as the FEM backend", "DMPlexSetUseCeed", useCeed, &useCeed, &flg));
-    if (flg) PetscCall(DMPlexSetUseCeed(dm, useCeed));
+    if (flg == PETSC_TRUE) PetscCall(DMPlexSetUseCeed(dm, useCeed));
   }
   /* Create coordinate space */
   PetscCall(PetscOptionsBool("-dm_coord_space", "Use an FEM space for coordinates", "", coordSpace, &coordSpace, NULL));
-  if (coordSpace) {
+  if (coordSpace == PETSC_TRUE) {
     PetscInt  degree = 1, deg;
     PetscInt  height = 0;
     DM        cdm;
@@ -5533,7 +5533,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
 
     PetscCall(PetscOptionsInt("-dm_coord_petscspace_degree", "FEM degree for coordinate space", "", degree, &degree, NULL));
     PetscCall(DMGetCoordinateDegree_Internal(dm, &deg));
-    if (coordSpace && deg <= 1) {
+    if (coordSpace == PETSC_TRUE && deg <= 1) {
       PetscPointFn *coordFunc;
 
       PetscCall(DMPlexCreateCoordinateSpace(dm, degree, PETSC_FALSE, PETSC_TRUE));
@@ -5544,7 +5544,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
       }
     }
     PetscCall(DMGetCoordinateDM(dm, &cdm));
-    if (!coordSpace) {
+    if (coordSpace == PETSC_FALSE) {
       PetscDS      cds;
       PetscObject  obj;
       PetscClassId id;
@@ -5565,14 +5565,14 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
     }
     PetscCall(PetscOptionsBool("-dm_localize", "Localize mesh coordinates", "", localize, &localize, NULL));
     PetscCall(PetscOptionsBool("-dm_sparse_localize", "Localize only necessary cells", "DMSetSparseLocalize", sparseLocalize, &sparseLocalize, &flg));
-    if (flg) PetscCall(DMSetSparseLocalize(dm, sparseLocalize));
+    if (flg == PETSC_TRUE) PetscCall(DMSetSparseLocalize(dm, sparseLocalize));
     PetscCall(PetscOptionsInt("-dm_localize_height", "Localize edges and faces in addition to cells", "", height, &height, &flg));
-    if (flg) PetscCall(DMPlexSetMaxProjectionHeight(cdm, height));
-    if (localize) PetscCall(DMLocalizeCoordinates(dm));
+    if (flg == PETSC_TRUE) PetscCall(DMPlexSetMaxProjectionHeight(cdm, height));
+    if (localize == PETSC_TRUE) PetscCall(DMLocalizeCoordinates(dm));
   }
   // Handle cohesive label orientation and completion (this must be done after distribution)
   PetscCall(PetscOptionsFindPairPrefix_Private(NULL, ((PetscObject)dm)->prefix, "-dm_plex_cohesive_label_", &option, NULL, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     DMLabel    label;
     PetscInt   points[1024], n, Nl = 1;
     char       fulloption[PETSC_MAX_PATH_LEN];
@@ -5595,7 +5595,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
       PetscCall(PetscStrlcat(fulloption, name, sizeof(fulloption)));
       n = 1024;
       PetscCall(PetscOptionsGetIntArray(NULL, ((PetscObject)dm)->prefix, fulloption, points, &n, &flg));
-      if (!flg) break;
+      if (flg == PETSC_FALSE) break;
       PetscCall(DMGetLabel(dm, name, &label));
       PetscCall(DMPlexOrientLabel(dm, label));
       if (PetscDefined(USE_DEBUG)) PetscCall(DMPlexCheckOrientationLabel(dm, label));
@@ -5608,7 +5608,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
   PetscCall(PetscOptionsBool("-dm_refine_remap", "Flag to control coordinate remapping", "DMCreate", remap, &remap, NULL));
   PetscCall(PetscOptionsBoundedInt("-dm_refine_hierarchy", "The number of uniform refinements", "DMCreate", refine, &refine, &isHierarchy, 0));
   if (refine) PetscCall(DMPlexSetRefinementUniform(dm, PETSC_TRUE));
-  if (refine && isHierarchy) {
+  if (refine && isHierarchy == PETSC_TRUE) {
     DM *dms, coarseDM;
 
     PetscCall(DMGetCoarseDM(dm, &coarseDM));
@@ -5645,7 +5645,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
       PetscCall(DMPlexReplace_Internal(dm, &rdm));
       PetscCall(DMSetFromOptions_NonRefinement_Plex(dm, PetscOptionsObject));
       PetscCall(DMPlexGetCoordinateMap(dm, &coordFunc));
-      if (coordFunc && remap) {
+      if (coordFunc && remap == PETSC_TRUE) {
         PetscCall(DMPlexRemapGeometry(dm, 0.0, coordFunc));
         PetscCall(DMPlexSetCoordinateMap(dm, coordFunc));
       }
@@ -5654,7 +5654,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
   /* Handle DMPlex coarsening */
   PetscCall(PetscOptionsBoundedInt("-dm_coarsen", "Coarsen the mesh", "DMCreate", coarsen, &coarsen, NULL, 0));
   PetscCall(PetscOptionsBoundedInt("-dm_coarsen_hierarchy", "The number of coarsenings", "DMCreate", coarsen, &coarsen, &isHierarchy, 0));
-  if (coarsen && isHierarchy) {
+  if (coarsen && isHierarchy == PETSC_TRUE) {
     DM *dms;
 
     PetscCall(PetscMalloc1(coarsen, &dms));
@@ -5685,7 +5685,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
   // Handle coordinate remapping
   remap = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-dm_coord_remap", "Flag to control coordinate remapping", "", remap, &remap, NULL));
-  if (remap) {
+  if (remap == PETSC_TRUE) {
     DMPlexCoordMap map     = DM_COORD_MAP_NONE;
     PetscPointFn  *mapFunc = NULL;
     PetscScalar    params[16];
@@ -5695,10 +5695,10 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
     PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
     PetscCall(DMGetCoordinateDim(dm, &cdim));
     PetscCall(PetscOptionsScalarArray("-dm_coord_map_params", "Parameters for the coordinate remapping", "", params, &Np, &flg));
-    if (!flg) Np = 0;
+    if (flg == PETSC_FALSE) Np = 0;
     // TODO Allow user to pass a map function by name
     PetscCall(PetscOptionsEnum("-dm_coord_map", "Coordinate mapping for built-in mesh", "", DMPlexCoordMaps, (PetscEnum)map, (PetscEnum *)&map, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       switch (map) {
       case DM_COORD_MAP_NONE:
         mapFunc = coordMap_identity;
@@ -5783,13 +5783,13 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
   }
   /* Handle ghost cells */
   PetscCall(PetscOptionsBool("-dm_plex_create_fv_ghost_cells", "Flag to create finite volume ghost cells on the boundary", "DMCreate", ghostCells, &ghostCells, NULL));
-  if (ghostCells) {
+  if (ghostCells == PETSC_TRUE) {
     DM   gdm;
     char lname[PETSC_MAX_PATH_LEN];
 
     lname[0] = '\0';
     PetscCall(PetscOptionsString("-dm_plex_fv_ghost_cells_label", "Label name for ghost cells boundary", "DMCreate", lname, lname, sizeof(lname), &flg));
-    PetscCall(DMPlexConstructGhostCells(dm, flg ? lname : NULL, NULL, &gdm));
+    PetscCall(DMPlexConstructGhostCells(dm, flg == PETSC_TRUE ? lname : NULL, NULL, &gdm));
     PetscCall(DMPlexReplace_Internal(dm, &gdm));
   }
   /* Handle 1D order */
@@ -5811,7 +5811,7 @@ static PetscErrorCode DMSetFromOptions_Plex(DM dm, PetscOptionItems PetscOptions
       PetscCall(PetscDSGetDiscretization(cds, 0, &obj));
       PetscCall(PetscObjectGetClassId(obj, &id));
     }
-    if (!distributed && id != PETSCFE_CLASSID) {
+    if (distributed == PETSC_FALSE && id != PETSCFE_CLASSID) {
       PetscCall(DMPlexGetOrdering1D(dm, &perm));
       PetscCall(DMPlexPermute(dm, perm, &rdm));
       PetscCall(DMPlexReplace_Internal(dm, &rdm));
@@ -5827,7 +5827,7 @@ non_refine:
   PetscOptionsHeadEnd();
 
   // Phases
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     DM          cdm;
     char       *oldPrefix, *oldCoordPrefix;
     const char *tmp;
@@ -6551,7 +6551,7 @@ PetscErrorCode DMPlexCreateFromCellListParallelPetsc(MPI_Comm comm, PetscInt dim
   PetscValidLogicalCollectiveInt(*dm, spaceDim, 9);
   PetscCall(DMSetDimension(*dm, dim));
   PetscCall(DMPlexBuildFromCellListParallel(*dm, numCells, numVertices, NVertices, numCorners, cells, &sfVert, verticesAdj));
-  if (interpolate) {
+  if (interpolate == PETSC_TRUE) {
     DM idm;
 
     PetscCall(DMPlexInterpolate(*dm, &idm));
@@ -6612,7 +6612,7 @@ PetscErrorCode DMPlexCreateFromCellSectionParallel(MPI_Comm comm, PetscInt dim, 
   PetscValidLogicalCollectiveInt(*dm, spaceDim, 9);
   PetscCall(DMSetDimension(*dm, dim));
   PetscCall(DMPlexBuildFromCellSectionParallel(*dm, numCells, numVertices, NVertices, cellSection, cells, &sfVert, verticesAdj));
-  if (interpolate) {
+  if (interpolate == PETSC_TRUE) {
     DM idm;
 
     PetscCall(DMPlexInterpolate(*dm, &idm));
@@ -6806,7 +6806,7 @@ PetscErrorCode DMPlexCreateFromCellListPetsc(MPI_Comm comm, PetscInt dim, PetscI
   PetscCall(DMSetDimension(*dm, dim));
   if (rank == 0) PetscCall(DMPlexBuildFromCellList(*dm, numCells, numVertices, numCorners, cells));
   else PetscCall(DMPlexBuildFromCellList(*dm, 0, 0, 0, NULL));
-  if (interpolate) {
+  if (interpolate == PETSC_TRUE) {
     DM idm;
 
     PetscCall(DMPlexInterpolate(*dm, &idm));
@@ -7086,7 +7086,7 @@ static PetscErrorCode DMPlexCreateCellVertexFromFile(MPI_Comm comm, const char f
   PetscCall(DMSetCoordinatesLocal(*dm, coordinates));
   PetscCall(VecDestroy(&coordinates));
   PetscCall(PetscViewerDestroy(&viewer));
-  if (interpolate) {
+  if (interpolate == PETSC_TRUE) {
     DM      idm;
     DMLabel bdlabel;
 
@@ -7163,7 +7163,7 @@ static PetscErrorCode DMPlexCreateSTLFromFile(MPI_Comm comm, const char filename
     PetscCall(PetscViewerRead(viewer, line, 5, NULL, PETSC_CHAR));
     line[5] = 0;
     PetscCall(PetscStrncmp(line, "solid", 5, &isascii));
-    PetscCheck(!isascii, comm, PETSC_ERR_SUP, "No support for ASCII yet");
+    PetscCheck(isascii == PETSC_FALSE, comm, PETSC_ERR_SUP, "No support for ASCII yet");
     PetscCall(PetscViewerRead(viewer, line, 75, NULL, PETSC_CHAR));
     line[75] = 0;
     PetscCall(PetscViewerRead(viewer, &num, 1, NULL, PETSC_INT32));
@@ -7204,7 +7204,7 @@ static PetscErrorCode DMPlexCreateSTLFromFile(MPI_Comm comm, const char filename
           ++x;
         }
       }
-      if (!match) {
+      if (match == PETSC_FALSE) {
         PetscCall(PetscBTSet(bt, v));
         cells[v] = Nc + Nv++;
       }
@@ -7254,7 +7254,7 @@ static PetscErrorCode DMPlexCreateSTLFromFile(MPI_Comm comm, const char filename
   PetscCall(DMSetCoordinatesLocal(*dm, coordinates));
   PetscCall(VecDestroy(&coordinates));
   PetscCall(PetscViewerDestroy(&viewer));
-  if (interpolate) {
+  if (interpolate == PETSC_TRUE) {
     DM idm;
 
     PetscCall(DMPlexInterpolate(*dm, &idm));
@@ -7548,7 +7548,7 @@ PetscErrorCode DMPlexCreateFromFile(MPI_Comm comm, const char filename[], const 
   CheckExtension(extGmsh4, isGmsh4);
   CheckExtension(extCGNS, isCGNS);
   CheckExtension(extExodus, isExodus);
-  if (!isExodus) CheckExtension(extExodus_e, isExodus);
+  if (isExodus == PETSC_FALSE) CheckExtension(extExodus_e, isExodus);
   CheckExtension(extGenesis, isGenesis);
   CheckExtension(extFluent, isFluent);
   CheckExtension(extHDF5, isHDF5);
@@ -7567,15 +7567,15 @@ PetscErrorCode DMPlexCreateFromFile(MPI_Comm comm, const char filename[], const 
 
 #undef CheckExtension
 
-  if (isGmsh || isGmsh2 || isGmsh4) {
+  if (isGmsh == PETSC_TRUE || isGmsh2 == PETSC_TRUE || isGmsh4 == PETSC_TRUE) {
     PetscCall(DMPlexCreateGmshFromFile(comm, filename, interpolate, dm));
-  } else if (isCGNS) {
+  } else if (isCGNS == PETSC_TRUE) {
     PetscCall(DMPlexCreateCGNSFromFile(comm, filename, interpolate, dm));
-  } else if (isExodus || isGenesis) {
+  } else if (isExodus == PETSC_TRUE || isGenesis == PETSC_TRUE) {
     PetscCall(DMPlexCreateExodusFromFile(comm, filename, interpolate, dm));
-  } else if (isFluent) {
+  } else if (isFluent == PETSC_TRUE) {
     PetscCall(DMPlexCreateFluentFromFile(comm, filename, interpolate, dm));
-  } else if (isHDF5) {
+  } else if (isHDF5 == PETSC_TRUE) {
     PetscViewer viewer;
 
     /* PETSC_VIEWER_HDF5_XDMF is used if the filename ends with .xdmf.h5, or if -dm_plex_create_from_hdf5_xdmf option is present */
@@ -7590,35 +7590,35 @@ PetscErrorCode DMPlexCreateFromFile(MPI_Comm comm, const char filename[], const 
     PetscCall(DMCreate(comm, dm));
     PetscCall(PetscObjectSetName((PetscObject)*dm, plexname));
     PetscCall(DMSetType(*dm, DMPLEX));
-    if (isXDMFHDF5) PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_HDF5_XDMF));
+    if (isXDMFHDF5 == PETSC_TRUE) PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_HDF5_XDMF));
     PetscCall(DMLoad(*dm, viewer));
-    if (isXDMFHDF5) PetscCall(PetscViewerPopFormat(viewer));
+    if (isXDMFHDF5 == PETSC_TRUE) PetscCall(PetscViewerPopFormat(viewer));
     PetscCall(PetscViewerDestroy(&viewer));
 
-    if (interpolate) {
+    if (interpolate == PETSC_TRUE) {
       DM idm;
 
       PetscCall(DMPlexInterpolate(*dm, &idm));
       PetscCall(DMDestroy(dm));
       *dm = idm;
     }
-  } else if (isPLY) {
+  } else if (isPLY == PETSC_TRUE) {
     PetscCall(DMPlexCreatePLYFromFile(comm, filename, interpolate, dm));
-  } else if (isEGADSlite || isEGADS || isIGES || isIGES2 || isSTEP || isSTEP2 || isBREP) {
+  } else if (isEGADSlite == PETSC_TRUE || isEGADS == PETSC_TRUE || isIGES == PETSC_TRUE || isIGES2 == PETSC_TRUE || isSTEP == PETSC_TRUE || isSTEP2 == PETSC_TRUE || isBREP == PETSC_TRUE) {
     PetscCall(DMPlexCreateGeomFromFile(comm, filename, dm, isEGADSlite));
 
-    if (!interpolate) {
+    if (interpolate == PETSC_FALSE) {
       DM udm;
 
       PetscCall(DMPlexUninterpolate(*dm, &udm));
       PetscCall(DMDestroy(dm));
       *dm = udm;
     }
-  } else if (isCV) {
+  } else if (isCV == PETSC_TRUE) {
     PetscCall(DMPlexCreateCellVertexFromFile(comm, filename, interpolate, dm));
-  } else if (isSTL) {
+  } else if (isSTL == PETSC_TRUE) {
     PetscCall(DMPlexCreateSTLFromFile(comm, filename, interpolate, dm));
-  } else if (isSHP) {
+  } else if (isSHP == PETSC_TRUE) {
     PetscCall(DMPlexCreateShapefileFromFile(comm, filename, dm));
   } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot load file %s: unrecognized extension", filename);
   PetscCall(PetscStrlen(plexname, &len));
@@ -7686,9 +7686,9 @@ PetscErrorCode DMPlexCreateEphemeral(DMPlexTransform tr, const char prefix[], DM
 
     PetscCall(DMGetLabelName(bdm, l, &lname));
     PetscCall(PetscStrcmp(lname, "depth", &isDepth));
-    if (isDepth) continue;
+    if (isDepth == PETSC_TRUE) continue;
     PetscCall(PetscStrcmp(lname, "celltype", &isCellType));
-    if (isCellType) continue;
+    if (isCellType == PETSC_TRUE) continue;
     PetscCall(DMCreateLabel(*dm, lname));
     PetscCall(DMGetLabel(bdm, lname, &label));
     PetscCall(DMGetLabel(*dm, lname, &labelNew));

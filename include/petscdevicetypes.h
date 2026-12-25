@@ -174,22 +174,22 @@ M*/
     #pragma GCC diagnostic push
     #pragma GCC diagnostic ignored "-Wtautological-compare"
   #endif
-static_assert(PetscMemTypeHost(PETSC_MEMTYPE_HOST), "");
-static_assert(!PetscMemTypeHost(PETSC_MEMTYPE_DEVICE), "");
-static_assert(!PetscMemTypeHost(PETSC_MEMTYPE_CUDA), "");
-static_assert(!PetscMemTypeHost(PETSC_MEMTYPE_HIP), "");
-static_assert(!PetscMemTypeHost(PETSC_MEMTYPE_SYCL), "");
-static_assert(!PetscMemTypeHost(PETSC_MEMTYPE_NVSHMEM), "");
+static_assert(PetscMemTypeHost(PETSC_MEMTYPE_HOST) == PETSC_TRUE, "");
+static_assert(PetscMemTypeHost(PETSC_MEMTYPE_DEVICE) == PETSC_FALSE, "");
+static_assert(PetscMemTypeHost(PETSC_MEMTYPE_CUDA) == PETSC_FALSE, "");
+static_assert(PetscMemTypeHost(PETSC_MEMTYPE_HIP) == PETSC_FALSE, "");
+static_assert(PetscMemTypeHost(PETSC_MEMTYPE_SYCL) == PETSC_FALSE, "");
+static_assert(PetscMemTypeHost(PETSC_MEMTYPE_NVSHMEM) == PETSC_FALSE, "");
 
-static_assert(!PetscMemTypeDevice(PETSC_MEMTYPE_HOST), "");
-static_assert(PetscMemTypeDevice(PETSC_MEMTYPE_DEVICE), "");
-static_assert(PetscMemTypeDevice(PETSC_MEMTYPE_CUDA), "");
-static_assert(PetscMemTypeDevice(PETSC_MEMTYPE_HIP), "");
-static_assert(PetscMemTypeDevice(PETSC_MEMTYPE_SYCL), "");
-static_assert(PetscMemTypeDevice(PETSC_MEMTYPE_NVSHMEM), "");
+static_assert(PetscMemTypeDevice(PETSC_MEMTYPE_HOST) == PETSC_FALSE, "");
+static_assert(PetscMemTypeDevice(PETSC_MEMTYPE_DEVICE) == PETSC_TRUE, "");
+static_assert(PetscMemTypeDevice(PETSC_MEMTYPE_CUDA) == PETSC_TRUE, "");
+static_assert(PetscMemTypeDevice(PETSC_MEMTYPE_HIP) == PETSC_TRUE, "");
+static_assert(PetscMemTypeDevice(PETSC_MEMTYPE_SYCL) == PETSC_TRUE, "");
+static_assert(PetscMemTypeDevice(PETSC_MEMTYPE_NVSHMEM) == PETSC_TRUE, "");
 
-static_assert(PetscMemTypeCUDA(PETSC_MEMTYPE_CUDA), "");
-static_assert(PetscMemTypeCUDA(PETSC_MEMTYPE_NVSHMEM), "");
+static_assert(PetscMemTypeCUDA(PETSC_MEMTYPE_CUDA) == PETSC_TRUE, "");
+static_assert(PetscMemTypeCUDA(PETSC_MEMTYPE_NVSHMEM) == PETSC_TRUE, "");
   #if PETSC_SHOULD_SILENCE_GCC_TAUTOLOGICAL_COMPARE_WARNING
     #pragma GCC diagnostic pop
   #endif
@@ -323,23 +323,23 @@ M*/
     #pragma GCC diagnostic push
     #pragma GCC diagnostic ignored "-Wtautological-compare"
   #endif
-static_assert(!PetscOffloadHost(PETSC_OFFLOAD_UNALLOCATED), "");
-static_assert(PetscOffloadHost(PETSC_OFFLOAD_BOTH), "");
-static_assert(!PetscOffloadHost(PETSC_OFFLOAD_GPU), "");
-static_assert(PetscOffloadHost(PETSC_OFFLOAD_BOTH), "");
-static_assert(!PetscOffloadHost(PETSC_OFFLOAD_KOKKOS), "");
+static_assert(PetscOffloadHost(PETSC_OFFLOAD_UNALLOCATED) == PETSC_FALSE, "");
+static_assert(PetscOffloadHost(PETSC_OFFLOAD_BOTH) == PETSC_TRUE, "");
+static_assert(PetscOffloadHost(PETSC_OFFLOAD_GPU) == PETSC_FALSE, "");
+static_assert(PetscOffloadHost(PETSC_OFFLOAD_BOTH) == PETSC_TRUE, "");
+static_assert(PetscOffloadHost(PETSC_OFFLOAD_KOKKOS) == PETSC_FALSE, "");
 
-static_assert(!PetscOffloadDevice(PETSC_OFFLOAD_UNALLOCATED), "");
-static_assert(!PetscOffloadDevice(PETSC_OFFLOAD_CPU), "");
-static_assert(PetscOffloadDevice(PETSC_OFFLOAD_GPU), "");
-static_assert(PetscOffloadDevice(PETSC_OFFLOAD_BOTH), "");
-static_assert(!PetscOffloadDevice(PETSC_OFFLOAD_KOKKOS), "");
+static_assert(PetscOffloadDevice(PETSC_OFFLOAD_UNALLOCATED) == PETSC_FALSE, "");
+static_assert(PetscOffloadDevice(PETSC_OFFLOAD_CPU) == PETSC_FALSE, "");
+static_assert(PetscOffloadDevice(PETSC_OFFLOAD_GPU) == PETSC_TRUE, "");
+static_assert(PetscOffloadDevice(PETSC_OFFLOAD_BOTH) == PETSC_TRUE, "");
+static_assert(PetscOffloadDevice(PETSC_OFFLOAD_KOKKOS) == PETSC_FALSE, "");
 
-static_assert(PetscOffloadBoth(PETSC_OFFLOAD_BOTH), "");
-static_assert(!PetscOffloadBoth(PETSC_OFFLOAD_CPU), "");
-static_assert(!PetscOffloadBoth(PETSC_OFFLOAD_GPU), "");
-static_assert(!PetscOffloadBoth(PETSC_OFFLOAD_GPU), "");
-static_assert(!PetscOffloadBoth(PETSC_OFFLOAD_KOKKOS), "");
+static_assert(PetscOffloadBoth(PETSC_OFFLOAD_BOTH) == PETSC_TRUE, "");
+static_assert(PetscOffloadBoth(PETSC_OFFLOAD_CPU) == PETSC_FALSE, "");
+static_assert(PetscOffloadBoth(PETSC_OFFLOAD_GPU) == PETSC_FALSE, "");
+static_assert(PetscOffloadBoth(PETSC_OFFLOAD_GPU) == PETSC_FALSE, "");
+static_assert(PetscOffloadBoth(PETSC_OFFLOAD_KOKKOS) == PETSC_FALSE, "");
   #if PETSC_SHOULD_SILENCE_GCC_TAUTOLOGICAL_COMPARE_WARNING
     #pragma GCC diagnostic pop
   #endif
@@ -567,20 +567,20 @@ PETSC_NODISCARD static inline PetscDeviceCopyMode PetscOffloadMaskToDeviceCopyMo
   PetscAssertAbort(dest != PETSC_OFFLOAD_UNALLOCATED, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot copy to unallocated");
   PetscAssertAbort(src != PETSC_OFFLOAD_UNALLOCATED, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot copy from unallocated");
 
-  if (PetscOffloadDevice(dest)) {
-    mode = PetscOffloadHost(src) ? PETSC_DEVICE_COPY_HTOD : PETSC_DEVICE_COPY_DTOD;
+  if (PetscOffloadDevice(dest) == PETSC_TRUE) {
+    mode = PetscOffloadHost(src) == PETSC_TRUE ? PETSC_DEVICE_COPY_HTOD : PETSC_DEVICE_COPY_DTOD;
   } else {
-    mode = PetscOffloadHost(src) ? PETSC_DEVICE_COPY_HTOH : PETSC_DEVICE_COPY_DTOH;
+    mode = PetscOffloadHost(src) == PETSC_TRUE ? PETSC_DEVICE_COPY_HTOH : PETSC_DEVICE_COPY_DTOH;
   }
   PetscFunctionReturn(mode);
 }
 
 PETSC_NODISCARD static inline PETSC_CONSTEXPR_14 PetscDeviceCopyMode PetscMemTypeToDeviceCopyMode(PetscMemType dest, PetscMemType src)
 {
-  if (PetscMemTypeHost(dest)) {
-    return PetscMemTypeHost(src) ? PETSC_DEVICE_COPY_HTOH : PETSC_DEVICE_COPY_DTOH;
+  if (PetscMemTypeHost(dest) == PETSC_TRUE) {
+    return PetscMemTypeHost(src) == PETSC_TRUE ? PETSC_DEVICE_COPY_HTOH : PETSC_DEVICE_COPY_DTOH;
   } else {
-    return PetscMemTypeDevice(src) ? PETSC_DEVICE_COPY_DTOD : PETSC_DEVICE_COPY_HTOD;
+    return PetscMemTypeDevice(src) == PETSC_TRUE ? PETSC_DEVICE_COPY_DTOD : PETSC_DEVICE_COPY_HTOD;
   }
 }
 
@@ -664,12 +664,12 @@ M*/
     #pragma GCC diagnostic push
     #pragma GCC diagnostic ignored "-Wtautological-compare"
   #endif
-static_assert(PetscMemoryAccessRead(PETSC_MEMORY_ACCESS_READ), "");
-static_assert(PetscMemoryAccessRead(PETSC_MEMORY_ACCESS_READ_WRITE), "");
-static_assert(!PetscMemoryAccessRead(PETSC_MEMORY_ACCESS_WRITE), "");
-static_assert(PetscMemoryAccessWrite(PETSC_MEMORY_ACCESS_WRITE), "");
-static_assert(PetscMemoryAccessWrite(PETSC_MEMORY_ACCESS_READ_WRITE), "");
-static_assert(!PetscMemoryAccessWrite(PETSC_MEMORY_ACCESS_READ), "");
+static_assert(PetscMemoryAccessRead(PETSC_MEMORY_ACCESS_READ) == PETSC_TRUE, "");
+static_assert(PetscMemoryAccessRead(PETSC_MEMORY_ACCESS_READ_WRITE) == PETSC_TRUE, "");
+static_assert(PetscMemoryAccessRead(PETSC_MEMORY_ACCESS_WRITE) == PETSC_FALSE, "");
+static_assert(PetscMemoryAccessWrite(PETSC_MEMORY_ACCESS_WRITE) == PETSC_TRUE, "");
+static_assert(PetscMemoryAccessWrite(PETSC_MEMORY_ACCESS_READ_WRITE) == PETSC_TRUE, "");
+static_assert(PetscMemoryAccessWrite(PETSC_MEMORY_ACCESS_READ) == PETSC_FALSE, "");
 static_assert((PETSC_MEMORY_ACCESS_READ | PETSC_MEMORY_ACCESS_WRITE) == PETSC_MEMORY_ACCESS_READ_WRITE, "");
   #if PETSC_SHOULD_SILENCE_GCC_TAUTOLOGICAL_COMPARE_WARNING
     #pragma GCC diagnostic pop

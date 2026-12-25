@@ -11,8 +11,8 @@ PetscErrorCode SetValues(Mat A, PetscBool zero, PetscBool insertvals)
   PetscCall(MatGetSize(A, &m, &n));
   for (i = 0; i < m; i++) {
     for (j = 0; j < n; j++) {
-      v = zero ? 0.0 : 10.0 * i + j + 1;
-      PetscCall(MatSetValues(A, 1, &i, 1, &j, &v, insertvals ? INSERT_VALUES : ADD_VALUES));
+      v = zero == PETSC_TRUE ? 0.0 : 10.0 * i + j + 1;
+      PetscCall(MatSetValues(A, 1, &i, 1, &j, &v, insertvals == PETSC_TRUE ? INSERT_VALUES : ADD_VALUES));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);

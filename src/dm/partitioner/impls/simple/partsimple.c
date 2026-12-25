@@ -26,13 +26,13 @@ static PetscErrorCode PetscPartitionerSetFromOptions_Simple(PetscPartitioner par
   PetscOptionsHeadBegin(PetscOptionsObject, "PetscPartitioner Simple Options");
   num = 3;
   PetscCall(PetscOptionsIntArray("-petscpartitioner_simple_node_grid", "Number of nodes in each dimension", "", p->nodeGrid, &num, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     p->useGrid = PETSC_TRUE;
     p->gridDim = num;
   }
   num = 3;
   PetscCall(PetscOptionsIntArray("-petscpartitioner_simple_process_grid", "Number of local processes in each dimension for a given node", "", p->processGrid, &num, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     p->useGrid = PETSC_TRUE;
     if (p->gridDim < 0) p->gridDim = num;
     else PetscCheck(p->gridDim == num, PetscObjectComm((PetscObject)part), PETSC_ERR_ARG_INCOMP, "Process grid dimension %" PetscInt_FMT " != %" PetscInt_FMT " node grid dimension", num, p->gridDim);
@@ -122,7 +122,7 @@ static PetscErrorCode PetscPartitionerPartition_Simple(PetscPartitioner part, Pe
   PetscMPIInt              size;
 
   PetscFunctionBegin;
-  if (p->useGrid) {
+  if (p->useGrid == PETSC_TRUE) {
     PetscCall(PetscPartitionerPartition_Simple_Grid(part, nparts, numVertices, start, adjacency, vertSection, targetSection, partSection, partition));
     PetscFunctionReturn(PETSC_SUCCESS);
   }

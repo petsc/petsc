@@ -305,7 +305,7 @@ static PetscErrorCode TSGLLEViewTable_Private(PetscViewer viewer, PetscInt m, Pe
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "%30s = [", name));
     for (i = 0; i < m; i++) {
       if (i) PetscCall(PetscViewerASCIIPrintf(viewer, "%30s   [", ""));
@@ -324,13 +324,13 @@ static PetscErrorCode TSGLLESchemeView(TSGLLEScheme sc, PetscBool view_details, 
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  PetscCheck(isascii, PETSC_COMM_SELF, PETSC_ERR_SUP, "Viewer type %s not supported", ((PetscObject)viewer)->type_name);
+  PetscCheck(isascii == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Viewer type %s not supported", ((PetscObject)viewer)->type_name);
   PetscCall(PetscViewerASCIIPrintf(viewer, "GL scheme p,q,r,s = %" PetscInt_FMT ",%" PetscInt_FMT ",%" PetscInt_FMT ",%" PetscInt_FMT "\n", sc->p, sc->q, sc->r, sc->s));
   PetscCall(PetscViewerASCIIPushTab(viewer));
-  PetscCall(PetscViewerASCIIPrintf(viewer, "Stiffly accurate: %s,  FSAL: %s\n", sc->stiffly_accurate ? "yes" : "no", sc->fsal ? "yes" : "no"));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "Stiffly accurate: %s,  FSAL: %s\n", sc->stiffly_accurate == PETSC_TRUE ? "yes" : "no", sc->fsal == PETSC_TRUE ? "yes" : "no"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "Leading error constants: %10.3e  %10.3e  %10.3e\n", (double)PetscRealPart(sc->alpha[0]), (double)PetscRealPart(sc->beta[0]), (double)PetscRealPart(sc->gamma[0])));
   PetscCall(TSGLLEViewTable_Private(viewer, 1, sc->s, sc->c, "Abscissas c"));
-  if (view_details) {
+  if (view_details == PETSC_TRUE) {
     PetscCall(TSGLLEViewTable_Private(viewer, sc->s, sc->s, sc->a, "A"));
     PetscCall(TSGLLEViewTable_Private(viewer, sc->r, sc->s, sc->b, "B"));
     PetscCall(TSGLLEViewTable_Private(viewer, sc->s, sc->r, sc->u, "U"));
@@ -731,7 +731,7 @@ static PetscErrorCode TSGLLESetType_GLLE(TS ts, TSGLLEType type)
   PetscFunctionBegin;
   if (gl->type_name[0]) {
     PetscCall(PetscStrcmp(gl->type_name, type, &same));
-    if (same) PetscFunctionReturn(PETSC_SUCCESS);
+    if (same == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
     PetscCall((*gl->Destroy)(gl));
   }
 
@@ -848,7 +848,7 @@ static PetscErrorCode TSSolve_GLLE(TS ts)
 
   PetscCheck(gl->current_scheme >= 0, PETSC_COMM_SELF, PETSC_ERR_ORDER, "A starting scheme has not been provided");
 
-  for (k = 0, final_step = PETSC_FALSE, finish = PETSC_FALSE; k < ts->max_steps && !finish; k++) {
+  for (k = 0, final_step = PETSC_FALSE, finish = PETSC_FALSE; k < ts->max_steps && finish == PETSC_FALSE; k++) {
     PetscInt           j, r, s, next_scheme = 0, rejections;
     PetscReal          h, hmnorm[4], enorm[3], next_h;
     PetscBool          accept;
@@ -895,7 +895,7 @@ static PetscErrorCode TSSolve_GLLE(TS ts)
         /* Note: Z is used within function evaluation, Ydot = Z + shift*Y */
 
         /* Compute an estimate of Y to start Newton iteration */
-        if (gl->extrapolate) {
+        if (gl->extrapolate == PETSC_TRUE) {
           if (i == 0) {
             /* Linear extrapolation on the first stage */
             PetscCall(VecWAXPY(Y, c[i] * h, X[1], X[0]));
@@ -930,7 +930,7 @@ static PetscErrorCode TSSolve_GLLE(TS ts)
       enorm[1] = PetscRealPart(scheme->beta[0]) * hmnorm[2];
       enorm[2] = PetscRealPart(scheme->gamma[0]) * hmnorm[3];
       PetscCall((*gl->Accept)(ts, ts->max_time - gl->stage_time, h, enorm, &accept));
-      if (accept) goto accepted;
+      if (accept == PETSC_TRUE) goto accepted;
       rejections++;
       PetscCall(PetscInfo(ts, "Step %" PetscInt_FMT " (t=%g) not accepted, rejections=%" PetscInt_FMT "\n", k, (double)gl->stage_time, rejections));
       if (rejections > gl->max_step_rejections) break;
@@ -953,7 +953,7 @@ static PetscErrorCode TSSolve_GLLE(TS ts)
     /* Correct scaling so that these are equivalent to norms of the Nordsieck vectors */
 
     PetscCall(PetscInfo(ts, "Last moment norm %10.2e, estimated error norms %10.2e %10.2e %10.2e\n", (double)hmnorm[0], (double)enorm[0], (double)enorm[1], (double)enorm[2]));
-    if (!final_step) {
+    if (final_step == PETSC_FALSE) {
       PetscCall(TSGLLEChooseNextScheme(ts, h, hmnorm, &next_scheme, &next_h, &final_step));
     } else {
       /* Dummy values to complete the current step in a consistent manner */
@@ -990,7 +990,7 @@ static PetscErrorCode TSReset_GLLE(TS ts)
   PetscInt max_r, max_s;
 
   PetscFunctionBegin;
-  if (gl->setupcalled) {
+  if (gl->setupcalled == PETSC_TRUE) {
     PetscCall(TSGLLEGetMaxSizes(ts, &max_r, &max_s));
     PetscCall(VecDestroyVecs(max_r, &gl->Xold));
     PetscCall(VecDestroyVecs(max_r, &gl->X));
@@ -1107,7 +1107,7 @@ static PetscErrorCode TSSetFromOptions_GLLE(TS ts, PetscOptionItems PetscOptions
   {
     PetscBool flg;
     PetscCall(PetscOptionsFList("-ts_gl_type", "Type of GL method", "TSGLLESetType", TSGLLEList, gl->type_name[0] ? gl->type_name : tname, tname, sizeof(tname), &flg));
-    if (flg || !gl->type_name[0]) PetscCall(TSGLLESetType(ts, tname));
+    if (flg == PETSC_TRUE || !gl->type_name[0]) PetscCall(TSGLLESetType(ts, tname));
     PetscCall(PetscOptionsInt("-ts_gl_max_step_rejections", "Maximum number of times to attempt a step", "None", gl->max_step_rejections, &gl->max_step_rejections, NULL));
     PetscCall(PetscOptionsInt("-ts_gl_max_order", "Maximum order to try", "TSGLLESetMaxOrder", gl->max_order, &gl->max_order, NULL));
     PetscCall(PetscOptionsInt("-ts_gl_min_order", "Minimum order to try", "TSGLLESetMinOrder", gl->min_order, &gl->min_order, NULL));
@@ -1117,18 +1117,18 @@ static PetscErrorCode TSSetFromOptions_GLLE(TS ts, PetscOptionItems PetscOptions
     PetscCall(PetscOptionsReal("-ts_gl_atol", "Absolute tolerance", "TSGLLESetTolerances", gl->wrms_atol, &gl->wrms_atol, NULL));
     PetscCall(PetscOptionsReal("-ts_gl_rtol", "Relative tolerance", "TSGLLESetTolerances", gl->wrms_rtol, &gl->wrms_rtol, NULL));
     PetscCall(PetscOptionsString("-ts_gl_complete", "Method to use for completing the step", "none", completef, completef, sizeof(completef), &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscBool match1, match2;
       PetscCall(PetscStrcmp(completef, "rescale", &match1));
       PetscCall(PetscStrcmp(completef, "rescale-and-modify", &match2));
-      if (match1) gl->CompleteStep = TSGLLECompleteStep_Rescale;
-      else if (match2) gl->CompleteStep = TSGLLECompleteStep_RescaleAndModify;
+      if (match1 == PETSC_TRUE) gl->CompleteStep = TSGLLECompleteStep_Rescale;
+      else if (match2 == PETSC_TRUE) gl->CompleteStep = TSGLLECompleteStep_RescaleAndModify;
       else SETERRQ(PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_UNKNOWN_TYPE, "%s", completef);
     }
     {
       char type[256] = TSGLLEACCEPT_ALWAYS;
       PetscCall(PetscOptionsFList("-ts_gl_accept_type", "Method to use for determining whether to accept a step", "TSGLLESetAcceptType", TSGLLEAcceptList, gl->accept_name[0] ? gl->accept_name : type, type, sizeof(type), &flg));
-      if (flg || !gl->accept_name[0]) PetscCall(TSGLLESetAcceptType(ts, type));
+      if (flg == PETSC_TRUE || !gl->accept_name[0]) PetscCall(TSGLLESetAcceptType(ts, type));
     }
     {
       TSGLLEAdapt adapt;
@@ -1147,10 +1147,10 @@ static PetscErrorCode TSView_GLLE(TS ts, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  min order %" PetscInt_FMT ", max order %" PetscInt_FMT ", current order %" PetscInt_FMT "\n", gl->min_order, gl->max_order, gl->schemes[gl->current_scheme]->p));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Error estimation: %s\n", TSGLLEErrorDirections[gl->error_direction]));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  Extrapolation: %s\n", gl->extrapolate ? "yes" : "no"));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "  Extrapolation: %s\n", gl->extrapolate == PETSC_TRUE ? "yes" : "no"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Acceptance test: %s\n", gl->accept_name[0] ? gl->accept_name : "(not yet set)"));
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(TSGLLEAdaptView(gl->adapt, viewer));
@@ -1251,7 +1251,7 @@ PetscErrorCode TSGLLEAcceptRegister(const char sname[], TSGLLEAcceptFn *function
 PetscErrorCode TSGLLERegisterAll(void)
 {
   PetscFunctionBegin;
-  if (TSGLLERegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (TSGLLERegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   TSGLLERegisterAllCalled = PETSC_TRUE;
 
   PetscCall(TSGLLERegister(TSGLLE_IRKS, TSGLLECreate_IRKS));
@@ -1270,7 +1270,7 @@ PetscErrorCode TSGLLERegisterAll(void)
 PetscErrorCode TSGLLEInitializePackage(void)
 {
   PetscFunctionBegin;
-  if (TSGLLEPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (TSGLLEPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   TSGLLEPackageInitialized = PETSC_TRUE;
   PetscCall(TSGLLERegisterAll());
   PetscCall(PetscRegisterFinalize(TSGLLEFinalizePackage));

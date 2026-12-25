@@ -52,7 +52,7 @@ int main(int argc, char **args)
          is consistent across processors
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-use_c", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(VecCreateFromOptions(PETSC_COMM_WORLD, NULL, 1, PETSC_DECIDE, 3, &c));
     PetscCall(VecSetRandom(c, NULL));
   }
@@ -61,7 +61,7 @@ int main(int argc, char **args)
          Create low rank correction matrix
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-low_rank", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     /* create a low-rank matrix, with no A-matrix */
     PetscCall(MatCreateLRC(NULL, U, c, V, &LR));
     PetscCall(MatDestroy(&A));
@@ -93,10 +93,10 @@ int main(int argc, char **args)
          Check correctness
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   PetscCall(MatMultEqual(LR, LRe, 10, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error in MatMult\n"));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error in MatMult\n"));
 #if !PetscDefined(USE_COMPLEX)
   PetscCall(MatMultHermitianTransposeEqual(LR, LRe, 10, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error in MatMultTranspose\n"));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error in MatMultTranspose\n"));
 #endif
 
   PetscCall(MatDestroy(&A));

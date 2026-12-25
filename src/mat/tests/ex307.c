@@ -12,7 +12,7 @@ int main(int argc, char **args)
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetType(A, MATAIJ));
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file, FILE_MODE_READ, &viewer));
@@ -21,9 +21,9 @@ int main(int argc, char **args)
 
   PetscCall(MatConvert(A, MATSELL, MAT_INITIAL_MATRIX, &B));
   PetscCall(MatMultEqual(A, B, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatMult() differs between MATAIJ and converted MATSELL");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatMult() differs between MATAIJ and converted MATSELL");
   PetscCall(MatMultAddEqual(A, B, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatMultAdd() differs between MATAIJ and converted MATSELL");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatMultAdd() differs between MATAIJ and converted MATSELL");
 
   PetscCall(MatDestroy(&A));
   PetscCall(MatDestroy(&B));

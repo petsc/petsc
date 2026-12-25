@@ -201,7 +201,7 @@ int main(int argc, char *argv[])
   PetscCall(VecRestoreArrayWrite(U, &u));
   PetscCall(VecRestoreArrayWrite(V, &v));
 
-  if (user.use_pred) PetscCall(TSAlpha2SetPredictor(ts, Predictor, NULL));
+  if (user.use_pred == PETSC_TRUE) PetscCall(TSAlpha2SetPredictor(ts, Predictor, NULL));
 
   PetscCall(TS2SetSolution(ts, U, V));
   PetscCall(TSSetFromOptions(ts));

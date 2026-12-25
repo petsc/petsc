@@ -517,7 +517,7 @@ static PetscErrorCode VecMultiDot_Seq_GEMV(PetscBool conjugate, Vec xin, PetscIn
   PetscInt           i, j, nfail;
   const PetscScalar *xarray, *yarray, *yfirst, *ynext;
   PetscBool          stop  = PETSC_FALSE;
-  const char        *trans = conjugate ? "C" : "T";
+  const char        *trans = conjugate == PETSC_TRUE ? "C" : "T";
   PetscInt64         lda   = 0;
   PetscBLASInt       n, m;
 
@@ -544,7 +544,7 @@ static PetscErrorCode VecMultiDot_Seq_GEMV(PetscBool conjugate, Vec xin, PetscIn
         stop = PETSC_TRUE;
       }
       PetscCall(VecRestoreArrayRead(yin[j], &ynext));
-      if (stop) break;
+      if (stop == PETSC_TRUE) break;
     }
     PetscCall(VecRestoreArrayRead(yin[i], &yfirst));
 
@@ -558,7 +558,7 @@ static PetscErrorCode VecMultiDot_Seq_GEMV(PetscBool conjugate, Vec xin, PetscIn
       PetscCall(PetscLogFlops(PetscMax(m * (2.0 * n - 1), 0.0)));
     } else {
       if (nfail == 0) {
-        if (conjugate) PetscCall(VecDot_Seq(xin, yin[i], z + i));
+        if (conjugate == PETSC_TRUE) PetscCall(VecDot_Seq(xin, yin[i], z + i));
         else PetscCall(VecTDot_Seq(xin, yin[i], z + i));
         nfail++;
       } else break;
@@ -567,7 +567,7 @@ static PetscErrorCode VecMultiDot_Seq_GEMV(PetscBool conjugate, Vec xin, PetscIn
   }
   PetscCall(VecRestoreArrayRead(xin, &xarray));
   if (i < nv) { // finish the remaining if any
-    if (conjugate) PetscCall(VecMDot_Seq(xin, nv - i, yin + i, z + i));
+    if (conjugate == PETSC_TRUE) PetscCall(VecMDot_Seq(xin, nv - i, yin + i, z + i));
     else PetscCall(VecMTDot_Seq(xin, nv - i, yin + i, z + i));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -724,7 +724,7 @@ PetscErrorCode VecMAXPY_Seq_GEMV(Vec yin, PetscInt nv, const PetscScalar alpha[]
         stop = PETSC_TRUE;
       }
       PetscCall(VecRestoreArrayRead(xin[j], &xnext));
-      if (stop) break;
+      if (stop == PETSC_TRUE) break;
     }
     PetscCall(VecRestoreArrayRead(xin[i], &xfirst));
 

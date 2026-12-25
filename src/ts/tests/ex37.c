@@ -66,7 +66,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetTimeStep(ts, 0.1));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_MATCHSTEP));
   PetscCall(TSSetSaveTrajectory(ts));
-  if (adjoint || adjoint_last) PetscCall(TSSetCostGradients(ts, 1, &lambda, NULL));
+  if (adjoint == PETSC_TRUE || adjoint_last == PETSC_TRUE) PetscCall(TSSetCostGradients(ts, 1, &lambda, NULL));
   PetscCall(TSSetFromOptions(ts));
 
   for (PetscInt i = 0; i < num_solves; i++) {
@@ -80,7 +80,7 @@ int main(int argc, char **argv)
     PetscCall(TSSolve(ts, U));
     PetscCall(VecMax(U, NULL, &u));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Solve %" PetscInt_FMT ": u(T) = %.6f\n", i, (double)u));
-    if (adjoint || (adjoint_last && i == num_solves - 1)) {
+    if (adjoint == PETSC_TRUE || (adjoint_last == PETSC_TRUE && i == num_solves - 1)) {
       PetscReal l;
 
       PetscCall(VecSet(lambda, 1.0));

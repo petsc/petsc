@@ -17,21 +17,21 @@ int main(int argc, char **argv)
     degrees[1] = 2;
     degrees[2] = 3;
     PetscCall(PetscOptionsIntArray("-degrees", "list of max degrees to evaluate", "", degrees, &ndegrees, &flg));
-    if (!flg) ndegrees = 3;
+    if (flg == PETSC_FALSE) ndegrees = 3;
 
     nsrc_points   = 1000;
     src_points[0] = -1.;
     src_points[1] = 0.;
     src_points[2] = 1.;
     PetscCall(PetscOptionsRealArray("-src_points", "list of points defining intervals on which to integrate", "", src_points, &nsrc_points, &flg));
-    if (!flg) nsrc_points = 3;
+    if (flg == PETSC_FALSE) nsrc_points = 3;
 
     ntarget_points   = 1000;
     target_points[0] = -1.;
     target_points[1] = 0.;
     target_points[2] = 1.;
     PetscCall(PetscOptionsRealArray("-target_points", "list of points defining intervals on which to integrate", "", target_points, &ntarget_points, &flg));
-    if (!flg) ntarget_points = 3;
+    if (flg == PETSC_FALSE) ntarget_points = 3;
   }
   PetscOptionsEnd();
 

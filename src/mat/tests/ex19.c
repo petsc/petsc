@@ -101,7 +101,7 @@ int main(int argc, char **args)
 
   /* Now test MatGetValues() */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-get_values", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatGetOwnershipRange(C, &mystart, &myend));
     nrsub = myend - mystart;
     ncsub = 4;

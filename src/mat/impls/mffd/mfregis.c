@@ -16,7 +16,7 @@ PETSC_EXTERN PetscErrorCode MatCreateMFFD_WP(MatMFFD);
 PetscErrorCode MatMFFDRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (MatMFFDRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (MatMFFDRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   MatMFFDRegisterAllCalled = PETSC_TRUE;
 
   PetscCall(MatMFFDRegister(MATMFFD_DS, MatCreateMFFD_DS));

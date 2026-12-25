@@ -60,7 +60,7 @@ int main(int argc, char **args)
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
   PetscCall(KSPSetOperators(ksp, A, A));
-  PetscCall(MatShift(A, reverse ? -alpha : -beta));
+  PetscCall(MatShift(A, reverse == PETSC_TRUE ? -alpha : -beta));
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PCSetType(pc, PCLU));
   PetscCall(KSPSetFromOptions(ksp));
@@ -82,7 +82,7 @@ int main(int argc, char **args)
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
                       Factorize second matrix
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-  PetscCall(MatShift(A, reverse ? alpha - beta : beta - alpha));
+  PetscCall(MatShift(A, reverse == PETSC_TRUE ? alpha - beta : beta - alpha));
   PetscCall(KSPSetOperators(ksp, A, A));
 
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Second matrix\n"));

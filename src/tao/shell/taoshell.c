@@ -65,7 +65,7 @@ PetscErrorCode TaoShellGetContext(Tao tao, PetscCtxRt ctx)
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
   PetscAssertPointer(ctx, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOSHELL, &flg));
-  if (!flg) *(void **)ctx = NULL;
+  if (flg == PETSC_FALSE) *(void **)ctx = NULL;
   else *(void **)ctx = ((Tao_Shell *)tao->data)->ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -91,7 +91,7 @@ PetscErrorCode TaoShellSetContext(Tao tao, PetscCtx ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOSHELL, &flg));
-  if (flg) shell->ctx = ctx;
+  if (flg == PETSC_TRUE) shell->ctx = ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

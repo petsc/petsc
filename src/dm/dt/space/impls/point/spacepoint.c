@@ -25,7 +25,7 @@ static PetscErrorCode PetscSpaceView_Point(PetscSpace sp, PetscViewer viewer)
   PetscValidHeaderSpecific(sp, PETSCSPACE_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscSpacePointView_Ascii(sp, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscSpacePointView_Ascii(sp, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

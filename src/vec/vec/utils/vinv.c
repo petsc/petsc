@@ -1760,7 +1760,7 @@ PetscErrorCode VecPermute(Vec x, IS row, PetscBool inv)
   if (PetscDefined(USE_DEBUG)) {
     for (i = 0; i < x->map->n; i++) PetscCheck(!(idx[i] < rstart) && !(idx[i] >= rend), PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "Permutation index %" PetscInt_FMT " is out of bounds: %" PetscInt_FMT, i, idx[i]);
   }
-  if (!inv) {
+  if (inv == PETSC_FALSE) {
     for (i = 0; i < x->map->n; i++) array[i] = newArray[idx[i] - rstart];
   } else {
     for (i = 0; i < x->map->n; i++) array[idx[i] - rstart] = newArray[i];

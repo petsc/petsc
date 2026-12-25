@@ -46,7 +46,7 @@ int main(int argc, char **argv)
   PetscCall(VecDuplicate(x, &x1));
   PetscCall(VecCopy(x, x1));
   PetscCall(VecEqual(x, x1, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)x), PETSC_ERR_ARG_WRONG, "x1 != x");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)x), PETSC_ERR_ARG_WRONG, "x1 != x");
 
   PetscCall(VecScale(x1, 2.0));
   PetscCall(VecSet(x1, 10.0));

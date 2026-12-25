@@ -16,7 +16,7 @@ static PetscErrorCode PetscSpacePolynomialView_Ascii(PetscSpace sp, PetscViewer 
   PetscSpace_Poly *poly = (PetscSpace_Poly *)sp->data;
 
   PetscFunctionBegin;
-  PetscCall(PetscViewerASCIIPrintf(v, "%s space of degree %" PetscInt_FMT "\n", poly->tensor ? "Tensor polynomial" : "Polynomial", sp->degree));
+  PetscCall(PetscViewerASCIIPrintf(v, "%s space of degree %" PetscInt_FMT "\n", poly->tensor == PETSC_TRUE ? "Tensor polynomial" : "Polynomial", sp->degree));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -28,7 +28,7 @@ static PetscErrorCode PetscSpaceView_Polynomial(PetscSpace sp, PetscViewer viewe
   PetscValidHeaderSpecific(sp, PETSCSPACE_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscSpacePolynomialView_Ascii(sp, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscSpacePolynomialView_Ascii(sp, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -52,7 +52,7 @@ static PetscErrorCode PetscSpaceSetUp_Polynomial(PetscSpace sp)
   PetscSpace_Poly *poly = (PetscSpace_Poly *)sp->data;
 
   PetscFunctionBegin;
-  if (poly->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (poly->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   if (sp->Nv <= 1) poly->tensor = PETSC_FALSE;
   if (sp->Nc != 1) {
     PetscInt    Nc     = sp->Nc;
@@ -87,7 +87,7 @@ static PetscErrorCode PetscSpaceSetUp_Polynomial(PetscSpace sp)
     PetscCall(PetscSpaceSetUp(sp));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (poly->tensor) {
+  if (poly->tensor == PETSC_TRUE) {
     sp->maxDegree = PETSC_DETERMINE;
     PetscCall(PetscSpaceSetType(sp, PETSCSPACETENSOR));
     PetscCall(PetscSpaceSetUp(sp));
@@ -139,12 +139,12 @@ static PetscErrorCode PetscSpaceEvaluate_Polynomial(PetscSpace sp, PetscInt npoi
   PetscReal       *pScalar;
 
   PetscFunctionBegin;
-  if (!poly->setupcalled) {
+  if (poly->setupcalled == PETSC_FALSE) {
     PetscCall(PetscSpaceSetUp(sp));
     PetscCall(PetscSpaceEvaluate(sp, npoints, points, B, D, H));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  PetscCheck(!poly->tensor && sp->Nc == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "tensor and multicomponent spaces should have been converted");
+  PetscCheck(poly->tensor == PETSC_FALSE && sp->Nc == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "tensor and multicomponent spaces should have been converted");
   PetscCall(PetscDTBinomialInt(dim + sp->degree, dim, &Nb));
   if (H) {
     jet = 2;

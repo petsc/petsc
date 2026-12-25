@@ -98,7 +98,7 @@ int main(int argc, char **args)
      Set user-defined monitoring routine for first linear system.
   */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-my_ksp_monitor", &flg, NULL));
-  if (flg) PetscCall(KSPMonitorSet(ksp1, MyKSPMonitor, NULL, NULL));
+  if (flg == PETSC_TRUE) PetscCall(KSPMonitorSet(ksp1, MyKSPMonitor, NULL, NULL));
 
   /*
      Create data structures for second linear system.
@@ -199,7 +199,7 @@ int main(int argc, char **args)
       v = 4.0;
       PetscCall(MatSetValues(C1, 1, &Ii, 1, &Ii, &v, ADD_VALUES));
     }
-    if (unsym) {
+    if (unsym == PETSC_TRUE) {
       for (Ii = Istart; Ii < Iend; Ii++) { /* Make matrix nonsymmetric */
         v = -1.0 * (t + 0.5);
         i = Ii / n;
@@ -310,7 +310,7 @@ int main(int argc, char **args)
         PetscCall(MatSetValues(C2, 1, &Ii, 1, &Ii, &v, ADD_VALUES));
       }
     }
-    if (unsym) {
+    if (unsym == PETSC_TRUE) {
       for (Ii = Istart2; Ii < Iend2; Ii++) { /* Make matrix nonsymmetric */
         v = -1.0 * (t + 0.5);
         i = Ii / n;

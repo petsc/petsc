@@ -26,7 +26,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-rect", &rect, NULL));
   PetscCall(MatCreate(PETSC_COMM_WORLD, &ssbaij));
   PetscCall(MatSetBlockSize(ssbaij, 2));
-  if (rect) {
+  if (rect == PETSC_TRUE) {
     PetscCall(MatSetType(ssbaij, MATMPIBAIJ));
     PetscCall(MatSetSizes(ssbaij, 4, 6, PETSC_DECIDE, PETSC_DECIDE));
   } else {

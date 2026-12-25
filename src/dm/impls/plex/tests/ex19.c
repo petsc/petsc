@@ -286,7 +286,7 @@ int main(int argc, char *argv[])
     PetscCall(PetscObjectSetName((PetscObject)dma, "DMadapt"));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)dma, "adapt_"));
     PetscCall(DMViewFromOptions(dma, NULL, "-dm_view"));
-    if (user.doL2) PetscCall(TestL2Projection(dm, dma, &user));
+    if (user.doL2 == PETSC_TRUE) PetscCall(TestL2Projection(dm, dma, &user));
     PetscCall(DMDestroy(&dm));
     dm = dma;
   }

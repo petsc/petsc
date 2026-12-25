@@ -23,7 +23,7 @@ PETSC_INTERN PetscErrorCode PFCreate_Matlab(PF, void *);
 PetscErrorCode PFRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (PFRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PFRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PFRegisterAllCalled = PETSC_TRUE;
 
   PetscCall(PFRegister(PFCONSTANT, PFCreate_Constant));

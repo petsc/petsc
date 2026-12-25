@@ -40,7 +40,7 @@ int main(int argc, char **argv)
   /*
      Create vectors for solution and nonlinear function
   */
-  if (test_ghost) {
+  if (test_ghost == PETSC_TRUE) {
     PetscInt gIdx[] = {0, 1};
     PetscInt nghost = 2;
 
@@ -119,7 +119,7 @@ PetscErrorCode VecCheckGhosted(Vec X, PetscBool test_rev)
   PetscFunctionBeginUser;
   PetscCall(VecGhostUpdateBegin(X, INSERT_VALUES, SCATTER_FORWARD));
   PetscCall(VecGhostUpdateEnd(X, INSERT_VALUES, SCATTER_FORWARD));
-  if (test_rev) {
+  if (test_rev == PETSC_TRUE) {
     PetscCall(VecGhostUpdateBegin(X, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(VecGhostUpdateEnd(X, INSERT_VALUES, SCATTER_REVERSE));
   }
@@ -132,7 +132,7 @@ PetscErrorCode FormFunction1(SNES snes, Vec x, Vec f, PetscCtx ctx)
   const PetscScalar *xx;
 
   PetscFunctionBeginUser;
-  if (*(PetscBool *)ctx) {
+  if (*(PetscBool *)ctx == PETSC_TRUE) {
     PetscCall(VecCheckGhosted(x, PETSC_FALSE));
     PetscCall(VecCheckGhosted(f, PETSC_TRUE));
   }
@@ -165,7 +165,7 @@ PetscErrorCode FormJacobian1(SNES snes, Vec x, Mat jac, Mat B, PetscCtx ctx)
   PetscMPIInt        rank;
 
   PetscFunctionBeginUser;
-  if (*(PetscBool *)ctx) PetscCall(VecCheckGhosted(x, PETSC_FALSE));
+  if (*(PetscBool *)ctx == PETSC_TRUE) PetscCall(VecCheckGhosted(x, PETSC_FALSE));
   /*
      Get pointer to vector data
   */

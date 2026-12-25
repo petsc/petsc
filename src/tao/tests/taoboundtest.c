@@ -24,7 +24,7 @@ static PetscErrorCode CheckSolution(Vec x, PetscBool lower)
   PetscCall(VecGetOwnershipRange(x, &rstart, &rend));
   PetscCall(VecGetArrayRead(x, &values));
   for (i = rstart; i < rend; ++i) {
-    PetscScalar expected = i == 0 ? (lower ? -1.0 : -2.0) : (i == 3 ? (lower ? 2.0 : 1.0) : 0.0);
+    PetscScalar expected = i == 0 ? (lower == PETSC_TRUE ? -1.0 : -2.0) : (i == 3 ? (lower == PETSC_TRUE ? 2.0 : 1.0) : 0.0);
 
     PetscCheck(values[i - rstart] == expected, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected value at index %" PetscInt_FMT, i);
   }
@@ -41,14 +41,14 @@ static PetscErrorCode TestActiveBounds(Vec x, Vec bound, Vec g, Vec s, Vec work,
 
   PetscFunctionBeginUser;
   PetscCall(SetSolution(x));
-  PetscCall(VecSet(g, lower ? 1.0 : -1.0));
+  PetscCall(VecSet(g, lower == PETSC_TRUE ? 1.0 : -1.0));
   PetscCall(VecSet(s, 0.0));
-  PetscCall(TaoEstimateActiveBounds(x, lower ? bound : NULL, lower ? NULL : bound, g, s, work, 1.0, &bound_tol, &active_lower, &active_upper, &active_fixed, &active, &inactive));
-  active_bound = lower ? active_lower : active_upper;
+  PetscCall(TaoEstimateActiveBounds(x, lower == PETSC_TRUE ? bound : NULL, lower == PETSC_TRUE ? NULL : bound, g, s, work, 1.0, &bound_tol, &active_lower, &active_upper, &active_fixed, &active, &inactive));
+  active_bound = lower == PETSC_TRUE ? active_lower : active_upper;
   PetscCheck(active_bound, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Expected an active bound");
   PetscCall(ISGetSize(active_bound, &n));
   PetscCheck(n == 1, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Expected one active bound, got %" PetscInt_FMT, n);
-  PetscCheck(!(lower ? active_upper : active_lower), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected active bound on the unbounded side");
+  PetscCheck(!(lower == PETSC_TRUE ? active_upper : active_lower), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected active bound on the unbounded side");
   PetscCall(ISDestroy(&active_lower));
   PetscCall(ISDestroy(&active_upper));
   PetscCall(ISDestroy(&active_fixed));

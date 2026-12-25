@@ -13,7 +13,7 @@ static PetscErrorCode LabelPoints(DM dm)
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-label_mesh", &flg, NULL));
-  if (!flg) PetscFunctionReturn(PETSC_SUCCESS);
+  if (flg == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMCreateLabel(dm, "test"));
   PetscCall(DMGetLabel(dm, "test", &label));
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));

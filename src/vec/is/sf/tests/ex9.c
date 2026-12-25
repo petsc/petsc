@@ -31,9 +31,9 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-sub2sub", &sub2sub, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-world2subs", &world2subs, NULL));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-vectype", vectypename, sizeof(vectypename), &optionflag));
-  if (optionflag) {
+  if (optionflag == PETSC_TRUE) {
     PetscCall(PetscStrncmp(vectypename, "cuda", (size_t)4, &compareflag));
-    if (compareflag) iscuda = PETSC_TRUE;
+    if (compareflag == PETSC_TRUE) iscuda = PETSC_TRUE;
   }
 
   /* Split PETSC_COMM_WORLD into three subcomms. Each process can only see the subcomm it belongs to */
@@ -44,10 +44,10 @@ int main(int argc, char **argv)
    *  Transfer a vector x defined on PETSC_COMM_WORLD to a vector y defined on
    *  a subcommunicator of PETSC_COMM_WORLD and vice versa.
    *===========================================================================*/
-  if (world2sub) {
+  if (world2sub == PETSC_TRUE) {
     PetscCall(VecCreate(PETSC_COMM_WORLD, &x));
     PetscCall(VecSetSizes(x, PETSC_DECIDE, N));
-    if (iscuda) PetscCall(VecSetType(x, VECCUDA));
+    if (iscuda == PETSC_TRUE) PetscCall(VecSetType(x, VECCUDA));
     else PetscCall(VecSetType(x, VECSTANDARD));
     PetscCall(VecSetUp(x));
     PetscCall(PetscObjectSetName((PetscObject)x, "x_commworld")); /* Give a name to view x clearly */
@@ -67,17 +67,17 @@ int main(int argc, char **argv)
       PetscScalar *yvalue;
       PetscCall(VecCreate(subcomm, &y));
       PetscCall(VecSetSizes(y, PETSC_DECIDE, N));
-      if (iscuda) PetscCall(VecSetType(y, VECCUDA));
+      if (iscuda == PETSC_TRUE) PetscCall(VecSetType(y, VECCUDA));
       else PetscCall(VecSetType(y, VECSTANDARD));
       PetscCall(VecSetUp(y));
       PetscCall(PetscObjectSetName((PetscObject)y, "y_subcomm_0")); /* Give a name to view y clearly */
       PetscCall(VecGetLocalSize(y, &n));
-      if (iscuda) PetscCall(VecCUDAGetArray(y, &yvalue));
+      if (iscuda == PETSC_TRUE) PetscCall(VecCUDAGetArray(y, &yvalue));
       else PetscCall(VecGetArray(y, &yvalue));
       /* Create yg on PETSC_COMM_WORLD and alias yg with y. They share the memory pointed by yvalue.
         Note this is a collective call. All processes have to call it and supply consistent N.
       */
-      PetscCall(VecCreateMPIWithArrayAndMemType(PETSC_COMM_WORLD, iscuda ? PETSC_MEMTYPE_CUDA : PETSC_MEMTYPE_HOST, 1, n, N, yvalue, &yg));
+      PetscCall(VecCreateMPIWithArrayAndMemType(PETSC_COMM_WORLD, iscuda == PETSC_TRUE ? PETSC_MEMTYPE_CUDA : PETSC_MEMTYPE_HOST, 1, n, N, yvalue, &yg));
 
       /* Create an identity map that makes yg[i] = x[i], i=0..N-1 */
       PetscCall(VecGetOwnershipRange(yg, &low, &high)); /* low, high are global indices */
@@ -92,7 +92,7 @@ int main(int argc, char **argv)
       /* Once yg got the data from x, we return yvalue to y so that we can use y in other operations.
         VecGetArray must be paired with VecRestoreArray.
       */
-      if (iscuda) PetscCall(VecCUDARestoreArray(y, &yvalue));
+      if (iscuda == PETSC_TRUE) PetscCall(VecCUDARestoreArray(y, &yvalue));
       else PetscCall(VecRestoreArray(y, &yvalue));
 
       /* Libraries on subcomm0 can safely use y now, for example, view and scale it */
@@ -110,7 +110,7 @@ int main(int argc, char **argv)
       PetscCall(VecDestroy(&y));
     } else {
       /* Ranks outside of subcomm0 do not supply values to yg */
-      PetscCall(VecCreateMPIWithArrayAndMemType(PETSC_COMM_WORLD, iscuda ? PETSC_MEMTYPE_CUDA : PETSC_MEMTYPE_HOST, 1, 0 /*n*/, N, NULL, &yg));
+      PetscCall(VecCreateMPIWithArrayAndMemType(PETSC_COMM_WORLD, iscuda == PETSC_TRUE ? PETSC_MEMTYPE_CUDA : PETSC_MEMTYPE_HOST, 1, 0 /*n*/, N, NULL, &yg));
 
       /* Ranks in subcomm0 already specified the full range of the identity map. The remaining
         ranks just need to create empty ISes to cheat VecScatterCreate.
@@ -142,7 +142,7 @@ int main(int argc, char **argv)
    *  subcomm1. The two subcomms are not overlapping and their union is
    *  not necessarily equal to PETSC_COMM_WORLD.
    *===========================================================================*/
-  if (sub2sub) {
+  if (sub2sub == PETSC_TRUE) {
     if (mycolor == 0) {
       /* Intentionally declare N as a local variable so that processes in subcomm1 do not know its value */
       PetscInt           n, N = 22;
@@ -157,7 +157,7 @@ int main(int argc, char **argv)
       /* x is on subcomm */
       PetscCall(VecCreate(subcomm, &x));
       PetscCall(VecSetSizes(x, PETSC_DECIDE, N));
-      if (iscuda) PetscCall(VecSetType(x, VECCUDA));
+      if (iscuda == PETSC_TRUE) PetscCall(VecSetType(x, VECCUDA));
       else PetscCall(VecSetType(x, VECSTANDARD));
       PetscCall(VecSetUp(x));
       PetscCall(VecGetOwnershipRange(x, &low, &high));
@@ -182,12 +182,12 @@ int main(int argc, char **argv)
 
       /* Create a vector xg on parentcomm, which shares memory with x */
       PetscCall(VecGetLocalSize(x, &n));
-      if (iscuda) PetscCall(VecCUDAGetArrayRead(x, &xvalue));
+      if (iscuda == PETSC_TRUE) PetscCall(VecCUDAGetArrayRead(x, &xvalue));
       else PetscCall(VecGetArrayRead(x, &xvalue));
-      PetscCall(VecCreateMPIWithArrayAndMemType(parentcomm, iscuda ? PETSC_MEMTYPE_CUDA : PETSC_MEMTYPE_HOST, 1, n, N, xvalue, &xg));
+      PetscCall(VecCreateMPIWithArrayAndMemType(parentcomm, iscuda == PETSC_TRUE ? PETSC_MEMTYPE_CUDA : PETSC_MEMTYPE_HOST, 1, n, N, xvalue, &xg));
 
       /* Ranks in subcomm 0 have nothing on yg, so they simply have n=0, array=NULL */
-      PetscCall(VecCreateMPIWithArrayAndMemType(parentcomm, iscuda ? PETSC_MEMTYPE_CUDA : PETSC_MEMTYPE_HOST, 1, 0 /*n*/, N, NULL /*array*/, &yg));
+      PetscCall(VecCreateMPIWithArrayAndMemType(parentcomm, iscuda == PETSC_TRUE ? PETSC_MEMTYPE_CUDA : PETSC_MEMTYPE_HOST, 1, 0 /*n*/, N, NULL /*array*/, &yg));
 
       /* Create the vecscatter, which does identity map by setting yg[i] = xg[i], i=0..N-1. */
       PetscCall(VecGetOwnershipRange(xg, &low, &high)); /* low, high are global indices of xg */
@@ -200,7 +200,7 @@ int main(int argc, char **argv)
       PetscCall(VecScatterEnd(vscat, xg, yg, INSERT_VALUES, SCATTER_FORWARD));
 
       /* After the VecScatter is done, xg is idle so we can safely return xvalue to x */
-      if (iscuda) PetscCall(VecCUDARestoreArrayRead(x, &xvalue));
+      if (iscuda == PETSC_TRUE) PetscCall(VecCUDARestoreArrayRead(x, &xvalue));
       else PetscCall(VecRestoreArrayRead(x, &xvalue));
       PetscCall(VecDestroy(&x));
       PetscCall(ISDestroy(&ix));
@@ -231,23 +231,23 @@ int main(int argc, char **argv)
       PetscCallMPI(MPI_Intercomm_merge(intercomm, 1 /*high*/, &parentcomm));
 
       /* Ranks in subcomm1 have nothing on xg, so they simply have n=0, array=NULL.*/
-      PetscCall(VecCreateMPIWithArrayAndMemType(parentcomm, iscuda ? PETSC_MEMTYPE_CUDA : PETSC_MEMTYPE_HOST, 1 /*bs*/, 0 /*n*/, N, NULL /*array*/, &xg));
+      PetscCall(VecCreateMPIWithArrayAndMemType(parentcomm, iscuda == PETSC_TRUE ? PETSC_MEMTYPE_CUDA : PETSC_MEMTYPE_HOST, 1 /*bs*/, 0 /*n*/, N, NULL /*array*/, &xg));
 
       PetscCall(VecCreate(subcomm, &y));
       PetscCall(VecSetSizes(y, PETSC_DECIDE, N));
-      if (iscuda) PetscCall(VecSetType(y, VECCUDA));
+      if (iscuda == PETSC_TRUE) PetscCall(VecSetType(y, VECCUDA));
       else PetscCall(VecSetType(y, VECSTANDARD));
       PetscCall(VecSetUp(y));
 
       PetscCall(PetscObjectSetName((PetscObject)y, "y_subcomm_1")); /* Give a name to view y clearly */
       PetscCall(VecGetLocalSize(y, &n));
-      if (iscuda) PetscCall(VecCUDAGetArray(y, &yvalue));
+      if (iscuda == PETSC_TRUE) PetscCall(VecCUDAGetArray(y, &yvalue));
       else PetscCall(VecGetArray(y, &yvalue));
       /* Create a vector yg on parentcomm, which shares memory with y. xg and yg must be
         created in the same order in subcomm0/1. For example, we can not reverse the order of
         creating xg and yg in subcomm1.
       */
-      PetscCall(VecCreateMPIWithArrayAndMemType(parentcomm, iscuda ? PETSC_MEMTYPE_CUDA : PETSC_MEMTYPE_HOST, 1 /*bs*/, n, N, yvalue, &yg));
+      PetscCall(VecCreateMPIWithArrayAndMemType(parentcomm, iscuda == PETSC_TRUE ? PETSC_MEMTYPE_CUDA : PETSC_MEMTYPE_HOST, 1 /*bs*/, n, N, yvalue, &yg));
 
       /* Ranks in subcomm0 already specified the full range of the identity map.
         ranks in subcomm1 just need to create empty ISes to cheat VecScatterCreate.
@@ -261,7 +261,7 @@ int main(int argc, char **argv)
       PetscCall(VecScatterEnd(vscat, xg, yg, INSERT_VALUES, SCATTER_FORWARD));
 
       /* After the VecScatter is done, values in yg are available. y is our interest, so we return yvalue to y */
-      if (iscuda) PetscCall(VecCUDARestoreArray(y, &yvalue));
+      if (iscuda == PETSC_TRUE) PetscCall(VecCUDARestoreArray(y, &yvalue));
       else PetscCall(VecRestoreArray(y, &yvalue));
 
       /* Libraries on subcomm1 can safely use y now, for example, view it */
@@ -286,7 +286,7 @@ int main(int argc, char **argv)
    *  as we did in case 1, but that is not efficient. Instead, we use one vecscatter
    *  to achieve that.
    *===========================================================================*/
-  if (world2subs) {
+  if (world2subs == PETSC_TRUE) {
     Vec          y;
     PetscInt     n, N = 15, xstart, ystart, low, high;
     PetscScalar *yvalue;
@@ -294,7 +294,7 @@ int main(int argc, char **argv)
     /* Initialize x to [0, 1, 2, 3, ..., N-1] */
     PetscCall(VecCreate(PETSC_COMM_WORLD, &x));
     PetscCall(VecSetSizes(x, PETSC_DECIDE, N));
-    if (iscuda) PetscCall(VecSetType(x, VECCUDA));
+    if (iscuda == PETSC_TRUE) PetscCall(VecSetType(x, VECCUDA));
     else PetscCall(VecSetType(x, VECSTANDARD));
     PetscCall(VecSetUp(x));
     PetscCall(VecGetOwnershipRange(x, &low, &high));
@@ -305,7 +305,7 @@ int main(int argc, char **argv)
     /* Every subcomm has a y as long as x */
     PetscCall(VecCreate(subcomm, &y));
     PetscCall(VecSetSizes(y, PETSC_DECIDE, N));
-    if (iscuda) PetscCall(VecSetType(y, VECCUDA));
+    if (iscuda == PETSC_TRUE) PetscCall(VecSetType(y, VECCUDA));
     else PetscCall(VecSetType(y, VECSTANDARD));
     PetscCall(VecSetUp(y));
     PetscCall(VecGetLocalSize(y, &n));
@@ -315,9 +315,9 @@ int main(int argc, char **argv)
        necessarily consecutive in yg. That depends on how PETSC_COMM_WORLD is split. In our case, subcomm0 is made of rank
        0, 3, 6 etc from PETSC_COMM_WORLD. So subcomm0's pieces are interleaved with pieces from other subcomms in yg.
     */
-    if (iscuda) PetscCall(VecCUDAGetArray(y, &yvalue));
+    if (iscuda == PETSC_TRUE) PetscCall(VecCUDAGetArray(y, &yvalue));
     else PetscCall(VecGetArray(y, &yvalue));
-    PetscCall(VecCreateMPIWithArrayAndMemType(PETSC_COMM_WORLD, iscuda ? PETSC_MEMTYPE_CUDA : PETSC_MEMTYPE_HOST, 1, n, PETSC_DECIDE, yvalue, &yg));
+    PetscCall(VecCreateMPIWithArrayAndMemType(PETSC_COMM_WORLD, iscuda == PETSC_TRUE ? PETSC_MEMTYPE_CUDA : PETSC_MEMTYPE_HOST, 1, n, PETSC_DECIDE, yvalue, &yg));
     PetscCall(PetscObjectSetName((PetscObject)yg, "yg_on_subcomms")); /* Give a name to view yg clearly */
 
     /* The following two lines are key. From xstart, we know where to pull entries from x. Note that we get xstart from y,
@@ -337,7 +337,7 @@ int main(int argc, char **argv)
     PetscCall(VecDestroy(&yg));
 
     /* Restory yvalue so that processes in subcomm can use y from now on. */
-    if (iscuda) PetscCall(VecCUDARestoreArray(y, &yvalue));
+    if (iscuda == PETSC_TRUE) PetscCall(VecCUDARestoreArray(y, &yvalue));
     else PetscCall(VecRestoreArray(y, &yvalue));
     PetscCall(VecScale(y, 3.0));
 

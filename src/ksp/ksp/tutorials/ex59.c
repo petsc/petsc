@@ -98,7 +98,7 @@ static PetscErrorCode BuildCSRGraph(DomainData dd, PetscInt **xadj, PetscInt **a
           istart_csr    = i;
           iend_csr      = i + 1;
         }
-        if (internal_node) {
+        if (internal_node == PETSC_TRUE) {
           istart_csr = i;
           iend_csr   = i + 1;
           jstart_csr = j;
@@ -146,7 +146,7 @@ static PetscErrorCode BuildCSRGraph(DomainData dd, PetscInt **xadj, PetscInt **a
         }
         iindex            = k * dd.xm_l * dd.ym_l + j * dd.xm_l + i;
         xadj_temp[iindex] = count_adj;
-        if (internal_node) {
+        if (internal_node == PETSC_TRUE) {
           istart_csr = i;
           iend_csr   = i + 1;
           jstart_csr = j;
@@ -208,7 +208,7 @@ static PetscErrorCode ComputeSpecialBoundaryIndices(DomainData dd, IS *dirichlet
       for (k = 0; k < dd.zm_l; k++) {
         for (j = 0; j < dd.ym_l; j++) {
           indices[i] = k * dd.ym_l * dd.xm_l + j * dd.xm_l;
-          if (!touched[indices[i]]) {
+          if (touched[indices[i]] == PETSC_FALSE) {
             touched[indices[i]] = PETSC_TRUE;
             i++;
           }
@@ -220,7 +220,7 @@ static PetscErrorCode ComputeSpecialBoundaryIndices(DomainData dd, IS *dirichlet
       for (k = 0; k < dd.zm_l; k++) {
         for (j = 0; j < dd.ym_l; j++) {
           indices[i] = k * dd.ym_l * dd.xm_l + j * dd.xm_l + dd.xm_l - 1;
-          if (!touched[indices[i]]) {
+          if (touched[indices[i]] == PETSC_FALSE) {
             touched[indices[i]] = PETSC_TRUE;
             i++;
           }
@@ -232,7 +232,7 @@ static PetscErrorCode ComputeSpecialBoundaryIndices(DomainData dd, IS *dirichlet
       for (k = 0; k < dd.zm_l; k++) {
         for (j = 0; j < dd.xm_l; j++) {
           indices[i] = k * dd.ym_l * dd.xm_l + j;
-          if (!touched[indices[i]]) {
+          if (touched[indices[i]] == PETSC_FALSE) {
             touched[indices[i]] = PETSC_TRUE;
             i++;
           }
@@ -244,7 +244,7 @@ static PetscErrorCode ComputeSpecialBoundaryIndices(DomainData dd, IS *dirichlet
       for (k = 0; k < dd.zm_l; k++) {
         for (j = 0; j < dd.xm_l; j++) {
           indices[i] = k * dd.ym_l * dd.xm_l + (dd.ym_l - 1) * dd.xm_l + j;
-          if (!touched[indices[i]]) {
+          if (touched[indices[i]] == PETSC_FALSE) {
             touched[indices[i]] = PETSC_TRUE;
             i++;
           }
@@ -256,7 +256,7 @@ static PetscErrorCode ComputeSpecialBoundaryIndices(DomainData dd, IS *dirichlet
       for (k = 0; k < dd.ym_l; k++) {
         for (j = 0; j < dd.xm_l; j++) {
           indices[i] = k * dd.xm_l + j;
-          if (!touched[indices[i]]) {
+          if (touched[indices[i]] == PETSC_FALSE) {
             touched[indices[i]] = PETSC_TRUE;
             i++;
           }
@@ -268,7 +268,7 @@ static PetscErrorCode ComputeSpecialBoundaryIndices(DomainData dd, IS *dirichlet
       for (k = 0; k < dd.ym_l; k++) {
         for (j = 0; j < dd.xm_l; j++) {
           indices[i] = (dd.zm_l - 1) * dd.ym_l * dd.xm_l + k * dd.xm_l + j;
-          if (!touched[indices[i]]) {
+          if (touched[indices[i]] == PETSC_FALSE) {
             touched[indices[i]] = PETSC_TRUE;
             i++;
           }
@@ -342,7 +342,7 @@ static PetscErrorCode ComputeSubdomainMatrix(DomainData dd, GLLData glldata, Mat
   PetscCall(PetscMalloc1(i, &indexg));
   PetscCall(PetscMalloc1(i, &colsg));
   /* get submatrix of elem_mat without dirichlet nodes */
-  if (!dd.pure_neumann && !dd.DBC_zerorows && !dd.ipx) {
+  if (dd.pure_neumann == PETSC_FALSE && dd.DBC_zerorows == PETSC_FALSE && !dd.ipx) {
     xloc = dd.p + 1;
     yloc = 1;
     zloc = 1;
@@ -369,7 +369,7 @@ static PetscErrorCode ComputeSubdomainMatrix(DomainData dd, GLLData glldata, Mat
   PetscCall(MatSetOptionsPrefix(temp_local_mat, "subdomain_"));
   /* set local matrices type: here we use SEQSBAIJ primarily for testing purpose */
   /* in order to avoid conversions inside the BDDC code, use SeqAIJ if possible */
-  if (dd.DBC_zerorows && !dd.ipx) { /* in this case, we need to zero out some of the rows, so use seqaij */
+  if (dd.DBC_zerorows == PETSC_TRUE && !dd.ipx) { /* in this case, we need to zero out some of the rows, so use seqaij */
     PetscCall(MatSetType(temp_local_mat, MATSEQAIJ));
   } else {
     PetscCall(MatSetType(temp_local_mat, MATSEQSBAIJ));
@@ -401,7 +401,7 @@ static PetscErrorCode ComputeSubdomainMatrix(DomainData dd, GLLData glldata, Mat
         xloc    = dd.p + 1;
         ming    = 0;
         usedmat = &glldata.elem_mat;
-        if (!dd.pure_neumann && !dd.DBC_zerorows && !dd.ipx) {
+        if (dd.pure_neumann == PETSC_FALSE && dd.DBC_zerorows == PETSC_FALSE && !dd.ipx) {
           if (ie == 0) {
             xloc    = dd.p;
             usedmat = &elem_mat_DBC;
@@ -666,9 +666,9 @@ static PetscErrorCode DomainDecomposition(DomainData *dd)
   dd->ym   = dd->ney * dd->p + 1;
   dd->zm_l = dd->nez_l * dd->p + 1;
   dd->zm   = dd->nez * dd->p + 1;
-  if (!dd->pure_neumann) {
-    if (!dd->DBC_zerorows && !dd->ipx) dd->xm_l--;
-    if (!dd->DBC_zerorows) dd->xm--;
+  if (dd->pure_neumann == PETSC_FALSE) {
+    if (dd->DBC_zerorows == PETSC_FALSE && !dd->ipx) dd->xm_l--;
+    if (dd->DBC_zerorows == PETSC_FALSE) dd->xm--;
   }
 
   /* starting global index for local dofs (simple lexicographic order) */
@@ -679,7 +679,7 @@ static PetscErrorCode DomainDecomposition(DomainData *dd)
     if (i < dd->nex % dd->npx) k++;
     dd->startx = dd->startx + k * dd->p;
   }
-  if (!dd->pure_neumann && !dd->DBC_zerorows && dd->ipx) dd->startx--;
+  if (dd->pure_neumann == PETSC_FALSE && dd->DBC_zerorows == PETSC_FALSE && dd->ipx) dd->startx--;
 
   dd->starty = 0;
   if (dd->dim > 1) {
@@ -725,7 +725,7 @@ static PetscErrorCode ComputeMatrix(DomainData dd, Mat *A)
   PetscCall(MatAssemblyBegin(temp_A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(temp_A, MAT_FINAL_ASSEMBLY));
 
-  if (dd.DBC_zerorows) {
+  if (dd.DBC_zerorows == PETSC_TRUE) {
     PetscInt dirsize;
 
     PetscCall(ComputeSpecialBoundaryIndices(dd, &dirichletIS, NULL));
@@ -770,7 +770,7 @@ static PetscErrorCode ComputeKSPFETIDP(DomainData dd, KSP ksp_bddc, KSP *ksp_fet
 
   PetscFunctionBeginUser;
   PetscCall(KSPGetPC(ksp_bddc, &pc));
-  if (!dd.testkspfetidp) {
+  if (dd.testkspfetidp == PETSC_FALSE) {
     PC  D;
     Mat F;
 
@@ -881,13 +881,13 @@ static PetscErrorCode ComputeKSPBDDC(DomainData dd, Mat A, KSP *ksp)
   PetscCall(ISDestroy(&primals));
 
   /* Neumann/Dirichlet indices on the global boundary */
-  if (dd.DBC_zerorows) {
+  if (dd.DBC_zerorows == PETSC_TRUE) {
     /* Only in case you eliminate some rows matrix with zerorows function, you need to set dirichlet indices into PCBDDC data */
     PetscCall(ComputeSpecialBoundaryIndices(dd, &dirichletIS, &neumannIS));
     PetscCall(PCBDDCSetNeumannBoundariesLocal(pc, neumannIS));
     PetscCall(PCBDDCSetDirichletBoundariesLocal(pc, dirichletIS));
   } else {
-    if (dd.pure_neumann) {
+    if (dd.pure_neumann == PETSC_TRUE) {
       /* In such a case, all interface nodes lying on the global boundary are neumann nodes */
       PetscCall(ComputeSpecialBoundaryIndices(dd, NULL, &neumannIS));
       PetscCall(PCBDDCSetNeumannBoundariesLocal(pc, neumannIS));
@@ -900,7 +900,7 @@ static PetscErrorCode ComputeKSPBDDC(DomainData dd, Mat A, KSP *ksp)
   }
 
   /* Pass local null space information to local matrices (needed when using approximate local solvers) */
-  if (dd.ipx || dd.pure_neumann) {
+  if (dd.ipx || dd.pure_neumann == PETSC_TRUE) {
     MatNullSpace nsp;
     Mat          local_mat;
 
@@ -964,7 +964,7 @@ static PetscErrorCode InitializeDomainData(DomainData *dd)
   dd->DBC_zerorows = PETSC_FALSE;
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-usezerorows", &dd->DBC_zerorows, NULL));
-  if (dd->pure_neumann) dd->DBC_zerorows = PETSC_FALSE;
+  if (dd->pure_neumann == PETSC_TRUE) dd->DBC_zerorows = PETSC_FALSE;
   dd->scalingfactor = 1.0;
 
   factor = 0;
@@ -1025,7 +1025,7 @@ int main(int argc, char **args)
   /* create and customize KSP/PC for BDDC */
   PetscCall(ComputeKSPBDDC(dd, A, &KSPwithBDDC));
   /* create KSP/PC for FETIDP */
-  if (testfetidp) PetscCall(ComputeKSPFETIDP(dd, KSPwithBDDC, &KSPwithFETIDP));
+  if (testfetidp == PETSC_TRUE) PetscCall(ComputeKSPFETIDP(dd, KSPwithBDDC, &KSPwithFETIDP));
   /* create random exact solution */
 #if PetscDefined(USE_COMPLEX)
   PetscCall(VecSet(exact_solution, 1.0 + PETSC_i));
@@ -1035,7 +1035,7 @@ int main(int argc, char **args)
   PetscCall(VecShift(exact_solution, -0.5));
   PetscCall(VecScale(exact_solution, 100.0));
   PetscCall(VecGetSize(exact_solution, &ndofs));
-  if (dd.pure_neumann) {
+  if (dd.pure_neumann == PETSC_TRUE) {
     PetscCall(VecSum(exact_solution, &scalar_value));
     scalar_value = -scalar_value / (PetscScalar)ndofs;
     PetscCall(VecShift(exact_solution, scalar_value));
@@ -1047,7 +1047,7 @@ int main(int argc, char **args)
   PetscCall(KSPGetIterationNumber(KSPwithBDDC, &its));
   PetscCall(KSPGetConvergedReason(KSPwithBDDC, &reason));
   PetscCall(KSPComputeExtremeSingularValues(KSPwithBDDC, &maxeig, &mineig));
-  if (dd.pure_neumann) {
+  if (dd.pure_neumann == PETSC_TRUE) {
     PetscCall(VecSum(bddc_solution, &scalar_value));
     scalar_value = -scalar_value / (PetscScalar)ndofs;
     PetscCall(VecShift(bddc_solution, scalar_value));
@@ -1065,11 +1065,11 @@ int main(int argc, char **args)
   PetscCall(PetscPrintf(dd.gcomm, "Eigenvalues preconditioned operator        : %1.1e %1.1e\n", (double)PetscFloorReal(100. * mineig) / 100., (double)PetscCeilReal(100. * maxeig) / 100.));
   if (norm > 1.e-1 || reason < 0) PetscCall(PetscPrintf(dd.gcomm, "Error between exact and computed solution : %1.2e\n", (double)norm));
   PetscCall(PetscPrintf(dd.gcomm, "--------------------------------------------------------------\n"));
-  if (testfetidp) {
+  if (testfetidp == PETSC_TRUE) {
     Vec fetidp_solution_all = NULL, fetidp_solution = NULL, fetidp_rhs = NULL;
 
     PetscCall(VecDuplicate(bddc_solution, &fetidp_solution_all));
-    if (!dd.testkspfetidp) {
+    if (dd.testkspfetidp == PETSC_FALSE) {
       /* assemble fetidp rhs on the space of Lagrange multipliers */
       PetscCall(KSPGetOperators(KSPwithFETIDP, &F, NULL));
       PetscCall(MatCreateVecs(F, &fetidp_solution, &fetidp_rhs));
@@ -1089,7 +1089,7 @@ int main(int argc, char **args)
     PetscCall(KSPGetConvergedReason(KSPwithFETIDP, &reason));
     PetscCall(KSPComputeExtremeSingularValues(KSPwithFETIDP, &maxeig, &mineig));
     /* check FETIDP sol */
-    if (dd.pure_neumann) {
+    if (dd.pure_neumann == PETSC_TRUE) {
       PetscCall(VecSum(fetidp_solution_all, &scalar_value));
       scalar_value = -scalar_value / (PetscScalar)ndofs;
       PetscCall(VecShift(fetidp_solution_all, scalar_value));

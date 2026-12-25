@@ -25,7 +25,7 @@ int main(int argc, char **args)
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-empty_rank", &empty_rank, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-user_graph", &user_graph, NULL));
-  active = size - (empty_rank ? 1 : 0);
+  active = size - (empty_rank == PETSC_TRUE ? 1 : 0);
   PetscCheck(active > 0, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "At least one nonempty subdomain is required");
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
   PetscCall(KSPSetType(ksp, KSPCG));
@@ -63,7 +63,7 @@ int main(int argc, char **args)
     PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
     PetscCall(MatSetOption(A, MAT_SPD, PETSC_TRUE));
-    if (user_graph) {
+    if (user_graph == PETSC_TRUE) {
       PetscCall(PetscMalloc1(nlocal + 1, &xadj));
       PetscCall(PetscMalloc1(nlocal * nlocal, &adjncy));
       for (PetscInt i = 0; i <= nlocal; i++) xadj[i] = i * nlocal;
@@ -102,7 +102,7 @@ int main(int argc, char **args)
     PetscCall(VecNorm(x, NORM_INFINITY, &error));
     PetscCheck(error < PETSC_SMALL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Solution error after reset: %g", (double)error);
     PetscCall(MatGetSize(bddc->ConstraintMatrix, &nconstraints, NULL));
-    PetscCheck(nconstraints == (nlocal && active > 1 ? (use_nnsp ? 2 : 1) : 0), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected number of constraints after reset: %" PetscInt_FMT, nconstraints);
+    PetscCheck(nconstraints == (nlocal && active > 1 ? (use_nnsp == PETSC_TRUE ? 2 : 1) : 0), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected number of constraints after reset: %" PetscInt_FMT, nconstraints);
     factor = step == 2 ? 5.0 : step + 1.0;
     weight = (rank + factor) / (active * (active + 2.0 * factor - 1.0) / 2.0);
     PetscCall(VecDuplicate(bddc->pcis.D, &scaling));

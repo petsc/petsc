@@ -35,7 +35,7 @@ PETSC_EXTERN PetscErrorCode MatMeshToCellGraph_METIS(Mat, PetscInt, Mat *);
 PetscErrorCode MatPartitioningRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (MatPartitioningRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (MatPartitioningRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   MatPartitioningRegisterAllCalled = PETSC_TRUE;
 
   PetscCall(MatPartitioningRegister(MATPARTITIONINGCURRENT, MatPartitioningCreate_Current));
@@ -69,7 +69,7 @@ PetscErrorCode MatPartitioningRegisterAll(void)
 PetscErrorCode MatMeshToCellGraphRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (MatMeshToCellGraphRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (MatMeshToCellGraphRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   MatMeshToCellGraphRegisterAllCalled = PETSC_TRUE;
 
 #if PetscDefined(HAVE_PARMETIS)

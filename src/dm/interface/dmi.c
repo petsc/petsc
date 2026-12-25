@@ -378,7 +378,7 @@ static PetscErrorCode DMSelectFields_Private(DM dm, PetscSection section, PetscI
       }
     }
   }
-  if (haveNull && is) {
+  if (haveNull == PETSC_TRUE && is) {
     MatNullSpace nullSpace;
 
     PetscCall((*(*subdm)->nullspaceConstructors[nf])(*subdm, of, nf, &nullSpace));
@@ -549,7 +549,7 @@ PetscErrorCode DMCreateSectionSuperDM(DM dms[], PetscInt len, IS *is[], DM *supe
     }
   }
   /* Attach nullspace to IS */
-  if (haveNull && is) {
+  if (haveNull == PETSC_TRUE && is) {
     MatNullSpace nullSpace;
 
     PetscCall((*(*superdm)->nullspaceConstructors[nullf])(*superdm, oldf, nullf, &nullSpace));

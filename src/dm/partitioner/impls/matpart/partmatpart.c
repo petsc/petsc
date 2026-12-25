@@ -71,7 +71,7 @@ static PetscErrorCode PetscPartitionerView_MatPartitioning(PetscPartitioner part
   PetscValidHeaderSpecific(part, PETSCPARTITIONER_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscPartitionerView_MatPartitioning_ASCII(part, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscPartitionerView_MatPartitioning_ASCII(part, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -25,30 +25,30 @@ PETSC_INTERN PetscErrorCode PCGetDefaultType_Private(PC pc, const char *type[])
       PetscCall(MatGetFactorAvailable(pc->pmat, "petsc", MAT_FACTOR_ILU, &flg2));
       PetscCall(MatIsSymmetricKnown(pc->pmat, &set, &flg3));
       PetscCall(PetscObjectTypeCompareAny((PetscObject)pc->pmat, &isnormal, MATNORMAL, MATNORMALHERMITIAN, NULL));
-      if (flg1 && (!flg2 || (set && flg3))) {
+      if (flg1 == PETSC_TRUE && (flg2 == PETSC_FALSE || (set == PETSC_TRUE && flg3 == PETSC_TRUE))) {
         *type = PCICC;
-      } else if (flg2) {
+      } else if (flg2 == PETSC_TRUE) {
         *type = PCILU;
-      } else if (isnormal) {
+      } else if (isnormal == PETSC_TRUE) {
         *type = PCNONE;
-      } else if (hasopblock) { /* likely is a parallel matrix run on one processor */
+      } else if (hasopblock == PETSC_TRUE) { /* likely is a parallel matrix run on one processor */
         if (pc->kspnestlevel > 0) {
           Mat D;
 
           PetscCall(MatGetDiagonalBlock(pc->pmat, &D));
           PetscCall(PetscObjectTypeCompare((PetscObject)D, ((PetscObject)pc->pmat)->type_name, &flg1)); /* make sure there is no recursive call to PCGetDefaultType_Private() */
         } else flg1 = PETSC_FALSE;
-        if (!flg1) *type = PCBJACOBI;
+        if (flg1 == PETSC_FALSE) *type = PCBJACOBI;
         else *type = PCNONE;
-      } else if (hasopsolve) {
+      } else if (hasopsolve == PETSC_TRUE) {
         *type = PCMAT;
       } else {
         *type = PCNONE;
       }
     } else {
-      if (hasopblock) {
+      if (hasopblock == PETSC_TRUE) {
         *type = PCBJACOBI;
-      } else if (hasopsolve) {
+      } else if (hasopsolve == PETSC_TRUE) {
         *type = PCMAT;
       } else {
         *type = PCNONE;
@@ -408,7 +408,7 @@ PetscErrorCode PCApply(PC pc, Vec x, Vec y)
   PetscValidHeaderSpecific(x, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(y, VEC_CLASSID, 3);
   PetscCheck(x != y, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_IDN, "x and y must be different vectors");
-  if (pc->erroriffailure) PetscCall(VecValidValues_Internal(x, 2, PETSC_TRUE));
+  if (pc->erroriffailure == PETSC_TRUE) PetscCall(VecValidValues_Internal(x, 2, PETSC_TRUE));
   /* use pmat to check vector sizes since for KSPLSQR the pmat may be of a different size than mat */
   PetscCall(MatGetLocalSize(pc->pmat, &m, &n));
   PetscCall(VecGetLocalSize(x, &mv));
@@ -423,7 +423,7 @@ PetscErrorCode PCApply(PC pc, Vec x, Vec y)
   PetscCall(PetscLogEventBegin(PC_Apply, pc, x, y, 0));
   PetscUseTypeMethod(pc, apply, x, y);
   PetscCall(PetscLogEventEnd(PC_Apply, pc, x, y, 0));
-  if (pc->erroriffailure) PetscCall(VecValidValues_Internal(y, 3, PETSC_FALSE));
+  if (pc->erroriffailure == PETSC_TRUE) PetscCall(VecValidValues_Internal(y, 3, PETSC_FALSE));
   PetscCall(VecLockReadPop(x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -449,9 +449,9 @@ static PetscErrorCode PCMatCheckBlocks_Private(PC pc, Mat In, Mat Out, const cha
   PetscCheck(m2 == m3 && M2 == M3, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Incompatible layout between block of %s (m,M) = (%" PetscInt_FMT ",%" PetscInt_FMT ") and Pmat (m,M)x(n,N) = (%" PetscInt_FMT ",%" PetscInt_FMT ")x(%" PetscInt_FMT ",%" PetscInt_FMT ")", inname, m2, M2, m3, M3, n3, N3);
   PetscCheck(m1 == n3 && M1 == N3, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Incompatible layout between block of %s (m,M) = (%" PetscInt_FMT ",%" PetscInt_FMT ") and Pmat (m,M)x(n,N) = (%" PetscInt_FMT ",%" PetscInt_FMT ")x(%" PetscInt_FMT ",%" PetscInt_FMT ")", outname, m1, M1, m3, M3, n3, N3);
   PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)Out, &match, MATSEQDENSE, MATMPIDENSE, ""));
-  PetscCheck(match, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Provided block of %s not stored in a dense Mat", outname);
+  PetscCheck(match == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Provided block of %s not stored in a dense Mat", outname);
   PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)In, &match, MATSEQDENSE, MATMPIDENSE, ""));
-  PetscCheck(match, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Provided block of %s not stored in a dense Mat", inname);
+  PetscCheck(match == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Provided block of %s not stored in a dense Mat", inname);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -470,11 +470,11 @@ static PetscErrorCode PCMatApplyTranspose_Private(PC pc, Mat X, Mat Y, PetscBool
   PetscCall(PCMatCheckBlocks_Private(pc, X, Y, "input vectors", "output vectors"));
   PetscCall(MatGetSize(Y, NULL, &N1));
   PetscCall(PCSetUp(pc));
-  if (!transpose && pc->ops->matapply) {
+  if (transpose == PETSC_FALSE && pc->ops->matapply) {
     PetscCall(PetscLogEventBegin(PC_MatApply, pc, X, Y, 0));
     PetscUseTypeMethod(pc, matapply, X, Y);
     PetscCall(PetscLogEventEnd(PC_MatApply, pc, X, Y, 0));
-  } else if (transpose && pc->ops->matapplytranspose) {
+  } else if (transpose == PETSC_TRUE && pc->ops->matapplytranspose) {
     PetscCall(PetscLogEventBegin(PC_MatApply, pc, X, Y, 0));
     PetscUseTypeMethod(pc, matapplytranspose, X, Y);
     PetscCall(PetscLogEventEnd(PC_MatApply, pc, X, Y, 0));
@@ -483,7 +483,7 @@ static PetscErrorCode PCMatApplyTranspose_Private(PC pc, Mat X, Mat Y, PetscBool
     for (n1 = 0; n1 < N1; ++n1) {
       PetscCall(MatDenseGetColumnVecRead(X, n1, &cx));
       PetscCall(MatDenseGetColumnVecWrite(Y, n1, &cy));
-      if (!transpose) PetscCall(PCApply(pc, cx, cy));
+      if (transpose == PETSC_FALSE) PetscCall(PCApply(pc, cx, cy));
       else PetscCall(PCApplyTranspose(pc, cx, cy));
       PetscCall(MatDenseRestoreColumnVecWrite(Y, n1, &cy));
       PetscCall(MatDenseRestoreColumnVecRead(X, n1, &cx));
@@ -564,14 +564,14 @@ PetscErrorCode PCApplySymmetricLeft(PC pc, Vec x, Vec y)
   PetscValidHeaderSpecific(x, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(y, VEC_CLASSID, 3);
   PetscCheck(x != y, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_IDN, "x and y must be different vectors");
-  if (pc->erroriffailure) PetscCall(VecValidValues_Internal(x, 2, PETSC_TRUE));
+  if (pc->erroriffailure == PETSC_TRUE) PetscCall(VecValidValues_Internal(x, 2, PETSC_TRUE));
   PetscCall(PCSetUp(pc));
   PetscCall(VecLockReadPush(x));
   PetscCall(PetscLogEventBegin(PC_ApplySymmetricLeft, pc, x, y, 0));
   PetscUseTypeMethod(pc, applysymmetricleft, x, y);
   PetscCall(PetscLogEventEnd(PC_ApplySymmetricLeft, pc, x, y, 0));
   PetscCall(VecLockReadPop(x));
-  if (pc->erroriffailure) PetscCall(VecValidValues_Internal(y, 3, PETSC_FALSE));
+  if (pc->erroriffailure == PETSC_TRUE) PetscCall(VecValidValues_Internal(y, 3, PETSC_FALSE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -601,14 +601,14 @@ PetscErrorCode PCApplySymmetricRight(PC pc, Vec x, Vec y)
   PetscValidHeaderSpecific(x, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(y, VEC_CLASSID, 3);
   PetscCheck(x != y, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_IDN, "x and y must be different vectors");
-  if (pc->erroriffailure) PetscCall(VecValidValues_Internal(x, 2, PETSC_TRUE));
+  if (pc->erroriffailure == PETSC_TRUE) PetscCall(VecValidValues_Internal(x, 2, PETSC_TRUE));
   PetscCall(PCSetUp(pc));
   PetscCall(VecLockReadPush(x));
   PetscCall(PetscLogEventBegin(PC_ApplySymmetricRight, pc, x, y, 0));
   PetscUseTypeMethod(pc, applysymmetricright, x, y);
   PetscCall(PetscLogEventEnd(PC_ApplySymmetricRight, pc, x, y, 0));
   PetscCall(VecLockReadPop(x));
-  if (pc->erroriffailure) PetscCall(VecValidValues_Internal(y, 3, PETSC_FALSE));
+  if (pc->erroriffailure == PETSC_TRUE) PetscCall(VecValidValues_Internal(y, 3, PETSC_FALSE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -641,14 +641,14 @@ PetscErrorCode PCApplyTranspose(PC pc, Vec x, Vec y)
   PetscValidHeaderSpecific(x, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(y, VEC_CLASSID, 3);
   PetscCheck(x != y, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_IDN, "x and y must be different vectors");
-  if (pc->erroriffailure) PetscCall(VecValidValues_Internal(x, 2, PETSC_TRUE));
+  if (pc->erroriffailure == PETSC_TRUE) PetscCall(VecValidValues_Internal(x, 2, PETSC_TRUE));
   PetscCall(PCSetUp(pc));
   PetscCall(VecLockReadPush(x));
   PetscCall(PetscLogEventBegin(PC_Apply, pc, x, y, 0));
   PetscUseTypeMethod(pc, applytranspose, x, y);
   PetscCall(PetscLogEventEnd(PC_Apply, pc, x, y, 0));
   PetscCall(VecLockReadPop(x));
-  if (pc->erroriffailure) PetscCall(VecValidValues_Internal(y, 3, PETSC_FALSE));
+  if (pc->erroriffailure == PETSC_TRUE) PetscCall(VecValidValues_Internal(y, 3, PETSC_FALSE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -708,7 +708,7 @@ PetscErrorCode PCApplyBAorAB(PC pc, PCSide side, Vec x, Vec y, Vec work)
   PetscCheckSameComm(pc, 1, work, 5);
   PetscCheck(x != y, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_IDN, "x and y must be different vectors");
   PetscCheck(side == PC_LEFT || side == PC_SYMMETRIC || side == PC_RIGHT, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_OUTOFRANGE, "Side must be right, left, or symmetric");
-  if (pc->erroriffailure) PetscCall(VecValidValues_Internal(x, 3, PETSC_TRUE));
+  if (pc->erroriffailure == PETSC_TRUE) PetscCall(VecValidValues_Internal(x, 3, PETSC_TRUE));
 
   PetscCall(PCSetUp(pc));
   if (pc->ops->applyBA) {
@@ -726,7 +726,7 @@ PetscErrorCode PCApplyBAorAB(PC pc, PCSide side, Vec x, Vec y, Vec work)
     PetscCall(VecCopy(y, work));
     PetscCall(PCApplySymmetricLeft(pc, work, y));
   }
-  if (pc->erroriffailure) PetscCall(VecValidValues_Internal(y, 4, PETSC_FALSE));
+  if (pc->erroriffailure == PETSC_TRUE) PetscCall(VecValidValues_Internal(y, 4, PETSC_FALSE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -762,10 +762,10 @@ PetscErrorCode PCApplyBAorABTranspose(PC pc, PCSide side, Vec x, Vec y, Vec work
   PetscValidHeaderSpecific(y, VEC_CLASSID, 4);
   PetscValidHeaderSpecific(work, VEC_CLASSID, 5);
   PetscCheck(x != y, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_IDN, "x and y must be different vectors");
-  if (pc->erroriffailure) PetscCall(VecValidValues_Internal(x, 3, PETSC_TRUE));
+  if (pc->erroriffailure == PETSC_TRUE) PetscCall(VecValidValues_Internal(x, 3, PETSC_TRUE));
   if (pc->ops->applyBAtranspose) {
     PetscUseTypeMethod(pc, applyBAtranspose, side, x, y, work);
-    if (pc->erroriffailure) PetscCall(VecValidValues_Internal(y, 4, PETSC_FALSE));
+    if (pc->erroriffailure == PETSC_TRUE) PetscCall(VecValidValues_Internal(y, 4, PETSC_FALSE));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCheck(side == PC_LEFT || side == PC_RIGHT, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_OUTOFRANGE, "Side must be right or left");
@@ -779,7 +779,7 @@ PetscErrorCode PCApplyBAorABTranspose(PC pc, PCSide side, Vec x, Vec y, Vec work
     PetscCall(PCApplyTranspose(pc, work, y));
   }
   /* add support for PC_SYMMETRIC */
-  if (pc->erroriffailure) PetscCall(VecValidValues_Internal(y, 4, PETSC_FALSE));
+  if (pc->erroriffailure == PETSC_TRUE) PetscCall(VecValidValues_Internal(y, 4, PETSC_FALSE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1048,18 +1048,18 @@ PetscErrorCode PCSetUp(PC pc)
   PetscCheck(pc->mat, PetscObjectComm((PetscObject)pc), PETSC_ERR_ORDER, "Missing A matrix. Use PCSetOperators()");
   PetscCheck(pc->pmat, PetscObjectComm((PetscObject)pc), PETSC_ERR_ORDER, "Missing P matrix. Use PCSetOperators()");
 
-  if (pc->setupcalled && pc->reusepreconditioner) {
+  if (pc->setupcalled == PETSC_TRUE && pc->reusepreconditioner == PETSC_TRUE) {
     PetscCall(PetscInfo(pc, "Leaving PC with identical preconditioner since reuse preconditioner is set\n"));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   PetscCall(MatGetState(pc->pmat, &matstate));
-  if (!pc->setupcalled) pc->flag = DIFFERENT_NONZERO_PATTERN;
+  if (pc->setupcalled == PETSC_FALSE) pc->flag = DIFFERENT_NONZERO_PATTERN;
   else {
     PetscBool same;
 
     PetscCall(MatStateCompare(matstate, pc->matstate, &same));
-    if (same) PetscFunctionReturn(PETSC_SUCCESS);
+    if (same == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
     pc->flag = SAME_NONZERO_PATTERN;
     if (matstate.nonzerostate != pc->matstate.nonzerostate) {
       PetscCall(PetscInfo(pc, "Setting up PC with different nonzero pattern\n"));
@@ -1110,7 +1110,7 @@ PetscErrorCode PCSetUpOnBlocks(PC pc)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
-  if (!pc->setupcalled) PetscCall(PCSetUp(pc)); /* "if" to prevent -info extra prints */
+  if (pc->setupcalled == PETSC_FALSE) PetscCall(PCSetUp(pc)); /* "if" to prevent -info extra prints */
   if (!pc->ops->setuponblocks) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(MatSetErrorIfFailure(pc->pmat, pc->erroriffailure));
   PetscCall(PetscLogEventBegin(PC_SetUpOnBlocks, pc, 0, 0, 0));
@@ -1237,7 +1237,7 @@ PetscErrorCode PCSetOperators(PC pc, Mat Amat, Mat Pmat)
   if (Pmat) PetscValidHeaderSpecific(Pmat, MAT_CLASSID, 3);
   if (Amat) PetscCheckSameComm(pc, 1, Amat, 2);
   if (Pmat) PetscCheckSameComm(pc, 1, Pmat, 3);
-  if (pc->setupcalled && pc->mat && pc->pmat && Amat && Pmat) {
+  if (pc->setupcalled == PETSC_TRUE && pc->mat && pc->pmat && Amat && Pmat) {
     PetscCall(MatGetLocalSize(Amat, &m1, &n1));
     PetscCall(MatGetLocalSize(pc->mat, &m2, &n2));
     PetscCheck(m1 == m2 && n1 == n2, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Cannot change local size of Amat after use old sizes %" PetscInt_FMT " %" PetscInt_FMT " new sizes %" PetscInt_FMT " %" PetscInt_FMT, m2, n2, m1, n1);
@@ -1688,7 +1688,7 @@ PetscErrorCode PCLoad(PC newdm, PetscViewer viewer)
   PetscValidHeaderSpecific(newdm, PC_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
-  PetscCheck(isbinary, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid viewer; open viewer with PetscViewerBinaryOpen()");
+  PetscCheck(isbinary == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid viewer; open viewer with PetscViewerBinaryOpen()");
 
   PetscCall(PetscViewerBinaryRead(viewer, &classid, 1, NULL, PETSC_INT));
   PetscCheck(classid == PC_FILE_CLASSID, PetscObjectComm((PetscObject)newdm), PETSC_ERR_ARG_WRONG, "Not PC next in file");
@@ -1779,9 +1779,9 @@ PetscErrorCode PCView(PC pc, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSAWS, &issaws));
 #endif
 
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)pc, viewer));
-    if (!pc->setupcalled) PetscCall(PetscViewerASCIIPrintf(viewer, "  PC has not been set up so information may be incomplete\n"));
+    if (pc->setupcalled == PETSC_FALSE) PetscCall(PetscViewerASCIIPrintf(viewer, "  PC has not been set up so information may be incomplete\n"));
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscTryTypeMethod(pc, view, viewer);
     PetscCall(PetscViewerASCIIPopTab(viewer));
@@ -1807,15 +1807,15 @@ PetscErrorCode PCView(PC pc, PetscViewer viewer)
         if (pc->pmat) PetscCall(MatView(pc->pmat, viewer));
         PetscCall(PetscViewerASCIIPopTab(viewer));
       }
-      if (pop) PetscCall(PetscViewerPopFormat(viewer));
+      if (pop == PETSC_TRUE) PetscCall(PetscViewerPopFormat(viewer));
     }
-  } else if (isstring) {
+  } else if (isstring == PETSC_TRUE) {
     PetscCall(PCGetType(pc, &cstr));
     PetscCall(PetscViewerStringSPrintf(viewer, " PCType: %-7.7s", cstr));
     PetscTryTypeMethod(pc, view, viewer);
     if (pc->mat) PetscCall(MatView(pc->mat, viewer));
     if (pc->pmat && pc->pmat != pc->mat) PetscCall(MatView(pc->pmat, viewer));
-  } else if (isbinary) {
+  } else if (isbinary == PETSC_TRUE) {
     PetscInt    classid = PC_FILE_CLASSID;
     MPI_Comm    comm;
     PetscMPIInt rank;
@@ -1829,7 +1829,7 @@ PetscErrorCode PCView(PC pc, PetscViewer viewer)
       PetscCall(PetscViewerBinaryWrite(viewer, type, 256, PETSC_CHAR));
     }
     PetscTryTypeMethod(pc, view, viewer);
-  } else if (isdraw) {
+  } else if (isdraw == PETSC_TRUE) {
     PetscDraw draw;
     char      str[25];
     PetscReal x, y, bottom, h;
@@ -1849,12 +1849,12 @@ PetscErrorCode PCView(PC pc, PetscViewer viewer)
     PetscTryTypeMethod(pc, view, viewer);
     PetscCall(PetscDrawPopCurrentPoint(draw));
 #if PetscDefined(HAVE_SAWS)
-  } else if (issaws) {
+  } else if (issaws == PETSC_TRUE) {
     PetscMPIInt rank;
 
     PetscCall(PetscObjectName((PetscObject)pc));
     PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
-    if (!((PetscObject)pc)->amsmem && rank == 0) PetscCall(PetscObjectViewSAWs((PetscObject)pc, viewer));
+    if (((PetscObject)pc)->amsmem == PETSC_FALSE && rank == 0) PetscCall(PetscObjectViewSAWs((PetscObject)pc, viewer));
     if (pc->mat) PetscCall(MatView(pc->mat, viewer));
     if (pc->pmat && pc->pmat != pc->mat) PetscCall(MatView(pc->pmat, viewer));
 #endif

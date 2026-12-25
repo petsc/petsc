@@ -18,7 +18,7 @@ PetscFunctionList DMFieldList;
 PetscErrorCode DMFieldRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (DMFieldRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (DMFieldRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   DMFieldRegisterAllCalled = PETSC_TRUE;
   PetscCall(DMFieldRegister(DMFIELDDA, DMFieldCreate_DA));
   PetscCall(DMFieldRegister(DMFIELDDS, DMFieldCreate_DS));

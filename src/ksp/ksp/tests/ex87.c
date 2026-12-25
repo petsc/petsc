@@ -144,7 +144,7 @@ int main(int argc, char **argv)
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PCGetType(pc, &type));
   PetscCall(PetscStrcmp(type, PCFIELDSPLIT, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     KSP               *subksp;
     Mat                pmat;
     const PetscScalar *array;
@@ -156,7 +156,7 @@ int main(int argc, char **argv)
     PetscCall(KSPGetOperators(subksp[1], NULL, &pmat));
     PetscCall(PetscFree(subksp));
     PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)pmat, &flg, MATSEQDENSE, MATMPIDENSE, ""));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(VecGetArrayReadAndMemType(x, &array, type));
       PetscCall(VecRestoreArrayReadAndMemType(x, &array));
       PetscCall(MatDenseGetArrayReadAndMemType(pmat, &array, type + 1));

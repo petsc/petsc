@@ -451,7 +451,7 @@ PetscErrorCode DMDAGetArray(DM da, PetscBool ghosted, void *vptr)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  if (ghosted) {
+  if (ghosted == PETSC_TRUE) {
     for (i = 0; i < DMDA_MAX_WORK_ARRAYS; i++) {
       if (dd->arrayghostedin[i]) {
         *iptr                 = dd->arrayghostedin[i];
@@ -527,7 +527,7 @@ PetscErrorCode DMDAGetArray(DM da, PetscBool ghosted, void *vptr)
 
 done:
   /* add arrays to the checked out list */
-  if (ghosted) {
+  if (ghosted == PETSC_TRUE) {
     for (i = 0; i < DMDA_MAX_WORK_ARRAYS; i++) {
       if (!dd->arrayghostedout[i]) {
         dd->arrayghostedout[i] = *iptr;
@@ -566,7 +566,7 @@ PetscErrorCode DMDARestoreArray(DM da, PetscBool ghosted, void *vptr)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
-  if (ghosted) {
+  if (ghosted == PETSC_TRUE) {
     for (PetscInt i = 0; i < DMDA_MAX_WORK_ARRAYS; i++) {
       if (dd->arrayghostedout[i] == *iptr) {
         iarray_start           = dd->startghostedout[i];

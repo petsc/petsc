@@ -93,7 +93,7 @@ int main(int argc, char **args)
 
   /* Check As is a linear operator: As*(ax + y) = a As*x + As*y */
   PetscCall(MatIsLinear(As, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Shell matrix As is non-linear! Use '-info |grep MatIsLinear' to get detailed report");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Shell matrix As is non-linear! Use '-info |grep MatIsLinear' to get detailed report");
 
   /* Compute right-hand-side vector. */
   PetscCall(MatMult(As, u, b));

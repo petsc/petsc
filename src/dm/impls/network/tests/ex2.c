@@ -23,7 +23,7 @@ static PetscErrorCode StarGraphCreateEdgeList(PetscInt k, PetscBool directin, Pe
   *ne = k;
   PetscCall(PetscCalloc1(2 * k, edgelist));
 
-  if (directin) {
+  if (directin == PETSC_TRUE) {
     for (PetscInt i = 0; i < k; i++) {
       (*edgelist)[2 * i]     = i + 1;
       (*edgelist)[2 * i + 1] = 0;
@@ -195,7 +195,7 @@ int main(int argc, char **argv)
   PetscCall(StarGraphCreate(PETSC_COMM_WORLD, dofv, dofe, ne, PETSC_TRUE, &dm));
 
   PetscCall(DMNetworkDistribute(&dm, 0));
-  if (viewCSV) { /* CSV View of network with coordinates */
+  if (viewCSV == PETSC_TRUE) { /* CSV View of network with coordinates */
     PetscCall(PetscViewerPushFormat(PETSC_VIEWER_STDOUT_WORLD, PETSC_VIEWER_ASCII_CSV));
     PetscCall(DMView(dm, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(PetscViewerPopFormat(PETSC_VIEWER_STDOUT_WORLD));

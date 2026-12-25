@@ -15,7 +15,7 @@ int main(int argc, char **args)
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-m", &m, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-check_assemblies", &check_assemblies, NULL));
-  if (check_assemblies) PetscCall(PetscLogDefaultBegin());
+  if (check_assemblies == PETSC_TRUE) PetscCall(PetscLogDefaultBegin());
 
   for (i = 0; i < 2; i++) {
     /* Create the matrix and set it to contain explicit zero entries on the diagonal. */
@@ -56,7 +56,7 @@ int main(int argc, char **args)
 
     /* C = A*A is the identity, built on the device by some GPU types. It has a full diagonal, so MatDiagonalSet()
        and MatShift() must update it in place on every rank, including one with no rows when m is 1 */
-    if (check_assemblies) {
+    if (check_assemblies == PETSC_TRUE) {
       Mat                C;
       PetscLogEvent      assembly;
       PetscEventPerfInfo before, after;

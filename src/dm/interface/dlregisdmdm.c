@@ -50,7 +50,7 @@ PetscErrorCode DMInitializePackage(void)
   PetscBool opt, pkg;
 
   PetscFunctionBegin;
-  if (DMPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (DMPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   DMPackageInitialized = PETSC_TRUE;
 
   /* Register Classes */
@@ -186,9 +186,9 @@ PetscErrorCode DMInitializePackage(void)
 
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("dm", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(DM_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(DM_CLASSID));
   }
 
   PetscCall(DMGenerateRegisterAll());
@@ -243,7 +243,7 @@ PetscErrorCode PetscFEInitializePackage(void)
   PetscBool opt, pkg;
 
   PetscFunctionBegin;
-  if (PetscFEPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscFEPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscFEPackageInitialized = PETSC_TRUE;
 
   /* Register Classes */
@@ -270,9 +270,9 @@ PetscErrorCode PetscFEInitializePackage(void)
   }
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("fe", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(PETSCFE_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(PETSCFE_CLASSID));
   }
   /* Register package finalizer */
   PetscCall(PetscRegisterFinalize(PetscFEFinalizePackage));
@@ -316,7 +316,7 @@ PetscErrorCode PetscFVInitializePackage(void)
   PetscBool opt, pkg;
 
   PetscFunctionBegin;
-  if (PetscFVPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscFVPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscFVPackageInitialized = PETSC_TRUE;
 
   /* Register Classes */
@@ -336,11 +336,11 @@ PetscErrorCode PetscFVInitializePackage(void)
   }
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("fv", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(PETSCFV_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(PETSCFV_CLASSID));
     PetscCall(PetscStrInList("limiter", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(PETSCLIMITER_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(PETSCLIMITER_CLASSID));
   }
   /* Register package finalizer */
   PetscCall(PetscRegisterFinalize(PetscFVFinalizePackage));
@@ -382,7 +382,7 @@ PetscErrorCode PetscDSInitializePackage(void)
   PetscBool opt, pkg;
 
   PetscFunctionBegin;
-  if (PetscDSPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscDSPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscDSPackageInitialized = PETSC_TRUE;
 
   /* Register Classes */
@@ -400,9 +400,9 @@ PetscErrorCode PetscDSInitializePackage(void)
   }
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("ds", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(PETSCDS_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(PETSCDS_CLASSID));
   }
   /* Register package finalizer */
   PetscCall(PetscRegisterFinalize(PetscDSFinalizePackage));

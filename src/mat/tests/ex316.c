@@ -34,12 +34,12 @@ int main(int argc, char **args)
   */
   for (i = 0; i < nl * bs; i++) {
     drop = (PetscBool)(i / bs == nl - 1);
-    if (partial && rank == size - 1) drop = (PetscBool)(i == nl * bs - 1);
-    if (drop) continue;
+    if (partial == PETSC_TRUE && rank == size - 1) drop = (PetscBool)(i == nl * bs - 1);
+    if (drop == PETSC_TRUE) continue;
     v = 2.0;
     PetscCall(MatSetValuesLocal(A, 1, &i, 1, &i, &v, ADD_VALUES));
     for (j = i - 1; j <= i + 1; j += 2) {
-      if (j < 0 || j >= (partial && rank == size - 1 ? nl * bs - 1 : (nl - 1) * bs)) continue;
+      if (j < 0 || j >= (partial == PETSC_TRUE && rank == size - 1 ? nl * bs - 1 : (nl - 1) * bs)) continue;
       v = -1.0;
       PetscCall(MatSetValuesLocal(A, 1, &i, 1, &j, &v, ADD_VALUES));
     }
@@ -63,7 +63,7 @@ int main(int argc, char **args)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Block sizes after MatISFixLocalEmpty %" PetscInt_FMT " %" PetscInt_FMT "\n", rbs, cbs));
 
   PetscCall(MatMultEqual(A, B, 5, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatISFixLocalEmpty changed the operator");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatISFixLocalEmpty changed the operator");
 
   PetscCall(MatDestroy(&A));
   PetscCall(MatDestroy(&B));

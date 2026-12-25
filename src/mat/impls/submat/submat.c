@@ -285,13 +285,13 @@ PetscErrorCode MatSubMatrixVirtualUpdate(Mat N, Mat A, IS isrow, IS iscol)
   PetscValidHeaderSpecific(isrow, IS_CLASSID, 3);
   PetscValidHeaderSpecific(iscol, IS_CLASSID, 4);
   PetscCall(PetscObjectTypeCompare((PetscObject)N, MATSUBMATRIX, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Matrix has wrong type");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Matrix has wrong type");
 
   Na = (Mat_SubVirtual *)N->data;
   PetscCall(ISEqual(isrow, Na->isrow, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Cannot update submatrix with different row indices");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Cannot update submatrix with different row indices");
   PetscCall(ISEqual(iscol, Na->iscol, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Cannot update submatrix with different column indices");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Cannot update submatrix with different column indices");
 
   PetscCall(PetscFree(N->defaultvectype));
   PetscCall(PetscStrallocpy(A->defaultvectype, &N->defaultvectype));

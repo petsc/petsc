@@ -63,7 +63,7 @@ static PetscErrorCode MatDenseOrthogonalRangeOrComplement(Mat A, PetscBool range
   if (!rwork) PetscCall(PetscFree(sing));
   if (!work) PetscCall(PetscFree(uwork));
   /* create B */
-  if (!range) {
+  if (range == PETSC_FALSE) {
     PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, nr, nr - i, NULL, B));
     PetscCall(MatDenseGetArray(*B, &data));
     PetscCall(PetscArraycpy(data, U + nr * i, (nr - i) * nr));
@@ -111,7 +111,7 @@ static PetscErrorCode PCBDDCComputeNedelecChangeEdge(Mat lG, IS edge, IS extrow,
   PetscCall(MatDenseOrthogonalRangeOrComplement(GEd, PETSC_FALSE, 5 * esize, work, rwork, GKins));
   PetscCall(MatGetSize(*GKins, NULL, &ncomp));
   PetscCheck(!corners || ncomp == 1, PETSC_COMM_SELF, PETSC_ERR_SUP, "Cannot generate the coarse discrete gradient with complement dimension %" PetscInt_FMT, ncomp);
-  if (check) {
+  if (check == PETSC_TRUE) {
     const PetscScalar *phi;
     PetscScalar       *orth;
     PetscReal          bnorm2 = 0.0, tol = 100.0 * PETSC_SQRT_MACHINE_EPSILON;
@@ -271,18 +271,18 @@ static PetscErrorCode PCBDDCViewNedelecCoarseGradientNullSpace_Private(PC pc, Pe
 {
   PC_BDDC     *pcbddc = (PC_BDDC *)pc->data;
   PetscScalar *lvals;
-  PetscInt     i, k, nnull = nvecs + (has_const ? 1 : 0);
+  PetscInt     i, k, nnull = nvecs + (has_const == PETSC_TRUE ? 1 : 0);
 
   PetscFunctionBegin;
   PetscCall(PetscMalloc1(nv, &lvals));
   for (k = 0; k < nnull; k++) {
     PetscReal max_abs = 0.0, max_rel = 0.0;
 
-    if (has_const && !k)
+    if (has_const == PETSC_TRUE && !k)
       for (i = 0; i < nv; i++) lvals[i] = 1.0;
     else {
       const PetscScalar *gvals;
-      PetscInt           v = k - (has_const ? 1 : 0);
+      PetscInt           v = k - (has_const == PETSC_TRUE ? 1 : 0);
 
       PetscCall(VecGetArrayRead(vecs[v], &gvals));
       PetscCall(PetscSFBcastBegin(sf, MPIU_SCALAR, gvals, lvals, MPI_REPLACE));
@@ -301,9 +301,10 @@ static PetscErrorCode PCBDDCViewNedelecCoarseGradientNullSpace_Private(PC pc, Pe
       max_abs = PetscMax(max_abs, res);
       max_rel = PetscMax(max_rel, res / PetscMax(scale, PETSC_SMALL));
     }
-    if (has_const && !k) PetscCall(PetscViewerASCIISynchronizedPrintf(pcbddc->dbg_viewer, "Subdomain %04d coarse discrete gradient nullspace constant error: absolute %1.14e, relative %1.14e\n", PetscGlobalRank, (double)max_abs, (double)max_rel));
+    if (has_const == PETSC_TRUE && !k)
+      PetscCall(PetscViewerASCIISynchronizedPrintf(pcbddc->dbg_viewer, "Subdomain %04d coarse discrete gradient nullspace constant error: absolute %1.14e, relative %1.14e\n", PetscGlobalRank, (double)max_abs, (double)max_rel));
     else
-      PetscCall(PetscViewerASCIISynchronizedPrintf(pcbddc->dbg_viewer, "Subdomain %04d coarse discrete gradient nullspace vector %" PetscInt_FMT " error: absolute %1.14e, relative %1.14e\n", PetscGlobalRank, k - (has_const ? 1 : 0), (double)max_abs, (double)max_rel));
+      PetscCall(PetscViewerASCIISynchronizedPrintf(pcbddc->dbg_viewer, "Subdomain %04d coarse discrete gradient nullspace vector %" PetscInt_FMT " error: absolute %1.14e, relative %1.14e\n", PetscGlobalRank, k - (has_const == PETSC_TRUE ? 1 : 0), (double)max_abs, (double)max_rel));
   }
   PetscCall(PetscViewerFlush(pcbddc->dbg_viewer));
   PetscCall(PetscFree(lvals));
@@ -373,7 +374,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
   PetscCall(VecRestoreArrayRead(matis->counter, (const PetscScalar **)&vals));
   lrc[1] = lrc[0];
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &lrc[1], 1, MPI_C_BOOL, MPI_LOR, comm));
-  if (!lrc[1]) PetscFunctionReturn(PETSC_SUCCESS);
+  if (lrc[1] == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
 
   /* Share user vertices before expanding them to all dofs on the same mesh edge. */
   if (pcbddc->user_primal_vertices_local && !pcbddc->user_primal_vertices) PetscCall(PCBDDCConsistencyCheckIS(pc, MPI_LOR, &pcbddc->user_primal_vertices_local));
@@ -392,9 +393,9 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
     PetscInt  rst, ren, *idx;
     PetscBool congruent;
 
-    PetscCheck(global, comm, PETSC_ERR_ARG_INCOMP, "Automatic Nedelec field detection requires the discrete gradient in the global ordering for all dofs");
+    PetscCheck(global == PETSC_TRUE, comm, PETSC_ERR_ARG_INCOMP, "Automatic Nedelec field detection requires the discrete gradient in the global ordering for all dofs");
     PetscCall(PetscLayoutCompare(pcbddc->discretegradient->rmap, pc->pmat->rmap, &congruent));
-    PetscCheck(congruent, comm, PETSC_ERR_ARG_INCOMP, "The discrete gradient and preconditioning matrix must have congruent row layouts for automatic Nedelec field detection");
+    PetscCheck(congruent == PETSC_TRUE, comm, PETSC_ERR_ARG_INCOMP, "The discrete gradient and preconditioning matrix must have congruent row layouts for automatic Nedelec field detection");
     PetscCall(PetscArrayzero(matis->sf_leafdata, n));
     PetscCall(PetscArrayzero(matis->sf_rootdata, pc->pmat->rmap->n));
     PetscCall(MatGetOwnershipRange(pcbddc->discretegradient, &rst, &ren));
@@ -414,12 +415,12 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
   } else SETERRQ(comm, PETSC_ERR_USER, "The Nedelec field has to be specified when multiple fields are present");
 
   /* Sanity checks */
-  PetscCheck(order || conforming, comm, PETSC_ERR_SUP, "Variable order and non-conforming spaces are not supported at the same time");
+  PetscCheck(order || conforming == PETSC_TRUE, comm, PETSC_ERR_SUP, "Variable order and non-conforming spaces are not supported at the same time");
   PetscCheck(!pcbddc->user_ChangeOfBasisMatrix, comm, PETSC_ERR_SUP, "Cannot generate Nedelec support with user defined change of basis");
   PetscCheck(!order || (ne % order == 0), PETSC_COMM_SELF, PETSC_ERR_USER, "The number of local edge dofs %" PetscInt_FMT " is not a multiple of the order %" PetscInt_FMT, ne, order);
 
   /* Just set primal dofs and return */
-  if (setprimal) {
+  if (setprimal == PETSC_TRUE) {
     IS        enedfieldlocal;
     PetscInt *eidxs;
 
@@ -455,7 +456,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
     PetscCall(ISLocalToGlobalMappingApplyIS(al2g, nedfieldlocal, &is));
     PetscCall(ISLocalToGlobalMappingCreateIS(is, &al2g));
     /* need to map from the local Nedelec field to global numbering (for Nedelec only) */
-    if (global) {
+    if (global == PETSC_TRUE) {
       PetscCall(PetscObjectReference((PetscObject)al2g));
       el2g = al2g;
     } else {
@@ -500,13 +501,13 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
 
   /* There's no way to detect all possible corner candidates in a element-by-element case in a pure algebraic setting
      Firedrake attaches a index set to identify them upfront. If it is present, we assume we are in such a case */
-  if (matis->allow_repeated) PetscCall(PetscObjectQuery((PetscObject)pcbddc->discretegradient, "_elements_corners", (PetscObject *)&elements_corners));
+  if (matis->allow_repeated == PETSC_TRUE) PetscCall(PetscObjectQuery((PetscObject)pcbddc->discretegradient, "_elements_corners", (PetscObject *)&elements_corners));
 
   /* drop connections with interior edges to avoid unneeded communications and memory movements */
   PetscCall(MatViewFromOptions(pcbddc->discretegradient, (PetscObject)pc, "-pc_bddc_discrete_gradient_view"));
   PetscCall(MatDuplicate(pcbddc->discretegradient, MAT_COPY_VALUES, &G));
   PetscCall(MatSetOption(G, MAT_KEEP_NONZERO_PATTERN, PETSC_FALSE));
-  if (global) {
+  if (global == PETSC_TRUE) {
     PetscInt rst;
 
     PetscCall(MatGetOwnershipRange(G, &rst, NULL));
@@ -540,7 +541,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
   PetscCall(MatConvert(lGall, MATIS, MAT_INITIAL_MATRIX, &lGis));
   PetscCall(MatDestroy(&lGall));
   PetscCall(MatISGetLocalMat(lGis, &lG));
-  if (matis->allow_repeated) { /* multi-element support */
+  if (matis->allow_repeated == PETSC_TRUE) { /* multi-element support */
     Mat                   *lGn, B;
     IS                    *is_rows, *tcols, tmap, nmap;
     PetscInt               subnv;
@@ -631,7 +632,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
   PetscCall(MatDestroy(&G));
   PetscCall(MatDestroy(&lGis));
 
-  if (print) {
+  if (print == PETSC_TRUE) {
     PetscCall(PetscObjectSetName((PetscObject)lG, "initial_lG"));
     PetscCall(MatView(lG, NULL));
   }
@@ -689,7 +690,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
     if ((ecount[i] > 2 && !PetscBTLookup(btbd, i)) || (ecount[i] == 2 && PetscBTLookup(btb, i))) PetscCall(PetscBTSet(btee, i));
   }
   PetscCall(PetscMalloc1(ne, &marks));
-  if (!conforming || pcbddc->user_primal_vertices_local) {
+  if (conforming == PETSC_FALSE || pcbddc->user_primal_vertices_local) {
     PetscCall(MatTranspose(lGe, MAT_INITIAL_MATRIX, &lGt));
     PetscCall(MatGetRowIJ(lGt, 0, PETSC_FALSE, PETSC_FALSE, &i, &iit, &jjt, &done));
   }
@@ -745,7 +746,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
       continue;
     }
     /* set badly connected edge dofs as primal */
-    if (!conforming) {
+    if (conforming == PETSC_FALSE) {
       if (ii[i + 1] - ii[i] != order + 1) { /* every row of G on the coarse edge should list order+1 nodal dofs */
         marks[cum++] = i;
         PetscCall(PetscBTSet(bte, i));
@@ -783,7 +784,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
   PetscCall(PetscBTDestroy(&btee));
   PetscCall(MatSeqAIJRestoreArray(lGe, &vals));
   PetscCall(MatRestoreRowIJ(lGe, 0, PETSC_FALSE, PETSC_FALSE, &i, &ii, &jj, &done));
-  if (!conforming || pcbddc->user_primal_vertices_local) {
+  if (conforming == PETSC_FALSE || pcbddc->user_primal_vertices_local) {
     PetscCall(MatRestoreRowIJ(lGt, 0, PETSC_FALSE, PETSC_FALSE, &i, &iit, &jjt, &done));
     PetscCall(MatDestroy(&lGt));
   }
@@ -799,7 +800,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
     PetscCall(ISRestoreIndices(elements_corners, &idxs));
   }
 
-  if (matis->allow_repeated) { /* assign a uniq global id to edge local subsets and communicate it with nodal space */
+  if (matis->allow_repeated == PETSC_TRUE) { /* assign a uniq global id to edge local subsets and communicate it with nodal space */
     PetscSF   emlsf, vmlsf;
     PetscInt *eleaves, *vleaves, *meleaves, *mvleaves;
     PetscInt  cum_subs = 0, n_subs = pcbddc->n_local_subs, bs, emnr, emnl, vmnr, vmnl;
@@ -879,7 +880,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
   }
 
   PetscCall(MatTranspose(lGe, MAT_INITIAL_MATRIX, &lGt));
-  if (print) {
+  if (print == PETSC_TRUE) {
     PetscCall(PetscObjectSetName((PetscObject)lGe, "edgerestr_lG"));
     PetscCall(MatView(lGe, NULL));
     PetscCall(PetscObjectSetName((PetscObject)lGt, "edgerestr_lGt"));
@@ -898,7 +899,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
       PetscCheck(vorder - test <= PETSC_SQRT_MACHINE_EPSILON, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected value for vorder: %g (%" PetscInt_FMT ")", (double)vorder, test);
       ord = 1;
     }
-    for (j = ii[i]; j < ii[i + 1] && sneighs; j++) {
+    for (j = ii[i]; j < ii[i + 1] && sneighs == PETSC_TRUE; j++) {
       const PetscInt e = jj[j];
 
       if (PetscBTLookup(btbd, e)) {
@@ -919,15 +920,15 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
       }
     }
     if (elements_corners) test = 0;
-    if (!sneighs || test >= 3 * ord || bdir) { /* splitpoints */
-      if (print) PetscCall(PetscPrintf(PETSC_COMM_SELF, "SPLITPOINT %" PetscInt_FMT " (%s %s %s)\n", i, PetscBools[!sneighs], PetscBools[test >= 3 * ord], PetscBools[bdir]));
+    if (sneighs == PETSC_FALSE || test >= 3 * ord || bdir == PETSC_TRUE) { /* splitpoints */
+      if (print == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "SPLITPOINT %" PetscInt_FMT " (%s %s %s)\n", i, PetscBools[sneighs == PETSC_FALSE], PetscBools[test >= 3 * ord], PetscBools[bdir]));
       PetscCall(PetscBTSet(btv, i));
     } else if (test == ord) {
       if (order == 1 || (!order && ii[i + 1] - ii[i] == 1)) {
-        if (print) PetscCall(PetscPrintf(PETSC_COMM_SELF, "ENDPOINT %" PetscInt_FMT "\n", i));
+        if (print == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "ENDPOINT %" PetscInt_FMT "\n", i));
         PetscCall(PetscBTSet(btv, i));
       } else if (!elements_corners) {
-        if (print) PetscCall(PetscPrintf(PETSC_COMM_SELF, "CORNER CANDIDATE %" PetscInt_FMT "\n", i));
+        if (print == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "CORNER CANDIDATE %" PetscInt_FMT "\n", i));
         PetscCall(PetscBTSet(btvcand, i));
       }
     }
@@ -936,12 +937,12 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
 
   /* a candidate is valid if it is connected to another candidate via a non-primal edge dof */
   if (order != 1) {
-    if (print) PetscCall(PetscPrintf(PETSC_COMM_SELF, "INSPECTING CANDIDATES\n"));
+    if (print == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "INSPECTING CANDIDATES\n"));
     PetscCall(MatGetRowIJ(lGe, 0, PETSC_FALSE, PETSC_FALSE, &i, &iit, &jjt, &done));
     for (i = 0; i < nv; i++) {
       if (PetscBTLookup(btvcand, i)) {
         PetscBool found = PETSC_FALSE;
-        for (j = ii[i]; j < ii[i + 1] && !found; j++) {
+        for (j = ii[i]; j < ii[i + 1] && found == PETSC_FALSE; j++) {
           PetscInt k, e = jj[j];
           if (PetscBTLookup(bte, e)) continue;
           for (k = iit[e]; k < iit[e + 1]; k++) {
@@ -952,11 +953,11 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
             }
           }
         }
-        if (!found) {
-          if (print) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  CANDIDATE %" PetscInt_FMT " CLEARED\n", i));
+        if (found == PETSC_FALSE) {
+          if (print == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  CANDIDATE %" PetscInt_FMT " CLEARED\n", i));
           PetscCall(PetscBTClear(btvcand, i));
         } else {
-          if (print) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  CANDIDATE %" PetscInt_FMT " ACCEPTED\n", i));
+          if (print == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  CANDIDATE %" PetscInt_FMT " ACCEPTED\n", i));
         }
       }
     }
@@ -977,7 +978,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
     if (vcount[i] > 1) PetscCall(PetscBTSet(btvi, i));
   }
 
-  if (matis->allow_repeated) {
+  if (matis->allow_repeated == PETSC_TRUE) {
     PetscCall(PetscFree(eneighs[0]));
     PetscCall(PetscFree(vneighs[0]));
     PetscCall(PetscFree(eneighs));
@@ -993,7 +994,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
   for (i = 0; i < nv; i++)
     if (PetscUnlikely(PetscBTLookup(btv, i))) sfvleaves[i] = 1;
 
-  if (print) {
+  if (print == PETSC_TRUE) {
     IS tbz;
 
     cum = 0;
@@ -1021,7 +1022,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
     } else if (!PetscBTLookup(btvi, i)) vmarks[cum++] = i;
   }
   PetscCall(PetscBTDestroy(&btvi));
-  if (print) {
+  if (print == PETSC_TRUE) {
     IS tbz;
 
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, cum, vmarks, PETSC_COPY_VALUES, &tbz));
@@ -1036,7 +1037,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
   /* Recompute G */
   PetscCall(MatDestroy(&lG));
   PetscCall(MatTranspose(lGt, MAT_INITIAL_MATRIX, &lG));
-  if (print) {
+  if (print == PETSC_TRUE) {
     PetscCall(PetscObjectSetName((PetscObject)lG, "used_lG"));
     PetscCall(MatView(lG, NULL));
     PetscCall(PetscObjectSetName((PetscObject)lGt, "used_lGt"));
@@ -1050,7 +1051,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
   }
   if (fl2g) PetscCall(ISLocalToGlobalMappingApply(fl2g, cum, marks, marks));
   PetscCall(ISCreateGeneral(comm, cum, marks, PETSC_COPY_VALUES, &primals));
-  if (print) {
+  if (print == PETSC_TRUE) {
     PetscCall(PetscObjectSetName((PetscObject)primals, "prescribed_primal_dofs"));
     PetscCall(ISView(primals, NULL));
   }
@@ -1083,7 +1084,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
         PetscCheck(pcbddc->mat_graph->nvtxs_csr == n, PETSC_COMM_SELF, PETSC_ERR_USER, "Invalid size of CSR graph %" PetscInt_FMT ". Should be %" PetscInt_FMT, pcbddc->mat_graph->nvtxs_csr, n);
         iiu = pcbddc->mat_graph->xadj;
         jju = pcbddc->mat_graph->adjncy;
-      } else if (pcbddc->use_local_adj) {
+      } else if (pcbddc->use_local_adj == PETSC_TRUE) {
         rest = PETSC_TRUE;
         PetscCall(MatGetRowIJ(matis->A, 0, PETSC_TRUE, PETSC_FALSE, &i, (const PetscInt **)&iiu, (const PetscInt **)&jju, &done));
       } else {
@@ -1127,8 +1128,8 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
       }
       PetscCall(ISRestoreIndices(nedfieldlocal, &idxs));
       PetscCall(PCBDDCSetLocalAdjacencyGraph(pc, n, iia, jja, PETSC_OWN_POINTER));
-      if (rest) PetscCall(MatRestoreRowIJ(matis->A, 0, PETSC_TRUE, PETSC_FALSE, &i, (const PetscInt **)&iiu, (const PetscInt **)&jju, &done));
-      if (free) PetscCall(PetscFree2(iiu, jju));
+      if (rest == PETSC_TRUE) PetscCall(MatRestoreRowIJ(matis->A, 0, PETSC_TRUE, PETSC_FALSE, &i, (const PetscInt **)&iiu, (const PetscInt **)&jju, &done));
+      if (free == PETSC_TRUE) PetscCall(PetscFree2(iiu, jju));
       PetscCall(PetscBTDestroy(&btf));
     } else {
       PetscCall(PCBDDCSetLocalAdjacencyGraph(pc, n, ii, jj, PETSC_COPY_VALUES));
@@ -1166,7 +1167,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
   PetscCall(ISGetIndices(primals, &idxs));
   for (i = 0; i < cum; i++) marks[idxs[i]] = nee + 1;
   PetscCall(ISRestoreIndices(primals, &idxs));
-  if (print) {
+  if (print == PETSC_TRUE) {
     PetscCall(PetscObjectSetName((PetscObject)primals, "obtained_primal_dofs"));
     PetscCall(ISView(primals, NULL));
   }
@@ -1192,21 +1193,22 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
     if (!size && nedfieldlocal) continue;
     PetscCheck(size, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected zero sized edge %" PetscInt_FMT, i);
     PetscCall(ISGetIndices(eedges[i], &idxs));
-    if (print) {
+    if (print == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "ENDPOINTS ANALYSIS EDGE %" PetscInt_FMT "\n", i));
       PetscCall(ISView(eedges[i], NULL));
     }
     for (j = 0; j < size; j++) {
       PetscInt k, ee = idxs[j];
-      if (print) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  idx %" PetscInt_FMT "\n", ee));
+      if (print == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  idx %" PetscInt_FMT "\n", ee));
       for (k = ii[ee]; k < ii[ee + 1]; k++) {
-        if (print) PetscCall(PetscPrintf(PETSC_COMM_SELF, "    inspect %" PetscInt_FMT "\n", jj[k]));
+        if (print == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "    inspect %" PetscInt_FMT "\n", jj[k]));
         if (PetscBTLookup(btv, jj[k])) {
-          if (print) PetscCall(PetscPrintf(PETSC_COMM_SELF, "      corner found (already set) %" PetscInt_FMT "\n", jj[k]));
+          if (print == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "      corner found (already set) %" PetscInt_FMT "\n", jj[k]));
         } else if (PetscBTLookup(btvcand, jj[k])) { /* is it ok? */
           PetscBool corner = PETSC_FALSE;
           for (PetscInt k2 = iit[jj[k]]; k2 < iit[jj[k] + 1]; k2++) {
-            if (print) PetscCall(PetscPrintf(PETSC_COMM_SELF, "        INSPECTING %" PetscInt_FMT ": mark %" PetscInt_FMT " (ref mark %" PetscInt_FMT "), boundary %d\n", jjt[k2], marks[jjt[k2]], mark, (int)!!PetscBTLookup(btb, jjt[k2])));
+            if (print == PETSC_TRUE)
+              PetscCall(PetscPrintf(PETSC_COMM_SELF, "        INSPECTING %" PetscInt_FMT ": mark %" PetscInt_FMT " (ref mark %" PetscInt_FMT "), boundary %d\n", jjt[k2], marks[jjt[k2]], mark, (int)!!PetscBTLookup(btb, jjt[k2])));
             /* it's a corner if either is connected with an edge dof belonging to a different cc or
                if the edge dof lie on the natural part of the boundary */
             if ((marks[jjt[k2]] && marks[jjt[k2]] != mark) || (!marks[jjt[k2]] && PetscBTLookup(btb, jjt[k2]))) {
@@ -1214,11 +1216,11 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
               break;
             }
           }
-          if (corner) { /* found the nodal dof corresponding to the endpoint of the edge */
-            if (print) PetscCall(PetscPrintf(PETSC_COMM_SELF, "        corner found %" PetscInt_FMT "\n", jj[k]));
+          if (corner == PETSC_TRUE) { /* found the nodal dof corresponding to the endpoint of the edge */
+            if (print == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "        corner found %" PetscInt_FMT "\n", jj[k]));
             PetscCall(PetscBTSet(btv, jj[k]));
           } else {
-            if (print) PetscCall(PetscPrintf(PETSC_COMM_SELF, "        no corners found\n"));
+            if (print == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "        no corners found\n"));
           }
         }
       }
@@ -1276,7 +1278,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
        if it is the case, mark this edge for a second pass */
     if (cum != size - 1 || found != 2) {
       PetscCall(PetscBTSet(bter, i));
-      if (print) {
+      if (print == PETSC_TRUE) {
         PetscCall(PetscObjectSetName((PetscObject)eedges[i], "error_edge"));
         PetscCall(ISView(eedges[i], NULL));
         PetscCall(PetscObjectSetName((PetscObject)extcols[i], "error_extcol"));
@@ -1287,7 +1289,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
   }
   /* PetscCheck(!eerr,PETSC_COMM_SELF,PETSC_ERR_PLIB,"Unexpected SIZE OF EDGE > EXTCOL FIRST PASS"); */
   PetscCallMPI(MPIU_Allreduce(&eerr, &done, 1, MPI_C_BOOL, MPI_LOR, comm));
-  if (done) {
+  if (done == PETSC_TRUE) {
     PetscInt *newprimals;
 
     PetscCall(PetscMalloc1(ne, &newprimals));
@@ -1296,7 +1298,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
     PetscCall(PetscArraycpy(newprimals, idxs, cum));
     PetscCall(ISRestoreIndices(primals, &idxs));
     PetscCall(MatGetRowIJ(lGt, 0, PETSC_FALSE, PETSC_FALSE, &i, &iit, &jjt, &done));
-    if (print) PetscCall(PetscPrintf(PETSC_COMM_SELF, "DOING SECOND PASS (eerr %s)\n", PetscBools[eerr]));
+    if (print == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "DOING SECOND PASS (eerr %s)\n", PetscBools[eerr]));
     for (i = 0; i < nee; i++) {
       PetscBool has_candidates = PETSC_FALSE;
       if (PetscBTLookup(bter, i)) {
@@ -1307,46 +1309,46 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
         /* for (j=0;j<size;j++) newprimals[cum++] = idxs[j]; */
         for (j = 0; j < size; j++) {
           PetscInt k, ee = idxs[j];
-          if (print) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Inspecting edge dof %" PetscInt_FMT " [%" PetscInt_FMT " %" PetscInt_FMT ")\n", ee, ii[ee], ii[ee + 1]));
+          if (print == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Inspecting edge dof %" PetscInt_FMT " [%" PetscInt_FMT " %" PetscInt_FMT ")\n", ee, ii[ee], ii[ee + 1]));
           for (k = ii[ee]; k < ii[ee + 1]; k++) {
             /* set all candidates located on the edge as corners */
             if (PetscBTLookup(btvcand, jj[k])) {
               PetscInt k2, vv = jj[k];
               has_candidates = PETSC_TRUE;
-              if (print) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Candidate set to vertex %" PetscInt_FMT "\n", vv));
+              if (print == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Candidate set to vertex %" PetscInt_FMT "\n", vv));
               PetscCall(PetscBTSet(btv, vv));
               /* set all edge dofs connected to candidate as primals */
               for (k2 = iit[vv]; k2 < iit[vv + 1]; k2++) {
                 if (marks[jjt[k2]] == mark) {
                   PetscInt k3, ee2 = jjt[k2];
-                  if (print) PetscCall(PetscPrintf(PETSC_COMM_SELF, "    Connected edge dof set to primal %" PetscInt_FMT "\n", ee2));
+                  if (print == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "    Connected edge dof set to primal %" PetscInt_FMT "\n", ee2));
                   newprimals[cum++] = ee2;
                   marks[ee2]        = 0;
                   /* finally set the new corners */
                   for (k3 = ii[ee2]; k3 < ii[ee2 + 1]; k3++) {
-                    if (print) PetscCall(PetscPrintf(PETSC_COMM_SELF, "      Connected nodal dof set to vertex %" PetscInt_FMT "\n", jj[k3]));
+                    if (print == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "      Connected nodal dof set to vertex %" PetscInt_FMT "\n", jj[k3]));
                     PetscCall(PetscBTSet(btv, jj[k3]));
                   }
                 }
               }
             } else {
-              if (print) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Not a candidate vertex %" PetscInt_FMT "\n", jj[k]));
+              if (print == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Not a candidate vertex %" PetscInt_FMT "\n", jj[k]));
             }
           }
         }
-        if (!has_candidates) { /* circular edge */
+        if (has_candidates == PETSC_FALSE) { /* circular edge */
           PetscInt k, ee = idxs[0], *tmarks;
 
           PetscCall(PetscCalloc1(ne, &tmarks));
-          if (print) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Circular edge %" PetscInt_FMT "\n", i));
+          if (print == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Circular edge %" PetscInt_FMT "\n", i));
           for (k = ii[ee]; k < ii[ee + 1]; k++) {
-            if (print) PetscCall(PetscPrintf(PETSC_COMM_SELF, "    Set to corner %" PetscInt_FMT "\n", jj[k]));
+            if (print == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "    Set to corner %" PetscInt_FMT "\n", jj[k]));
             PetscCall(PetscBTSet(btv, jj[k]));
             for (PetscInt k2 = iit[jj[k]]; k2 < iit[jj[k] + 1]; k2++) tmarks[jjt[k2]]++;
           }
           for (j = 0; j < size; j++) {
             if (tmarks[idxs[j]] > 1) {
-              if (print) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Edge dof set to primal %" PetscInt_FMT "\n", idxs[j]));
+              if (print == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Edge dof set to primal %" PetscInt_FMT "\n", idxs[j]));
               newprimals[cum++] = idxs[j];
             }
           }
@@ -1400,7 +1402,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
       for (j = 0; j < size; j++) marks[idxs[j]] = mark;
       PetscCall(ISRestoreIndices(eedges[i], &idxs));
     }
-    if (print) {
+    if (print == PETSC_TRUE) {
       PetscCall(PetscObjectSetName((PetscObject)primals, "obtained_primal_dofs_secondpass"));
       PetscCall(ISView(primals, NULL));
     }
@@ -1426,7 +1428,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
       PetscCall(PetscSortIntWithArray(cum, gidxs, extrow));
       PetscCall(ISCreateGeneral(PETSC_COMM_SELF, cum, extrow, PETSC_COPY_VALUES, &extcols[i]));
       if (cum != size - 1) {
-        if (print) {
+        if (print == PETSC_TRUE) {
           PetscCall(PetscObjectSetName((PetscObject)eedges[i], "error_edge_secondpass"));
           PetscCall(ISView(eedges[i], NULL));
           PetscCall(PetscObjectSetName((PetscObject)extcols[i], "error_extcol_secondpass"));
@@ -1439,9 +1441,9 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
   PetscCall(MatRestoreRowIJ(lG, 0, PETSC_FALSE, PETSC_FALSE, &i, &ii, &jj, &done));
   PetscCall(PetscFree2(extrow, gidxs));
   PetscCall(PetscBTDestroy(&bter));
-  if (print) PetscCall(PCBDDCGraphASCIIView(pcbddc->mat_graph, 5, PETSC_VIEWER_STDOUT_SELF));
+  if (print == PETSC_TRUE) PetscCall(PCBDDCGraphASCIIView(pcbddc->mat_graph, 5, PETSC_VIEWER_STDOUT_SELF));
   /* an error should not occur at this point */
-  PetscCheck(!eerr, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected SIZE OF EDGE > EXTCOL SECOND PASS");
+  PetscCheck(eerr == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected SIZE OF EDGE > EXTCOL SECOND PASS");
 
   /* Check the number of endpoints */
   PetscCall(MatGetRowIJ(lG, 0, PETSC_FALSE, PETSC_FALSE, &i, &ii, &jj, &done));
@@ -1483,7 +1485,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
     }
     cedges[i] = idxs[size - 1];
     PetscCall(ISRestoreIndices(eedges[i], &idxs));
-    if (print) PetscCall(PetscPrintf(PETSC_COMM_SELF, "EDGE %" PetscInt_FMT ": ce %" PetscInt_FMT ", corners (%" PetscInt_FMT ",%" PetscInt_FMT ")\n", i, cedges[i], corners[2 * i], corners[2 * i + 1]));
+    if (print == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "EDGE %" PetscInt_FMT ": ce %" PetscInt_FMT ", corners (%" PetscInt_FMT ",%" PetscInt_FMT ")\n", i, cedges[i], corners[2 * i], corners[2 * i + 1]));
   }
   PetscCall(MatRestoreRowIJ(lG, 0, PETSC_FALSE, PETSC_FALSE, &i, &ii, &jj, &done));
   PetscCall(PetscBTDestroy(&btvc));
@@ -1634,7 +1636,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
 
   PetscCall(MatGetNullSpace(pcbddc->discretegradient, &nnsp));
   if (nnsp) PetscCall(MatNullSpaceGetVecs(nnsp, &nnsp_has_const, &nnsp_nvecs, &nnsp_vecs));
-  if (nnsp_has_const || nnsp_nvecs) { /* create scatter to import edge constraints */
+  if (nnsp_has_const == PETSC_TRUE || nnsp_nvecs) { /* create scatter to import edge constraints */
     IS                 allextcols, gallextcols, galleedges, is_E_to_zero;
     Vec                E, V;
     PetscInt          *eedgesidxs;
@@ -1747,7 +1749,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
   }
   if (pcbddc->nedcG && pcbddc->dbg_flag > 0) {
     PetscCall(PCBDDCCheckNedelecCoarseGradient_Private(pcbddc->nedcG, nee, cedges, cedgevals));
-    if (nnsp_has_const || nnsp_nvecs) PetscCall(PCBDDCViewNedelecCoarseGradientNullSpace_Private(pc, sfv, nv, nee, cedges, corners, cedgevals, nnsp_has_const, nnsp_nvecs, nnsp_vecs));
+    if (nnsp_has_const == PETSC_TRUE || nnsp_nvecs) PetscCall(PCBDDCViewNedelecCoarseGradientNullSpace_Private(pc, sfv, nv, nee, cedges, corners, cedgevals, nnsp_has_const, nnsp_nvecs, nnsp_vecs));
   }
   PetscCall(PetscFree(cedgevals));
   PetscCall(PetscSFDestroy(&sfv));
@@ -1768,10 +1770,10 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
       PetscBool isinternal;
 
       PetscCall(PetscStrcmp("_internal_BDDC_nedelec_nnsp", ((PetscObject)onnsp)->name, &isinternal));
-      if (!isinternal) PetscCall(MatNullSpaceGetVecs(onnsp, &onnsp_has_const, &onnsp_nvecs, &onnsp_vecs));
+      if (isinternal == PETSC_FALSE) PetscCall(MatNullSpaceGetVecs(onnsp, &onnsp_has_const, &onnsp_nvecs, &onnsp_vecs));
     }
-    new_nnsp_nvecs = nnsp_nvecs + (nnsp_has_const ? 1 : 0);
-    old_nnsp_nvecs = onnsp_nvecs + (onnsp_has_const ? 1 : 0);
+    new_nnsp_nvecs = nnsp_nvecs + (nnsp_has_const == PETSC_TRUE ? 1 : 0);
+    old_nnsp_nvecs = onnsp_nvecs + (onnsp_has_const == PETSC_TRUE ? 1 : 0);
     nvecs          = old_nnsp_nvecs + new_nnsp_nvecs;
     PetscCall(PetscMalloc1(nvecs, &quadvecs));
 
@@ -1780,7 +1782,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
     PetscCall(PetscObjectQuery((PetscObject)nnsp_vscat, "__E_zero", (PetscObject *)&is_E_to_zero));
     for (i = 0; i < nvecs; i++) PetscCall(VecDuplicate(E, &quadvecs[i]));
     cum = 0;
-    if (nnsp_has_const) {
+    if (nnsp_has_const == PETSC_TRUE) {
       PetscCall(VecSet(V, 1.0));
       PetscCall(VecScatterBegin(nnsp_vscat, V, quadvecs[0], INSERT_VALUES, SCATTER_FORWARD));
       PetscCall(VecScatterEnd(nnsp_vscat, V, quadvecs[0], INSERT_VALUES, SCATTER_FORWARD));
@@ -1793,7 +1795,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
 
     /* Now add old nnsp if present */
     cum = 0;
-    if (onnsp_has_const) {
+    if (onnsp_has_const == PETSC_TRUE) {
       PetscCall(VecSet(quadvecs[new_nnsp_nvecs], 1.0));
       PetscCall(VecISSet(quadvecs[new_nnsp_nvecs], is_E_to_zero, 0));
       cum = 1;
@@ -1912,11 +1914,11 @@ PetscErrorCode PCBDDCNullSpaceCreate(MPI_Comm comm, PetscBool has_const, PetscIn
     PetscInt first, last;
 
     PetscCall(VecGetOwnershipRange(quad_vecs[i], &first, &last));
-    PetscCheck(last - first >= 2 * nvecs || !has_const, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not implemented");
+    PetscCheck(last - first >= 2 * nvecs || has_const == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not implemented");
     if (i >= first && i < last) {
       PetscScalar *data;
       PetscCall(VecGetArray(quad_vecs[i], &data));
-      if (!has_const) {
+      if (has_const == PETSC_FALSE) {
         data[i - first] = 1.;
       } else {
         data[2 * i - first]     = 1. / PetscSqrtReal(2.);
@@ -1934,7 +1936,7 @@ PetscErrorCode PCBDDCNullSpaceCreate(MPI_Comm comm, PetscBool has_const, PetscIn
     if (i >= first && i < last) {
       PetscScalar *data;
       PetscCall(VecGetArray(quad_vecs[i], &data));
-      if (!has_const) {
+      if (has_const == PETSC_FALSE) {
         data[i - first] = 0.;
       } else {
         data[2 * i - first]     = 0.;
@@ -1955,10 +1957,10 @@ static PetscErrorCode PCBDDCComputeLocalFluxWeights(Mat A, Mat divudotp, PetscBo
 
   PetscFunctionBegin;
   PetscCall(MatISGetLocalMat(divudotp, &loc_divudotp));
-  if (!transpose) PetscCall(MatCreateVecs(loc_divudotp, v, &p));
+  if (transpose == PETSC_FALSE) PetscCall(MatCreateVecs(loc_divudotp, v, &p));
   else PetscCall(MatCreateVecs(loc_divudotp, &p, v));
   PetscCall(VecSet(p, 1.));
-  if (!transpose) PetscCall(MatMultTranspose(loc_divudotp, p, *v));
+  if (transpose == PETSC_FALSE) PetscCall(MatMultTranspose(loc_divudotp, p, *v));
   else PetscCall(MatMult(loc_divudotp, p, *v));
   PetscCall(VecDestroy(&p));
   if (vl2l) {
@@ -1986,7 +1988,7 @@ PetscErrorCode PCBDDCComputeNoNetFlux(Mat A, Mat divudotp, PetscBool transpose, 
 
   PetscFunctionBegin;
   PetscCall(MatCreateVecs(A, &quad_vec, NULL));
-  if (!transpose) {
+  if (transpose == PETSC_FALSE) {
     PetscCall(MatISGetLocalToGlobalMapping(A, &map, NULL));
   } else {
     PetscCall(MatISGetLocalToGlobalMapping(A, NULL, &map));
@@ -2057,7 +2059,7 @@ PetscErrorCode PCBDDCAddPrimalVerticesLocalIS(PC pc, IS primalv)
   if (pcbddc->user_primal_vertices_local) PetscCall(ISEqual(newp, pcbddc->user_primal_vertices_local, &isequal));
   PetscCall(ISDestroy(&pcbddc->user_primal_vertices_local));
   pcbddc->user_primal_vertices_local = newp;
-  if (!isequal) pcbddc->recompute_topography = PETSC_TRUE;
+  if (isequal == PETSC_FALSE) pcbddc->recompute_topography = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2086,12 +2088,12 @@ PetscErrorCode PCBDDCComputeLocalTopologyInfo(PC pc)
   PetscCall(MatCreateVecs(matis->A, &local, NULL));
   PetscCall(VecBindToCPU(global, PETSC_TRUE));
   PetscCall(VecBindToCPU(local, PETSC_TRUE));
-  if (monolithic) { /* just get block size to properly compute vertices */
+  if (monolithic == PETSC_TRUE) { /* just get block size to properly compute vertices */
     if (pcbddc->vertex_size == 1) PetscCall(MatGetBlockSize(pc->pmat, &pcbddc->vertex_size));
     goto boundary;
   }
 
-  if (pcbddc->user_provided_isfordofs) {
+  if (pcbddc->user_provided_isfordofs == PETSC_TRUE) {
     if (pcbddc->n_ISForDofs) {
       PetscInt i;
 
@@ -2165,7 +2167,7 @@ boundary:
   PetscCall(VecDestroy(&global));
   PetscCall(VecDestroy(&local));
   /* detect local disconnected subdomains if requested or needed */
-  if (pcbddc->detect_disconnected || matis->allow_repeated) {
+  if (pcbddc->detect_disconnected == PETSC_TRUE || matis->allow_repeated == PETSC_TRUE) {
     IS        primalv = NULL;
     PetscInt  nel;
     PetscBool filter = pcbddc->detect_disconnected_filter;
@@ -2173,7 +2175,7 @@ boundary:
     for (PetscInt i = 0; i < pcbddc->n_local_subs; i++) PetscCall(ISDestroy(&pcbddc->local_subs[i]));
     PetscCall(PetscFree(pcbddc->local_subs));
     PetscCall(MatGetVariableBlockSizes(matis->A, &nel, NULL));
-    if (matis->allow_repeated && nel) {
+    if (matis->allow_repeated == PETSC_TRUE && nel) {
       const PetscInt *elsizes;
 
       pcbddc->n_local_subs = nel;
@@ -2199,7 +2201,7 @@ boundary:
       PetscBool isda;
 
       PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMDA, &isda));
-      if (isda) {
+      if (isda == PETSC_TRUE) {
         ISLocalToGlobalMapping l2l;
         IS                     corners;
         Mat                    lA;
@@ -2220,7 +2222,7 @@ boundary:
           PetscCall(PetscMalloc1(dof * n * cdim, &pcbddc->mat_graph->coords));
           PetscCall(VecGetArrayRead(cvec, &coords));
           if (dof != 1) memc = PETSC_FALSE;
-          if (memc) {
+          if (memc == PETSC_TRUE) {
             PetscCall(PetscArraycpy(pcbddc->mat_graph->coords, coords, cdim * n * dof));
           } else { /* BDDC graph does not use any blocked information, we need to replicate the data */
             PetscReal *bcoords = pcbddc->mat_graph->coords;
@@ -2243,7 +2245,7 @@ boundary:
         PetscCall(MatISRestoreLocalMat(pc->pmat, &lA));
         gl = (PetscBool)(l2l && corners);
         PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &gl, 1, MPI_C_BOOL, MPI_LAND, PetscObjectComm((PetscObject)pc)));
-        if (gl) { /* From PETSc's DMDA */
+        if (gl == PETSC_TRUE) { /* From PETSc's DMDA */
           const PetscInt *idx;
           PetscInt        dof, bs, *idxout, n;
 
@@ -2277,7 +2279,7 @@ boundary:
       }
     }
   }
-  if (pcbddc->corner_selection && !pcbddc->mat_graph->cdim) {
+  if (pcbddc->corner_selection == PETSC_TRUE && !pcbddc->mat_graph->cdim) {
     DM dm;
 
     PetscCall(MatGetDM(pc->pmat, &dm));
@@ -2308,7 +2310,7 @@ boundary:
       /* debug coordinates */
       PetscCall(PCGetOptionsPrefix(pc, &prefix));
       PetscCall(PetscOptionsCreateViewer(PetscObjectComm((PetscObject)vcoords), ((PetscObject)vcoords)->options, prefix, "-pc_bddc_coords_vec_view", &viewer, &format, &flg));
-      if (flg) PetscCall(PetscViewerPushFormat(viewer, format));
+      if (flg == PETSC_TRUE) PetscCall(PetscViewerPushFormat(viewer, format));
       for (d = 0; d < cdim; d++) {
         const PetscScalar *v;
         char               name[16];
@@ -2317,7 +2319,7 @@ boundary:
         PetscCall(PetscSNPrintf(name, sizeof(name), "bddc_coords_%" PetscInt_FMT, d));
         PetscCall(PetscObjectSetName((PetscObject)vcoords, name));
         PetscCall(DMProjectFunction(dm, 0.0, funcs, (void **)ctxs, INSERT_VALUES, vcoords));
-        if (flg) PetscCall(VecView(vcoords, viewer));
+        if (flg == PETSC_TRUE) PetscCall(VecView(vcoords, viewer));
         PetscCall(VecGetArrayRead(vcoords, &v));
         for (PetscInt i = 0; i < nl; i++) coords[i * cdim + d] = PetscRealPart(v[i]);
         PetscCall(VecRestoreArrayRead(vcoords, &v));
@@ -2327,7 +2329,7 @@ boundary:
       PetscCall(PetscFree(coords));
       PetscCall(PetscFree(ctxs[0]));
       PetscCall(PetscFree2(funcs, ctxs));
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         PetscCall(PetscViewerPopFormat(viewer));
         PetscCall(PetscViewerDestroy(&viewer));
       }
@@ -2377,7 +2379,7 @@ PetscErrorCode PCBDDCBenignRemoveInterior(PC pc, Vec r, Vec z)
   PC_BDDC *pcbddc = (PC_BDDC *)pc->data;
 
   PetscFunctionBegin;
-  if (!pcbddc->benign_have_null) PetscFunctionReturn(PETSC_SUCCESS);
+  if (pcbddc->benign_have_null == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   if (pcbddc->ChangeOfBasisMatrix) {
     Vec swap;
 
@@ -2410,7 +2412,7 @@ static PetscErrorCode PCBDDCBenignMatMult_Private_Private(Mat A, Vec x, Vec y, P
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(A, &ctx));
-  if (transpose) {
+  if (transpose == PETSC_TRUE) {
     apply_right = ctx->apply_left;
     apply_left  = ctx->apply_right;
   } else {
@@ -2418,7 +2420,7 @@ static PetscErrorCode PCBDDCBenignMatMult_Private_Private(Mat A, Vec x, Vec y, P
     apply_left  = ctx->apply_left;
   }
   reset_x = PETSC_FALSE;
-  if (apply_right) {
+  if (apply_right == PETSC_TRUE) {
     const PetscScalar *ax;
     PetscInt           nl, i;
 
@@ -2433,7 +2435,7 @@ static PetscErrorCode PCBDDCBenignMatMult_Private_Private(Mat A, Vec x, Vec y, P
       PetscCall(ISGetLocalSize(ctx->benign_zerodiag_subs[i], &nz));
       PetscCall(ISGetIndices(ctx->benign_zerodiag_subs[i], &idxs));
       sum = 0.;
-      if (ctx->apply_p0) {
+      if (ctx->apply_p0 == PETSC_TRUE) {
         val = ctx->work[idxs[nz - 1]];
         for (j = 0; j < nz - 1; j++) {
           sum += ctx->work[idxs[j]];
@@ -2448,13 +2450,13 @@ static PetscErrorCode PCBDDCBenignMatMult_Private_Private(Mat A, Vec x, Vec y, P
     PetscCall(VecPlaceArray(x, ctx->work));
     reset_x = PETSC_TRUE;
   }
-  if (transpose) {
+  if (transpose == PETSC_TRUE) {
     PetscCall(MatMultTranspose(ctx->A, x, y));
   } else {
     PetscCall(MatMult(ctx->A, x, y));
   }
-  if (reset_x) PetscCall(VecResetArray(x));
-  if (apply_left) {
+  if (reset_x == PETSC_TRUE) PetscCall(VecResetArray(x));
+  if (apply_left == PETSC_TRUE) {
     PetscScalar *ay;
     PetscInt     i;
 
@@ -2466,7 +2468,7 @@ static PetscErrorCode PCBDDCBenignMatMult_Private_Private(Mat A, Vec x, Vec y, P
       PetscCall(ISGetLocalSize(ctx->benign_zerodiag_subs[i], &nz));
       PetscCall(ISGetIndices(ctx->benign_zerodiag_subs[i], &idxs));
       val = -ay[idxs[nz - 1]];
-      if (ctx->apply_p0) {
+      if (ctx->apply_p0 == PETSC_TRUE) {
         sum = 0.;
         for (PetscInt j = 0; j < nz - 1; j++) {
           sum += ay[idxs[j]];
@@ -2505,13 +2507,13 @@ PetscErrorCode PCBDDCBenignShellMat(PC pc, PetscBool restore)
   PCBDDCBenignMatMult_ctx ctx;
 
   PetscFunctionBegin;
-  if (!restore) {
+  if (restore == PETSC_FALSE) {
     Mat                A_IB, A_BI;
     PetscScalar       *work;
     PCBDDCReuseSolvers reuse = pcbddc->sub_schurs ? pcbddc->sub_schurs->reuse_solver : NULL;
 
     PetscCheck(!pcbddc->benign_original_mat, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Benign original mat has not been restored");
-    if (!pcbddc->benign_change || !pcbddc->benign_n || pcbddc->benign_change_explicit) PetscFunctionReturn(PETSC_SUCCESS);
+    if (!pcbddc->benign_change || !pcbddc->benign_n || pcbddc->benign_change_explicit == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
     PetscCall(PetscMalloc1(pcis->n, &work));
     PetscCall(MatCreate(PETSC_COMM_SELF, &A_IB));
     PetscCall(MatSetSizes(A_IB, pcis->n - pcis->n_B, pcis->n_B, PETSC_DECIDE, PETSC_DECIDE));
@@ -2557,7 +2559,7 @@ PetscErrorCode PCBDDCBenignShellMat(PC pc, PetscBool restore)
     PetscCall(MatDestroy(&pcis->A_BI));
     pcis->A_BI                  = pcbddc->benign_original_mat;
     pcbddc->benign_original_mat = NULL;
-    if (ctx->free) {
+    if (ctx->free == PETSC_TRUE) {
       for (PetscInt i = 0; i < ctx->benign_n; i++) PetscCall(ISDestroy(&ctx->benign_zerodiag_subs[i]));
       PetscCall(PetscFree(ctx->benign_zerodiag_subs));
     }
@@ -2653,9 +2655,9 @@ PetscErrorCode PCBDDCDetectDisconnectedComponents(PC pc, PetscBool filter, Petsc
   PetscCall(MatGetDM(pc->pmat, &dm));
   if (!dm) PetscCall(PCGetDM(pc, &dm));
   if (dm) PetscCall(PetscObjectTypeCompareAny((PetscObject)dm, &isplex, DMPLEX, DMP4EST, DMP8EST, ""));
-  if (filter) isplex = PETSC_FALSE;
+  if (filter == PETSC_TRUE) isplex = PETSC_FALSE;
 
-  if (isplex) { /* this code has been modified from plexpartition.c */
+  if (isplex == PETSC_TRUE) { /* this code has been modified from plexpartition.c */
     PetscInt        p, pStart, pEnd, a, adjSize, idx, size, nroots;
     PetscInt       *adj = NULL;
     IS              cellNumbering;
@@ -2725,11 +2727,11 @@ PetscErrorCode PCBDDCDetectDisconnectedComponents(PC pc, PetscBool filter, Petsc
       PetscFunctionReturn(PETSC_SUCCESS);
     }
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQAIJ, &isseqaij));
-    if (!isseqaij && filter) {
+    if (isseqaij == PETSC_FALSE && filter == PETSC_TRUE) {
       PetscBool isseqdense;
 
       PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQDENSE, &isseqdense));
-      if (!isseqdense) {
+      if (isseqdense == PETSC_FALSE) {
         PetscCall(MatConvert(A, MATSEQAIJ, MAT_INITIAL_MATRIX, &B));
       } else { /* TODO: rectangular case and LDA */
         PetscScalar *array;
@@ -2755,7 +2757,7 @@ PetscErrorCode PCBDDCDetectDisconnectedComponents(PC pc, PetscBool filter, Petsc
     PetscCall(MatGetRowIJ(B, 0, PETSC_TRUE, PETSC_FALSE, &n, (const PetscInt **)&xadj, (const PetscInt **)&adjncy, &flg_row));
 
     /* if filter is true, then removes entries lower than PETSC_SMALL in magnitude */
-    if (filter) {
+    if (filter == PETSC_TRUE) {
       PetscScalar *data;
       PetscInt     cum;
 
@@ -2798,13 +2800,13 @@ PetscErrorCode PCBDDCDetectDisconnectedComponents(PC pc, PetscBool filter, Petsc
     PetscCall(MatRestoreRowIJ(B, 0, PETSC_TRUE, PETSC_FALSE, &n, (const PetscInt **)&xadj, (const PetscInt **)&adjncy, &flg_row));
     PetscCall(MatDestroy(&B));
   }
-  if (isplex) {
+  if (isplex == PETSC_TRUE) {
     PetscCall(PetscFree(xadj));
     PetscCall(PetscFree(adjncy));
   }
 
   /* get back data */
-  if (isplex) {
+  if (isplex == PETSC_TRUE) {
     if (ncc) *ncc = graph->ncc;
     if (cc || primalv) {
       Mat          A;
@@ -2863,7 +2865,7 @@ PetscErrorCode PCBDDCDetectDisconnectedComponents(PC pc, PetscBool filter, Petsc
 
                     for (PetscInt fk = 0; fk < nf; fk++)
                       if (f == cfaces[fk]) valid = PETSC_TRUE;
-                    if (!valid) continue;
+                    if (valid == PETSC_FALSE) continue;
                     PetscCall(DMPlexGetSupportSize(dm, f, &nc));
                     PetscCall(DMPlexGetTreeParent(dm, f, &ff, NULL));
                     if (nc == 1 && f == ff) cnt++;
@@ -3032,7 +3034,7 @@ PetscErrorCode PCBDDCBenignDetectSaddlePoint(PC pc, PetscBool reuse, IS *zerodia
   PetscBool sorted, have_null, has_null_pressures, recompute_zerodiag, checkb;
 
   PetscFunctionBegin;
-  if (reuse) goto project_b0;
+  if (reuse == PETSC_TRUE) goto project_b0;
   PetscCall(PetscSFDestroy(&pcbddc->benign_sf));
   PetscCall(MatDestroy(&pcbddc->benign_B0));
   for (n = 0; n < pcbddc->benign_n; n++) PetscCall(ISDestroy(&pcbddc->benign_zerodiag_subs[n]));
@@ -3056,7 +3058,7 @@ PetscErrorCode PCBDDCBenignDetectSaddlePoint(PC pc, PetscBool reuse, IS *zerodia
     PetscCall(PetscOptionsIntArray("-pc_bddc_pressure_field", "Field id for pressures", NULL, pp, &n, &flg));
     PetscCall(PetscOptionsBool("-pc_bddc_pressure_blocked", "Use blocked pressure fields", NULL, blocked, &blocked, NULL));
     PetscOptionsEnd();
-    if (!flg) {
+    if (flg == PETSC_FALSE) {
       n     = 1;
       pp[0] = pcbddc->n_ISForDofsLocal - 1;
     }
@@ -3066,7 +3068,7 @@ PetscErrorCode PCBDDCBenignDetectSaddlePoint(PC pc, PetscBool reuse, IS *zerodia
       PetscInt bs = 1;
 
       PetscCheck(pp[p] >= 0 && pp[p] < pcbddc->n_ISForDofsLocal, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "Invalid field id for pressures %" PetscInt_FMT, pp[p]);
-      if (blocked) PetscCall(ISGetBlockSize(pcbddc->ISForDofsLocal[pp[p]], &bs));
+      if (blocked == PETSC_TRUE) PetscCall(ISGetBlockSize(pcbddc->ISForDofsLocal[pp[p]], &bs));
       bsp += bs;
     }
     PetscCall(PetscMalloc1(bsp, &bzerodiag));
@@ -3075,7 +3077,7 @@ PetscErrorCode PCBDDCBenignDetectSaddlePoint(PC pc, PetscBool reuse, IS *zerodia
       const PetscInt *idxs;
       PetscInt        b, bs = 1, npl, *bidxs;
 
-      if (blocked) PetscCall(ISGetBlockSize(pcbddc->ISForDofsLocal[pp[p]], &bs));
+      if (blocked == PETSC_TRUE) PetscCall(ISGetBlockSize(pcbddc->ISForDofsLocal[pp[p]], &bs));
       PetscCall(ISGetLocalSize(pcbddc->ISForDofsLocal[pp[p]], &npl));
       PetscCall(ISGetIndices(pcbddc->ISForDofsLocal[pp[p]], &idxs));
       PetscCall(PetscMalloc1(npl / bs, &bidxs));
@@ -3101,7 +3103,7 @@ PetscErrorCode PCBDDCBenignDetectSaddlePoint(PC pc, PetscBool reuse, IS *zerodia
       pressures = newpressures;
     }
     PetscCall(ISSorted(pressures, &sorted));
-    if (!sorted) PetscCall(ISSort(pressures));
+    if (sorted == PETSC_FALSE) PetscCall(ISSort(pressures));
     PetscCall(PetscFree(pp));
   }
 
@@ -3110,7 +3112,7 @@ PetscErrorCode PCBDDCBenignDetectSaddlePoint(PC pc, PetscBool reuse, IS *zerodia
   if (!n) pcbddc->benign_change_explicit = PETSC_TRUE;
   PetscCall(MatFindZeroDiagonals(pcbddc->local_mat, &zerodiag));
   PetscCall(ISSorted(zerodiag, &sorted));
-  if (!sorted) PetscCall(ISSort(zerodiag));
+  if (sorted == PETSC_FALSE) PetscCall(ISSort(zerodiag));
   PetscCall(PetscObjectReference((PetscObject)zerodiag));
   zerodiag_save = zerodiag;
   PetscCall(ISGetLocalSize(zerodiag, &nz));
@@ -3129,7 +3131,7 @@ PetscErrorCode PCBDDCBenignDetectSaddlePoint(PC pc, PetscBool reuse, IS *zerodia
   nneu            = 0;
   if (pcbddc->NeumannBoundariesLocal) PetscCall(ISGetLocalSize(pcbddc->NeumannBoundariesLocal, &nneu));
   checkb = (PetscBool)(!pcbddc->NeumannBoundariesLocal || pcbddc->current_level);
-  if (checkb) { /* need to compute interior nodes */
+  if (checkb == PETSC_TRUE) { /* need to compute interior nodes */
     PetscInt               n, i;
     PetscInt              *count;
     ISLocalToGlobalMapping mapping;
@@ -3141,7 +3143,7 @@ PetscErrorCode PCBDDCBenignDetectSaddlePoint(PC pc, PetscBool reuse, IS *zerodia
       if (count[i] < 2) interior_dofs[n_interior_dofs++] = i;
     PetscCall(ISLocalToGlobalMappingRestoreNodeInfo(mapping, &n, &count, NULL));
   }
-  if (has_null_pressures) {
+  if (has_null_pressures == PETSC_TRUE) {
     IS             *subs;
     PetscInt        nsubs, i, j, nl;
     const PetscInt *idxs;
@@ -3151,7 +3153,7 @@ PetscErrorCode PCBDDCBenignDetectSaddlePoint(PC pc, PetscBool reuse, IS *zerodia
     subs  = pcbddc->local_subs;
     nsubs = pcbddc->n_local_subs;
     /* these vectors are needed to check if the constant on pressures is in the kernel of the local operator B (i.e. B(v_I,p0) should be zero) */
-    if (checkb) {
+    if (checkb == PETSC_TRUE) {
       PetscCall(VecDuplicateVecs(matis->y, 2, &work));
       PetscCall(ISGetLocalSize(zerodiag, &nl));
       PetscCall(ISGetIndices(zerodiag, &idxs));
@@ -3196,7 +3198,7 @@ PetscErrorCode PCBDDCBenignDetectSaddlePoint(PC pc, PetscBool reuse, IS *zerodia
           if (nl) {
             PetscBool valid = PETSC_TRUE;
 
-            if (checkb) {
+            if (checkb == PETSC_TRUE) {
               PetscCall(VecSet(matis->x, 0));
               PetscCall(ISGetLocalSize(subs[i], &nl));
               PetscCall(ISGetIndices(subs[i], &idxs));
@@ -3216,7 +3218,7 @@ PetscErrorCode PCBDDCBenignDetectSaddlePoint(PC pc, PetscBool reuse, IS *zerodia
               }
               PetscCall(VecRestoreArray(matis->y, &array));
             }
-            if (valid && nneu) {
+            if (valid == PETSC_TRUE && nneu) {
               const PetscInt *idxs;
               PetscInt        nzb;
 
@@ -3225,7 +3227,7 @@ PetscErrorCode PCBDDCBenignDetectSaddlePoint(PC pc, PetscBool reuse, IS *zerodia
               PetscCall(ISRestoreIndices(pcbddc->NeumannBoundariesLocal, &idxs));
               if (nzb) valid = PETSC_FALSE;
             }
-            if (valid && pressures) {
+            if (valid == PETSC_TRUE && pressures) {
               IS       t_pressure_subs, tmp;
               PetscInt i1, i2;
 
@@ -3237,7 +3239,7 @@ PetscErrorCode PCBDDCBenignDetectSaddlePoint(PC pc, PetscBool reuse, IS *zerodia
               PetscCall(ISDestroy(&t_pressure_subs));
               PetscCall(ISDestroy(&tmp));
             }
-            if (valid) {
+            if (valid == PETSC_TRUE) {
               PetscCall(ISLocalToGlobalMappingApplyIS(l2g, t_zerodiag_subs, &zerodiag_subs[benign_n]));
               benign_n++;
             } else recompute_zerodiag = PETSC_TRUE;
@@ -3250,8 +3252,8 @@ PetscErrorCode PCBDDCBenignDetectSaddlePoint(PC pc, PetscBool reuse, IS *zerodia
       PetscBool valid = PETSC_TRUE;
 
       if (nneu) valid = PETSC_FALSE;
-      if (valid && pressures) PetscCall(ISEqual(pressures, zerodiag, &valid));
-      if (valid && checkb) {
+      if (valid == PETSC_TRUE && pressures) PetscCall(ISEqual(pressures, zerodiag, &valid));
+      if (valid == PETSC_TRUE && checkb == PETSC_TRUE) {
         PetscCall(MatMult(matis->A, work[0], matis->x));
         PetscCall(VecPointwiseMult(matis->x, work[1], matis->x));
         PetscCall(VecGetArray(matis->x, &array));
@@ -3263,14 +3265,14 @@ PetscErrorCode PCBDDCBenignDetectSaddlePoint(PC pc, PetscBool reuse, IS *zerodia
         }
         PetscCall(VecRestoreArray(matis->x, &array));
       }
-      if (valid) {
+      if (valid == PETSC_TRUE) {
         benign_n = 1;
         PetscCall(PetscMalloc1(benign_n, &zerodiag_subs));
         PetscCall(PetscObjectReference((PetscObject)zerodiag));
         zerodiag_subs[0] = zerodiag;
       }
     }
-    if (checkb) PetscCall(VecDestroyVecs(2, &work));
+    if (checkb == PETSC_TRUE) PetscCall(VecDestroyVecs(2, &work));
   }
   PetscCall(PetscFree(interior_dofs));
 
@@ -3286,7 +3288,7 @@ PetscErrorCode PCBDDCBenignDetectSaddlePoint(PC pc, PetscBool reuse, IS *zerodia
   /* final check for null pressures */
   if (zerodiag && pressures) PetscCall(ISEqual(pressures, zerodiag, &have_null));
 
-  if (recompute_zerodiag) {
+  if (recompute_zerodiag == PETSC_TRUE) {
     PetscCall(ISDestroy(&zerodiag));
     if (benign_n == 1) {
       PetscCall(PetscObjectReference((PetscObject)zerodiag_subs[0]));
@@ -3320,7 +3322,7 @@ PetscErrorCode PCBDDCBenignDetectSaddlePoint(PC pc, PetscBool reuse, IS *zerodia
   PetscCallMPI(MPIU_Allreduce(&have_null, &pcbddc->benign_null, 1, MPI_C_BOOL, MPI_LAND, PetscObjectComm((PetscObject)pc)));
 
   /* Prepare matrix to compute no-net-flux */
-  if (pcbddc->compute_nonetflux && !pcbddc->divudotp) {
+  if (pcbddc->compute_nonetflux == PETSC_TRUE && !pcbddc->divudotp) {
     Mat                    A, loc_divudotp;
     ISLocalToGlobalMapping rl2g, cl2g, l2gmap;
     IS                     row, col, isused = NULL;
@@ -3446,7 +3448,7 @@ project_b0:
     PetscCall(MatAssemblyEnd(pcbddc->benign_change, MAT_FINAL_ASSEMBLY));
 
     /* project if needed */
-    if (pcbddc->benign_change_explicit) {
+    if (pcbddc->benign_change_explicit == PETSC_TRUE) {
       Mat M;
 
       PetscCall(MatPtAP(pcbddc->local_mat, pcbddc->benign_change, MAT_INITIAL_MATRIX, 2.0, &M));
@@ -3471,7 +3473,7 @@ PetscErrorCode PCBDDCBenignGetOrSetP0(PC pc, Vec v, PetscBool get)
     PetscCall(PetscSFCreate(PetscObjectComm((PetscObject)pc), &pcbddc->benign_sf));
     PetscCall(PetscSFSetGraphLayout(pcbddc->benign_sf, pc->pmat->rmap, pcbddc->benign_n, NULL, PETSC_OWN_POINTER, pcbddc->benign_p0_gidx));
   }
-  if (get) {
+  if (get == PETSC_TRUE) {
     PetscCall(VecGetArrayRead(v, (const PetscScalar **)&array));
     PetscCall(PetscSFBcastBegin(pcbddc->benign_sf, MPIU_SCALAR, array, pcbddc->benign_p0, MPI_REPLACE));
     PetscCall(PetscSFBcastEnd(pcbddc->benign_sf, MPIU_SCALAR, array, pcbddc->benign_p0, MPI_REPLACE));
@@ -3496,8 +3498,8 @@ PetscErrorCode PCBDDCBenignPopOrPushB0(PC pc, PetscBool pop)
     - cannot call this if pcbddc->local_mat is NULL
   */
   if (!pcbddc->benign_n) PetscFunctionReturn(PETSC_SUCCESS);
-  if (pop) {
-    if (pcbddc->benign_change_explicit) {
+  if (pop == PETSC_TRUE) {
+    if (pcbddc->benign_change_explicit == PETSC_TRUE) {
       IS       is_p0;
       MatReuse reuse;
 
@@ -3565,7 +3567,7 @@ PetscErrorCode PCBDDCBenignPopOrPushB0(PC pc, PetscBool pop)
     }
   } else { /* push */
 
-    PetscCheck(pcbddc->benign_change_explicit, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cannot push B0!");
+    PetscCheck(pcbddc->benign_change_explicit == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cannot push B0!");
     for (PetscInt i = 0; i < pcbddc->benign_n; i++) {
       PetscScalar *B0_vals;
       PetscInt    *B0_cols, B0_ncol;
@@ -3599,10 +3601,10 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
 #endif
 
   PetscFunctionBegin;
-  if (!pcbddc->adaptive_selection) PetscFunctionReturn(PETSC_SUCCESS);
+  if (pcbddc->adaptive_selection == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCheck(sub_schurs, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Adaptive selection of constraints requires SubSchurs data");
-  PetscCheck(sub_schurs->schur_explicit || !sub_schurs->n_subs, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Adaptive selection of constraints requires MUMPS and/or MKL_CPARDISO");
-  PetscCheck(!sub_schurs->n_subs || sub_schurs->is_symmetric, PETSC_COMM_SELF, PETSC_ERR_SUP, "Adaptive selection not yet implemented for this matrix pencil (herm %d, symm %d, posdef %d)", sub_schurs->is_hermitian, sub_schurs->is_symmetric,
+  PetscCheck(sub_schurs->schur_explicit == PETSC_TRUE || !sub_schurs->n_subs, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Adaptive selection of constraints requires MUMPS and/or MKL_CPARDISO");
+  PetscCheck(!sub_schurs->n_subs || sub_schurs->is_symmetric == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Adaptive selection not yet implemented for this matrix pencil (herm %d, symm %d, posdef %d)", sub_schurs->is_hermitian, sub_schurs->is_symmetric,
              sub_schurs->is_posdef);
   PetscCall(PetscLogEventBegin(PC_BDDC_AdaptiveSetUp[pcbddc->current_level], pc, 0, 0, 0));
 
@@ -3630,7 +3632,7 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
   nmin           = pcbddc->adaptive_nmin > 0 ? pcbddc->adaptive_nmin : 0;
   nmax           = PetscMax(nmin, nmax);
   allocated_S_St = PETSC_FALSE;
-  if (nmin || !sub_schurs->is_posdef) { /* XXX */
+  if (nmin || sub_schurs->is_posdef == PETSC_FALSE) { /* XXX */
     allocated_S_St = PETSC_TRUE;
   }
 
@@ -3654,7 +3656,7 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
     PetscReal    rdummy = 0., zero = 0.0;
     PetscReal    eps = 0.0; /* dlamch? */
 
-    PetscCheck(sub_schurs->is_symmetric, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not yet implemented");
+    PetscCheck(sub_schurs->is_symmetric == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not yet implemented");
     PetscCall(PetscBLASIntCast(mss, &B_N));
     B_lwork = -1;
     /* some implementations may complain about NULL pointers, even if we are querying */
@@ -3678,11 +3680,11 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
   }
 
   nv = 0;
-  if (sub_schurs->is_vertices && pcbddc->use_vertices) { /* complement set of active subsets, each entry is a vertex (boundary made by active subsets, vertices and dirichlet dofs) */
+  if (sub_schurs->is_vertices && pcbddc->use_vertices == PETSC_TRUE) { /* complement set of active subsets, each entry is a vertex (boundary made by active subsets, vertices and dirichlet dofs) */
     PetscCall(ISGetLocalSize(sub_schurs->is_vertices, &nv));
   }
   PetscCall(PetscBLASIntCast((PetscInt)PetscRealPart(lwork), &B_lwork));
-  if (allocated_S_St) PetscCall(PetscMalloc2(mss * mss, &S, mss * mss, &St));
+  if (allocated_S_St == PETSC_TRUE) PetscCall(PetscMalloc2(mss * mss, &S, mss * mss, &St));
   PetscCall(PetscMalloc5(mss * mss, &eigv, mss, &eigs, B_lwork, &work, 5 * mss, &B_iwork, mss, &B_ifail));
 #if PetscDefined(USE_COMPLEX)
   PetscCall(PetscMalloc1(7 * mss, &rwork));
@@ -3695,7 +3697,7 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
   cum = cumarray                           = 0;
   pcbddc->adaptive_constraints_idxs_ptr[0] = 0;
   pcbddc->adaptive_constraints_data_ptr[0] = 0;
-  if (sub_schurs->is_vertices && pcbddc->use_vertices) {
+  if (sub_schurs->is_vertices && pcbddc->use_vertices == PETSC_TRUE) {
     const PetscInt *idxs;
 
     PetscCall(ISGetIndices(sub_schurs->is_vertices, &idxs));
@@ -3710,7 +3712,7 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
   }
 
   if (mss) { /* multilevel */
-    if (sub_schurs->gdsw) {
+    if (sub_schurs->gdsw == PETSC_TRUE) {
       PetscCall(MatSeqAIJGetArray(sub_schurs->sum_S_Ej_all, &Sarray));
       PetscCall(MatSeqAIJGetArray(sub_schurs->sum_S_Ej_tilda_all, &Starray));
     } else {
@@ -3730,15 +3732,15 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
     PetscBool       same_data = PETSC_FALSE;
     PetscBool       scal      = PETSC_FALSE;
 
-    if (upart) {
+    if (upart == PETSC_TRUE) {
       upper = PETSC_MAX_REAL;
       lower = uthresh;
     } else {
-      if (sub_schurs->gdsw) {
+      if (sub_schurs->gdsw == PETSC_TRUE) {
         upper = uthresh;
         lower = PETSC_MIN_REAL;
       } else {
-        PetscCheck(sub_schurs->is_posdef, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not yet implemented without deluxe scaling");
+        PetscCheck(sub_schurs->is_posdef == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not yet implemented without deluxe scaling");
         upper = 1. / uthresh;
         lower = 0.;
       }
@@ -3748,7 +3750,7 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
     PetscCall(PetscBLASIntCast(subset_size, &B_N));
     /* this is experimental: we assume the dofs have been properly grouped to have
        the diagonal blocks Schur complements either positive or negative definite (true for Stokes) */
-    if (!sub_schurs->is_posdef) {
+    if (sub_schurs->is_posdef == PETSC_FALSE) {
       Mat T;
 
       for (j = 0; j < subset_size; j++) {
@@ -3777,8 +3779,8 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
       }
     }
 
-    if (allocated_S_St) { /* S and S_t should be copied since we could need them later */
-      if (sub_schurs->is_symmetric) {
+    if (allocated_S_St == PETSC_TRUE) { /* S and S_t should be copied since we could need them later */
+      if (sub_schurs->is_symmetric == PETSC_TRUE) {
         if (sub_schurs->n_subs == 1) { /* zeroing memory to use PetscArraycmp() later */
           PetscCall(PetscArrayzero(S, subset_size * subset_size));
           PetscCall(PetscArrayzero(St, subset_size * subset_size));
@@ -3798,9 +3800,9 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
       St = Starray + cumarray;
     }
     /* see if we can save some work */
-    if (sub_schurs->n_subs == 1 && pcbddc->use_deluxe_scaling) PetscCall(PetscArraycmp(S, St, subset_size * subset_size, &same_data));
+    if (sub_schurs->n_subs == 1 && pcbddc->use_deluxe_scaling == PETSC_TRUE) PetscCall(PetscArraycmp(S, St, subset_size * subset_size, &same_data));
 
-    if (same_data && !sub_schurs->change) { /* there's no need of constraints here */
+    if (same_data == PETSC_TRUE && !sub_schurs->change) { /* there's no need of constraints here */
       B_neigs = 0;
     } else {
       PetscBLASInt B_itype = 1, B_IL = 1, B_IU = 0;
@@ -3808,9 +3810,9 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
       PetscInt     nmin_s;
       PetscBool    compute_range;
 
-      PetscCheck(sub_schurs->is_symmetric, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not yet implemented");
+      PetscCheck(sub_schurs->is_symmetric == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not yet implemented");
       B_neigs       = 0;
-      compute_range = (PetscBool)!same_data;
+      compute_range = (PetscBool)(same_data == PETSC_FALSE);
       if (nmin >= subset_size) compute_range = PETSC_FALSE;
 
       if (pcbddc->dbg_flag) {
@@ -3822,9 +3824,9 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
       }
 
       PetscCall(PetscFPTrapPush(PETSC_FP_TRAP_OFF));
-      if (compute_range) {
+      if (compute_range == PETSC_TRUE) {
         /* ask for eigenvalues larger than thresh */
-        if (sub_schurs->is_posdef) {
+        if (sub_schurs->is_posdef == PETSC_TRUE) {
 #if PetscDefined(USE_COMPLEX)
           PetscCallLAPACKInfo("LAPACKsygvx", LAPACKsygvx_(&B_itype, "V", "V", "L", &B_N, St, &B_N, S, &B_N, &lower, &upper, &B_IL, &B_IU, &eps, &B_neigs, eigs, eigv, &B_N, work, &B_lwork, rwork, B_iwork, B_ifail, &info));
 #else
@@ -3838,7 +3840,7 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
           PetscCall(PetscOptionsGetInt(NULL, ((PetscObject)pc)->prefix, "-pc_bddc_adaptive_recipe", &recipe, NULL));
           switch (recipe) {
           case 0:
-            if (scal) {
+            if (scal == PETSC_TRUE) {
               bb[0] = PETSC_MIN_REAL;
               bb[1] = lthresh;
             } else {
@@ -3861,7 +3863,7 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
             PetscCallLAPACKInfo("LAPACKsygvx", LAPACKsygvx_(&B_itype, "V", "V", "L", &B_N, St, &B_N, S, &B_N, &bb[0], &bb[1], &B_IL, &B_IU, &eps, &B_neigs, eigs, eigv, &B_N, work, &B_lwork, B_iwork, B_ifail, &info));
 #endif
             PetscCall(PetscLogFlops((4.0 * subset_size * subset_size * subset_size) / 3.0));
-            if (!scal) {
+            if (scal == PETSC_FALSE) {
               PetscBLASInt B_neigs2 = 0;
 
               bb[0] = PetscMax(lthresh * lthresh, uthresh);
@@ -3878,7 +3880,7 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
             }
             break;
           case 2:
-            if (scal) {
+            if (scal == PETSC_TRUE) {
               bb[0] = PETSC_MIN_REAL;
               bb[1] = 0;
 #if PetscDefined(USE_COMPLEX)
@@ -3906,7 +3908,7 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
               }
               bb[0] = PetscMax(lthresh * lthresh, uthresh);
               bb[1] = PETSC_MAX_REAL;
-              if (do_copy) {
+              if (do_copy == PETSC_TRUE) {
                 PetscCall(PetscArraycpy(S, Sarray + cumarray, subset_size * subset_size));
                 PetscCall(PetscArraycpy(St, Starray + cumarray, subset_size * subset_size));
               }
@@ -3920,12 +3922,12 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
             }
             break;
           case 3:
-            if (scal) {
+            if (scal == PETSC_TRUE) {
               PetscCall(PetscOptionsGetInt(NULL, ((PetscObject)pc)->prefix, "-pc_bddc_adaptive_recipe3_min_scal", &recipe_m, NULL));
             } else {
               PetscCall(PetscOptionsGetInt(NULL, ((PetscObject)pc)->prefix, "-pc_bddc_adaptive_recipe3_min", &recipe_m, NULL));
             }
-            if (!scal) {
+            if (scal == PETSC_FALSE) {
               bb[0] = uthresh;
               bb[1] = PETSC_MAX_REAL;
 #if PetscDefined(USE_COMPLEX)
@@ -3999,7 +4001,7 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
             SETERRQ(PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Unknown recipe %" PetscInt_FMT, recipe);
           }
         }
-      } else if (!same_data) { /* this is just to see all the eigenvalues */
+      } else if (same_data == PETSC_FALSE) { /* this is just to see all the eigenvalues */
         PetscCall(PetscBLASIntCast(PetscMax(1, PetscMin(B_N, nmax)), &B_IU));
 #if PetscDefined(USE_COMPLEX)
         PetscCallLAPACKInfo("LAPACKsygvx", LAPACKsygvx_(&B_itype, "V", "I", "L", &B_N, St, &B_N, S, &B_N, &lower, &upper, &B_IL, &B_IU, &eps, &B_neigs, eigs, eigv, &B_N, work, &B_lwork, rwork, B_iwork, B_ifail, &info));
@@ -4023,7 +4025,7 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
 
       if (B_neigs > nmax) {
         if (pcbddc->dbg_flag) PetscCall(PetscViewerASCIISynchronizedPrintf(pcbddc->dbg_viewer, "   found %" PetscBLASInt_FMT " eigs, more than maximum required %" PetscInt_FMT ".\n", B_neigs, nmax));
-        if (upart) eigs_start = scal ? 0 : B_neigs - nmax;
+        if (upart == PETSC_TRUE) eigs_start = scal == PETSC_TRUE ? 0 : B_neigs - nmax;
         PetscCall(PetscBLASIntCast(nmax, &B_neigs));
       }
 
@@ -4031,8 +4033,8 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
       if (B_neigs < nmin_s) {
         PetscBLASInt B_neigs2 = 0;
 
-        if (upart) {
-          if (scal) {
+        if (upart == PETSC_TRUE) {
+          if (scal == PETSC_TRUE) {
             PetscCall(PetscBLASIntCast(nmin_s, &B_IU));
             B_IL = B_neigs + 1;
           } else {
@@ -4046,7 +4048,7 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
         if (pcbddc->dbg_flag) {
           PetscCall(PetscViewerASCIISynchronizedPrintf(pcbddc->dbg_viewer, "   found %" PetscBLASInt_FMT " eigs, less than minimum required %" PetscInt_FMT ". Asking for %" PetscBLASInt_FMT " to %" PetscBLASInt_FMT " incl (fortran like)\n", B_neigs, nmin, B_IL, B_IU));
         }
-        if (sub_schurs->is_symmetric) {
+        if (sub_schurs->is_symmetric == PETSC_TRUE) {
           for (PetscInt j = 0; j < subset_size; j++) {
             for (PetscInt k = j; k < subset_size; k++) {
               S[j * subset_size + k]  = Sarray[cumarray + j * subset_size + k];
@@ -4070,11 +4072,11 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
       if (pcbddc->dbg_flag) {
         PetscCall(PetscViewerASCIISynchronizedPrintf(pcbddc->dbg_viewer, "   -> Got %" PetscBLASInt_FMT " eigs\n", B_neigs));
         for (PetscInt j = 0; j < B_neigs; j++) {
-          if (!sub_schurs->gdsw) {
+          if (sub_schurs->gdsw == PETSC_FALSE) {
             if (eigs[j] == 0.0) {
               PetscCall(PetscViewerASCIISynchronizedPrintf(pcbddc->dbg_viewer, "     Inf\n"));
             } else {
-              if (upart) {
+              if (upart == PETSC_TRUE) {
                 PetscCall(PetscViewerASCIISynchronizedPrintf(pcbddc->dbg_viewer, "     %1.6e\n", (double)eigs[j + eigs_start]));
               } else {
                 PetscCall(PetscViewerASCIISynchronizedPrintf(pcbddc->dbg_viewer, "     %1.6e\n", (double)(1 / eigs[j + eigs_start])));
@@ -4144,7 +4146,7 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
   if (pcbddc->dbg_flag) PetscCall(PetscViewerFlush(pcbddc->dbg_viewer));
 
   if (mss) {
-    if (sub_schurs->gdsw) {
+    if (sub_schurs->gdsw == PETSC_TRUE) {
       PetscCall(MatSeqAIJGetArray(sub_schurs->sum_S_Ej_all, &Sarray));
       PetscCall(MatSeqAIJGetArray(sub_schurs->sum_S_Ej_tilda_all, &Starray));
     } else {
@@ -4155,7 +4157,7 @@ PetscErrorCode PCBDDCAdaptiveSelection(PC pc)
       PetscCall(MatDestroy(&sub_schurs->sum_S_Ej_tilda_all));
     }
   }
-  if (allocated_S_St) PetscCall(PetscFree2(S, St));
+  if (allocated_S_St == PETSC_TRUE) PetscCall(PetscFree2(S, St));
   PetscCall(PetscFree5(eigv, eigs, work, B_iwork, B_ifail));
 #if PetscDefined(USE_COMPLEX)
   PetscCall(PetscFree(rwork));
@@ -4344,7 +4346,7 @@ static PetscErrorCode MatSetValuesSubMat(Mat A, Mat S, PetscInt nr, const PetscI
 
   PetscFunctionBegin;
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)S, MATSEQDENSE, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatDenseGetArrayRead(S, &a));
     PetscCall(MatSetOption(A, MAT_ROW_ORIENTED, PETSC_FALSE));
     PetscCall(MatSetValues(A, nr, rows, nc, cols, a, imode));
@@ -4358,11 +4360,11 @@ static PetscErrorCode MatSetValuesSubMat(Mat A, Mat S, PetscInt nr, const PetscI
     Mat             Sm    = S;
 
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)S, MATSEQAIJ, &flg));
-    if (!flg) PetscCall(MatConvert(S, MATSEQAIJ, MAT_INITIAL_MATRIX, &Sm));
+    if (flg == PETSC_FALSE) PetscCall(MatConvert(S, MATSEQAIJ, MAT_INITIAL_MATRIX, &Sm));
     else PetscCall(PetscObjectReference((PetscObject)S));
     PetscCall(MatSeqAIJGetArrayRead(Sm, &a));
     PetscCall(MatGetRowIJ(Sm, 0, PETSC_FALSE, PETSC_FALSE, &n, &ii, &jj, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cannot get IJ structure");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Cannot get IJ structure");
     if (nc <= (PetscInt)PETSC_STATIC_ARRAY_LENGTH(buf)) {
       bufc = buf;
     } else {
@@ -4379,7 +4381,7 @@ static PetscErrorCode MatSetValuesSubMat(Mat A, Mat S, PetscInt nr, const PetscI
     PetscCall(MatRestoreRowIJ(Sm, 0, PETSC_FALSE, PETSC_FALSE, &n, &ii, &jj, &flg));
     PetscCall(MatSeqAIJRestoreArrayRead(Sm, &a));
     PetscCall(MatDestroy(&Sm));
-    if (freeb) PetscCall(PetscFree(bufc));
+    if (freeb == PETSC_TRUE) PetscCall(PetscFree(bufc));
   }
   PetscCall(MatAssemblyBegin(A, MAT_FLUSH_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FLUSH_ASSEMBLY));
@@ -4539,7 +4541,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
   Mat       coarse_phi_multi;
 
   PetscFunctionBegin;
-  PetscCheck(pcbddc->symmetric_primal || !pcbddc->benign_n, PETSC_COMM_SELF, PETSC_ERR_SUP, "Non-symmetric primal basis computation with benign trick not yet implemented");
+  PetscCheck(pcbddc->symmetric_primal == PETSC_TRUE || !pcbddc->benign_n, PETSC_COMM_SELF, PETSC_ERR_SUP, "Non-symmetric primal basis computation with benign trick not yet implemented");
   PetscCall(PetscLogEventBegin(PC_BDDC_CorrectionSetUp[pcbddc->current_level], pc, 0, 0, 0));
 
   /* Set Non-overlapping dimensions */
@@ -4555,10 +4557,10 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
   PetscCheck(i == n_vertices, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in boundary numbering for BDDC vertices! %" PetscInt_FMT " != %" PetscInt_FMT, n_vertices, i);
 
   /* these two cases still need to be optimized */
-  if (pcbddc->benign_saddle_point || !pcbddc->symmetric_primal) multi_element = PETSC_FALSE;
+  if (pcbddc->benign_saddle_point == PETSC_TRUE || pcbddc->symmetric_primal == PETSC_FALSE) multi_element = PETSC_FALSE;
 
   /* Subdomain contribution (Non-overlapping) to coarse matrix  */
-  if (multi_element) {
+  if (multi_element == PETSC_TRUE) {
     PetscCheck(!pcbddc->benign_n, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not yet implemented");
 
     PetscCall(MatCreate(PETSC_COMM_SELF, coarse_submat));
@@ -4693,7 +4695,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
   lda_rhs                = n_R;
   need_benign_correction = PETSC_FALSE;
   F                      = NULL;
-  if (isPreonly && (isLU || isCHOL)) {
+  if (isPreonly == PETSC_TRUE && (isLU == PETSC_TRUE || isCHOL == PETSC_TRUE)) {
     PetscCall(PCFactorGetMatrix(pc_R, &F));
   } else if (sub_schurs && sub_schurs->reuse_solver) {
     PCBDDCReuseSolvers reuse_solver = sub_schurs->reuse_solver;
@@ -4709,7 +4711,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
 
   /* determine if we can use a sparse right-hand side */
   sparserhs = PETSC_FALSE;
-  if (F && !multi_element) {
+  if (F && multi_element == PETSC_FALSE) {
     MatSolverType solver;
 
     PetscCall(MatFactorGetSolverType(F, &solver));
@@ -4718,7 +4720,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
 
   /* create dummy vector to modify rhs and sol of MatMatSolve (work array will never be used) */
   dummy_vec = NULL;
-  if (need_benign_correction && lda_rhs != n_R && F) {
+  if (need_benign_correction == PETSC_TRUE && lda_rhs != n_R && F) {
     PetscCall(VecCreate(PetscObjectComm((PetscObject)pcis->vec1_N), &dummy_vec));
     PetscCall(VecSetSizes(dummy_vec, lda_rhs, PETSC_DECIDE));
     PetscCall(VecSetType(dummy_vec, ((PetscObject)pcis->vec1_N)->type_name));
@@ -4743,7 +4745,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
 
     /* Assemble         local_auxmat2_R =        (- A_{RR}^{-1} C^T_{CR}) needed by BDDC setup */
     /* Assemble pcbddc->local_auxmat2   = R_to_B (- A_{RR}^{-1} C^T_{CR}) needed by BDDC application */
-    if (!sparserhs) {
+    if (sparserhs == PETSC_FALSE) {
       PetscScalar *marr;
 
       PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, lda_rhs, n_eff_constraints, NULL, &Brhs));
@@ -4768,11 +4770,11 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
         PetscBool    done;
 
         PetscCall(MatGetRowIJ(C_CR, 0, PETSC_FALSE, PETSC_FALSE, &r, (const PetscInt **)&ii, (const PetscInt **)&jj, &done));
-        PetscCheck(done, PETSC_COMM_SELF, PETSC_ERR_PLIB, "GetRowIJ failed");
+        PetscCheck(done == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "GetRowIJ failed");
         PetscCall(MatSeqAIJGetArray(C_CR, &aa));
         PetscCall(MatCreateSeqAIJWithArrays(PETSC_COMM_SELF, n_constraints, lda_rhs, ii, jj, aa, &tC_CR));
         PetscCall(MatRestoreRowIJ(C_CR, 0, PETSC_FALSE, PETSC_FALSE, &r, (const PetscInt **)&ii, (const PetscInt **)&jj, &done));
-        PetscCheck(done, PETSC_COMM_SELF, PETSC_ERR_PLIB, "RestoreRowIJ failed");
+        PetscCheck(done == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "RestoreRowIJ failed");
       } else {
         PetscCall(PetscObjectReference((PetscObject)C_CR));
         tC_CR = C_CR;
@@ -4782,14 +4784,14 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
     }
     PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, lda_rhs, n_eff_constraints, NULL, &local_auxmat2_R));
     if (F) {
-      if (need_benign_correction) {
+      if (need_benign_correction == PETSC_TRUE) {
         PCBDDCReuseSolvers reuse_solver = sub_schurs->reuse_solver;
 
         /* rhs is already zero on interior dofs, no need to change the rhs */
         PetscCall(PetscArrayzero(reuse_solver->benign_save_vals, pcbddc->benign_n));
       }
       PetscCall(MatMatSolve(F, Brhs, local_auxmat2_R));
-      if (need_benign_correction) {
+      if (need_benign_correction == PETSC_TRUE) {
         PetscScalar       *marr;
         PCBDDCReuseSolvers reuse_solver = sub_schurs->reuse_solver;
 
@@ -4827,13 +4829,13 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
       PetscCall(MatDenseRestoreArrayRead(Brhs, &barr));
       PetscCall(MatDenseRestoreArray(local_auxmat2_R, &marr));
     }
-    if (sparserhs) PetscCall(MatScale(C_CR, -1.0));
+    if (sparserhs == PETSC_TRUE) PetscCall(MatScale(C_CR, -1.0));
     PetscCall(MatDestroy(&Brhs));
     /* Assemble explicitly S_CC = ( C_{CR} A_{RR}^{-1} C^T_{CR})^{-1}  */
-    if (!pcbddc->switch_static) {
+    if (pcbddc->switch_static == PETSC_FALSE) {
       PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, n_B, n_eff_constraints, NULL, &pcbddc->local_auxmat2));
       PetscCall(MatDenseScatter_Private(pcbddc->R_to_B, local_auxmat2_R, pcbddc->local_auxmat2, INSERT_VALUES, SCATTER_FORWARD));
-      if (multi_element) {
+      if (multi_element == PETSC_TRUE) {
         Mat T;
 
         PetscCall(MatCreateSeqAIJFromDenseExpand(local_auxmat2_R, n_constraints, R_eff_C_J, &T));
@@ -4845,7 +4847,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
       }
       PetscCall(MatMatMult(C_B, pcbddc->local_auxmat2, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &S_CC));
     } else {
-      if (multi_element) {
+      if (multi_element == PETSC_TRUE) {
         Mat T;
 
         PetscCall(MatCreateSeqAIJFromDenseExpand(local_auxmat2_R, n_constraints, R_eff_C_J, &T));
@@ -4861,7 +4863,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
       PetscCall(MatMatMult(C_CR, pcbddc->local_auxmat2, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &S_CC));
     }
     PetscCall(MatScale(S_CC, m_one));
-    if (multi_element) {
+    if (multi_element == PETSC_TRUE) {
       Mat T, T2;
       IS  isp, ispi;
 
@@ -4876,7 +4878,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
       PetscCall(MatDestroy(&T2));
       PetscCall(ISDestroy(&ispi));
     } else {
-      if (isCHOL) {
+      if (isCHOL == PETSC_TRUE) {
         PetscCall(MatCholeskyFactor(S_CC, NULL, NULL));
       } else {
         PetscCall(MatLUFactor(S_CC, NULL, NULL, NULL));
@@ -4924,7 +4926,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
   PetscCall(PetscFree(C_bss));
 
   p0_lidx_I = NULL;
-  if (pcbddc->benign_n && (pcbddc->switch_static || pcbddc->dbg_flag)) {
+  if (pcbddc->benign_n && (pcbddc->switch_static == PETSC_TRUE || pcbddc->dbg_flag)) {
     const PetscInt *idxs;
 
     PetscCall(ISGetIndices(pcis->is_I_local, &idxs));
@@ -4940,9 +4942,9 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
   PetscCall(MatDestroy(&pcbddc->coarse_psi_B));
   PetscCall(MatDestroy(&pcbddc->coarse_phi_D));
   PetscCall(MatDestroy(&pcbddc->coarse_psi_D));
-  if (!multi_element) {
+  if (multi_element == PETSC_FALSE) {
     PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, n_B, pcbddc->local_primal_size, NULL, &pcbddc->coarse_phi_B));
-    if (pcbddc->switch_static || pcbddc->dbg_flag) PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, n_D, pcbddc->local_primal_size, NULL, &pcbddc->coarse_phi_D));
+    if (pcbddc->switch_static == PETSC_TRUE || pcbddc->dbg_flag) PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, n_D, pcbddc->local_primal_size, NULL, &pcbddc->coarse_phi_D));
     coarse_phi_multi = NULL;
   } else { /* Create temporary NEST matrix to hold coarse basis functions blocks */
     IS is_rows[2] = {pcbddc->is_R_local, NULL};
@@ -4965,7 +4967,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
       Mat A_RV_bcorr = NULL, S_VV;
 
       PetscCall(MatScale(A_RV, m_one));
-      if (need_benign_correction) {
+      if (need_benign_correction == PETSC_TRUE) {
         ISLocalToGlobalMapping RtoN;
         IS                     is_p0;
         PetscInt              *idxs_p0, n;
@@ -4981,8 +4983,8 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
       }
 
       PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, lda_rhs, n_eff_vertices, NULL, &A_RRmA_RV));
-      if (!sparserhs || need_benign_correction) {
-        if (lda_rhs == n_R && !multi_element) {
+      if (sparserhs == PETSC_FALSE || need_benign_correction == PETSC_TRUE) {
+        if (lda_rhs == n_R && multi_element == PETSC_FALSE) {
           PetscCall(MatConvert(A_RV, MATDENSE, MAT_INPLACE_MATRIX, &A_RV));
         } else {
           Mat             T;
@@ -5004,7 +5006,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
           PetscCall(MatDestroy(&A_RV));
           A_RV = T;
         }
-        if (need_benign_correction) {
+        if (need_benign_correction == PETSC_TRUE) {
           PCBDDCReuseSolvers reuse_solver = sub_schurs->reuse_solver;
           PetscScalar       *marr;
 
@@ -5040,7 +5042,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
       } else {
         Mat tA_RVT, A_RVT;
 
-        if (!pcbddc->symmetric_primal) {
+        if (pcbddc->symmetric_primal == PETSC_FALSE) {
           /* A_RV already scaled by -1 */
           PetscCall(MatTranspose(A_RV, MAT_INITIAL_MATRIX, &A_RVT));
         } else {
@@ -5055,11 +5057,11 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
           PetscBool    done;
 
           PetscCall(MatGetRowIJ(A_RVT, 0, PETSC_FALSE, PETSC_FALSE, &r, (const PetscInt **)&ii, (const PetscInt **)&jj, &done));
-          PetscCheck(done, PETSC_COMM_SELF, PETSC_ERR_PLIB, "GetRowIJ failed");
+          PetscCheck(done == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "GetRowIJ failed");
           PetscCall(MatSeqAIJGetArray(A_RVT, &aa));
           PetscCall(MatCreateSeqAIJWithArrays(PETSC_COMM_SELF, n_vertices, lda_rhs, ii, jj, aa, &tA_RVT));
           PetscCall(MatRestoreRowIJ(A_RVT, 0, PETSC_FALSE, PETSC_FALSE, &r, (const PetscInt **)&ii, (const PetscInt **)&jj, &done));
-          PetscCheck(done, PETSC_COMM_SELF, PETSC_ERR_PLIB, "RestoreRowIJ failed");
+          PetscCheck(done == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "RestoreRowIJ failed");
         } else {
           PetscCall(PetscObjectReference((PetscObject)A_RVT));
           tA_RVT = A_RVT;
@@ -5070,7 +5072,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
       }
       if (F) {
         /* need to correct the rhs */
-        if (need_benign_correction) {
+        if (need_benign_correction == PETSC_TRUE) {
           PCBDDCReuseSolvers reuse_solver = sub_schurs->reuse_solver;
           PetscScalar       *marr;
 
@@ -5091,9 +5093,9 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
           PetscCall(MatDenseRestoreArray(Brhs, &marr));
         }
         PetscCall(MatMatSolve(F, Brhs, A_RRmA_RV));
-        if (restoreavr) PetscCall(MatScale(A_VR, -1.0));
+        if (restoreavr == PETSC_TRUE) PetscCall(MatScale(A_VR, -1.0));
         /* need to correct the solution */
-        if (need_benign_correction) {
+        if (need_benign_correction == PETSC_TRUE) {
           PCBDDCReuseSolvers reuse_solver = sub_schurs->reuse_solver;
           PetscScalar       *marr;
 
@@ -5140,7 +5142,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
         PetscCall(MatDenseScatter_Private(pcbddc->R_to_B, A_RRmA_RV, B, INSERT_VALUES, SCATTER_FORWARD));
 
         /* S_CV = pcbddc->local_auxmat1 * B */
-        if (multi_element) {
+        if (multi_element == PETSC_TRUE) {
           Mat T;
 
           PetscCall(MatCreateSeqAIJFromDenseExpand(B, n_vertices, B_eff_V_J, &T));
@@ -5165,7 +5167,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
         PetscCall(MatScale(S_CV, m_one));
         PetscCall(MatSetValuesSubMat(*coarse_submat, S_CV, n_constraints, idx_C, n_vertices, idx_V, INSERT_VALUES));
 
-        if (multi_element) {
+        if (multi_element == PETSC_TRUE) {
           Mat T;
 
           PetscCall(MatCreateSeqAIJFromDenseExpand(A_RRmA_RV, n_vertices, R_eff_V_J, &T));
@@ -5174,7 +5176,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
         }
         PetscCall(MatAXPY(A_RRmA_RV, 1.0, B, UNKNOWN_NONZERO_PATTERN)); /* XXX ? */
         PetscCall(MatDestroy(&B));
-      } else if (multi_element) {
+      } else if (multi_element == PETSC_TRUE) {
         Mat T;
 
         PetscCall(MatCreateSeqAIJFromDenseExpand(A_RRmA_RV, n_vertices, R_eff_V_J, &T));
@@ -5191,7 +5193,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
       }
 
       /* need A_VR * \Phi * A_RRmA_RV = A_VR * (I+L)^T * A_RRmA_RV, L given as before */
-      if (need_benign_correction) { /* XXX SPARSE */
+      if (need_benign_correction == PETSC_TRUE) { /* XXX SPARSE */
         PCBDDCReuseSolvers reuse_solver = sub_schurs->reuse_solver;
         PetscScalar       *sums;
         const PetscScalar *marr;
@@ -5243,7 +5245,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
         PetscCall(MatDenseGetSubMatrix(pcbddc->coarse_phi_B, PETSC_DECIDE, PETSC_DECIDE, 0, n_vertices, &B));
         PetscCall(MatDenseScatter_Private(pcbddc->R_to_B, A_RRmA_RV, B, INSERT_VALUES, SCATTER_FORWARD));
         PetscCall(MatDenseRestoreSubMatrix(pcbddc->coarse_phi_B, &B));
-        if (pcbddc->switch_static || pcbddc->dbg_flag) {
+        if (pcbddc->switch_static == PETSC_TRUE || pcbddc->dbg_flag) {
           PetscCall(MatDenseGetSubMatrix(pcbddc->coarse_phi_D, PETSC_DECIDE, PETSC_DECIDE, 0, n_vertices, &B));
           PetscCall(MatDenseScatter_Private(pcbddc->R_to_D, A_RRmA_RV, B, INSERT_VALUES, SCATTER_FORWARD));
           PetscCall(MatDenseRestoreSubMatrix(pcbddc->coarse_phi_D, &B));
@@ -5274,7 +5276,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
     PetscCall(MatProductNumeric(B));
 
     if (n_vertices) {
-      if (isCHOL || need_benign_correction) { /* if we can solve the interior problem with cholesky, we should also be fine with transposing here */
+      if (isCHOL == PETSC_TRUE || need_benign_correction == PETSC_TRUE) { /* if we can solve the interior problem with cholesky, we should also be fine with transposing here */
         PetscCall(MatTranspose(S_CV, MAT_INITIAL_MATRIX, &S_VC));
       } else {
         if (lda_rhs != n_R) {
@@ -5296,7 +5298,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
       PetscCall(MatDenseGetSubMatrix(pcbddc->coarse_phi_B, PETSC_DECIDE, PETSC_DECIDE, n_vertices, n_vertices + n_constraints, &B2));
       PetscCall(MatDenseScatter_Private(pcbddc->R_to_B, B, B2, INSERT_VALUES, SCATTER_FORWARD));
       PetscCall(MatDenseRestoreSubMatrix(pcbddc->coarse_phi_B, &B2));
-      if (pcbddc->switch_static || pcbddc->dbg_flag) {
+      if (pcbddc->switch_static == PETSC_TRUE || pcbddc->dbg_flag) {
         PetscCall(MatDenseGetSubMatrix(pcbddc->coarse_phi_D, PETSC_DECIDE, PETSC_DECIDE, n_vertices, n_vertices + n_constraints, &B2));
         PetscCall(MatDenseScatter_Private(pcbddc->R_to_D, B, B2, INSERT_VALUES, SCATTER_FORWARD));
         if (pcbddc->benign_n) {
@@ -5315,7 +5317,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
     PetscCall(MatConvert(coarse_phi_multi, MATSEQAIJ, MAT_INITIAL_MATRIX, &T));
     PetscCall(MatDestroy(&coarse_phi_multi));
     PetscCall(MatCreateSubMatrix(T, pcis->is_B_local, NULL, MAT_INITIAL_MATRIX, &pcbddc->coarse_phi_B));
-    if (pcbddc->switch_static || pcbddc->dbg_flag) PetscCall(MatCreateSubMatrix(T, pcis->is_I_local, NULL, MAT_INITIAL_MATRIX, &pcbddc->coarse_phi_D));
+    if (pcbddc->switch_static == PETSC_TRUE || pcbddc->dbg_flag) PetscCall(MatCreateSubMatrix(T, pcis->is_I_local, NULL, MAT_INITIAL_MATRIX, &pcbddc->coarse_phi_D));
     PetscCall(MatDestroy(&T));
   }
   PetscCall(MatDestroy(&local_auxmat2_R));
@@ -5346,7 +5348,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
   }
 
   /* compute other basis functions for non-symmetric problems */
-  if (!pcbddc->symmetric_primal) {
+  if (pcbddc->symmetric_primal == PETSC_FALSE) {
     Mat          B_V = NULL, B_C = NULL;
     PetscScalar *marray, *work;
 
@@ -5419,7 +5421,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
     }
     /* coarse basis functions */
     PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, n_B, pcbddc->local_primal_size, NULL, &pcbddc->coarse_psi_B));
-    if (pcbddc->switch_static || pcbddc->dbg_flag) PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, n_D, pcbddc->local_primal_size, NULL, &pcbddc->coarse_psi_D));
+    if (pcbddc->switch_static == PETSC_TRUE || pcbddc->dbg_flag) PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, n_D, pcbddc->local_primal_size, NULL, &pcbddc->coarse_psi_D));
     for (i = 0; i < pcbddc->local_primal_size; i++) {
       Vec v;
 
@@ -5435,7 +5437,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
       }
       PetscCall(MatDenseRestoreColumnVec(pcbddc->coarse_psi_B, i, &v));
 
-      if (pcbddc->switch_static || pcbddc->dbg_flag) {
+      if (pcbddc->switch_static == PETSC_TRUE || pcbddc->dbg_flag) {
         PetscCall(MatDenseGetColumnVec(pcbddc->coarse_psi_D, i, &v));
         PetscCall(VecScatterBegin(pcbddc->R_to_D, pcbddc->vec1_R, v, INSERT_VALUES, SCATTER_FORWARD));
         PetscCall(VecScatterEnd(pcbddc->R_to_D, pcbddc->vec1_R, v, INSERT_VALUES, SCATTER_FORWARD));
@@ -5489,7 +5491,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
     MatType   checkmattype = MATSEQAIJ;
     PetscReal real_value;
 
-    if (pcbddc->benign_n && !pcbddc->benign_change_explicit) {
+    if (pcbddc->benign_n && pcbddc->benign_change_explicit == PETSC_FALSE) {
       Mat A;
       PetscCall(PCBDDCBenignProject(pc, NULL, NULL, &A));
       PetscCall(MatCreateSubMatrix(A, pcis->is_I_local, pcis->is_I_local, MAT_INITIAL_MATRIX, &A_II));
@@ -5505,14 +5507,14 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
     }
     PetscCall(MatConvert(pcbddc->coarse_phi_D, checkmattype, MAT_INITIAL_MATRIX, &coarse_phi_D));
     PetscCall(MatConvert(pcbddc->coarse_phi_B, checkmattype, MAT_INITIAL_MATRIX, &coarse_phi_B));
-    if (!pcbddc->symmetric_primal) {
+    if (pcbddc->symmetric_primal == PETSC_FALSE) {
       PetscCall(MatConvert(pcbddc->coarse_psi_D, checkmattype, MAT_INITIAL_MATRIX, &coarse_psi_D));
       PetscCall(MatConvert(pcbddc->coarse_psi_B, checkmattype, MAT_INITIAL_MATRIX, &coarse_psi_B));
     }
     PetscCall(PetscViewerASCIIPrintf(pcbddc->dbg_viewer, "--------------------------------------------------\n"));
     PetscCall(PetscViewerASCIIPrintf(pcbddc->dbg_viewer, "Check coarse sub mat computation (symmetric %d)\n", pcbddc->symmetric_primal));
     PetscCall(PetscViewerFlush(pcbddc->dbg_viewer));
-    if (!pcbddc->symmetric_primal) {
+    if (pcbddc->symmetric_primal == PETSC_FALSE) {
       PetscCall(MatMatMult(A_II, coarse_phi_D, MAT_INITIAL_MATRIX, 1.0, &AUXMAT));
       PetscCall(MatTransposeMatMult(coarse_psi_D, AUXMAT, MAT_INITIAL_MATRIX, 1.0, &TM1));
       PetscCall(MatDestroy(&AUXMAT));
@@ -5587,7 +5589,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
     PetscCall(MatDiagonalSet(CPHI, mones, ADD_VALUES));
     PetscCall(MatNorm(CPHI, NORM_FROBENIUS, &real_value));
     PetscCall(PetscViewerASCIISynchronizedPrintf(pcbddc->dbg_viewer, "Subdomain %04d phi constraints error % 1.14e\n", PetscGlobalRank, (double)real_value));
-    if (!pcbddc->symmetric_primal) {
+    if (pcbddc->symmetric_primal == PETSC_FALSE) {
       PetscCall(MatMatMult(C_B, coarse_psi_B, MAT_REUSE_MATRIX, 1.0, &CPHI));
       PetscCall(VecSet(mones, -1.0));
       PetscCall(MatDiagonalSet(CPHI, mones, ADD_VALUES));
@@ -5609,7 +5611,7 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
     PetscCall(MatDestroy(&TM4));
     PetscCall(MatDestroy(&coarse_phi_D));
     PetscCall(MatDestroy(&coarse_phi_B));
-    if (!pcbddc->symmetric_primal) {
+    if (pcbddc->symmetric_primal == PETSC_FALSE) {
       PetscCall(MatDestroy(&coarse_psi_D));
       PetscCall(MatDestroy(&coarse_psi_B));
     }
@@ -5663,13 +5665,13 @@ PetscErrorCode PCBDDCSetUpCorrection(PC pc, Mat *coarse_submat)
     PetscCall(PetscObjectTypeCompareAny((PetscObject)pcis->vec1_N, &iscuda, VECCUDA, VECMPICUDA, VECSEQCUDA, ""));
     PetscCall(PetscObjectTypeCompareAny((PetscObject)pcis->vec1_N, &iship, VECHIP, VECMPIHIP, VECSEQHIP, ""));
     PetscCall(PetscObjectTypeCompareAny((PetscObject)pcis->vec1_N, &iskokkos, VECKOKKOS, VECMPIKOKKOS, VECSEQKOKKOS, ""));
-    if (iskokkos) {
+    if (iskokkos == PETSC_TRUE) {
       if (PetscDefined(HAVE_MACRO_KOKKOS_ENABLE_CUDA)) iscuda = PETSC_TRUE;
       else if (PetscDefined(HAVE_MACRO_KOKKOS_ENABLE_HIP)) iship = PETSC_TRUE;
     }
-    if (iskokkos) mtype = multi_element ? MATSEQAIJKOKKOS : (iscuda ? MATSEQDENSECUDA : MATSEQDENSEHIP);
-    else if (iship) mtype = multi_element ? MATSEQAIJHIPSPARSE : MATSEQDENSEHIP;
-    else if (iscuda) mtype = multi_element ? MATSEQAIJCUSPARSE : MATSEQDENSECUDA;
+    if (iskokkos == PETSC_TRUE) mtype = multi_element == PETSC_TRUE ? MATSEQAIJKOKKOS : (iscuda == PETSC_TRUE ? MATSEQDENSECUDA : MATSEQDENSEHIP);
+    else if (iship == PETSC_TRUE) mtype = multi_element == PETSC_TRUE ? MATSEQAIJHIPSPARSE : MATSEQDENSEHIP;
+    else if (iscuda == PETSC_TRUE) mtype = multi_element == PETSC_TRUE ? MATSEQAIJCUSPARSE : MATSEQDENSECUDA;
     if (mtype) {
       if (pcbddc->local_auxmat1) PetscCall(MatConvert(pcbddc->local_auxmat1, mtype, MAT_INPLACE_MATRIX, &pcbddc->local_auxmat1));
       if (pcbddc->local_auxmat2) PetscCall(MatConvert(pcbddc->local_auxmat2, mtype, MAT_INPLACE_MATRIX, &pcbddc->local_auxmat2));
@@ -5695,7 +5697,7 @@ PetscErrorCode MatCreateSubMatrixUnsorted(Mat A, IS isrow, IS iscol, Mat *B)
   PetscCall(ISGetLocalSize(isrow, &rsize));
   PetscCall(ISGetLocalSize(iscol, &csize));
 
-  if (!rsorted) {
+  if (rsorted == PETSC_FALSE) {
     const PetscInt *idxs;
     PetscInt       *idxs_sorted, i;
 
@@ -5712,7 +5714,7 @@ PetscErrorCode MatCreateSubMatrixUnsorted(Mat A, IS isrow, IS iscol, Mat *B)
     isrow_s = isrow;
   }
 
-  if (!csorted) {
+  if (csorted == PETSC_FALSE) {
     if (isrow == iscol) {
       PetscCall(PetscObjectReference((PetscObject)isrow_s));
       iscol_s = isrow_s;
@@ -5736,11 +5738,11 @@ PetscErrorCode MatCreateSubMatrixUnsorted(Mat A, IS isrow, IS iscol, Mat *B)
 
   PetscCall(MatCreateSubMatrices(A, 1, &isrow_s, &iscol_s, MAT_INITIAL_MATRIX, &work_mat));
 
-  if (!rsorted || !csorted) {
+  if (rsorted == PETSC_FALSE || csorted == PETSC_FALSE) {
     Mat new_mat;
     IS  is_perm_r, is_perm_c;
 
-    if (!rsorted) {
+    if (rsorted == PETSC_FALSE) {
       PetscInt *idxs_r, i;
       PetscCall(PetscMalloc1(rsize, &idxs_r));
       for (i = 0; i < rsize; i++) idxs_r[idxs_perm_r[i]] = i;
@@ -5751,7 +5753,7 @@ PetscErrorCode MatCreateSubMatrixUnsorted(Mat A, IS isrow, IS iscol, Mat *B)
     }
     PetscCall(ISSetPermutation(is_perm_r));
 
-    if (!csorted) {
+    if (csorted == PETSC_FALSE) {
       if (isrow_s == iscol_s) {
         PetscCall(PetscObjectReference((PetscObject)is_perm_r));
         is_perm_c = is_perm_r;
@@ -5812,7 +5814,7 @@ PetscErrorCode PCBDDCComputeLocalMatrix(PC pc, Mat ChangeOfBasisMatrix)
   PetscFunctionBegin;
   PetscCall(MatDestroy(&pcbddc->local_mat));
   PetscCall(MatGetSize(matis->A, &local_size, NULL));
-  if (pcbddc->mat_graph->multi_element) {
+  if (pcbddc->mat_graph->multi_element == PETSC_TRUE) {
     Mat     *mats, *bdiags;
     IS      *gsubs;
     PetscInt nsubs = pcbddc->n_local_subs;
@@ -5857,7 +5859,7 @@ PetscErrorCode PCBDDCComputeLocalMatrix(PC pc, Mat ChangeOfBasisMatrix)
     PetscCall(VecScatterBegin(matis->cctx, x, matis->x, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(matis->cctx, x, matis->x, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(MatMult(new_mat, matis->x, matis->y));
-    if (!pcbddc->change_interior) {
+    if (pcbddc->change_interior == PETSC_FALSE) {
       const PetscScalar *x, *y, *v;
       PetscInt           i;
 
@@ -5900,7 +5902,7 @@ PetscErrorCode PCBDDCComputeLocalMatrix(PC pc, Mat ChangeOfBasisMatrix)
   if (((PetscObject)pc)->prefix) PetscCall(PetscSNPrintf(ptapprefix, sizeof(ptapprefix), "%spc_bddc_change_", ((PetscObject)pc)->prefix));
   else PetscCall(PetscSNPrintf(ptapprefix, sizeof(ptapprefix), "pc_bddc_change_"));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)matis->A, MATSEQAIJ, &isseqaij));
-  if (isseqaij) {
+  if (isseqaij == PETSC_TRUE) {
     PetscCall(MatDestroy(&pcbddc->local_mat));
     PetscCall(MatPtAPWithPrefix_Private(matis->A, new_mat, PETSC_DEFAULT, ptapprefix, &pcbddc->local_mat));
     if (lA) {
@@ -5925,7 +5927,7 @@ PetscErrorCode PCBDDCComputeLocalMatrix(PC pc, Mat ChangeOfBasisMatrix)
     }
   }
   PetscCall(MatIsSymmetricKnown(matis->A, &isset, &issym));
-  if (isset) PetscCall(MatSetOption(pcbddc->local_mat, MAT_SYMMETRIC, issym));
+  if (isset == PETSC_TRUE) PetscCall(MatSetOption(pcbddc->local_mat, MAT_SYMMETRIC, issym));
   PetscCall(MatDestroy(&new_mat));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -5949,7 +5951,7 @@ PetscErrorCode PCBDDCSetUpLocalScatters(PC pc)
         AND
       - we are not in debugging mode (this is needed since there are Synchronized prints at the end of the subroutine
   */
-  if (!pcbddc->new_primal_space_local && pcbddc->local_primal_size && !pcbddc->dbg_flag) PetscFunctionReturn(PETSC_SUCCESS);
+  if (pcbddc->new_primal_space_local == PETSC_FALSE && pcbddc->local_primal_size && !pcbddc->dbg_flag) PetscFunctionReturn(PETSC_SUCCESS);
   /* destroy old objects */
   PetscCall(ISDestroy(&pcbddc->is_R_local));
   PetscCall(VecScatterDestroy(&pcbddc->R_to_B));
@@ -6008,7 +6010,7 @@ PetscErrorCode PCBDDCSetUpLocalScatters(PC pc)
         }
       }
     }
-    if (is_blocked) { /* build compressed IS for R nodes (complement of vertices) */
+    if (is_blocked == PETSC_TRUE) { /* build compressed IS for R nodes (complement of vertices) */
       vbs = bs;
       for (i = 0; i < n_R / vbs; i++) idx_R_local[i] = idx_R_local[vbs * i] / vbs;
     }
@@ -6062,7 +6064,7 @@ PetscErrorCode PCBDDCSetUpLocalScatters(PC pc)
     PetscCall(ISDestroy(&is_aux1));
     PetscCall(ISDestroy(&is_aux2));
 
-    if (pcbddc->switch_static || pcbddc->dbg_flag) {
+    if (pcbddc->switch_static == PETSC_TRUE || pcbddc->dbg_flag) {
       PetscCall(PetscMalloc1(n_D, &aux_array1));
       for (i = 0, j = 0; i < n_R; i++) {
         if (PetscBTLookup(bitmask, idx_R_local[i])) aux_array1[j++] = i;
@@ -6082,7 +6084,7 @@ PetscErrorCode PCBDDCSetUpLocalScatters(PC pc)
     PetscCall(ISCreateStride(PETSC_COMM_SELF, schur_size, n_D, 1, &tis));
     PetscCall(VecScatterCreate(pcbddc->vec1_R, tis, pcis->vec1_B, reuse_solver->is_B, &pcbddc->R_to_B));
     PetscCall(ISDestroy(&tis));
-    if (pcbddc->switch_static || pcbddc->dbg_flag) {
+    if (pcbddc->switch_static == PETSC_TRUE || pcbddc->dbg_flag) {
       PetscCall(ISCreateStride(PETSC_COMM_SELF, n_D, 0, 1, &tis));
       PetscCall(VecScatterCreate(pcbddc->vec1_R, tis, pcis->vec1_D, (IS)0, &pcbddc->R_to_D));
       PetscCall(ISDestroy(&tis));
@@ -6122,7 +6124,7 @@ PetscErrorCode MatNullSpacePropagateAny_Private(Mat A, IS is, Mat B)
   PetscCall(MatCreateVecs(B, &v2, NULL));
   if (!sct) PetscCall(VecScatterCreate(v, is, v2, NULL, &sct));
   PetscCall(MatNullSpaceGetVecs(NullSpace, &nnsp_has_cnst, &nnsp_size, &nullvecs));
-  bsiz = bsiz2 = nnsp_size + !!nnsp_has_cnst;
+  bsiz = bsiz2 = nnsp_size + (nnsp_has_cnst == PETSC_TRUE);
   PetscCall(PetscMalloc1(bsiz, &nullvecs2));
   PetscCall(VecGetBlockSize(v2, &bs));
   PetscCall(VecGetSize(v2, &N));
@@ -6133,7 +6135,7 @@ PetscErrorCode MatNullSpacePropagateAny_Private(Mat A, IS is, Mat B)
     PetscCall(VecScatterBegin(sct, nullvecs[k], nullvecs2[k], INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(sct, nullvecs[k], nullvecs2[k], INSERT_VALUES, SCATTER_FORWARD));
   }
-  if (nnsp_has_cnst) {
+  if (nnsp_has_cnst == PETSC_TRUE) {
     PetscCall(VecCreateMPIWithArray(PetscObjectComm((PetscObject)B), bs, n, N, ddata + n * nnsp_size, &nullvecs2[nnsp_size]));
     PetscCall(VecSet(nullvecs2[nnsp_size], 1.0));
   }
@@ -6174,7 +6176,7 @@ PetscErrorCode PCBDDCSetUpLocalSolvers(PC pc, PetscBool dirichlet, PetscBool neu
   PetscFunctionBegin;
   PetscCall(PetscLogEventBegin(PC_BDDC_LocalSolvers[pcbddc->current_level], pc, 0, 0, 0));
   /* approximate solver, propagate NearNullSpace if needed */
-  if (!pc->setupcalled && (pcbddc->NullSpace_corr[0] || pcbddc->NullSpace_corr[2])) {
+  if (pc->setupcalled == PETSC_FALSE && (pcbddc->NullSpace_corr[0] == PETSC_TRUE || pcbddc->NullSpace_corr[2] == PETSC_TRUE)) {
     MatNullSpace gnnsp1, gnnsp2;
     PetscBool    ghas;
 
@@ -6183,7 +6185,7 @@ PetscErrorCode PCBDDCSetUpLocalSolvers(PC pc, PetscBool dirichlet, PetscBool neu
     PetscCall(MatGetNullSpace(pc->pmat, &gnnsp2));
     ghas = nnsp ? PETSC_TRUE : PETSC_FALSE;
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &ghas, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)pc)));
-    if (!ghas && (gnnsp1 || gnnsp2)) PetscCall(MatNullSpacePropagateAny_Private(pc->pmat, NULL, NULL));
+    if (ghas == PETSC_FALSE && (gnnsp1 || gnnsp2)) PetscCall(MatNullSpacePropagateAny_Private(pc->pmat, NULL, NULL));
   }
 
   /* compute prefixes */
@@ -6210,9 +6212,9 @@ PetscErrorCode PCBDDCSetUpLocalSolvers(PC pc, PetscBool dirichlet, PetscBool neu
   }
 
   /* DIRICHLET PROBLEM */
-  if (dirichlet) {
+  if (dirichlet == PETSC_TRUE) {
     PCBDDCSubSchurs sub_schurs = pcbddc->sub_schurs;
-    if (pcbddc->benign_n && !pcbddc->benign_change_explicit) {
+    if (pcbddc->benign_n && pcbddc->benign_change_explicit == PETSC_FALSE) {
       PetscCheck(sub_schurs && sub_schurs->reuse_solver, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not yet implemented");
       if (pcbddc->dbg_flag) {
         Mat A_IIn;
@@ -6223,7 +6225,7 @@ PetscErrorCode PCBDDCSetUpLocalSolvers(PC pc, PetscBool dirichlet, PetscBool neu
       }
     }
     PetscCall(MatIsSymmetricKnown(pcbddc->local_mat, &isset, &issym));
-    if (isset) PetscCall(MatSetOption(pcis->A_II, MAT_SYMMETRIC, issym));
+    if (isset == PETSC_TRUE) PetscCall(MatSetOption(pcis->A_II, MAT_SYMMETRIC, issym));
 
     /* Matrix for Dirichlet problem is pcis->A_II */
     n_D  = pcis->n - pcis->n_B;
@@ -6238,7 +6240,7 @@ PetscErrorCode PCBDDCSetUpLocalSolvers(PC pc, PetscBool dirichlet, PetscBool neu
       PetscCall(KSPSetOptionsPrefix(pcbddc->ksp_D, dir_prefix));
       PetscCall(PetscObjectTypeCompare((PetscObject)pcis->pA_II, MATSEQSBAIJ, &issbaij));
       PetscCall(KSPGetPC(pcbddc->ksp_D, &pc_temp));
-      if (issbaij) PetscCall(PCSetType(pc_temp, PCCHOLESKY));
+      if (issbaij == PETSC_TRUE) PetscCall(PCSetType(pc_temp, PCCHOLESKY));
       else PetscCall(PCSetType(pc_temp, PCLU));
       PetscCall(KSPSetErrorIfNotConverged(pcbddc->ksp_D, pc->erroriffailure));
     }
@@ -6246,15 +6248,15 @@ PetscErrorCode PCBDDCSetUpLocalSolvers(PC pc, PetscBool dirichlet, PetscBool neu
     PetscCall(MatViewFromOptions(pcis->pA_II, NULL, "-mat_view"));
     PetscCall(KSPSetOperators(pcbddc->ksp_D, pcis->A_II, pcis->pA_II));
     /* Allow user's customization */
-    if (opts) PetscCall(KSPSetFromOptions(pcbddc->ksp_D));
+    if (opts == PETSC_TRUE) PetscCall(KSPSetFromOptions(pcbddc->ksp_D));
     PetscCall(MatGetNearNullSpace(pcis->pA_II, &nnsp));
-    if (pcbddc->NullSpace_corr[0] && !nnsp) { /* approximate solver, propagate NearNullSpace */
+    if (pcbddc->NullSpace_corr[0] == PETSC_TRUE && !nnsp) { /* approximate solver, propagate NearNullSpace */
       PetscCall(MatNullSpacePropagateAny_Private(pcbddc->local_mat, pcis->is_I_local, pcis->pA_II));
     }
     PetscCall(MatGetNearNullSpace(pcis->pA_II, &nnsp));
     PetscCall(KSPGetPC(pcbddc->ksp_D, &pc_temp));
     PetscCall(PetscObjectHasFunction((PetscObject)pc_temp, "PCSetCoordinates_C", &f));
-    if (f && pcbddc->mat_graph->cloc && !nnsp) {
+    if (f == PETSC_TRUE && pcbddc->mat_graph->cloc == PETSC_TRUE && !nnsp) {
       PetscReal      *coords = pcbddc->mat_graph->coords, *scoords;
       const PetscInt *idxs;
       PetscInt        cdim = pcbddc->mat_graph->cdim, nl, i, d;
@@ -6289,7 +6291,7 @@ PetscErrorCode PCBDDCSetUpLocalSolvers(PC pc, PetscBool dirichlet, PetscBool neu
 
   /* NEUMANN PROBLEM */
   A_RR = NULL;
-  if (neumann) {
+  if (neumann == PETSC_TRUE) {
     PCBDDCSubSchurs sub_schurs = pcbddc->sub_schurs;
     PetscInt        ibs, mbs;
     PetscBool       issbaij, reuse_neumann_solver, isset, issym;
@@ -6314,8 +6316,8 @@ PetscErrorCode PCBDDCSetUpLocalSolvers(PC pc, PetscBool dirichlet, PetscBool neu
         PetscCall(KSPReset(pcbddc->ksp_R));
         PetscCall(MatDestroy(&A_RR));
         reuse = MAT_INITIAL_MATRIX;
-      } else {                                /* same sizes, but nonzero pattern depend on primal vertices so it can be changed */
-        if (pcbddc->new_primal_space_local) { /* we are not sure the matrix will have the same nonzero pattern */
+      } else {                                              /* same sizes, but nonzero pattern depend on primal vertices so it can be changed */
+        if (pcbddc->new_primal_space_local == PETSC_TRUE) { /* we are not sure the matrix will have the same nonzero pattern */
           PetscCall(MatDestroy(&A_RR));
           reuse = MAT_INITIAL_MATRIX;
         } else { /* safe to reuse the matrix */
@@ -6342,7 +6344,7 @@ PetscErrorCode PCBDDCSetUpLocalSolvers(PC pc, PetscBool dirichlet, PetscBool neu
       } else {
         PetscCall(MatConvert(pcbddc->local_mat, MATSEQAIJ, MAT_INPLACE_MATRIX, &pcbddc->local_mat));
       }
-    } else if (issbaij) { /* need to convert to BAIJ to get off-diagonal blocks */
+    } else if (issbaij == PETSC_TRUE) { /* need to convert to BAIJ to get off-diagonal blocks */
       if (matis->A == pcbddc->local_mat) {
         PetscCall(MatDestroy(&pcbddc->local_mat));
         PetscCall(MatConvert(matis->A, mbs > 1 ? MATSEQBAIJ : MATSEQAIJ, MAT_INITIAL_MATRIX, &pcbddc->local_mat));
@@ -6351,7 +6353,7 @@ PetscErrorCode PCBDDCSetUpLocalSolvers(PC pc, PetscBool dirichlet, PetscBool neu
       }
     }
     /* extract A_RR */
-    if (reuse_neumann_solver) {
+    if (reuse_neumann_solver == PETSC_TRUE) {
       PCBDDCReuseSolvers reuse_solver = sub_schurs->reuse_solver;
 
       if (pcbddc->dbg_flag) { /* we need A_RR to test the solver later */
@@ -6370,7 +6372,7 @@ PetscErrorCode PCBDDCSetUpLocalSolvers(PC pc, PetscBool dirichlet, PetscBool neu
       PetscCall(MatCreateSubMatrix(pcbddc->local_mat, pcbddc->is_R_local, pcbddc->is_R_local, reuse, &A_RR));
     }
     PetscCall(MatIsSymmetricKnown(pcbddc->local_mat, &isset, &issym));
-    if (isset) PetscCall(MatSetOption(A_RR, MAT_SYMMETRIC, issym));
+    if (isset == PETSC_TRUE) PetscCall(MatSetOption(A_RR, MAT_SYMMETRIC, issym));
     opts = PETSC_FALSE;
     if (!pcbddc->ksp_R) { /* create object if not present */
       opts = PETSC_TRUE;
@@ -6382,24 +6384,24 @@ PetscErrorCode PCBDDCSetUpLocalSolvers(PC pc, PetscBool dirichlet, PetscBool neu
       PetscCall(KSPSetOptionsPrefix(pcbddc->ksp_R, neu_prefix));
       PetscCall(KSPGetPC(pcbddc->ksp_R, &pc_temp));
       PetscCall(PetscObjectTypeCompare((PetscObject)A_RR, MATSEQSBAIJ, &issbaij));
-      if (issbaij) PetscCall(PCSetType(pc_temp, PCCHOLESKY));
+      if (issbaij == PETSC_TRUE) PetscCall(PCSetType(pc_temp, PCCHOLESKY));
       else PetscCall(PCSetType(pc_temp, PCLU));
       PetscCall(KSPSetErrorIfNotConverged(pcbddc->ksp_R, pc->erroriffailure));
     }
     PetscCall(MatSetOptionsPrefix(A_RR, ((PetscObject)pcbddc->ksp_R)->prefix));
     PetscCall(MatViewFromOptions(A_RR, NULL, "-mat_view"));
     PetscCall(KSPSetOperators(pcbddc->ksp_R, A_RR, A_RR));
-    if (opts) { /* Allow user's customization once */
+    if (opts == PETSC_TRUE) { /* Allow user's customization once */
       PetscCall(KSPSetFromOptions(pcbddc->ksp_R));
     }
     PetscCall(MatGetNearNullSpace(A_RR, &nnsp));
-    if (pcbddc->NullSpace_corr[2] && !nnsp) { /* approximate solver, propagate NearNullSpace */
+    if (pcbddc->NullSpace_corr[2] == PETSC_TRUE && !nnsp) { /* approximate solver, propagate NearNullSpace */
       PetscCall(MatNullSpacePropagateAny_Private(pcbddc->local_mat, pcbddc->is_R_local, A_RR));
     }
     PetscCall(MatGetNearNullSpace(A_RR, &nnsp));
     PetscCall(KSPGetPC(pcbddc->ksp_R, &pc_temp));
     PetscCall(PetscObjectHasFunction((PetscObject)pc_temp, "PCSetCoordinates_C", &f));
-    if (f && pcbddc->mat_graph->cloc && !nnsp) {
+    if (f == PETSC_TRUE && pcbddc->mat_graph->cloc == PETSC_TRUE && !nnsp) {
       PetscReal      *coords = pcbddc->mat_graph->coords, *scoords;
       const PetscInt *idxs;
       PetscInt        cdim = pcbddc->mat_graph->cdim, nl, i, d;
@@ -6421,7 +6423,7 @@ PetscErrorCode PCBDDCSetUpLocalSolvers(PC pc, PetscBool dirichlet, PetscBool neu
       PetscCall(PCSetType(pc_temp, PCNONE));
     }
     /* Reuse solver if it is present */
-    if (reuse_neumann_solver) {
+    if (reuse_neumann_solver == PETSC_TRUE) {
       PCBDDCReuseSolvers reuse_solver = sub_schurs->reuse_solver;
 
       PetscCall(KSPSetPC(pcbddc->ksp_R, reuse_solver->correction_solver));
@@ -6437,12 +6439,12 @@ PetscErrorCode PCBDDCSetUpLocalSolvers(PC pc, PetscBool dirichlet, PetscBool neu
   PetscCall(PetscLogEventEnd(PC_BDDC_LocalSolvers[pcbddc->current_level], pc, 0, 0, 0));
 
   /* adapt Dirichlet and Neumann solvers if a nullspace correction has been requested */
-  if (pcbddc->NullSpace_corr[0]) PetscCall(PCBDDCSetUseExactDirichlet(pc, PETSC_FALSE));
-  if (dirichlet && pcbddc->NullSpace_corr[0] && !pcbddc->switch_static) PetscCall(PCBDDCNullSpaceAssembleCorrection(pc, PETSC_TRUE, pcbddc->NullSpace_corr[1]));
-  if (neumann && pcbddc->NullSpace_corr[2]) PetscCall(PCBDDCNullSpaceAssembleCorrection(pc, PETSC_FALSE, pcbddc->NullSpace_corr[3]));
+  if (pcbddc->NullSpace_corr[0] == PETSC_TRUE) PetscCall(PCBDDCSetUseExactDirichlet(pc, PETSC_FALSE));
+  if (dirichlet == PETSC_TRUE && pcbddc->NullSpace_corr[0] == PETSC_TRUE && pcbddc->switch_static == PETSC_FALSE) PetscCall(PCBDDCNullSpaceAssembleCorrection(pc, PETSC_TRUE, pcbddc->NullSpace_corr[1]));
+  if (neumann == PETSC_TRUE && pcbddc->NullSpace_corr[2] == PETSC_TRUE) PetscCall(PCBDDCNullSpaceAssembleCorrection(pc, PETSC_FALSE, pcbddc->NullSpace_corr[3]));
   /* check Dirichlet and Neumann solvers */
   if (pcbddc->dbg_flag) {
-    if (dirichlet) { /* Dirichlet */
+    if (dirichlet == PETSC_TRUE) { /* Dirichlet */
       PetscCall(VecSetRandom(pcis->vec1_D, NULL));
       PetscCall(MatMult(pcis->A_II, pcis->vec1_D, pcis->vec2_D));
       PetscCall(KSPSolve(pcbddc->ksp_D, pcis->vec2_D, pcis->vec2_D));
@@ -6452,7 +6454,7 @@ PetscErrorCode PCBDDCSetUpLocalSolvers(PC pc, PetscBool dirichlet, PetscBool neu
       PetscCall(PetscViewerASCIISynchronizedPrintf(pcbddc->dbg_viewer, "Subdomain %04d infinity error for Dirichlet solve (%s) = % 1.14e \n", PetscGlobalRank, ((PetscObject)pcbddc->ksp_D)->prefix, (double)value));
       PetscCall(PetscViewerFlush(pcbddc->dbg_viewer));
     }
-    if (neumann) { /* Neumann */
+    if (neumann == PETSC_TRUE) { /* Neumann */
       PetscCall(VecSetRandom(pcbddc->vec1_R, NULL));
       PetscCall(MatMult(A_RR, pcbddc->vec1_R, pcbddc->vec2_R));
       PetscCall(KSPSolve(pcbddc->ksp_R, pcbddc->vec2_R, pcbddc->vec2_R));
@@ -6475,13 +6477,13 @@ static PetscErrorCode PCBDDCSolveSubstructureCorrection(PC pc, Vec inout_B, Vec 
   PetscBool       reuse_solver = sub_schurs ? (sub_schurs->reuse_solver ? PETSC_TRUE : PETSC_FALSE) : PETSC_FALSE;
 
   PetscFunctionBegin;
-  if (!reuse_solver) PetscCall(VecSet(pcbddc->vec1_R, 0.));
-  if (!pcbddc->switch_static) {
-    if (applytranspose && pcbddc->local_auxmat1) {
+  if (reuse_solver == PETSC_FALSE) PetscCall(VecSet(pcbddc->vec1_R, 0.));
+  if (pcbddc->switch_static == PETSC_FALSE) {
+    if (applytranspose == PETSC_TRUE && pcbddc->local_auxmat1) {
       PetscCall(MatMultTranspose(pcbddc->local_auxmat2, inout_B, pcbddc->vec1_C));
       PetscCall(MatMultTransposeAdd(pcbddc->local_auxmat1, pcbddc->vec1_C, inout_B, inout_B));
     }
-    if (!reuse_solver) {
+    if (reuse_solver == PETSC_FALSE) {
       PetscCall(VecScatterBegin(pcbddc->R_to_B, inout_B, pcbddc->vec1_R, INSERT_VALUES, SCATTER_REVERSE));
       PetscCall(VecScatterEnd(pcbddc->R_to_B, inout_B, pcbddc->vec1_R, INSERT_VALUES, SCATTER_REVERSE));
     } else {
@@ -6495,7 +6497,7 @@ static PetscErrorCode PCBDDCSolveSubstructureCorrection(PC pc, Vec inout_B, Vec 
     PetscCall(VecScatterEnd(pcbddc->R_to_B, inout_B, pcbddc->vec1_R, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterBegin(pcbddc->R_to_D, inout_D, pcbddc->vec1_R, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterEnd(pcbddc->R_to_D, inout_D, pcbddc->vec1_R, INSERT_VALUES, SCATTER_REVERSE));
-    if (applytranspose && pcbddc->local_auxmat1) {
+    if (applytranspose == PETSC_TRUE && pcbddc->local_auxmat1) {
       PetscCall(MatMultTranspose(pcbddc->local_auxmat2, pcbddc->vec1_R, pcbddc->vec1_C));
       PetscCall(MatMultTransposeAdd(pcbddc->local_auxmat1, pcbddc->vec1_C, inout_B, inout_B));
       PetscCall(VecScatterBegin(pcbddc->R_to_B, inout_B, pcbddc->vec1_R, INSERT_VALUES, SCATTER_REVERSE));
@@ -6503,8 +6505,8 @@ static PetscErrorCode PCBDDCSolveSubstructureCorrection(PC pc, Vec inout_B, Vec 
     }
   }
   PetscCall(PetscLogEventBegin(PC_BDDC_Solves[pcbddc->current_level][1], pc, 0, 0, 0));
-  if (!reuse_solver || pcbddc->switch_static) {
-    if (applytranspose) {
+  if (reuse_solver == PETSC_FALSE || pcbddc->switch_static == PETSC_TRUE) {
+    if (applytranspose == PETSC_TRUE) {
       PetscCall(KSPSolveTranspose(pcbddc->ksp_R, pcbddc->vec1_R, pcbddc->vec1_R));
     } else {
       PetscCall(KSPSolve(pcbddc->ksp_R, pcbddc->vec1_R, pcbddc->vec1_R));
@@ -6513,7 +6515,7 @@ static PetscErrorCode PCBDDCSolveSubstructureCorrection(PC pc, Vec inout_B, Vec 
   } else {
     PCBDDCReuseSolvers reuse_solver = sub_schurs->reuse_solver;
 
-    if (applytranspose) {
+    if (applytranspose == PETSC_TRUE) {
       PetscCall(MatFactorSolveSchurComplementTranspose(reuse_solver->F, reuse_solver->rhs_B, reuse_solver->sol_B));
     } else {
       PetscCall(MatFactorSolveSchurComplement(reuse_solver->F, reuse_solver->rhs_B, reuse_solver->sol_B));
@@ -6521,8 +6523,8 @@ static PetscErrorCode PCBDDCSolveSubstructureCorrection(PC pc, Vec inout_B, Vec 
   }
   PetscCall(PetscLogEventEnd(PC_BDDC_Solves[pcbddc->current_level][1], pc, 0, 0, 0));
   PetscCall(VecSet(inout_B, 0.));
-  if (!pcbddc->switch_static) {
-    if (!reuse_solver) {
+  if (pcbddc->switch_static == PETSC_FALSE) {
+    if (reuse_solver == PETSC_FALSE) {
       PetscCall(VecScatterBegin(pcbddc->R_to_B, pcbddc->vec1_R, inout_B, INSERT_VALUES, SCATTER_FORWARD));
       PetscCall(VecScatterEnd(pcbddc->R_to_B, pcbddc->vec1_R, inout_B, INSERT_VALUES, SCATTER_FORWARD));
     } else {
@@ -6531,7 +6533,7 @@ static PetscErrorCode PCBDDCSolveSubstructureCorrection(PC pc, Vec inout_B, Vec 
       PetscCall(VecScatterBegin(reuse_solver->correction_scatter_B, reuse_solver->sol_B, inout_B, INSERT_VALUES, SCATTER_REVERSE));
       PetscCall(VecScatterEnd(reuse_solver->correction_scatter_B, reuse_solver->sol_B, inout_B, INSERT_VALUES, SCATTER_REVERSE));
     }
-    if (!applytranspose && pcbddc->local_auxmat1) {
+    if (applytranspose == PETSC_FALSE && pcbddc->local_auxmat1) {
       PetscCall(MatMult(pcbddc->local_auxmat1, inout_B, pcbddc->vec1_C));
       PetscCall(MatMultAdd(pcbddc->local_auxmat2, pcbddc->vec1_C, inout_B, inout_B));
     }
@@ -6540,7 +6542,7 @@ static PetscErrorCode PCBDDCSolveSubstructureCorrection(PC pc, Vec inout_B, Vec 
     PetscCall(VecScatterEnd(pcbddc->R_to_B, pcbddc->vec1_R, inout_B, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterBegin(pcbddc->R_to_D, pcbddc->vec1_R, inout_D, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(pcbddc->R_to_D, pcbddc->vec1_R, inout_D, INSERT_VALUES, SCATTER_FORWARD));
-    if (!applytranspose && pcbddc->local_auxmat1) {
+    if (applytranspose == PETSC_FALSE && pcbddc->local_auxmat1) {
       PetscCall(MatMult(pcbddc->local_auxmat1, inout_B, pcbddc->vec1_C));
       PetscCall(MatMultAdd(pcbddc->local_auxmat2, pcbddc->vec1_C, pcbddc->vec1_R, pcbddc->vec1_R));
     }
@@ -6561,13 +6563,13 @@ PetscErrorCode PCBDDCApplyInterfacePreconditioner(PC pc, PetscBool applytranspos
 
   PetscFunctionBegin;
   /* Application of PSI^T or PHI^T (depending on applytranspose, see comment above) */
-  if (!pcbddc->benign_apply_coarse_only) {
-    if (applytranspose) {
+  if (pcbddc->benign_apply_coarse_only == PETSC_FALSE) {
+    if (applytranspose == PETSC_TRUE) {
       PetscCall(MatMultTranspose(pcbddc->coarse_phi_B, pcis->vec1_B, pcbddc->vec1_P));
-      if (pcbddc->switch_static) PetscCall(MatMultTransposeAdd(pcbddc->coarse_phi_D, pcis->vec1_D, pcbddc->vec1_P, pcbddc->vec1_P));
+      if (pcbddc->switch_static == PETSC_TRUE) PetscCall(MatMultTransposeAdd(pcbddc->coarse_phi_D, pcis->vec1_D, pcbddc->vec1_P, pcbddc->vec1_P));
     } else {
       PetscCall(MatMultTranspose(pcbddc->coarse_psi_B, pcis->vec1_B, pcbddc->vec1_P));
-      if (pcbddc->switch_static) PetscCall(MatMultTransposeAdd(pcbddc->coarse_psi_D, pcis->vec1_D, pcbddc->vec1_P, pcbddc->vec1_P));
+      if (pcbddc->switch_static == PETSC_TRUE) PetscCall(MatMultTransposeAdd(pcbddc->coarse_psi_D, pcis->vec1_D, pcbddc->vec1_P, pcbddc->vec1_P));
     }
   } else {
     PetscCall(VecSet(pcbddc->vec1_P, zero));
@@ -6595,13 +6597,13 @@ PetscErrorCode PCBDDCApplyInterfacePreconditioner(PC pc, PetscBool applytranspos
     MatNullSpace nullsp;
     PetscBool    isbddc = PETSC_FALSE;
 
-    if (pcbddc->benign_have_null) {
+    if (pcbddc->benign_have_null == PETSC_TRUE) {
       PC coarse_pc;
 
       PetscCall(KSPGetPC(pcbddc->coarse_ksp, &coarse_pc));
       PetscCall(PetscObjectTypeCompare((PetscObject)coarse_pc, PCBDDC, &isbddc));
       /* we need to propagate to coarser levels the need for a possible benign correction */
-      if (isbddc && pcbddc->benign_apply_coarse_only && !pcbddc->benign_skip_correction) {
+      if (isbddc == PETSC_TRUE && pcbddc->benign_apply_coarse_only == PETSC_TRUE && pcbddc->benign_skip_correction == PETSC_FALSE) {
         PC_BDDC *coarsepcbddc                  = (PC_BDDC *)coarse_pc->data;
         coarsepcbddc->benign_skip_correction   = PETSC_FALSE;
         coarsepcbddc->benign_apply_coarse_only = PETSC_TRUE;
@@ -6610,15 +6612,15 @@ PetscErrorCode PCBDDCApplyInterfacePreconditioner(PC pc, PetscBool applytranspos
     PetscCall(KSPGetRhs(pcbddc->coarse_ksp, &rhs));
     PetscCall(KSPGetSolution(pcbddc->coarse_ksp, &sol));
     PetscCall(KSPGetOperators(pcbddc->coarse_ksp, &coarse_mat, NULL));
-    if (applytranspose) {
-      PetscCheck(!pcbddc->benign_apply_coarse_only, PetscObjectComm((PetscObject)pcbddc->coarse_ksp), PETSC_ERR_SUP, "Not yet implemented");
+    if (applytranspose == PETSC_TRUE) {
+      PetscCheck(pcbddc->benign_apply_coarse_only == PETSC_FALSE, PetscObjectComm((PetscObject)pcbddc->coarse_ksp), PETSC_ERR_SUP, "Not yet implemented");
       PetscCall(KSPSolveTranspose(pcbddc->coarse_ksp, rhs, sol));
       PetscCall(KSPCheckSolve(pcbddc->coarse_ksp, pc, sol));
       PetscCall(MatGetTransposeNullSpace(coarse_mat, &nullsp));
       if (nullsp) PetscCall(MatNullSpaceRemove(nullsp, sol));
     } else {
       PetscCall(MatGetNullSpace(coarse_mat, &nullsp));
-      if (pcbddc->benign_apply_coarse_only && isbddc) { /* need just to apply the coarse preconditioner during presolve */
+      if (pcbddc->benign_apply_coarse_only == PETSC_TRUE && isbddc == PETSC_TRUE) { /* need just to apply the coarse preconditioner during presolve */
         PC coarse_pc;
 
         if (nullsp) PetscCall(MatNullSpaceRemove(nullsp, rhs));
@@ -6633,7 +6635,7 @@ PetscErrorCode PCBDDCApplyInterfacePreconditioner(PC pc, PetscBool applytranspos
       }
     }
     /* we don't need the benign correction at coarser levels anymore */
-    if (pcbddc->benign_have_null && isbddc) {
+    if (pcbddc->benign_have_null == PETSC_TRUE && isbddc == PETSC_TRUE) {
       PC       coarse_pc;
       PC_BDDC *coarsepcbddc;
 
@@ -6646,19 +6648,19 @@ PetscErrorCode PCBDDCApplyInterfacePreconditioner(PC pc, PetscBool applytranspos
   PetscCall(PetscLogEventEnd(PC_BDDC_Solves[pcbddc->current_level][2], pc, 0, 0, 0));
 
   /* Local solution on R nodes */
-  if (!pcbddc->benign_apply_coarse_only) PetscCall(PCBDDCSolveSubstructureCorrection(pc, pcis->vec1_B, pcis->vec1_D, applytranspose));
+  if (pcbddc->benign_apply_coarse_only == PETSC_FALSE) PetscCall(PCBDDCSolveSubstructureCorrection(pc, pcis->vec1_B, pcis->vec1_D, applytranspose));
   /* communications from coarse sol to local primal nodes */
   PetscCall(PCBDDCScatterCoarseDataBegin(pc, INSERT_VALUES, SCATTER_REVERSE));
   PetscCall(PCBDDCScatterCoarseDataEnd(pc, INSERT_VALUES, SCATTER_REVERSE));
 
   /* Sum contributions from the two levels */
-  if (!pcbddc->benign_apply_coarse_only) {
-    if (applytranspose) {
+  if (pcbddc->benign_apply_coarse_only == PETSC_FALSE) {
+    if (applytranspose == PETSC_TRUE) {
       PetscCall(MatMultAdd(pcbddc->coarse_psi_B, pcbddc->vec1_P, pcis->vec1_B, pcis->vec1_B));
-      if (pcbddc->switch_static) PetscCall(MatMultAdd(pcbddc->coarse_psi_D, pcbddc->vec1_P, pcis->vec1_D, pcis->vec1_D));
+      if (pcbddc->switch_static == PETSC_TRUE) PetscCall(MatMultAdd(pcbddc->coarse_psi_D, pcbddc->vec1_P, pcis->vec1_D, pcis->vec1_D));
     } else {
       PetscCall(MatMultAdd(pcbddc->coarse_phi_B, pcbddc->vec1_P, pcis->vec1_B, pcis->vec1_B));
-      if (pcbddc->switch_static) PetscCall(MatMultAdd(pcbddc->coarse_phi_D, pcbddc->vec1_P, pcis->vec1_D, pcis->vec1_D));
+      if (pcbddc->switch_static == PETSC_TRUE) PetscCall(MatMultAdd(pcbddc->coarse_phi_D, pcbddc->vec1_P, pcis->vec1_D, pcis->vec1_D));
     }
     /* store p0 */
     if (pcbddc->benign_n) {
@@ -6669,7 +6671,7 @@ PetscErrorCode PCBDDCApplyInterfacePreconditioner(PC pc, PetscBool applytranspos
       PetscCall(VecRestoreArray(pcbddc->vec1_P, &array));
     }
   } else { /* expand the coarse solution */
-    if (applytranspose) {
+    if (applytranspose == PETSC_TRUE) {
       PetscCall(MatMult(pcbddc->coarse_psi_B, pcbddc->vec1_P, pcis->vec1_B));
     } else {
       PetscCall(MatMult(pcbddc->coarse_phi_B, pcbddc->vec1_P, pcis->vec1_B));
@@ -6790,7 +6792,7 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
   PetscCall(PetscFree2(pcbddc->local_primal_ref_node, pcbddc->local_primal_ref_mult));
   PetscCall(PetscFree(pcbddc->primal_indices_local_idxs));
 
-  if (!pcbddc->adaptive_selection) {
+  if (pcbddc->adaptive_selection == PETSC_FALSE) {
     IS           ISForVertices, *ISForFaces, *ISForEdges;
     MatNullSpace nearnullsp;
     const Vec   *nearnullvecs = NULL;
@@ -6818,7 +6820,7 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
     n_vertices = 0;
     if (ISForVertices) PetscCall(ISGetSize(ISForVertices, &n_vertices));
     /* print some info */
-    if (pcbddc->dbg_flag && (!pcbddc->sub_schurs || pcbddc->sub_schurs_rebuild)) {
+    if (pcbddc->dbg_flag && (!pcbddc->sub_schurs || pcbddc->sub_schurs_rebuild == PETSC_TRUE)) {
       if (!pcbddc->dbg_viewer) pcbddc->dbg_viewer = PETSC_VIEWER_STDOUT_(PetscObjectComm((PetscObject)pc));
       PetscCall(PCBDDCGraphASCIIView(pcbddc->mat_graph, pcbddc->dbg_flag, pcbddc->dbg_viewer));
       PetscCall(PetscViewerASCIIPushSynchronized(pcbddc->dbg_viewer));
@@ -6830,14 +6832,14 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
       PetscCall(PetscViewerASCIIPopSynchronized(pcbddc->dbg_viewer));
     }
 
-    if (!pcbddc->use_vertices) n_vertices = 0;
-    if (!pcbddc->use_edges) n_ISForEdges = 0;
-    if (!pcbddc->use_faces) n_ISForFaces = 0;
+    if (pcbddc->use_vertices == PETSC_FALSE) n_vertices = 0;
+    if (pcbddc->use_edges == PETSC_FALSE) n_ISForEdges = 0;
+    if (pcbddc->use_faces == PETSC_FALSE) n_ISForFaces = 0;
 
     /* check if a near null space is attached to global mat or we have a nonetflux condition */
     nnsp_size     = 0;
     nnsp_has_cnst = PETSC_FALSE;
-    if (pcbddc->use_nnsp) PetscCall(MatGetNearNullSpace(pc->pmat, &nearnullsp));
+    if (pcbddc->use_nnsp == PETSC_TRUE) PetscCall(MatGetNearNullSpace(pc->pmat, &nearnullsp));
     else nearnullsp = NULL;
 
     if (nearnullsp) {
@@ -6851,13 +6853,13 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
       PetscCall(PetscMalloc1(nnsp_size, &pcbddc->onearnullvecs_state));
       for (i = 0; i < nnsp_size; i++) PetscCall(PetscObjectStateGet((PetscObject)nearnullvecs[i], &pcbddc->onearnullvecs_state[i]));
     }
-    if (pcbddc->use_nnsp && pcbddc->nonetflux) {
+    if (pcbddc->use_nnsp == PETSC_TRUE && pcbddc->nonetflux) {
       const Vec *fluxvecs;
       PetscInt   nflux;
       PetscBool  flux_has_cnst;
 
       PetscCall(MatNullSpaceGetVecs(pcbddc->nonetflux, &flux_has_cnst, &nflux, &fluxvecs));
-      nnsp_has_cnst = (PetscBool)(nnsp_has_cnst || flux_has_cnst);
+      nnsp_has_cnst = (PetscBool)(nnsp_has_cnst == PETSC_TRUE || flux_has_cnst == PETSC_TRUE);
       if (nflux) {
         PetscCall(PetscMalloc1(nnsp_size + nflux, &combinedvecs));
         PetscCall(PetscArraycpy(combinedvecs, nearnullvecs, nnsp_size));
@@ -6870,7 +6872,7 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
 
     /* get max number of constraints on a single cc */
     max_constraints = nnsp_size;
-    if (nnsp_has_cnst) max_constraints++;
+    if (nnsp_has_cnst == PETSC_TRUE) max_constraints++;
 
     /*
          Evaluate maximum storage size needed by the procedure
@@ -6912,13 +6914,13 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
 
     /* whether or not to skip lapack calls */
     skip_lapack = PETSC_TRUE;
-    if (n_ISForFaces + n_ISForEdges && max_constraints > 1 && !pcbddc->use_nnsp_true) skip_lapack = PETSC_FALSE;
+    if (n_ISForFaces + n_ISForEdges && max_constraints > 1 && pcbddc->use_nnsp_true == PETSC_FALSE) skip_lapack = PETSC_FALSE;
 
     /* First we issue queries to allocate optimal workspace for LAPACKgesvd (or LAPACKsyev if SVD is missing) */
-    if (!skip_lapack) {
+    if (skip_lapack == PETSC_FALSE) {
       PetscScalar temp_work;
 
-      if (use_pod) {
+      if (use_pod == PETSC_TRUE) {
         /* Proper Orthogonal Decomposition (POD) using the snapshot method */
         PetscCall(PetscMalloc1(max_constraints * max_constraints, &correlation_mat));
         PetscCall(PetscMalloc1(max_constraints, &singular_vals));
@@ -7000,20 +7002,20 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
         boolforchange = pcbddc->use_change_of_basis; /* change or not the basis on the edge */
       } else {
         used_is       = ISForFaces[ncc - n_ISForEdges];
-        boolforchange = (PetscBool)(pcbddc->use_change_of_basis && pcbddc->use_change_on_faces); /* change or not the basis on the face */
+        boolforchange = (PetscBool)(pcbddc->use_change_of_basis == PETSC_TRUE && pcbddc->use_change_on_faces == PETSC_TRUE); /* change or not the basis on the face */
       }
       temp_constraints = 0; /* zero the number of constraints I have on this conn comp */
 
       PetscCall(ISGetSize(used_is, &size_of_constraint));
       if (!size_of_constraint) continue;
       PetscCall(ISGetIndices(used_is, (const PetscInt **)&is_indices));
-      if (nnsp_has_cnst) {
+      if (nnsp_has_cnst == PETSC_TRUE) {
         PetscScalar quad_value;
 
         PetscCall(PetscArraycpy(constraints_idxs + constraints_idxs_ptr[total_counts_cc], is_indices, size_of_constraint));
         idxs_copied = PETSC_TRUE;
 
-        if (!pcbddc->use_nnsp_true) {
+        if (pcbddc->use_nnsp_true == PETSC_FALSE) {
           quad_value = (PetscScalar)(1.0 / PetscSqrtReal((PetscReal)size_of_constraint));
         } else {
           quad_value = 1.0;
@@ -7036,7 +7038,7 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
         if (real_value > null_tol) { /* keep indices and values */
           temp_constraints++;
           total_counts++;
-          if (!idxs_copied) {
+          if (idxs_copied == PETSC_FALSE) {
             PetscCall(PetscArraycpy(constraints_idxs + constraints_idxs_ptr[total_counts_cc], is_indices, size_of_constraint));
             idxs_copied = PETSC_TRUE;
           }
@@ -7044,7 +7046,7 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
       }
       PetscCall(ISRestoreIndices(used_is, (const PetscInt **)&is_indices));
       valid_constraints = temp_constraints;
-      if (!pcbddc->use_nnsp_true && temp_constraints) {
+      if (pcbddc->use_nnsp_true == PETSC_FALSE && temp_constraints) {
         if (temp_constraints == 1) { /* just normalize the constraint */
           PetscScalar norm, *ptr_to_data;
 
@@ -7056,7 +7058,7 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
         } else { /* perform SVD */
           PetscScalar *ptr_to_data = &constraints_data[constraints_data_ptr[total_counts_cc]];
 
-          if (use_pod) {
+          if (use_pod == PETSC_TRUE) {
             /* SVD: Y = U*S*V^H                -> U (eigenvectors of Y*Y^H) = Y*V*(S)^\dag
                POD: Y^H*Y = V*D*V^H, D = S^H*S -> U = Y*V*D^(-1/2)
                -> When PETSC_USE_COMPLEX and PETSC_MISSING_LAPACK_GESVD are defined
@@ -7132,12 +7134,12 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
         constraints_idxs_ptr[total_counts_cc + 1] = constraints_idxs_ptr[total_counts_cc] + size_of_constraint;
         constraints_data_ptr[total_counts_cc + 1] = constraints_data_ptr[total_counts_cc] + size_of_constraint * valid_constraints;
         /* set change_of_basis flag */
-        if (boolforchange) PetscCall(PetscBTSet(change_basis, total_counts_cc));
+        if (boolforchange == PETSC_TRUE) PetscCall(PetscBTSet(change_basis, total_counts_cc));
         total_counts_cc++;
       }
     }
     /* free workspace */
-    if (!skip_lapack) {
+    if (skip_lapack == PETSC_FALSE) {
       PetscCall(PetscFree(work));
 #if PetscDefined(USE_COMPLEX)
       PetscCall(PetscFree(rwork));
@@ -7155,7 +7157,7 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
 
     total_counts = 0;
     n_vertices   = 0;
-    if (sub_schurs->is_vertices && pcbddc->use_vertices) PetscCall(ISGetLocalSize(sub_schurs->is_vertices, &n_vertices));
+    if (sub_schurs->is_vertices && pcbddc->use_vertices == PETSC_TRUE) PetscCall(ISGetLocalSize(sub_schurs->is_vertices, &n_vertices));
     max_constraints = 0;
     total_counts_cc = 0;
     for (i = 0; i < sub_schurs->n_subs + n_vertices; i++) {
@@ -7179,9 +7181,9 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
     PetscCall(PetscMalloc1(constraints_idxs_ptr[total_counts_cc], &constraints_idxs_B));
     /* Change of basis */
     PetscCall(PetscBTCreate(total_counts_cc, &change_basis));
-    if (pcbddc->use_change_of_basis) {
+    if (pcbddc->use_change_of_basis == PETSC_TRUE) {
       for (i = 0; i < sub_schurs->n_subs; i++) {
-        if (PetscBTLookup(sub_schurs->is_edge, i) || pcbddc->use_change_on_faces) PetscCall(PetscBTSet(change_basis, i + n_vertices));
+        if (PetscBTLookup(sub_schurs->is_edge, i) || pcbddc->use_change_on_faces == PETSC_TRUE) PetscCall(PetscBTSet(change_basis, i + n_vertices));
       }
     }
   }
@@ -7189,7 +7191,7 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
   PetscCall(PetscMalloc1(pcbddc->local_primal_size + pcbddc->benign_n, &pcbddc->primal_indices_local_idxs));
 
   /* map constraints_idxs in boundary numbering */
-  if (pcbddc->use_change_of_basis) {
+  if (pcbddc->use_change_of_basis == PETSC_TRUE) {
     PetscCall(ISGlobalToLocalMappingApply(pcis->BtoNmap, IS_GTOLM_DROP, constraints_idxs_ptr[total_counts_cc], constraints_idxs, &i, constraints_idxs_B));
     PetscCheck(i == constraints_idxs_ptr[total_counts_cc], PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in boundary numbering for constraints indices %" PetscInt_FMT " != %" PetscInt_FMT, constraints_idxs_ptr[total_counts_cc], i);
   }
@@ -7212,7 +7214,7 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
     } else if (PetscBTLookup(change_basis, i)) {
       for (k = 0; k < constraints_n[i]; k++) pcbddc->primal_indices_local_idxs[total_primal_vertices++] = constraints_idxs[constraints_idxs_ptr[i] + k];
       pcbddc->local_primal_size_cc += constraints_n[i];
-      if (constraints_n[i] > 1 || pcbddc->use_qr_single) {
+      if (constraints_n[i] > 1 || pcbddc->use_qr_single == PETSC_TRUE) {
         PetscCall(PetscBTSet(qr_needed_idx, i));
         qr_needed = PETSC_TRUE;
       }
@@ -7279,7 +7281,7 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
   PetscCall(MatViewFromOptions(pcbddc->ConstraintMatrix, (PetscObject)pc, "-pc_bddc_constraint_mat_view"));
 
   /* Create matrix for change of basis. We don't need it in case pcbddc->use_change_of_basis is FALSE */
-  if (pcbddc->use_change_of_basis) {
+  if (pcbddc->use_change_of_basis == PETSC_TRUE) {
     /* dual and primal dofs on a single cc */
     PetscInt dual_dofs, primal_dofs;
     /* working stuff for GEQRF */
@@ -7309,7 +7311,7 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
     PetscCall(MatSetSizes(localChangeOfBasisMatrix, pcis->n, pcis->n, pcis->n, pcis->n));
     /* nonzeros for local mat */
     PetscCall(PetscMalloc1(pcis->n, &nnz));
-    if (!pcbddc->benign_change || pcbddc->fake_change) {
+    if (!pcbddc->benign_change || pcbddc->fake_change == PETSC_TRUE) {
       for (i = 0; i < pcis->n; i++) nnz[i] = 1;
     } else {
       const PetscInt *ii;
@@ -7334,7 +7336,7 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
     PetscCall(MatSetOption(localChangeOfBasisMatrix, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_TRUE));
     PetscCall(PetscFree(nnz));
     /* Set interior change in the matrix */
-    if (!pcbddc->benign_change || pcbddc->fake_change) {
+    if (!pcbddc->benign_change || pcbddc->fake_change == PETSC_TRUE) {
       for (i = 0; i < pcis->n; i++) PetscCall(MatSetValue(localChangeOfBasisMatrix, i, i, 1.0, INSERT_VALUES));
     } else {
       const PetscInt *ii, *jj;
@@ -7374,7 +7376,7 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
 
           - QR decomposition of constraints otherwise
     */
-    if (qr_needed && max_size_of_constraint) {
+    if (qr_needed == PETSC_TRUE && max_size_of_constraint) {
       /* space to store Q */
       PetscCall(PetscMalloc1(max_size_of_constraint * max_size_of_constraint, &qr_basis));
       /* array to store scaling factors for reflectors */
@@ -7504,7 +7506,7 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
                 if (ii == jj && PetscAbsScalar(dbg_work[size_of_constraint * primal_dofs + jj * primal_dofs + ii] - (PetscReal)1) > 1.e-12) valid_qr = PETSC_FALSE;
               }
             }
-            if (!valid_qr) {
+            if (valid_qr == PETSC_FALSE) {
               PetscCall(PetscViewerASCIISynchronizedPrintf(pcbddc->dbg_viewer, "\t-> wrong change of basis!\n"));
               for (PetscInt jj = 0; jj < size_of_constraint; jj++) {
                 for (PetscInt ii = 0; ii < primal_dofs; ii++) {
@@ -7553,7 +7555,7 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
     }
 
     /* free workspace */
-    if (qr_needed) {
+    if (qr_needed == PETSC_TRUE) {
       if (pcbddc->dbg_flag) PetscCall(PetscFree(dbg_work));
       PetscCall(PetscFree(trs_rhs));
       PetscCall(PetscFree(qr_tau));
@@ -7566,7 +7568,7 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
     PetscCall(MatAssemblyEnd(localChangeOfBasisMatrix, MAT_FINAL_ASSEMBLY));
 
     /* assembling of global change of variable */
-    if (!pcbddc->fake_change) {
+    if (pcbddc->fake_change == PETSC_FALSE) {
       Mat tmat;
 
       PetscCall(VecGetSize(pcis->vec1_global, &global_size));
@@ -7606,17 +7608,17 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
         PetscCall(VecDestroy(&x_change));
       }
       /* adapt sub_schurs computed (if any) */
-      if (pcbddc->use_deluxe_scaling) {
+      if (pcbddc->use_deluxe_scaling == PETSC_TRUE) {
         PCBDDCSubSchurs sub_schurs = pcbddc->sub_schurs;
 
-        PetscCheck(!pcbddc->use_change_of_basis || !pcbddc->adaptive_userdefined, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Cannot mix automatic change of basis, adaptive selection and user-defined constraints");
+        PetscCheck(pcbddc->use_change_of_basis == PETSC_FALSE || pcbddc->adaptive_userdefined == PETSC_FALSE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Cannot mix automatic change of basis, adaptive selection and user-defined constraints");
         if (sub_schurs && sub_schurs->S_Ej_all) {
           Mat S_new, tmat;
           IS  is_all_N, is_V_Sall = NULL;
 
           PetscCall(ISLocalToGlobalMappingApplyIS(pcis->BtoNmap, sub_schurs->is_Ej_all, &is_all_N));
           PetscCall(MatCreateSubMatrix(localChangeOfBasisMatrix, is_all_N, is_all_N, MAT_INITIAL_MATRIX, &tmat));
-          if (pcbddc->deluxe_zerorows) {
+          if (pcbddc->deluxe_zerorows == PETSC_TRUE) {
             ISLocalToGlobalMapping NtoSall;
             IS                     is_V;
             PetscCall(ISCreateGeneral(PETSC_COMM_SELF, pcbddc->n_vertices, pcbddc->local_primal_ref_node, PETSC_COPY_VALUES, &is_V));
@@ -7629,7 +7631,7 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
           PetscCall(MatPtAP(sub_schurs->S_Ej_all, tmat, MAT_INITIAL_MATRIX, 1.0, &S_new));
           PetscCall(MatDestroy(&sub_schurs->S_Ej_all));
           PetscCall(PetscObjectReference((PetscObject)S_new));
-          if (pcbddc->deluxe_zerorows) {
+          if (pcbddc->deluxe_zerorows == PETSC_TRUE) {
             const PetscScalar *array;
             const PetscInt    *idxs_V, *idxs_all;
             PetscInt           n_V;
@@ -7659,7 +7661,7 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
             PetscCall(MatPtAP(sub_schurs->sum_S_Ej_all, tmat, MAT_INITIAL_MATRIX, 1.0, &S_new));
             PetscCall(MatDestroy(&sub_schurs->sum_S_Ej_all));
             PetscCall(PetscObjectReference((PetscObject)S_new));
-            if (pcbddc->deluxe_zerorows) PetscCall(MatZeroRowsColumnsIS(S_new, is_V_Sall, 1., NULL, NULL));
+            if (pcbddc->deluxe_zerorows == PETSC_TRUE) PetscCall(MatZeroRowsColumnsIS(S_new, is_V_Sall, 1., NULL, NULL));
             sub_schurs->sum_S_Ej_all = S_new;
             PetscCall(MatDestroy(&S_new));
           }
@@ -7672,7 +7674,7 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
           PetscCall(PetscFree(sub_schurs->change));
         }
       }
-      if (pcbddc->switch_static) { /* need to save the local change */
+      if (pcbddc->switch_static == PETSC_TRUE) { /* need to save the local change */
         pcbddc->switch_static_change = localChangeOfBasisMatrix;
       } else {
         PetscCall(MatDestroy(&localChangeOfBasisMatrix));
@@ -7684,13 +7686,13 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
       pcbddc->ConstraintMatrix = localChangeOfBasisMatrix;
       pcbddc->use_qr_single    = qr_needed;
     }
-  } else if (pcbddc->user_ChangeOfBasisMatrix || pcbddc->benign_saddle_point) {
-    if (!pcbddc->benign_have_null && pcbddc->user_ChangeOfBasisMatrix) {
+  } else if (pcbddc->user_ChangeOfBasisMatrix || pcbddc->benign_saddle_point == PETSC_TRUE) {
+    if (pcbddc->benign_have_null == PETSC_FALSE && pcbddc->user_ChangeOfBasisMatrix) {
       PetscCall(PetscObjectReference((PetscObject)pcbddc->user_ChangeOfBasisMatrix));
       pcbddc->ChangeOfBasisMatrix = pcbddc->user_ChangeOfBasisMatrix;
     } else {
       Mat benign_global = NULL;
-      if (pcbddc->benign_have_null) {
+      if (pcbddc->benign_have_null == PETSC_TRUE) {
         Mat M;
 
         pcbddc->change_interior = PETSC_TRUE;
@@ -7712,11 +7714,11 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
       if (pcbddc->user_ChangeOfBasisMatrix) {
         PetscCall(MatMatMult(pcbddc->user_ChangeOfBasisMatrix, benign_global, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &pcbddc->ChangeOfBasisMatrix));
         PetscCall(MatDestroy(&benign_global));
-      } else if (pcbddc->benign_have_null) {
+      } else if (pcbddc->benign_have_null == PETSC_TRUE) {
         pcbddc->ChangeOfBasisMatrix = benign_global;
       }
     }
-    if (pcbddc->switch_static && pcbddc->ChangeOfBasisMatrix) { /* need to save the local change */
+    if (pcbddc->switch_static == PETSC_TRUE && pcbddc->ChangeOfBasisMatrix) { /* need to save the local change */
       IS              is_global;
       const PetscInt *gidxs;
 
@@ -7727,9 +7729,9 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
       PetscCall(ISDestroy(&is_global));
     }
   }
-  if (!pcbddc->fake_change && pcbddc->ChangeOfBasisMatrix && !pcbddc->work_change) PetscCall(VecDuplicate(pcis->vec1_global, &pcbddc->work_change));
+  if (pcbddc->fake_change == PETSC_FALSE && pcbddc->ChangeOfBasisMatrix && !pcbddc->work_change) PetscCall(VecDuplicate(pcis->vec1_global, &pcbddc->work_change));
 
-  if (!pcbddc->fake_change) {
+  if (pcbddc->fake_change == PETSC_FALSE) {
     /* add pressure dofs to set of primal nodes for numbering purposes */
     for (i = 0; i < pcbddc->benign_n; i++) {
       pcbddc->local_primal_ref_node[pcbddc->local_primal_size_cc]  = pcbddc->benign_p0_lidx[i];
@@ -7743,10 +7745,10 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
     pcbddc->new_primal_space_local = PETSC_TRUE;
     if (olocal_primal_size == pcbddc->local_primal_size) {
       PetscCall(PetscArraycmp(pcbddc->local_primal_ref_node, olocal_primal_ref_node, olocal_primal_size_cc, &pcbddc->new_primal_space_local));
-      pcbddc->new_primal_space_local = (PetscBool)(!pcbddc->new_primal_space_local);
-      if (!pcbddc->new_primal_space_local) {
+      pcbddc->new_primal_space_local = (PetscBool)(pcbddc->new_primal_space_local == PETSC_FALSE);
+      if (pcbddc->new_primal_space_local == PETSC_FALSE) {
         PetscCall(PetscArraycmp(pcbddc->local_primal_ref_mult, olocal_primal_ref_mult, olocal_primal_size_cc, &pcbddc->new_primal_space_local));
-        pcbddc->new_primal_space_local = (PetscBool)(!pcbddc->new_primal_space_local);
+        pcbddc->new_primal_space_local = (PetscBool)(pcbddc->new_primal_space_local == PETSC_FALSE);
       }
     }
     /* new_primal_space will be used for numbering of coarse dofs, so it should be the same across all subdomains */
@@ -7760,7 +7762,7 @@ PetscErrorCode PCBDDCConstraintsSetUp(PC pc)
   /* free workspace */
   PetscCall(PetscBTDestroy(&qr_needed_idx));
   PetscCall(PetscBTDestroy(&change_basis));
-  if (!pcbddc->adaptive_selection) {
+  if (pcbddc->adaptive_selection == PETSC_FALSE) {
     PetscCall(PetscFree3(constraints_idxs_ptr, constraints_data_ptr, constraints_n));
     PetscCall(PetscFree3(constraints_data, constraints_idxs, constraints_idxs_B));
   } else {
@@ -7780,7 +7782,7 @@ PetscErrorCode PCBDDCAnalyzeInterface(PC pc)
   PetscBool              rcsr = PETSC_FALSE;
 
   PetscFunctionBegin;
-  if (pcbddc->recompute_topography) {
+  if (pcbddc->recompute_topography == PETSC_TRUE) {
     pcbddc->graphanalyzed = PETSC_FALSE;
     /* Reset previously computed graph */
     PetscCall(PCBDDCGraphReset(pcbddc->mat_graph));
@@ -7795,7 +7797,7 @@ PetscErrorCode PCBDDCAnalyzeInterface(PC pc)
                pcbddc->mat_graph->nvtxs);
 
     /* Set default CSR adjacency of local dofs if not provided by the user with PCBDDCSetLocalAdjacencyGraph */
-    if (!pcbddc->mat_graph->xadj && pcbddc->use_local_adj) {
+    if (!pcbddc->mat_graph->xadj && pcbddc->use_local_adj == PETSC_TRUE) {
       PetscInt *xadj, *adjncy;
       PetscInt  nvtxs;
       PetscBool flg_row;
@@ -7817,7 +7819,7 @@ PetscErrorCode PCBDDCAnalyzeInterface(PC pc)
         A = AtA;
       }
       PetscCall(MatGetRowIJ(A, 0, PETSC_TRUE, PETSC_FALSE, &nvtxs, (const PetscInt **)&xadj, (const PetscInt **)&adjncy, &flg_row));
-      if (flg_row) {
+      if (flg_row == PETSC_TRUE) {
         PetscCall(PCBDDCSetLocalAdjacencyGraph(pc, nvtxs, xadj, adjncy, PETSC_COPY_VALUES));
         pcbddc->computed_rowadj = PETSC_TRUE;
         PetscCall(MatRestoreRowIJ(A, 0, PETSC_TRUE, PETSC_FALSE, &nvtxs, (const PetscInt **)&xadj, (const PetscInt **)&adjncy, &flg_row));
@@ -7827,7 +7829,7 @@ PetscErrorCode PCBDDCAnalyzeInterface(PC pc)
     }
     if (pcbddc->dbg_flag) PetscCall(PetscViewerFlush(pcbddc->dbg_viewer));
 
-    if (pcbddc->mat_graph->cdim && !pcbddc->mat_graph->cloc) {
+    if (pcbddc->mat_graph->cdim && pcbddc->mat_graph->cloc == PETSC_FALSE) {
       PetscReal   *lcoords;
       PetscInt     n;
       MPI_Datatype dimrealtype;
@@ -7851,7 +7853,7 @@ PetscErrorCode PCBDDCAnalyzeInterface(PC pc)
     }
     PetscCheck(!pcbddc->mat_graph->cnloc || pcbddc->mat_graph->cnloc == pcbddc->mat_graph->nvtxs, PETSC_COMM_SELF, PETSC_ERR_USER, "Invalid number of local subdomain coordinates! Got %" PetscInt_FMT ", expected %" PetscInt_FMT, pcbddc->mat_graph->cnloc,
                pcbddc->mat_graph->nvtxs);
-    pcbddc->mat_graph->active_coords = (PetscBool)(pcbddc->corner_selection && pcbddc->mat_graph->cdim && !pcbddc->corner_selected);
+    pcbddc->mat_graph->active_coords = (PetscBool)(pcbddc->corner_selection == PETSC_TRUE && pcbddc->mat_graph->cdim && pcbddc->corner_selected == PETSC_FALSE);
 
     /* attach info on disconnected subdomains if present */
     if (pcbddc->n_local_subs) {
@@ -7878,13 +7880,13 @@ PetscErrorCode PCBDDCAnalyzeInterface(PC pc)
     PetscCall(PCBDDCGraphSetUp(pcbddc->mat_graph, pcbddc->vertex_size, pcbddc->NeumannBoundariesLocal, pcbddc->DirichletBoundariesLocal, pcbddc->n_ISForDofsLocal, pcbddc->ISForDofsLocal, pcbddc->user_primal_vertices_local));
   }
 
-  if (!pcbddc->graphanalyzed) {
+  if (pcbddc->graphanalyzed == PETSC_FALSE) {
     /* Graph's connected components analysis */
     PetscCall(PCBDDCGraphComputeConnectedComponents(pcbddc->mat_graph));
     pcbddc->graphanalyzed   = PETSC_TRUE;
     pcbddc->corner_selected = pcbddc->corner_selection;
   }
-  if (rcsr) pcbddc->mat_graph->nvtxs_csr = 0;
+  if (rcsr == PETSC_TRUE) pcbddc->mat_graph->nvtxs_csr = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -7955,7 +7957,7 @@ static PetscErrorCode PCBDDCMatISGetSubassemblingPattern(Mat mat, const char *pr
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscAssertPointer(n_subdomains, 3);
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATIS, &ismatis));
-  PetscCheck(ismatis, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Cannot use %s on a matrix object which is not of type MATIS", PETSC_FUNCTION_NAME);
+  PetscCheck(ismatis == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Cannot use %s on a matrix object which is not of type MATIS", PETSC_FUNCTION_NAME);
   PetscValidLogicalCollectiveInt(mat, *n_subdomains, 3);
   PetscValidLogicalCollectiveInt(mat, redprocs, 4);
   PetscCheck(*n_subdomains > 0, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONG, "Invalid number of subdomains requested %" PetscInt_FMT, *n_subdomains);
@@ -8006,7 +8008,7 @@ static PetscErrorCode PCBDDCMatISGetSubassemblingPattern(Mat mat, const char *pr
     PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)mat), issize, &isidx, PETSC_COPY_VALUES, is_sends));
     default_sub = (PetscBool)(isidx == rank);
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &default_sub, 1, MPI_C_BOOL, MPI_LAND, PetscObjectComm((PetscObject)mat)));
-    if (default_sub) PetscCall(PetscObjectSetName((PetscObject)*is_sends, "default subassembling"));
+    if (default_sub == PETSC_TRUE) PetscCall(PetscObjectSetName((PetscObject)*is_sends, "default subassembling"));
     PetscCall(PetscFree(procs_candidates));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -8084,7 +8086,7 @@ static PetscErrorCode PCBDDCMatISGetSubassemblingPattern(Mat mat, const char *pr
       oldranks = NULL;
     }
     aggregate = ((redprocs > 0 && redprocs < size) ? PETSC_TRUE : PETSC_FALSE);
-    if (aggregate) { /* TODO: all this part could be made more efficient */
+    if (aggregate == PETSC_TRUE) { /* TODO: all this part could be made more efficient */
       PetscInt     lrows, row, ncols, *cols;
       PetscMPIInt  nrank;
       PetscScalar *vals;
@@ -8113,7 +8115,7 @@ static PetscErrorCode PCBDDCMatISGetSubassemblingPattern(Mat mat, const char *pr
       PetscCall(PetscFree(adjncy));
       PetscCall(PetscFree(adjncy_wgt));
       PetscCall(PetscFree(vals));
-      if (use_vwgt) {
+      if (use_vwgt == PETSC_TRUE) {
         Vec                v;
         const PetscScalar *array;
         PetscInt           nl;
@@ -8131,7 +8133,7 @@ static PetscErrorCode PCBDDCMatISGetSubassemblingPattern(Mat mat, const char *pr
       }
     } else {
       PetscCall(MatCreateMPIAdj(subcomm, 1, size, xadj, adjncy, adjncy_wgt, &subdomain_adj));
-      if (use_vwgt) {
+      if (use_vwgt == PETSC_TRUE) {
         PetscCall(PetscMalloc1(1, &v_wgt));
         v_wgt[0] = n;
       }
@@ -8159,7 +8161,7 @@ static PetscErrorCode PCBDDCMatISGetSubassemblingPattern(Mat mat, const char *pr
     PetscCall(ISRenumber(new_ranks, NULL, NULL, &new_ranks_contig));
     PetscCall(ISDestroy(&new_ranks));
     PetscCall(ISGetIndices(new_ranks_contig, (const PetscInt **)&is_indices));
-    if (!aggregate) {
+    if (aggregate == PETSC_FALSE) {
       if (procs_candidates) { /* shift the pattern on non-active candidates (if any) */
         PetscAssert(oldranks, PETSC_COMM_SELF, PETSC_ERR_PLIB, "This should not happen");
         ranks_send_to_idx[0] = procs_candidates[oldranks[is_indices[0]]];
@@ -8242,7 +8244,7 @@ static PetscErrorCode PCBDDCMatISSubassemble(Mat mat, IS is_sends, PetscInt n_su
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATIS, &ismatis));
-  PetscCheck(ismatis, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Cannot use %s on a matrix object which is not of type MATIS", PETSC_FUNCTION_NAME);
+  PetscCheck(ismatis == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Cannot use %s on a matrix object which is not of type MATIS", PETSC_FUNCTION_NAME);
   PetscValidHeaderSpecific(is_sends, IS_CLASSID, 2);
   PetscValidLogicalCollectiveInt(mat, n_subdomains, 3);
   PetscValidLogicalCollectiveBool(mat, restrict_comm, 4);
@@ -8257,15 +8259,15 @@ static PetscErrorCode PCBDDCMatISSubassemble(Mat mat, IS is_sends, PetscInt n_su
   /* further checks */
   PetscCall(MatISGetLocalMat(mat, &local_mat));
   PetscCall(PetscObjectTypeCompare((PetscObject)local_mat, MATSEQDENSE, &isdense));
-  PetscCheck(isdense, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Currently cannot subassemble MATIS when local matrix type is not of type SEQDENSE");
+  PetscCheck(isdense == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Currently cannot subassemble MATIS when local matrix type is not of type SEQDENSE");
 
   PetscCall(MatGetSize(local_mat, &rows, &cols));
   PetscCheck(rows == cols, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Local MATIS matrices should be square");
-  if (reuse && *mat_n) {
+  if (reuse == PETSC_TRUE && *mat_n) {
     PetscInt mrows, mcols, mnrows, mncols;
     PetscValidHeaderSpecific(*mat_n, MAT_CLASSID, 7);
     PetscCall(PetscObjectTypeCompare((PetscObject)*mat_n, MATIS, &ismatis));
-    PetscCheck(ismatis, PetscObjectComm((PetscObject)*mat_n), PETSC_ERR_SUP, "Cannot reuse a matrix which is not of type MATIS");
+    PetscCheck(ismatis == PETSC_TRUE, PetscObjectComm((PetscObject)*mat_n), PETSC_ERR_SUP, "Cannot reuse a matrix which is not of type MATIS");
     PetscCall(MatGetSize(mat, &mrows, &mcols));
     PetscCall(MatGetSize(*mat_n, &mnrows, &mncols));
     PetscCheck(mrows == mnrows, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Cannot reuse matrix! Wrong number of rows %" PetscInt_FMT " != %" PetscInt_FMT, mrows, mnrows);
@@ -8293,11 +8295,11 @@ static PetscErrorCode PCBDDCMatISSubassemble(Mat mat, IS is_sends, PetscInt n_su
   /* restrict comm if requested */
   subcomm     = NULL;
   destroy_mat = PETSC_FALSE;
-  if (restrict_comm) {
+  if (restrict_comm == PETSC_TRUE) {
     PetscMPIInt color, subcommsize;
 
     color = 0;
-    if (restrict_full) {
+    if (restrict_full == PETSC_TRUE) {
       if (!n_recvs) color = 1; /* processes not receiving anything will not participate in new comm (full restriction) */
     } else {
       if (!n_recvs && n_sends) color = 1; /* just those processes that are sending but not receiving anything will not participate in new comm */
@@ -8305,7 +8307,7 @@ static PetscErrorCode PCBDDCMatISSubassemble(Mat mat, IS is_sends, PetscInt n_su
     PetscCallMPI(MPIU_Allreduce(&color, &subcommsize, 1, MPI_INT, MPI_SUM, comm));
     subcommsize = size - subcommsize;
     /* check if reuse has been requested */
-    if (reuse) {
+    if (reuse == PETSC_TRUE) {
       if (*mat_n) {
         PetscMPIInt subcommsize2;
         PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)*mat_n), &subcommsize2));
@@ -8337,7 +8339,7 @@ static PetscErrorCode PCBDDCMatISSubassemble(Mat mat, IS is_sends, PetscInt n_su
   if (nis) PetscCall(PetscCalloc1(size, &ilengths_idxs_is));
 
   /* Get data from local matrices */
-  PetscCheck(isdense, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Subassembling of AIJ local matrices not yet implemented");
+  PetscCheck(isdense == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Subassembling of AIJ local matrices not yet implemented");
   /* TODO: See below some guidelines on how to prepare the local buffers */
   /*
        send_buffer_vals should contain the raw values of the local matrix
@@ -8511,7 +8513,7 @@ static PetscErrorCode PCBDDCMatISSubassemble(Mat mat, IS is_sends, PetscInt n_su
   }
 
   /* create MATIS object if needed */
-  if (!reuse) {
+  if (reuse == PETSC_FALSE) {
     PetscCall(MatGetSize(mat, &rows, &cols));
     PetscCall(MatCreateIS(comm_n, bs, PETSC_DECIDE, PETSC_DECIDE, rows, cols, l2gmap, l2gmap, mat_n));
   } else {
@@ -8540,7 +8542,7 @@ static PetscErrorCode PCBDDCMatISSubassemble(Mat mat, IS is_sends, PetscInt n_su
 
   /* set preallocation */
   PetscCall(PetscObjectTypeCompare((PetscObject)local_mat, MATSEQDENSE, &newisdense));
-  if (!newisdense) {
+  if (newisdense == PETSC_FALSE) {
     PetscInt *new_local_nnz = NULL;
 
     ptr_idxs = recv_buffer_idxs_local;
@@ -8592,7 +8594,7 @@ static PetscErrorCode PCBDDCMatISSubassemble(Mat mat, IS is_sends, PetscInt n_su
   PetscCall(PetscFree(recv_buffer_vals));
 
 #if 0
-  if (!restrict_comm) { /* check */
+  if (restrict_comm == PETSC_FALSE) { /* check */
     Vec       lvec,rvec;
     PetscReal infty_error;
 
@@ -8651,7 +8653,7 @@ static PetscErrorCode PCBDDCMatISSubassemble(Mat mat, IS is_sends, PetscInt n_su
   PetscCallMPI(MPI_Waitall(n_sends, send_req_idxs, MPI_STATUSES_IGNORE));
   PetscCall(PetscFree(send_buffer_idxs));
   PetscCallMPI(MPI_Waitall(n_sends, send_req_vals, MPI_STATUSES_IGNORE));
-  if (isdense) {
+  if (isdense == PETSC_TRUE) {
     PetscCall(MatISGetLocalMat(mat, &local_mat));
     PetscCall(MatDenseRestoreArrayRead(local_mat, &send_buffer_vals));
     PetscCall(MatISRestoreLocalMat(mat, &local_mat));
@@ -8706,7 +8708,7 @@ static PetscErrorCode PCBDDCMatISSubassemble(Mat mat, IS is_sends, PetscInt n_su
     PetscCall(PetscFree(onodes_is));
   }
   PetscCall(PetscSubcommDestroy(&subcomm));
-  if (destroy_mat) { /* destroy mat is true only if restrict comm is true and process will not participate */
+  if (destroy_mat == PETSC_TRUE) { /* destroy mat is true only if restrict comm is true and process will not participate */
     PetscCall(MatDestroy(mat_n));
     for (i = 0; i < nis; i++) PetscCall(ISDestroy(&isarray[i]));
     if (nvecs) { /* need to match VecDestroy nnsp_vec called in the other code path */
@@ -8777,11 +8779,11 @@ PetscErrorCode PCBDDCAggregateLocalCoarseMat(PC pc, Mat mat_is, IS partition, Pe
   PetscCheck(reuse == MAT_INITIAL_MATRIX || reuse == MAT_REUSE_MATRIX, PetscObjectComm((PetscObject)mat_is), PETSC_ERR_SUP, "Unsupported reuse mode %d", (int)reuse);
   if (reuse == MAT_INITIAL_MATRIX) PetscValidHeaderSpecific(partition, IS_CLASSID, 3);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)mat_is, MATIS, &ismatis));
-  PetscCheck(ismatis, PetscObjectComm((PetscObject)mat_is), PETSC_ERR_ARG_WRONG, "Cannot aggregate coarse matrix of type %s", ((PetscObject)mat_is)->type_name);
+  PetscCheck(ismatis == PETSC_TRUE, PetscObjectComm((PetscObject)mat_is), PETSC_ERR_ARG_WRONG, "Cannot aggregate coarse matrix of type %s", ((PetscObject)mat_is)->type_name);
   matis = (Mat_IS *)mat_is->data;
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)matis->A, MATSEQAIJ, &isseqaij));
   local_mat = matis->A;
-  if (!isseqaij) {
+  if (isseqaij == PETSC_FALSE) {
     PetscCall(MatConvert(local_mat, MATSEQAIJ, MAT_INITIAL_MATRIX, &local_mat_aij));
     local_mat = local_mat_aij;
   }
@@ -8789,7 +8791,7 @@ PetscErrorCode PCBDDCAggregateLocalCoarseMat(PC pc, Mat mat_is, IS partition, Pe
   PetscCheck(n == pcbddc->local_primal_size, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid local coarse mapping size %" PetscInt_FMT " != %" PetscInt_FMT, n, pcbddc->local_primal_size);
   if (reuse == MAT_REUSE_MATRIX) {
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)*mat_new, MATIS, &ismatis));
-    PetscCheck(ismatis, PetscObjectComm((PetscObject)*mat_new), PETSC_ERR_ARG_WRONG, "Cannot reuse aggregated coarse matrix of type %s", ((PetscObject)*mat_new)->type_name);
+    PetscCheck(ismatis == PETSC_TRUE, PetscObjectComm((PetscObject)*mat_new), PETSC_ERR_ARG_WRONG, "Cannot reuse aggregated coarse matrix of type %s", ((PetscObject)*mat_new)->type_name);
     PetscCall(PetscObjectQuery((PetscObject)*mat_new, "_PCBDDC_fine_to_aggregate", (PetscObject *)&is_fine_to_aggregate));
     PetscCheck(is_fine_to_aggregate, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing fine-to-aggregate map");
     PetscCall(ISGetLocalSize(is_fine_to_aggregate, &nrows));
@@ -8864,7 +8866,7 @@ PetscErrorCode PCBDDCAggregateLocalCoarseMat(PC pc, Mat mat_is, IS partition, Pe
     PetscCall(ISDestroy(&is_fine_to_aggregate));
 
     PetscCall(MatGetRowIJ(local_mat, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ii, &jj, &done));
-    PetscCheck(done, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in MatGetRowIJ()");
+    PetscCheck(done == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in MatGetRowIJ()");
     PetscCheck(nrows == n, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid local coarse matrix size %" PetscInt_FMT " != %" PetscInt_FMT, nrows, n);
     ncoo = ii[nrows];
     PetscCall(PetscMalloc2(ncoo, &coo_i, ncoo, &coo_j));
@@ -8875,7 +8877,7 @@ PetscErrorCode PCBDDCAggregateLocalCoarseMat(PC pc, Mat mat_is, IS partition, Pe
       }
     }
     PetscCall(MatRestoreRowIJ(local_mat, 0, PETSC_FALSE, PETSC_FALSE, &nrows, &ii, &jj, &done));
-    PetscCheck(done, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in MatRestoreRowIJ()");
+    PetscCheck(done == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in MatRestoreRowIJ()");
     PetscCall(MatSetPreallocationCOOLocal(*mat_new, ncoo, coo_i, coo_j));
     PetscCall(PetscFree2(coo_i, coo_j));
     PetscCall(PetscFree3(order, sorted_gidxs, fine_to_aggregate));
@@ -8928,7 +8930,7 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
   PetscFunctionBegin;
   PetscCall(PetscLogEventBegin(PC_BDDC_CoarseSetUp[pcbddc->current_level], pc, 0, 0, 0));
   /* Assign global numbering to coarse dofs */
-  if (pcbddc->new_primal_space || pcbddc->coarse_size == -1) { /* a new primal space is present or it is the first initialization, so recompute global numbering */
+  if (pcbddc->new_primal_space == PETSC_TRUE || pcbddc->coarse_size == -1) { /* a new primal space is present or it is the first initialization, so recompute global numbering */
     PetscInt ocoarse_size;
     compute_vecs = PETSC_TRUE;
 
@@ -8939,7 +8941,7 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
     /* see if we can avoid some work */
     if (pcbddc->coarse_ksp) { /* coarse ksp has already been created */
       /* better not to reuse the coarse matrix in these cases */
-      if (ocoarse_size != pcbddc->coarse_size || pcbddc->adaptive_selection || pcbddc->recompute_topography) {
+      if (ocoarse_size != pcbddc->coarse_size || pcbddc->adaptive_selection == PETSC_TRUE || pcbddc->recompute_topography == PETSC_TRUE) {
         PetscCall(KSPReset(pcbddc->coarse_ksp));
         coarse_reuse = PETSC_FALSE;
       } else { /* we can safely reuse already computed coarse matrix */
@@ -8949,14 +8951,14 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
       coarse_reuse = PETSC_FALSE;
     }
     /* reset any subassembling information */
-    if (!coarse_reuse) PetscCall(ISDestroy(&pcbddc->coarse_subassembling));
+    if (coarse_reuse == PETSC_FALSE) PetscCall(ISDestroy(&pcbddc->coarse_subassembling));
   } else { /* primal space is unchanged, so we can reuse coarse matrix */
     coarse_reuse = PETSC_TRUE;
   }
   /* allow override of coarse reuse: diagnostic option */
   PetscCall(PetscOptionsGetBool(((PetscObject)pc)->options, ((PetscObject)pc)->prefix, "-pc_bddc_coarse_reuse", &coarse_reuse, NULL));
 
-  if (coarse_reuse && pcbddc->coarse_ksp) {
+  if (coarse_reuse == PETSC_TRUE && pcbddc->coarse_ksp) {
     PetscCall(KSPGetOperators(pcbddc->coarse_ksp, &coarse_mat, NULL));
     PetscCall(PetscObjectReference((PetscObject)coarse_mat));
     coarse_mat_reuse = MAT_REUSE_MATRIX;
@@ -9015,7 +9017,7 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
       if (level > 1) PetscCall(PetscSNPrintf(coarse_suffix, sizeof(coarse_suffix), "pc_bddc_coarse_l%" PetscInt_FMT "_", level - 1));
       else PetscCall(PetscStrncpy(coarse_suffix, "pc_bddc_coarse_", sizeof(coarse_suffix)));
       PetscCall(PetscStrendswith(pc_prefix, coarse_suffix, &valid));
-      PetscCheck(valid, PetscObjectComm((PetscObject)pc), PETSC_ERR_PLIB, "Unexpected BDDC prefix \"%s\" at level %" PetscInt_FMT ", expected suffix \"%s\"", pc_prefix, level, coarse_suffix);
+      PetscCheck(valid == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_PLIB, "Unexpected BDDC prefix \"%s\" at level %" PetscInt_FMT ", expected suffix \"%s\"", pc_prefix, level, coarse_suffix);
       PetscCall(PetscStrlen(coarse_suffix, &coarse_len));
       user_len = pc_len - coarse_len;
     }
@@ -9027,8 +9029,8 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
     PetscCall(PetscStrncpy(part_prefix, pc_prefix, user_len + 1));
     PetscCall(PetscStrlcat(part_prefix, aggregator_suffix, len));
   }
-  if (multilevel_requested) {
-    if (multi_element) ncoarse = active_procs;
+  if (multilevel_requested == PETSC_TRUE) {
+    if (multi_element == PETSC_TRUE) ncoarse = active_procs;
     else ncoarse = active_procs / coarsening_ratio;
     restr      = PETSC_FALSE;
     full_restr = PETSC_FALSE;
@@ -9037,13 +9039,13 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
     restr      = PETSC_TRUE;
     full_restr = PETSC_TRUE;
   }
-  if (!pcbddc->coarse_size || (size == 1 && !multi_element)) multilevel_allowed = multilevel_requested = restr = full_restr = PETSC_FALSE;
+  if (!pcbddc->coarse_size || (size == 1 && multi_element == PETSC_FALSE)) multilevel_allowed = multilevel_requested = restr = full_restr = PETSC_FALSE;
   ncoarse = PetscMax(1, ncoarse);
 
   if (!pcbddc->coarse_subassembling) {
-    if (!multi_element && coarsening_ratio > 1) {
+    if (multi_element == PETSC_FALSE && coarsening_ratio > 1) {
       dump_subassembling = PETSC_TRUE;
-      if (multilevel_requested) PetscCall(PCBDDCMatISGetSubassemblingPattern(pc->pmat, part_prefix, &ncoarse, pcbddc->coarse_adj_red, &pcbddc->coarse_subassembling, &have_void));
+      if (multilevel_requested == PETSC_TRUE) PetscCall(PCBDDCMatISGetSubassemblingPattern(pc->pmat, part_prefix, &ncoarse, pcbddc->coarse_adj_red, &pcbddc->coarse_subassembling, &have_void));
       else PetscCall(PCBDDCMatISGetSubassemblingPattern(t_coarse_mat_is, part_prefix, &ncoarse, pcbddc->coarse_adj_red, &pcbddc->coarse_subassembling, &have_void));
     } else {
       PetscMPIInt rank;
@@ -9060,17 +9062,17 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
     have_void = ncoarse < size ? PETSC_TRUE : PETSC_FALSE;
   }
   /* determine if we can do multilevel */
-  if (multilevel_requested) {
-    if (multi_element || ncoarse > 1) multilevel_allowed = PETSC_TRUE; /* found enough processes or local subdomains */
-    else restr = full_restr = PETSC_TRUE;                              /* 1 subdomain, use a direct solver */
+  if (multilevel_requested == PETSC_TRUE) {
+    if (multi_element == PETSC_TRUE || ncoarse > 1) multilevel_allowed = PETSC_TRUE; /* found enough processes or local subdomains */
+    else restr = full_restr = PETSC_TRUE;                                            /* 1 subdomain, use a direct solver */
   }
-  if (multilevel_allowed && have_void) restr = PETSC_TRUE;
+  if (multilevel_allowed == PETSC_TRUE && have_void == PETSC_TRUE) restr = PETSC_TRUE;
   /* dump subassembling pattern */
-  if (pcbddc->dbg_flag && (multilevel_allowed || dump_subassembling)) PetscCall(ISView(pcbddc->coarse_subassembling, pcbddc->dbg_viewer));
+  if (pcbddc->dbg_flag && (multilevel_allowed == PETSC_TRUE || dump_subassembling == PETSC_TRUE)) PetscCall(ISView(pcbddc->coarse_subassembling, pcbddc->dbg_viewer));
 
   /* compute dofs splitting and neumann boundaries for coarse dofs */
   corners = NULL;
-  if (multilevel_allowed && !coarse_reuse && (pcbddc->n_ISForDofsLocal || pcbddc->NeumannBoundariesLocal || pcbddc->nedcG || pcbddc->corner_selected)) { /* protects from unneeded computations */
+  if (multilevel_allowed == PETSC_TRUE && coarse_reuse == PETSC_FALSE && (pcbddc->n_ISForDofsLocal || pcbddc->NeumannBoundariesLocal || pcbddc->nedcG || pcbddc->corner_selected == PETSC_TRUE)) { /* protects from unneeded computations */
     PetscInt              *tidxs, *tidxs2, nout, tsize, i;
     const PetscInt        *idxs;
     ISLocalToGlobalMapping tmap;
@@ -9105,7 +9107,7 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
       PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)pc), nout, tidxs2, PETSC_COPY_VALUES, &isarray[nisdofs]));
     }
     /* coordinates */
-    if (pcbddc->corner_selected) {
+    if (pcbddc->corner_selected == PETSC_TRUE) {
       PetscCall(PCBDDCGraphGetCandidatesIS(pcbddc->mat_graph, NULL, NULL, NULL, NULL, &corners));
       PetscCall(ISGetLocalSize(corners, &tsize));
       PetscCall(ISGetIndices(corners, &idxs));
@@ -9154,12 +9156,12 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
   PetscCall(ISLocalToGlobalMappingDestroy(&coarse_islg));
 
   /* subassemble */
-  if (multilevel_allowed) {
+  if (multilevel_allowed == PETSC_TRUE) {
     Vec      vp[1];
     PetscInt nvecs = 0;
 
     vp[0] = NULL;
-    if (pcbddc->compute_nonetflux) { /* propagate no-net-flux quadrature to coarser level */
+    if (pcbddc->compute_nonetflux == PETSC_TRUE) { /* propagate no-net-flux quadrature to coarser level */
       Vec v, vB;
 
       PetscCheck(pcbddc->divudotp, PetscObjectComm((PetscObject)pc), PETSC_ERR_PLIB, "Missing divudotp operator");
@@ -9177,8 +9179,8 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
       PetscCall(VecRestoreSubVector(v, pcis->is_B_local, &vB));
       PetscCall(VecDestroy(&v));
     }
-    if (multi_element) {
-      if (coarse_reuse) PetscCall(PCBDDCAggregateLocalCoarseMat(pc, t_coarse_mat_is, NULL, 0, MAT_REUSE_MATRIX, &vp[0], &coarse_mat));
+    if (multi_element == PETSC_TRUE) {
+      if (coarse_reuse == PETSC_TRUE) PetscCall(PCBDDCAggregateLocalCoarseMat(pc, t_coarse_mat_is, NULL, 0, MAT_REUSE_MATRIX, &vp[0], &coarse_mat));
       else {
         IS        local_partition = NULL;
         PetscInt *local_xadj = NULL, *local_adjncy = NULL;
@@ -9204,7 +9206,7 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
       PetscBool reuse = (PetscBool)!!coarse_mat;
 
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &reuse, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)pc)));
-      if (reuse) {
+      if (reuse == PETSC_TRUE) {
         PetscCall(PCBDDCMatISSubassemble(t_coarse_mat_is, pcbddc->coarse_subassembling, 0, restr, full_restr, PETSC_TRUE, &coarse_mat, nis, isarray, nvecs, vp));
       } else {
         PetscCall(PCBDDCMatISSubassemble(t_coarse_mat_is, pcbddc->coarse_subassembling, 0, restr, full_restr, PETSC_FALSE, &coarse_mat_is, nis, isarray, nvecs, vp));
@@ -9228,14 +9230,14 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
     PetscBool default_sub;
 
     PetscCall(PetscStrcmp(((PetscObject)pcbddc->coarse_subassembling)->name, "default subassembling", &default_sub));
-    if (!default_sub) PetscCall(PCBDDCMatISSubassemble(t_coarse_mat_is, pcbddc->coarse_subassembling, 0, restr, full_restr, PETSC_FALSE, &coarse_mat_is, 0, NULL, 0, NULL));
+    if (default_sub == PETSC_FALSE) PetscCall(PCBDDCMatISSubassemble(t_coarse_mat_is, pcbddc->coarse_subassembling, 0, restr, full_restr, PETSC_FALSE, &coarse_mat_is, 0, NULL, 0, NULL));
     else {
       PetscCall(PetscObjectReference((PetscObject)t_coarse_mat_is));
       coarse_mat_is = t_coarse_mat_is;
     }
   }
   if (coarse_mat_is || coarse_mat) {
-    if (!multilevel_allowed) {
+    if (multilevel_allowed == PETSC_FALSE) {
       if (coarse_mat_reuse == MAT_REUSE_MATRIX) {
         MatState *state;
 
@@ -9265,7 +9267,7 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
   PetscCall(MatDestroy(&coarse_mat_is));
 
   /* create local to global scatters for coarse problem */
-  if (compute_vecs) {
+  if (compute_vecs == PETSC_TRUE) {
     PetscInt lrows;
     PetscCall(VecDestroy(&pcbddc->coarse_vec));
     if (coarse_mat) {
@@ -9282,7 +9284,7 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
   PetscCall(ISDestroy(&coarse_is));
 
   /* set defaults for coarse KSP and PC */
-  if (multilevel_allowed) {
+  if (multilevel_allowed == PETSC_TRUE) {
     coarse_ksp_type = KSPRICHARDSON;
     coarse_pc_type  = PCBDDC;
   } else {
@@ -9292,9 +9294,9 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
 
   /* print some info if requested */
   if (pcbddc->dbg_flag) {
-    if (!multilevel_allowed) {
+    if (multilevel_allowed == PETSC_FALSE) {
       PetscCall(PetscViewerASCIIPrintf(pcbddc->dbg_viewer, "--------------------------------------------------\n"));
-      if (multilevel_requested) {
+      if (multilevel_requested == PETSC_TRUE) {
         PetscCall(PetscViewerASCIIPrintf(pcbddc->dbg_viewer, "Not enough active processes on level %" PetscInt_FMT " (active processes %" PetscInt_FMT ", coarsening ratio %" PetscInt_FMT ")\n", pcbddc->current_level, active_procs, coarsening_ratio));
       } else if (pcbddc->max_levels) {
         PetscCall(PetscViewerASCIIPrintf(pcbddc->dbg_viewer, "Maximum number of requested levels reached (%" PetscInt_FMT ")\n", pcbddc->max_levels));
@@ -9305,7 +9307,7 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
 
   /* communicate coarse discrete gradient */
   coarseG = NULL;
-  if (pcbddc->nedcG && multilevel_allowed) {
+  if (pcbddc->nedcG && multilevel_allowed == PETSC_TRUE) {
     MPI_Comm ccomm;
 
     if (coarse_mat) ccomm = PetscObjectComm((PetscObject)coarse_mat);
@@ -9375,7 +9377,7 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
       PetscCall(PetscOptionsGetBool(NULL, ((PetscObject)pc_temp)->prefix, "-pc_type_forced", &force, NULL));
       PetscCall(PetscObjectTypeCompareAny((PetscObject)pc_temp, &valid, PCBDDC, PCNN, PCHPDDM, ""));
       PetscCall(PetscObjectTypeCompare((PetscObject)pc_temp, PCBDDC, &isbddc));
-      if (multilevel_allowed && !force && !valid) {
+      if (multilevel_allowed == PETSC_TRUE && force == PETSC_FALSE && valid == PETSC_FALSE) {
         isbddc = PETSC_TRUE;
         PetscCall(PCSetType(pc_temp, PCBDDC));
         PetscCall(PCBDDCSetLevel(pc_temp, pcbddc->current_level + 1));
@@ -9410,14 +9412,14 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
     PetscCall(PetscObjectTypeCompare((PetscObject)pc_temp, PCBDDC, &isbddc));
 
     /* multilevel can only be requested via -pc_bddc_levels or PCBDDCSetLevels */
-    if (isbddc && !multilevel_allowed) PetscCall(PCSetType(pc_temp, coarse_pc_type));
+    if (isbddc == PETSC_TRUE && multilevel_allowed == PETSC_FALSE) PetscCall(PCSetType(pc_temp, coarse_pc_type));
     /* multilevel cannot be done with coarse PC different from BDDC, NN, HPDDM, unless forced to */
     force = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, ((PetscObject)pc_temp)->prefix, "-pc_type_forced", &force, NULL));
     PetscCall(PetscObjectTypeCompareAny((PetscObject)pc_temp, &valid, PCBDDC, PCNN, PCHPDDM, ""));
-    if (multilevel_requested && multilevel_allowed && !valid && !force) PetscCall(PCSetType(pc_temp, PCBDDC));
+    if (multilevel_requested == PETSC_TRUE && multilevel_allowed == PETSC_TRUE && valid == PETSC_FALSE && force == PETSC_FALSE) PetscCall(PCSetType(pc_temp, PCBDDC));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc_temp, PCREDUNDANT, &isredundant));
-    if (isredundant) {
+    if (isredundant == PETSC_TRUE) {
       KSP inner_ksp;
       PC  inner_pc;
 
@@ -9427,11 +9429,11 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
 
     /* parameters which miss an API */
     PetscCall(PetscObjectTypeCompare((PetscObject)pc_temp, PCBDDC, &isbddc));
-    if (isbddc) {
+    if (isbddc == PETSC_TRUE) {
       PC_BDDC *pcbddc_coarse = (PC_BDDC *)pc_temp->data;
 
       pcbddc_coarse->detect_disconnected        = PETSC_TRUE;
-      pcbddc_coarse->detect_disconnected_filter = (PetscBool)(pcbddc->detect_disconnected_filter || pcbddc->coarsening_ratio == 1);
+      pcbddc_coarse->detect_disconnected_filter = (PetscBool)(pcbddc->detect_disconnected_filter == PETSC_TRUE || pcbddc->coarsening_ratio == 1);
       pcbddc_coarse->coarse_eqs_per_proc        = pcbddc->coarse_eqs_per_proc;
       pcbddc_coarse->coarse_eqs_limit           = pcbddc->coarse_eqs_limit;
       pcbddc_coarse->benign_saddle_point        = pcbddc->benign_have_null;
@@ -9470,7 +9472,7 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
         PetscCall(PCBDDCSetDivergenceMat(pc_temp, coarsedivudotp_is, PETSC_FALSE, NULL));
         PetscCall(MatDestroy(&coarsedivudotp_is));
       }
-      if (pcbddc_coarse->benign_saddle_point) {
+      if (pcbddc_coarse->benign_saddle_point == PETSC_TRUE) {
         pcbddc_coarse->adaptive_userdefined = PETSC_TRUE;
         if (pcbddc->adaptive_threshold[0] == 0.0) pcbddc_coarse->deluxe_zerorows = PETSC_TRUE;
       }
@@ -9478,13 +9480,13 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
 
     /* propagate symmetry info of coarse matrix */
     PetscCall(MatIsSymmetricKnown(pc->pmat, &isset, &issym));
-    if (isset) PetscCall(MatSetOption(coarse_mat, MAT_SYMMETRIC, issym));
+    if (isset == PETSC_TRUE) PetscCall(MatSetOption(coarse_mat, MAT_SYMMETRIC, issym));
     PetscCall(MatIsHermitianKnown(pc->pmat, &isset, &isher));
-    if (isset) PetscCall(MatSetOption(coarse_mat, MAT_HERMITIAN, isher));
+    if (isset == PETSC_TRUE) PetscCall(MatSetOption(coarse_mat, MAT_HERMITIAN, isher));
     PetscCall(MatIsSPDKnown(pc->pmat, &isset, &isspd));
-    if (isset) PetscCall(MatSetOption(coarse_mat, MAT_SPD, isspd));
+    if (isset == PETSC_TRUE) PetscCall(MatSetOption(coarse_mat, MAT_SPD, isspd));
 
-    if (pcbddc->benign_saddle_point && !pcbddc->benign_have_null) PetscCall(MatSetOption(coarse_mat, MAT_SPD, PETSC_TRUE));
+    if (pcbddc->benign_saddle_point == PETSC_TRUE && pcbddc->benign_have_null == PETSC_FALSE) PetscCall(MatSetOption(coarse_mat, MAT_SPD, PETSC_TRUE));
     /* set operators */
     PetscCall(MatViewFromOptions(coarse_mat, (PetscObject)pc, "-pc_bddc_coarse_mat_view"));
     PetscCall(MatSetOptionsPrefix(coarse_mat, ((PetscObject)pcbddc->coarse_ksp)->prefix));
@@ -9513,7 +9515,7 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
     PetscInt        i, d, N, n, cdim = pcbddc->mat_graph->cdim;
     PetscScalar    *coords;
 
-    PetscCheck(pcbddc->mat_graph->cloc, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing local coordinates");
+    PetscCheck(pcbddc->mat_graph->cloc == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing local coordinates");
     PetscCall(VecGetSize(pcbddc->coarse_vec, &N));
     PetscCall(VecGetLocalSize(pcbddc->coarse_vec, &n));
     PetscCall(VecCreate(PetscObjectComm((PetscObject)pcbddc->coarse_vec), &gv));
@@ -9547,7 +9549,7 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
 
       PetscCall(KSPGetPC(pcbddc->coarse_ksp, &coarse_pc));
       PetscCall(PetscObjectTypeCompare((PetscObject)coarse_pc, PCBDDC, &isbddc));
-      if (isbddc) { /* coarse coordinates have PETSC_MAX_REAL, specific for BDDC */
+      if (isbddc == PETSC_TRUE) { /* coarse coordinates have PETSC_MAX_REAL, specific for BDDC */
         PetscReal *realcoords;
 
         PetscCall(VecGetLocalSize(gv, &n));
@@ -9579,7 +9581,7 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
   PetscCall(MatDestroy(&coarsedivudotp));
 
   /* compute null space for coarse solver if the benign trick has been requested */
-  if (pcbddc->benign_null) {
+  if (pcbddc->benign_null == PETSC_TRUE) {
     PetscCall(VecSet(pcbddc->vec1_P, 0.));
     for (i = 0; i < pcbddc->benign_n; i++) PetscCall(VecSetValue(pcbddc->vec1_P, pcbddc->local_primal_size - pcbddc->benign_n + i, 1.0, INSERT_VALUES));
     PetscCall(VecAssemblyBegin(pcbddc->vec1_P));
@@ -9613,14 +9615,14 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
       PetscBool isnull;
 
       PetscCall(MatNullSpaceTest(CoarseNullSpace, coarse_mat, &isnull));
-      if (isnull) PetscCall(MatSetNullSpace(coarse_mat, CoarseNullSpace));
+      if (isnull == PETSC_TRUE) PetscCall(MatSetNullSpace(coarse_mat, CoarseNullSpace));
       /* TODO: add local nullspaces (if any) */
     }
     /* setup coarse ksp */
     PetscCall(KSPSetUp(pcbddc->coarse_ksp));
     /* Check coarse problem if in debug mode or if solving with an iterative method */
     PetscCall(PetscObjectTypeCompare((PetscObject)pcbddc->coarse_ksp, KSPPREONLY, &ispreonly));
-    if (pcbddc->dbg_flag || (!ispreonly && pcbddc->use_coarse_estimates)) {
+    if (pcbddc->dbg_flag || (ispreonly == PETSC_FALSE && pcbddc->use_coarse_estimates == PETSC_TRUE)) {
       KSP         check_ksp;
       KSPType     check_ksp_type;
       PC          check_pc;
@@ -9642,7 +9644,7 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
       /* prevent from setup unneeded object */
       PetscCall(KSPGetPC(check_ksp, &check_pc));
       PetscCall(PCSetType(check_pc, PCNONE));
-      if (ispreonly) {
+      if (ispreonly == PETSC_TRUE) {
         check_ksp_type = KSPPREONLY;
         compute_eigs   = PETSC_FALSE;
       } else {
@@ -9668,14 +9670,14 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
       PetscCall(KSPSolve(check_ksp, coarse_vec, coarse_vec));
       PetscCall(KSPCheckSolve(check_ksp, pc, coarse_vec));
       /* set eigenvalue estimation if preonly has not been requested */
-      if (compute_eigs) {
+      if (compute_eigs == PETSC_TRUE) {
         PetscCall(PetscMalloc1(pcbddc->coarse_size + 1, &eigs_r));
         PetscCall(PetscMalloc1(pcbddc->coarse_size + 1, &eigs_c));
         PetscCall(KSPComputeEigenvalues(check_ksp, pcbddc->coarse_size + 1, eigs_r, eigs_c, &neigs));
         if (neigs) {
           lambda_max = eigs_r[neigs - 1];
           lambda_min = eigs_r[0];
-          if (pcbddc->use_coarse_estimates) {
+          if (pcbddc->use_coarse_estimates == PETSC_TRUE) {
             if (lambda_max >= lambda_min) { /* using PETSC_SMALL since lambda_max == lambda_min is not allowed by KSPChebyshevSetEigenvalues */
               PetscCall(KSPChebyshevSetEigenvalues(pcbddc->coarse_ksp, lambda_max + PETSC_SMALL, lambda_min));
               PetscCall(KSPRichardsonSetScale(pcbddc->coarse_ksp, 2.0 / (lambda_max + lambda_min)));
@@ -9698,7 +9700,7 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
         PetscCall(PetscViewerASCIIPrintf(dbg_viewer, "Coarse problem exact infty_error   : %1.6e\n", (double)infty_error));
         PetscCall(PetscViewerASCIIPrintf(dbg_viewer, "Coarse problem residual infty_error: %1.6e\n", (double)abs_infty_error));
         if (CoarseNullSpace) PetscCall(PetscViewerASCIIPrintf(dbg_viewer, "Coarse problem is singular\n"));
-        if (compute_eigs) {
+        if (compute_eigs == PETSC_TRUE) {
           PetscReal          lambda_max_s, lambda_min_s;
           KSPConvergedReason reason;
           PetscCall(KSPGetType(check_ksp, &check_ksp_type));
@@ -9714,7 +9716,7 @@ PetscErrorCode PCBDDCSetUpCoarseSolver(PC pc, Mat coarse_submat)
       PetscCall(VecDestroy(&check_vec));
       PetscCall(VecDestroy(&coarse_vec));
       PetscCall(KSPDestroy(&check_ksp));
-      if (compute_eigs) {
+      if (compute_eigs == PETSC_TRUE) {
         PetscCall(PetscFree(eigs_r));
         PetscCall(PetscFree(eigs_c));
       }
@@ -9847,9 +9849,9 @@ PetscErrorCode PCBDDCComputeFakeChange(PC pc, PetscBool constraints, PCBDDCGraph
   pcbddcf->adaptive_nmin         = pcbddc->adaptive_nmin;
   pcbddcf->adaptive_nmax         = pcbddc->adaptive_nmax;
   pcbddcf->use_faces             = PETSC_TRUE;
-  pcbddcf->use_change_of_basis   = (PetscBool)!constraints;
-  pcbddcf->use_change_on_faces   = (PetscBool)!constraints;
-  pcbddcf->use_qr_single         = (PetscBool)!constraints;
+  pcbddcf->use_change_of_basis   = (PetscBool)(constraints == PETSC_FALSE);
+  pcbddcf->use_change_on_faces   = (PetscBool)(constraints == PETSC_FALSE);
+  pcbddcf->use_qr_single         = (PetscBool)(constraints == PETSC_FALSE);
   pcbddcf->fake_change           = PETSC_TRUE;
   pcbddcf->dbg_flag              = pcbddc->dbg_flag;
 
@@ -9891,10 +9893,10 @@ PetscErrorCode PCBDDCSetUpSubSchurs(PC pc)
     used_xadj   = NULL;
     used_adjncy = NULL;
   } else {
-    if (pcbddc->sub_schurs_use_useradj && pcbddc->mat_graph->xadj) {
+    if (pcbddc->sub_schurs_use_useradj == PETSC_TRUE && pcbddc->mat_graph->xadj) {
       used_xadj   = pcbddc->mat_graph->xadj;
       used_adjncy = pcbddc->mat_graph->adjncy;
-    } else if (pcbddc->computed_rowadj) {
+    } else if (pcbddc->computed_rowadj == PETSC_TRUE) {
       used_xadj   = pcbddc->mat_graph->xadj;
       used_adjncy = pcbddc->mat_graph->adjncy;
     } else {
@@ -9903,7 +9905,7 @@ PetscErrorCode PCBDDCSetUpSubSchurs(PC pc)
       PetscInt        nvtxs;
 
       PetscCall(MatGetRowIJ(pcbddc->local_mat, 0, PETSC_TRUE, PETSC_FALSE, &nvtxs, &xadj, &adjncy, &flg_row));
-      if (flg_row) {
+      if (flg_row == PETSC_TRUE) {
         PetscCall(PetscMalloc2(nvtxs + 1, &used_xadj, xadj[nvtxs], &used_adjncy));
         PetscCall(PetscArraycpy(used_xadj, xadj, nvtxs + 1));
         PetscCall(PetscArraycpy(used_adjncy, adjncy, xadj[nvtxs]));
@@ -9919,7 +9921,7 @@ PetscErrorCode PCBDDCSetUpSubSchurs(PC pc)
 
   /* setup sub_schurs data */
   PetscCall(MatCreateSchurComplement(pcis->A_II, pcis->pA_II, pcis->A_IB, pcis->A_BI, pcis->A_BB, &S_j));
-  if (!sub_schurs->schur_explicit) {
+  if (sub_schurs->schur_explicit == PETSC_FALSE) {
     /* pcbddc->ksp_D up to date only if not using MatFactor with Schur complement support */
     PetscCall(MatSchurComplementSetKSP(S_j, pcbddc->ksp_D));
     PetscCall(PCBDDCSubSchursSetUp(sub_schurs, NULL, S_j, PETSC_FALSE, used_xadj, used_adjncy, pcbddc->sub_schurs_layers, NULL, pcbddc->adaptive_selection, PETSC_FALSE, PETSC_FALSE, 0, NULL, NULL, NULL, NULL));
@@ -9928,17 +9930,17 @@ PetscErrorCode PCBDDCSetUpSubSchurs(PC pc)
     Vec       scaling       = NULL;
     IS        change_primal = NULL, iP;
     PetscInt  benign_n;
-    PetscBool reuse_solvers     = (PetscBool)!pcbddc->use_change_of_basis;
+    PetscBool reuse_solvers     = (PetscBool)(pcbddc->use_change_of_basis == PETSC_FALSE);
     PetscBool need_change       = PETSC_FALSE;
     PetscBool discrete_harmonic = PETSC_FALSE;
 
-    if (!pcbddc->use_vertices && reuse_solvers) {
+    if (pcbddc->use_vertices == PETSC_FALSE && reuse_solvers == PETSC_TRUE) {
       PetscInt n_vertices;
 
       PetscCall(ISGetLocalSize(sub_schurs->is_vertices, &n_vertices));
       reuse_solvers = (PetscBool)!n_vertices;
     }
-    if (!pcbddc->benign_change_explicit) {
+    if (pcbddc->benign_change_explicit == PETSC_FALSE) {
       benign_n = pcbddc->benign_n;
     } else {
       benign_n = 0;
@@ -9946,17 +9948,17 @@ PetscErrorCode PCBDDCSetUpSubSchurs(PC pc)
     /* sub_schurs->change is a local object; instead, PCBDDCConstraintsSetUp and the quantities used in the test below are logically collective on pc.
        We need a global reduction to avoid possible deadlocks.
        We assume that sub_schurs->change is created once, and then reused for different solves, unless the topography has been recomputed */
-    if (pcbddc->adaptive_userdefined || (pcbddc->deluxe_zerorows && !pcbddc->use_change_of_basis)) {
+    if (pcbddc->adaptive_userdefined == PETSC_TRUE || (pcbddc->deluxe_zerorows == PETSC_TRUE && pcbddc->use_change_of_basis == PETSC_FALSE)) {
       need_change = (PetscBool)(!!sub_schurs->change);
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &need_change, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)pc)));
-      need_change = (PetscBool)(!need_change);
+      need_change = (PetscBool)(need_change == PETSC_FALSE);
     }
     /* If the user defines additional constraints, we import them here */
-    if (need_change) {
-      PetscCheck(!pcbddc->sub_schurs_rebuild, PETSC_COMM_SELF, PETSC_ERR_SUP, "Cannot compute change of basis with a different graph");
+    if (need_change == PETSC_TRUE) {
+      PetscCheck(pcbddc->sub_schurs_rebuild == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Cannot compute change of basis with a different graph");
       PetscCall(PCBDDCComputeFakeChange(pc, PETSC_FALSE, NULL, NULL, &change, &change_primal, NULL, &sub_schurs->change_with_qr));
     }
-    if (!pcbddc->use_deluxe_scaling) scaling = pcis->D;
+    if (pcbddc->use_deluxe_scaling == PETSC_FALSE) scaling = pcis->D;
 
     PetscCall(PetscObjectQuery((PetscObject)pc, "__KSPFETIDP_iP", (PetscObject *)&iP));
     if (iP) {
@@ -9964,7 +9966,7 @@ PetscErrorCode PCBDDCSetUpSubSchurs(PC pc)
       PetscCall(PetscOptionsBool("-sub_schurs_discrete_harmonic", NULL, NULL, discrete_harmonic, &discrete_harmonic, NULL));
       PetscOptionsEnd();
     }
-    if (discrete_harmonic) {
+    if (discrete_harmonic == PETSC_TRUE) {
       Mat A;
       PetscCall(MatDuplicate(pcbddc->local_mat, MAT_COPY_VALUES, &A));
       PetscCall(MatZeroRowsColumnsIS(A, iP, 1.0, NULL, NULL));
@@ -9982,7 +9984,7 @@ PetscErrorCode PCBDDCSetUpSubSchurs(PC pc)
   PetscCall(MatDestroy(&S_j));
 
   /* free adjacency */
-  if (free_used_adj) PetscCall(PetscFree2(used_xadj, used_adjncy));
+  if (free_used_adj == PETSC_TRUE) PetscCall(PetscFree2(used_xadj, used_adjncy));
   PetscCall(PetscLogEventEnd(PC_BDDC_Schurs[pcbddc->current_level], pc, 0, 0, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -9995,7 +9997,7 @@ PetscErrorCode PCBDDCInitSubSchurs(PC pc)
 
   PetscFunctionBegin;
   /* attach interface graph for determining subsets */
-  if (pcbddc->sub_schurs_rebuild) { /* in case rebuild has been requested, it uses a graph generated only by the neighboring information */
+  if (pcbddc->sub_schurs_rebuild == PETSC_TRUE) { /* in case rebuild has been requested, it uses a graph generated only by the neighboring information */
     IS       verticesIS, verticescomm;
     PetscInt vsize, *idxs;
 
@@ -10014,7 +10016,7 @@ PetscErrorCode PCBDDCInitSubSchurs(PC pc)
     graph = pcbddc->mat_graph;
   }
   /* print some info */
-  if (pcbddc->dbg_flag && !pcbddc->sub_schurs_rebuild) {
+  if (pcbddc->dbg_flag && pcbddc->sub_schurs_rebuild == PETSC_FALSE) {
     IS       vertices;
     PetscInt nv, nedges, nfaces;
     PetscCall(PCBDDCGraphASCIIView(graph, pcbddc->dbg_flag, pcbddc->dbg_viewer));
@@ -10035,7 +10037,7 @@ PetscErrorCode PCBDDCInitSubSchurs(PC pc)
   PetscCall(PCBDDCSubSchursInit(pcbddc->sub_schurs, ((PetscObject)pc)->prefix, pcis->is_I_local, pcis->is_B_local, graph, pcis->BtoNmap, pcbddc->sub_schurs_rebuild, PETSC_FALSE));
 
   /* free graph struct */
-  if (pcbddc->sub_schurs_rebuild) PetscCall(PCBDDCGraphDestroy(&graph));
+  if (pcbddc->sub_schurs_rebuild == PETSC_TRUE) PetscCall(PCBDDCGraphDestroy(&graph));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -10176,9 +10178,9 @@ static PetscErrorCode MatAIJExtractRows(Mat A, IS rows, Mat *sA)
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)A, &comm));
   PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)A, &isaij, MATSEQAIJ, MATMPIAIJ, ""));
-  PetscCheck(isaij, comm, PETSC_ERR_SUP, "Not implemented");
+  PetscCheck(isaij == PETSC_TRUE, comm, PETSC_ERR_SUP, "Not implemented");
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQAIJ, &isaij));
-  if (isaij) { /* SeqAIJ supports repeated rows */
+  if (isaij == PETSC_TRUE) { /* SeqAIJ supports repeated rows */
     PetscCall(MatCreateSubMatrix(A, rows, NULL, MAT_INITIAL_MATRIX, sA));
   } else {
     Mat                A_loc;

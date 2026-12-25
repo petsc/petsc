@@ -170,7 +170,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_1d(DM dm)
   switch (stag->boundaryType[0]) {
   case DM_BOUNDARY_NONE:
   case DM_BOUNDARY_GHOSTED:
-    stag->entries = stag->n[0] * stag->entriesPerElement + (stag->lastRank[0] ? stag->dof[0] : 0);
+    stag->entries = stag->n[0] * stag->entriesPerElement + (stag->lastRank[0] == PETSC_TRUE ? stag->dof[0] : 0);
     break;
   case DM_BOUNDARY_PERIODIC:
     stag->entries = stag->n[0] * stag->entriesPerElement;
@@ -189,14 +189,14 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_1d(DM dm)
     switch (stag->stencilType) {
     case DMSTAG_STENCIL_NONE: /* Only dummy cells on the right */
       stag->startGhost[0] = stag->start[0];
-      stag->nGhost[0]     = stag->n[0] + (stag->lastRank[0] ? 1 : 0);
+      stag->nGhost[0]     = stag->n[0] + (stag->lastRank[0] == PETSC_TRUE ? 1 : 0);
       break;
     case DMSTAG_STENCIL_STAR:
     case DMSTAG_STENCIL_BOX:
-      stag->startGhost[0] = stag->firstRank[0] ? stag->start[0] : stag->start[0] - stag->stencilWidth;
+      stag->startGhost[0] = stag->firstRank[0] == PETSC_TRUE ? stag->start[0] : stag->start[0] - stag->stencilWidth;
       stag->nGhost[0]     = stag->n[0];
-      stag->nGhost[0] += stag->firstRank[0] ? 0 : stag->stencilWidth;
-      stag->nGhost[0] += stag->lastRank[0] ? 1 : stag->stencilWidth;
+      stag->nGhost[0] += stag->firstRank[0] == PETSC_TRUE ? 0 : stag->stencilWidth;
+      stag->nGhost[0] += stag->lastRank[0] == PETSC_TRUE ? 1 : stag->stencilWidth;
       break;
     default:
       SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unrecognized ghost stencil type %d", stag->stencilType);
@@ -206,12 +206,12 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_1d(DM dm)
     switch (stag->stencilType) {
     case DMSTAG_STENCIL_NONE:
       stag->startGhost[0] = stag->start[0];
-      stag->nGhost[0]     = stag->n[0] + (stag->lastRank[0] ? 1 : 0);
+      stag->nGhost[0]     = stag->n[0] + (stag->lastRank[0] == PETSC_TRUE ? 1 : 0);
       break;
     case DMSTAG_STENCIL_STAR:
     case DMSTAG_STENCIL_BOX:
       stag->startGhost[0] = stag->start[0] - stag->stencilWidth; /* This value may be negative */
-      stag->nGhost[0]     = stag->n[0] + 2 * stag->stencilWidth + (stag->lastRank[0] && stag->stencilWidth == 0 ? 1 : 0);
+      stag->nGhost[0]     = stag->n[0] + 2 * stag->stencilWidth + (stag->lastRank[0] == PETSC_TRUE && stag->stencilWidth == 0 ? 1 : 0);
       break;
     default:
       SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unrecognized ghost stencil type %d", stag->stencilType);
@@ -241,7 +241,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_1d(DM dm)
 
   /* Define neighbors */
   PetscCall(PetscMalloc1(3, &stag->neighbors));
-  if (stag->firstRank[0]) {
+  if (stag->firstRank[0] == PETSC_TRUE) {
     switch (stag->boundaryType[0]) {
     case DM_BOUNDARY_GHOSTED:
     case DM_BOUNDARY_NONE:
@@ -257,7 +257,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_1d(DM dm)
     stag->neighbors[0] = stag->rank[0] - 1;
   }
   stag->neighbors[1] = stag->rank[0];
-  if (stag->lastRank[0]) {
+  if (stag->lastRank[0] == PETSC_TRUE) {
     switch (stag->boundaryType[0]) {
     case DM_BOUNDARY_GHOSTED:
     case DM_BOUNDARY_NONE:
@@ -286,7 +286,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_1d(DM dm)
        point, and may with ghosted boundaries), and the number of non-dummy ghost elements */
     ghostOffsetStart = stag->start[0] - stag->startGhost[0];
     ghostOffsetEnd   = stag->startGhost[0] + stag->nGhost[0] - (stag->start[0] + stag->n[0]);
-    nNonDummyGhost   = stag->nGhost[0] - (stag->lastRank[0] ? ghostOffsetEnd : 0) - (stag->firstRank[0] ? ghostOffsetStart : 0);
+    nNonDummyGhost   = stag->nGhost[0] - (stag->lastRank[0] == PETSC_TRUE ? ghostOffsetEnd : 0) - (stag->firstRank[0] == PETSC_TRUE ? ghostOffsetStart : 0);
 
     /* Compute the number of non-dummy entries in the local representation
        This is equal to the number of non-dummy elements in the local (ghosted) representation,
@@ -294,7 +294,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_1d(DM dm)
     switch (stag->boundaryType[0]) {
     case DM_BOUNDARY_GHOSTED:
     case DM_BOUNDARY_NONE:
-      entriesToTransferTotal = nNonDummyGhost * stag->entriesPerElement + (stag->lastRank[0] ? stag->dof[0] : 0);
+      entriesToTransferTotal = nNonDummyGhost * stag->entriesPerElement + (stag->lastRank[0] == PETSC_TRUE ? stag->dof[0] : 0);
       break;
     case DM_BOUNDARY_PERIODIC:
       entriesToTransferTotal = stag->entriesGhost; /* No dummy points */
@@ -318,7 +318,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_1d(DM dm)
       }
       /* Ghost points on the right
          Special case for last (partial dummy) element on the last rank */
-      if (stag->lastRank[0]) {
+      if (stag->lastRank[0] == PETSC_TRUE) {
         i      = stag->N[0];
         iLocal = (stag->nGhost[0] - ghostOffsetEnd);
         /* Only vertex (0-cell) dofs in global representation */
@@ -333,10 +333,10 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_1d(DM dm)
       }
     } else if (stag->boundaryType[0] == DM_BOUNDARY_PERIODIC) {
       PetscInt       count = 0, iLocal = 0; /* No dummy points, so idxGlobal and idxGlobalAll are identical */
-      const PetscInt iMin = stag->firstRank[0] ? stag->start[0] : stag->startGhost[0];
-      const PetscInt iMax = stag->lastRank[0] ? stag->startGhost[0] + stag->nGhost[0] - stag->stencilWidth : stag->startGhost[0] + stag->nGhost[0];
+      const PetscInt iMin = stag->firstRank[0] == PETSC_TRUE ? stag->start[0] : stag->startGhost[0];
+      const PetscInt iMax = stag->lastRank[0] == PETSC_TRUE ? stag->startGhost[0] + stag->nGhost[0] - stag->stencilWidth : stag->startGhost[0] + stag->nGhost[0];
       /* Ghost points on the left */
-      if (stag->firstRank[0]) {
+      if (stag->firstRank[0] == PETSC_TRUE) {
         for (i = stag->N[0] - stag->stencilWidth; iLocal < stag->stencilWidth; ++i, ++iLocal) {
           for (d = 0; d < stag->entriesPerElement; ++d, ++count) {
             idxGlobal[count]    = i * stag->entriesPerElement + d;
@@ -354,7 +354,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_1d(DM dm)
         }
       }
       /* Ghost points on the right */
-      if (stag->lastRank[0]) {
+      if (stag->lastRank[0] == PETSC_TRUE) {
         for (i = 0; iLocal < stag->nGhost[0]; ++i, ++iLocal) {
           for (d = 0; d < stag->entriesPerElement; ++d, ++count) {
             idxGlobal[count]    = i * stag->entriesPerElement + d;
@@ -366,7 +366,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_1d(DM dm)
     } else if (stag->boundaryType[0] == DM_BOUNDARY_GHOSTED) {
       PetscInt count = 0, countAll = 0;
       /* Dummy elements on the left, on the first rank */
-      if (stag->firstRank[0]) {
+      if (stag->firstRank[0] == PETSC_TRUE) {
         for (iLocal = 0; iLocal < ghostOffsetStart; ++iLocal) {
           /* Complete elements full of dummy entries */
           for (d = 0; d < stag->entriesPerElement; ++d, ++countAll) idxGlobalAll[countAll] = -1;
@@ -380,7 +380,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_1d(DM dm)
 
       /* non-Dummy entries */
       {
-        PetscInt iLocalNonDummyMax = stag->firstRank[0] ? nNonDummyGhost + ghostOffsetStart : nNonDummyGhost;
+        PetscInt iLocalNonDummyMax = stag->firstRank[0] == PETSC_TRUE ? nNonDummyGhost + ghostOffsetStart : nNonDummyGhost;
         for (; iLocal < iLocalNonDummyMax; ++i, ++iLocal) {
           for (d = 0; d < stag->entriesPerElement; ++d, ++count, ++countAll) {
             idxLocal[count]        = iLocal * stag->entriesPerElement + d;
@@ -391,7 +391,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_1d(DM dm)
       }
 
       /* (partial) dummy elements on the right, on the last rank */
-      if (stag->lastRank[0]) {
+      if (stag->lastRank[0] == PETSC_TRUE) {
         /* First one is partial dummy */
         i      = stag->N[0];
         iLocal = (stag->nGhost[0] - ghostOffsetEnd);
@@ -476,7 +476,7 @@ PETSC_INTERN PetscErrorCode DMStagPopulateLocalToGlobalInjective_1d(DM dm)
       idxLocal[count]  = iLocal * stag->entriesPerElement + d;
     }
   }
-  if (stag->lastRank[0] && stag->boundaryType[0] != DM_BOUNDARY_PERIODIC) {
+  if (stag->lastRank[0] == PETSC_TRUE && stag->boundaryType[0] != DM_BOUNDARY_PERIODIC) {
     i      = stag->start[0] + stag->n[0];
     iLocal = stag->start[0] - stag->startGhost[0] + stag->n[0];
     for (d = 0; d < stag->dof[0]; ++d, ++count) {

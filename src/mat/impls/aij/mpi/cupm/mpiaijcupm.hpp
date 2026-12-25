@@ -164,7 +164,7 @@ struct MatMPIAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     mat->assembled     = PETSC_FALSE;
     mat->was_assembled = PETSC_FALSE;
     PetscCall(PetscGetMemType(coo_i, &mtype));
-    if (PetscMemTypeDevice(mtype)) {
+    if (PetscMemTypeDevice(mtype) == PETSC_TRUE) {
       dev_ij = PETSC_TRUE;
       PetscCall(PetscMalloc2(coo_n, &i, coo_n, &j));
       PetscCallCUPM(cupmMemcpyAsync(i, coo_i, coo_n * sizeof(PetscInt), cupmMemcpyDeviceToHost, stream));
@@ -175,7 +175,7 @@ struct MatMPIAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
       j = coo_j;
     }
     PetscCall(MatSetPreallocationCOO_MPIAIJ(mat, coo_n, i, j));
-    if (dev_ij) PetscCall(PetscFree2(i, j));
+    if (dev_ij == PETSC_TRUE) PetscCall(PetscFree2(i, j));
     mat->offloadmask = PETSC_OFFLOAD_CPU;
     /* Create the GPU memory */
     PetscCall(Policy::CopyToGPU(mpiaij->A));
@@ -256,7 +256,7 @@ struct MatMPIAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     const auto &Cperm1 = coo->Cperm1;
 
     PetscCall(PetscGetMemType(v, &memtype));
-    if (PetscMemTypeHost(memtype)) {
+    if (PetscMemTypeHost(memtype) == PETSC_TRUE) {
       PetscCallCUPM(cupmMalloc((void **)&v1, coo->n * sizeof(PetscScalar)));
       PetscCallCUPM(cupmMemcpyAsync((void *)v1, v, coo->n * sizeof(PetscScalar), cupmMemcpyHostToDevice, stream));
       // The caller may reuse the host values after this call returns.
@@ -300,7 +300,7 @@ struct MatMPIAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
       PetscCall(Policy::RestoreArray(A, &Aa));
       PetscCall(Policy::RestoreArray(B, &Ba));
     }
-    if (PetscMemTypeHost(memtype)) {
+    if (PetscMemTypeHost(memtype) == PETSC_TRUE) {
       void *v1_device = (void *)v1;
 
       PetscCall(PetscCUPMFreeAsync(&v1_device, stream));
@@ -341,7 +341,7 @@ struct MatMPIAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscInt       i;
 
     PetscFunctionBegin;
-    if (B->hash_active) {
+    if (B->hash_active == PETSC_TRUE) {
       B->ops[0]      = b->cops;
       B->hash_active = PETSC_FALSE;
     }

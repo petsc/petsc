@@ -177,7 +177,7 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_CTetgen(DM boundary, PetscBool interp
     for (v = 0; v < numVertices; ++v) {
       if (out->pointmarkerlist[v]) PetscCall(DMUniversalLabelSetLabelValue(universal, *dm, PETSC_TRUE, v + numCells, out->pointmarkerlist[v]));
     }
-    if (interpolate) {
+    if (interpolate == PETSC_TRUE) {
       for (PetscInt e = 0; e < out->numberofedges; e++) {
         if (out->edgemarkerlist[e]) {
           const PetscInt  vertices[2] = {out->edgelist[e * 2 + 0] + numCells, out->edgelist[e * 2 + 1] + numCells};
@@ -232,7 +232,7 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_CTetgen(DM boundary, PetscBool interp
           PetscInt  b;
 
           /* Determine what body the cell's centroid is located in */
-          if (!interpolate) {
+          if (interpolate == PETSC_FALSE) {
             PetscSection coordSection;
             Vec          coordinates;
             PetscScalar *coords = NULL;
@@ -446,7 +446,7 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_CTetgen(DM dm, PetscReal *maxVolumes, D
     for (v = 0; v < numVertices; ++v) {
       if (out->pointmarkerlist[v]) PetscCall(DMUniversalLabelSetLabelValue(universal, *dmRefined, PETSC_TRUE, v + numCells, out->pointmarkerlist[v]));
     }
-    if (interpolate) {
+    if (interpolate == PETSC_TRUE) {
       for (PetscInt e = 0; e < out->numberofedges; e++) {
         if (out->edgemarkerlist[e]) {
           const PetscInt  vertices[2] = {out->edgelist[e * 2 + 0] + numCells, out->edgelist[e * 2 + 1] + numCells};
@@ -501,7 +501,7 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_CTetgen(DM dm, PetscReal *maxVolumes, D
           PetscInt  b;
 
           /* Determine what body the cell's centroid is located in */
-          if (!interpolate) {
+          if (interpolate == PETSC_FALSE) {
             PetscSection coordSection;
             Vec          coordinates;
             PetscScalar *coords = NULL;

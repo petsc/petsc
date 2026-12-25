@@ -77,7 +77,7 @@ PetscErrorCode SNESComputeJacobianDefaultColor(SNES snes, Vec x1, Mat J, Mat B, 
     PetscCall(DMHasColoring(dm, &hascolor));
     matcolor = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(((PetscObject)snes)->options, ((PetscObject)snes)->prefix, "-snes_fd_color_use_mat", &matcolor, NULL));
-    if (hascolor && !matcolor) {
+    if (hascolor == PETSC_TRUE && matcolor == PETSC_FALSE) {
       PetscCall(DMCreateColoring(dm, IS_COLORING_GLOBAL, &iscoloring));
     } else {
       PetscCall(MatColoringCreate(B, &mc));
@@ -103,7 +103,7 @@ PetscErrorCode SNESComputeJacobianDefaultColor(SNES snes, Vec x1, Mat J, Mat B, 
 
   /* F is only usable if there is no RHS on the SNES and the full solution corresponds to x1 */
   PetscCall(VecEqual(x1, snes->vec_sol, &solvec));
-  if (!snes->vec_rhs && solvec) {
+  if (!snes->vec_rhs && solvec == PETSC_TRUE) {
     Vec F;
     PetscCall(SNESGetFunction(snes, &F, NULL, NULL));
     PetscCall(MatFDColoringSetF(color, F));

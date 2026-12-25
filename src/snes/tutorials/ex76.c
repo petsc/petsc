@@ -518,7 +518,7 @@ int main(int argc, char **argv)
   PetscCall(VecSet(u, 0.0));
   PetscCall(SNESSolve(snes, NULL, u));
 
-  if (user.showError) {
+  if (user.showError == PETSC_TRUE) {
     PetscDS ds;
     Vec     r;
     PetscErrorCode (*exactFuncs[3])(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nf, PetscScalar *u, PetscCtx ctx);

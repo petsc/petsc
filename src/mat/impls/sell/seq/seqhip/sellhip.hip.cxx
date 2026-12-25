@@ -914,12 +914,12 @@ static PetscErrorCode MatSetFromOptions_SeqSELLHIP(Mat A, PetscOptionItems Petsc
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "SeqSELLHIP options");
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-mat_sell_spmv_hip_blocky", &blocky, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCheck(blocky == 2 || blocky == 4 || blocky == 8 || blocky == 16 || blocky == 32, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unsupported blocky: %" PetscInt_FMT " it should be in {2,4,8,16,32}", blocky);
     hipstruct->blocky = blocky;
   }
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-mat_sell_spmv_hip_kernel", &kernel, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCheck(kernel >= 0 && kernel <= 9, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Wrong kernel choice: %" PetscInt_FMT " it should be in [0,9]", kernel);
     hipstruct->kernelchoice = kernel;
     if (kernel == 8) PetscCall(PetscOptionsGetInt(NULL, NULL, "-mat_sell_spmv_hip_chunksperblock", &hipstruct->chunksperblock, &flg));
@@ -968,7 +968,7 @@ static PetscErrorCode MatZeroEntries_SeqSELLHIP(Mat A)
     }
   }
   PetscCall(PetscArrayzero(a->val, a->sliidx[a->totalslices]));
-  if (both) A->offloadmask = PETSC_OFFLOAD_BOTH;
+  if (both == PETSC_TRUE) A->offloadmask = PETSC_OFFLOAD_BOTH;
   else A->offloadmask = PETSC_OFFLOAD_CPU;
   PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
   PetscFunctionReturn(PETSC_SUCCESS);

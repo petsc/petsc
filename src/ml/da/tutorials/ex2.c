@@ -187,7 +187,7 @@ static PetscErrorCode ValidateParameters(PetscInt *n, PetscInt *steps, PetscInt 
 
   PetscCheck(*dt > 0.0, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Time step dt must be positive, got %g", (double)*dt);
   PetscCheck(*obs_error_std > 0.0, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Observation error std must be positive, got %g", (double)*obs_error_std);
-  PetscCheck(PetscIsNormalReal(*F), PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Forcing parameter F must be a normal real number");
+  PetscCheck(PetscIsNormalReal(*F) == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Forcing parameter F must be a normal real number");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -323,7 +323,7 @@ int main(int argc, char **argv)
   PetscCall(VecStrideGather(coord, 0, xyz[0], INSERT_VALUES));
   PetscCall(PetscObjectGetOptionsPrefix((PetscObject)da, &da_prefix));
   PetscCall(PetscOptionsHasName(NULL, da_prefix, "-petscda_letkf_localization_radius", &radius_set));
-  if (!radius_set) PetscCall(PetscDALETKFSetLocalizationRadius(da, localization_radius));
+  if (radius_set == PETSC_FALSE) PetscCall(PetscDALETKFSetLocalizationRadius(da, localization_radius));
   PetscCall(PetscDALETKFGetLocalizationRadius(da, &localization_radius));
   PetscCall(PetscDALETKFSetLocalizationCoordinates(da, xyz, bd, H));
   PetscCall(VecDestroy(&xyz[0]));

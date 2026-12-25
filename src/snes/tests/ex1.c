@@ -100,17 +100,17 @@ int main(int argc, char **argv)
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
   PetscCall(SNESCreate(PETSC_COMM_WORLD, &snes));
-  if (pc) {
+  if (pc == PETSC_TRUE) {
     PetscCall(SNESSetType(snes, SNESNEWTONTR));
     PetscCall(SNESNewtonTRSetPostCheck(snes, postcheck, NULL));
   }
-  if (test_tr_deltamax) {
+  if (test_tr_deltamax == PETSC_TRUE) {
     PetscCall(SNESSetType(snes, SNESNEWTONTR));
     PetscCall(SNESMonitorSet(snes, monitor_change_deltamax, NULL, NULL));
   }
 
   /* Test application context handling from Python */
-  if (!null_appctx) PetscCall(SNESSetApplicationContext(snes, (void *)&user));
+  if (null_appctx == PETSC_FALSE) PetscCall(SNESSetApplicationContext(snes, (void *)&user));
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
      Create vector data structures; set function evaluation routine
@@ -141,24 +141,24 @@ int main(int argc, char **argv)
      techniques for preallocating matrix memory.
   */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-snes_mf", &matrix_free, NULL));
-  if (!matrix_free) {
+  if (matrix_free == PETSC_FALSE) {
     PetscBool matrix_free_operator = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-snes_mf_operator", &matrix_free_operator, NULL));
-    if (matrix_free_operator) matrix_free = PETSC_FALSE;
+    if (matrix_free_operator == PETSC_TRUE) matrix_free = PETSC_FALSE;
   }
-  if (!matrix_free) PetscCall(MatCreateSeqAIJ(PETSC_COMM_WORLD, N, N, 5, NULL, &J));
+  if (matrix_free == PETSC_FALSE) PetscCall(MatCreateSeqAIJ(PETSC_COMM_WORLD, N, N, 5, NULL, &J));
 
   /*
      This option will cause the Jacobian to be computed via finite differences
     efficiently using a coloring of the columns of the matrix.
   */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-snes_fd_coloring", &fd_coloring, NULL));
-  PetscCheck(!matrix_free || !fd_coloring, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "Use only one of -snes_mf, -snes_fd_coloring options! You can do -snes_mf_operator -snes_fd_coloring");
+  PetscCheck(matrix_free == PETSC_FALSE || fd_coloring == PETSC_FALSE, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "Use only one of -snes_mf, -snes_fd_coloring options! You can do -snes_mf_operator -snes_fd_coloring");
 
-  if (fd_coloring) {
+  if (fd_coloring == PETSC_TRUE) {
     ISColoring  iscoloring;
     MatColoring mc;
-    if (prunejacobian) {
+    if (prunejacobian == PETSC_TRUE) {
       /* Initialize x with random nonzero values so that the nonzeros in the Jacobian
          can better reflect the sparsity structure of the Jacobian. */
       PetscRandom rctx;
@@ -198,7 +198,7 @@ int main(int argc, char **argv)
     */
     PetscCall(SNESSetJacobian(snes, J, J, SNESComputeJacobianDefaultColor, fdcoloring));
     PetscCall(ISColoringDestroy(&iscoloring));
-    if (prunejacobian) PetscCall(SNESPruneJacobianColor(snes, J, J));
+    if (prunejacobian == PETSC_TRUE) PetscCall(SNESPruneJacobianColor(snes, J, J));
   }
   /*
      Set Jacobian matrix data structure and default Jacobian evaluation
@@ -215,7 +215,7 @@ int main(int argc, char **argv)
                              but use matrix-free approx for Jacobian-vector
                              products within Newton-Krylov method
   */
-  else if (!matrix_free) {
+  else if (matrix_free == PETSC_FALSE) {
     PetscCall(SNESSetJacobian(snes, J, J, FormJacobian, (void *)&user));
   }
 
@@ -240,7 +240,7 @@ int main(int argc, char **argv)
       user provided test before the specialized test. The convergence context is just an array to
       test that it gets properly freed at the end
   */
-  if (use_convergence_test) {
+  if (use_convergence_test == PETSC_TRUE) {
     PetscCall(SNESGetKSP(snes, &ksp));
     PetscCall(PetscMalloc1(5, &testarray));
     PetscCall(KSPSetConvergenceTest(ksp, ConvergenceTest, testarray, ConvergenceDestroy));
@@ -265,7 +265,7 @@ int main(int argc, char **argv)
      use of the data attained via SNESSetConvergenceHistory().
   */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-print_history", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     for (i = 0; i < its + 1; i++) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "iteration %" PetscInt_FMT ": Linear iterations %" PetscInt_FMT " Function norm = %g\n", i, hist_its[i], (double)history[i]));
   }
 
@@ -273,7 +273,7 @@ int main(int argc, char **argv)
   PetscCall(SNESNewtonTRSetTolerances(snes, 1.0, 2.0, 3.0));
   PetscCall(SNESNewtonTRSetUpdateParameters(snes, 4.0, 5.0, 6.0, 7.0, 8.0));
   PetscCall(PetscObjectTypeCompare((PetscObject)snes, SNESNEWTONTR, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscReal tmp[5];
 
     PetscCall(SNESNewtonTRGetTolerances(snes, &tmp[0], &tmp[1], &tmp[2]));
@@ -293,8 +293,8 @@ int main(int argc, char **argv)
      are no longer needed.
    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-  if (!matrix_free) PetscCall(MatDestroy(&J));
-  if (fd_coloring) PetscCall(MatFDColoringDestroy(&fdcoloring));
+  if (matrix_free == PETSC_FALSE) PetscCall(MatDestroy(&J));
+  if (fd_coloring == PETSC_TRUE) PetscCall(MatFDColoringDestroy(&fdcoloring));
   PetscCall(VecDestroy(&x));
   PetscCall(VecDestroy(&r));
   PetscCall(SNESDestroy(&snes));

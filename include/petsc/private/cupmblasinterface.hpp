@@ -21,7 +21,7 @@ namespace impl
     PetscStackUpdateLine; \
     const cupmBlasError_t cberr_p_ = __VA_ARGS__; \
     if (PetscUnlikely(cberr_p_ != CUPMBLAS_STATUS_SUCCESS)) { \
-      if ((cberr_p_ == CUPMBLAS_STATUS_NOT_INITIALIZED || cberr_p_ == CUPMBLAS_STATUS_ALLOC_FAILED) && PetscDeviceInitialized(PETSC_DEVICE_CUPM())) { \
+      if ((cberr_p_ == CUPMBLAS_STATUS_NOT_INITIALIZED || cberr_p_ == CUPMBLAS_STATUS_ALLOC_FAILED) && PetscDeviceInitialized(PETSC_DEVICE_CUPM()) == PETSC_TRUE) { \
         __abort_fn__(__comm__, PETSC_ERR_GPU_RESOURCE, \
                      "%s error %d (%s). Reports not initialized or alloc failed; " \
                      "this indicates the GPU may have run out resources", \
@@ -439,7 +439,7 @@ struct BlasInterface : BlasInterfaceImpl<T> {
 
     PetscFunctionBegin;
     PetscCall(PetscCUPMGetMemType(ptr, &mtype));
-    PetscCallCUPMBLAS(cupmBlasSetPointerMode(handle, PetscMemTypeDevice(mtype) ? CUPMBLAS_POINTER_MODE_DEVICE : CUPMBLAS_POINTER_MODE_HOST));
+    PetscCallCUPMBLAS(cupmBlasSetPointerMode(handle, PetscMemTypeDevice(mtype) == PETSC_TRUE ? CUPMBLAS_POINTER_MODE_DEVICE : CUPMBLAS_POINTER_MODE_HOST));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
@@ -469,7 +469,7 @@ struct BlasInterface : BlasInterfaceImpl<T> {
       PetscFunctionReturnVoid();
     }
 
-    CUPMBlasPointerModeGuard(const cupmBlasHandle_t &handle, PetscMemType mtype) noexcept : CUPMBlasPointerModeGuard{handle, PetscMemTypeDevice(mtype) ? CUPMBLAS_POINTER_MODE_DEVICE : CUPMBLAS_POINTER_MODE_HOST} { }
+    CUPMBlasPointerModeGuard(const cupmBlasHandle_t &handle, PetscMemType mtype) noexcept : CUPMBlasPointerModeGuard{handle, PetscMemTypeDevice(mtype) == PETSC_TRUE ? CUPMBLAS_POINTER_MODE_DEVICE : CUPMBLAS_POINTER_MODE_HOST} { }
 
     ~CUPMBlasPointerModeGuard() noexcept
     {

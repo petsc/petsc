@@ -188,7 +188,7 @@ static PetscErrorCode PetscLogTryGetHandler(PetscLogHandlerType type, PetscLogHa
       PetscBool match;
 
       PetscCall(PetscObjectTypeCompare((PetscObject)h, type, &match));
-      if (match) {
+      if (match == PETSC_TRUE) {
         *handler = PetscLogHandlers[i].handler;
         PetscFunctionReturn(PETSC_SUCCESS);
       }
@@ -376,7 +376,7 @@ PetscErrorCode PetscLogHandlerStop(PetscLogHandler h)
 
           PetscCall(PetscIntStackPop(temp_stack, &stage));
           PetscCall(PetscIntStackEmpty(temp_stack, &empty));
-          if (!empty) PetscCall(PetscIntStackTop(temp_stack, &petsc_log_state->current_stage));
+          if (empty == PETSC_FALSE) PetscCall(PetscIntStackTop(temp_stack, &petsc_log_state->current_stage));
           else petsc_log_state->current_stage = -1;
           PetscCall(PetscLogHandlerStagePop(h, stage));
         }
@@ -1974,7 +1974,7 @@ PetscErrorCode PetscLogMPEDump(const char sname[])
 {
   PetscFunctionBegin;
   #if PetscDefined(HAVE_MPE)
-  if (PetscBeganMPE) {
+  if (PetscBeganMPE == PETSC_TRUE) {
     char name[PETSC_MAX_PATH_LEN];
 
     PetscCall(PetscInfo(0, "Finalizing MPE.\n"));
@@ -2072,7 +2072,7 @@ PetscErrorCode PetscLogView(PetscViewer viewer)
     PetscCall(PetscLogStateGetCurrentStage(state, &stage));
   }
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  PetscCheck(isascii, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Currently can only view logging to ASCII");
+  PetscCheck(isascii == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Currently can only view logging to ASCII");
   PetscCall(PetscViewerGetFormat(viewer, &format));
   if (format == PETSC_VIEWER_ASCII_XML || format == PETSC_VIEWER_ASCII_FLAMEGRAPH) {
     PetscCall(PetscLogGetHandler(PETSCLOGHANDLERNESTED, &handler));
@@ -2082,7 +2082,7 @@ PetscErrorCode PetscLogView(PetscViewer viewer)
     PetscCall(PetscLogHandlerView(handler, viewer));
   }
   PetscCall(PetscIntStackEmpty(temp_stack, &is_empty));
-  while (!is_empty) {
+  while (is_empty == PETSC_FALSE) {
     PetscCall(PetscIntStackPop(temp_stack, &stage));
     PetscCall(PetscLogStagePush(stage));
     PetscCall(PetscIntStackEmpty(temp_stack, &is_empty));
@@ -2339,7 +2339,7 @@ PetscErrorCode PetscLogGpuTimeBegin(void)
 
   PetscFunctionBegin;
   PetscCall(PetscLogEventBeginIsActive(&isActive));
-  if (!isActive || !PetscLogGpuTimeFlag) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isActive == PETSC_FALSE || PetscLogGpuTimeFlag == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   if (!PetscDefined(HAVE_KOKKOS_WITHOUT_GPU)) {
     PetscDeviceContext dctx;
 
@@ -2364,7 +2364,7 @@ PetscErrorCode PetscLogGpuTimeEnd(void)
 
   PetscFunctionBegin;
   PetscCall(PetscLogEventEndIsActive(&isActive));
-  if (!isActive || !PetscLogGpuTimeFlag) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isActive == PETSC_FALSE || PetscLogGpuTimeFlag == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   if (!PetscDefined(HAVE_KOKKOS_WITHOUT_GPU)) {
     PetscDeviceContext dctx;
     PetscLogDouble     elapsed;
@@ -2373,7 +2373,7 @@ PetscErrorCode PetscLogGpuTimeEnd(void)
     PetscCall(PetscDeviceContextEndTimer_Internal(dctx, &elapsed));
     petsc_gtime += (elapsed / 1000.0);
     #if PetscDefined(HAVE_NVML)
-    if (PetscLogGpuEnergyFlag) {
+    if (PetscLogGpuEnergyFlag == PETSC_TRUE) {
       PetscLogDouble power;
       PetscCall(PetscDeviceContextGetPower_Internal(dctx, &power));
       petsc_genergy += (power * elapsed / 1000000.0); // convert to Joules
@@ -2460,7 +2460,7 @@ PetscErrorCode PetscLogGpuEnergyMeterBegin(void)
 
   PetscFunctionBegin;
   PetscCall(PetscLogEventBeginIsActive(&isActive));
-  if (!isActive || !PetscLogGpuEnergyMeterFlag) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isActive == PETSC_FALSE || PetscLogGpuEnergyMeterFlag == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   if (!PetscDefined(HAVE_KOKKOS_WITHOUT_GPU)) {
     PetscDeviceContext dctx;
 
@@ -2483,7 +2483,7 @@ PetscErrorCode PetscLogGpuEnergyMeterEnd(void)
 
   PetscFunctionBegin;
   PetscCall(PetscLogEventEndIsActive(&isActive));
-  if (!isActive || !PetscLogGpuEnergyMeterFlag) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isActive == PETSC_FALSE || PetscLogGpuEnergyMeterFlag == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   if (!PetscDefined(HAVE_KOKKOS_WITHOUT_GPU)) {
     PetscDeviceContext dctx;
     PetscLogDouble     energy;
@@ -2508,7 +2508,7 @@ PETSC_INTERN PetscErrorCode PetscLogInitialize(void)
   int stage;
 
   PetscFunctionBegin;
-  if (PetscLogInitializeCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscLogInitializeCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscLogInitializeCalled = PETSC_TRUE;
   if (PetscDefined(USE_LOG)) {
     /* Setup default logging structures */

@@ -85,7 +85,7 @@ static PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec X, Vec F, PetscCtx ctx
   PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(X, &x));
   PetscCall(VecGetArray(F, &f));
-  f[0] = (user->imex ? x[1] : 0);
+  f[0] = (user->imex == PETSC_TRUE ? x[1] : 0);
   f[1] = 0.0;
   PetscCall(VecRestoreArrayRead(X, &x));
   PetscCall(VecRestoreArray(F, &f));
@@ -102,7 +102,7 @@ static PetscErrorCode IFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, Pets
   PetscCall(VecGetArrayRead(X, &x));
   PetscCall(VecGetArrayRead(Xdot, &xdot));
   PetscCall(VecGetArray(F, &f));
-  f[0] = xdot[0] + (user->imex ? 0 : x[1]);
+  f[0] = xdot[0] + (user->imex == PETSC_TRUE ? 0 : x[1]);
   f[1] = xdot[1] - user->mu * ((1. - x[0] * x[0]) * x[1] - x[0]);
   PetscCall(VecRestoreArrayRead(X, &x));
   PetscCall(VecRestoreArrayRead(Xdot, &xdot));
@@ -121,7 +121,7 @@ static PetscErrorCode IJacobian(TS ts, PetscReal t, Vec X, Vec Xdot, PetscReal a
   PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(X, &x));
   J[0][0] = a;
-  J[0][1] = (user->imex ? 0 : 1.);
+  J[0][1] = (user->imex == PETSC_TRUE ? 0 : 1.);
   J[1][0] = mu * (2. * x[0] * x[1] + 1.);
   J[1][1] = a - mu * (1. - x[0] * x[0]);
   PetscCall(MatSetValues(B, 2, rowcol, 2, rowcol, &J[0][0], INSERT_VALUES));
@@ -229,7 +229,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetIJacobian(ts, A, A, IJacobian, &user));
   PetscCall(TSSetMaxTime(ts, ftime));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
-  if (monitor) PetscCall(TSMonitorSet(ts, Monitor, &user, NULL));
+  if (monitor == PETSC_TRUE) PetscCall(TSMonitorSet(ts, Monitor, &user, NULL));
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
      Set initial conditions

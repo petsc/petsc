@@ -314,7 +314,7 @@ PetscErrorCode PetscDrawHGDraw(PetscDrawHG hist)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(hist, PETSC_DRAWHG_CLASSID, 1);
   PetscCall(PetscDrawIsNull(hist->win, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)hist), &rank));
 
   if (hist->xmin >= hist->xmax || hist->ymin >= hist->ymax) PetscFunctionReturn(PETSC_SUCCESS);
@@ -353,8 +353,8 @@ PetscErrorCode PetscDrawHGDraw(PetscDrawHG hist)
     if (maxHeight > ymax) ymax = hist->ymax = maxHeight;
     xmax = xmin + 1;
     PetscCall(PetscDrawAxisSetLimits(hist->axis, xmin, xmax, ymin, ymax));
-    if (hist->calcStats) {
-      if (usewt) {
+    if (hist->calcStats == PETSC_TRUE) {
+      if (usewt == PETSC_TRUE) {
         mean /= totwt;
         var = (var - totwt * mean * mean) / totwt;
 
@@ -383,7 +383,7 @@ PetscErrorCode PetscDrawHGDraw(PetscDrawHG hist)
   } else {
     numBins    = hist->numBins;
     numBinsOld = hist->numBins;
-    if (hist->integerBins && (((int)xmax - xmin) + 1.0e-05 > xmax - xmin)) {
+    if (hist->integerBins == PETSC_TRUE && (((int)xmax - xmin) + 1.0e-05 > xmax - xmin)) {
       initSize = ((int)(xmax - xmin)) / numBins;
       while (initSize * numBins != (int)xmax - xmin) {
         initSize = PetscMax(initSize - 1, 1);
@@ -416,8 +416,8 @@ PetscErrorCode PetscDrawHGDraw(PetscDrawHG hist)
     if (maxHeight > ymax) ymax = hist->ymax = maxHeight;
 
     PetscCall(PetscDrawAxisSetLimits(hist->axis, xmin, xmax, ymin, ymax));
-    if (hist->calcStats) {
-      if (usewt) {
+    if (hist->calcStats == PETSC_TRUE) {
+      if (usewt == PETSC_TRUE) {
         mean /= totwt;
         var = (var - totwt * mean * mean) / totwt;
 
@@ -526,7 +526,7 @@ PetscErrorCode PetscDrawHGView(PetscDrawHG hist, PetscViewer viewer)
   } else {
     numBins    = hist->numBins;
     numBinsOld = hist->numBins;
-    if (hist->integerBins && (((int)xmax - xmin) + 1.0e-05 > xmax - xmin)) {
+    if (hist->integerBins == PETSC_TRUE && (((int)xmax - xmin) + 1.0e-05 > xmax - xmin)) {
       initSize = (int)((int)xmax - xmin) / numBins;
       while (initSize * numBins != (int)xmax - xmin) {
         initSize = PetscMax(initSize - 1, 1);
@@ -565,8 +565,8 @@ PetscErrorCode PetscDrawHGView(PetscDrawHG hist, PetscViewer viewer)
     PetscCall(PetscDrawHGSetNumberBins(hist, inumBins));
   }
 
-  if (hist->calcStats) {
-    if (usewt) {
+  if (hist->calcStats == PETSC_TRUE) {
+    if (usewt == PETSC_TRUE) {
       mean /= totwt;
       var = (var - totwt * mean * mean) / totwt;
 

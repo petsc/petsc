@@ -62,7 +62,7 @@ static PetscErrorCode SetAndAssemble(Mat A, Mat B, PetscInt row, PetscInt col, P
 static PetscErrorCode SetOnOwnerAndAssemble(Mat A, Mat B, PetscBool owner, PetscInt row, PetscInt col, PetscScalar value)
 {
   PetscFunctionBeginUser;
-  if (owner) {
+  if (owner == PETSC_TRUE) {
     PetscCall(MatSetValues(A, 1, &row, 1, &col, &value, INSERT_VALUES));
     PetscCall(MatSetValues(B, 1, &row, 1, &col, &value, INSERT_VALUES));
   }
@@ -124,7 +124,7 @@ static PetscErrorCode CheckDiagonalInOffDiagonalBlock(PetscBool ingarray)
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   owner = (PetscBool)(rank == 0);
   PetscCall(CreateMismatchedLayoutPair(&A, &B));
-  if (ingarray && owner) {
+  if (ingarray == PETSC_TRUE && owner == PETSC_TRUE) {
     i = 0;
     PetscCall(MatSetValues(A, 1, &i, 1, &probe, &value, INSERT_VALUES));
     PetscCall(MatSetValues(B, 1, &i, 1, &probe, &value, INSERT_VALUES));
@@ -143,7 +143,7 @@ static PetscErrorCode CheckDiagonalInOffDiagonalBlock(PetscBool ingarray)
   PetscCall(MatSetOption(A, MAT_NEW_NONZERO_LOCATIONS, PETSC_FALSE));
   PetscCall(MatSetOption(B, MAT_NEW_NONZERO_LOCATIONS, PETSC_FALSE));
   PetscCall(SetOnOwnerAndAssemble(A, B, owner, probe, probe, 5.0));
-  if (owner) PetscCall(CheckEntry(A, B, probe, probe, ingarray ? "global diagonal in the off-diagonal block, column in garray" : "global diagonal in the off-diagonal block, column not in garray"));
+  if (owner == PETSC_TRUE) PetscCall(CheckEntry(A, B, probe, probe, ingarray == PETSC_TRUE ? "global diagonal in the off-diagonal block, column in garray" : "global diagonal in the off-diagonal block, column not in garray"));
 
   PetscCall(MatDestroy(&A));
   PetscCall(MatDestroy(&B));
@@ -179,7 +179,7 @@ static PetscErrorCode CheckOffDiagonalInDiagonalBlock(void)
   PetscCall(MatSetOption(A, MAT_NEW_NONZERO_LOCATIONS, PETSC_FALSE));
   PetscCall(MatSetOption(B, MAT_NEW_NONZERO_LOCATIONS, PETSC_FALSE));
   PetscCall(SetOnOwnerAndAssemble(A, B, owner, prow, pcol, 5.0));
-  if (owner) PetscCall(CheckEntry(A, B, prow, pcol, "global off-diagonal at a block-local diagonal position"));
+  if (owner == PETSC_TRUE) PetscCall(CheckEntry(A, B, prow, pcol, "global off-diagonal at a block-local diagonal position"));
 
   PetscCall(MatDestroy(&A));
   PetscCall(MatDestroy(&B));

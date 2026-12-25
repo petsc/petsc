@@ -45,7 +45,7 @@ static PetscErrorCode KSPSolve_QMRCGS(KSP ksp)
   /* Compute initial residual */
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PCGetOperators(pc, &mat, NULL));
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, mat, X, S2));
     PetscCall(VecCopy(B, R));
     PetscCall(VecAXPY(R, -1.0, S2));
@@ -85,13 +85,13 @@ static PetscErrorCode KSPSolve_QMRCGS(KSP ksp)
 
     PetscCall(VecDot(V, RP, &rho2)); /* rho2 <- (v,rp) */
     if (rho2 == 0.0) {
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has not converged due to division by zero");
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has not converged due to division by zero");
       ksp->reason = KSP_DIVERGED_NANORINF;
       break;
     }
 
     if (rho1 == 0) {
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has stagnated");
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has stagnated");
       ksp->reason = KSP_DIVERGED_BREAKDOWN; /* Stagnation */
       break;
     }
@@ -119,7 +119,7 @@ static PetscErrorCode KSPSolve_QMRCGS(KSP ksp)
     if (vv == 0.0) {
       PetscCall(VecDot(S, S, &uu));
       if (uu != 0.0) {
-        PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has not converged due to division by zero");
+        PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has not converged due to division by zero");
         ksp->reason = KSP_DIVERGED_NANORINF;
         break;
       }
@@ -136,13 +136,13 @@ static PetscErrorCode KSPSolve_QMRCGS(KSP ksp)
     PetscCall(VecNorm(V, NORM_2, &NV)); /* nv <- norm(v) */
 
     if (NV == 0) {
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has not converged due to singular matrix");
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has not converged due to singular matrix");
       ksp->reason = KSP_DIVERGED_BREAKDOWN;
       break;
     }
 
     if (uu == 0) {
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has stagnated");
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has stagnated");
       ksp->reason = KSP_DIVERGED_BREAKDOWN; /* Stagnation */
       break;
     }
@@ -155,7 +155,7 @@ static PetscErrorCode KSPSolve_QMRCGS(KSP ksp)
     if (ksp->normtype != KSP_NORM_NONE && ksp->chknorm < i + 2) PetscCall(VecNorm(R, NORM_2, &dp));
 
     if (tau2 == 0) {
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has not converged due to division by zero");
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has not converged due to division by zero");
       ksp->reason = KSP_DIVERGED_NANORINF;
       break;
     }

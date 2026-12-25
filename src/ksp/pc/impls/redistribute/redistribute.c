@@ -54,13 +54,13 @@ static PetscErrorCode PCView_Redistribute(PC pc, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCallMPI(MPIU_Allreduce(&red->dcnt, &ncnt, 1, MPIU_INT, MPI_SUM, PetscObjectComm((PetscObject)pc)));
     PetscCall(MatGetSize(pc->pmat, &N, NULL));
     PetscCall(PetscViewerASCIIPrintf(viewer, "    Number rows eliminated %" PetscInt_FMT " Percentage rows eliminated %g\n", ncnt, (double)(100 * ((PetscReal)ncnt) / ((PetscReal)N))));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Redistribute preconditioner: \n"));
     PetscCall(KSPView(red->ksp, viewer));
-  } else if (isstring) {
+  } else if (isstring == PETSC_TRUE) {
     PetscCall(PetscViewerStringSPrintf(viewer, " Redistribute preconditioner"));
     PetscCall(KSPView(red->ksp, viewer));
   }
@@ -90,7 +90,7 @@ static PetscErrorCode PCSetUp_Redistribute(PC pc)
   PC_FieldSplitLink       *next = &red->splitlinks;
 
   PetscFunctionBegin;
-  if (pc->setupcalled) {
+  if (pc->setupcalled == PETSC_TRUE) {
     PetscCheck(pc->flag == SAME_NONZERO_PATTERN, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "PC is not supported for a change in the nonzero structure of the matrix");
     PetscCall(KSPGetOperators(red->ksp, NULL, &tmat));
     PetscCall(MatCreateSubMatrix(pc->pmat, red->is, red->is, MAT_REUSE_MATRIX, &tmat));
@@ -132,7 +132,7 @@ static PetscErrorCode PCSetUp_Redistribute(PC pc)
           break;
         }
       }
-      if (!diagonly) rows[cnt++] = i;
+      if (diagonly == PETSC_FALSE) rows[cnt++] = i;
       else drows[dcnt++] = i - rstart;
       PetscCall(MatRestoreRow(pc->mat, i, &nz, &cols, &values));
     }
@@ -254,7 +254,7 @@ static PetscErrorCode PCSetUp_Redistribute(PC pc)
     /* Map the PCFIELDSPLIT fields to redistributed KSP */
     PetscCall(KSPGetPC(red->ksp, &ipc));
     PetscCall(PetscObjectHasFunction((PetscObject)ipc, "PCFieldSplitSetIS_C", &fptr));
-    if (fptr && *next) {
+    if (fptr == PETSC_TRUE && *next) {
       PetscScalar       *atvec;
       const PetscScalar *ab;
       PetscInt           primes[] = {2, 3, 5, 7, 11, 13, 17, 19};
@@ -341,7 +341,7 @@ static PetscErrorCode PCApply_Redistribute(PC pc, Vec b, Vec x)
   PetscFunctionBegin;
   if (!red->work) PetscCall(VecDuplicate(b, &red->work));
   PetscCall(KSPGetInitialGuessNonzero(red->ksp, &nonzero_guess));
-  if (nonzero_guess) {
+  if (nonzero_guess == PETSC_TRUE) {
     PetscCall(VecScatterBegin(red->scatter, x, red->x, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(red->scatter, x, red->x, INSERT_VALUES, SCATTER_FORWARD));
   }
@@ -350,10 +350,10 @@ static PetscErrorCode PCApply_Redistribute(PC pc, Vec b, Vec x)
   PetscCall(VecSet(x, 0.0)); /* x = diag(A)^{-1} b */
   PetscCall(VecGetArray(x, &xwork));
   PetscCall(VecGetArrayRead(b, &bwork));
-  if (red->zerodiag) {
+  if (red->zerodiag == PETSC_TRUE) {
     for (i = 0; i < dcnt; i++) {
       if (diag[i] == 0.0 && bwork[drows[i]] != 0.0) {
-        PetscCheck(!pc->erroriffailure, PETSC_COMM_SELF, PETSC_ERR_CONV_FAILED, "Linear system is inconsistent, zero matrix row but nonzero right-hand side");
+        PetscCheck(pc->erroriffailure == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_CONV_FAILED, "Linear system is inconsistent, zero matrix row but nonzero right-hand side");
         PetscCall(PetscInfo(pc, "Linear system is inconsistent, zero matrix row but nonzero right-hand side\n"));
         pc->failedreasonrank = PC_INCONSISTENT_RHS;
       }
@@ -388,10 +388,10 @@ static PetscErrorCode PCApplyTranspose_Redistribute(PC pc, Vec b, Vec x)
 
   PetscFunctionBegin;
   PetscCall(MatIsStructurallySymmetricKnown(pc->pmat, &set, &flg));
-  PetscCheck(set || flg, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "PCApplyTranspose() not implemented for structurally unsymmetric Mat");
+  PetscCheck(set == PETSC_TRUE || flg == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "PCApplyTranspose() not implemented for structurally unsymmetric Mat");
   if (!red->work) PetscCall(VecDuplicate(b, &red->work));
   PetscCall(KSPGetInitialGuessNonzero(red->ksp, &nonzero_guess));
-  if (nonzero_guess) {
+  if (nonzero_guess == PETSC_TRUE) {
     PetscCall(VecScatterBegin(red->scatter, x, red->x, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(red->scatter, x, red->x, INSERT_VALUES, SCATTER_FORWARD));
   }
@@ -400,10 +400,10 @@ static PetscErrorCode PCApplyTranspose_Redistribute(PC pc, Vec b, Vec x)
   PetscCall(VecSet(x, 0.0)); /* x = diag(A)^{-1} b */
   PetscCall(VecGetArray(x, &xwork));
   PetscCall(VecGetArrayRead(b, &bwork));
-  if (red->zerodiag) {
+  if (red->zerodiag == PETSC_TRUE) {
     for (i = 0; i < dcnt; i++) {
       if (diag[i] == 0.0 && bwork[drows[i]] != 0.0) {
-        PetscCheck(!pc->erroriffailure, PETSC_COMM_SELF, PETSC_ERR_CONV_FAILED, "Linear system is inconsistent, zero matrix row but nonzero right-hand side");
+        PetscCheck(pc->erroriffailure == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_CONV_FAILED, "Linear system is inconsistent, zero matrix row but nonzero right-hand side");
         PetscCall(PetscInfo(pc, "Linear system is inconsistent, zero matrix row but nonzero right-hand side\n"));
         pc->failedreasonrank = PC_INCONSISTENT_RHS;
       }

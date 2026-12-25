@@ -58,9 +58,9 @@ int main(int argc, char **args)
   PetscCall(MatHermitianTranspose(A, MAT_INITIAL_MATRIX, &B));
   PetscCall(MatCreateHermitianTranspose(A, &C));
   PetscCall(MatMultHermitianTransposeEqual(B, C, 4, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "B^Hx != C^Hx");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "B^Hx != C^Hx");
   PetscCall(MatMultHermitianTransposeAddEqual(B, C, 4, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "y+B^Hx != y+C^Hx");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "y+B^Hx != y+C^Hx");
   PetscCall(MatDestroy(&C));
   PetscCall(MatDestroy(&B));
 

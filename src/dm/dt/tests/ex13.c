@@ -80,7 +80,7 @@ static PetscErrorCode test(PetscInt dim, PetscInt deg, PetscInt form, PetscInt j
   PetscCall(PetscMalloc1(Nbpt * Nbpt, &Mcopy));
   // Print the condition numbers (useful for testing out different bases internally in PetscDTPTrimmedEvalJet())
 #if !PetscDefined(USE_COMPLEX)
-  if (cond) {
+  if (cond == PETSC_TRUE) {
     PetscReal   *S;
     PetscScalar *work;
     PetscBLASInt n, lwork;

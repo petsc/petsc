@@ -82,7 +82,7 @@ int main(int argc, char **argv)
   PetscCall(VecRestoreArray(redundant1, &redundant1a));
   PetscCall(VecRestoreArray(redundant2, &redundant2a));
 
-  PetscCall(DMCompositeGather(packer, gather_add ? ADD_VALUES : INSERT_VALUES, global, redundant1, local1, redundant2, local2));
+  PetscCall(DMCompositeGather(packer, gather_add == PETSC_TRUE ? ADD_VALUES : INSERT_VALUES, global, redundant1, local1, redundant2, local2));
   PetscCall(VecView(global, PETSC_VIEWER_STDOUT_WORLD));
 
   /* get the global numbering for each subvector element */

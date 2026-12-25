@@ -128,9 +128,9 @@ PetscErrorCode ISSum(IS is1, IS is2, IS *is3)
   PetscCheckSameComm(is1, 1, is2, 2);
 
   PetscCall(ISSorted(is1, &f));
-  PetscCheck(f, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Arg 1 is not sorted");
+  PetscCheck(f == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Arg 1 is not sorted");
   PetscCall(ISSorted(is2, &f));
-  PetscCheck(f, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Arg 2 is not sorted");
+  PetscCheck(f == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Arg 2 is not sorted");
 
   PetscCall(ISGetLocalSize(is1, &n1));
   PetscCall(ISGetLocalSize(is2, &n2));
@@ -297,7 +297,7 @@ PetscErrorCode ISExpand(IS is1, IS is2, IS *isout)
     imax = 0;
     if (n1) {
       PetscCall(ISSorted(is1, &sorted1));
-      if (sorted1 && i1[0] >= 0) imin = i1[0], imax = i1[n1 - 1];
+      if (sorted1 == PETSC_TRUE && i1[0] >= 0) imin = i1[0], imax = i1[n1 - 1];
       else
         for (i = 0; i < n1; i++) {
           if (i1[i] < 0) continue;
@@ -307,7 +307,7 @@ PetscErrorCode ISExpand(IS is1, IS is2, IS *isout)
     }
     if (n2) {
       PetscCall(ISSorted(is2, &sorted2));
-      if (sorted2 && i2[0] >= 0) imin = PetscMin(imin, i2[0]), imax = PetscMax(imax, i2[n2 - 1]);
+      if (sorted2 == PETSC_TRUE && i2[0] >= 0) imin = PetscMin(imin, i2[0]), imax = PetscMax(imax, i2[n2 - 1]);
       else
         for (i = 0; i < n2; i++) {
           if (i2[i] < 0) continue;
@@ -338,7 +338,7 @@ PetscErrorCode ISExpand(IS is1, IS is2, IS *isout)
   PetscCall(PetscObjectGetComm((PetscObject)is1, &comm));
   PetscCall(ISCreateGeneral(comm, nout, iout, PETSC_OWN_POINTER, isout));
   /* no entries of is2 (resp. is1) was inserted, so if is1 (resp. is2) is sorted, then so is isout */
-  if ((-n1 == nout && sorted1) || (n1 == 0 && sorted2)) PetscCall(ISSetInfo(*isout, IS_SORTED, IS_LOCAL, PETSC_FALSE, PETSC_TRUE));
+  if ((-n1 == nout && sorted1 == PETSC_TRUE) || (n1 == 0 && sorted2 == PETSC_TRUE)) PetscCall(ISSetInfo(*isout, IS_SORTED, IS_LOCAL, PETSC_FALSE, PETSC_TRUE));
   PetscCall(PetscBTDestroy(&mask));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -395,7 +395,7 @@ PetscErrorCode ISIntersect(IS is1, IS is2, IS *isout)
   }
   PetscCall(ISSorted(is1, &sorted));
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &sorted, 1, MPI_C_BOOL, MPI_LAND, comm));
-  if (!sorted) {
+  if (sorted == PETSC_FALSE) {
     PetscCall(ISDuplicate(is1, &is1sorted));
     PetscCall(ISSort(is1sorted));
     PetscCall(ISGetIndices(is1sorted, &i1));
@@ -406,7 +406,7 @@ PetscErrorCode ISIntersect(IS is1, IS is2, IS *isout)
   }
   PetscCall(ISSorted(is2, &sorted));
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &sorted, 1, MPI_C_BOOL, MPI_LAND, comm));
-  if (!sorted) {
+  if (sorted == PETSC_FALSE) {
     PetscCall(ISDuplicate(is2, &is2sorted));
     PetscCall(ISSort(is2sorted));
     PetscCall(ISGetIndices(is2sorted, &i2));
@@ -756,7 +756,7 @@ PetscErrorCode ISEmbed(IS a, IS b, PetscBool drop, IS *c)
   PetscCall(ISGetLocalSize(a, &alen));
   PetscCall(ISGetIndices(a, &aindices));
   PetscCall(PetscMalloc1(alen, &cindices));
-  if (!drop) gtoltype = IS_GTOLM_MASK;
+  if (drop == PETSC_FALSE) gtoltype = IS_GTOLM_MASK;
   PetscCall(ISGlobalToLocalMappingApply(ltog, gtoltype, alen, aindices, &clen, cindices));
   PetscCall(ISRestoreIndices(a, &aindices));
   PetscCall(ISLocalToGlobalMappingDestroy(&ltog));
@@ -805,7 +805,7 @@ PetscErrorCode ISSortPermutation(IS f, PetscBool always, IS *h)
   PetscCall(ISGetLocalSize(f, &fsize));
   PetscCall(ISGetIndices(f, &findices));
   *h = NULL;
-  if (!always) {
+  if (always == PETSC_FALSE) {
     isincreasing = PETSC_TRUE;
     for (i = 1; i < fsize; ++i) {
       if (findices[i] <= findices[i - 1]) {
@@ -813,7 +813,7 @@ PetscErrorCode ISSortPermutation(IS f, PetscBool always, IS *h)
         break;
       }
     }
-    if (isincreasing) {
+    if (isincreasing == PETSC_TRUE) {
       PetscCall(ISRestoreIndices(f, &findices));
       PetscFunctionReturn(PETSC_SUCCESS);
     }

@@ -158,7 +158,7 @@ int main(int argc, char **argv)
   PetscCall(TSGetConvergedReason(ts, &reason));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%s at time %g after %" PetscInt_FMT " steps\n", TSConvergedReasons[reason], (double)ftime, steps));
 
-  if (user->io) {
+  if (user->io == PETSC_TRUE) {
     /* Print the numerical solution to screen and then dump to file */
     PetscCall(VecView(X, PETSC_VIEWER_STDOUT_WORLD));
 
@@ -221,7 +221,7 @@ PetscErrorCode FormIJacobian(TS ts, PetscReal t, Vec X, Vec Xdot, PetscReal a, M
     /* check if vertex is on the boundary */
     PetscCall(DMMoabIsEntityOnBoundary(dm, vhandle, &vonboundary));
 
-    if (vonboundary) {
+    if (vonboundary == PETSC_TRUE) {
       const PetscScalar bcvals[2][2] = {
         {hx, 0 },
         {0,  hx}
@@ -324,7 +324,7 @@ static PetscErrorCode FormIFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, 
     /* check if vertex is on the boundary */
     PetscCall(DMMoabIsEntityOnBoundary(dm, vhandle, &elem_on_boundary));
 
-    if (elem_on_boundary) {
+    if (elem_on_boundary == PETSC_TRUE) {
       PetscCall(DMMoabGetDofsBlocked(dm, 1, &vhandle, &bcindx));
       if (bcindx == 0) { /* Apply left BC */
         f[i].u = hx * (x[i].u - user->leftbc.u);

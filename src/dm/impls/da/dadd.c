@@ -79,22 +79,22 @@ PetscErrorCode DMDACreatePatchIS(DM da, MatStencil *lower, MatStencil *upper, IS
     }
   }
   PetscCheck(PetscLikely(nindices < 0), PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONG, "Lower and Upper stencils are identical! Please check inputs.");
-  if (PetscUnlikely(skip_i && skip_j && skip_k)) nindices = 0;
+  if (PetscUnlikely(skip_i == PETSC_TRUE && skip_j == PETSC_TRUE && skip_k == PETSC_TRUE)) nindices = 0;
   else nindices = -nindices;
 
   PetscCall(PetscMalloc1(nindices * dof, &indices));
   PetscCall(DMDAGetOffset(da, &ox, &oy, &oz, NULL, NULL, NULL));
 
-  if (!valid_k) {
+  if (valid_k == PETSC_FALSE) {
     upper->k = 0;
     lower->k = 0;
   }
-  if (!valid_j) {
+  if (valid_j == PETSC_FALSE) {
     upper->j = 0;
     lower->j = 0;
   }
 
-  if (offproc) {
+  if (offproc == PETSC_TRUE) {
     PetscCall(DMDAGetOwnershipRanges(da, &lx, &ly, &lz));
     /* start at index 0 on processor 0 */
     mr = 0;
@@ -110,21 +110,21 @@ PetscErrorCode DMDACreatePatchIS(DM da, MatStencil *lower, MatStencil *upper, IS
        If no indices are to be returned, create an empty is,
        this prevents hanging in while loops
     */
-    if (skip_i && skip_j && skip_k) goto createis;
+    if (skip_i == PETSC_TRUE && skip_j == PETSC_TRUE && skip_k == PETSC_TRUE) goto createis;
     /*
        do..while loops to ensure the block gets entered once,
        regardless of control condition being met, necessary for
        cases when a subset of skip_i/j/k is true
     */
-    if (skip_k) k = upper->k - oz;
+    if (skip_k == PETSC_TRUE) k = upper->k - oz;
     else k = lower->k - oz;
     do {
       PetscInt j;
 
-      if (skip_j) j = upper->j - oy;
+      if (skip_j == PETSC_TRUE) j = upper->j - oy;
       else j = lower->j - oy;
       do {
-        if (skip_i) i = upper->i - ox;
+        if (skip_i == PETSC_TRUE) i = upper->i - ox;
         else i = lower->i - ox;
         do {
           /* "actual" indices rather than ones outside of the domain */
@@ -194,7 +194,7 @@ PetscErrorCode DMDACreatePatchIS(DM da, MatStencil *lower, MatStencil *upper, IS
     } while (k < upper->k - oz);
   }
 
-  if (!offproc) {
+  if (offproc == PETSC_FALSE) {
     PetscCall(DMDAGetCorners(da, &ms, &ns, &ps, &mw, &nw, &pw));
     me = ms + mw;
     if (N > 1) ne = ns + nw;
@@ -216,21 +216,21 @@ PetscErrorCode DMDACreatePatchIS(DM da, MatStencil *lower, MatStencil *upper, IS
        if no indices are to be returned, create an empty is,
        this prevents hanging in while loops
     */
-    if (skip_i && skip_j && skip_k) goto createis;
+    if (skip_i == PETSC_TRUE && skip_j == PETSC_TRUE && skip_k == PETSC_TRUE) goto createis;
     /*
        do..while loops to ensure the block gets entered once,
        regardless of control condition being met, necessary for
        cases when a subset of skip_i/j/k is true
     */
-    if (skip_k) k = upper->k - oz;
+    if (skip_k == PETSC_TRUE) k = upper->k - oz;
     else k = lower->k - oz;
     do {
       PetscInt j;
 
-      if (skip_j) j = upper->j - oy;
+      if (skip_j == PETSC_TRUE) j = upper->j - oy;
       else j = lower->j - oy;
       do {
-        if (skip_i) i = upper->i - ox;
+        if (skip_i == PETSC_TRUE) i = upper->i - ox;
         else i = lower->i - ox;
         do {
           if (k >= ps && k <= pe - 1) {

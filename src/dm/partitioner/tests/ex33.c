@@ -33,14 +33,14 @@ int main(int argc, char **argv)
   /* create partition section */
   PetscCall(PetscSectionCreate(PETSC_COMM_WORLD, &partSection));
 
-  if (vwgts) { /* create vertex weights section */
+  if (vwgts == PETSC_TRUE) { /* create vertex weights section */
     PetscCall(PetscSectionCreate(PETSC_COMM_WORLD, &vertexSection));
     PetscCall(PetscSectionSetChart(vertexSection, 0, nv));
     for (i = 0; i < nv; i++) PetscCall(PetscSectionSetDof(vertexSection, i, 1));
     PetscCall(PetscSectionSetUp(vertexSection));
   }
 
-  if (pwgts) { /* create partition weights section */
+  if (pwgts == PETSC_TRUE) { /* create partition weights section */
     PetscCall(PetscSectionCreate(PETSC_COMM_WORLD, &targetSection));
     PetscCall(PetscSectionSetChart(targetSection, 0, nparts));
     for (i = 0; i < nparts; i++) PetscCall(PetscSectionSetDof(targetSection, i, 1));
@@ -56,9 +56,9 @@ int main(int argc, char **argv)
       PetscBool opt, pkg;
 
       PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-      if (opt) {
+      if (opt == PETSC_TRUE) {
         PetscCall(PetscStrInList("partitioner", logList, ',', &pkg));
-        if (pkg) PetscCall(PetscLogEventExcludeClass(PETSCPARTITIONER_CLASSID));
+        if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(PETSCPARTITIONER_CLASSID));
       }
     }
     PetscCall(PetscLogEventBegin(event, p, NULL, NULL, NULL));
@@ -97,7 +97,7 @@ int main(int argc, char **argv)
   PetscCall(ISDestroy(&partition));
 
   PetscCall(PetscObjectTypeCompareAny((PetscObject)p, &sequential, PETSCPARTITIONERCHACO, NULL));
-  if (sequential) goto finally;
+  if (sequential == PETSC_TRUE) goto finally;
 
   /* test partitioning a graph on a subset of the processes only */
   if (rank % 2) {

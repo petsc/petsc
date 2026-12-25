@@ -149,7 +149,7 @@ static PetscErrorCode PetscConvEstGetConvRateTS_Spatial_Private(PetscConvEst ce,
     if (stage < 0) PetscCall(PetscLogStageRegister(stageName, &stage));
     PetscCall(PetscLogStagePush(stage));
     if (r > 0) {
-      if (!ce->noRefine) {
+      if (ce->noRefine == PETSC_FALSE) {
         PetscCall(DMRefine(dm[r - 1], MPI_COMM_NULL, &dm[r]));
         PetscCall(DMSetCoarseDM(dm[r], dm[r - 1]));
       } else {
@@ -297,7 +297,7 @@ PetscErrorCode PetscConvEstUseTS(PetscConvEst ce, PetscBool checkTemporal)
   ce->ops->setsolver    = PetscConvEstSetTS_Private;
   ce->ops->initguess    = PetscConvEstInitGuessTS_Private;
   ce->ops->computeerror = PetscConvEstComputeErrorTS_Private;
-  if (checkTemporal) {
+  if (checkTemporal == PETSC_TRUE) {
     ce->ops->getconvrate = PetscConvEstGetConvRateTS_Temporal_Private;
   } else {
     ce->ops->getconvrate = PetscConvEstGetConvRateTS_Spatial_Private;

@@ -31,7 +31,7 @@ static PetscErrorCode DMForestPackageFinalize(void)
 static PetscErrorCode DMForestPackageInitialize(void)
 {
   PetscFunctionBegin;
-  if (DMForestPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (DMForestPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   DMForestPackageInitialized = PETSC_TRUE;
 
   PetscCall(DMForestRegisterType(DMFOREST));
@@ -87,7 +87,7 @@ PetscErrorCode DMIsForest(DM dm, PetscBool *isForest)
   while (link) {
     PetscBool sameType;
     PetscCall(PetscObjectTypeCompare((PetscObject)dm, link->name, &sameType));
-    if (sameType) {
+    if (sameType == PETSC_TRUE) {
       *isForest = PETSC_TRUE;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -235,7 +235,7 @@ PetscErrorCode DMForestSetTopology(DM dm, DMForestTopology topology)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  PetscCheck(!dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the topology after setup");
+  PetscCheck(dm->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the topology after setup");
   PetscCall(PetscFree(forest->topology));
   PetscCall(PetscStrallocpy((const char *)topology, (char **)&forest->topology));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -295,7 +295,7 @@ PetscErrorCode DMForestSetBaseDM(DM dm, DM base)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  PetscCheck(!dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the base after setup");
+  PetscCheck(dm->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the base after setup");
   PetscCall(PetscObjectReference((PetscObject)base));
   PetscCall(DMDestroy(&forest->base));
   forest->base = base;
@@ -447,8 +447,8 @@ PetscErrorCode DMForestSetAdaptivityForest(DM dm, DM adapt)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   if (adapt) PetscValidHeaderSpecific(adapt, DM_CLASSID, 2);
   PetscCall(DMIsForest(dm, &isForest));
-  if (!isForest) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCheck(adapt == NULL || !dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the adaptation forest after setup");
+  if (isForest == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
+  PetscCheck(adapt == NULL || dm->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the adaptation forest after setup");
   forest = (DM_Forest *)dm->data;
   PetscCall(DMForestGetAdaptivityForest(dm, &oldAdapt));
   adaptForest    = (DM_Forest *)(adapt ? adapt->data : NULL);
@@ -545,7 +545,7 @@ PetscErrorCode DMForestSetAdaptivityPurpose(DM dm, DMAdaptFlag purpose)
 
   PetscFunctionBegin;
   forest = (DM_Forest *)dm->data;
-  PetscCheck(!dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the adaptation forest after setup");
+  PetscCheck(dm->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the adaptation forest after setup");
   if (purpose != forest->adaptPurpose) {
     DM adapt;
 
@@ -617,7 +617,7 @@ PetscErrorCode DMForestSetAdjacencyDimension(DM dm, PetscInt adjDim)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  PetscCheck(!dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the adjacency dimension after setup");
+  PetscCheck(dm->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the adjacency dimension after setup");
   PetscCheck(adjDim >= 0, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "adjacency dim cannot be < 0: %" PetscInt_FMT, adjDim);
   PetscCall(DMGetDimension(dm, &dim));
   PetscCheck(adjDim <= dim, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "adjacency dim cannot be > %" PetscInt_FMT ": %" PetscInt_FMT, dim, adjDim);
@@ -727,7 +727,7 @@ PetscErrorCode DMForestSetPartitionOverlap(DM dm, PetscInt overlap)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  PetscCheck(!dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the overlap after setup");
+  PetscCheck(dm->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the overlap after setup");
   PetscCheck(overlap >= 0, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "overlap cannot be < 0: %" PetscInt_FMT, overlap);
   forest->overlap = overlap;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -781,7 +781,7 @@ PetscErrorCode DMForestSetMinimumRefinement(DM dm, PetscInt minRefinement)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  PetscCheck(!dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the minimum refinement after setup");
+  PetscCheck(dm->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the minimum refinement after setup");
   forest->minRefinement = minRefinement;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -834,7 +834,7 @@ PetscErrorCode DMForestSetInitialRefinement(DM dm, PetscInt initRefinement)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  PetscCheck(!dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the initial refinement after setup");
+  PetscCheck(dm->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the initial refinement after setup");
   forest->initRefinement = initRefinement;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -887,7 +887,7 @@ PetscErrorCode DMForestSetMaximumRefinement(DM dm, PetscInt maxRefinement)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  PetscCheck(!dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the maximum refinement after setup");
+  PetscCheck(dm->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the maximum refinement after setup");
   forest->maxRefinement = maxRefinement;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1008,7 +1008,7 @@ PetscErrorCode DMForestGetAdaptivitySuccess(DM dm, PetscBool *success)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  PetscCheck(dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DMSetUp() has not been called yet.");
+  PetscCheck(dm->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DMSetUp() has not been called yet.");
   forest = (DM_Forest *)dm->data;
   PetscCall(forest->getadaptivitysuccess(dm, success));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1037,7 +1037,7 @@ PetscErrorCode DMForestSetComputeAdaptivitySF(DM dm, PetscBool computeSF)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  PetscCheck(!dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot compute adaptivity PetscSFs after setup is called");
+  PetscCheck(dm->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot compute adaptivity PetscSFs after setup is called");
   forest                 = (DM_Forest *)dm->data;
   forest->computeAdaptSF = computeSF;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1202,7 +1202,7 @@ PetscErrorCode DMForestSetGradeFactor(DM dm, PetscInt grade)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  PetscCheck(!dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the grade factor after setup");
+  PetscCheck(dm->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the grade factor after setup");
   forest->gradeFactor = grade;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1262,7 +1262,7 @@ PetscErrorCode DMForestSetCellWeightFactor(DM dm, PetscReal weightsFactor)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  PetscCheck(!dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the weights factor after setup");
+  PetscCheck(dm->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the weights factor after setup");
   forest->weightsFactor = weightsFactor;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1509,7 +1509,7 @@ PetscErrorCode DMForestSetWeightCapacity(DM dm, PetscReal capacity)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
-  PetscCheck(!dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the weight capacity after setup");
+  PetscCheck(dm->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Cannot change the weight capacity after setup");
   PetscCheck(capacity >= 0., PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Cannot have negative weight capacity; %g", (double)capacity);
   forest->weightCapacity = capacity;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1566,12 +1566,12 @@ PetscErrorCode DMSetFromOptions_Forest(DM dm, PetscOptionItems PetscOptionsObjec
   PetscCall(PetscOptionsViewer("-dm_forest_coarse_forest", "load the coarse forest from a viewer specification", "DMForestSetCoarseForest", &viewer, &format, &flg3));
   PetscCall(PetscOptionsViewer("-dm_forest_fine_forest", "load the fine forest from a viewer specification", "DMForestSetFineForest", &viewer, &format, &flg4));
   PetscCheck((PetscInt)flg1 + (PetscInt)flg2 + (PetscInt)flg3 + (PetscInt)flg4 <= 1, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_INCOMP, "Specify only one of -dm_forest_{topology,base_dm,coarse_forest,fine_forest}");
-  if (flg1) {
+  if (flg1 == PETSC_TRUE) {
     PetscCall(DMForestSetTopology(dm, (DMForestTopology)stringBuffer));
     PetscCall(DMForestSetBaseDM(dm, NULL));
     PetscCall(DMForestSetAdaptivityForest(dm, NULL));
   }
-  if (flg2) {
+  if (flg2 == PETSC_TRUE) {
     DM base;
 
     PetscCall(DMCreate(PetscObjectComm((PetscObject)dm), &base));
@@ -1583,7 +1583,7 @@ PetscErrorCode DMSetFromOptions_Forest(DM dm, PetscOptionItems PetscOptionsObjec
     PetscCall(DMForestSetTopology(dm, NULL));
     PetscCall(DMForestSetAdaptivityForest(dm, NULL));
   }
-  if (flg3) {
+  if (flg3 == PETSC_TRUE) {
     DM coarse;
 
     PetscCall(DMCreate(PetscObjectComm((PetscObject)dm), &coarse));
@@ -1595,7 +1595,7 @@ PetscErrorCode DMSetFromOptions_Forest(DM dm, PetscOptionItems PetscOptionsObjec
     PetscCall(DMForestSetTopology(dm, NULL));
     PetscCall(DMForestSetBaseDM(dm, NULL));
   }
-  if (flg4) {
+  if (flg4 == PETSC_TRUE) {
     DM fine;
 
     PetscCall(DMCreate(PetscObjectComm((PetscObject)dm), &fine));
@@ -1609,46 +1609,46 @@ PetscErrorCode DMSetFromOptions_Forest(DM dm, PetscOptionItems PetscOptionsObjec
   }
   PetscCall(DMForestGetAdjacencyDimension(dm, &adjDim));
   PetscCall(PetscOptionsBoundedInt("-dm_forest_adjacency_dimension", "set the dimension of points that define adjacency in the forest", "DMForestSetAdjacencyDimension", adjDim, &adjDim, &flg, 0));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(DMForestSetAdjacencyDimension(dm, adjDim));
   } else {
     PetscCall(DMForestGetAdjacencyCodimension(dm, &adjCodim));
     PetscCall(PetscOptionsBoundedInt("-dm_forest_adjacency_codimension", "set the codimension of points that define adjacency in the forest", "DMForestSetAdjacencyCodimension", adjCodim, &adjCodim, &flg, 1));
-    if (flg) PetscCall(DMForestSetAdjacencyCodimension(dm, adjCodim));
+    if (flg == PETSC_TRUE) PetscCall(DMForestSetAdjacencyCodimension(dm, adjCodim));
   }
   PetscCall(DMForestGetPartitionOverlap(dm, &overlap));
   PetscCall(PetscOptionsBoundedInt("-dm_forest_partition_overlap", "set the degree of partition overlap", "DMForestSetPartitionOverlap", overlap, &overlap, &flg, 0));
-  if (flg) PetscCall(DMForestSetPartitionOverlap(dm, overlap));
+  if (flg == PETSC_TRUE) PetscCall(DMForestSetPartitionOverlap(dm, overlap));
 #if 0
   PetscCall(PetscOptionsBoundedInt("-dm_refine","equivalent to -dm_forest_set_minimum_refinement and -dm_forest_set_initial_refinement with the same value",NULL,minRefinement,&minRefinement,&flg,0));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(DMForestSetMinimumRefinement(dm,minRefinement));
     PetscCall(DMForestSetInitialRefinement(dm,minRefinement));
   }
   PetscCall(PetscOptionsBoundedInt("-dm_refine_hierarchy","equivalent to -dm_forest_set_minimum_refinement 0 and -dm_forest_set_initial_refinement",NULL,initRefinement,&initRefinement,&flg,0));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(DMForestSetMinimumRefinement(dm,0));
     PetscCall(DMForestSetInitialRefinement(dm,initRefinement));
   }
 #endif
   PetscCall(DMForestGetMinimumRefinement(dm, &minRefinement));
   PetscCall(PetscOptionsBoundedInt("-dm_forest_minimum_refinement", "set the minimum level of refinement in the forest", "DMForestSetMinimumRefinement", minRefinement, &minRefinement, &flg, 0));
-  if (flg) PetscCall(DMForestSetMinimumRefinement(dm, minRefinement));
+  if (flg == PETSC_TRUE) PetscCall(DMForestSetMinimumRefinement(dm, minRefinement));
   PetscCall(DMForestGetInitialRefinement(dm, &initRefinement));
   PetscCall(PetscOptionsBoundedInt("-dm_forest_initial_refinement", "set the initial level of refinement in the forest", "DMForestSetInitialRefinement", initRefinement, &initRefinement, &flg, 0));
-  if (flg) PetscCall(DMForestSetInitialRefinement(dm, initRefinement));
+  if (flg == PETSC_TRUE) PetscCall(DMForestSetInitialRefinement(dm, initRefinement));
   PetscCall(DMForestGetMaximumRefinement(dm, &maxRefinement));
   PetscCall(PetscOptionsBoundedInt("-dm_forest_maximum_refinement", "set the maximum level of refinement in the forest", "DMForestSetMaximumRefinement", maxRefinement, &maxRefinement, &flg, 0));
-  if (flg) PetscCall(DMForestSetMaximumRefinement(dm, maxRefinement));
+  if (flg == PETSC_TRUE) PetscCall(DMForestSetMaximumRefinement(dm, maxRefinement));
   PetscCall(DMForestGetAdaptivityStrategy(dm, &adaptStrategy));
   PetscCall(PetscOptionsString("-dm_forest_adaptivity_strategy", "the forest's adaptivity-flag resolution strategy", "DMForestSetAdaptivityStrategy", adaptStrategy, stringBuffer, sizeof(stringBuffer), &flg));
-  if (flg) PetscCall(DMForestSetAdaptivityStrategy(dm, (DMForestAdaptivityStrategy)stringBuffer));
+  if (flg == PETSC_TRUE) PetscCall(DMForestSetAdaptivityStrategy(dm, (DMForestAdaptivityStrategy)stringBuffer));
   PetscCall(DMForestGetGradeFactor(dm, &grade));
   PetscCall(PetscOptionsBoundedInt("-dm_forest_grade_factor", "grade factor between neighboring cells", "DMForestSetGradeFactor", grade, &grade, &flg, 0));
-  if (flg) PetscCall(DMForestSetGradeFactor(dm, grade));
+  if (flg == PETSC_TRUE) PetscCall(DMForestSetGradeFactor(dm, grade));
   PetscCall(DMForestGetCellWeightFactor(dm, &weightsFactor));
   PetscCall(PetscOptionsReal("-dm_forest_cell_weight_factor", "multiplying weight factor for cell refinement", "DMForestSetCellWeightFactor", weightsFactor, &weightsFactor, &flg));
-  if (flg) PetscCall(DMForestSetCellWeightFactor(dm, weightsFactor));
+  if (flg == PETSC_TRUE) PetscCall(DMForestSetCellWeightFactor(dm, weightsFactor));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1724,7 +1724,7 @@ PetscErrorCode DMAdaptLabel_Forest(DM dm, PETSC_UNUSED Vec metric, DMLabel label
   PetscCall(DMForestSetAdaptivityLabel(*adaptedDM, label));
   PetscCall(DMSetUp(*adaptedDM));
   PetscCall(DMForestGetAdaptivitySuccess(*adaptedDM, &success));
-  if (!success) PetscCall(DMDestroy(adaptedDM));
+  if (success == PETSC_FALSE) PetscCall(DMDestroy(adaptedDM));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

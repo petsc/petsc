@@ -85,7 +85,7 @@ static PetscErrorCode SNESMultiblockSetFieldsRuntime_Private(SNES snes)
     PetscCall(PetscSNPrintf(optionname, sizeof(optionname), "-snes_multiblock_%" PetscInt_FMT "_fields", i));
     nfields = mb->bs;
     PetscCall(PetscOptionsGetIntArray(NULL, ((PetscObject)snes)->prefix, optionname, ifields, &nfields, &flg));
-    if (!flg) break;
+    if (flg == PETSC_FALSE) break;
     PetscCheck(nfields, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot list zero fields");
     PetscCall(SNESMultiblockSetFields(snes, name, nfields, ifields));
   }
@@ -111,7 +111,7 @@ static PetscErrorCode SNESMultiblockSetDefaults(SNES snes)
       PetscBool dmcomposite;
 
       PetscCall(PetscObjectTypeCompare((PetscObject)snes->dm, DMCOMPOSITE, &dmcomposite));
-      if (dmcomposite) {
+      if (dmcomposite == PETSC_TRUE) {
         PetscInt nDM;
         IS      *fields;
 
@@ -138,7 +138,7 @@ static PetscErrorCode SNESMultiblockSetDefaults(SNES snes)
 
       PetscCall(PetscOptionsGetBool(NULL, ((PetscObject)snes)->prefix, "-snes_multiblock_default", &flg, NULL));
       PetscCall(PetscOptionsGetBool(NULL, ((PetscObject)snes)->prefix, "-snes_multiblock_detect_saddle_point", &stokes, NULL));
-      if (stokes) {
+      if (stokes == PETSC_TRUE) {
         IS       zerodiags, rest;
         PetscInt nmin, nmax;
 
@@ -150,13 +150,13 @@ static PetscErrorCode SNESMultiblockSetDefaults(SNES snes)
         PetscCall(ISDestroy(&zerodiags));
         PetscCall(ISDestroy(&rest));
       } else {
-        if (!flg) {
+        if (flg == PETSC_FALSE) {
           /* Allow user to set fields from command line, if bs was known at the time of SNESSetFromOptions_Multiblock()
            then it is set there. This is not ideal because we should only have options set in XXSetFromOptions(). */
           PetscCall(SNESMultiblockSetFieldsRuntime_Private(snes));
-          if (mb->defined) PetscCall(PetscInfo(snes, "Blocks defined using the options database\n"));
+          if (mb->defined == PETSC_TRUE) PetscCall(PetscInfo(snes, "Blocks defined using the options database\n"));
         }
-        if (flg || !mb->defined) {
+        if (flg == PETSC_TRUE || mb->defined == PETSC_FALSE) {
           PetscCall(PetscInfo(snes, "Using default splitting of fields\n"));
           for (i = 0; i < mb->bs; ++i) {
             char name[8];
@@ -194,7 +194,7 @@ static PetscErrorCode SNESSetUp_Multiblock(SNES snes)
   blocks    = mb->blocks;
 
   /* Create ISs */
-  if (!mb->issetup) {
+  if (mb->issetup == PETSC_FALSE) {
     PetscInt  ccsize, rstart, rend, nslots, bs;
     PetscBool sorted;
 
@@ -204,7 +204,7 @@ static PetscErrorCode SNESSetUp_Multiblock(SNES snes)
     PetscCall(MatGetLocalSize(snes->jacobian_pre, NULL, &ccsize));
     nslots = (rend - rstart) / bs;
     for (i = 0; i < numBlocks; ++i) {
-      if (mb->defaultblocks) {
+      if (mb->defaultblocks == PETSC_TRUE) {
         PetscCall(ISCreateStride(PetscObjectComm((PetscObject)snes), nslots, rstart + i, numBlocks, &blocks->is));
       } else if (!blocks->is) {
         if (blocks->nfields > 1) {
@@ -220,7 +220,7 @@ static PetscErrorCode SNESSetUp_Multiblock(SNES snes)
         }
       }
       PetscCall(ISSorted(blocks->is, &sorted));
-      PetscCheck(sorted, PETSC_COMM_SELF, PETSC_ERR_USER, "Fields must be sorted when creating split");
+      PetscCheck(sorted == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "Fields must be sorted when creating split");
       blocks = blocks->next;
     }
   }
@@ -393,14 +393,14 @@ static PetscErrorCode SNESSetFromOptions_Multiblock(SNES snes, PetscOptionItems 
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "SNES Multiblock options");
   PetscCall(PetscOptionsInt("-snes_multiblock_block_size", "Blocksize that defines number of fields", "PCFieldSplitSetBlockSize", mb->bs, &bs, &flg));
-  if (flg) PetscCall(SNESMultiblockSetBlockSize(snes, bs));
+  if (flg == PETSC_TRUE) PetscCall(SNESMultiblockSetBlockSize(snes, bs));
   PetscCall(PetscOptionsEnum("-snes_multiblock_type", "Type of composition", "PCFieldSplitSetType", PCCompositeTypes, (PetscEnum)mb->type, (PetscEnum *)&ctype, &flg));
-  if (flg) PetscCall(SNESMultiblockSetType(snes, ctype));
+  if (flg == PETSC_TRUE) PetscCall(SNESMultiblockSetType(snes, ctype));
   /* Only setup fields once */
   if (mb->bs > 0 && mb->numBlocks == 0) {
     /* only allow user to set fields from command line if bs is already known, otherwise user can set them in SNESMultiblockSetDefaults() */
     PetscCall(SNESMultiblockSetFieldsRuntime_Private(snes));
-    if (mb->defined) PetscCall(PetscInfo(snes, "Blocks defined using the options database\n"));
+    if (mb->defined == PETSC_TRUE) PetscCall(PetscInfo(snes, "Blocks defined using the options database\n"));
   }
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -414,7 +414,7 @@ static PetscErrorCode SNESView_Multiblock(SNES snes, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Multiblock with %s composition: total blocks = %" PetscInt_FMT ", blocksize = %" PetscInt_FMT "\n", PCCompositeTypes[mb->type], mb->numBlocks, mb->bs));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Solver info for each split is in the following SNES objects:\n"));
     PetscCall(PetscViewerASCIIPushTab(viewer));
@@ -464,7 +464,7 @@ static PetscErrorCode SNESSolve_Multiblock(SNES snes)
   snes->norm = 0.;
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)snes));
 
-  if (!snes->vec_func_init_set) PetscCall(SNESComputeFunction(snes, X, F));
+  if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F));
   else snes->vec_func_init_set = PETSC_FALSE;
 
   PetscCall(VecNorm(F, NORM_2, &fnorm)); /* fnorm <- ||F||  */
@@ -486,7 +486,7 @@ static PetscErrorCode SNESSolve_Multiblock(SNES snes)
     if (mb->type == PC_COMPOSITE_ADDITIVE) {
       BlockDesc blocks = mb->blocks;
 
-      if (mb->defaultblocks) {
+      if (mb->defaultblocks == PETSC_TRUE) {
         /*TODO: Make an array of Vecs for this */
         /* PetscCall(VecStrideGatherAll(X, mb->x, INSERT_VALUES)); */
         while (blocks) {
@@ -536,7 +536,7 @@ static PetscErrorCode SNESMultiblockSetFields_Default(SNES snes, const char name
   char             prefix[128];
 
   PetscFunctionBegin;
-  if (mb->defined) {
+  if (mb->defined == PETSC_TRUE) {
     PetscCall(PetscInfo(snes, "Ignoring new block \"%s\" because the blocks have already been defined\n", name));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -585,7 +585,7 @@ static PetscErrorCode SNESMultiblockSetIS_Default(SNES snes, const char name[], 
   char             prefix[128];
 
   PetscFunctionBegin;
-  if (mb->defined) {
+  if (mb->defined == PETSC_TRUE) {
     PetscCall(PetscInfo(snes, "Ignoring new block \"%s\" because the blocks have already been defined\n", name));
     PetscFunctionReturn(PETSC_SUCCESS);
   }

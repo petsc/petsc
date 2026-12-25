@@ -86,10 +86,10 @@ int main(int argc, char **argv)
   PetscOptionsBegin(PETSC_COMM_WORLD, NULL, "Chemistry solver options", "");
   PetscCall(PetscOptionsString("-chem", "CHEMKIN input file", "", chemfile, chemfile, sizeof(chemfile), NULL));
   PetscCall(PetscFileRetrieve(PETSC_COMM_WORLD, chemfile, lchemfile, PETSC_MAX_PATH_LEN, &found));
-  PetscCheck(found, PETSC_COMM_WORLD, PETSC_ERR_FILE_OPEN, "Cannot download %s and no local version %s", chemfile, lchemfile);
+  PetscCheck(found == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_FILE_OPEN, "Cannot download %s and no local version %s", chemfile, lchemfile);
   PetscCall(PetscOptionsString("-thermo", "NASA thermo input file", "", thermofile, thermofile, sizeof(thermofile), NULL));
   PetscCall(PetscFileRetrieve(PETSC_COMM_WORLD, thermofile, lthermofile, PETSC_MAX_PATH_LEN, &found));
-  PetscCheck(found, PETSC_COMM_WORLD, PETSC_ERR_FILE_OPEN, "Cannot download %s and no local version %s", thermofile, lthermofile);
+  PetscCheck(found == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_FILE_OPEN, "Cannot download %s and no local version %s", thermofile, lthermofile);
   user.pressure = 1.01325e5; /* Pascal */
   PetscCall(PetscOptionsReal("-pressure", "Pressure of reaction [Pa]", "", user.pressure, &user.pressure, NULL));
   user.Tini = 1000; /* Kelvin */
@@ -100,7 +100,7 @@ int main(int argc, char **argv)
 
   /* tchem requires periodic table in current directory */
   PetscCall(PetscFileRetrieve(PETSC_COMM_WORLD, periodic, lperiodic, PETSC_MAX_PATH_LEN, &found));
-  PetscCheck(found, PETSC_COMM_WORLD, PETSC_ERR_FILE_OPEN, "Cannot located required periodic table %s or local version %s", periodic, lperiodic);
+  PetscCheck(found == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_FILE_OPEN, "Cannot located required periodic table %s or local version %s", periodic, lperiodic);
 
   PetscCallTC(TC_initChem(lchemfile, lthermofile, 0, 1.0));
   TC_setThermoPres(user.pressure);
@@ -136,8 +136,8 @@ int main(int argc, char **argv)
   PetscCall(TSSetRHSFunction(ts, NULL, FormRHSFunction, &user));
   PetscCall(TSSetRHSJacobian(ts, J, J, FormRHSJacobian, &user));
 
-  if (flg) PetscCall(TSMonitorSet(ts, MonitorMassConservation, NULL, NULL));
-  if (tflg) PetscCall(TSMonitorSet(ts, MonitorTempature, &user, NULL));
+  if (flg == PETSC_TRUE) PetscCall(TSMonitorSet(ts, MonitorMassConservation, NULL, NULL));
+  if (tflg == PETSC_TRUE) PetscCall(TSMonitorSet(ts, MonitorTempature, &user, NULL));
 
   ftime = 1.0;
   PetscCall(TSSetMaxTime(ts, ftime));

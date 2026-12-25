@@ -80,7 +80,7 @@ int main(int argc, char **args)
   PetscCall(MatMult(C, x, y));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-view_info", &flg_info));
-  if (flg_info) {
+  if (flg_info == PETSC_TRUE) {
     PetscCall(PetscViewerPushFormat(PETSC_VIEWER_STDOUT_WORLD, PETSC_VIEWER_ASCII_INFO));
     PetscCall(MatView(C, PETSC_VIEWER_STDOUT_WORLD));
 
@@ -91,7 +91,7 @@ int main(int argc, char **args)
   }
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-view_mat", &flg_mat));
-  if (flg_mat) PetscCall(MatView(C, PETSC_VIEWER_STDOUT_WORLD));
+  if (flg_mat == PETSC_TRUE) PetscCall(MatView(C, PETSC_VIEWER_STDOUT_WORLD));
 
   /* Test MatCreateRedundantMatrix() */
   nsubcomms = size;
@@ -102,7 +102,7 @@ int main(int argc, char **args)
   PetscCall(PetscObjectGetComm((PetscObject)Credundant, &subcomm));
   PetscCallMPI(MPI_Comm_size(subcomm, &subsize));
 
-  if (subsize == 2 && flg_mat) {
+  if (subsize == 2 && flg_mat == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(PETSC_VIEWER_STDOUT_(subcomm), "\n[%d] Credundant:\n", rank));
     PetscCall(MatView(Credundant, PETSC_VIEWER_STDOUT_(subcomm)));
   }

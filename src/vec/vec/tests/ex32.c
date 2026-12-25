@@ -59,7 +59,7 @@ int main(int argc, char **argv)
   }
   PetscCall(PetscRandomDestroy(&rdm2));
 
-  if (vwr) PetscCall(PetscIntView(n, order ? XSO : XR, vwr));
+  if (vwr) PetscCall(PetscIntView(n, order == PETSC_TRUE ? XSO : XR, vwr));
   PetscCall(PetscViewerDestroy(&vwr));
   PetscCall(VecCreate(PETSC_COMM_WORLD, &x));
   PetscCall(VecSetSizes(x, PETSC_DECIDE, vsize));
@@ -68,8 +68,8 @@ int main(int argc, char **argv)
   time  = 0.0;
   time1 = 0.0;
   for (l = 0; l < r; l++) { /* r loops */
-    PetscCall(PetscArraycpy(X, order ? XSO : XR, n));
-    PetscCall(PetscArraycpy(X1, order ? XSO : XR, n));
+    PetscCall(PetscArraycpy(X, order == PETSC_TRUE ? XSO : XR, n));
+    PetscCall(PetscArraycpy(X1, order == PETSC_TRUE ? XSO : XR, n));
 
     PetscCall(VecNorm(x, NORM_1, &norm1));
     PetscCall(PetscTimeSubtract(&time1));
@@ -104,11 +104,11 @@ int main(int argc, char **argv)
   time1 = 0.0;
   time2 = 0.0;
   for (l = 0; l < r; l++) { /* r loops */
-    PetscCall(PetscArraycpy(X1, order ? XSO : XR, n));
-    PetscCall(PetscArraycpy(X1P, order ? XSO : XR, n));
-    PetscCall(PetscArraycpy(X, order ? XSO : XR, n));
-    PetscCall(PetscArraycpy(XP, order ? XSO : XR, n));
-    PetscCall(PetscArraycpy(W, order ? XSO : XR, n));
+    PetscCall(PetscArraycpy(X1, order == PETSC_TRUE ? XSO : XR, n));
+    PetscCall(PetscArraycpy(X1P, order == PETSC_TRUE ? XSO : XR, n));
+    PetscCall(PetscArraycpy(X, order == PETSC_TRUE ? XSO : XR, n));
+    PetscCall(PetscArraycpy(XP, order == PETSC_TRUE ? XSO : XR, n));
+    PetscCall(PetscArraycpy(W, order == PETSC_TRUE ? XSO : XR, n));
 
     PetscCall(VecNorm(x, NORM_1, &norm1));
     PetscCall(PetscTimeSubtract(&time1));

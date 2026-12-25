@@ -9,7 +9,7 @@ static PetscErrorCode GetISs(Vec vecs[], IS is[], PetscBool inv)
   PetscFunctionBegin;
   PetscCall(VecGetOwnershipRange(vecs[0], &rstart[0], &rend[0]));
   PetscCall(VecGetOwnershipRange(vecs[1], &rstart[1], &rend[1]));
-  if (!inv) {
+  if (inv == PETSC_FALSE) {
     PetscCall(ISCreateStride(PETSC_COMM_WORLD, rend[0] - rstart[0], rstart[0] + rstart[1], 1, &is[0]));
     PetscCall(ISCreateStride(PETSC_COMM_WORLD, rend[1] - rstart[1], rend[0] + rstart[1], 1, &is[1]));
   } else {
@@ -74,7 +74,7 @@ PetscErrorCode test_view(void)
   tmp_buf[1] = f;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-explicit_is", &explcit, NULL));
   PetscCall(GetISs(tmp_buf, tmp_is, PETSC_FALSE));
-  PetscCall(VecCreateNest(PETSC_COMM_WORLD, 2, explcit ? tmp_is : NULL, tmp_buf, &b));
+  PetscCall(VecCreateNest(PETSC_COMM_WORLD, 2, explcit == PETSC_TRUE ? tmp_is : NULL, tmp_buf, &b));
   PetscCall(VecDestroy(&e));
   PetscCall(VecDestroy(&f));
   PetscCall(ISDestroy(&tmp_is[0]));
@@ -89,7 +89,7 @@ PetscErrorCode test_view(void)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-inv", &inv, NULL));
   tmp_buf[0] = a;
   tmp_buf[1] = b;
-  if (inv) {
+  if (inv == PETSC_TRUE) {
     PetscCall(GetISs(tmp_buf, tmp_is, inv));
     PetscCall(VecCreateNest(PETSC_COMM_WORLD, 2, tmp_is, tmp_buf, &X));
     PetscCall(ISDestroy(&tmp_is[0]));
@@ -134,11 +134,11 @@ PetscErrorCode test_view(void)
 
     PetscCall(VecNorm(A, NORM_FROBENIUS, norm));
     PetscCall(VecNorm(vA, NORM_FROBENIUS, ref));
-    PetscCheck(PetscIsCloseAtTol(norm[0], ref[0], PETSC_SMALL, PETSC_SMALL), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Nested Frobenius norm differs from the CPU reference");
+    PetscCheck(PetscIsCloseAtTol(norm[0], ref[0], PETSC_SMALL, PETSC_SMALL) == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Nested Frobenius norm differs from the CPU reference");
     PetscCall(VecNorm(A, NORM_1_AND_2, norm));
     PetscCall(VecNorm(vA, NORM_1_AND_2, ref));
-    PetscCheck(PetscIsCloseAtTol(norm[0], ref[0], PETSC_SMALL, PETSC_SMALL), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Nested 1-norm differs from the CPU reference");
-    PetscCheck(PetscIsCloseAtTol(norm[1], ref[1], PETSC_SMALL, PETSC_SMALL), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Nested 2-norm differs from the CPU reference");
+    PetscCheck(PetscIsCloseAtTol(norm[0], ref[0], PETSC_SMALL, PETSC_SMALL) == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Nested 1-norm differs from the CPU reference");
+    PetscCheck(PetscIsCloseAtTol(norm[1], ref[1], PETSC_SMALL, PETSC_SMALL) == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Nested 2-norm differs from the CPU reference");
   }
   PetscCall(VecCopy(X, X2));
   PetscCall(VecDuplicate(vX, &vX2));
@@ -159,8 +159,8 @@ PetscErrorCode test_view(void)
           if (vn_loc != nn_loc) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "   error with total norm loc: %" PetscInt_FMT " %" PetscInt_FMT "\n", vn_loc, nn_loc));
           if (vna_loc != nna_loc) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "   error with absolute norm loc: %" PetscInt_FMT " %" PetscInt_FMT "\n", vna_loc, nna_loc));
           if (vnr_loc != nnr_loc) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "   error with relative norm loc: %" PetscInt_FMT " %" PetscInt_FMT "\n", vnr_loc, nnr_loc));
-          if (!PetscIsCloseAtTol(vna, nna, 0, PETSC_SQRT_MACHINE_EPSILON)) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "   error with absolute norm: %1.16e %1.16e diff %1.16e\n", (double)vna, (double)nna, (double)(vna - nna)));
-          if (!PetscIsCloseAtTol(vnr, nnr, 0, PETSC_SQRT_MACHINE_EPSILON)) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "   error with relative norm: %1.16e %1.16e diff %1.16e\n", (double)vnr, (double)nnr, (double)(vnr - nnr)));
+          if (PetscIsCloseAtTol(vna, nna, 0, PETSC_SQRT_MACHINE_EPSILON) == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "   error with absolute norm: %1.16e %1.16e diff %1.16e\n", (double)vna, (double)nna, (double)(vna - nna)));
+          if (PetscIsCloseAtTol(vnr, nnr, 0, PETSC_SQRT_MACHINE_EPSILON) == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "   error with relative norm: %1.16e %1.16e diff %1.16e\n", (double)vnr, (double)nnr, (double)(vnr - nnr)));
         }
       }
     }

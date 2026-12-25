@@ -13,7 +13,7 @@ static PetscErrorCode CheckVecShift(Vec v, PetscInt n, PetscScalar *array_copy, 
   for (PetscInt i = 0; i < n; ++i) {
     const PetscScalar actual = array[i], expected = array_copy[i];
 
-    PetscCheck(PetscIsCloseAtTolScalar(actual, expected, 1e-12, 0.0), PETSC_COMM_SELF, PETSC_ERR_PLIB, "VecShift() returned array[%" PetscInt_FMT "] %g + %gi != expected_array[%" PetscInt_FMT "] %g + %gi", i, (double)PetscRealPart(actual), (double)PetscImaginaryPart(actual), i, (double)PetscRealPart(expected), (double)PetscImaginaryPart(expected));
+    PetscCheck(PetscIsCloseAtTolScalar(actual, expected, 1e-12, 0.0) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "VecShift() returned array[%" PetscInt_FMT "] %g + %gi != expected_array[%" PetscInt_FMT "] %g + %gi", i, (double)PetscRealPart(actual), (double)PetscImaginaryPart(actual), i, (double)PetscRealPart(expected), (double)PetscImaginaryPart(expected));
   }
   PetscCall(VecRestoreArrayRead(v, &array));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -50,11 +50,11 @@ int main(int argc, char **argv)
 
   PetscCall(VecNorm(x, NORM_2, &norm_before));
   PetscCall(VecNormAvailable(x, NORM_2, &available, &norm_after));
-  PetscCheck(available, PETSC_COMM_SELF, PETSC_ERR_PLIB, "VecNormAvailable() returned FALSE right after calling VecNorm()");
+  PetscCheck(available == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "VecNormAvailable() returned FALSE right after calling VecNorm()");
   // a shift of zero should not invalidate norms
   PetscCall(CheckVecShift(x, n, array_copy, 0.0));
   PetscCall(VecNormAvailable(x, NORM_2, &available, &norm_after));
-  PetscCheck(available, PETSC_COMM_SELF, PETSC_ERR_PLIB, "VecNormAvailable() returned FALSE after calling VecShift() with a shift of 0.0!");
+  PetscCheck(available == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "VecNormAvailable() returned FALSE after calling VecShift() with a shift of 0.0!");
   // these can be compared with equality as the number should not change *at all*
   PetscCheck(norm_before == norm_after, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Norms differ before and after calling VecShift() with shift of 0.0: before %g after %g", (double)norm_before, (double)norm_after);
 

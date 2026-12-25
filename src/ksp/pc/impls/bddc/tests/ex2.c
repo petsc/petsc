@@ -54,18 +54,18 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-unselected_edge", &unselected, NULL));
   PetscCheck(order >= 1 && order <= 3, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Use orders 1 through 3");
   PetscCheck(copies > 0, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "The number of local subdomains must be positive");
-  active = size - (empty_rank ? 1 : 0);
+  active = size - (empty_rank == PETSC_TRUE ? 1 : 0);
   PetscCheck(active >= 2, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "At least two nonempty subdomains are required");
-  if (!gradient_global) explicit_fields = PETSC_TRUE;
+  if (gradient_global == PETSC_FALSE) explicit_fields = PETSC_TRUE;
 
   /* Seven fine edges form a path, ring, branched tree, or path plus a separate triangle.
      Optional face edges are shared only by ranks 0 and 1 and meet the path at node 2. */
-  nmesh = faces ? 11 : 7;
-  nv    = faces ? 12 : 8;
+  nmesh = faces == PETSC_TRUE ? 11 : 7;
+  nv    = faces == PETSC_TRUE ? 12 : 8;
   PetscCall(PetscMalloc3(nmesh + 1, &eoffset, nmesh + 1, &voffset, nmesh, &orders));
   eoffset[0] = 0;
   for (PetscInt e = 0; e < nmesh; e++) {
-    orders[e]      = mixed_order ? 1 + e % 3 : order;
+    orders[e]      = mixed_order == PETSC_TRUE ? 1 + e % 3 : order;
     eoffset[e + 1] = eoffset[e] + orders[e];
     voffset[e]     = nv;
     nv += orders[e] - 1;
@@ -86,7 +86,7 @@ int main(int argc, char **args)
     indices[ne + 1] = nedge;
     indices[ne + 2] = nedge + 1;
     indices[ne + 3] = nedge + 3 + rank;
-    if (permuted) {
+    if (permuted == PETSC_TRUE) {
       for (PetscInt i = 0; i < nbase; i++) {
         PetscInt j = (3 * i + rank + 1) % nbase, tmp = indices[i];
 
@@ -117,7 +117,7 @@ int main(int argc, char **args)
   }
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
-  if (dirichlet) {
+  if (dirichlet == PETSC_TRUE) {
     PetscInt *rows;
 
     PetscCall(PetscMalloc1(orders[0], &rows));
@@ -129,17 +129,17 @@ int main(int argc, char **args)
   /* Differentiate degree-p Lagrange polynomials at p points on each mesh edge.
      All rows on an edge have the same p+1 nodal columns, without stored zeros. */
   PetscCall(MatGetLocalSize(A, &n, NULL));
-  PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, gradient_global ? n : PETSC_DECIDE, PETSC_DECIDE, gradient_global ? nedge + 3 + active : nedge, nv, 4, NULL, 4, NULL, &G));
+  PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, gradient_global == PETSC_TRUE ? n : PETSC_DECIDE, PETSC_DECIDE, gradient_global == PETSC_TRUE ? nedge + 3 + active : nedge, nv, 4, NULL, 4, NULL, &G));
   PetscCall(MatGetOwnershipRange(G, &start, &end));
   for (PetscInt e = 0; e < nmesh; e++) {
     PetscInt p = orders[e], v0 = e, v1 = e + 1;
 
-    if (closed_loop && e >= 4 && e < 7) {
+    if (closed_loop == PETSC_TRUE && e >= 4 && e < 7) {
       v0 = e + 1;
       v1 = e == 6 ? 5 : e + 2;
     }
-    if (periodic && e == 6) v1 = 0;
-    if (branch && e >= 4 && e < 7) v0 = e == 4 ? 2 : e;
+    if (periodic == PETSC_TRUE && e == 6) v1 = 0;
+    if (branch == PETSC_TRUE && e >= 4 && e < 7) v0 = e == 4 ? 2 : e;
     if (e >= 7) {
       v0 = e == 7 ? 2 : e;
       v1 = e + 1;
@@ -170,7 +170,7 @@ int main(int argc, char **args)
   }
   PetscCall(MatAssemblyBegin(G, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(G, MAT_FINAL_ASSEMBLY));
-  if (nullspace || nullspace_explicit) {
+  if (nullspace == PETSC_TRUE || nullspace_explicit == PETSC_TRUE) {
     MatNullSpace nsp;
     Vec          nodes, edges;
     PetscReal    norm;
@@ -180,7 +180,7 @@ int main(int argc, char **args)
     PetscCall(MatMult(G, nodes, edges));
     PetscCall(VecNorm(edges, NORM_INFINITY, &norm));
     PetscCheck(norm < PETSC_SMALL, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Test gradient does not annihilate constants");
-    if (nullspace_explicit) {
+    if (nullspace_explicit == PETSC_TRUE) {
       PetscCall(VecNormalize(nodes, NULL));
       PetscCall(MatNullSpaceCreate(PETSC_COMM_WORLD, PETSC_FALSE, 1, &nodes, &nsp));
     } else PetscCall(MatNullSpaceCreate(PETSC_COMM_WORLD, PETSC_TRUE, 0, NULL, &nsp));
@@ -189,10 +189,10 @@ int main(int argc, char **args)
     PetscCall(MatSetNullSpace(G, nsp));
     PetscCall(MatNullSpaceDestroy(&nsp));
   }
-  if (near_nullspace || near_nullspace_explicit) {
+  if (near_nullspace == PETSC_TRUE || near_nullspace_explicit == PETSC_TRUE) {
     MatNullSpace nsp;
 
-    if (near_nullspace_explicit) {
+    if (near_nullspace_explicit == PETSC_TRUE) {
       Vec mode;
 
       PetscCall(MatCreateVecs(A, &mode, NULL));
@@ -209,7 +209,7 @@ int main(int argc, char **args)
   PetscCall(KSPSetOperators(ksp, A, A));
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PCSetType(pc, PCBDDC));
-  if (explicit_fields) {
+  if (explicit_fields == PETSC_TRUE) {
     IS        fields[2];
     PetscInt *rows;
     PetscInt  counts[2] = {0, 0};
@@ -227,21 +227,21 @@ int main(int argc, char **args)
     PetscCall(PetscFree(rows));
     field = 1;
   }
-  PetscCall(PCBDDCSetDiscreteGradient(pc, G, mixed_order ? 0 : order, field, gradient_global, conforming));
-  if (dirichlet || neumann) {
+  PetscCall(PCBDDCSetDiscreteGradient(pc, G, mixed_order == PETSC_TRUE ? 0 : order, field, gradient_global, conforming));
+  if (dirichlet == PETSC_TRUE || neumann == PETSC_TRUE) {
     IS        boundary;
     PetscInt *rows;
     PetscInt  nr = 0;
 
     PetscCall(PetscMalloc1(nlocal, &rows));
-    if (dirichlet) {
+    if (dirichlet == PETSC_TRUE) {
       for (PetscInt i = 0; i < nlocal; i++)
         if (indices[i] < eoffset[1]) rows[nr++] = i;
       PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, nr, rows, PETSC_COPY_VALUES, &boundary));
       PetscCall(PCBDDCSetDirichletBoundariesLocal(pc, boundary));
       PetscCall(ISDestroy(&boundary));
     }
-    if (neumann) {
+    if (neumann == PETSC_TRUE) {
       nr = 0;
       for (PetscInt i = 0; i < nlocal; i++)
         if (indices[i] >= eoffset[7] && indices[i] < nedge) rows[nr++] = i;
@@ -257,15 +257,15 @@ int main(int argc, char **args)
   PetscCall(PetscMalloc1(nedge + 3, &selected));
   nselected = nedge + 3;
   PetscCall(PetscOptionsGetIntArray(NULL, NULL, "-primal_edges", selected, &nselected, &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     selected[0] = 3;
     selected[1] = 8;
-    nselected   = faces ? 2 : 1;
+    nselected   = faces == PETSC_TRUE ? 2 : 1;
   }
-  if (other_only) nselected = 0;
+  if (other_only == PETSC_TRUE) nselected = 0;
   PetscCall(PetscMalloc2(nselected + 1, &requested, nselected + 1, &input));
   PetscCall(PetscCalloc1(nedge + 3, &expected));
-  if (!no_primal) {
+  if (no_primal == PETSC_FALSE) {
     requested[nrequested++] = nedge;
     expected[nedge]         = PETSC_TRUE;
     for (PetscInt i = 0; i < nselected; i++) {
@@ -275,48 +275,48 @@ int main(int argc, char **args)
       row                     = eoffset[e] + orders[e] / 2;
       requested[nrequested++] = row;
       expected[row]           = PETSC_TRUE;
-      if (copies * active > 2 && !setprimal)
+      if (copies * active > 2 && setprimal == PETSC_FALSE)
         for (PetscInt j = eoffset[e]; j < eoffset[e + 1]; j++) expected[j] = PETSC_TRUE;
     }
     for (PetscInt i = 0; i < nrequested; i++) {
       PetscInt    row         = requested[i], localrow;
-      PetscMPIInt contributor = distributed_primal ? (local_primal ? (i % 2 ? 1 : 0) : size - 1) : 0;
+      PetscMPIInt contributor = distributed_primal == PETSC_TRUE ? (local_primal == PETSC_TRUE ? (i % 2 ? 1 : 0) : size - 1) : 0;
 
       if (rank != contributor) continue;
-      if (local_primal) {
+      if (local_primal == PETSC_TRUE) {
         PetscCall(ISGlobalToLocalMappingApply(map, IS_GTOLM_MASK, 1, &row, NULL, &localrow));
         PetscCheck(localrow >= 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Contributor does not own the requested primal dof");
         input[ninput++] = localrow;
       } else input[ninput++] = row;
     }
     PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, ninput, input, PETSC_COPY_VALUES, &primal));
-    if (local_primal) PetscCall(PCBDDCSetPrimalVerticesLocalIS(pc, primal));
+    if (local_primal == PETSC_TRUE) PetscCall(PCBDDCSetPrimalVerticesLocalIS(pc, primal));
     else PetscCall(PCBDDCSetPrimalVerticesIS(pc, primal));
   }
-  if (setprimal && copies * active > 2)
+  if (setprimal == PETSC_TRUE && copies * active > 2)
     for (PetscInt i = 0; i < eoffset[7]; i++) expected[i] = PETSC_TRUE;
   PetscCall(KSPSetFromOptions(ksp));
   PetscCall(KSPSetUp(ksp));
 
-  if (primal && !local_primal) {
+  if (primal && local_primal == PETSC_FALSE) {
     PetscCall(PCBDDCGetPrimalVerticesIS(pc, &stored));
     PetscCheck(stored, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Global user primal vertices were lost during setup");
     PetscCall(ISEqual(primal, stored, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Global user primal vertices changed during setup");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Global user primal vertices changed during setup");
   }
   PetscCall(ISDestroy(&primal));
 
   /* Check the stored vertices and actual point constraints in each rank's numbering. */
   PetscCall(PCBDDCGetPrimalVerticesLocalIS(pc, &stored));
   bddc = (PC_BDDC *)pc->data;
-  if (check_multilevel) {
+  if (check_multilevel == PETSC_TRUE) {
     if (bddc->coarse_ksp) {
       PC        coarsepc;
       PetscBool isbddc;
 
       PetscCall(KSPGetPC(bddc->coarse_ksp, &coarsepc));
       PetscCall(PetscObjectTypeCompare((PetscObject)coarsepc, PCBDDC, &isbddc));
-      PetscCheck(isbddc, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing coarse BDDC level");
+      PetscCheck(isbddc == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing coarse BDDC level");
       PetscCheck(((PC_BDDC *)coarsepc->data)->discretegradient, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing coarse discrete gradient");
     }
     PetscCheck(bddc->nedcG, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing generated coarse gradient");
@@ -326,7 +326,7 @@ int main(int argc, char **args)
     PetscInt  i     = indices[localrow], pos;
     PetscBool found = PETSC_FALSE;
 
-    if (i >= nedge + 3 || !expected[i]) continue;
+    if (i >= nedge + 3 || expected[i] == PETSC_FALSE) continue;
     PetscCall(ISLocate(stored, localrow, &pos));
     PetscCheck(pos >= 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Primal dof %" PetscInt_FMT " was lost", i);
     for (PetscInt j = 0; j < n; j++) {
@@ -338,9 +338,9 @@ int main(int argc, char **args)
       if (nc == 1 && cols[0] == localrow && vals[0] == 1.0) found = PETSC_TRUE;
       PetscCall(MatRestoreRow(bddc->ConstraintMatrix, j, &nc, &cols, &vals));
     }
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing point constraint for primal dof %" PetscInt_FMT, i);
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing point constraint for primal dof %" PetscInt_FMT, i);
   }
-  PetscCheck((PetscBool)!!bddc->user_ChangeOfBasisMatrix == (PetscBool)(copies * active > 2 && !setprimal), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected Nedelec change-of-basis path");
+  PetscCheck((PetscBool)!!bddc->user_ChangeOfBasisMatrix == (PetscBool)(copies * active > 2 && setprimal == PETSC_FALSE), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected Nedelec change-of-basis path");
   if (bddc->user_ChangeOfBasisMatrix) {
     PetscCall(MatGetOwnershipRange(bddc->user_ChangeOfBasisMatrix, &start, &end));
     for (PetscInt i = start; i < PetscMin(end, nedge + 3); i++) {
@@ -349,7 +349,7 @@ int main(int argc, char **args)
       PetscInt           nc;
       PetscBool          identity = PETSC_TRUE, diagonal = PETSC_FALSE;
 
-      if (!expected[i] && i != unselected) continue;
+      if (expected[i] == PETSC_FALSE && i != unselected) continue;
       PetscCall(MatGetRow(bddc->user_ChangeOfBasisMatrix, i, &nc, &cols, &vals));
       for (PetscInt j = 0; j < nc; j++) {
         if (cols[j] == i) {
@@ -358,8 +358,8 @@ int main(int argc, char **args)
         } else if (PetscAbsScalar(vals[j]) > PETSC_SMALL) identity = PETSC_FALSE;
       }
       PetscCall(MatRestoreRow(bddc->user_ChangeOfBasisMatrix, i, &nc, &cols, &vals));
-      if (expected[i]) PetscCheck(identity && diagonal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Change of basis modifies primal dof %" PetscInt_FMT, i);
-      else PetscCheck(!identity || !diagonal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Change of basis leaves unselected edge dof %" PetscInt_FMT " unchanged", i);
+      if (expected[i] == PETSC_TRUE) PetscCheck(identity == PETSC_TRUE && diagonal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Change of basis modifies primal dof %" PetscInt_FMT, i);
+      else PetscCheck(identity == PETSC_FALSE || diagonal == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Change of basis leaves unselected edge dof %" PetscInt_FMT " unchanged", i);
     }
   }
 
@@ -376,7 +376,7 @@ int main(int argc, char **args)
     for (PetscInt i = start; i < end; i++) values[i - start] = PetscSinReal((solve + 1) * 0.17 * (i + 1)) + 0.03 * (i % 5);
     PetscCall(VecRestoreArray(exact, &values));
     PetscCall(KSPSetUp(ksp));
-    if (solve && transpose) {
+    if (solve && transpose == PETSC_TRUE) {
       PetscCall(MatMultTranspose(A, exact, b));
       PetscCall(KSPSolveTranspose(ksp, b, x));
       PetscCall(MatMultTranspose(A, x, residual));

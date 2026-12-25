@@ -1688,7 +1688,7 @@ int main(int argc, char **argv)
 
   PetscCall(SNESCreate(PETSC_COMM_WORLD, &snes));
   PetscCall(SNESSetDM(snes, dm));
-  if (no_coupling) {
+  if (no_coupling == PETSC_TRUE) {
     switch (dim) {
     case 1:
       PetscCall(SNESSetFunction(snes, NULL, FormFunction1DNoCoupling, NULL));

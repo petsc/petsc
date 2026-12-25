@@ -1238,7 +1238,7 @@ static PetscErrorCode solve_stokes_2d_coupled(PetscInt mx, PetscInt my)
         for (p = 0; p < GAUSS_POINTS; p++) {
           coord_x = centroid_x;
           coord_y = centroid_y;
-          if (use_gp_coords) {
+          if (use_gp_coords == PETSC_TRUE) {
             coord_x = PetscRealPart(element_props[j][i].gp_coords[2 * p]);
             coord_y = PetscRealPart(element_props[j][i].gp_coords[2 * p + 1]);
           }
@@ -1265,7 +1265,7 @@ static PetscErrorCode solve_stokes_2d_coupled(PetscInt mx, PetscInt my)
         for (p = 0; p < GAUSS_POINTS; p++) {
           coord_x = centroid_x;
           coord_y = centroid_y;
-          if (use_gp_coords) {
+          if (use_gp_coords == PETSC_TRUE) {
             coord_x = PetscRealPart(element_props[j][i].gp_coords[2 * p]);
             coord_y = PetscRealPart(element_props[j][i].gp_coords[2 * p + 1]);
           }
@@ -1296,7 +1296,7 @@ static PetscErrorCode solve_stokes_2d_coupled(PetscInt mx, PetscInt my)
         for (p = 0; p < GAUSS_POINTS; p++) {
           coord_x = centroid_x;
           coord_y = centroid_y;
-          if (use_gp_coords) {
+          if (use_gp_coords == PETSC_TRUE) {
             coord_x = PetscRealPart(element_props[j][i].gp_coords[2 * p]);
             coord_y = PetscRealPart(element_props[j][i].gp_coords[2 * p + 1]);
           }
@@ -1341,7 +1341,7 @@ static PetscErrorCode solve_stokes_2d_coupled(PetscInt mx, PetscInt my)
         for (p = 0; p < GAUSS_POINTS; p++) {
           coord_x = centroid_x;
           coord_y = centroid_y;
-          if (use_gp_coords) {
+          if (use_gp_coords == PETSC_TRUE) {
             coord_x = PetscRealPart(element_props[j][i].gp_coords[2 * p]);
             coord_y = PetscRealPart(element_props[j][i].gp_coords[2 * p + 1]);
           }
@@ -1378,12 +1378,12 @@ static PetscErrorCode solve_stokes_2d_coupled(PetscInt mx, PetscInt my)
         for (p = 0; p < GAUSS_POINTS; p++) {
           coord_x = centroid_x;
           coord_y = centroid_y;
-          if (use_gp_coords) {
+          if (use_gp_coords == PETSC_TRUE) {
             coord_x = PetscRealPart(element_props[j][i].gp_coords[2 * p]);
             coord_y = PetscRealPart(element_props[j][i].gp_coords[2 * p + 1]);
           }
 
-          element_props[j][i].eta[p] = jump ? PetscPowReal(10.0, opts_mag) : opts_eta0;
+          element_props[j][i].eta[p] = jump == PETSC_TRUE ? PetscPowReal(10.0, opts_mag) : opts_eta0;
           element_props[j][i].fx[p]  = 0.0;
           element_props[j][i].fy[p]  = PetscSinReal(opts_nz * PETSC_PI * coord_y) * PetscCosReal(1.0 * PETSC_PI * coord_x);
         }
@@ -1398,12 +1398,12 @@ static PetscErrorCode solve_stokes_2d_coupled(PetscInt mx, PetscInt my)
   PetscCall(DMLocalToGlobalBegin(da_prop, l_properties, ADD_VALUES, properties));
   PetscCall(DMLocalToGlobalEnd(da_prop, l_properties, ADD_VALUES, properties));
 
-  if (output_gnuplot) {
+  if (output_gnuplot == PETSC_TRUE) {
     PetscCall(DMDACoordViewGnuplot2d(da_Stokes, "mesh"));
     PetscCall(DMDAViewCoefficientsGnuplot2d(da_prop, properties, "Coefficients for Stokes eqn.", "properties"));
   }
 
-  if (glvis) {
+  if (glvis == PETSC_TRUE) {
     Vec         glv_prop, etaf;
     PetscViewer view;
     PetscInt    dim;
@@ -1464,12 +1464,12 @@ static PetscErrorCode solve_stokes_2d_coupled(PetscInt mx, PetscInt my)
     PetscBool same = PETSC_FALSE;
     PetscCall(KSPGetPC(ksp_S, &pc));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCBDDC, &same));
-    if (same) {
+    if (same == PETSC_TRUE) {
       PetscBool usedivmat = PETSC_FALSE;
       PetscCall(KSPSetOperators(ksp_S, A, A));
 
       PetscCall(PetscOptionsGetBool(NULL, NULL, "-stokes_pc_bddc_use_divergence", &usedivmat, NULL));
-      if (usedivmat) {
+      if (usedivmat == PETSC_TRUE) {
         IS      *fields, vel;
         PetscInt nf;
 
@@ -1499,7 +1499,7 @@ static PetscErrorCode solve_stokes_2d_coupled(PetscInt mx, PetscInt my)
     is_pcfs = PETSC_FALSE;
     PetscCall(PetscObjectTypeCompare((PetscObject)pc_S, PCFIELDSPLIT, &is_pcfs));
 
-    if (is_pcfs) {
+    if (is_pcfs == PETSC_TRUE) {
       PetscCall(PCFieldSplitGetSubKSP(pc_S, &nsplits, &sub_ksp));
       ksp_U = sub_ksp[0];
       PetscCall(PetscFree(sub_ksp));
@@ -1510,7 +1510,7 @@ static PetscErrorCode solve_stokes_2d_coupled(PetscInt mx, PetscInt my)
         PetscCall(KSPSetDM(ksp_U, da_U));
         PetscCall(KSPSetDMActive(ksp_U, KSP_DMACTIVE_ALL, PETSC_FALSE));
         PetscCall(DMDestroy(&da_U));
-        if (change) {
+        if (change == PETSC_TRUE) {
           const char opt[] = "-stokes_fieldsplit_u_pc_factor_mat_solver_type mumps";
           PetscCall(PetscOptionsInsertString(NULL, opt));
           PetscCall(KSPSetFromOptions(ksp_U));
@@ -1523,14 +1523,14 @@ static PetscErrorCode solve_stokes_2d_coupled(PetscInt mx, PetscInt my)
   PetscCall(KSPSolve(ksp_S, f, X));
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-o", filename, sizeof(filename), &set));
-  if (set) {
+  if (set == PETSC_TRUE) {
     char       *ext;
     PetscViewer viewer;
     PetscBool   flg;
     PetscCall(PetscViewerCreate(PETSC_COMM_WORLD, &viewer));
     PetscCall(PetscStrrchr(filename, '.', &ext));
     PetscCall(PetscStrcmp("vts", ext, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(PetscViewerSetType(viewer, PETSCVIEWERVTK));
     } else {
       PetscCall(PetscViewerSetType(viewer, PETSCVIEWERBINARY));
@@ -1540,9 +1540,9 @@ static PetscErrorCode solve_stokes_2d_coupled(PetscInt mx, PetscInt my)
     PetscCall(VecView(X, viewer));
     PetscCall(PetscViewerDestroy(&viewer));
   }
-  if (output_gnuplot) PetscCall(DMDAViewGnuplot2d(da_Stokes, X, "Velocity solution for Stokes eqn.", "X"));
+  if (output_gnuplot == PETSC_TRUE) PetscCall(DMDAViewGnuplot2d(da_Stokes, X, "Velocity solution for Stokes eqn.", "X"));
 
-  if (glvis) {
+  if (glvis == PETSC_TRUE) {
     PetscViewer view;
 
     PetscCall(PetscViewerCreate(PETSC_COMM_WORLD, &view));
@@ -1571,7 +1571,7 @@ static PetscErrorCode solve_stokes_2d_coupled(PetscInt mx, PetscInt my)
     PetscCall(PetscOptionsGetInt(NULL, NULL, "-solcx_nz", &opts_nz, NULL));
 
     PetscCall(DMDACreateSolCx(opts_eta0, opts_eta1, opts_xc, opts_nz, mx, my, &da_Stokes_analytic, &X_analytic));
-    if (output_gnuplot) PetscCall(DMDAViewGnuplot2d(da_Stokes_analytic, X_analytic, "Analytic solution for Stokes eqn.", "X_analytic"));
+    if (output_gnuplot == PETSC_TRUE) PetscCall(DMDAViewGnuplot2d(da_Stokes_analytic, X_analytic, "Analytic solution for Stokes eqn.", "X_analytic"));
     PetscCall(DMDAIntegrateErrors(da_Stokes_analytic, X, X_analytic));
 
     PetscCall(VecAXPY(X_analytic, -1.0, X));

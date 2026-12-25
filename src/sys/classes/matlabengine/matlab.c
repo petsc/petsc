@@ -56,7 +56,7 @@ PetscErrorCode PetscMatlabEngineCreate(MPI_Comm comm, const char host[], PetscMa
   PetscCall(PetscHeaderCreate(e, MATLABENGINE_CLASSID, "MatlabEngine", "MATLAB Engine", "Sys", comm, PetscMatlabEngineDestroy, NULL));
   if (!host) {
     PetscCall(PetscOptionsGetString(NULL, NULL, "-matlab_engine_host", lhost, sizeof(lhost), &flg));
-    if (flg) host = lhost;
+    if (flg == PETSC_TRUE) host = lhost;
   }
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-matlab_engine_graphics", &flg, NULL));
@@ -66,12 +66,12 @@ PetscErrorCode PetscMatlabEngineCreate(MPI_Comm comm, const char host[], PetscMa
     PetscCall(PetscStrlcat(buffer, host, sizeof(buffer)));
     PetscCall(PetscStrlcat(buffer, " \"", sizeof(buffer)));
     PetscCall(PetscStrlcat(buffer, PETSC_MATLAB_COMMAND, sizeof(buffer)));
-    if (!flg) PetscCall(PetscStrlcat(buffer, " -nodisplay ", sizeof(buffer)));
+    if (flg == PETSC_FALSE) PetscCall(PetscStrlcat(buffer, " -nodisplay ", sizeof(buffer)));
     PetscCall(PetscStrlcat(buffer, " -nosplash ", sizeof(buffer)));
     PetscCall(PetscStrlcat(buffer, "\"", sizeof(buffer)));
   } else {
     PetscCall(PetscStrncpy(buffer, PETSC_MATLAB_COMMAND, sizeof(buffer)));
-    if (!flg) PetscCall(PetscStrlcat(buffer, " -nodisplay ", sizeof(buffer)));
+    if (flg == PETSC_FALSE) PetscCall(PetscStrlcat(buffer, " -nodisplay ", sizeof(buffer)));
     PetscCall(PetscStrlcat(buffer, " -nosplash ", sizeof(buffer)));
   }
   PetscCall(PetscInfo(0, "Starting MATLAB engine with command %s\n", buffer));

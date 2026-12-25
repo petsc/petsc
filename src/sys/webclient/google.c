@@ -50,7 +50,7 @@ PetscErrorCode PetscGoogleDriveRefresh(MPI_Comm comm, const char refresh_token[]
       PetscBool set;
       PetscCall(PetscMalloc1(512, &refreshtoken));
       PetscCall(PetscOptionsGetString(NULL, NULL, "-google_refresh_token", refreshtoken, sizeof(refreshtoken), &set));
-      if (!set) {
+      if (set == PETSC_FALSE) {
         PetscCall(PetscGoogleDriveAuthorize(comm, access_token, refreshtoken, 512 * sizeof(char)));
         PetscCall(PetscFree(refreshtoken));
         PetscFunctionReturn(PETSC_SUCCESS);
@@ -72,7 +72,7 @@ PetscErrorCode PetscGoogleDriveRefresh(MPI_Comm comm, const char refresh_token[]
     close(sock);
 
     PetscCall(PetscPullJSONValue(buff, "access_token", access_token, tokensize, &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_LIB, "Google drive did not return access_token");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_LIB, "Google drive did not return access_token");
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -248,9 +248,9 @@ PetscErrorCode PetscGoogleDriveAuthorize(MPI_Comm comm, char access_token[], cha
     close(sock);
 
     PetscCall(PetscPullJSONValue(buff, "access_token", access_token, tokensize, &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_LIB, "Google drive did not return access_token");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_LIB, "Google drive did not return access_token");
     PetscCall(PetscPullJSONValue(buff, "refresh_token", refresh_token, tokensize, &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_LIB, "Google drive did not return refresh_token");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_LIB, "Google drive did not return refresh_token");
 
     PetscCall(PetscPrintf(comm, "Here is your Google refresh token, save it in a save place, in the future you can run PETSc\n"));
     PetscCall(PetscPrintf(comm, "programs with the option -google_refresh_token %s\n", refresh_token));

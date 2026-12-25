@@ -155,11 +155,11 @@ static PetscErrorCode MatMult_Composite(Mat mat, Vec x, Vec y)
      we did not know whether mat is ADDITIVE or MULTIPLICATIVE. Only now we are assured mat is ADDITIVE and
      it is legal to merge Mvctx, because all component matrices have the same size.
    */
-  if (shell->merge_mvctx && !shell->Mvctx) {
+  if (shell->merge_mvctx == PETSC_TRUE && !shell->Mvctx) {
     /* Currently only implemented for MATMPIAIJ */
     for (cur = shell->head; cur; cur = cur->next) {
       PetscCall(PetscObjectTypeCompare((PetscObject)cur->mat, MATMPIAIJ, &match));
-      if (!match) {
+      if (match == PETSC_FALSE) {
         shell->merge_mvctx = PETSC_FALSE;
         goto skip_merge_mvctx;
       }
@@ -336,7 +336,7 @@ static PetscErrorCode MatAssemblyEnd_Composite(Mat Y, MatAssemblyType t)
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(Y, &shell));
-  if (shell->merge) PetscCall(MatCompositeMerge(Y));
+  if (shell->merge == PETSC_TRUE) PetscCall(MatCompositeMerge(Y));
   else PetscCall(MatAssemblyEnd_Shell(Y, t));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -438,7 +438,7 @@ static PetscErrorCode MatCompositeAddMat_Composite(Mat mat, Mat smat)
   else {
     PetscCall(MatGetVecType(mat, &vtype_mat));
     PetscCall(PetscStrcmp(vtype_smat, vtype_mat, &match));
-    if (!match) PetscCall(MatSetVecType(mat, VECSTANDARD));
+    if (match == PETSC_FALSE) PetscCall(MatSetVecType(mat, VECSTANDARD));
   }
 
   /* Retain the old scalings (if any) and expand it with a 1.0 for the newly added matrix */

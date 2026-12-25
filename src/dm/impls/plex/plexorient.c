@@ -436,7 +436,7 @@ static PetscErrorCode DMPlexOrientSolve_Private(DM dm, PetscInt Ncomp, PetscInt 
     aoff[0] = 0;
     // A component is flipped relative to its neighbor if their orientations do not match
     for (PetscInt n = 0; n < N; ++n) {
-      if (seen[n]) continue;
+      if (seen[n] == PETSC_TRUE) continue;
       seen[n]          = PETSC_TRUE;
       queue[qBottom++] = n;
       while (qTop < qBottom) {
@@ -444,9 +444,9 @@ static PetscErrorCode DMPlexOrientSolve_Private(DM dm, PetscInt Ncomp, PetscInt 
 
         for (PetscInt i = aoff[a]; i < aoff[a + 1]; ++i) {
           const PetscInt  b    = adj[2 * i];
-          const PetscBool flip = adj[2 * i + 1] ? flips[a] : (PetscBool)!flips[a];
+          const PetscBool flip = adj[2 * i + 1] ? flips[a] : (PetscBool)(flips[a] == PETSC_FALSE);
 
-          if (!seen[b]) {
+          if (seen[b] == PETSC_FALSE) {
             seen[b]          = PETSC_TRUE;
             flips[b]         = flip;
             queue[qBottom++] = b;
@@ -456,7 +456,7 @@ static PetscErrorCode DMPlexOrientSolve_Private(DM dm, PetscInt Ncomp, PetscInt 
     }
   }
   PetscCallMPI(MPI_Bcast(&orientable, 1, MPI_C_BOOL, 0, comm));
-  PetscCheck(orientable, comm, PETSC_ERR_ARG_WRONG, "Mesh is non-orientable");
+  PetscCheck(orientable == PETSC_TRUE, comm, PETSC_ERR_ARG_WRONG, "Mesh is non-orientable");
   PetscCallMPI(MPI_Scatterv(flips, Nc, coff, MPI_C_BOOL, flipped, iNcomp, MPI_C_BOOL, 0, comm));
   if (rank == 0) {
     PetscCall(PetscFree5(aoff, adj, queue, flips, seen));
@@ -553,7 +553,7 @@ PetscErrorCode DMPlexOrientCells_Internal(DM dm, IS cellIS, IS faceIS)
   PetscCall(DMPlexOrientSolve_Private(dm, Ncomp, Ne, edges, flipped));
   // Phase 5
   for (PetscInt c = 0; c < cEnd - cStart; ++c) {
-    if (flipped[cellComp[c]]) PetscCall(PetscBTNegate(cellFlip, c));
+    if (flipped[cellComp[c]] == PETSC_TRUE) PetscCall(PetscBTNegate(cellFlip, c));
     if (PetscBTLookup(cellFlip, c)) PetscCall(DMPlexOrientPoint(dm, cells ? cells[cStart + c] : cStart + c, -1));
   }
   if (debug) {
@@ -686,7 +686,7 @@ static PetscErrorCode DMPlexCheckOrientation_Internal(DM dm, IS cellIS, IS faceI
   for (PetscInt f = 0; f < fEnd - fStart; ++f) {
     for (PetscInt i = off[f]; i < off[f + 1]; ++i) {
       for (PetscInt j = i + 1; j < off[f + 1]; ++j) {
-        if (!samples[i].ornt || !samples[j].ornt || FaceSamplesMatch(&samples[i], &samples[j])) continue;
+        if (!samples[i].ornt || !samples[j].ornt || FaceSamplesMatch(&samples[i], &samples[j]) == PETSC_TRUE) continue;
         valid = PETSC_FALSE;
         if (debug)
           PetscCall(PetscPrintf(PETSC_COMM_SELF, "Face %" PetscInt_FMT " is mismatched: cell (%" PetscInt_FMT ", %" PetscInt_FMT ") (%" PetscInt_FMT ") ~ cell (%" PetscInt_FMT ", %" PetscInt_FMT ") (%" PetscInt_FMT ")\n", faces ? faces[fStart + f] : fStart + f,
@@ -697,7 +697,7 @@ static PetscErrorCode DMPlexCheckOrientation_Internal(DM dm, IS cellIS, IS faceI
   PetscCall(PetscFree(off));
   PetscCall(PetscFree(samples));
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &valid, 1, MPI_C_BOOL, MPI_LAND, PetscObjectComm((PetscObject)dm)));
-  PetscCheck(valid, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Mesh was not properly oriented");
+  PetscCheck(valid == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Mesh was not properly oriented");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

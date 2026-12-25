@@ -36,36 +36,36 @@ PETSC_INTERN PetscErrorCode MatProductSymbolic_AB_MPIAIJ_MPIAIJ(Mat C)
   PetscFunctionBegin;
   /* scalable */
   PetscCall(PetscStrcmp(alg, "scalable", &flg));
-  if (flg || C->structure_only) {
-    if (C->structure_only) PetscCall(MatProductSetAlgorithm(C, "scalable"));
+  if (flg == PETSC_TRUE || C->structure_only == PETSC_TRUE) {
+    if (C->structure_only == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, "scalable"));
     PetscCall(MatMatMultSymbolic_MPIAIJ_MPIAIJ(A, B, fill, C));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   /* nonscalable */
   PetscCall(PetscStrcmp(alg, "nonscalable", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatMatMultSymbolic_MPIAIJ_MPIAIJ_nonscalable(A, B, fill, C));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   /* seqmpi */
   PetscCall(PetscStrcmp(alg, "seqmpi", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatMatMultSymbolic_MPIAIJ_MPIAIJ_seqMPI(A, B, fill, C));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   /* backend general code */
   PetscCall(PetscStrcmp(alg, "backend", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatProductSymbolic_MPIAIJBACKEND(C));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
 #if PetscDefined(HAVE_HYPRE)
   PetscCall(PetscStrcmp(alg, "hypre", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatMatMultSymbolic_AIJ_AIJ_wHYPRE(A, B, fill, C));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -269,7 +269,7 @@ PetscErrorCode MatMatMultSymbolic_MPIAIJ_MPIAIJ_nonscalable(Mat A, Mat P, PetscR
       PetscCall(PetscLLCondensedAddSorted(pnz, Jptr, lnk, lnkbt));
     }
     /* add possible missing diagonal entry */
-    if (C->force_diagonals) {
+    if (C->force_diagonals == PETSC_TRUE) {
       j = i + rstart; /* column index */
       PetscCall(PetscLLCondensedAddSorted(1, &j, lnk, lnkbt));
     }
@@ -431,7 +431,7 @@ static PetscErrorCode MatMPIDenseScatterSetUpLDA_Private(VecScatter ctx, PetscIn
   PetscMPIInt     nsends, nrows_to, bs_mpi;
 
   PetscFunctionBegin;
-  if (contents->ondevice) {
+  if (contents->ondevice == PETSC_TRUE) {
     PetscCheck(ctx->vscat.bs <= 1 || contents->blda % ctx->vscat.bs == 0, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Leading dimension %" PetscInt_FMT " of the dense matrix must be a multiple of the block size %" PetscInt_FMT, contents->blda, ctx->vscat.bs);
     PetscCall(PetscSFCreateStridedSF(ctx, contents->ncols[0], contents->blda, nrows, &contents->sf[0]));
     if (contents->ncols[1] > 0) PetscCall(PetscSFCreateStridedSF(ctx, contents->ncols[1], contents->blda, nrows, &contents->sf[1]));
@@ -524,8 +524,8 @@ PETSC_INTERN PetscErrorCode MatMPIDenseScatterSetUp_Private(VecScatter ctx, Pets
   PetscCall(MatSetUp(contents->workB));
 
   PetscCall(PetscObjectTypeCompare((PetscObject)((Mat_MPIDense *)B->data)->A, MATSEQDENSE, &flg));
-  contents->ondevice = (PetscBool)!flg;
-  if (contents->ondevice) {
+  contents->ondevice = (PetscBool)(flg == PETSC_FALSE);
+  if (contents->ondevice == PETSC_TRUE) {
     /* Use strided PetscSFs, which support device memory, instead of the MPI derived data types below */
     contents->ncols[0] = ncols;
     if (numBb > 0 && BN % Bbn != 0) contents->ncols[1] = BN % Bbn;
@@ -569,8 +569,8 @@ PETSC_INTERN PetscErrorCode MatMPIDenseScatterUpdateLDA_Private(VecScatter ctx, 
   if (contents->ondevice == PETSC_TRUE && (id == contents->bid[0] || id == contents->bid[1])) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(MatDenseGetLDA(B, &blda));
   update = (PetscBool)(blda != contents->blda);
-  if (contents->ondevice) PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &update, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)C)));
-  if (update) {
+  if (contents->ondevice == PETSC_TRUE) PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &update, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)C)));
+  if (update == PETSC_TRUE) {
     PetscCall(PetscInfo(C, "Setting up the scatter again for a dense input with leading dimension %" PetscInt_FMT " instead of %" PetscInt_FMT "\n", blda, contents->blda));
     if (contents->ondevice == PETSC_TRUE) {
       PetscCall(PetscSFDestroy(&contents->sf[0]));
@@ -748,7 +748,7 @@ PETSC_INTERN PetscErrorCode MatMPIDenseScatter_Private(VecScatter ctx, PetscInt 
 {
   PetscFunctionBegin;
   PetscCall(MatMPIDenseScatterCheck_Private(nrows, workB, C));
-  if (contents->ondevice) {
+  if (contents->ondevice == PETSC_TRUE) {
     PetscCall(MatMPIDenseScatterDeviceBegin_Private(workB, contents, B));
     PetscCall(MatMPIDenseScatterDeviceEnd_Private(workB, contents));
   } else PetscCall(MatMPIDenseScatterHost_Private(ctx, bs, workB, contents, B, C));
@@ -766,7 +766,7 @@ static PetscErrorCode MatMPIDenseScatterBegin(Mat A, Mat B, Mat workB, Mat C)
   MPIXAIJ_MPIDense *contents = &((MPIXAIJ_MPIDense_AB *)C->product->data)->scatter;
 
   PetscFunctionBegin;
-  if (contents->ondevice) {
+  if (contents->ondevice == PETSC_TRUE) {
     PetscCall(MatMPIDenseScatterCheck_Private(aij->B->cmap->n, workB, C));
     PetscCall(MatMPIDenseScatterDeviceBegin_Private(workB, contents, B));
   } else PetscCall(MatMPIDenseScatter_Private(aij->Mvctx, aij->B->cmap->n, aij->Mvctx->vscat.bs, workB, contents, B, C));
@@ -778,7 +778,7 @@ static PetscErrorCode MatMPIDenseScatterEnd(Mat workB, Mat C)
   MPIXAIJ_MPIDense *contents = &((MPIXAIJ_MPIDense_AB *)C->product->data)->scatter;
 
   PetscFunctionBegin;
-  if (contents->ondevice) PetscCall(MatMPIDenseScatterDeviceEnd_Private(workB, contents));
+  if (contents->ondevice == PETSC_TRUE) PetscCall(MatMPIDenseScatterDeviceEnd_Private(workB, contents));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -802,7 +802,7 @@ PetscErrorCode MatMPIXAIJ_MPIDenseGetProductClear_Private(Mat A, Mat B, Mat C, P
       if (reuse == PETSC_TRUE) PetscCall(PetscObjectTypeCompare((PetscObject)B, MATMPIDENSEHIP, &reuse));
       if (reuse == PETSC_TRUE) PetscCall(PetscObjectTypeCompare((PetscObject)C, MATMPIDENSEHIP, &reuse));
     }
-    *clear = (PetscBool)!reuse;
+    *clear = (PetscBool)(reuse == PETSC_FALSE);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -846,7 +846,7 @@ PETSC_INTERN PetscErrorCode MatMPIXAIJ_MPIDenseProductNumeric_Private(Mat A, Mat
     PetscCall(MatProductSetFromOptions(C));
     PetscCall(MatProductSymbolic(C));
   } else PetscCall(MatProductReplaceMats(A, B, NULL, C));
-  if (clear && !C->product->clear) C->product->clear = PETSC_TRUE;
+  if (clear == PETSC_TRUE && C->product->clear == PETSC_FALSE) C->product->clear = PETSC_TRUE;
   PetscCall(MatProductNumeric(C));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -871,14 +871,14 @@ static PetscErrorCode MatMatMultNumeric_MPIXAIJ_MPIDense(Mat A, Mat B, Mat C)
      diagonal block below to overlap the communication with that product, as MatMult_MPIAIJ() does. The host
      scatter is blocking, so it is left where it is */
   PetscCall(MatMPIDenseScatterUpdateLDA_Private(aij->Mvctx, aij->Mvctx->vscat.bs, B, C, contents));
-  overlap = (PetscBool)(contents->ondevice && contents->workB->cmap->n == B->cmap->N);
-  if (overlap) PetscCall(MatMPIDenseScatterBegin(A, B, contents->workB, C));
+  overlap = (PetscBool)(contents->ondevice == PETSC_TRUE && contents->workB->cmap->n == B->cmap->N);
+  if (overlap == PETSC_TRUE) PetscCall(MatMPIDenseScatterBegin(A, B, contents->workB, C));
   /* diagonal block of A times all local rows of B, first make sure that everything is up-to-date */
   PetscCall(MatMPIXAIJ_MPIDenseProductNumeric_Private(aij->A, bdense->A, cdense->A, MATPRODUCT_AB, clear));
   if (contents->workB->cmap->n == B->cmap->N) {
     /* get off processor parts of B needed to complete C=A*B */
     workB = contents->workB;
-    if (!overlap) PetscCall(MatMPIDenseScatterBegin(A, B, workB, C));
+    if (overlap == PETSC_FALSE) PetscCall(MatMPIDenseScatterBegin(A, B, workB, C));
     PetscCall(MatMPIDenseScatterEnd(workB, C));
 
     /* off-diagonal block of A times nonlocal rows of B */
@@ -894,7 +894,7 @@ static PetscErrorCode MatMatMultNumeric_MPIXAIJ_MPIDense(Mat A, Mat B, Mat C)
     PetscCheck(n > 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Column block size %" PetscInt_FMT " must be positive", n);
     /* The host route accumulates into the local block of C on the host, bind C to the CPU to avoid copies back
        and forth from the device when getting and restoring the sub-matrices */
-    if (!contents->ondevice) {
+    if (contents->ondevice == PETSC_FALSE) {
       PetscCall(MatBoundToCPU(C, &ccpu));
       PetscCall(MatBindToCPU(C, PETSC_TRUE));
     }
@@ -925,7 +925,7 @@ static PetscErrorCode MatMatMultNumeric_MPIXAIJ_MPIDense(Mat A, Mat B, Mat C)
       PetscCall(MatDenseRestoreSubMatrix(B, &Bb));
       PetscCall(MatDenseRestoreSubMatrix(C, &Cb));
     }
-    if (!contents->ondevice) PetscCall(MatBindToCPU(C, ccpu));
+    if (contents->ondevice == PETSC_FALSE) PetscCall(MatBindToCPU(C, ccpu));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1170,7 +1170,7 @@ PetscErrorCode MatMatMultSymbolic_MPIAIJ_MPIAIJ(Mat A, Mat P, PetscReal fill, Ma
     }
 
     /* add missing diagonal entry */
-    if (C->force_diagonals) {
+    if (C->force_diagonals == PETSC_TRUE) {
       j = i + rstart; /* column index */
       PetscCall(PetscLLCondensedAddSorted_Scalable(1, &j, lnk));
     }
@@ -1205,12 +1205,12 @@ PetscErrorCode MatMatMultSymbolic_MPIAIJ_MPIAIJ(Mat A, Mat P, PetscReal fill, Ma
   PetscCall(MatSetSizes(C, am, pn, PETSC_DETERMINE, PETSC_DETERMINE));
   PetscCall(MatSetBlockSizesFromMats(C, A, P));
   PetscCall(MatGetType(A, &mtype));
-  PetscCall(MatSetType(C, C->structure_only ? MATMPIAIJ : mtype));
+  PetscCall(MatSetType(C, C->structure_only == PETSC_TRUE ? MATMPIAIJ : mtype));
   PetscCall(MatMPIAIJSetPreallocation(C, 0, dnz, 0, onz));
   MatPreallocateEnd(dnz, onz);
 
   /* malloc apa for assembly C */
-  if (!C->structure_only) PetscCall(PetscCalloc1(apnz_max, &ptap->apa));
+  if (C->structure_only == PETSC_FALSE) PetscCall(PetscCalloc1(apnz_max, &ptap->apa));
 
   PetscCall(MatSetValues_MPIAIJ_CopyFromCSRFormat_Symbolic(C, apj, api));
   C->nooffprocentries = PETSC_TRUE;
@@ -1743,7 +1743,7 @@ PetscErrorCode MatTransposeMatMultSymbolic_MPIAIJ_MPIAIJ_nonscalable(Mat P, Mat 
     }
 
     /* add missing diagonal entry */
-    if (C->force_diagonals) {
+    if (C->force_diagonals == PETSC_TRUE) {
       k = i + owners[rank]; /* column index */
       PetscCall(PetscLLCondensedAddSorted(1, &k, lnk, lnkbt));
     }
@@ -1773,7 +1773,7 @@ PetscErrorCode MatTransposeMatMultSymbolic_MPIAIJ_MPIAIJ_nonscalable(Mat P, Mat 
     row   = rstart + i;
     PetscCall(MatSetValues(C, 1, (const PetscInt *)&row, ncols, (const PetscInt *)cols, NULL, INSERT_VALUES));
 
-    if (C->force_diagonals) PetscCall(MatSetValues(C, 1, (const PetscInt *)&row, 1, (const PetscInt *)&row, NULL, INSERT_VALUES));
+    if (C->force_diagonals == PETSC_TRUE) PetscCall(MatSetValues(C, 1, (const PetscInt *)&row, 1, (const PetscInt *)&row, NULL, INSERT_VALUES));
   }
   for (i = 0; i < con; i++) {
     ncols = c_oth->i[i + 1] - c_oth->i[i];
@@ -2295,7 +2295,7 @@ PetscErrorCode MatTransposeMatMultSymbolic_MPIAIJ_MPIAIJ(Mat P, Mat A, PetscReal
     }
 
     /* add missing diagonal entry */
-    if (C->force_diagonals) {
+    if (C->force_diagonals == PETSC_TRUE) {
       k = i + owners[rank]; /* column index */
       PetscCall(PetscLLCondensedAddSorted_Scalable(1, &k, lnk));
     }
@@ -2333,7 +2333,7 @@ PetscErrorCode MatTransposeMatMultSymbolic_MPIAIJ_MPIAIJ(Mat P, Mat A, PetscReal
   PetscCall(MatSetSizes(C, pn, A->cmap->n, PETSC_DETERMINE, PETSC_DETERMINE));
   PetscCall(MatSetBlockSizes(C, P->cmap->bs, A->cmap->bs));
   PetscCall(MatGetType(A, &mtype));
-  PetscCall(MatSetType(C, C->structure_only ? MATMPIAIJ : mtype));
+  PetscCall(MatSetType(C, C->structure_only == PETSC_TRUE ? MATMPIAIJ : mtype));
   PetscCall(MatMPIAIJSetPreallocation(C, 0, dnz, 0, onz));
   MatPreallocateEnd(dnz, onz);
   PetscCall(MatSetBlockSize(C, 1));
@@ -2382,22 +2382,22 @@ static PetscErrorCode MatProductSymbolic_AtB_MPIAIJ_MPIAIJ(Mat C)
   PetscFunctionBegin;
   /* scalable */
   PetscCall(PetscStrcmp(product->alg, "scalable", &flg));
-  if (flg || C->structure_only) {
-    if (C->structure_only) PetscCall(MatProductSetAlgorithm(C, "scalable"));
+  if (flg == PETSC_TRUE || C->structure_only == PETSC_TRUE) {
+    if (C->structure_only == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, "scalable"));
     PetscCall(MatTransposeMatMultSymbolic_MPIAIJ_MPIAIJ(A, B, fill, C));
     goto next;
   }
 
   /* nonscalable */
   PetscCall(PetscStrcmp(product->alg, "nonscalable", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatTransposeMatMultSymbolic_MPIAIJ_MPIAIJ_nonscalable(A, B, fill, C));
     goto next;
   }
 
   /* matmatmult */
   PetscCall(PetscStrcmp(product->alg, "at*b", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Mat                  At;
     MatProductCtx_APMPI *ptap;
 
@@ -2414,7 +2414,7 @@ static PetscErrorCode MatProductSymbolic_AtB_MPIAIJ_MPIAIJ(Mat C)
 
   /* backend general code */
   PetscCall(PetscStrcmp(product->alg, "backend", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatProductSymbolic_MPIAIJBACKEND(C));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -2452,7 +2452,7 @@ static PetscErrorCode MatProductSetFromOptions_MPIAIJ_AB(Mat C)
 
   /* Set "nonscalable" as default algorithm */
   PetscCall(PetscStrcmp(C->product->alg, "default", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
     /* Set "scalable" as default if BN and local nonzeros of A and B are large */
@@ -2468,7 +2468,7 @@ static PetscErrorCode MatProductSetFromOptions_MPIAIJ_AB(Mat C)
       if (B->cmap->N > product->fill * nz_local) alg_scalable = PETSC_TRUE;
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &alg_scalable, 1, MPI_C_BOOL, MPI_LOR, comm));
 
-      if (alg_scalable) {
+      if (alg_scalable == PETSC_TRUE) {
         alg = 0; /* scalable algorithm would 50% slower than nonscalable algorithm */
         PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
         PetscCall(PetscInfo(B, "Use scalable algorithm, BN %" PetscInt_FMT ", fill*nz_allocated %g\n", B->cmap->N, (double)(product->fill * nz_local)));
@@ -2477,7 +2477,7 @@ static PetscErrorCode MatProductSetFromOptions_MPIAIJ_AB(Mat C)
   }
 
   /* Get runtime option */
-  if (product->api_user) {
+  if (product->api_user == PETSC_TRUE) {
     PetscOptionsBegin(PetscObjectComm((PetscObject)C), ((PetscObject)C)->prefix, "MatMatMult", "Mat");
     PetscCall(PetscOptionsEList("-matmatmult_via", "Algorithmic approach", "MatMatMult", algTypes, nalg, algTypes[alg], &alg, &flg));
     PetscOptionsEnd();
@@ -2486,7 +2486,7 @@ static PetscErrorCode MatProductSetFromOptions_MPIAIJ_AB(Mat C)
     PetscCall(PetscOptionsEList("-mat_product_algorithm", "Algorithmic approach", "MatMatMult", algTypes, nalg, algTypes[alg], &alg, &flg));
     PetscOptionsEnd();
   }
-  if (flg) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
+  if (flg == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
   C->ops->productsymbolic = MatProductSymbolic_AB_MPIAIJ_MPIAIJ;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2519,7 +2519,7 @@ static PetscErrorCode MatProductSetFromOptions_MPIAIJ_AtB(Mat C)
 
   /* Set default algorithm */
   PetscCall(PetscStrcmp(C->product->alg, "default", &flg));
-  if (flg) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
+  if (flg == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
   /* Set "scalable" as default if BN and local nonzeros of A and B are large */
   if (alg && B->cmap->N > 100000) { /* may switch to scalable algorithm as default */
@@ -2534,7 +2534,7 @@ static PetscErrorCode MatProductSetFromOptions_MPIAIJ_AtB(Mat C)
     if (B->cmap->N > product->fill * nz_local) alg_scalable = PETSC_TRUE;
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &alg_scalable, 1, MPI_C_BOOL, MPI_LOR, comm));
 
-    if (alg_scalable) {
+    if (alg_scalable == PETSC_TRUE) {
       alg = 0; /* scalable algorithm would 50% slower than nonscalable algorithm */
       PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
       PetscCall(PetscInfo(B, "Use scalable algorithm, BN %" PetscInt_FMT ", fill*nz_allocated %g\n", B->cmap->N, (double)(product->fill * nz_local)));
@@ -2542,7 +2542,7 @@ static PetscErrorCode MatProductSetFromOptions_MPIAIJ_AtB(Mat C)
   }
 
   /* Get runtime option */
-  if (product->api_user) {
+  if (product->api_user == PETSC_TRUE) {
     PetscOptionsBegin(PetscObjectComm((PetscObject)C), ((PetscObject)C)->prefix, "MatTransposeMatMult", "Mat");
     PetscCall(PetscOptionsEList("-mattransposematmult_via", "Algorithmic approach", "MatTransposeMatMult", algTypes, nalg, algTypes[alg], &alg, &flg));
     PetscOptionsEnd();
@@ -2551,7 +2551,7 @@ static PetscErrorCode MatProductSetFromOptions_MPIAIJ_AtB(Mat C)
     PetscCall(PetscOptionsEList("-mat_product_algorithm", "Algorithmic approach", "MatTransposeMatMult", algTypes, nalg, algTypes[alg], &alg, &flg));
     PetscOptionsEnd();
   }
-  if (flg) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
+  if (flg == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
   C->ops->productsymbolic = MatProductSymbolic_AtB_MPIAIJ_MPIAIJ;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2583,7 +2583,7 @@ static PetscErrorCode MatProductSetFromOptions_MPIAIJ_PtAP(Mat C)
 
   /* Set "nonscalable" as default algorithm */
   PetscCall(PetscStrcmp(C->product->alg, "default", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
     /* Set "scalable" as default if BN and local nonzeros of A and B are large */
@@ -2599,7 +2599,7 @@ static PetscErrorCode MatProductSetFromOptions_MPIAIJ_PtAP(Mat C)
       if (pN > product->fill * nz_local) alg_scalable = PETSC_TRUE;
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &alg_scalable, 1, MPI_C_BOOL, MPI_LOR, comm));
 
-      if (alg_scalable) {
+      if (alg_scalable == PETSC_TRUE) {
         alg = 0; /* scalable algorithm would 50% slower than nonscalable algorithm */
         PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
       }
@@ -2607,7 +2607,7 @@ static PetscErrorCode MatProductSetFromOptions_MPIAIJ_PtAP(Mat C)
   }
 
   /* Get runtime option */
-  if (product->api_user) {
+  if (product->api_user == PETSC_TRUE) {
     PetscOptionsBegin(PetscObjectComm((PetscObject)C), ((PetscObject)C)->prefix, "MatPtAP", "Mat");
     PetscCall(PetscOptionsEList("-matptap_via", "Algorithmic approach", "MatPtAP", algTypes, nalg, algTypes[alg], &alg, &flg));
     PetscOptionsEnd();
@@ -2616,7 +2616,7 @@ static PetscErrorCode MatProductSetFromOptions_MPIAIJ_PtAP(Mat C)
     PetscCall(PetscOptionsEList("-mat_product_algorithm", "Algorithmic approach", "MatPtAP", algTypes, nalg, algTypes[alg], &alg, &flg));
     PetscOptionsEnd();
   }
-  if (flg) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
+  if (flg == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
   C->ops->productsymbolic = MatProductSymbolic_PtAP_MPIAIJ_MPIAIJ;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2650,10 +2650,10 @@ static PetscErrorCode MatProductSetFromOptions_MPIAIJ_ABC(Mat C)
   PetscFunctionBegin;
   /* Set default algorithm */
   PetscCall(PetscStrcmp(C->product->alg, "default", &flg));
-  if (flg) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
+  if (flg == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
   /* Get runtime option */
-  if (product->api_user) {
+  if (product->api_user == PETSC_TRUE) {
     PetscOptionsBegin(PetscObjectComm((PetscObject)C), ((PetscObject)C)->prefix, "MatMatMatMult", "Mat");
     PetscCall(PetscOptionsEList("-matmatmatmult_via", "Algorithmic approach", "MatMatMatMult", algTypes, nalg, algTypes[alg], &alg, &flg));
     PetscOptionsEnd();
@@ -2662,7 +2662,7 @@ static PetscErrorCode MatProductSetFromOptions_MPIAIJ_ABC(Mat C)
     PetscCall(PetscOptionsEList("-mat_product_algorithm", "Algorithmic approach", "MatProduct_ABC", algTypes, nalg, algTypes[alg], &alg, &flg));
     PetscOptionsEnd();
   }
-  if (flg) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
+  if (flg == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
   C->ops->matmatmultsymbolic = MatMatMatMultSymbolic_MPIAIJ_MPIAIJ_MPIAIJ;
   C->ops->productsymbolic    = MatProductSymbolic_ABC;

@@ -28,7 +28,7 @@ static PetscErrorCode KSPSolve_CR(KSP ksp)
 
   /* R is the true residual norm, RT is the preconditioned residual norm */
   PetscCall(PCGetOperators(ksp->pc, &Amat, &Pmat));
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, R)); /*   R <- A*X           */
     PetscCall(VecAYPX(R, -1.0, B));          /*   R <- B-R == B-A*X  */
   } else {

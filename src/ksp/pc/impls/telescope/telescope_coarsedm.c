@@ -56,7 +56,7 @@ static PetscErrorCode PCTelescopeSetUp_scatters_CoarseDM(PC pc, PC_Telescope sre
   m    = 0;
   xred = NULL;
   yred = NULL;
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     PetscCall(DMCreateGlobalVector(ctx->dm_coarse, &xred));
     PetscCall(VecDuplicate(xred, &yred));
     PetscCall(VecGetOwnershipRange(xred, &st, &ed));
@@ -101,9 +101,9 @@ PetscErrorCode PCTelescopeSetUp_CoarseDM(PC pc, PC_Telescope sred)
   ctx->dm_coarse = dm_coarse;
 
   /* attach coarse dm to ksp on sub communicator */
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     PetscCall(KSPSetDM(sred->ksp, ctx->dm_coarse));
-    if (sred->ignore_kspcomputeoperators) PetscCall(KSPSetDMActive(sred->ksp, KSP_DMACTIVE_ALL, PETSC_FALSE));
+    if (sred->ignore_kspcomputeoperators == PETSC_TRUE) PetscCall(KSPSetDMActive(sred->ksp, KSP_DMACTIVE_ALL, PETSC_FALSE));
   }
 
   /* check if there is a method to provide a permutation */
@@ -125,9 +125,9 @@ PetscErrorCode PCTelescopeSetUp_CoarseDM(PC pc, PC_Telescope sred)
     PetscCall(DMShellGetContext(ctx->dm_fine, &dmfine_shellctx));
 
     /* need to define dmcoarse_kspctx */
-    if (dmfine_kspfunc && !sred->ignore_kspcomputeoperators) {
+    if (dmfine_kspfunc && sred->ignore_kspcomputeoperators == PETSC_FALSE) {
       PetscCall(PetscInfo(pc, "PCTelescope: KSPSetComputeOperators fetched from parent DM\n"));
-      if (PCTelescope_isActiveRank(sred)) {
+      if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
         PetscCall(DMGetApplicationContext(ctx->dm_coarse, &dmcoarse_appctx));
         PetscCall(DMShellGetContext(ctx->dm_coarse, &dmcoarse_shellctx));
       }
@@ -138,7 +138,7 @@ PetscErrorCode PCTelescopeSetUp_CoarseDM(PC pc, PC_Telescope sred)
         PetscCall(PetscInfo(pc, "PCTelescope: KSPSetComputeOperators using NULL context\n"));
       } else {
         PetscCall(PetscInfo(pc, "PCTelescope: KSPSetComputeOperators detected non-NULL context from parent DM \n"));
-        if (PCTelescope_isActiveRank(sred)) {
+        if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
           if (dmfine_kspctx == dmfine_appctx) {
             dmcoarse_kspctx = dmcoarse_appctx;
             PetscCall(PetscInfo(pc, "PCTelescope: KSPSetComputeOperators using context from DM->ApplicationContext\n"));
@@ -176,10 +176,10 @@ PetscErrorCode PCTelescopeSetUp_CoarseDM(PC pc, PC_Telescope sred)
       }
     }
 
-    if (dmfine_kspfunc && !sred->ignore_kspcomputeoperators) {
+    if (dmfine_kspfunc && sred->ignore_kspcomputeoperators == PETSC_FALSE) {
       using_kspcomputeoperators = PETSC_TRUE;
 
-      if (PCTelescope_isActiveRank(sred)) {
+      if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
         /* sub ksp inherits dmksp_func and context provided by user */
         PetscCall(KSPSetComputeOperators(sred->ksp, dmfine_kspfunc, dmcoarse_kspctx));
         /* PetscCall(PetscObjectCopyFortranFunctionPointers((PetscObject)dm,(PetscObject)ctx->dmrepart)); */
@@ -188,8 +188,8 @@ PetscErrorCode PCTelescopeSetUp_CoarseDM(PC pc, PC_Telescope sred)
     }
   }
 
-  PetscCheck(has_perm || !has_kspcomputeoperators || using_kspcomputeoperators, comm, PETSC_ERR_SUP, "No method to permute an operator was found on the parent DM. A method for KSPSetComputeOperators() was provided but it was requested to be ignored. Telescope setup cannot proceed");
-  PetscCheck(has_perm || has_kspcomputeoperators, comm, PETSC_ERR_SUP, "No method to permute an operator was found on the parent DM. No method for KSPSetComputeOperators() was provided. Telescope setup cannot proceed");
+  PetscCheck(has_perm == PETSC_TRUE || has_kspcomputeoperators == PETSC_FALSE || using_kspcomputeoperators == PETSC_TRUE, comm, PETSC_ERR_SUP, "No method to permute an operator was found on the parent DM. A method for KSPSetComputeOperators() was provided but it was requested to be ignored. Telescope setup cannot proceed");
+  PetscCheck(has_perm == PETSC_TRUE || has_kspcomputeoperators == PETSC_TRUE, comm, PETSC_ERR_SUP, "No method to permute an operator was found on the parent DM. No method for KSPSetComputeOperators() was provided. Telescope setup cannot proceed");
 
   {
     char dmfine_method[PETSC_MAX_PATH_LEN];
@@ -237,7 +237,7 @@ PetscErrorCode PCApply_Telescope_CoarseDM(PC pc, Vec x, Vec y)
   PetscCall(ctx->fp_dm_field_scatter(ctx->dm_fine, x, SCATTER_FORWARD, ctx->dm_coarse, xred));
 
   /* solve */
-  if (PCTelescope_isActiveRank(sred)) PetscCall(KSPSolve(sred->ksp, xred, yred));
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) PetscCall(KSPSolve(sred->ksp, xred, yred));
 
   PetscCall(ctx->fp_dm_field_scatter(ctx->dm_fine, y, SCATTER_REVERSE, ctx->dm_coarse, yred));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -257,7 +257,7 @@ static PetscErrorCode PCTelescopeSubNullSpaceCreate_CoarseDM(PC pc, PC_Telescope
   subcomm = sred->subcomm;
   PetscCall(MatNullSpaceGetVecs(nullspace, &has_const, &n, &vecs));
 
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     /* create new vectors */
     if (n) PetscCall(VecDuplicateVecs(sred->xred, n, &sub_vecs));
   }
@@ -265,7 +265,7 @@ static PetscErrorCode PCTelescopeSubNullSpaceCreate_CoarseDM(PC pc, PC_Telescope
   /* copy entries */
   for (k = 0; k < n; k++) PetscCall(ctx->fp_dm_field_scatter(ctx->dm_fine, vecs[k], SCATTER_FORWARD, ctx->dm_coarse, sub_vecs[k]));
 
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     /* create new (near) nullspace for redundant object */
     PetscCall(MatNullSpaceCreate(subcomm, has_const, n, sub_vecs, sub_nullspace));
     PetscCall(VecDestroyVecs(n, &sub_vecs));
@@ -289,7 +289,7 @@ PetscErrorCode PCTelescopeMatNullSpaceCreate_CoarseDM(PC pc, PC_Telescope sred, 
       PetscCall(PCTelescopeSubNullSpaceCreate_CoarseDM(pc, sred, nullspace, &sub_nullspace));
 
       /* attach any user nullspace removal methods and contexts */
-      if (PCTelescope_isActiveRank(sred)) {
+      if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
         void *context = NULL;
         if (nullspace->remove && !nullspace->rmctx) {
           PetscCall(MatNullSpaceSetFunction(sub_nullspace, nullspace->remove, context));
@@ -304,7 +304,7 @@ PetscErrorCode PCTelescopeMatNullSpaceCreate_CoarseDM(PC pc, PC_Telescope sred, 
         }
       }
 
-      if (PCTelescope_isActiveRank(sred)) {
+      if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
         PetscCall(MatSetNullSpace(sub_mat, sub_nullspace));
         PetscCall(MatNullSpaceDestroy(&sub_nullspace));
       }
@@ -318,7 +318,7 @@ PetscErrorCode PCTelescopeMatNullSpaceCreate_CoarseDM(PC pc, PC_Telescope sred, 
       PetscCall(PCTelescopeSubNullSpaceCreate_CoarseDM(pc, sred, nearnullspace, &sub_nearnullspace));
 
       /* attach any user nullspace removal methods and contexts */
-      if (PCTelescope_isActiveRank(sred)) {
+      if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
         void *context = NULL;
         if (nearnullspace->remove && !nearnullspace->rmctx) {
           PetscCall(MatNullSpaceSetFunction(sub_nearnullspace, nearnullspace->remove, context));
@@ -333,7 +333,7 @@ PetscErrorCode PCTelescopeMatNullSpaceCreate_CoarseDM(PC pc, PC_Telescope sred, 
         }
       }
 
-      if (PCTelescope_isActiveRank(sred)) {
+      if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
         PetscCall(MatSetNearNullSpace(sub_mat, sub_nearnullspace));
         PetscCall(MatNullSpaceDestroy(&sub_nearnullspace));
       }
@@ -374,20 +374,20 @@ PetscErrorCode PCApplyRichardson_Telescope_CoarseDM(PC pc, Vec x, Vec y, Vec w, 
   PetscCheck(its <= 1, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "PCApplyRichardson_Telescope_CoarseDM only supports max_it = 1");
   *reason = (PCRichardsonConvergedReason)0;
 
-  if (!zeroguess) {
+  if (zeroguess == PETSC_FALSE) {
     PetscCall(PetscInfo(pc, "PCTelescopeCoarseDM: Scattering y for non-zero-initial guess\n"));
 
     PetscCall(ctx->fp_dm_field_scatter(ctx->dm_fine, y, SCATTER_FORWARD, ctx->dm_coarse, yred));
   }
 
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     PetscCall(KSPGetInitialGuessNonzero(sred->ksp, &default_init_guess_value));
-    if (!zeroguess) PetscCall(KSPSetInitialGuessNonzero(sred->ksp, PETSC_TRUE));
+    if (zeroguess == PETSC_FALSE) PetscCall(KSPSetInitialGuessNonzero(sred->ksp, PETSC_TRUE));
   }
 
   PetscCall(PCApply_Telescope_CoarseDM(pc, x, y));
 
-  if (PCTelescope_isActiveRank(sred)) PetscCall(KSPSetInitialGuessNonzero(sred->ksp, default_init_guess_value));
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) PetscCall(KSPSetInitialGuessNonzero(sred->ksp, default_init_guess_value));
 
   if (!*reason) *reason = PCRICHARDSON_CONVERGED_ITS;
   *outits = 1;

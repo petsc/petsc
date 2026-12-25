@@ -144,7 +144,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetIJacobian(ts, Ji, Ji, IJacobian, &user));
   if (user.dep != PARAM_EXPLICIT) {
     PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, 1, 1, NULL, &Jacp));
-    if (nullijacobianp) {
+    if (nullijacobianp == PETSC_TRUE) {
       /* seed the matrix so that a contribution taken from it, rather than from the absent callback, is unmistakable */
       PetscCall(MatSetValue(Jacp, 0, 0, 1e3, INSERT_VALUES));
       PetscCall(MatAssemblyBegin(Jacp, MAT_FINAL_ASSEMBLY));
@@ -176,7 +176,7 @@ int main(int argc, char **argv)
   rate  = Alpha(&user) + Beta(&user);
   drate = user.dep == PARAM_BOTH ? 2.0 : 1.0;
   /* an unregistered callback contributes nothing, so its term drops out of the expected gradient as well */
-  if (nullijacobianp && user.dep != PARAM_EXPLICIT) drate -= 1.0;
+  if (nullijacobianp == PETSC_TRUE && user.dep != PARAM_EXPLICIT) drate -= 1.0;
   analytic = -ftime * drate * PetscExpReal(-rate * ftime);
   PetscCall(VecGetArrayRead(mu, &m));
   gradient = PetscRealPart(m[0]);

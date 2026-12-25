@@ -8,7 +8,7 @@
     do { \
       PetscBool isKokkos = PETSC_FALSE; \
       PetscCall(PetscObjectTypeCompareAny((PetscObject)(v), &isKokkos, VECSEQKOKKOS, VECMPIKOKKOS, VECKOKKOS, "")); \
-      PetscCheck(isKokkos, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Calling VECKOKKOS methods on a non-VECKOKKOS object"); \
+      PetscCheck(isKokkos == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Calling VECKOKKOS methods on a non-VECKOKKOS object"); \
     } while (0)
 #else
   #define VecErrorIfNotKokkos(v) \

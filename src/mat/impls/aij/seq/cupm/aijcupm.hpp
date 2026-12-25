@@ -250,7 +250,7 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
         if (matrix->values) PetscCallThrust(THRUST_CALL(thrust::fill, stream, matrix->values->begin(), matrix->values->end(), (PetscScalar)0.));
       }
     }
-    if (gpu) A->offloadmask = PETSC_OFFLOAD_GPU;
+    if (gpu == PETSC_TRUE) A->offloadmask = PETSC_OFFLOAD_GPU;
     else {
       PetscCall(PetscArrayzero(a->a, a->i[A->rmap->n]));
       A->offloadmask = PETSC_OFFLOAD_CPU;
@@ -349,7 +349,7 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscCheck(cusp->mat, PETSC_COMM_SELF, PETSC_ERR_COR, "Missing MultStruct");
     csr = (CsrMatrix *)cusp->mat->mat;
     if (i) {
-      if (!compressed && a->compressedrow.use) { /* need full row offset */
+      if (compressed == PETSC_FALSE && a->compressedrow.use == PETSC_TRUE) { /* need full row offset */
         if (!cusp->rowoffsets_gpu) {
 #if THRUST_VERSION >= 300100
           cusp->rowoffsets_gpu = new THRUSTINTARRAY(A->rmap->n + 1, thrust::default_init);
@@ -393,7 +393,7 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscFunctionBegin;
     PetscCall(GetHandles_(&dctx, &stream));
     PetscCall(PetscGetMemType(coo_i, &mtype));
-    if (PetscMemTypeDevice(mtype)) {
+    if (PetscMemTypeDevice(mtype) == PETSC_TRUE) {
       dev_ij = PETSC_TRUE;
       PetscCall(PetscMalloc2(coo_n, &i, coo_n, &j));
       PetscCallCUPM(cupmMemcpyAsync(i, coo_i, coo_n * sizeof(PetscInt), cupmMemcpyDeviceToHost, stream));
@@ -404,7 +404,7 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
       j = coo_j;
     }
     PetscCall(MatSetPreallocationCOO_SeqAIJ(mat, coo_n, i, j));
-    if (dev_ij) PetscCall(PetscFree2(i, j));
+    if (dev_ij == PETSC_TRUE) PetscCall(PetscFree2(i, j));
     mat->offloadmask = PETSC_OFFLOAD_CPU;
     /* Create the GPU memory */
     PetscCall(Policy::CopyToGPU(mat));
@@ -447,7 +447,7 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     PetscCall(PetscContainerGetPointer(container, (void **)&coo));
 
     PetscCall(PetscGetMemType(v, &memtype));
-    if (PetscMemTypeHost(memtype)) { /* copy host values to device */
+    if (PetscMemTypeHost(memtype) == PETSC_TRUE) { /* copy host values to device */
       PetscCallCUPM(cupmMalloc((void **)&v1, coo->n * sizeof(PetscScalar)));
       PetscCallCUPM(cupmMemcpyAsync((void *)v1, v, coo->n * sizeof(PetscScalar), cupmMemcpyHostToDevice, stream));
       // The caller may reuse the host values after this call returns.
@@ -468,7 +468,7 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
     if (imode == INSERT_VALUES) PetscCall(RestoreArrayWrite(A, &Aa));
     else PetscCall(RestoreArray(A, &Aa));
 
-    if (PetscMemTypeHost(memtype)) {
+    if (PetscMemTypeHost(memtype) == PETSC_TRUE) {
       void *v1_device = (void *)v1;
 
       PetscCall(PetscCUPMFreeAsync(&v1_device, stream));
@@ -507,11 +507,11 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
       // Complete the gather before its temporary device indices are destroyed.
       PetscCall(PetscDeviceContextSynchronize(dctx));
     } else {
-      PetscCallCUPM(cupmMemcpyAsync(v, av, n * sizeof(PetscScalar), dmem ? cupmMemcpyDeviceToDevice : cupmMemcpyDeviceToHost, stream));
-      if (dmem) PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
+      PetscCallCUPM(cupmMemcpyAsync(v, av, n * sizeof(PetscScalar), dmem == PETSC_TRUE ? cupmMemcpyDeviceToDevice : cupmMemcpyDeviceToHost, stream));
+      if (dmem == PETSC_TRUE) PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
       else PetscCall(PetscDeviceContextSynchronize(dctx));
     }
-    if (!dmem) PetscCall(PetscLogCpuToGpu(n * sizeof(PetscScalar)));
+    if (dmem == PETSC_FALSE) PetscCall(PetscLogCpuToGpu(n * sizeof(PetscScalar)));
     PetscCall(RestoreArrayRead(A, &av));
     PetscFunctionReturn(PETSC_SUCCESS);
   }

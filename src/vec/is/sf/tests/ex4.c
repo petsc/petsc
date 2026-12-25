@@ -27,7 +27,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-sparse_sfB", &flag, NULL));
 
-  if (flag) {
+  if (flag == PETSC_TRUE) {
     /* sfA permutes indices, sfB has sparse leaf space. */
     nrootsA  = 3;
     nleavesA = 3;
@@ -45,7 +45,7 @@ int main(int argc, char **argv)
   for (PetscInt i = 0; i < nleavesA; i++) {
     iremoteA[i].rank  = 0;
     iremoteA[i].index = i;
-    if (flag) {
+    if (flag == PETSC_TRUE) {
       ilocalA[i] = (i + 1) % nleavesA;
     } else {
       ilocalA[i] = nleavesA - i - 1;
@@ -54,7 +54,7 @@ int main(int argc, char **argv)
 
   for (PetscInt i = 0; i < nleavesB; i++) {
     iremoteB[i].rank = 0;
-    if (flag) {
+    if (flag == PETSC_TRUE) {
       ilocalB[i]        = nleavesB - i;
       iremoteB[i].index = nleavesB - i - 1;
     } else {

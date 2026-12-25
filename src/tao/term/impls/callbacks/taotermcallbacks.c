@@ -123,14 +123,14 @@ static PetscErrorCode TaoTermView_Callbacks(TaoTerm term, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &iascii));
-  if (iascii) {
+  if (iascii == PETSC_TRUE) {
     if (tt->tao == NULL) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "not attached to a Tao\n"));
     } else {
       const char *name = "[name omitted]";
       const char *prefix;
 
-      if (!PetscCIEnabled) PetscCall(PetscObjectGetName((PetscObject)tt->tao, &name));
+      if (PetscCIEnabled == PETSC_FALSE) PetscCall(PetscObjectGetName((PetscObject)tt->tao, &name));
       else if (tt->tao->hdr.name) name = tt->tao->hdr.name;
       PetscCall(PetscObjectGetOptionsPrefix((PetscObject)tt->tao, &prefix));
       if (prefix) PetscCall(PetscViewerASCIIPrintf(viewer, "attached to Tao %s (%s)\n", name, prefix));

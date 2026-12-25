@@ -154,7 +154,7 @@ M*/
 PetscErrorCode TSGLEERegisterAll(void)
 {
   PetscFunctionBegin;
-  if (TSGLEERegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (TSGLEERegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   TSGLEERegisterAllCalled = PETSC_TRUE;
 
   {
@@ -331,7 +331,7 @@ PetscErrorCode TSGLEERegisterDestroy(void)
 PetscErrorCode TSGLEEInitializePackage(void)
 {
   PetscFunctionBegin;
-  if (TSGLEEPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (TSGLEEPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   TSGLEEPackageInitialized = PETSC_TRUE;
   PetscCall(TSGLEERegisterAll());
   PetscCall(PetscObjectComposedDataRegister(&explicit_stage_time_id));
@@ -552,7 +552,7 @@ static PetscErrorCode TSStep_GLEE(TS ts)
       }
       PetscCall(TSGetAdapt(ts, &adapt));
       PetscCall(TSAdaptCheckStage(adapt, ts, glee->stage_time, YStage[i], &accept));
-      if (!accept) goto reject_step;
+      if (accept == PETSC_FALSE) goto reject_step;
       PetscCall(TSPostStage(ts, glee->stage_time, i, YStage));
       PetscCall(TSComputeRHSFunction(ts, t + h * c[i], YStage[i], YdotStage[i]));
     }
@@ -564,7 +564,7 @@ static PetscErrorCode TSStep_GLEE(TS ts)
     PetscCall(TSAdaptCandidatesClear(adapt));
     PetscCall(TSAdaptCandidateAdd(adapt, tab->name, tab->order, 1, tab->ccfl, (PetscReal)tab->s, PETSC_TRUE));
     PetscCall(TSAdaptChoose(adapt, ts, ts->time_step, &next_scheme, &next_time_step, &accept));
-    if (accept) {
+    if (accept == PETSC_TRUE) {
       /* ignore next_scheme for now */
       ts->ptime += ts->time_step;
       ts->time_step = next_time_step;
@@ -791,7 +791,7 @@ static PetscErrorCode TSSetFromOptions_GLEE(TS ts, PetscOptionItems PetscOptions
     PetscCall(PetscMalloc1(count, (char ***)&namelist));
     for (link = GLEETableauList, count = 0; link; link = link->next, count++) namelist[count] = link->tab.name;
     PetscCall(PetscOptionsEList("-ts_glee_type", "Family of GLEE method", "TSGLEESetType", (const char *const *)namelist, count, gleetype, &choice, &flg));
-    PetscCall(TSGLEESetType(ts, flg ? namelist[choice] : gleetype));
+    PetscCall(TSGLEESetType(ts, flg == PETSC_TRUE ? namelist[choice] : gleetype));
     PetscCall(PetscFree(namelist));
   }
   PetscOptionsHeadEnd();
@@ -806,7 +806,7 @@ static PetscErrorCode TSView_GLEE(TS ts, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     TSGLEEType gleetype;
     char       buf[512];
     PetscCall(TSGLEEGetType(ts, &gleetype));
@@ -897,11 +897,11 @@ static PetscErrorCode TSGLEESetType_GLEE(TS ts, TSGLEEType gleetype)
   PetscFunctionBegin;
   if (glee->tableau) {
     PetscCall(PetscStrcmp(glee->tableau->name, gleetype, &match));
-    if (match) PetscFunctionReturn(PETSC_SUCCESS);
+    if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   }
   for (link = GLEETableauList; link; link = link->next) {
     PetscCall(PetscStrcmp(link->tab.name, gleetype, &match));
-    if (match) {
+    if (match == PETSC_TRUE) {
       PetscCall(TSReset_GLEE(ts));
       glee->tableau = &link->tab;
       PetscFunctionReturn(PETSC_SUCCESS);

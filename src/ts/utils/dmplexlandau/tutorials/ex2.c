@@ -207,7 +207,7 @@ static PetscErrorCode testSpitzer(TS ts, Vec X, PetscInt stepi, PetscReal time, 
   PetscCall(DMCompositeRestoreAccessArray(pack, X, nDMs, NULL, XsubArray)); // read only
   PetscCall(PetscFree(XsubArray));
 
-  if (rectx->use_spitzer_eta) {
+  if (rectx->use_spitzer_eta == PETSC_TRUE) {
     E = ctx->Ez = spit_eta * (rectx->j - J_re);
   } else {
     E        = ctx->Ez; /* keep real E */
@@ -215,15 +215,15 @@ static PetscErrorCode testSpitzer(TS ts, Vec X, PetscInt stepi, PetscReal time, 
   }
 
   ratio = E / J / spit_eta;
-  if (stepi > 10 && !rectx->use_spitzer_eta && (old_ratio - ratio < 1.e-6)) {
+  if (stepi > 10 && rectx->use_spitzer_eta == PETSC_FALSE && (old_ratio - ratio < 1.e-6)) {
     rectx->pulse_start     = time + 0.98 * dt;
     rectx->use_spitzer_eta = PETSC_TRUE;
   }
   PetscCall(TSGetConvergedReason(ts, &reason));
   PetscCall(TSGetConvergedReason(ts, &reason));
-  if (rectx->plotting || stepi == 0 || reason || rectx->pulse_start == time + 0.98 * dt) {
+  if (rectx->plotting == PETSC_TRUE || stepi == 0 || reason || rectx->pulse_start == time + 0.98 * dt) {
     PetscCall(PetscPrintf(ctx->comm, "testSpitzer: %4" PetscInt_FMT ") time=%11.4e n_e= %10.3e E= %10.3e J= %10.3e J_re= %10.3e %.3g%% Te_kev= %10.3e Z_eff=%g E/J to eta ratio= %g (diff=%g) %s %s spit_eta=%g\n", stepi, (double)time,
-                          (double)(n_e / ctx->n_0), (double)ctx->Ez, (double)J, (double)J_re, (double)(100 * J_re / J), (double)Te_kev, (double)Z, (double)ratio, (double)(old_ratio - ratio), rectx->use_spitzer_eta ? "using Spitzer eta*J E" : "constant E", rectx->pulse_start != time + 0.98 * dt ? "normal" : "transition", (double)spit_eta));
+                          (double)(n_e / ctx->n_0), (double)ctx->Ez, (double)J, (double)J_re, (double)(100 * J_re / J), (double)Te_kev, (double)Z, (double)ratio, (double)(old_ratio - ratio), rectx->use_spitzer_eta == PETSC_TRUE ? "using Spitzer eta*J E" : "constant E", rectx->pulse_start != time + 0.98 * dt ? "normal" : "transition", (double)spit_eta));
     PetscCheck(rectx->pulse_start != (time + 0.98 * dt), PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Spitzer complete ratio=%g", (double)ratio);
   }
   old_ratio = ratio;
@@ -297,7 +297,7 @@ static PetscErrorCode testStable(TS ts, Vec X, PetscInt stepi, PetscReal time, P
   /* view */
   PetscCall(VecCopy(X2, X));
   PetscCall(VecDestroy(&X2));
-  if (islast) PetscCall(VecDestroy(&rectx->X_0));
+  if (islast == PETSC_TRUE) PetscCall(VecDestroy(&rectx->X_0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -409,7 +409,7 @@ static PetscErrorCode Monitor(TS ts, PetscInt stepi, PetscReal time, Vec X, void
     PetscCall(VecGetDM(X, &pack));
     PetscCall(DMCompositeGetAccessArray(pack, X, ctx->num_grids * ctx->batch_sz, NULL, globXArray));
   }
-  if (stepi > rectx->plotStep && rectx->plotting) {
+  if (stepi > rectx->plotStep && rectx->plotting == PETSC_TRUE) {
     rectx->plotting = PETSC_FALSE; /* was doing diagnostics, now done */
     rectx->plotIdx++;
   }
@@ -419,7 +419,7 @@ static PetscErrorCode Monitor(TS ts, PetscInt stepi, PetscReal time, Vec X, void
       /* print norms */
       PetscCall(DMPlexLandauPrintNorms(X, stepi));
     }
-    if (!rectx->plotting) { /* first step of possible backtracks */
+    if (rectx->plotting == PETSC_FALSE) { /* first step of possible backtracks */
       rectx->plotting = PETSC_TRUE;
       /* diagnostics + change E field with Sptizer (not just a monitor) */
       PetscCall(rectx->test(ts, X, stepi, time, reason ? PETSC_TRUE : PETSC_FALSE, ctx, rectx));
@@ -435,7 +435,7 @@ static PetscErrorCode Monitor(TS ts, PetscInt stepi, PetscReal time, Vec X, void
     }
     rectx->plotStep = stepi;
   } else {
-    if (rectx->plotting) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " ERROR rectx->plotting=%s step %" PetscInt_FMT "\n", PetscBools[rectx->plotting], stepi));
+    if (rectx->plotting == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " ERROR rectx->plotting=%s step %" PetscInt_FMT "\n", PetscBools[rectx->plotting], stepi));
     /* diagnostics + change E field with Sptizer (not just a monitor) - can we lag this? */
     PetscCall(rectx->test(ts, X, stepi, time, reason ? PETSC_TRUE : PETSC_FALSE, ctx, rectx));
   }
@@ -515,7 +515,7 @@ static PetscErrorCode pulseSrc(PetscReal time, PetscReal *rho, LandauCtx *ctx)
   else {
     double x = PetscSinReal((time - rectx->pulse_start) / (3 * rectx->pulse_width) * 2 * PETSC_PI - PETSC_PI / 2) + 1; /* 0:2, integrates to 1.0 */
     *rho     = rectx->pulse_rate * x / (3 * rectx->pulse_width);
-    if (!rectx->use_spitzer_eta) rectx->use_spitzer_eta = PETSC_TRUE; /* use it next time */
+    if (rectx->use_spitzer_eta == PETSC_FALSE) rectx->use_spitzer_eta = PETSC_TRUE; /* use it next time */
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -597,7 +597,7 @@ static PetscErrorCode ProcessREOptions(REctx *rectx, const LandauCtx *ctx, DM dm
   PetscCall(PetscFunctionListDestroy(&elist));
 
   /* convert E from Connor-Hastie E_c units to real if doing Spitzer E */
-  if (Connor_E) {
+  if (Connor_E == PETSC_TRUE) {
     PetscReal E = ctx->Ez, Tev = ctx->thermal_temps[0] * 8.621738e-5, n = ctx->n_0 * ctx->n[0];
     CalculateE(Tev, n, ctx->lambdas[0][1], ctx->epsilon0, &E);
     ((LandauCtx *)ctx)->Ez *= E;

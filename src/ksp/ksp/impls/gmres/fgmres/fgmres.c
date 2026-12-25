@@ -172,9 +172,9 @@ static PetscErrorCode KSPFGMRESCycle(PetscInt *itcount, KSP ksp)
     PetscCall((*ksp->converged)(ksp, ksp->its, res_norm, &ksp->reason, ksp->cnvP));
 
     /* Catch error in happy breakdown and signal convergence and break from loop */
-    if (hapend) {
+    if (hapend == PETSC_TRUE) {
       if (!ksp->reason) {
-        PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Reached happy break down, but convergence was not indicated. Residual norm = %g", (double)res_norm);
+        PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Reached happy break down, but convergence was not indicated. Residual norm = %g", (double)res_norm);
         ksp->reason = KSP_DIVERGED_BREAKDOWN;
         break;
       }
@@ -216,7 +216,7 @@ static PetscErrorCode KSPSolve_FGMRES(KSP ksp)
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)ksp));
 
   /* Compute the initial (NOT preconditioned) residual */
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSPFGMRESResidual(ksp));
   } else { /* guess is 0 so residual is F (which is in ksp->vec_rhs) */
     PetscCall(VecCopy(ksp->vec_rhs, VEC_VV(0)));
@@ -330,7 +330,7 @@ static PetscErrorCode KSPFGMRESUpdateHessenberg(KSP ksp, PetscInt it, PetscBool 
 
   /* compute new plane rotation */
 
-  if (!hapend) {
+  if (hapend == PETSC_FALSE) {
     tt = PetscSqrtScalar(PetscConj(*hh) * *hh + PetscConj(*(hh + 1)) * *(hh + 1));
     if (tt == 0.0) {
       ksp->reason = KSP_DIVERGED_NULL;
@@ -418,9 +418,9 @@ static PetscErrorCode KSPSetFromOptions_FGMRES(KSP ksp, PetscOptionItems PetscOp
   PetscCall(KSPSetFromOptions_GMRES(ksp, PetscOptionsObject));
   PetscOptionsHeadBegin(PetscOptionsObject, "KSP flexible GMRES Options");
   PetscCall(PetscOptionsBoolGroupBegin("-ksp_fgmres_modifypcnochange", "do not vary the preconditioner", "KSPFlexibleSetModifyPC", &flg));
-  if (flg) PetscCall(KSPFlexibleSetModifyPC(ksp, KSPFlexibleModifyPCNoChange, NULL, NULL));
+  if (flg == PETSC_TRUE) PetscCall(KSPFlexibleSetModifyPC(ksp, KSPFlexibleModifyPCNoChange, NULL, NULL));
   PetscCall(PetscOptionsBoolGroupEnd("-ksp_fgmres_modifypcksp", "vary the KSP based preconditioner", "KSPFlexibleSetModifyPC", &flg));
-  if (flg) PetscCall(KSPFlexibleSetModifyPC(ksp, KSPFlexibleModifyPCKSP, NULL, NULL));
+  if (flg == PETSC_TRUE) PetscCall(KSPFlexibleSetModifyPC(ksp, KSPFlexibleModifyPCKSP, NULL, NULL));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }

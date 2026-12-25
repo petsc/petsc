@@ -522,8 +522,8 @@ PetscErrorCode VecPointwiseSignAsync_Private(Vec y, Vec x, VecSignMode sign_type
   PetscCall(VecSetErrorIfLocked(y, 1));
 
   PetscCall(VecGetOffloadMask(x, &mask));
-  is_host = PetscOffloadHost(mask) ? PETSC_TRUE : PETSC_FALSE;
-  if (!is_host) PetscCall(PetscObjectQueryFunction((PetscObject)y, VEC_ASYNC_FN_NAME("PointwiseSign"), &async_fn));
+  is_host = PetscOffloadHost(mask) == PETSC_TRUE ? PETSC_TRUE : PETSC_FALSE;
+  if (is_host == PETSC_FALSE) PetscCall(PetscObjectQueryFunction((PetscObject)y, VEC_ASYNC_FN_NAME("PointwiseSign"), &async_fn));
   if (async_fn) PetscCall((*async_fn)(y, x, sign_type, dctx));
   else {
     PetscInt n;
@@ -640,7 +640,7 @@ PetscErrorCode VecDuplicate(Vec v, Vec *newv)
   PetscValidType(v, 1);
   PetscUseTypeMethod(v, duplicate, newv);
 #if PetscDefined(HAVE_DEVICE)
-  if (v->boundtocpu && v->bindingpropagates) {
+  if (v->boundtocpu == PETSC_TRUE && v->bindingpropagates == PETSC_TRUE) {
     PetscCall(VecSetBindingPropagates(*newv, PETSC_TRUE));
     PetscCall(VecBindToCPU(*newv, PETSC_TRUE));
   }
@@ -723,11 +723,11 @@ PetscErrorCode VecDuplicateVecs(Vec v, PetscInt m, Vec *V[])
   PetscValidType(v, 1);
   PetscUseTypeMethod(v, duplicatevecs, m, V);
 #if PetscDefined(HAVE_VIENNACL) || PetscDefined(HAVE_CUDA) || PetscDefined(HAVE_HIP)
-  if (v->boundtocpu && v->bindingpropagates) {
+  if (v->boundtocpu == PETSC_TRUE && v->bindingpropagates == PETSC_TRUE) {
     for (PetscInt i = 0; i < m; i++) {
       /* Since ops->duplicatevecs might itself propagate the value of boundtocpu,
        * avoid unnecessary overhead by only calling VecBindToCPU() if the vector isn't already bound. */
-      if (!(*V)[i]->boundtocpu) {
+      if ((*V)[i]->boundtocpu == PETSC_FALSE) {
         PetscCall(VecSetBindingPropagates((*V)[i], PETSC_TRUE));
         PetscCall(VecBindToCPU((*V)[i], PETSC_TRUE));
       }
@@ -891,7 +891,7 @@ PetscErrorCode VecView(Vec vec, PetscViewer viewer)
   PetscCheck(!vec->stash.n && !vec->bstash.n, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call VecAssemblyBegin/End() before viewing this vector");
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscInt rows, bs;
 
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)vec, viewer));
@@ -1478,9 +1478,9 @@ PetscErrorCode VecSetRandomGaussian(Vec v, PetscRandom rng, PetscReal mean, Pets
   PetscValidHeaderSpecific(rng, PETSC_RANDOM_CLASSID, 2);
   PetscValidLogicalCollectiveReal(v, mean, 3);
   PetscValidLogicalCollectiveReal(v, std_dev, 4);
-  PetscCheck(!PetscIsInfOrNanReal(mean), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Mean must be a finite real number");
+  PetscCheck(PetscIsInfOrNanReal(mean) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Mean must be a finite real number");
   PetscCheck(std_dev >= 0.0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Standard deviation must be non-negative, got %g", (double)std_dev);
-  PetscCheck(!PetscIsInfOrNanReal(std_dev), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Standard deviation must be a finite real number");
+  PetscCheck(PetscIsInfOrNanReal(std_dev) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Standard deviation must be a finite real number");
 
   PetscCall(VecGetLocalSize(v, &n));
   if (n == 0) PetscFunctionReturn(PETSC_SUCCESS);
@@ -1587,7 +1587,7 @@ static PetscErrorCode VecSetTypeFromOptions_Private(Vec vec, PetscOptionItems Pe
 
   PetscCall(VecRegisterAll());
   PetscCall(PetscOptionsFList("-vec_type", "Vector type", "VecSetType", VecList, defaultType, typeName, sizeof(typeName), &opt));
-  if (opt) PetscCall(VecSetType(vec, typeName));
+  if (opt == PETSC_TRUE) PetscCall(VecSetType(vec, typeName));
   else PetscCall(VecSetType(vec, defaultType));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1631,7 +1631,7 @@ PetscErrorCode VecSetFromOptions(Vec vec)
    * This perhaps belongs in the options for the GPU Vec types, but VecBindToCPU() does nothing when called on non-GPU types,
    * and putting it here makes is more maintainable than duplicating this for all. */
   PetscCall(PetscOptionsInt("-vec_bind_below", "Set the size threshold (in local entries) below which the Vec is bound to the CPU", "VecBindToCPU", bind_below, &bind_below, &flg));
-  if (flg && vec->map->n < bind_below) PetscCall(VecBindToCPU(vec, PETSC_TRUE));
+  if (flg == PETSC_TRUE && vec->map->n < bind_below) PetscCall(VecBindToCPU(vec, PETSC_TRUE));
 
   /* process any options handlers added with PetscObjectAddOptionsHandler() */
   PetscCall(PetscObjectProcessOptionsHandlers((PetscObject)vec, PetscOptionsObject));
@@ -1990,7 +1990,7 @@ PetscErrorCode VecCopyAsync_Private(Vec x, Vec y, PetscDeviceContext dctx)
   PetscCall(PetscObjectStateIncrease((PetscObject)y));
 #if !PetscDefined(USE_MIXED_PRECISION)
   for (PetscInt i = 0; i < 4; i++) {
-    if (flgs[i]) PetscCall(PetscObjectComposedDataSetReal((PetscObject)y, NormIds[i], norms[i]));
+    if (flgs[i] == PETSC_TRUE) PetscCall(PetscObjectComposedDataSetReal((PetscObject)y, NormIds[i], norms[i]));
   }
 #endif
 
@@ -2058,8 +2058,8 @@ PetscErrorCode VecSwapAsync_Private(Vec x, Vec y, PetscDeviceContext dctx)
   PetscCall(PetscObjectStateIncrease((PetscObject)x));
   PetscCall(PetscObjectStateIncrease((PetscObject)y));
   for (PetscInt i = 0; i < 4; i++) {
-    if (flgxs[i]) PetscCall(PetscObjectComposedDataSetReal((PetscObject)y, NormIds[i], normxs[i]));
-    if (flgys[i]) PetscCall(PetscObjectComposedDataSetReal((PetscObject)x, NormIds[i], normys[i]));
+    if (flgxs[i] == PETSC_TRUE) PetscCall(PetscObjectComposedDataSetReal((PetscObject)y, NormIds[i], normxs[i]));
+    if (flgys[i] == PETSC_TRUE) PetscCall(PetscObjectComposedDataSetReal((PetscObject)x, NormIds[i], normys[i]));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2117,7 +2117,7 @@ PetscErrorCode VecStashViewFromOptions(Vec obj, PetscObject bobj, const char nam
   PetscFunctionBegin;
   prefix = bobj ? bobj->prefix : ((PetscObject)obj)->prefix;
   PetscCall(PetscOptionsCreateViewer(PetscObjectComm((PetscObject)obj), ((PetscObject)obj)->options, prefix, name, &viewer, &format, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscViewerPushFormat(viewer, format));
     PetscCall(VecStashView(obj, viewer));
     PetscCall(PetscViewerPopFormat(viewer));
@@ -2153,7 +2153,7 @@ PetscErrorCode VecStashView(Vec v, PetscViewer viewer)
   PetscCheckSameComm(v, 1, viewer, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &match));
-  PetscCheck(match, PETSC_COMM_SELF, PETSC_ERR_SUP, "Stash viewer only works with ASCII viewer not %s", ((PetscObject)v)->type_name);
+  PetscCheck(match == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Stash viewer only works with ASCII viewer not %s", ((PetscObject)v)->type_name);
   PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)v), &rank));
   s = &v->bstash;
@@ -2227,7 +2227,7 @@ PetscErrorCode PetscOptionsGetVec(PetscOptions options, const char prefix[], con
   PetscCall(VecGetSize(v, &N));
   PetscCall(PetscCalloc1(N, &xreal));
   PetscCall(PetscOptionsGetRealArray(options, prefix, key, xreal, &N, &iset));
-  if (iset) {
+  if (iset == PETSC_TRUE) {
     PetscCall(VecGetArray(v, &xx));
     for (i = rstart; i < rend; i++) xx[i - rstart] = xreal[i];
     PetscCall(VecRestoreArray(v, &xx));
@@ -2699,10 +2699,10 @@ PetscErrorCode VecErrorWeightedNorms(Vec U, Vec Y, Vec E, NormType wnormtype, Pe
      Here we check that they all implement the same operation and call it if so.
      Otherwise, we call the _Basic implementation that always works (provided VecGetArrayRead is implemented). */
   PetscBool sameop = (PetscBool)(U->ops->errorwnorm && U->ops->errorwnorm == Y->ops->errorwnorm);
-  if (sameop && E) sameop = (PetscBool)(U->ops->errorwnorm == E->ops->errorwnorm);
-  if (sameop && vatol) sameop = (PetscBool)(U->ops->errorwnorm == vatol->ops->errorwnorm);
-  if (sameop && vrtol) sameop = (PetscBool)(U->ops->errorwnorm == vrtol->ops->errorwnorm);
-  if (sameop) PetscUseTypeMethod(U, errorwnorm, Y, E, wnormtype, atol, vatol, rtol, vrtol, ignore_max, norm, norm_loc, norma, norma_loc, normr, normr_loc);
+  if (sameop == PETSC_TRUE && E) sameop = (PetscBool)(U->ops->errorwnorm == E->ops->errorwnorm);
+  if (sameop == PETSC_TRUE && vatol) sameop = (PetscBool)(U->ops->errorwnorm == vatol->ops->errorwnorm);
+  if (sameop == PETSC_TRUE && vrtol) sameop = (PetscBool)(U->ops->errorwnorm == vrtol->ops->errorwnorm);
+  if (sameop == PETSC_TRUE) PetscUseTypeMethod(U, errorwnorm, Y, E, wnormtype, atol, vatol, rtol, vrtol, ignore_max, norm, norm_loc, norma, norma_loc, normr, normr_loc);
   else PetscCall(VecErrorWeightedNorms_Basic(U, Y, E, wnormtype, atol, vatol, rtol, vrtol, ignore_max, norm, norm_loc, norma, norma_loc, normr, normr_loc));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -72,7 +72,7 @@ PetscErrorCode DMFieldView(DMField field, PetscViewer viewer)
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(field, 1, viewer, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)field, viewer));
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " components\n", field->numComponents));
@@ -82,7 +82,7 @@ PetscErrorCode DMFieldView(DMField field, PetscViewer viewer)
     PetscCall(PetscViewerPopFormat(viewer));
   }
   PetscTryTypeMethod(field, view, viewer);
-  if (isascii) PetscCall(PetscViewerASCIIPopTab(viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPopTab(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -109,7 +109,7 @@ PetscErrorCode DMFieldSetType(DMField field, DMFieldType type)
   PetscAssertPointer(type, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)field, type, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(DMFieldList, type, &r));
   PetscCheck(r, PetscObjectComm((PetscObject)field), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested DMField type %s", type);
@@ -519,7 +519,7 @@ PetscErrorCode DMFieldCreateFEGeom(DMField field, IS pointIS, PetscQuadrature qu
   PetscCall(PetscFEGeomComplete(g));
   PetscCall(DMFieldGetDegree(field, pointIS, NULL, &maxDegree));
   g->isAffine = (maxDegree <= 1) ? PETSC_TRUE : PETSC_FALSE;
-  if (faceData) PetscUseTypeMethod(field, computeFaceData, pointIS, quad, g);
+  if (faceData == PETSC_TRUE) PetscUseTypeMethod(field, computeFaceData, pointIS, quad, g);
   *geom = g;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

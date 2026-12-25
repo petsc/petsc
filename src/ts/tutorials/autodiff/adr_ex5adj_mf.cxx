@@ -135,7 +135,7 @@ int main(int argc, char **argv)
     Have the TS save its trajectory so that TSAdjointSolve() may be used
     and set solver options
    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-  if (!forwardonly) {
+  if (forwardonly == PETSC_FALSE) {
     PetscCall(TSSetSaveTrajectory(ts));
     PetscCall(TSSetMaxTime(ts, 200.0));
     PetscCall(TSSetTimeStep(ts, 0.5));
@@ -150,7 +150,7 @@ int main(int argc, char **argv)
      Solve ODE system
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   PetscCall(TSSolve(ts, x));
-  if (!forwardonly) {
+  if (forwardonly == PETSC_FALSE) {
     /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
        Start the Adjoint model
        - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */

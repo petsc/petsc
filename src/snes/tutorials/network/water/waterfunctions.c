@@ -75,7 +75,7 @@ PetscErrorCode FormFunction_Water(DM networkdm, Vec localX, Vec localF, PetscInt
   /* Subtract Demand flows at the vertices */
   for (i = 0; i < nv; i++) {
     PetscCall(DMNetworkIsGhostVertex(networkdm, vtx[i], &ghostvtex));
-    if (ghostvtex) continue;
+    if (ghostvtex == PETSC_TRUE) continue;
 
     PetscCall(DMNetworkGetLocalVecOffset(networkdm, vtx[i], ALL_COMPONENTS, &offset));
     PetscCall(DMNetworkGetNumComponents(networkdm, vtx[i], &ncomp));
@@ -170,12 +170,12 @@ PetscErrorCode GetListofEdges_Water(WATERDATA *water, PetscInt *edgelist)
       pipe  = &water->edge[i].pipe;
       node1 = pipe->node1;
       node2 = pipe->node2;
-      if (netview) PetscCall(PetscPrintf(PETSC_COMM_SELF, "edge %" PetscInt_FMT ", pipe v[%" PetscInt_FMT "] -> v[%" PetscInt_FMT "]\n", i, node1, node2));
+      if (netview == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "edge %" PetscInt_FMT ", pipe v[%" PetscInt_FMT "] -> v[%" PetscInt_FMT "]\n", i, node1, node2));
     } else {
       pump  = &water->edge[i].pump;
       node1 = pump->node1;
       node2 = pump->node2;
-      if (netview) PetscCall(PetscPrintf(PETSC_COMM_SELF, "edge %" PetscInt_FMT ", pump v[%" PetscInt_FMT "] -> v[%" PetscInt_FMT "]\n", i, node1, node2));
+      if (netview == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "edge %" PetscInt_FMT ", pump v[%" PetscInt_FMT "] -> v[%" PetscInt_FMT "]\n", i, node1, node2));
     }
 
     for (j = 0; j < water->nvertex; j++) {
@@ -207,7 +207,7 @@ PetscErrorCode SetInitialGuess_Water(DM networkdm, Vec localX, PetscInt nv, Pets
   for (i = 0; i < nv; i++) {
     PetscCall(DMNetworkIsGhostVertex(networkdm, vtx[i], &ghostvtex));
     PetscCall(DMNetworkIsSharedVertex(networkdm, vtx[i], &sharedv));
-    if (ghostvtex || sharedv) continue;
+    if (ghostvtex == PETSC_TRUE || sharedv == PETSC_TRUE) continue;
 
     PetscCall(DMNetworkGetComponent(networkdm, vtx[i], 0, &key, (void **)&vertex, NULL));
     PetscCall(DMNetworkGetLocalVecOffset(networkdm, vtx[i], 0, &offset));

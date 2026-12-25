@@ -61,7 +61,7 @@ int main(int argc, char **args)
   PetscCall(MatAssemblyEnd(C, MAT_FINAL_ASSEMBLY));
 
   PetscCall(MatIsSymmetric(C, 0.0, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_SUP, "C is non-symmetric");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "C is non-symmetric");
 
   PetscCall(MatSetOption(C, MAT_SPD, PETSC_TRUE));
 
@@ -75,14 +75,14 @@ int main(int argc, char **args)
   PetscCall(MatMult(C, x, b));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-mat_ordering", &matordering));
-  if (matordering) {
+  if (matordering == PETSC_TRUE) {
     PetscCall(MatGetOrdering(C, MATORDERINGRCM, &row, &col));
   } else {
     PetscCall(MatGetOrdering(C, MATORDERINGNATURAL, &row, &col));
   }
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-display_matrices", &MATDSPL));
-  if (MATDSPL) {
+  if (MATDSPL == PETSC_TRUE) {
     printf("original matrix:\n");
     PetscCall(PetscViewerPushFormat(PETSC_VIEWER_STDOUT_SELF, PETSC_VIEWER_ASCII_INFO));
     PetscCall(MatView(C, PETSC_VIEWER_STDOUT_SELF));
@@ -104,9 +104,9 @@ int main(int argc, char **args)
 #endif
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-lu", &LU));
-  if (LU) {
+  if (LU == PETSC_TRUE) {
     printf("Test LU...\n");
-    if (use_mkl_pardiso) PetscCall(MatGetFactor(C, MATSOLVERMKL_PARDISO, MAT_FACTOR_LU, &A));
+    if (use_mkl_pardiso == PETSC_TRUE) PetscCall(MatGetFactor(C, MATSOLVERMKL_PARDISO, MAT_FACTOR_LU, &A));
     else PetscCall(MatGetFactor(C, MATSOLVERPETSC, MAT_FACTOR_LU, &A));
     PetscCall(MatLUFactorSymbolic(A, C, row, col, &info));
   } else {
@@ -119,9 +119,9 @@ int main(int argc, char **args)
   PetscCall(MatLUFactorNumeric(A, C, &info));
 
   /* test MatForwardSolve() and MatBackwardSolve() with MKL Pardiso*/
-  if (LU && use_mkl_pardiso) {
+  if (LU == PETSC_TRUE && use_mkl_pardiso == PETSC_TRUE) {
     PetscCall(PetscOptionsHasName(NULL, NULL, "-triangular_solve", &TRIANGULAR));
-    if (TRIANGULAR) {
+    if (TRIANGULAR == PETSC_TRUE) {
       printf("Test MatForwardSolve...\n");
       PetscCall(MatForwardSolve(A, b, ytmp));
       printf("Test MatBackwardSolve...\n");
@@ -139,7 +139,7 @@ int main(int argc, char **args)
   PetscCall(MatDestroy(&A));
 
   /* Test in-place ILU(0) and compare it with the out-place ILU(0) */
-  if (!LU && lf == 0) {
+  if (LU == PETSC_FALSE && lf == 0) {
     PetscCall(MatDuplicate(C, MAT_COPY_VALUES, &A));
     PetscCall(MatILUFactor(A, row, col, &info));
     /*
@@ -155,10 +155,10 @@ int main(int argc, char **args)
 
   /* Test Cholesky and ICC on seqaij matrix with matrix reordering on aij matrix C */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-chol", &CHOLESKY));
-  if (CHOLESKY) {
+  if (CHOLESKY == PETSC_TRUE) {
     printf("Test Cholesky...\n");
     lf = -1;
-    if (use_mkl_pardiso) PetscCall(MatGetFactor(C, MATSOLVERMKL_PARDISO, MAT_FACTOR_CHOLESKY, &A));
+    if (use_mkl_pardiso == PETSC_TRUE) PetscCall(MatGetFactor(C, MATSOLVERMKL_PARDISO, MAT_FACTOR_CHOLESKY, &A));
     else PetscCall(MatGetFactor(C, MATSOLVERPETSC, MAT_FACTOR_CHOLESKY, &A));
     PetscCall(MatCholeskyFactorSymbolic(A, C, row, &info));
   } else {
@@ -174,9 +174,9 @@ int main(int argc, char **args)
   PetscCall(MatCholeskyFactorNumeric(A, C, &info));
 
   /* test MatForwardSolve() and MatBackwardSolve() with matrix reordering on aij matrix C */
-  if (CHOLESKY) {
+  if (CHOLESKY == PETSC_TRUE) {
     PetscCall(PetscOptionsHasName(NULL, NULL, "-triangular_solve", &TRIANGULAR));
-    if (TRIANGULAR) {
+    if (TRIANGULAR == PETSC_TRUE) {
       printf("Test MatForwardSolve...\n");
       PetscCall(MatForwardSolve(A, b, ytmp));
       printf("Test MatBackwardSolve...\n");
@@ -194,7 +194,7 @@ int main(int argc, char **args)
   if (lf == -1 && norm2 > tol) PetscCall(PetscPrintf(PETSC_COMM_SELF, " reordered SEQAIJ:   Cholesky/ICC levels %" PetscInt_FMT ", residual %g\n", lf, (double)norm2));
 
   /* Test in-place ICC(0) and compare it with the out-place ICC(0) */
-  if (!CHOLESKY && lf == 0 && !matordering) {
+  if (CHOLESKY == PETSC_FALSE && lf == 0 && matordering == PETSC_FALSE) {
     PetscCall(MatConvert(C, MATSBAIJ, MAT_INITIAL_MATRIX, &A));
     PetscCall(MatICCFactor(A, row, &info));
     /*

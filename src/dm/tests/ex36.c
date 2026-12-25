@@ -361,7 +361,7 @@ PetscErrorCode da_test_RefineCoords1D(PetscInt mx)
   }
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-output", &output, NULL));
-  if (output) {
+  if (output == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIOpen(PETSC_COMM_WORLD, "dac_1D.vtr", &vv));
     PetscCall(VecView(ac, vv));
     PetscCall(PetscViewerDestroy(&vv));
@@ -446,7 +446,7 @@ PetscErrorCode da_test_RefineCoords2D(PetscInt mx, PetscInt my)
   }
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-output", &output, NULL));
-  if (output) {
+  if (output == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIOpen(PETSC_COMM_WORLD, "dac_2D.vtr", &vv));
     PetscCall(VecView(ac, vv));
     PetscCall(PetscViewerDestroy(&vv));
@@ -536,7 +536,7 @@ PetscErrorCode da_test_RefineCoords3D(PetscInt mx, PetscInt my, PetscInt mz)
   }
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-output", &output, NULL));
-  if (output) {
+  if (output == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIOpen(PETSC_COMM_WORLD, "dac_3D.vtr", &vv));
     PetscCall(VecView(ac, vv));
     PetscCall(PetscViewerDestroy(&vv));

@@ -111,7 +111,7 @@ int main(int argc, char **args)
       for (i = 0; i < N; ++i) x_array[i] = tanh((i - N / 2.0) * (10.0 / N));
       PetscCall(VecRestoreArray(x, &x_array));
     }
-    if (view) PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
+    if (view == PETSC_TRUE) PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
 
     /* FFT - also test repeated transformation   */
     /*-------------------------------------------*/
@@ -133,8 +133,8 @@ int main(int argc, char **args)
     /*------------------------------------------------------------------*/
     s = 1.0 / (PetscReal)N;
     PetscCall(VecScale(z, s));
-    if (view) PetscCall(VecView(x, PETSC_VIEWER_DRAW_WORLD));
-    if (view) PetscCall(VecView(z, PETSC_VIEWER_DRAW_WORLD));
+    if (view == PETSC_TRUE) PetscCall(VecView(x, PETSC_VIEWER_DRAW_WORLD));
+    if (view == PETSC_TRUE) PetscCall(VecView(z, PETSC_VIEWER_DRAW_WORLD));
     PetscCall(VecAXPY(z, -1.0, x));
     PetscCall(VecNorm(z, NORM_1, &enorm));
     if (enorm > 1.e-11) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Error norm of |x - z| %g\n", (double)enorm));

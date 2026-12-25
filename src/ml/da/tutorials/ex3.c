@@ -421,7 +421,7 @@ static PetscErrorCode ValidateParameters(PetscInt *n, PetscInt *nobs, PetscInt *
 
   PetscCheck(*dt > 0.0, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Time step dt must be positive, got %g", (double)*dt);
   PetscCheck(*obs_error_std > 0.0, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Observation error std must be positive, got %g", (double)*obs_error_std);
-  PetscCheck(PetscIsNormalReal(*g), PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Gravitational constant g must be a normal real number");
+  PetscCheck(PetscIsNormalReal(*g) == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Gravitational constant g must be a normal real number");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -461,7 +461,7 @@ static PetscErrorCode Ex3SetTest_Wave(Ex3TestType *test_type)
 static PetscErrorCode Ex3TestInitializePackage(void)
 {
   PetscFunctionBeginUser;
-  if (Ex3TestPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (Ex3TestPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   Ex3TestPackageInitialized = PETSC_TRUE;
   PetscCall(PetscFunctionListAdd(&Ex3TestList, "dam", Ex3SetTest_Dam));
   PetscCall(PetscFunctionListAdd(&Ex3TestList, "wave", Ex3SetTest_Wave));
@@ -540,7 +540,7 @@ int main(int argc, char **argv)
 
     PetscCall(PetscStrncpy(testTypeName, defaultType, sizeof(testTypeName)));
     PetscCall(PetscOptionsFList("-ex3_test", "Test case type", "Ex3SetTest", Ex3TestList, defaultType, testTypeName, sizeof(testTypeName), &set));
-    if (set) {
+    if (set == PETSC_TRUE) {
       PetscCall(PetscFunctionListFind(Ex3TestList, testTypeName, &setter));
       PetscCheck(setter, PETSC_COMM_WORLD, PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown test type \"%s\"", testTypeName);
       PetscCall((*setter)(&test_type));
@@ -672,7 +672,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscObjectGetOptionsPrefix((PetscObject)da, &da_prefix));
   PetscCall(PetscOptionsHasName(NULL, da_prefix, "-petscda_letkf_localization_radius", &radius_set));
-  if (!radius_set) PetscCall(PetscDALETKFSetLocalizationRadius(da, localization_radius));
+  if (radius_set == PETSC_FALSE) PetscCall(PetscDALETKFSetLocalizationRadius(da, localization_radius));
   PetscCall(PetscDALETKFGetLocalizationRadius(da, &localization_radius));
   PetscCall(PetscDALETKFSetLocalizationCoordinates(da, xyz, bd, H1));
   PetscCall(VecDestroy(&xyz[0]));
@@ -705,7 +705,7 @@ int main(int argc, char **argv)
   }
 
   /* Open output file if requested */
-  if (output_enabled) {
+  if (output_enabled == PETSC_TRUE) {
     PetscCall(PetscFOpen(PETSC_COMM_WORLD, output_file, "w", &fp));
     PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fp, "# Shallow Water [L]ETKF Data Assimilation Output\n"));
     PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fp, "# Test case: %s\n", (test_type == EX3_TEST_DAM) ? "Dam-break" : "Traveling wave"));
@@ -798,7 +798,7 @@ int main(int argc, char **argv)
     n_stat_steps++;
 
     /* Write data to output file if enabled */
-    if (output_enabled && fp) {
+    if (output_enabled == PETSC_TRUE && fp) {
       const PetscScalar *truth_array, *mean_array, *obs_array;
 
       PetscCall(DMDAVecGetArrayRead(da_state, truth_state, &truth_array));
@@ -852,7 +852,7 @@ int main(int argc, char **argv)
   }
 
   /* Close output file if opened */
-  if (output_enabled && fp) {
+  if (output_enabled == PETSC_TRUE && fp) {
     PetscCall(PetscFClose(PETSC_COMM_WORLD, fp));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Output written to: %s\n", output_file));
   }

@@ -38,7 +38,7 @@ PetscErrorCode PetscViewerMathematicaInitializePackage(void)
   PetscError ierr;
 
   PetscFunctionBegin;
-  if (PetscViewerMathematicaPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscViewerMathematicaPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscViewerMathematicaPackageInitialized = PETSC_TRUE;
 
   mathematicaEnv = (void *)MLInitialize(0);
@@ -164,9 +164,9 @@ static PetscErrorCode PetscViewerMathematicaParseLinkMode(char *modename, LinkMo
   PetscCall(PetscStrcasecmp(modename, "Create", &isCreate));
   PetscCall(PetscStrcasecmp(modename, "Connect", &isConnect));
   PetscCall(PetscStrcasecmp(modename, "Launch", &isLaunch));
-  if (isCreate) *mode = MATHEMATICA_LINK_CREATE;
-  else if (isConnect) *mode = MATHEMATICA_LINK_CONNECT;
-  else if (isLaunch) *mode = MATHEMATICA_LINK_LAUNCH;
+  if (isCreate == PETSC_TRUE) *mode = MATHEMATICA_LINK_CREATE;
+  else if (isConnect == PETSC_TRUE) *mode = MATHEMATICA_LINK_CONNECT;
+  else if (isLaunch == PETSC_TRUE) *mode = MATHEMATICA_LINK_LAUNCH;
   else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid Mathematica link mode: %s", modename);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -192,12 +192,12 @@ PetscErrorCode PetscViewerMathematicaSetFromOptions(PetscViewer v)
 
   /* Get link name */
   PetscCall(PetscOptionsGetString("viewer_", "-math_linkname", linkname, sizeof(linkname), &opt));
-  if (opt) PetscCall(PetscViewerMathematicaSetLinkName(v, linkname));
+  if (opt == PETSC_TRUE) PetscCall(PetscViewerMathematicaSetLinkName(v, linkname));
   /* Get link port */
   numPorts = size;
   PetscCall(PetscMalloc1(size, &ports));
   PetscCall(PetscOptionsGetIntArray("viewer_", "-math_linkport", ports, &numPorts, &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     if (numPorts > rank) snprintf(linkname, sizeof(linkname), "%6d", ports[rank]);
     else snprintf(linkname, sizeof(linkname), "%6d", ports[0]);
     PetscCall(PetscViewerMathematicaSetLinkName(v, linkname));
@@ -207,7 +207,7 @@ PetscErrorCode PetscViewerMathematicaSetFromOptions(PetscViewer v)
   numHosts = size;
   PetscCall(PetscMalloc1(size, &hosts));
   PetscCall(PetscOptionsGetStringArray("viewer_", "-math_linkhost", hosts, &numHosts, &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     if (numHosts > rank) {
       PetscCall(PetscStrncpy(hostname, hosts[rank], sizeof(hostname)));
     } else {
@@ -219,7 +219,7 @@ PetscErrorCode PetscViewerMathematicaSetFromOptions(PetscViewer v)
   PetscCall(PetscFree(hosts));
   /* Get link mode */
   PetscCall(PetscOptionsGetString("viewer_", "-math_linkmode", modename, sizeof(modename), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     LinkMode mode;
 
     PetscCall(PetscViewerMathematicaParseLinkMode(modename, &mode));
@@ -227,29 +227,29 @@ PetscErrorCode PetscViewerMathematicaSetFromOptions(PetscViewer v)
   }
   /* Get graphics type */
   PetscCall(PetscOptionsGetString("viewer_", "-math_graphics", type, sizeof(type), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscBool isMotif, isPS, isPSFile;
 
     PetscCall(PetscStrcasecmp(type, "Motif", &isMotif));
     PetscCall(PetscStrcasecmp(type, "PS", &isPS));
     PetscCall(PetscStrcasecmp(type, "PSFile", &isPSFile));
-    if (isMotif) vmath->graphicsType = GRAPHICS_MOTIF;
-    else if (isPS) vmath->graphicsType = GRAPHICS_PS_STDOUT;
-    else if (isPSFile) vmath->graphicsType = GRAPHICS_PS_FILE;
+    if (isMotif == PETSC_TRUE) vmath->graphicsType = GRAPHICS_MOTIF;
+    else if (isPS == PETSC_TRUE) vmath->graphicsType = GRAPHICS_PS_STDOUT;
+    else if (isPSFile == PETSC_TRUE) vmath->graphicsType = GRAPHICS_PS_FILE;
   }
   /* Get plot type */
   PetscCall(PetscOptionsGetString("viewer_", "-math_type", type, sizeof(type), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscBool isTri, isVecTri, isVec, isSurface;
 
     PetscCall(PetscStrcasecmp(type, "Triangulation", &isTri));
     PetscCall(PetscStrcasecmp(type, "VectorTriangulation", &isVecTri));
     PetscCall(PetscStrcasecmp(type, "Vector", &isVec));
     PetscCall(PetscStrcasecmp(type, "Surface", &isSurface));
-    if (isTri) vmath->plotType = MATHEMATICA_TRIANGULATION_PLOT;
-    else if (isVecTri) vmath->plotType = MATHEMATICA_VECTOR_TRIANGULATION_PLOT;
-    else if (isVec) vmath->plotType = MATHEMATICA_VECTOR_PLOT;
-    else if (isSurface) vmath->plotType = MATHEMATICA_SURFACE_PLOT;
+    if (isTri == PETSC_TRUE) vmath->plotType = MATHEMATICA_TRIANGULATION_PLOT;
+    else if (isVecTri == PETSC_TRUE) vmath->plotType = MATHEMATICA_VECTOR_TRIANGULATION_PLOT;
+    else if (isVec == PETSC_TRUE) vmath->plotType = MATHEMATICA_VECTOR_PLOT;
+    else if (isSurface == PETSC_TRUE) vmath->plotType = MATHEMATICA_SURFACE_PLOT;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -580,7 +580,7 @@ PetscErrorCode PetscViewerMathematicaPutCSRMatrix(PetscViewer viewer, int m, int
   PetscCall(PetscViewerMathematicaSkipPackets(viewer, RETURNPKT));
   MLGetSymbol(link, &symbol);
   PetscCall(PetscStrcmp("True", (char *)symbol, &match));
-  if (!match) {
+  if (match == PETSC_FALSE) {
     MLDisownSymbol(link, symbol);
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid CSR matrix in Mathematica");
   }

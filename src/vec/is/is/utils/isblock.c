@@ -52,7 +52,7 @@ PetscErrorCode ISCompressIndicesGeneral(PetscInt n, PetscInt nkeys, PetscInt bs,
     /* special cases where IS already has the correct block size */
     if (bs == bbs) {
       PetscCall(PetscObjectTypeCompare((PetscObject)is_in[i], ISBLOCK, &flg));
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         len = len / bs;
         PetscCall(ISBlockGetIndices(is_in[i], &idx));
         PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)is_in[i]), len, idx, PETSC_COPY_VALUES, is_out + i));
@@ -60,7 +60,7 @@ PetscErrorCode ISCompressIndicesGeneral(PetscInt n, PetscInt nkeys, PetscInt bs,
         continue;
       } else {
         PetscCall(PetscObjectTypeCompare((PetscObject)is_in[i], ISSTRIDE, &flg));
-        if (flg) {
+        if (flg == PETSC_TRUE) {
           PetscInt  first, nblocks;
           PetscInt *idx;
 

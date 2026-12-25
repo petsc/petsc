@@ -72,7 +72,7 @@ PetscErrorCode MatColoringGetDegrees(Mat G, PetscInt distance, PetscInt *degrees
   PetscCall(MatCreateSubMatrices(G, 1, &ris, &ris, MAT_INITIAL_MATRIX, &lGs));
   lG = lGs[0];
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)lG, MATSEQAIJ, &isSEQAIJ));
-  PetscCheck(isSEQAIJ, PetscObjectComm((PetscObject)G), PETSC_ERR_SUP, "Requires an MPI/SEQAIJ Matrix");
+  PetscCheck(isSEQAIJ == PETSC_TRUE, PetscObjectComm((PetscObject)G), PETSC_ERR_SUP, "Requires an MPI/SEQAIJ Matrix");
   PetscCall(MatGetSize(lG, &ln, &lm));
   aij = (Mat_SeqAIJ *)lG->data;
   Gi  = aij->i;
@@ -176,7 +176,7 @@ static PetscErrorCode MatColoringCreateSmallestLastWeights(MatColoring mc, Petsc
   PetscCall(MatCreateSubMatrices(G, 1, &ris, &ris, MAT_INITIAL_MATRIX, &lGs));
   lG = lGs[0];
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)lG, MATSEQAIJ, &isSEQAIJ));
-  PetscCheck(isSEQAIJ, PetscObjectComm((PetscObject)G), PETSC_ERR_ARG_WRONGSTATE, "Requires an MPI/SEQAIJ Matrix");
+  PetscCheck(isSEQAIJ == PETSC_TRUE, PetscObjectComm((PetscObject)G), PETSC_ERR_ARG_WRONGSTATE, "Requires an MPI/SEQAIJ Matrix");
   PetscCall(MatGetSize(lG, &ln, &lm));
   aij = (Mat_SeqAIJ *)lG->data;
   Gi  = aij->i;

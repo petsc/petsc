@@ -134,7 +134,7 @@ int main(int argc, char **argv)
   PetscCall(MatRARt(A, R, MAT_INITIAL_MATRIX, 2.0, &C));
   PetscCall(MatRARt(A, R, MAT_REUSE_MATRIX, 2.0, &C));
   PetscCall(MatEqual(C, PtAP, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error: PtAP != RARt");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error: PtAP != RARt");
 
   /* Free spaces */
   PetscCall(MatDestroy(&C));

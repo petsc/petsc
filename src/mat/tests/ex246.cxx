@@ -82,7 +82,7 @@ int main(int argc, char **argv)
   PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
   PetscCall(MatViewFromOptions(B, NULL, "-B_view"));
   PetscCall(MatMultEqual(A, B, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Ax != Bx");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Ax != Bx");
   PetscCall(MatConvert(A, MATDENSE, MAT_INITIAL_MATRIX, &P));
   PetscCall(MatNorm(P, NORM_FROBENIUS, &relative));
   PetscCall(MatConvert(B, MATDENSE, MAT_INITIAL_MATRIX, &R));

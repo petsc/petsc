@@ -464,12 +464,12 @@ static PetscErrorCode PetscDALETKFGlobalAnalysis(PetscDA da, PetscDA_LETKF *impl
   scale          = 1.0 / sqrt_m_minus_1;
   PetscCall(PetscDALETKFUseKokkosBackend(da, &use_kokkos));
 #if PetscDefined(HAVE_KOKKOS_KERNELS) && !PetscDefined(USE_COMPLEX)
-  if (use_kokkos) {
+  if (use_kokkos == PETSC_TRUE) {
     PetscCall(PetscDALETKFGlobalAnalysis_Kokkos(da, impl, m, X, observation));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 #endif
-  PetscCheck(!use_kokkos, PetscObjectComm((PetscObject)da), PETSC_ERR_PLIB, "Kokkos backend selected but PetscDALETKFGlobalAnalysis_Kokkos is unavailable in this build");
+  PetscCheck(use_kokkos == PETSC_FALSE, PetscObjectComm((PetscObject)da), PETSC_ERR_PLIB, "Kokkos backend selected but PetscDALETKFGlobalAnalysis_Kokkos is unavailable in this build");
 
   PetscCall(PetscDALETKFEnsureGlobalScratch(impl, m));
 
@@ -546,7 +546,7 @@ static PetscErrorCode PetscDALETKFRebuildHTemps(PetscDA da, PetscDA_LETKF *impl,
     PetscCall(VecGetLocalSize(impl->H_temp_out, &cur_out_local));
     PetscCall(MatGetLocalSize(H, &want_out_local, &want_in_local));
     PetscCall(PetscStrcmp(impl->H_vec_type, want_type, &type_match));
-    if (!type_match || cur_in_local != want_in_local || cur_out_local != want_out_local) {
+    if (type_match == PETSC_FALSE || cur_in_local != want_in_local || cur_out_local != want_out_local) {
       PetscCall(VecDestroy(&impl->H_temp_in));
       PetscCall(VecDestroy(&impl->H_temp_out));
       PetscCall(PetscFree(impl->H_vec_type));
@@ -595,11 +595,11 @@ static PetscErrorCode PetscDAEnsembleAnalysis_LETKF(PetscDA da, Vec observation,
   }
 
   /* Initialize or reallocate persistent work objects */
-  if (!impl->mean || reallocate) {
+  if (!impl->mean || reallocate == PETSC_TRUE) {
     /* On reallocation the cached Q (and obs scatter / Kokkos device buffers) describe a
        prior state_size/obs_size and must be torn down so the next analysis rebuilds them
        against the new layout. Skip on first-time init (nothing to reset yet). */
-    if (reallocate) PetscCall(PetscDALETKFResetLocalization_LETKF(da));
+    if (reallocate == PETSC_TRUE) PetscCall(PetscDALETKFResetLocalization_LETKF(da));
     PetscCall(VecDestroy(&impl->mean));
     PetscCall(VecDestroy(&impl->y_mean));
     PetscCall(VecDestroy(&impl->delta_scaled));
@@ -735,7 +735,7 @@ static PetscErrorCode PetscDAEnsembleAnalysis_LETKF(PetscDA da, Vec observation,
 
     PetscCall(MatGetLocalSize(impl->Q, &n_local, NULL));
 #if PetscDefined(HAVE_KOKKOS_KERNELS) && !PetscDefined(USE_COMPLEX)
-    if (use_kokkos) PetscCall(PetscDALETKFLocalAnalysis_Kokkos(da, impl, m, n_local, X, impl->obs_work, impl->Z_work, impl->y_mean_work, impl->r_inv_sqrt_work));
+    if (use_kokkos == PETSC_TRUE) PetscCall(PetscDALETKFLocalAnalysis_Kokkos(da, impl, m, n_local, X, impl->obs_work, impl->Z_work, impl->y_mean_work, impl->r_inv_sqrt_work));
     else PetscCall(PetscDALETKFLocalAnalysis(da, impl, m, n_local, X, impl->obs_work, impl->Z_work, impl->y_mean_work, impl->r_inv_sqrt_work));
 #else
     PetscCall(PetscDALETKFLocalAnalysis(da, impl, m, n_local, X, impl->obs_work, impl->Z_work, impl->y_mean_work, impl->r_inv_sqrt_work));
@@ -859,7 +859,7 @@ static PetscErrorCode PetscDALETKFSetLocalizationCoordinates_LETKF(PetscDA da, c
     if (impl->coord_bd[d] != (bd ? bd[d] : 0.0)) changed = PETSC_TRUE;
   }
   if (impl->coord_H != H) changed = PETSC_TRUE;
-  if (!changed) PetscFunctionReturn(PETSC_SUCCESS);
+  if (changed == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscDALETKFClearCoordinates(impl));
   for (PetscInt d = 0; d < 3; d++) {
@@ -943,7 +943,7 @@ static PetscErrorCode PetscDALETKFInstallQ(PetscDA da, Mat Q, PetscInt max_nnz_l
      non-Kokkos da->R runs the CPU per-vertex path, which never reads Q_device_*. Skipping the
      setup avoids a redundant MatGetRow walk over every local row of Q and the three device-resident
      Kokkos Views it would allocate. */
-  if (use_kokkos) PetscCall(PetscDALETKFSetupLocalization_Kokkos(impl));
+  if (use_kokkos == PETSC_TRUE) PetscCall(PetscDALETKFSetupLocalization_Kokkos(impl));
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -956,14 +956,14 @@ static PetscErrorCode PetscDAView_LETKF(PetscDA da, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscDAView_Ensemble(da, viewer));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &iascii));
-  if (iascii) {
+  if (iascii == PETSC_TRUE) {
     PetscCall(PetscDALETKFUseKokkosBackend(da, &is_kokkos));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  Local analysis: %s\n", is_kokkos ? "Kokkos" : "CPU"));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "  Local analysis: %s\n", is_kokkos == PETSC_TRUE ? "Kokkos" : "CPU"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Localization type: %s\n", PetscDALETKFLocalizationTypes[impl->type]));
     if (impl->type != PETSCDA_LETKF_LOC_NONE) {
       if (impl->localization_radius > 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "  Localization radius: %g\n", (double)impl->localization_radius));
       else PetscCall(PetscViewerASCIIPrintf(viewer, "  Localization radius: (unset)\n"));
-      if (is_kokkos) {
+      if (is_kokkos == PETSC_TRUE) {
         if (impl->batch_size > 0) PetscCall(PetscViewerASCIIPrintf(viewer, "  GPU batch size: %" PetscInt_FMT "\n", impl->batch_size));
         else PetscCall(PetscViewerASCIIPrintf(viewer, "  GPU batch size: auto\n"));
       }
@@ -989,10 +989,10 @@ static PetscErrorCode PetscDASetFromOptions_LETKF(PetscDA da, PetscOptionItems *
   impl->batch_size = batch_size;
   radius           = impl->localization_radius;
   PetscCall(PetscOptionsReal("-petscda_letkf_localization_radius", "Localization cutoff radius for built-in kernels", "PetscDALETKFSetLocalizationRadius", radius, &radius, &radius_set));
-  if (radius_set) PetscCall(PetscDALETKFSetLocalizationRadius(da, radius));
+  if (radius_set == PETSC_TRUE) PetscCall(PetscDALETKFSetLocalizationRadius(da, radius));
   type_idx = (PetscInt)impl->type;
   PetscCall(PetscOptionsEList("-petscda_letkf_localization_type", "Localization kernel type", "PetscDALETKFSetLocalizationType", PetscDALETKFLocalizationTypes, PETSCDA_LETKF_LOC_NUM_TYPES, PetscDALETKFLocalizationTypes[type_idx], &type_idx, &type_set));
-  if (type_set) PetscCall(PetscDALETKFSetLocalizationType(da, (PetscDALETKFLocalizationType)type_idx));
+  if (type_set == PETSC_TRUE) PetscCall(PetscDALETKFSetLocalizationType(da, (PetscDALETKFLocalizationType)type_idx));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }

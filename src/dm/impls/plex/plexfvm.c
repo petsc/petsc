@@ -90,7 +90,7 @@ PetscErrorCode DMPlexReconstructGradients_Internal(DM dm, PetscFV fvm, PetscInt 
     PetscCall(DMLabelGetValue(ghostLabel, face, &ghost));
     PetscCall(DMIsBoundaryPoint(dm, face, &boundary));
     PetscCall(DMPlexGetTreeChildren(dm, face, &numChildren, NULL));
-    if (ghost >= 0 || boundary || numChildren) continue;
+    if (ghost >= 0 || boundary == PETSC_TRUE || numChildren) continue;
     PetscCall(DMPlexGetSupportSize(dm, face, &numCells));
     PetscCheck(numCells == 2, PETSC_COMM_SELF, PETSC_ERR_PLIB, "facet %" PetscInt_FMT " has %" PetscInt_FMT " support points: expected 2", face, numCells);
     PetscCall(DMPlexGetSupport(dm, face, &cells));
@@ -185,7 +185,7 @@ PetscErrorCode DMPlexReconstructGradientsFVM(DM dm, Vec locX, Vec grad)
       fvm    = (PetscFV)obj;
     }
   }
-  PetscCheck(useFVM, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "This dm does not have a finite volume discretization");
+  PetscCheck(useFVM == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "This dm does not have a finite volume discretization");
   PetscCall(DMPlexGetDataFVM(dm, fvm, &cellGeometryFVM, &faceGeometryFVM, &dmGrad));
   PetscCheck(dmGrad, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "This dm's finite volume discretization does not reconstruct gradients");
   PetscCall(VecGetArrayRead(faceGeometryFVM, (const PetscScalar **)&fgeomFVM));

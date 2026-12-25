@@ -3,15 +3,15 @@ static char help[] = "Tests vector norms and repeated VecDotBegin()/VecDotEnd().
 #include <petscvec.h>
 #define CheckError(a, b, tol) \
   do { \
-    if (!PetscIsCloseAtTol(a, b, 0, tol)) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Real error at line %d, tol %g: %s %g %s %g diff %g\n", __LINE__, (double)(tol), #a, (double)(a), #b, (double)(b), (double)((a) - (b)))); \
+    if (PetscIsCloseAtTol(a, b, 0, tol) == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Real error at line %d, tol %g: %s %g %s %g diff %g\n", __LINE__, (double)(tol), #a, (double)(a), #b, (double)(b), (double)((a) - (b)))); \
   } while (0)
 
 #define CheckErrorScalar(a, b, tol) \
   do { \
-    if (!PetscIsCloseAtTol(PetscRealPart(a), PetscRealPart(b), 0, tol)) { \
+    if (PetscIsCloseAtTol(PetscRealPart(a), PetscRealPart(b), 0, tol) == PETSC_FALSE) { \
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Real error at line %d, tol %g: %s %g %s %g diff %g\n", __LINE__, (double)(tol), #a, (double)PetscRealPart(a), #b, (double)PetscRealPart(b), (double)PetscRealPart((a) - (b)))); \
     } \
-    if (!PetscIsCloseAtTol(PetscImaginaryPart(a), PetscImaginaryPart(b), 0, PETSC_SMALL)) { \
+    if (PetscIsCloseAtTol(PetscImaginaryPart(a), PetscImaginaryPart(b), 0, PETSC_SMALL) == PETSC_FALSE) { \
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Imag error at line %d, tol %g: %s %g %s %g diff %g\n", __LINE__, (double)(tol), #a, (double)PetscImaginaryPart(a), #b, (double)PetscImaginaryPart(b), (double)PetscImaginaryPart((a) - (b)))); \
     } \
   } while (0)

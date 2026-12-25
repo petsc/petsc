@@ -30,7 +30,7 @@ PetscErrorCode PetscRandomSetType(PetscRandom rnd, PetscRandomType type)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(rnd, PETSC_RANDOM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)rnd, type, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(PetscRandomList, type, &r));
   PetscCheck(r, PetscObjectComm((PetscObject)rnd), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown random type: %s", type);
@@ -139,7 +139,7 @@ PETSC_EXTERN PetscErrorCode PetscRandomCreate_CURAND(PetscRandom);
 PetscErrorCode PetscRandomRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (PetscRandomRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscRandomRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscRandomRegisterAllCalled = PETSC_TRUE;
 #if PetscDefined(HAVE_RAND)
   PetscCall(PetscRandomRegister(PETSCRAND, PetscRandomCreate_Rand));

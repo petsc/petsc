@@ -62,7 +62,7 @@ static PetscErrorCode PetscFEView_Vector(PetscFE fe, PetscViewer v)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)v, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscFEView_Vector_Ascii(fe, v));
+  if (isascii == PETSC_TRUE) PetscCall(PetscFEView_Vector_Ascii(fe, v));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -81,7 +81,7 @@ static PetscErrorCode PetscFESetUp_Vector(PetscFE fe)
   PetscCall(PetscFEGetDimension(v->scalar_fe, &scalar_n));
   PetscCall(PetscFEGetDualSpace(fe, &dsp));
   PetscCall(PetscObjectTypeCompare((PetscObject)dsp, PETSCDUALSPACESUM, &is_sum));
-  PetscCheck(is_sum, PetscObjectComm((PetscObject)fe), PETSC_ERR_ARG_INCOMP, "Expected PETSCDUALSPACESUM dual space");
+  PetscCheck(is_sum == PETSC_TRUE, PetscObjectComm((PetscObject)fe), PETSC_ERR_ARG_INCOMP, "Expected PETSCDUALSPACESUM dual space");
   sum = (PetscDualSpace_Sum *)dsp->data;
   n   = Ncopies * scalar_n;
   PetscCall(PetscCalloc1(n * n, &fe->invV));
@@ -93,8 +93,8 @@ static PetscErrorCode PetscFESetUp_Vector(PetscFE fe)
       PetscInt         iw      = d_mapped[i];
       PetscReal       *row_w   = &fe->invV[iw * n];
       const PetscReal *row_r   = &v->scalar_fe->invV[i * scalar_n];
-      PetscInt         j0      = v->interleave_basis ? c : c * scalar_n;
-      PetscInt         jstride = v->interleave_basis ? Ncopies : 1;
+      PetscInt         j0      = v->interleave_basis == PETSC_TRUE ? c : c * scalar_n;
+      PetscInt         jstride = v->interleave_basis == PETSC_TRUE ? Ncopies : 1;
 
       for (PetscInt j = 0; j < scalar_n; j++) row_w[j0 + j * jstride] = row_r[j];
     }
@@ -136,12 +136,12 @@ static PetscErrorCode PetscFEVectorInsertTabulation(PetscFE fe, PetscInt npoints
 
     for (PetscInt j = 0; j < v->num_copies; j++) {
       for (PetscInt scalar_i = 0; scalar_i < scalar_Nb; scalar_i++) {
-        PetscInt         i         = v->interleave_basis ? (scalar_i * v->num_copies + j) : (j * scalar_Nb + scalar_i);
+        PetscInt         i         = v->interleave_basis == PETSC_TRUE ? (scalar_i * v->num_copies + j) : (j * scalar_Nb + scalar_i);
         const PetscReal *scalar_Ti = &scalar_Tp[scalar_i * scalar_block];
         PetscReal       *Ti        = &Tp[i * block];
 
         for (PetscInt scalar_c = 0; scalar_c < scalar_Nc; scalar_c++) {
-          PetscInt         c         = v->interleave_components ? (scalar_c * v->num_copies + j) : (j * scalar_Nc + scalar_c);
+          PetscInt         c         = v->interleave_components == PETSC_TRUE ? (scalar_c * v->num_copies + j) : (j * scalar_Nc + scalar_c);
           const PetscReal *scalar_Tc = &scalar_Ti[scalar_c * dblock];
           PetscReal       *Tc        = &Ti[c * dblock];
 
@@ -174,7 +174,7 @@ static PetscErrorCode PetscFEComputeTabulation_Vector(PetscFE fe, PetscInt npoin
     PetscInt         scalar_block        = scalar_Nc * dblock;
     PetscInt         scalar_point_stride = scalar_Nb * scalar_block;
 
-    if (v->interleave_basis) {
+    if (v->interleave_basis == PETSC_TRUE) {
       PetscCall(PetscFEVectorInsertTabulation(fe, npoints, points, k, scalar_Nb, scalar_point_stride, scalar_Tk, Tk));
     } else {
       PetscDualSpace scalar_dsp;

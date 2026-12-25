@@ -125,7 +125,7 @@ static PetscErrorCode TSThetaEvaluateCostIntegral(TS ts)
   TS        quadts = ts->quadraturets;
 
   PetscFunctionBegin;
-  if (th->endpoint) {
+  if (th->endpoint == PETSC_TRUE) {
     /* Evolve ts->vec_costintegral to compute integrals */
     if (th->Theta != 1.0) {
       PetscCall(TSComputeRHSFunction(quadts, th->ptime0, th->X0, ts->vec_costintegrand));
@@ -182,7 +182,7 @@ static PetscErrorCode TSResizeRegister_Theta(TS ts, PetscBool reg)
   TS_Theta *th = (TS_Theta *)ts->data;
 
   PetscFunctionBegin;
-  if (reg) {
+  if (reg == PETSC_TRUE) {
     PetscCall(TSResizeRegisterVec(ts, "ts:theta:sol_prev", th->vec_sol_prev));
     PetscCall(TSResizeRegisterVec(ts, "ts:theta:X0", th->X0));
   } else {
@@ -202,7 +202,7 @@ static PetscErrorCode TSStep_Theta(TS ts)
   PetscReal next_time_step = ts->time_step;
 
   PetscFunctionBegin;
-  if (!ts->steprollback) {
+  if (ts->steprollback == PETSC_FALSE) {
     if (th->vec_sol_prev) PetscCall(VecCopy(th->X0, th->vec_sol_prev));
     PetscCall(VecCopy(ts->vec_sol, th->X0));
   }
@@ -210,29 +210,29 @@ static PetscErrorCode TSStep_Theta(TS ts)
   th->status = TS_STEP_INCOMPLETE;
   while (!ts->reason && th->status != TS_STEP_COMPLETE) {
     th->shift      = 1 / (th->Theta * ts->time_step);
-    th->stage_time = ts->ptime + (th->endpoint ? (PetscReal)1 : th->Theta) * ts->time_step;
+    th->stage_time = ts->ptime + (th->endpoint == PETSC_TRUE ? (PetscReal)1 : th->Theta) * ts->time_step;
     PetscCall(VecCopy(th->X0, th->X));
-    if (th->extrapolate && !ts->steprestart) PetscCall(VecAXPY(th->X, 1 / th->shift, th->Xdot));
-    if (th->endpoint) { /* This formulation assumes linear time-independent mass matrix */
+    if (th->extrapolate == PETSC_TRUE && ts->steprestart == PETSC_FALSE) PetscCall(VecAXPY(th->X, 1 / th->shift, th->Xdot));
+    if (th->endpoint == PETSC_TRUE) { /* This formulation assumes linear time-independent mass matrix */
       if (!th->affine) PetscCall(VecDuplicate(ts->vec_sol, &th->affine));
       PetscCall(VecZeroEntries(th->Xdot));
       PetscCall(TSComputeIFunction(ts, ts->ptime, th->X0, th->Xdot, th->affine, PETSC_FALSE));
       PetscCall(VecScale(th->affine, (th->Theta - 1) / th->Theta));
     }
     PetscCall(TSPreStage(ts, th->stage_time));
-    PetscCall(TSTheta_SNESSolve(ts, th->endpoint ? th->affine : NULL, th->X));
+    PetscCall(TSTheta_SNESSolve(ts, th->endpoint == PETSC_TRUE ? th->affine : NULL, th->X));
     PetscCall(TSPostStage(ts, th->stage_time, 0, &th->X));
     PetscCall(TSAdaptCheckStage(ts->adapt, ts, th->stage_time, th->X, &stageok));
-    if (!stageok) goto reject_step;
+    if (stageok == PETSC_FALSE) goto reject_step;
 
-    if (th->endpoint) PetscCall(VecCopy(th->X, ts->vec_sol));
+    if (th->endpoint == PETSC_TRUE) PetscCall(VecCopy(th->X, ts->vec_sol));
     else {
       PetscCall(VecAXPBYPCZ(th->Xdot, -th->shift, th->shift, 0, th->X0, th->X)); /* th->Xdot is needed by TSInterpolate_Theta */
       if (th->Theta == 1.0) PetscCall(VecCopy(th->X, ts->vec_sol));              /* BEULER, stage already checked */
       else {
         PetscCall(VecAXPY(ts->vec_sol, ts->time_step, th->Xdot));
         PetscCall(TSAdaptCheckStage(ts->adapt, ts, ts->ptime + ts->time_step, ts->vec_sol, &stageok));
-        if (!stageok) {
+        if (stageok == PETSC_FALSE) {
           PetscCall(VecCopy(th->X0, ts->vec_sol));
           goto reject_step;
         }
@@ -241,14 +241,14 @@ static PetscErrorCode TSStep_Theta(TS ts)
 
     th->status = TS_STEP_PENDING;
     PetscCall(TSAdaptChoose(ts->adapt, ts, ts->time_step, NULL, &next_time_step, &accept));
-    th->status = accept ? TS_STEP_COMPLETE : TS_STEP_INCOMPLETE;
-    if (!accept) {
+    th->status = accept == PETSC_TRUE ? TS_STEP_COMPLETE : TS_STEP_INCOMPLETE;
+    if (accept == PETSC_FALSE) {
       PetscCall(VecCopy(th->X0, ts->vec_sol));
       ts->time_step = next_time_step;
       goto reject_step;
     }
 
-    if (ts->forward_solve || ts->costintegralfwd) { /* Save the info for the later use in cost integral evaluation */
+    if (ts->forward_solve == PETSC_TRUE || ts->costintegralfwd == PETSC_TRUE) { /* Save the info for the later use in cost integral evaluation */
       th->ptime0     = ts->ptime;
       th->time_step0 = ts->time_step;
     }
@@ -356,7 +356,7 @@ static PetscErrorCode TSAdjointStepBEuler_Private(TS ts)
   }
 
   /* Update sensitivities, and evaluate integrals if there is any */
-  if (!isexplicitode) {
+  if (isexplicitode == PETSC_FALSE) {
     th->shift = 0.0;
     PetscCall(TSComputeSNESJacobian(ts, ts->vec_sol, J, Jpre));
     PetscCall(KSPSetOperators(ksp, J, Jpre));
@@ -436,11 +436,11 @@ static PetscErrorCode TSAdjointStep_Theta(TS ts)
     PetscCall(TSGetRHSJacobianP(quadts, &quadJp, NULL, NULL));
   }
   /* If endpoint=1, th->ptime and th->X0 will be used; if endpoint=0, th->stage_time and th->X will be used. */
-  th->stage_time    = th->endpoint ? ts->ptime : (ts->ptime + (1. - th->Theta) * ts->time_step);
+  th->stage_time    = th->endpoint == PETSC_TRUE ? ts->ptime : (ts->ptime + (1. - th->Theta) * ts->time_step);
   adjoint_ptime     = ts->ptime + ts->time_step;
   adjoint_time_step = -ts->time_step; /* always positive since time_step is negative */
 
-  if (!th->endpoint) {
+  if (th->endpoint == PETSC_FALSE) {
     /* recover th->X0 using vec_sol and the stage value th->X */
     PetscCall(VecAXPBYPCZ(th->X0, 1.0 / (1.0 - th->Theta), th->Theta / (th->Theta - 1.0), 0, th->X, ts->vec_sol));
   }
@@ -448,7 +448,7 @@ static PetscErrorCode TSAdjointStep_Theta(TS ts)
   /* Build RHS for first-order adjoint */
   /* Cost function has an integral term */
   if (quadts) {
-    if (th->endpoint) PetscCall(TSComputeRHSJacobian(quadts, th->stage_time, ts->vec_sol, quadJ, NULL));
+    if (th->endpoint == PETSC_TRUE) PetscCall(TSComputeRHSJacobian(quadts, th->stage_time, ts->vec_sol, quadJ, NULL));
     else PetscCall(TSComputeRHSJacobian(quadts, th->stage_time, th->X, quadJ, NULL));
   }
 
@@ -466,7 +466,7 @@ static PetscErrorCode TSAdjointStep_Theta(TS ts)
 
   /* Build LHS for first-order adjoint */
   th->shift = 1. / (th->Theta * adjoint_time_step);
-  if (th->endpoint) {
+  if (th->endpoint == PETSC_TRUE) {
     PetscCall(TSComputeSNESJacobian(ts, ts->vec_sol, J, Jpre));
   } else {
     PetscCall(TSComputeSNESJacobian(ts, th->X, J, Jpre));
@@ -486,7 +486,7 @@ static PetscErrorCode TSAdjointStep_Theta(TS ts)
 
   /* Second-order adjoint */
   if (ts->vecs_sensi2) { /* U_{n+1} */
-    PetscCheck(th->endpoint, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "Operation not implemented in TS_Theta");
+    PetscCheck(th->endpoint == PETSC_TRUE, PetscObjectComm((PetscObject)ts), PETSC_ERR_SUP, "Operation not implemented in TS_Theta");
     /* Get w1 at t_{n+1} from TLM matrix */
     PetscCall(MatDenseGetColumn(ts->mat_sensip, 0, &xarr));
     PetscCall(VecPlaceArray(ts->vec_sensip_col, xarr));
@@ -515,7 +515,7 @@ static PetscErrorCode TSAdjointStep_Theta(TS ts)
   }
 
   /* Update sensitivities, and evaluate integrals if there is any */
-  if (th->endpoint) { /* two-stage Theta methods with th->Theta!=1, th->Theta==1 leads to BEuler */
+  if (th->endpoint == PETSC_TRUE) { /* two-stage Theta methods with th->Theta!=1, th->Theta==1 leads to BEuler */
     th->shift      = 1. / ((th->Theta - 1.) * adjoint_time_step);
     th->stage_time = adjoint_ptime;
     PetscCall(TSComputeSNESJacobian(ts, th->X0, J, Jpre));
@@ -673,7 +673,7 @@ static PetscErrorCode TSInterpolate_Theta(TS ts, PetscReal t, Vec X)
 
   PetscFunctionBegin;
   PetscCall(VecCopy(ts->vec_sol, th->X));
-  if (th->endpoint) dt *= th->Theta;
+  if (th->endpoint == PETSC_TRUE) dt *= th->Theta;
   PetscCall(VecWAXPY(X, dt, th->Xdot, th->X));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -691,7 +691,7 @@ static PetscErrorCode TSEvaluateWLTE_Theta(TS ts, NormType wnormtype, PetscInt *
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   /* Cannot compute LTE in first step or in restart after event */
-  if (ts->steprestart) {
+  if (ts->steprestart == PETSC_TRUE) {
     *wlte = -1;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -722,7 +722,7 @@ static PetscErrorCode TSRollBack_Theta(TS ts)
   TS        quadts = ts->quadraturets;
 
   PetscFunctionBegin;
-  if (quadts && ts->costintegralfwd) PetscCall(VecCopy(th->VecCostIntegral0, quadts->vec_sol));
+  if (quadts && ts->costintegralfwd == PETSC_TRUE) PetscCall(VecCopy(th->VecCostIntegral0, quadts->vec_sol));
   th->status = TS_STEP_INCOMPLETE;
   if (ts->mat_sensip) PetscCall(MatCopy(th->MatFwdSensip0, ts->mat_sensip, SAME_NONZERO_PATTERN));
   if (quadts && quadts->mat_sensip) PetscCall(MatCopy(th->MatIntegralSensip0, quadts->mat_sensip, SAME_NONZERO_PATTERN));
@@ -753,7 +753,7 @@ static PetscErrorCode TSForwardStep_Theta(TS ts)
   }
 
   /* Build RHS */
-  if (th->endpoint) { /* 2-stage method*/
+  if (th->endpoint == PETSC_TRUE) { /* 2-stage method*/
     th->shift = 1. / ((th->Theta - 1.) * th->time_step0);
     PetscCall(TSComputeIJacobian(ts, th->ptime0, th->X0, th->Xdot, th->shift, J, Jpre, PETSC_FALSE));
     PetscCall(MatMatMult(J, ts->mat_sensip, MAT_REUSE_MATRIX, PETSC_DETERMINE, &MatDeltaFwdSensip));
@@ -786,7 +786,7 @@ static PetscErrorCode TSForwardStep_Theta(TS ts)
 
   /* Build LHS */
   th->shift = previous_shift; /* recover the previous shift used in TSStep_Theta() */
-  if (th->endpoint) {
+  if (th->endpoint == PETSC_TRUE) {
     PetscCall(TSComputeIJacobian(ts, th->stage_time, ts->vec_sol, th->Xdot, th->shift, J, Jpre, PETSC_FALSE));
   } else {
     PetscCall(TSComputeIJacobian(ts, th->stage_time, th->X, th->Xdot, th->shift, J, Jpre, PETSC_FALSE));
@@ -798,7 +798,7 @@ static PetscErrorCode TSForwardStep_Theta(TS ts)
     drdu|t_n*S(t_n) + drdp|t_n
     This is done before the linear solve because the sensitivity variable S(t_n) will be propagated to S(t_{n+1})
   */
-  if (th->endpoint) { /* 2-stage method only */
+  if (th->endpoint == PETSC_TRUE) { /* 2-stage method only */
     if (quadts && quadts->mat_sensip) {
       PetscCall(TSComputeRHSJacobian(quadts, th->ptime0, th->X0, quadJ, NULL));
       PetscCall(TSComputeRHSJacobianP(quadts, th->ptime0, th->X0, quadJp));
@@ -813,7 +813,7 @@ static PetscErrorCode TSForwardStep_Theta(TS ts)
     KSPConvergedReason kspreason;
     PetscCall(MatDenseGetColumn(MatDeltaFwdSensip, ntlm, &barr));
     PetscCall(VecPlaceArray(VecDeltaFwdSensipCol, barr));
-    if (th->endpoint) {
+    if (th->endpoint == PETSC_TRUE) {
       PetscCall(MatDenseGetColumn(ts->mat_sensip, ntlm, &xarr));
       PetscCall(VecPlaceArray(ts->vec_sensip_col, xarr));
       PetscCall(KSPSolve(ksp, VecDeltaFwdSensipCol, ts->vec_sensip_col));
@@ -836,7 +836,7 @@ static PetscErrorCode TSForwardStep_Theta(TS ts)
     drdu|t_{n+1}*S(t_{n+1}) + drdp|t_{n+1}
   */
   if (quadts && quadts->mat_sensip) {
-    if (!th->endpoint) {
+    if (th->endpoint == PETSC_FALSE) {
       PetscCall(MatAXPY(ts->mat_sensip, 1, MatDeltaFwdSensip, SAME_NONZERO_PATTERN)); /* stage sensitivity */
       PetscCall(TSComputeRHSJacobian(quadts, th->stage_time, th->X, quadJ, NULL));
       PetscCall(TSComputeRHSJacobianP(quadts, th->stage_time, th->X, quadJp));
@@ -852,7 +852,7 @@ static PetscErrorCode TSForwardStep_Theta(TS ts)
       PetscCall(MatAXPY(quadts->mat_sensip, th->time_step0 * th->Theta, th->MatIntegralSensipTemp, SAME_NONZERO_PATTERN));
     }
   } else {
-    if (!th->endpoint) PetscCall(MatAXPY(ts->mat_sensip, 1. / th->Theta, MatDeltaFwdSensip, SAME_NONZERO_PATTERN));
+    if (th->endpoint == PETSC_FALSE) PetscCall(MatAXPY(ts->mat_sensip, 1. / th->Theta, MatDeltaFwdSensip, SAME_NONZERO_PATTERN));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -863,11 +863,11 @@ static PetscErrorCode TSForwardGetStages_Theta(TS ts, PetscInt *ns, Mat *stagese
 
   PetscFunctionBegin;
   if (ns) {
-    if (!th->endpoint && th->Theta != 1.0) *ns = 1; /* midpoint form */
-    else *ns = 2;                                   /* endpoint form */
+    if (th->endpoint == PETSC_FALSE && th->Theta != 1.0) *ns = 1; /* midpoint form */
+    else *ns = 2;                                                 /* endpoint form */
   }
   if (stagesensip) {
-    if (!th->endpoint && th->Theta != 1.0) {
+    if (th->endpoint == PETSC_FALSE && th->Theta != 1.0) {
       th->MatFwdStages[0] = th->MatDeltaFwdSensip;
     } else {
       th->MatFwdStages[0] = th->MatFwdSensip0;
@@ -1018,13 +1018,13 @@ static PetscErrorCode TSSetUp_Theta(TS ts)
   PetscBool match;
 
   PetscFunctionBegin;
-  if (!th->VecCostIntegral0 && quadts && ts->costintegralfwd) { /* back up cost integral */
+  if (!th->VecCostIntegral0 && quadts && ts->costintegralfwd == PETSC_TRUE) { /* back up cost integral */
     PetscCall(VecDuplicate(quadts->vec_sol, &th->VecCostIntegral0));
   }
   if (!th->X) PetscCall(VecDuplicate(ts->vec_sol, &th->X));
   if (!th->Xdot) PetscCall(VecDuplicate(ts->vec_sol, &th->Xdot));
   if (!th->X0) PetscCall(VecDuplicate(ts->vec_sol, &th->X0));
-  if (th->endpoint) PetscCall(VecDuplicate(ts->vec_sol, &th->affine));
+  if (th->endpoint == PETSC_TRUE) PetscCall(VecDuplicate(ts->vec_sol, &th->affine));
 
   th->order = (th->Theta == 0.5) ? 2 : 1;
   th->shift = 1 / (th->Theta * ts->time_step);
@@ -1036,13 +1036,13 @@ static PetscErrorCode TSSetUp_Theta(TS ts)
   PetscCall(TSGetAdapt(ts, &ts->adapt));
   PetscCall(TSAdaptCandidatesClear(ts->adapt));
   PetscCall(PetscObjectTypeCompare((PetscObject)ts->adapt, TSADAPTNONE, &match));
-  if (!match) {
+  if (match == PETSC_FALSE) {
     if (!th->vec_sol_prev) PetscCall(VecDuplicate(ts->vec_sol, &th->vec_sol_prev));
     if (!th->vec_lte_work) PetscCall(VecDuplicate(ts->vec_sol, &th->vec_lte_work));
   }
   PetscCall(TSGetSNES(ts, &ts->snes));
 
-  ts->stifflyaccurate = (!th->endpoint && th->Theta != 1.0) ? PETSC_FALSE : PETSC_TRUE;
+  ts->stifflyaccurate = (th->endpoint == PETSC_FALSE && th->Theta != 1.0) ? PETSC_FALSE : PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1092,9 +1092,9 @@ static PetscErrorCode TSView_Theta(TS ts, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Theta=%g\n", (double)th->Theta));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  Extrapolation=%s\n", th->extrapolate ? "yes" : "no"));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "  Extrapolation=%s\n", th->extrapolate == PETSC_TRUE ? "yes" : "no"));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1157,11 +1157,11 @@ static PetscErrorCode TSGetStages_Theta(TS ts, PetscInt *ns, Vec *Y[])
 
   PetscFunctionBegin;
   if (ns) {
-    if (!th->endpoint && th->Theta != 1.0) *ns = 1; /* midpoint form */
-    else *ns = 2;                                   /* endpoint form */
+    if (th->endpoint == PETSC_FALSE && th->Theta != 1.0) *ns = 1; /* midpoint form */
+    else *ns = 2;                                                 /* endpoint form */
   }
   if (Y) {
-    if (!th->endpoint && th->Theta != 1.0) {
+    if (th->endpoint == PETSC_FALSE && th->Theta != 1.0) {
       th->Stages[0] = th->X;
     } else {
       th->Stages[0] = th->X0;
@@ -1384,7 +1384,7 @@ static PetscErrorCode TSSetUp_BEuler(TS ts)
 
   PetscFunctionBegin;
   PetscCheck(th->Theta == 1.0, PetscObjectComm((PetscObject)ts), PETSC_ERR_OPT_OVERWRITE, "Can not change the default value (1) of theta when using backward Euler");
-  PetscCheck(!th->endpoint, PetscObjectComm((PetscObject)ts), PETSC_ERR_OPT_OVERWRITE, "Can not change to the endpoint form of the Theta methods when using backward Euler");
+  PetscCheck(th->endpoint == PETSC_FALSE, PetscObjectComm((PetscObject)ts), PETSC_ERR_OPT_OVERWRITE, "Can not change to the endpoint form of the Theta methods when using backward Euler");
   PetscCall(TSSetUp_Theta(ts));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1422,7 +1422,7 @@ static PetscErrorCode TSSetUp_CN(TS ts)
 
   PetscFunctionBegin;
   PetscCheck(th->Theta == 0.5, PetscObjectComm((PetscObject)ts), PETSC_ERR_OPT_OVERWRITE, "Can not change the default value (0.5) of theta when using Crank-Nicolson");
-  PetscCheck(th->endpoint, PetscObjectComm((PetscObject)ts), PETSC_ERR_OPT_OVERWRITE, "Can not change to the midpoint form of the Theta methods when using Crank-Nicolson");
+  PetscCheck(th->endpoint == PETSC_TRUE, PetscObjectComm((PetscObject)ts), PETSC_ERR_OPT_OVERWRITE, "Can not change to the midpoint form of the Theta methods when using Crank-Nicolson");
   PetscCall(TSSetUp_Theta(ts));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

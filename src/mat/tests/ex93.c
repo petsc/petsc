@@ -41,12 +41,12 @@ int main(int argc, char **argv)
   PetscCall(MatMatMult(B, A, MAT_REUSE_MATRIX, fill, &C));   /* recompute C=B*A */
   PetscCall(MatSetOptionsPrefix(C, "C_"));
   PetscCall(MatMatMultEqual(B, A, C, 10, &isequal));
-  PetscCheck(isequal, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "MatMatMult: C != B*A");
+  PetscCheck(isequal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "MatMatMult: C != B*A");
 
   PetscCall(MatMatMult(C, A, MAT_INITIAL_MATRIX, fill, &D)); /* D = C*A = (A^T*A)*A */
   PetscCall(MatMatMult(C, A, MAT_REUSE_MATRIX, fill, &D));
   PetscCall(MatMatMultEqual(C, A, D, 10, &isequal));
-  PetscCheck(isequal, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "MatMatMult: D != C*A");
+  PetscCheck(isequal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "MatMatMult: D != C*A");
 
   PetscCall(MatDestroy(&B));
   PetscCall(MatDestroy(&C));
@@ -56,12 +56,12 @@ int main(int argc, char **argv)
   PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &B));        /* B = A */
   PetscCall(MatPtAP(A, B, MAT_INITIAL_MATRIX, fill, &C)); /* C = B^T*A*B */
   PetscCall(MatPtAPMultEqual(A, B, C, 10, &isequal));
-  PetscCheck(isequal, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "MatPtAP: C != B^T*A*B");
+  PetscCheck(isequal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "MatPtAP: C != B^T*A*B");
 
   /* Repeat MatPtAP to test symbolic/numeric separation for reuse of the symbolic product */
   PetscCall(MatPtAP(A, B, MAT_REUSE_MATRIX, fill, &C));
   PetscCall(MatPtAPMultEqual(A, B, C, 10, &isequal));
-  PetscCheck(isequal, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "MatPtAP(reuse): C != B^T*A*B");
+  PetscCheck(isequal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "MatPtAP(reuse): C != B^T*A*B");
 
   PetscCall(MatDestroy(&C));
 
@@ -72,7 +72,7 @@ int main(int argc, char **argv)
     PetscCall(MatPtAP(Adense, B, MAT_INITIAL_MATRIX, fill, &C));
 
     PetscCall(MatPtAPMultEqual(Adense, B, C, 10, &isequal));
-    PetscCheck(isequal, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "MatPtAP(reuse): C != B^T*Adense*B");
+    PetscCheck(isequal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "MatPtAP(reuse): C != B^T*Adense*B");
     PetscCall(MatDestroy(&Adense));
   }
 
@@ -85,7 +85,7 @@ int main(int argc, char **argv)
     PetscCall(MatScale(A, 2.0));
     PetscCall(MatMatTransposeMult(A, A, MAT_REUSE_MATRIX, fill, &D));
     PetscCall(MatMatTransposeMultEqual(A, A, D, 10, &isequal));
-    PetscCheck(isequal, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "MatMatTranspose: D != A*A^T");
+    PetscCheck(isequal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "MatMatTranspose: D != A*A^T");
   }
 
   PetscCall(MatDestroy(&A));

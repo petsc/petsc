@@ -27,10 +27,10 @@ PETSC_INTERN PetscErrorCode MatSetSeqAIJWithArrays_private(MPI_Comm comm, PetscI
   PetscCheck(m <= 0 || !i[0], PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "i (row indices) must start with 0");
   PetscCall(MatSetSizes(mat, m, n, m, n));
 
-  if (mat->structure_only) PetscCall(MatSetType(mat, MATSEQAIJ));
+  if (mat->structure_only == PETSC_TRUE) PetscCall(MatSetType(mat, MATSEQAIJ));
   else if (!mtype) {
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)mat, MATSEQAIJ, &isseqaij));
-    if (!isseqaij) PetscCall(MatSetType(mat, MATSEQAIJ));
+    if (isseqaij == PETSC_FALSE) PetscCall(MatSetType(mat, MATSEQAIJ));
   } else PetscCall(MatSetType(mat, mtype));
 
   aij      = (Mat_SeqAIJ *)mat->data;
@@ -52,9 +52,9 @@ PETSC_INTERN PetscErrorCode MatSetSeqAIJWithArrays_private(MPI_Comm comm, PetscI
   aij->maxnz = i[m];
   aij->nz    = i[m];
 
-  if (ofree_a) PetscCall(PetscShmgetDeallocateArray((void **)&aij->a));
-  if (ofree_ij) PetscCall(PetscShmgetDeallocateArray((void **)&aij->j));
-  if (ofree_ij) PetscCall(PetscShmgetDeallocateArray((void **)&aij->i));
+  if (ofree_a == PETSC_TRUE) PetscCall(PetscShmgetDeallocateArray((void **)&aij->a));
+  if (ofree_ij == PETSC_TRUE) PetscCall(PetscShmgetDeallocateArray((void **)&aij->j));
+  if (ofree_ij == PETSC_TRUE) PetscCall(PetscShmgetDeallocateArray((void **)&aij->i));
 
   aij->i       = i;
   aij->j       = j;
@@ -63,7 +63,7 @@ PETSC_INTERN PetscErrorCode MatSetSeqAIJWithArrays_private(MPI_Comm comm, PetscI
   aij->free_a  = PETSC_FALSE;
   aij->free_ij = PETSC_FALSE;
   PetscCall(MatCheckCompressedRow(mat, aij->nonzerorowcnt, &aij->compressedrow, aij->i, m, 0.6));
-  if (mat->structure_only) {
+  if (mat->structure_only == PETSC_TRUE) {
     PetscCall(MatAssemblyBegin(mat, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(mat, MAT_FINAL_ASSEMBLY));
   }
@@ -85,57 +85,57 @@ PetscErrorCode MatMatMultSymbolic_SeqAIJ_SeqAIJ(Mat A, Mat B, PetscReal fill, Ma
   }
   /* sorted */
   PetscCall(PetscStrcmp(alg, "sorted", &flg));
-  if (flg || C->structure_only) {
-    if (C->structure_only && product) PetscCall(MatProductSetAlgorithm(C, "sorted"));
+  if (flg == PETSC_TRUE || C->structure_only == PETSC_TRUE) {
+    if (C->structure_only == PETSC_TRUE && product) PetscCall(MatProductSetAlgorithm(C, "sorted"));
     PetscCall(MatMatMultSymbolic_SeqAIJ_SeqAIJ_Sorted(A, B, fill, C));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   /* scalable */
   PetscCall(PetscStrcmp(alg, "scalable", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatMatMultSymbolic_SeqAIJ_SeqAIJ_Scalable(A, B, fill, C));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   /* scalable_fast */
   PetscCall(PetscStrcmp(alg, "scalable_fast", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatMatMultSymbolic_SeqAIJ_SeqAIJ_Scalable_fast(A, B, fill, C));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   /* heap */
   PetscCall(PetscStrcmp(alg, "heap", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatMatMultSymbolic_SeqAIJ_SeqAIJ_Heap(A, B, fill, C));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   /* btheap */
   PetscCall(PetscStrcmp(alg, "btheap", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatMatMultSymbolic_SeqAIJ_SeqAIJ_BTHeap(A, B, fill, C));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   /* llcondensed */
   PetscCall(PetscStrcmp(alg, "llcondensed", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatMatMultSymbolic_SeqAIJ_SeqAIJ_LLCondensed(A, B, fill, C));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   /* rowmerge */
   PetscCall(PetscStrcmp(alg, "rowmerge", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatMatMultSymbolic_SeqAIJ_SeqAIJ_RowMerge(A, B, fill, C));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
 #if PetscDefined(HAVE_HYPRE)
   PetscCall(PetscStrcmp(alg, "hypre", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatMatMultSymbolic_AIJ_AIJ_wHYPRE(A, B, fill, C));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -187,7 +187,7 @@ PetscErrorCode MatMatMultSymbolic_SeqAIJ_SeqAIJ_LLCondensed(Mat A, Mat B, PetscR
       PetscCall(PetscLLCondensedAddSorted(bnzj, bj, lnk, lnkbt));
     }
     /* add possible missing diagonal entry */
-    if (C->force_diagonals) PetscCall(PetscLLCondensedAddSorted(1, &i, lnk, lnkbt));
+    if (C->force_diagonals == PETSC_TRUE) PetscCall(PetscLLCondensedAddSorted(1, &i, lnk, lnkbt));
     cnzi = lnk[0];
 
     /* If free space is not available, make more free space */
@@ -419,7 +419,7 @@ PetscErrorCode MatMatMultSymbolic_SeqAIJ_SeqAIJ_Scalable_fast(Mat A, Mat B, Pets
       PetscCall(PetscLLCondensedAddSorted_fast(bnzj, bj, lnk));
     }
     /* add possible missing diagonal entry */
-    if (C->force_diagonals) PetscCall(PetscLLCondensedAddSorted_fast(1, &i, lnk));
+    if (C->force_diagonals == PETSC_TRUE) PetscCall(PetscLLCondensedAddSorted_fast(1, &i, lnk));
     cnzi = lnk[1];
 
     /* If free space is not available, make more free space */
@@ -519,7 +519,7 @@ PetscErrorCode MatMatMultSymbolic_SeqAIJ_SeqAIJ_Scalable(Mat A, Mat B, PetscReal
       PetscCall(PetscLLCondensedAddSorted_Scalable(bnzj, bj, lnk));
     }
     /* add possible missing diagonal entry */
-    if (C->force_diagonals) PetscCall(PetscLLCondensedAddSorted_Scalable(1, &i, lnk));
+    if (C->force_diagonals == PETSC_TRUE) PetscCall(PetscLLCondensedAddSorted_Scalable(1, &i, lnk));
 
     cnzi = lnk[0];
 
@@ -1137,7 +1137,7 @@ PetscErrorCode MatMatMultSymbolic_SeqAIJ_SeqAIJ_Sorted(Mat A, Mat B, PetscReal f
     }
 
     /* Check i-th diagonal entry */
-    if (C->force_diagonals && !seen[i]) {
+    if (C->force_diagonals == PETSC_TRUE && !seen[i]) {
       PetscInt *PETSC_RESTRICT slot;
       PetscCall(PetscSegBufferGetInts(segrow, 1, &slot));
       *slot   = i;
@@ -1232,7 +1232,7 @@ PetscErrorCode MatMatTransposeMultSymbolic_SeqAIJ_SeqAIJ(Mat A, Mat B, PetscReal
 
   abt->usecoloring = PETSC_FALSE;
   PetscCall(PetscStrcmp(product->alg, "color", &abt->usecoloring));
-  if (abt->usecoloring) {
+  if (abt->usecoloring == PETSC_TRUE) {
     /* Create MatTransposeColoring from symbolic C=A*B^T */
     MatTransposeColoring matcoloring;
     MatColoring          coloring;
@@ -1308,7 +1308,7 @@ PetscErrorCode MatMatTransposeMultNumeric_SeqAIJ_SeqAIJ(Mat A, Mat B, Mat C)
     PetscCall(PetscArrayzero(ca, ci[cm] + 1));
   }
 
-  if (abt->usecoloring) {
+  if (abt->usecoloring == PETSC_TRUE) {
     MatTransposeColoring matcoloring = abt->matcoloring;
     Mat                  Bt_dense, C_dense = abt->ABt_den;
 
@@ -1382,10 +1382,10 @@ PetscErrorCode MatTransposeMatMultSymbolic_SeqAIJ_SeqAIJ(Mat A, Mat B, PetscReal
   square = (PetscBool)(A == B && A->symmetric == PETSC_BOOL3_TRUE);
   /* outerproduct */
   PetscCall(PetscStrcmp(product->alg, "outerproduct", &flg));
-  if (flg || C->structure_only) {
+  if (flg == PETSC_TRUE || C->structure_only == PETSC_TRUE) {
     /* create symbolic At */
-    if (!square) {
-      if (C->structure_only) {
+    if (square == PETSC_FALSE) {
+      if (C->structure_only == PETSC_TRUE) {
         PetscInt *ati, *atj;
 
         PetscCall(MatGetSymbolicTranspose_SeqAIJ(A, &ati, &atj));
@@ -1393,14 +1393,14 @@ PetscErrorCode MatTransposeMatMultSymbolic_SeqAIJ_SeqAIJ(Mat A, Mat B, PetscReal
         ((Mat_SeqAIJ *)At->data)->free_ij = PETSC_TRUE;
       } else PetscCall(MatTransposeSymbolic(A, &At));
       PetscCall(MatSetBlockSizes(At, A->cmap->bs, B->cmap->bs));
-      if (!C->structure_only) PetscCall(MatSetType(At, ((PetscObject)A)->type_name));
+      if (C->structure_only == PETSC_FALSE) PetscCall(MatSetType(At, ((PetscObject)A)->type_name));
     }
     /* get symbolic C=At*B */
     PetscCall(MatProductSetAlgorithm(C, "sorted"));
-    PetscCall(MatMatMultSymbolic_SeqAIJ_SeqAIJ(square ? A : At, B, fill, C));
+    PetscCall(MatMatMultSymbolic_SeqAIJ_SeqAIJ(square == PETSC_TRUE ? A : At, B, fill, C));
 
     /* clean up */
-    if (!square) PetscCall(MatDestroy(&At));
+    if (square == PETSC_FALSE) PetscCall(MatDestroy(&At));
 
     C->ops->mattransposemultnumeric = MatTransposeMatMultNumeric_SeqAIJ_SeqAIJ; /* outerproduct */
     PetscCall(MatProductSetAlgorithm(C, "outerproduct"));
@@ -1410,14 +1410,14 @@ PetscErrorCode MatTransposeMatMultSymbolic_SeqAIJ_SeqAIJ(Mat A, Mat B, PetscReal
   /* matmatmult */
   PetscCall(PetscStrcmp(product->alg, "default", &def));
   PetscCall(PetscStrcmp(product->alg, "at*b", &flg));
-  if (flg || def) {
+  if (flg == PETSC_TRUE || def == PETSC_TRUE) {
     MatProductCtx_MatTransMatMult *atb;
 
     PetscCheck(!product->data, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Extra product struct not empty");
     PetscCall(PetscNew(&atb));
-    if (!square) PetscCall(MatTranspose(A, MAT_INITIAL_MATRIX, &At));
+    if (square == PETSC_FALSE) PetscCall(MatTranspose(A, MAT_INITIAL_MATRIX, &At));
     PetscCall(MatProductSetAlgorithm(C, "sorted"));
-    PetscCall(MatMatMultSymbolic_SeqAIJ_SeqAIJ(square ? A : At, B, fill, C));
+    PetscCall(MatMatMultSymbolic_SeqAIJ_SeqAIJ(square == PETSC_TRUE ? A : At, B, fill, C));
     PetscCall(MatProductSetAlgorithm(C, "at*b"));
     product->data    = atb;
     product->destroy = MatProductCtxDestroy_SeqAIJ_MatTransMatMult;
@@ -1500,7 +1500,7 @@ PETSC_INTERN PetscErrorCode MatMatMultNumericAdd_SeqAIJ_SeqDense(Mat A, Mat B, M
   PetscFunctionBegin;
   if (!cm || !cn) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(MatSeqAIJGetArrayRead(A, &av));
-  if (add) {
+  if (add == PETSC_TRUE) {
     PetscCall(MatDenseGetArray(C, &c));
   } else {
     PetscCall(MatDenseGetArrayWrite(C, &c));
@@ -1534,7 +1534,7 @@ PETSC_INTERN PetscErrorCode MatMatMultNumericAdd_SeqAIJ_SeqDense(Mat A, Mat B, M
         r3 += aatmp * b3[ajtmp];
         r4 += aatmp * b4[ajtmp];
       }
-      if (add) {
+      if (add == PETSC_TRUE) {
         c1[i] += r1;
         c2[i] += r2;
         c3[i] += r3;
@@ -1568,7 +1568,7 @@ PETSC_INTERN PetscErrorCode MatMatMultNumericAdd_SeqAIJ_SeqDense(Mat A, Mat B, M
         aj = PetscSafePointerPlusOffset(a->j, a->i[i]);
         aa = PetscSafePointerPlusOffset(av, a->i[i]);
         for (j = 0; j < n; j++) r1 += aa[j] * b1[aj[j]];
-        if (add) c1[i] += r1;
+        if (add == PETSC_TRUE) c1[i] += r1;
         else c1[i] = r1;
       }
     } else if (rc == 2) {
@@ -1583,7 +1583,7 @@ PETSC_INTERN PetscErrorCode MatMatMultNumericAdd_SeqAIJ_SeqDense(Mat A, Mat B, M
           r1 += aatmp * b1[ajtmp];
           r2 += aatmp * b2[ajtmp];
         }
-        if (add) {
+        if (add == PETSC_TRUE) {
           c1[i] += r1;
           c2[i] += r2;
         } else {
@@ -1604,7 +1604,7 @@ PETSC_INTERN PetscErrorCode MatMatMultNumericAdd_SeqAIJ_SeqDense(Mat A, Mat B, M
           r2 += aatmp * b2[ajtmp];
           r3 += aatmp * b3[ajtmp];
         }
-        if (add) {
+        if (add == PETSC_TRUE) {
           c1[i] += r1;
           c2[i] += r2;
           c3[i] += r3;
@@ -1617,7 +1617,7 @@ PETSC_INTERN PetscErrorCode MatMatMultNumericAdd_SeqAIJ_SeqDense(Mat A, Mat B, M
     }
   }
   PetscCall(PetscLogFlops(cn * (2.0 * a->nz)));
-  if (add) {
+  if (add == PETSC_TRUE) {
     PetscCall(MatDenseRestoreArray(C, &c));
   } else {
     PetscCall(MatDenseRestoreArrayWrite(C, &c));
@@ -1693,10 +1693,10 @@ static PetscErrorCode MatProductSetFromOptions_SeqXBAIJ_SeqDense_AB(Mat C)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQBAIJ, &baij));
-  if (!baij) { /* A is seqsbaij */
+  if (baij == PETSC_FALSE) { /* A is seqsbaij */
     PetscBool sbaij;
     PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQSBAIJ, &sbaij));
-    PetscCheck(sbaij, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "Mat must be either seqbaij or seqsbaij format");
+    PetscCheck(sbaij == PETSC_TRUE, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "Mat must be either seqbaij or seqsbaij format");
 
     C->ops->matmultsymbolic = MatMatMultSymbolic_SeqSBAIJ_SeqDense;
   } else { /* A is seqbaij */
@@ -1719,7 +1719,7 @@ PETSC_INTERN PetscErrorCode MatProductSetFromOptions_SeqXBAIJ_SeqDense(Mat C)
     PetscBool flg;
 
     PetscCall(PetscObjectTypeCompare((PetscObject)product->A, MATSEQBAIJ, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       C->ops->transposematmultsymbolic = MatTransposeMatMultSymbolic_SeqBAIJ_SeqDense;
       C->ops->productsymbolic          = MatProductSymbolic_AtB;
     }
@@ -1860,7 +1860,7 @@ PetscErrorCode MatTransposeColoringCreate_SeqAIJ(Mat mat, ISColoring iscoloring,
 
   brows = c->brows;
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-matden2sp_brows", &brows, &flg));
-  if (flg) c->brows = brows;
+  if (flg == PETSC_TRUE) c->brows = brows;
   if (brows > 0) PetscCall(PetscMalloc1(nis + 1, &c->lstart));
 
   colorforrow[0] = 0;
@@ -1990,10 +1990,10 @@ static PetscErrorCode MatProductSetFromOptions_SeqAIJ_AB(Mat C)
   PetscFunctionBegin;
   /* Set default algorithm */
   PetscCall(PetscStrcmp(C->product->alg, "default", &flg));
-  if (flg) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
+  if (flg == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
   /* Get runtime option */
-  if (product->api_user) {
+  if (product->api_user == PETSC_TRUE) {
     PetscOptionsBegin(PetscObjectComm((PetscObject)C), ((PetscObject)C)->prefix, "MatMatMult", "Mat");
     PetscCall(PetscOptionsEList("-matmatmult_via", "Algorithmic approach", "MatMatMult", algTypes, nalg, algTypes[0], &alg, &flg));
     PetscOptionsEnd();
@@ -2002,7 +2002,7 @@ static PetscErrorCode MatProductSetFromOptions_SeqAIJ_AB(Mat C)
     PetscCall(PetscOptionsEList("-mat_product_algorithm", "Algorithmic approach", "MatProduct_AB", algTypes, nalg, algTypes[0], &alg, &flg));
     PetscOptionsEnd();
   }
-  if (flg) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
+  if (flg == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
   C->ops->productsymbolic = MatProductSymbolic_AB;
   C->ops->matmultsymbolic = MatMatMultSymbolic_SeqAIJ_SeqAIJ;
@@ -2019,7 +2019,7 @@ static PetscErrorCode MatProductSetFromOptions_SeqAIJ_AtB(Mat C)
 
   PetscFunctionBegin;
   /* Get runtime option */
-  if (product->api_user) {
+  if (product->api_user == PETSC_TRUE) {
     PetscOptionsBegin(PetscObjectComm((PetscObject)C), ((PetscObject)C)->prefix, "MatTransposeMatMult", "Mat");
     PetscCall(PetscOptionsEList("-mattransposematmult_via", "Algorithmic approach", "MatTransposeMatMult", algTypes, nalg, algTypes[alg], &alg, &flg));
     PetscOptionsEnd();
@@ -2028,7 +2028,7 @@ static PetscErrorCode MatProductSetFromOptions_SeqAIJ_AtB(Mat C)
     PetscCall(PetscOptionsEList("-mat_product_algorithm", "Algorithmic approach", "MatProduct_AtB", algTypes, nalg, algTypes[alg], &alg, &flg));
     PetscOptionsEnd();
   }
-  if (flg) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
+  if (flg == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
   C->ops->productsymbolic = MatProductSymbolic_AtB_SeqAIJ_SeqAIJ;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2045,13 +2045,13 @@ static PetscErrorCode MatProductSetFromOptions_SeqAIJ_ABt(Mat C)
   PetscFunctionBegin;
   /* Set default algorithm */
   PetscCall(PetscStrcmp(C->product->alg, "default", &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     alg = 1;
     PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
   }
 
   /* Get runtime option */
-  if (product->api_user) {
+  if (product->api_user == PETSC_TRUE) {
     PetscOptionsBegin(PetscObjectComm((PetscObject)C), ((PetscObject)C)->prefix, "MatMatTransposeMult", "Mat");
     PetscCall(PetscOptionsEList("-matmattransmult_via", "Algorithmic approach", "MatMatTransposeMult", algTypes, nalg, algTypes[alg], &alg, &flg));
     PetscOptionsEnd();
@@ -2060,7 +2060,7 @@ static PetscErrorCode MatProductSetFromOptions_SeqAIJ_ABt(Mat C)
     PetscCall(PetscOptionsEList("-mat_product_algorithm", "Algorithmic approach", "MatProduct_ABt", algTypes, nalg, algTypes[alg], &alg, &flg));
     PetscOptionsEnd();
   }
-  if (flg) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
+  if (flg == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
   C->ops->mattransposemultsymbolic = MatMatTransposeMultSymbolic_SeqAIJ_SeqAIJ;
   C->ops->productsymbolic          = MatProductSymbolic_ABt;
@@ -2083,10 +2083,10 @@ static PetscErrorCode MatProductSetFromOptions_SeqAIJ_PtAP(Mat C)
   PetscFunctionBegin;
   /* Set default algorithm */
   PetscCall(PetscStrcmp(product->alg, "default", &flg));
-  if (flg) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
+  if (flg == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
   /* Get runtime option */
-  if (product->api_user) {
+  if (product->api_user == PETSC_TRUE) {
     PetscOptionsBegin(PetscObjectComm((PetscObject)C), ((PetscObject)C)->prefix, "MatPtAP", "Mat");
     PetscCall(PetscOptionsEList("-matptap_via", "Algorithmic approach", "MatPtAP", algTypes, nalg, algTypes[0], &alg, &flg));
     PetscOptionsEnd();
@@ -2095,7 +2095,7 @@ static PetscErrorCode MatProductSetFromOptions_SeqAIJ_PtAP(Mat C)
     PetscCall(PetscOptionsEList("-mat_product_algorithm", "Algorithmic approach", "MatProduct_PtAP", algTypes, nalg, algTypes[0], &alg, &flg));
     PetscOptionsEnd();
   }
-  if (flg) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
+  if (flg == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
   C->ops->productsymbolic = MatProductSymbolic_PtAP_SeqAIJ_SeqAIJ;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2112,10 +2112,10 @@ static PetscErrorCode MatProductSetFromOptions_SeqAIJ_RARt(Mat C)
   PetscFunctionBegin;
   /* Set default algorithm */
   PetscCall(PetscStrcmp(product->alg, "default", &flg));
-  if (flg) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
+  if (flg == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
   /* Get runtime option */
-  if (product->api_user) {
+  if (product->api_user == PETSC_TRUE) {
     PetscOptionsBegin(PetscObjectComm((PetscObject)C), ((PetscObject)C)->prefix, "MatRARt", "Mat");
     PetscCall(PetscOptionsEList("-matrart_via", "Algorithmic approach", "MatRARt", algTypes, nalg, algTypes[0], &alg, &flg));
     PetscOptionsEnd();
@@ -2124,7 +2124,7 @@ static PetscErrorCode MatProductSetFromOptions_SeqAIJ_RARt(Mat C)
     PetscCall(PetscOptionsEList("-mat_product_algorithm", "Algorithmic approach", "MatProduct_RARt", algTypes, nalg, algTypes[0], &alg, &flg));
     PetscOptionsEnd();
   }
-  if (flg) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
+  if (flg == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
   C->ops->productsymbolic = MatProductSymbolic_RARt_SeqAIJ_SeqAIJ;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2142,10 +2142,10 @@ static PetscErrorCode MatProductSetFromOptions_SeqAIJ_ABC(Mat C)
   PetscFunctionBegin;
   /* Set default algorithm */
   PetscCall(PetscStrcmp(product->alg, "default", &flg));
-  if (flg) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
+  if (flg == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
   /* Get runtime option */
-  if (product->api_user) {
+  if (product->api_user == PETSC_TRUE) {
     PetscOptionsBegin(PetscObjectComm((PetscObject)C), ((PetscObject)C)->prefix, "MatMatMatMult", "Mat");
     PetscCall(PetscOptionsEList("-matmatmatmult_via", "Algorithmic approach", "MatMatMatMult", algTypes, nalg, algTypes[alg], &alg, &flg));
     PetscOptionsEnd();
@@ -2154,7 +2154,7 @@ static PetscErrorCode MatProductSetFromOptions_SeqAIJ_ABC(Mat C)
     PetscCall(PetscOptionsEList("-mat_product_algorithm", "Algorithmic approach", "MatProduct_ABC", algTypes, nalg, algTypes[alg], &alg, &flg));
     PetscOptionsEnd();
   }
-  if (flg) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
+  if (flg == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
   C->ops->matmatmultsymbolic = MatMatMatMultSymbolic_SeqAIJ_SeqAIJ_SeqAIJ;
   C->ops->productsymbolic    = MatProductSymbolic_ABC;

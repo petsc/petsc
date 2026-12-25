@@ -188,7 +188,7 @@ int main(int argc, char *argv[])
 
   /* Initial State */
   PetscCall(ForceStress(&ctx, stress, 0.0));
-  if (ctx.dump_output) {
+  if (ctx.dump_output == PETSC_TRUE) {
     PetscCall(DumpVelocity(&ctx, velocity, 0));
     PetscCall(DumpStress(&ctx, stress, 0));
   }
@@ -201,7 +201,7 @@ int main(int argc, char *argv[])
     PetscCall(UpdateStress(&ctx, velocity, stress, ctx.lame));
     PetscCall(ForceStress(&ctx, stress, t));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Timestep %" PetscInt_FMT ", t = %g\n", timestep, (double)t));
-    if (ctx.dump_output) {
+    if (ctx.dump_output == PETSC_TRUE) {
       PetscCall(DumpVelocity(&ctx, velocity, timestep));
       PetscCall(DumpStress(&ctx, stress, timestep));
     }
@@ -332,9 +332,9 @@ static PetscErrorCode ForceStress(const Ctx *ctx, Vec stress, PetscReal t)
 
   /* Normal stresses at a single point */
   this_rank = (PetscBool)(start[0] <= N[0] / 2 && N[0] / 2 <= start[0] + n[0]);
-  this_rank = (PetscBool)(this_rank && start[1] <= N[1] / 2 && N[1] / 2 <= start[1] + n[1]);
-  if (ctx->dim == 3) this_rank = (PetscBool)(this_rank && start[2] <= N[2] / 2 && N[2] / 2 <= start[2] + n[2]);
-  if (this_rank) {
+  this_rank = (PetscBool)(this_rank == PETSC_TRUE && start[1] <= N[1] / 2 && N[1] / 2 <= start[1] + n[1]);
+  if (ctx->dim == 3) this_rank = (PetscBool)(this_rank == PETSC_TRUE && start[2] <= N[2] / 2 && N[2] / 2 <= start[2] + n[2]);
+  if (this_rank == PETSC_TRUE) {
     /* Note integer division to pick element near the center */
     pos.i   = N[0] / 2;
     pos.j   = N[1] / 2;

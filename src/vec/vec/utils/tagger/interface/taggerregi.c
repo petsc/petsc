@@ -20,7 +20,7 @@ PetscFunctionList VecTaggerList;
 PetscErrorCode VecTaggerRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (VecTaggerRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (VecTaggerRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   VecTaggerRegisterAllCalled = PETSC_TRUE;
   PetscCall(VecTaggerRegister(VECTAGGERABSOLUTE, VecTaggerCreate_Absolute));
   PetscCall(VecTaggerRegister(VECTAGGERRELATIVE, VecTaggerCreate_Relative));

@@ -11,7 +11,7 @@ static PetscErrorCode PFView_String(void *value, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "String = %s\n", (char *)value));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "String = %s\n", (char *)value));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -30,7 +30,7 @@ static PetscErrorCode PFSetFromOptions_String(PF pf, PetscOptionItems PetscOptio
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "String function options");
   PetscCall(PetscOptionsString("-pf_string", "Enter the function", "PFStringCreateFunction", "", value, sizeof(value), &flag));
-  if (flag) PetscCall(PFStringSetFunction(pf, value));
+  if (flag == PETSC_TRUE) PetscCall(PFStringSetFunction(pf, value));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -68,10 +68,10 @@ PetscErrorCode PFStringSetFunction(PF pf, const char string[])
   /* create the new C function and compile it */
   PetscCall(PetscSharedTmp(PetscObjectComm((PetscObject)pf), &tmpshared));
   PetscCall(PetscSharedWorkingDirectory(PetscObjectComm((PetscObject)pf), &wdshared));
-  if (tmpshared) { /* do it in /tmp since everyone has one */
+  if (tmpshared == PETSC_TRUE) { /* do it in /tmp since everyone has one */
     PetscCall(PetscGetTmp(PetscObjectComm((PetscObject)pf), tmp, PETSC_STATIC_ARRAY_LENGTH(tmp)));
     PetscCall(PetscObjectGetComm((PetscObject)pf, &comm));
-  } else if (!wdshared) { /* each one does in private /tmp */
+  } else if (wdshared == PETSC_FALSE) { /* each one does in private /tmp */
     PetscCall(PetscGetTmp(PetscObjectComm((PetscObject)pf), tmp, PETSC_STATIC_ARRAY_LENGTH(tmp)));
     comm = PETSC_COMM_SELF;
   } else { /* do it in current directory */
@@ -79,7 +79,7 @@ PetscErrorCode PFStringSetFunction(PF pf, const char string[])
     PetscCall(PetscObjectGetComm((PetscObject)pf, &comm));
   }
   PetscCall(PetscOptionsGetBool(((PetscObject)pf)->options, ((PetscObject)pf)->prefix, "-pf_string_keep_files", &keeptmpfiles, NULL));
-  PetscCall(PetscSNPrintf(task, PETSC_STATIC_ARRAY_LENGTH(task), "cd %s ; if [ ! -d ${USERNAME} ]; then mkdir ${USERNAME}; fi ; cd ${USERNAME} ; rm -f makefile petscdlib.* ; cp -f ${PETSC_DIR}/src/vec/pf/impls/string/makefile ./makefile ; ${PETSC_MAKE} NIN=%" PetscInt_FMT " NOUT=%" PetscInt_FMT " -f makefile libpetscdlib STRINGFUNCTION=\"%s\"  %s ;  sync\n", tmp, pf->dimin, pf->dimout, string, !keeptmpfiles ? "; rm -f makefile petscdlib.c" : ""));
+  PetscCall(PetscSNPrintf(task, PETSC_STATIC_ARRAY_LENGTH(task), "cd %s ; if [ ! -d ${USERNAME} ]; then mkdir ${USERNAME}; fi ; cd ${USERNAME} ; rm -f makefile petscdlib.* ; cp -f ${PETSC_DIR}/src/vec/pf/impls/string/makefile ./makefile ; ${PETSC_MAKE} NIN=%" PetscInt_FMT " NOUT=%" PetscInt_FMT " -f makefile libpetscdlib STRINGFUNCTION=\"%s\"  %s ;  sync\n", tmp, pf->dimin, pf->dimout, string, keeptmpfiles == PETSC_FALSE ? "; rm -f makefile petscdlib.c" : ""));
 
   PetscCall(PetscPOpen(comm, NULL, task, "r", &fd));
   PetscCall(PetscPClose(comm, fd));

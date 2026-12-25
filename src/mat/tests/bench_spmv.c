@@ -136,13 +136,13 @@ PetscErrorCode TimedSpMV(Mat A, Vec b, PetscReal *time, const char *petscmatform
   PetscCall(PetscStrcmp(petscmatformat, MATAIJKOKKOS, &isaijkokkos));
   PetscCall(PetscStrcmp(petscmatformat, MATSELLCUDA, &issellcuda));
   PetscCall(PetscStrcmp(petscmatformat, MATSELLHIP, &issellhip));
-  if (isaijcusparse || issellcuda) PetscCall(VecSetType(b, VECCUDA));
-  if (isaijkokkos) PetscCall(VecSetType(b, VECKOKKOS));
-  if (isaijhipsparse || issellhip) PetscCall(VecSetType(b, VECHIP));
+  if (isaijcusparse == PETSC_TRUE || issellcuda == PETSC_TRUE) PetscCall(VecSetType(b, VECCUDA));
+  if (isaijkokkos == PETSC_TRUE) PetscCall(VecSetType(b, VECKOKKOS));
+  if (isaijhipsparse == PETSC_TRUE || issellhip == PETSC_TRUE) PetscCall(VecSetType(b, VECHIP));
   PetscCall(VecDuplicate(b, &u));
   if (time) *time = 0.0;
   for (PetscInt i = 0; i < repetitions; i++) {
-    if (use_gpu) {
+    if (use_gpu == PETSC_TRUE) {
       PetscCall(MatDestroy(&A2));
       PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &A2));
       PetscCall(MatSetType(A2, petscmatformat));
@@ -159,7 +159,7 @@ PetscErrorCode TimedSpMV(Mat A, Vec b, PetscReal *time, const char *petscmatform
     }
   }
   PetscCall(VecDestroy(&u));
-  if (repetitions > 0 && use_gpu) PetscCall(MatDestroy(&A2));
+  if (repetitions > 0 && use_gpu == PETSC_TRUE) PetscCall(MatDestroy(&A2));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -176,10 +176,10 @@ PetscErrorCode WarmUpDevice(Mat A, Vec b, const char *petscmatformat)
   PetscCall(PetscStrcmp(petscmatformat, MATAIJKOKKOS, &isaijkokkos));
   PetscCall(PetscStrcmp(petscmatformat, MATSELLCUDA, &issellcuda));
   PetscCall(PetscStrcmp(petscmatformat, MATSELLHIP, &issellhip));
-  if (!isaijcusparse && !isaijkokkos && !isaijhipsparse && !issellcuda && !issellhip) PetscFunctionReturn(PETSC_SUCCESS);
-  if (isaijcusparse || issellcuda) PetscCall(VecSetType(b, VECCUDA));
-  if (isaijkokkos) PetscCall(VecSetType(b, VECKOKKOS));
-  if (isaijhipsparse || issellhip) PetscCall(VecSetType(b, VECHIP));
+  if (isaijcusparse == PETSC_FALSE && isaijkokkos == PETSC_FALSE && isaijhipsparse == PETSC_FALSE && issellcuda == PETSC_FALSE && issellhip == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isaijcusparse == PETSC_TRUE || issellcuda == PETSC_TRUE) PetscCall(VecSetType(b, VECCUDA));
+  if (isaijkokkos == PETSC_TRUE) PetscCall(VecSetType(b, VECKOKKOS));
+  if (isaijhipsparse == PETSC_TRUE || issellhip == PETSC_TRUE) PetscCall(VecSetType(b, VECHIP));
   PetscCall(VecDuplicate(b, &u));
   PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &A2));
   PetscCall(MatSetType(A2, petscmatformat));
@@ -225,8 +225,8 @@ PetscErrorCode MapToPetscMatType(const char *matformat, PetscBool use_gpu, char 
 
   PetscFunctionBeginUser;
   PetscCall(PetscStrcmp(matformat, "csr", &iscsr));
-  if (iscsr) {
-    if (use_gpu) {
+  if (iscsr == PETSC_TRUE) {
+    if (use_gpu == PETSC_TRUE) {
 #if PetscDefined(HAVE_CUDA)
       PetscCall(PetscStrallocpy(MATAIJCUSPARSE, petscmatformat));
 #endif
@@ -236,8 +236,8 @@ PetscErrorCode MapToPetscMatType(const char *matformat, PetscBool use_gpu, char 
     } else PetscCall(PetscStrallocpy(MATAIJ, petscmatformat));
   } else {
     PetscCall(PetscStrcmp(matformat, "sell", &issell));
-    if (issell) {
-      if (use_gpu) {
+    if (issell == PETSC_TRUE) {
+      if (use_gpu == PETSC_TRUE) {
 #if PetscDefined(HAVE_CUDA)
         PetscCall(PetscStrallocpy(MATSELLCUDA, petscmatformat));
 #endif
@@ -247,7 +247,7 @@ PetscErrorCode MapToPetscMatType(const char *matformat, PetscBool use_gpu, char 
       } else PetscCall(PetscStrallocpy(MATSELL, petscmatformat));
     } else {
       PetscCall(PetscStrcmp(matformat, "csrkokkos", &iscsrkokkos));
-      if (iscsrkokkos) PetscCall(PetscStrallocpy(MATAIJKOKKOS, petscmatformat));
+      if (iscsrkokkos == PETSC_TRUE) PetscCall(PetscStrallocpy(MATAIJKOKKOS, petscmatformat));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -273,7 +273,7 @@ int main(int argc, char **args)
   if (PetscDefined(HAVE_DEVICE)) PetscCall(PetscOptionsInsertString(NULL, "-log_view_gpu_time"));
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   PetscCall(PetscOptionsGetStringArray(NULL, NULL, "-formats", matformats, &nformats, &flg1));
-  if (!flg1) {
+  if (flg1 == PETSC_FALSE) {
     nformats = 1;
     PetscCall(PetscStrallocpy("csr", &matformats[0]));
   }
@@ -289,15 +289,15 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsFList("-permute", "Permute matrix and vector to solving in new ordering", "", MatOrderingList, ordering, ordering, sizeof(ordering), &permute));
   PetscOptionsEnd();
 #if !PetscDefined(HAVE_DEVICE)
-  PetscCheck(!use_gpu, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "To use the option -use_gpu 1, PETSc must be configured with GPU support");
+  PetscCheck(use_gpu == PETSC_FALSE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "To use the option -use_gpu 1, PETSc must be configured with GPU support");
 #endif
-  PetscCheck(flg1 || flg2 || flg3, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate an input file with the -ABIN or -AMTX or -AJSON depending on the file format");
-  if (flg3) {
+  PetscCheck(flg1 == PETSC_TRUE || flg2 == PETSC_TRUE || flg3 == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate an input file with the -ABIN or -AMTX or -AJSON depending on the file format");
+  if (flg3 == PETSC_TRUE) {
     ParseJSON(jfilename, &filenames, &groupnames, &matnames, &nmat);
     PetscCall(PetscCalloc1(nmat, &spmv_times));
-  } else if (flg2) {
+  } else if (flg2 == PETSC_TRUE) {
     PetscCall(MatCreateFromMTX(&A, filename, PETSC_TRUE));
-  } else if (flg1) {
+  } else if (flg1 == PETSC_TRUE) {
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, filename, FILE_MODE_READ, &fd));
     PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
     PetscCall(MatSetType(A, MATAIJ));
@@ -305,7 +305,7 @@ int main(int argc, char **args)
     PetscCall(MatLoad(A, fd));
     PetscCall(PetscViewerDestroy(&fd));
   }
-  if (permute) {
+  if (permute == PETSC_TRUE) {
     Mat Aperm;
     PetscCall(MatGetOrdering(A, ordering, &rowperm, &colperm));
     PetscCall(MatPermute(A, rowperm, colperm, &Aperm));
@@ -314,7 +314,7 @@ int main(int argc, char **args)
   }
   /* Let the vec object trigger the first CUDA call, which takes a relatively long time to init CUDA */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-b", bfilename, PETSC_MAX_PATH_LEN, &bflg));
-  if (bflg) {
+  if (bflg == PETSC_TRUE) {
     PetscViewer fb;
     PetscCall(VecCreate(PETSC_COMM_WORLD, &b));
     PetscCall(VecSetFromOptions(b));
@@ -327,35 +327,35 @@ int main(int argc, char **args)
     char *petscmatformat = NULL;
     PetscCall(MapToPetscMatType(matformats[j], use_gpu, &petscmatformat));
     PetscCheck(petscmatformat, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Invalid mat format %s, supported options include csr and sell.", matformats[j]);
-    if (flg3) { // mat names specified in a JSON file
+    if (flg3 == PETSC_TRUE) { // mat names specified in a JSON file
       for (i = 0; i < nmat; i++) {
         PetscCall(MatCreateFromMTX(&A, filenames[i], PETSC_TRUE));
-        if (!bflg) {
+        if (bflg == PETSC_FALSE) {
           PetscCall(MatCreateVecs(A, &b, NULL));
           PetscCall(VecSet(b, 1.0));
         }
-        if (use_gpu) PetscCall(WarmUpDevice(A, b, petscmatformat));
+        if (use_gpu == PETSC_TRUE) PetscCall(WarmUpDevice(A, b, petscmatformat));
         PetscCall(TimedSpMV(A, b, NULL, petscmatformat, use_gpu, repetitions));
-        if (use_gpu) PetscCall(PetscLogSpMVTime(&spmv_times[i], NULL, NULL, petscmatformat));
+        if (use_gpu == PETSC_TRUE) PetscCall(PetscLogSpMVTime(&spmv_times[i], NULL, NULL, petscmatformat));
         else PetscCall(PetscLogSpMVTime(NULL, &spmv_times[i], NULL, petscmatformat));
         PetscCall(MatDestroy(&A));
-        if (!bflg) PetscCall(VecDestroy(&b));
+        if (bflg == PETSC_FALSE) PetscCall(VecDestroy(&b));
       }
       UpdateJSON(jfilename, spmv_times, starting_spmv_time, matformats[j], use_gpu, repetitions);
       starting_spmv_time = spmv_times[nmat - 1];
     } else {
       PetscReal spmv_time;
-      if (!bflg) {
+      if (bflg == PETSC_FALSE) {
         PetscCall(MatCreateVecs(A, &b, NULL));
         PetscCall(VecSet(b, 1.0));
       }
-      if (use_gpu) PetscCall(WarmUpDevice(A, b, petscmatformat));
+      if (use_gpu == PETSC_TRUE) PetscCall(WarmUpDevice(A, b, petscmatformat));
       PetscCall(TimedSpMV(A, b, &spmv_time, petscmatformat, use_gpu, repetitions));
-      if (!bflg) PetscCall(VecDestroy(&b));
+      if (bflg == PETSC_FALSE) PetscCall(VecDestroy(&b));
     }
     PetscCall(PetscFree(petscmatformat));
   }
-  if (flg3) {
+  if (flg3 == PETSC_TRUE) {
     for (i = 0; i < nmat; i++) {
       free(filenames[i]);
       free(groupnames[i]);
@@ -367,8 +367,8 @@ int main(int argc, char **args)
     PetscCall(PetscFree(spmv_times));
   }
   for (j = 0; j < nformats; j++) PetscCall(PetscFree(matformats[j]));
-  if (flg1 || flg2) PetscCall(MatDestroy(&A));
-  if (bflg) PetscCall(VecDestroy(&b));
+  if (flg1 == PETSC_TRUE || flg2 == PETSC_TRUE) PetscCall(MatDestroy(&A));
+  if (bflg == PETSC_TRUE) PetscCall(VecDestroy(&b));
   PetscCall(ISDestroy(&rowperm));
   PetscCall(ISDestroy(&colperm));
   PetscCall(PetscFinalize());

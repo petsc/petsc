@@ -159,7 +159,7 @@ int main(int argc, char **args)
      Set a user-defined "shell" preconditioner if desired
   */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-user_defined_pc", &user_defined_pc, NULL));
-  if (user_defined_pc) {
+  if (user_defined_pc == PETSC_TRUE) {
     /* (Required) Indicate to PETSc that we're using a "shell" preconditioner */
     PetscCall(PCSetType(pc, PCSHELL));
 

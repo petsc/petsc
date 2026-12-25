@@ -239,7 +239,7 @@ PetscErrorCode MatDisAssemble_MPISBAIJ(Mat A)
     for (j = 1; j < bs; j++) rvals[j] = rvals[j - 1] + 1;
     for (j = Bbaij->i[i]; j < Bbaij->i[i + 1]; j++) {
       col = garray[Bbaij->j[j]];
-      if (B->structure_only) {
+      if (B->structure_only == PETSC_TRUE) {
         PetscCall(MatSetValuesBlocked(Bnew, 1, &i, 1, &col, NULL, INSERT_VALUES));
         continue;
       }

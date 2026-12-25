@@ -171,7 +171,7 @@ PetscErrorCode FullObjGrad(Tao tao, Vec X, PetscReal *f, Vec g, void *ptr)
     PetscCall(VecNorm(X, NORM_2, &f_reg));
   }
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOADMM, &is_admm));
-  if (is_admm) {
+  if (is_admm == PETSC_TRUE) {
     PetscCall(TaoADMMGetRegularizerCoefficient(tao, &lambda));
   } else {
     lambda = user->lambda;
@@ -204,7 +204,7 @@ PetscErrorCode InitializeUserData(AppCtx *user)
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsGetString(NULL, NULL, "-path", path, sizeof(path), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must specify -path ${DATAFILESPATH}/tao/tomography");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must specify -path ${DATAFILESPATH}/tao/tomography");
   /* Load the A matrix, b vector, and xGT vector from a binary file. */
   PetscCall(PetscSNPrintf(dataFile, sizeof(dataFile), "%s/tomographyData_A_b_xGT", path));
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, dataFile, FILE_MODE_READ, &fd));

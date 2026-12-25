@@ -8,7 +8,7 @@ static PetscErrorCode KSPSetUp_Richardson(KSP ksp)
   KSP_Richardson *richardsonP = (KSP_Richardson *)ksp->data;
 
   PetscFunctionBegin;
-  if (richardsonP->selfscale) PetscCall(KSPSetWorkVecs(ksp, 4));
+  if (richardsonP->selfscale == PETSC_TRUE) PetscCall(KSPSetWorkVecs(ksp, 4));
   else PetscCall(KSPSetWorkVecs(ksp, 2));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -26,14 +26,14 @@ static PetscErrorCode KSPSolve_Richardson(KSP ksp)
 
   PetscFunctionBegin;
   ksp->its = 0;
-  PetscCheck(ksp->nwork == (richardsonP->selfscale ? 4 : 2), PetscObjectComm((PetscObject)ksp), PETSC_ERR_COR, "Unexpected number of work vectors %" PetscInt_FMT " != %d", ksp->nwork, richardsonP->selfscale ? 4 : 2);
+  PetscCheck(ksp->nwork == (richardsonP->selfscale == PETSC_TRUE ? 4 : 2), PetscObjectComm((PetscObject)ksp), PETSC_ERR_COR, "Unexpected number of work vectors %" PetscInt_FMT " != %d", ksp->nwork, richardsonP->selfscale == PETSC_TRUE ? 4 : 2);
 
   PetscCall(PCGetOperators(ksp->pc, &Amat, &Pmat));
   x = ksp->vec_sol;
   b = ksp->vec_rhs;
   r = ksp->work[0];
   z = ksp->work[1];
-  if (richardsonP->selfscale) {
+  if (richardsonP->selfscale == PETSC_TRUE) {
     w = ksp->work[2];
     y = ksp->work[3];
   }
@@ -42,14 +42,14 @@ static PetscErrorCode KSPSolve_Richardson(KSP ksp)
   /* if user has provided fast Richardson code use that */
   PetscCall(PCApplyRichardsonExists(ksp->pc, &exists));
   PetscCall(MatGetNullSpace(Pmat, &nullsp));
-  if (exists && maxit > 0 && richardsonP->scale == 1.0 && (ksp->converged == KSPConvergedDefault || ksp->converged == KSPConvergedSkip) && !ksp->numbermonitors && !ksp->transpose_solve && !nullsp) {
+  if (exists == PETSC_TRUE && maxit > 0 && richardsonP->scale == 1.0 && (ksp->converged == KSPConvergedDefault || ksp->converged == KSPConvergedSkip) && !ksp->numbermonitors && ksp->transpose_solve == PETSC_FALSE && !nullsp) {
     PCRichardsonConvergedReason reason;
     PetscCall(PCApplyRichardson(ksp->pc, b, x, r, ksp->rtol, ksp->abstol, ksp->divtol, maxit, ksp->guess_zero, &ksp->its, &reason));
     ksp->reason = (KSPConvergedReason)reason;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  if (!ksp->guess_zero) { /*   r <- b - A x     */
+  if (ksp->guess_zero == PETSC_FALSE) { /*   r <- b - A x     */
     PetscCall(KSP_MatMult(ksp, Amat, x, r));
     PetscCall(VecAYPX(r, -1.0, b));
   } else {
@@ -57,7 +57,7 @@ static PetscErrorCode KSPSolve_Richardson(KSP ksp)
   }
 
   ksp->its = 0;
-  if (richardsonP->selfscale) {
+  if (richardsonP->selfscale == PETSC_TRUE) {
     PetscCall(KSP_PCApply(ksp, r, z)); /*   z <- B r          */
     for (i = 0; i < maxit; i++) {
       if (ksp->normtype == KSP_NORM_UNPRECONDITIONED) {
@@ -137,8 +137,8 @@ static PetscErrorCode KSPMatSolveCheckNorm_Richardson(KSP ksp, PetscReal rnorm, 
   PCFailedReason pcreason;
 
   PetscFunctionBegin;
-  if (!PetscIsInfOrNanReal(rnorm)) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPMatSolve%s() has not converged due to infinity or NaN norm", ksp->transpose.solve_requested ? "Transpose" : "");
+  if (PetscIsInfOrNanReal(rnorm) == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
+  PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPMatSolve%s() has not converged due to infinity or NaN norm", ksp->transpose.solve_requested == PETSC_TRUE ? "Transpose" : "");
   PetscCall(PCReduceFailedReason(ksp->pc));
   PetscCall(PCGetFailedReason(ksp->pc, &pcreason));
   /* as with VecFlag() in KSPCheckNorm(), the state of the block of solutions increases whether or not it is flagged, so that an outer solver detects the failure */
@@ -208,12 +208,12 @@ static PetscErrorCode KSPMatSolve_Richardson(KSP ksp, Mat B, Mat X)
   PetscCall(PCApplyRichardsonExists(ksp->pc, &exists));
   PetscCall(PCMatApplyRichardsonExists(ksp->pc, &matexists));
   PetscCall(MatGetNullSpace(Pmat, &nullsp));
-  if ((exists || matexists) && maxit > 0 && richardsonP->scale == 1.0 && (ksp->converged == KSPConvergedDefault || ksp->converged == KSPConvergedSkip) && !ksp->transpose_solve && !nullsp) {
+  if ((exists == PETSC_TRUE || matexists == PETSC_TRUE) && maxit > 0 && richardsonP->scale == 1.0 && (ksp->converged == KSPConvergedDefault || ksp->converged == KSPConvergedSkip) && ksp->transpose_solve == PETSC_FALSE && !nullsp) {
     PCRichardsonConvergedReason reason;
 
     /* the block iteration is not run in this call, so the work blocks of vectors it may have cached in an earlier one are released */
     PetscCall(KSPMatSolveResetBlocks_Richardson(ksp));
-    if (matexists) {
+    if (matexists == PETSC_TRUE) {
       PetscCall(PetscInfo(ksp, "Using PCMatApplyRichardson() on each batch of right-hand sides, by default the whole block\n"));
       PetscCall(PCMatApplyRichardson(ksp->pc, B, X, NULL, ksp->rtol, ksp->abstol, ksp->divtol, maxit, ksp->guess_zero, &ksp->its, &reason));
       ksp->reason = (KSPConvergedReason)reason;
@@ -232,17 +232,17 @@ static PetscErrorCode KSPMatSolve_Richardson(KSP ksp, Mat B, Mat X)
         }
         /* the local size above may match on some processes only, while VecDestroy() and VecDuplicate() below are collective, so the verdict must be the same on all of them */
         PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &match, 1, MPI_C_BOOL, MPI_LAND, PetscObjectComm((PetscObject)ksp)));
-        if (!match) PetscCall(VecDestroy(&richardsonP->w));
+        if (match == PETSC_FALSE) PetscCall(VecDestroy(&richardsonP->w));
         if (!richardsonP->w) PetscCall(VecDuplicate(cb, &richardsonP->w));
         PetscCall(MatDenseRestoreColumnVecRead(B, 0, &cb));
       }
       /* as with the column-by-column fallback of KSPMatSolve_Private(), ksp->reason and ksp->its reflect the last right-hand side */
       for (i = 0; i < N; i++) {
         PetscCall(MatDenseGetColumnVecRead(B, i, &cb));
-        if (ksp->guess_zero) PetscCall(MatDenseGetColumnVecWrite(X, i, &cx));
+        if (ksp->guess_zero == PETSC_TRUE) PetscCall(MatDenseGetColumnVecWrite(X, i, &cx));
         else PetscCall(MatDenseGetColumnVec(X, i, &cx));
         PetscCall(PCApplyRichardson(ksp->pc, cb, cx, richardsonP->w, ksp->rtol, ksp->abstol, ksp->divtol, maxit, ksp->guess_zero, &ksp->its, &reason));
-        if (ksp->guess_zero) PetscCall(MatDenseRestoreColumnVecWrite(X, i, &cx));
+        if (ksp->guess_zero == PETSC_TRUE) PetscCall(MatDenseRestoreColumnVecWrite(X, i, &cx));
         else PetscCall(MatDenseRestoreColumnVec(X, i, &cx));
         PetscCall(MatDenseRestoreColumnVecRead(B, i, &cb));
         ksp->reason = (KSPConvergedReason)reason;
@@ -266,7 +266,7 @@ static PetscErrorCode KSPMatSolve_Richardson(KSP ksp, Mat B, Mat X)
   }
   /* the local sizes above may match on some processes only, while both branches below are collective, so the verdict must be the same on all of them */
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &reuse, 1, MPI_C_BOOL, MPI_LAND, PetscObjectComm((PetscObject)ksp)));
-  if (reuse) {
+  if (reuse == PETSC_TRUE) {
     PetscCall(PetscInfo(ksp, "Reusing the cached work blocks of vectors and the symbolic phase of the product\n"));
     /* the cached product is bound to Z between calls, so it is bound back to the block of solutions of this call */
     PetscCall(MatProductReplaceMats(NULL, X, NULL, richardsonP->R));
@@ -276,7 +276,7 @@ static PetscErrorCode KSPMatSolve_Richardson(KSP ksp, Mat B, Mat X)
     PetscCall(MatDuplicate(B, MAT_DO_NOT_COPY_VALUES, &richardsonP->Z));
     /* set the product A X (or A^T X) up once so that only its numeric phase is run in the loop below and in the following calls */
     PetscCall(MatProductCreateWithMat(Amat, X, NULL, richardsonP->R));
-    PetscCall(MatProductSetType(richardsonP->R, ksp->transpose_solve ? MATPRODUCT_AtB : MATPRODUCT_AB));
+    PetscCall(MatProductSetType(richardsonP->R, ksp->transpose_solve == PETSC_TRUE ? MATPRODUCT_AtB : MATPRODUCT_AB));
     PetscCall(MatProductSetFromOptions(richardsonP->R));
     PetscCall(MatProductSymbolic(richardsonP->R));
     richardsonP->transpose = ksp->transpose_solve;
@@ -286,7 +286,7 @@ static PetscErrorCode KSPMatSolve_Richardson(KSP ksp, Mat B, Mat X)
   R = richardsonP->R;
   Z = richardsonP->Z;
 
-  if (!ksp->guess_zero) { /*   R <- B - A X      */
+  if (ksp->guess_zero == PETSC_FALSE) { /*   R <- B - A X      */
     PetscCall(MatProductNumeric(R));
     PetscCall(MatAYPX(R, -1.0, B, SAME_NONZERO_PATTERN));
   } else PetscCall(MatCopy(B, R, SAME_NONZERO_PATTERN));
@@ -345,8 +345,8 @@ static PetscErrorCode KSPView_Richardson(KSP ksp, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
-    if (richardsonP->selfscale) {
+  if (isascii == PETSC_TRUE) {
+    if (richardsonP->selfscale == PETSC_TRUE) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  using self-scale best computed damping factor\n"));
     } else {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  damping factor=%g\n", (double)richardsonP->scale));
@@ -364,9 +364,9 @@ static PetscErrorCode KSPSetFromOptions_Richardson(KSP ksp, PetscOptionItems Pet
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "KSP Richardson Options");
   PetscCall(PetscOptionsReal("-ksp_richardson_scale", "damping factor", "KSPRichardsonSetScale", rich->scale, &tmp, &flg));
-  if (flg) PetscCall(KSPRichardsonSetScale(ksp, tmp));
+  if (flg == PETSC_TRUE) PetscCall(KSPRichardsonSetScale(ksp, tmp));
   PetscCall(PetscOptionsBool("-ksp_richardson_self_scale", "dynamically determine optimal damping factor", "KSPRichardsonSetSelfScale", rich->selfscale, &flg2, &flg));
-  if (flg) PetscCall(KSPRichardsonSetSelfScale(ksp, flg2));
+  if (flg == PETSC_TRUE) PetscCall(KSPRichardsonSetSelfScale(ksp, flg2));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -400,11 +400,11 @@ static PetscErrorCode KSPRichardsonSetSelfScale_Richardson(KSP ksp, PetscBool se
     /* KSPSetUp_Richardson() picks the number of work vectors from this flag, so setup must be run again */
     ksp->setupstage = KSP_SETUP_NEW;
     /* neither the block iteration nor its PCApplyRichardson() fallback is reachable once the self-scaled variant is on, so their cached work space is released */
-    if (selfscale) PetscCall(KSPReset_Richardson(ksp));
+    if (selfscale == PETSC_TRUE) PetscCall(KSPReset_Richardson(ksp));
   }
   richardsonP->selfscale = selfscale;
   /* the self-scaled variant has no block analog, so KSPMatSolve() falls back to solving the right-hand sides one at a time */
-  ksp->ops->matsolve = selfscale ? NULL : KSPMatSolve_Richardson;
+  ksp->ops->matsolve = selfscale == PETSC_TRUE ? NULL : KSPMatSolve_Richardson;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

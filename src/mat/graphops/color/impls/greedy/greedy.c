@@ -37,8 +37,8 @@ static PetscErrorCode GreedyColoringLocalDistanceOne_Private(MatColoring mc, Pet
   /* get the matrix communication structures */
   PetscCall(PetscObjectTypeCompare((PetscObject)m, MATMPIAIJ, &isMPIAIJ));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)m, MATSEQAIJ, &isSEQAIJ));
-  PetscCheck(isMPIAIJ || isSEQAIJ, PetscObjectComm((PetscObject)mc), PETSC_ERR_ARG_WRONG, "Matrix must be AIJ for greedy coloring");
-  if (isMPIAIJ) {
+  PetscCheck(isMPIAIJ == PETSC_TRUE || isSEQAIJ == PETSC_TRUE, PetscObjectComm((PetscObject)mc), PETSC_ERR_ARG_WRONG, "Matrix must be AIJ for greedy coloring");
+  if (isMPIAIJ == PETSC_TRUE) {
     /* get the CSR data for on and off-diagonal portions of m */
     Mat_SeqAIJ *dseq;
     Mat_SeqAIJ *oseq;
@@ -185,8 +185,8 @@ static PetscErrorCode GreedyColoringLocalDistanceTwo_Private(MatColoring mc, Pet
   /* get the matrix communication structures */
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)m, MATMPIAIJ, &isMPIAIJ));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)m, MATSEQAIJ, &isSEQAIJ));
-  PetscCheck(isMPIAIJ || isSEQAIJ, PetscObjectComm((PetscObject)mc), PETSC_ERR_ARG_WRONG, "Matrix must be AIJ for greedy coloring");
-  if (isMPIAIJ) {
+  PetscCheck(isMPIAIJ == PETSC_TRUE || isSEQAIJ == PETSC_TRUE, PetscObjectComm((PetscObject)mc), PETSC_ERR_ARG_WRONG, "Matrix must be AIJ for greedy coloring");
+  if (isMPIAIJ == PETSC_TRUE) {
     Mat_SeqAIJ *dseq;
     Mat_SeqAIJ *oseq;
     md    = aij->A;
@@ -215,10 +215,10 @@ static PetscErrorCode GreedyColoringLocalDistanceTwo_Private(MatColoring mc, Pet
     rmo_i = NULL;
     rmo_j = NULL;
   }
-  if (!gr->symmetric) {
+  if (gr->symmetric == PETSC_FALSE) {
     Mat_SeqAIJ *dseq = NULL;
 
-    PetscCheck(isSEQAIJ, PetscObjectComm((PetscObject)mc), PETSC_ERR_SUP, "Nonsymmetric greedy coloring only works in serial");
+    PetscCheck(isSEQAIJ == PETSC_TRUE, PetscObjectComm((PetscObject)mc), PETSC_ERR_SUP, "Nonsymmetric greedy coloring only works in serial");
     PetscCall(MatTranspose(m, MAT_INITIAL_MATRIX, &mt));
     dseq  = (Mat_SeqAIJ *)mt->data;
     rmd_i = dseq->i;
@@ -464,7 +464,7 @@ static PetscErrorCode GreedyColoringLocalDistanceTwo_Private(MatColoring mc, Pet
   PetscCall(PetscFree(mask));
   PetscCall(PetscFree4(d1cols, dcolors, conf, bad));
   PetscCall(PetscFree2(badidx, badnext));
-  if (!gr->symmetric) PetscCall(MatDestroy(&mt));
+  if (gr->symmetric == PETSC_FALSE) PetscCall(MatDestroy(&mt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

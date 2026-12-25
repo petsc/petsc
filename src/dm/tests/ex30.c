@@ -59,7 +59,7 @@ int main(int argc, char *argv[])
   }
   PetscCall(DMSlicedCreate(comm, bs, n, 2, ghosts, d_nnz, o_nnz, &slice)); /* Currently does not copy X_nnz so we can't free them until after DMSlicedGetMatrix */
 
-  if (!useblock) PetscCall(DMSlicedSetBlockFills(slice, dfill, ofill)); /* Irrelevant for baij formats */
+  if (useblock == PETSC_FALSE) PetscCall(DMSlicedSetBlockFills(slice, dfill, ofill)); /* Irrelevant for baij formats */
   PetscCall(DMSetMatType(slice, mat_type));
   PetscCall(DMCreateMatrix(slice, &A));
   PetscCall(PetscFree2(d_nnz, o_nnz));
@@ -103,7 +103,7 @@ int main(int argc, char *argv[])
       v[9]  = alpha;
       v[10] = 0.5 / rho0;
       v[11] = 0.5 * u0;
-      if (useblock) {
+      if (useblock == PETSC_TRUE) {
         row[0] = i;
         col[0] = im;
         col[1] = i;

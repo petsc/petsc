@@ -101,7 +101,7 @@ static PetscErrorCode SetInitialCoordinates(DM sw)
           PetscCall(PetscRandomGetValueReal(rnd, &refcoords[d]));
           sum += refcoords[d];
         }
-        if (simplex && sum > 0.0)
+        if (simplex == PETSC_TRUE && sum > 0.0)
           for (d = 0; d < dim; ++d) refcoords[d] -= PetscSqrtReal(dim) * sum;
         vals[n] = 1.0;
         PetscCall(DMPlexReferenceToCoordinates(dm, c, 1, refcoords, &coords[n * dim]));
@@ -497,18 +497,18 @@ int main(int argc, char **argv)
   PetscCall(TSSetTimeStep(ts, 0.01));
   PetscCall(TSSetMaxSteps(ts, 100000));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_MATCHSTEP));
-  if (user.monitorhg) {
+  if (user.monitorhg == PETSC_TRUE) {
     PetscCall(PetscDrawCreate(comm, NULL, "monitor", 0, 0, 400, 300, &user.draw));
     PetscCall(PetscDrawSetFromOptions(user.draw));
     PetscCall(PetscDrawHGCreate(user.draw, 20, &user.drawhg));
     PetscCall(PetscDrawHGSetColor(user.drawhg, 3));
     PetscCall(TSMonitorSet(ts, HGMonitor, &user, NULL));
-  } else if (user.monitorsp) {
+  } else if (user.monitorsp == PETSC_TRUE) {
     PetscCall(PetscDrawCreate(comm, NULL, "monitor", 0, 0, 400, 300, &user.draw));
     PetscCall(PetscDrawSetFromOptions(user.draw));
     PetscCall(PetscDrawSPCreate(user.draw, 1, &user.drawsp));
     PetscCall(TSMonitorSet(ts, SPMonitor, &user, NULL));
-  } else if (user.monitorks) {
+  } else if (user.monitorks == PETSC_TRUE) {
     PetscCall(PetscDrawCreate(comm, NULL, "monitor", 0, 0, 400, 300, &user.draw));
     PetscCall(PetscDrawSetFromOptions(user.draw));
     PetscCall(PetscDrawSPCreate(user.draw, 1, &user.drawks));
@@ -523,17 +523,17 @@ int main(int argc, char **argv)
   PetscCall(DMSwarmDestroyGlobalVectorFromField(sw, "w_q", &w));
   PetscCall(TSComputeInitialCondition(ts, u));
   PetscCall(TSSolve(ts, u));
-  if (user.monitorhg) {
+  if (user.monitorhg == PETSC_TRUE) {
     PetscCall(PetscDrawSave(user.draw));
     PetscCall(PetscDrawHGDestroy(&user.drawhg));
     PetscCall(PetscDrawDestroy(&user.draw));
   }
-  if (user.monitorsp) {
+  if (user.monitorsp == PETSC_TRUE) {
     PetscCall(PetscDrawSave(user.draw));
     PetscCall(PetscDrawSPDestroy(&user.drawsp));
     PetscCall(PetscDrawDestroy(&user.draw));
   }
-  if (user.monitorks) {
+  if (user.monitorks == PETSC_TRUE) {
     PetscCall(PetscDrawSave(user.draw));
     PetscCall(PetscDrawSPDestroy(&user.drawks));
     PetscCall(PetscDrawDestroy(&user.draw));

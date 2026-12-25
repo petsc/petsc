@@ -150,7 +150,7 @@ PetscErrorCode VecGetCurrentMemType(Vec v, PetscMemType *m)
   PetscAssertPointer(m,2);
   *m = PETSC_MEMTYPE_HOST;
   PetscCall(VecBoundToCPU(v,&bound));
-  if (!bound) {
+  if (bound == PETSC_FALSE) {
     VecType rtype;
     char *iscuda = NULL, *iship = NULL, *iskok = NULL;
 
@@ -217,7 +217,7 @@ PetscErrorCode MatFactorInfoDefaults(PetscBool incomplete,PetscBool cholesky,Mat
   PetscFunctionBegin;
   PetscAssertPointer(info,2);
   PetscCall(MatFactorInfoInitialize(info));
-  if (incomplete) {
+  if (incomplete == PETSC_TRUE) {
     info->levels         = (PetscReal)0;
     info->diagonal_fill  = (PetscReal)0;
     info->fill           = (PetscReal)1.0;
@@ -233,8 +233,8 @@ PetscErrorCode MatFactorInfoDefaults(PetscBool incomplete,PetscBool cholesky,Mat
     info->zeropivot      = (PetscReal)100.0*PETSC_MACHINE_EPSILON;
     info->pivotinblocks  = (PetscReal)1;
   }
-  if (incomplete) {
-    if (cholesky)
+  if (incomplete == PETSC_TRUE) {
+    if (cholesky == PETSC_TRUE)
       info->shifttype    = (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE;
     else
       info->shifttype    = (PetscReal)MAT_SHIFT_NONZERO;
@@ -326,7 +326,7 @@ PetscErrorCode KSPConvergedNative_Private(KSP ksp, PetscInt n, PetscReal rnorm, 
 
   PetscFunctionBegin;
   *reason = KSP_CONVERGED_ITERATING;
-  if (ctx->prepend_custom) {
+  if (ctx->prepend_custom == PETSC_TRUE) {
     PetscCall((*ctx->convtestcustom)(ksp, n, rnorm, reason, NULL));
     if (*reason) {
       PetscCall(PetscInfo(ksp, "User provided prepended Python convergence test reason %s KSP iterations=%" PetscInt_FMT ", rnorm=%g\n", KSPConvergedReasons[*reason], n, (double)rnorm));
@@ -338,7 +338,7 @@ PetscErrorCode KSPConvergedNative_Private(KSP ksp, PetscInt n, PetscReal rnorm, 
     PetscCall(PetscInfo(ksp, "Default convergence test reason %s KSP iterations=%" PetscInt_FMT ", rnorm=%g\n", KSPConvergedReasons[*reason], n, (double)rnorm));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (!ctx->prepend_custom) {
+  if (ctx->prepend_custom == PETSC_FALSE) {
     PetscCall((*ctx->convtestcustom)(ksp, n, rnorm, reason, NULL));
     if (*reason) PetscCall(PetscInfo(ksp, "User provide appended Python convergence test reason %s KSP iterations=%" PetscInt_FMT ", rnorm=%g\n", KSPConvergedReasons[*reason], n, (double)rnorm));
   }
@@ -436,9 +436,9 @@ PetscErrorCode SNESSetUseMFFD(SNES snes,PetscBool flag)
   PetscValidHeaderSpecific(snes,SNES_CLASSID,1);
 
   PetscCall(SNESGetUseMFFD(snes,&flg));
-  if (flg  &&  flag) PetscFunctionReturn(PETSC_SUCCESS);
-  if (!flg && !flag) PetscFunctionReturn(PETSC_SUCCESS);
-  if (flg  && !flag) {
+  if (flg == PETSC_TRUE  &&  flag == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
+  if (flg == PETSC_FALSE && flag == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
+  if (flg == PETSC_TRUE  && flag == PETSC_FALSE) {
     SETERRQ(PETSC_COMM_SELF,PETSC_ERR_ARG_WRONGSTATE,
             "cannot change matrix-free once it is set");
     PetscFunctionReturn(PETSC_ERR_ARG_WRONGSTATE);
@@ -473,7 +473,7 @@ PetscErrorCode SNESSetUseMFFD(SNES snes,PetscBool flag)
     PetscCall(KSPGetPC(ksp,&pc));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc,PCSHELL,&shell));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc,PCPYTHON,&python));
-    if (!shell && !python) PetscCall(PCSetType(pc,PCNONE));
+    if (shell == PETSC_FALSE && python == PETSC_FALSE) PetscCall(PCSetType(pc,PCNONE));
   } else PetscCall(SNESSetJacobian(snes,J,0,0,0));
   PetscCall(MatDestroy(&J));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -507,9 +507,9 @@ PetscErrorCode SNESSetUseFDColoring(SNES snes,PetscBool flag)
   PetscValidHeaderSpecific(snes,SNES_CLASSID,1);
 
   PetscCall(SNESGetUseFDColoring(snes,&flg));
-  if (flg  &&  flag) PetscFunctionReturn(PETSC_SUCCESS);
-  if (!flg && !flag) PetscFunctionReturn(PETSC_SUCCESS);
-  if (flg  && !flag) {
+  if (flg == PETSC_TRUE  &&  flag == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
+  if (flg == PETSC_FALSE && flag == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
+  if (flg == PETSC_TRUE  && flag == PETSC_FALSE) {
     SETERRQ(PETSC_COMM_SELF,PETSC_ERR_ARG_WRONGSTATE,
             "cannot change colored finite differences once it is set");
     PetscFunctionReturn(PETSC_ERR_ARG_WRONGSTATE);
@@ -579,7 +579,7 @@ PetscErrorCode TaoCheckReals(Tao tao, PetscReal f, PetscReal g)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao,TAO_CLASSID,1);
-  PetscCheck(!PetscIsInfOrNanReal(f) && !PetscIsInfOrNanReal(g),PetscObjectComm((PetscObject)tao),PETSC_ERR_USER,"User provided compute function generated infinity or NaN");
+  PetscCheck(PetscIsInfOrNanReal(f) == PETSC_FALSE && PetscIsInfOrNanReal(g) == PETSC_FALSE,PetscObjectComm((PetscObject)tao),PETSC_ERR_USER,"User provided compute function generated infinity or NaN");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -618,7 +618,7 @@ PetscErrorCode TaoHasGradientRoutine(Tao tao, PetscBool* flg)
   PetscAssertPointer(flg,2);
   PetscCall(TaoIsGradientDefined(tao, &has_grad));
   PetscCall(TaoIsObjectiveAndGradientDefined(tao, &has_objgrad));
-  *flg = (PetscBool)(has_grad || has_objgrad);
+  *flg = (PetscBool)(has_grad == PETSC_TRUE || has_objgrad == PETSC_TRUE);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -656,12 +656,12 @@ PetscErrorCode TaoGetVecs(Tao tao, Vec *X, Vec *G, Vec *S)
   PetscCall(TaoHasGradientRoutine(tao,&has_g));
   if (X) *X = tao->solution;
   if (G) {
-    if (has_g && !tao->gradient) PetscCall(VecDuplicate(tao->solution,&tao->gradient));
-    *G = has_g ? tao->gradient : NULL;
+    if (has_g == PETSC_TRUE && !tao->gradient) PetscCall(VecDuplicate(tao->solution,&tao->gradient));
+    *G = has_g == PETSC_TRUE ? tao->gradient : NULL;
   }
   if (S) {
-    if (has_g && !tao->stepdirection) PetscCall(VecDuplicate(tao->solution,&tao->stepdirection));
-    *S = has_g ? tao->stepdirection : NULL;
+    if (has_g == PETSC_TRUE && !tao->stepdirection) PetscCall(VecDuplicate(tao->solution,&tao->stepdirection));
+    *S = has_g == PETSC_TRUE ? tao->stepdirection : NULL;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -9,7 +9,7 @@ static PetscErrorCode TSRHSSplitGetRHSSplit(TS ts, const char splitname[], TS_RH
   /* look up the split */
   while (*isplit) {
     PetscCall(PetscStrcmp((*isplit)->splitname, splitname, &found));
-    if (found) break;
+    if (found == PETSC_TRUE) break;
     *isplit = (*isplit)->next;
   }
   PetscFunctionReturn(PETSC_SUCCESS);

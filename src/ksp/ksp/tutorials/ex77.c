@@ -24,7 +24,7 @@ int main(int argc, char **args)
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", name, sizeof(name), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Must provide a binary file for the matrix");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Must provide a binary file for the matrix");
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-N", &N, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-breakdown", &breakdown, NULL));
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-ksp_hpddm_deflation_tol", &deflation, NULL));
@@ -37,9 +37,9 @@ int main(int argc, char **args)
   PetscOptionsBegin(PETSC_COMM_WORLD, "", "", "");
   PetscCall(PetscOptionsFList("-mat_type", "Matrix type", "MatSetType", MatList, MATAIJ, type, sizeof(type), &flg));
   PetscOptionsEnd();
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscStrcmp(type, MATKAIJ, &flg));
-    if (!flg) {
+    if (flg == PETSC_FALSE) {
       PetscCall(MatSetOption(A, MAT_SYMMETRIC, PETSC_TRUE));
       PetscCall(MatConvert(A, type, MAT_INPLACE_MATRIX, &A));
     } else {
@@ -61,7 +61,7 @@ int main(int argc, char **args)
       PetscCall(MatCreateKAIJ(A, N, N, S, T, &KA));
     }
   }
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     if (size > 4) {
       Mat B;
       PetscCall(MatGetSize(A, &M, NULL));
@@ -77,10 +77,10 @@ int main(int argc, char **args)
   PetscCall(MatGetLocalSize(A, &m, NULL));
   PetscCall(MatCreateDense(PETSC_COMM_WORLD, m, PETSC_DECIDE, PETSC_DECIDE, N, NULL, &B));
   PetscCall(MatCreateDense(PETSC_COMM_WORLD, m, PETSC_DECIDE, PETSC_DECIDE, N, NULL, &X));
-  if (!breakdown) PetscCall(MatSetRandom(B, NULL));
+  if (breakdown == PETSC_FALSE) PetscCall(MatSetRandom(B, NULL));
   PetscCall(KSPSetFromOptions(ksp));
-  if (!flg) {
-    if (!breakdown) {
+  if (flg == PETSC_FALSE) {
+    if (breakdown == PETSC_FALSE) {
       PetscCall(KSPMatSolve(ksp, B, X));
       PetscCall(KSPGetMatSolveBatchSize(ksp, &M));
       if (M != PETSC_DECIDE) {
@@ -90,7 +90,7 @@ int main(int argc, char **args)
       }
       PetscCall(KSPGetPC(ksp, &pc));
       PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCLU, &flg));
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         PetscCall(PCFactorGetMatrix(pc, &F));
         PetscCall(MatMatSolve(F, B, B));
         PetscCall(MatAYPX(B, -1.0, X, SAME_NONZERO_PATTERN));

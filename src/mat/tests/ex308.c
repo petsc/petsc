@@ -34,7 +34,7 @@ int main(int argc, char **argv)
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
 
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATMPIDENSE, &isdense));
-  if (isdense) {
+  if (isdense == PETSC_TRUE) {
     /* Dense builds its matrix-multiply PetscSF lazily on the first MatMult(), so trigger it first.
        The SF is an allgather: every rank gathers all N global columns. */
     PetscCall(MatCreateVecs(A, &x, &y));

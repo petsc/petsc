@@ -221,8 +221,8 @@ PetscErrorCode MatSchurComplementSetSubMatrices(Mat S, Mat A00, Mat Ap00, Mat A0
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)S, MATSCHURCOMPLEMENT, &isschur));
-  if (!isschur) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCheck(!S->assembled, PetscObjectComm((PetscObject)S), PETSC_ERR_ARG_WRONGSTATE, "Use MatSchurComplementUpdateSubMatrices() for already used matrix");
+  if (isschur == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
+  PetscCheck(S->assembled == PETSC_FALSE, PetscObjectComm((PetscObject)S), PETSC_ERR_ARG_WRONGSTATE, "Use MatSchurComplementUpdateSubMatrices() for already used matrix");
   PetscValidHeaderSpecific(A00, MAT_CLASSID, 2);
   PetscValidHeaderSpecific(Ap00, MAT_CLASSID, 3);
   PetscValidHeaderSpecific(A01, MAT_CLASSID, 4);
@@ -281,7 +281,7 @@ PetscErrorCode MatSchurComplementGetKSP(Mat S, KSP *ksp)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(S, MAT_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)S, MATSCHURCOMPLEMENT, &isschur));
-  PetscCheck(isschur, PetscObjectComm((PetscObject)S), PETSC_ERR_ARG_WRONG, "Not for type %s", ((PetscObject)S)->type_name);
+  PetscCheck(isschur == PETSC_TRUE, PetscObjectComm((PetscObject)S), PETSC_ERR_ARG_WRONG, "Not for type %s", ((PetscObject)S)->type_name);
   PetscAssertPointer(ksp, 2);
   Na   = (Mat_SchurComplement *)S->data;
   *ksp = Na->ksp;
@@ -313,7 +313,7 @@ PetscErrorCode MatSchurComplementSetKSP(Mat S, KSP ksp)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(S, MAT_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)S, MATSCHURCOMPLEMENT, &isschur));
-  if (!isschur) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isschur == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 2);
   Na = (Mat_SchurComplement *)S->data;
   PetscCall(PetscObjectReference((PetscObject)ksp));
@@ -361,8 +361,8 @@ PetscErrorCode MatSchurComplementUpdateSubMatrices(Mat S, Mat A00, Mat Ap00, Mat
   PetscFunctionBegin;
   PetscValidHeaderSpecific(S, MAT_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)S, MATSCHURCOMPLEMENT, &isschur));
-  if (!isschur) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCheck(S->assembled, PetscObjectComm((PetscObject)S), PETSC_ERR_ARG_WRONGSTATE, "Use MatSchurComplementSetSubMatrices() for a new matrix");
+  if (isschur == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
+  PetscCheck(S->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)S), PETSC_ERR_ARG_WRONGSTATE, "Use MatSchurComplementSetSubMatrices() for a new matrix");
   PetscValidHeaderSpecific(A00, MAT_CLASSID, 2);
   PetscValidHeaderSpecific(Ap00, MAT_CLASSID, 3);
   PetscValidHeaderSpecific(A01, MAT_CLASSID, 4);
@@ -435,7 +435,7 @@ PetscErrorCode MatSchurComplementGetSubMatrices(Mat S, Mat *A00, Mat *Ap00, Mat 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(S, MAT_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)S, MATSCHURCOMPLEMENT, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)S), PETSC_ERR_ARG_WRONG, "Not for type %s", ((PetscObject)S)->type_name);
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)S), PETSC_ERR_ARG_WRONG, "Not for type %s", ((PetscObject)S)->type_name);
   if (A00) *A00 = Na->A;
   if (Ap00) *Ap00 = Na->Ap;
   if (A01) *A01 = Na->B;
@@ -488,13 +488,13 @@ PetscErrorCode MatSchurComplementComputeExplicitOperator(Mat A, Mat *S)
   if (*S) PetscValidHeaderSpecific(*S, MAT_CLASSID, 2);
   PetscCall(PetscObjectQuery((PetscObject)A, "AinvB", (PetscObject *)&AinvBd));
   set = (PetscBool)(AinvBd != NULL);
-  if (set && AinvBd->cmap->N == -1) PetscFunctionReturn(PETSC_SUCCESS); // early bail out if composed Mat is uninitialized
+  if (set == PETSC_TRUE && AinvBd->cmap->N == -1) PetscFunctionReturn(PETSC_SUCCESS); // early bail out if composed Mat is uninitialized
   PetscCall(MatSchurComplementGetSubMatrices(A, &P, NULL, &B, &C, &D));
   PetscCall(MatGetVecType(B, &vtype));
   PetscCall(MatGetLocalSize(B, &m, &n));
   PetscCall(MatSchurComplementGetKSP(A, &ksp));
   PetscCall(KSPSetUp(ksp));
-  if (set) {
+  if (set == PETSC_TRUE) {
     PetscCheck(AinvBd->cmap->N >= A->cmap->N, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_SIZ, "Composed Mat should have at least as many columns as the Schur complement (%" PetscInt_FMT " >= %" PetscInt_FMT ")", AinvBd->cmap->N, A->cmap->N);
     PetscCall(MatGetType(AinvBd, &mtype));
     if (AinvBd->cmap->N > A->cmap->N) {
@@ -517,7 +517,7 @@ PetscErrorCode MatSchurComplementComputeExplicitOperator(Mat A, Mat *S)
     PetscCall(MatConvert(B, mtype, MAT_INITIAL_MATRIX, &Bd));
   }
   PetscCall(KSPMatSolve(ksp, Bd, AinvBd));
-  if (set && AinvBd->cmap->N > A->cmap->N) {
+  if (set == PETSC_TRUE && AinvBd->cmap->N > A->cmap->N) {
     Mat          AinvB;
     PetscScalar *v;
     PetscMemType type;
@@ -529,7 +529,7 @@ PetscErrorCode MatSchurComplementComputeExplicitOperator(Mat A, Mat *S)
     PetscCall(MatHeaderReplace(AinvBd, &AinvB)); // replace the input composed Mat with just A00^-1 A01 (trailing columns are removed)
   }
   PetscCall(MatDestroy(&Bd));
-  if (!set) PetscCall(MatFilter(AinvBd, PETSC_SMALL, PETSC_FALSE, PETSC_FALSE));
+  if (set == PETSC_FALSE) PetscCall(MatFilter(AinvBd, PETSC_SMALL, PETSC_FALSE, PETSC_FALSE));
   if (D && !*S) {
     PetscCall(MatGetLocalSize(D, &m, &n));
     PetscCall(MatGetSize(D, &M, &N));
@@ -539,7 +539,7 @@ PetscErrorCode MatSchurComplementComputeExplicitOperator(Mat A, Mat *S)
     PetscCall(MatSetType(*S, mtype));
   }
   PetscCall(MatMatMult(C, AinvBd, *S ? MAT_REUSE_MATRIX : MAT_INITIAL_MATRIX, PETSC_DETERMINE, S));
-  if (!set) PetscCall(MatDestroy(&AinvBd));
+  if (set == PETSC_FALSE) PetscCall(MatDestroy(&AinvBd));
   else {
     PetscCall(MatScale(AinvBd, -1.0));
     PetscCall(MatFilter(AinvBd, PETSC_MACHINE_EPSILON, PETSC_FALSE, PETSC_FALSE));
@@ -547,27 +547,27 @@ PetscErrorCode MatSchurComplementComputeExplicitOperator(Mat A, Mat *S)
   }
   if (D) {
     PetscCall(PetscObjectTypeCompareAny((PetscObject)D, &flg, MATSEQSBAIJ, MATMPISBAIJ, ""));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(MatIsSymmetricKnown(A, &set, &symm));
-      if (!set || !symm) PetscCall(MatConvert(D, MATBAIJ, MAT_INITIAL_MATRIX, &E)); /* convert the (1,1) block to nonsymmetric storage for MatAXPY() */
+      if (set == PETSC_FALSE || symm == PETSC_FALSE) PetscCall(MatConvert(D, MATBAIJ, MAT_INITIAL_MATRIX, &E)); /* convert the (1,1) block to nonsymmetric storage for MatAXPY() */
     }
-    PetscCall(MatAXPY(*S, -1.0, E ? E : D, DIFFERENT_NONZERO_PATTERN));        /* calls Mat[Get|Restore]RowUpperTriangular(), so only the upper triangular part is valid with symmetric storage */
-    if (!E && flg) PetscCall(MatConvert(*S, MATSBAIJ, MAT_INPLACE_MATRIX, S)); /* if A is symmetric and the (1,1) block is a MatSBAIJ, return S as a MatSBAIJ since the lower triangular part is invalid */
+    PetscCall(MatAXPY(*S, -1.0, E ? E : D, DIFFERENT_NONZERO_PATTERN));                      /* calls Mat[Get|Restore]RowUpperTriangular(), so only the upper triangular part is valid with symmetric storage */
+    if (!E && flg == PETSC_TRUE) PetscCall(MatConvert(*S, MATSBAIJ, MAT_INPLACE_MATRIX, S)); /* if A is symmetric and the (1,1) block is a MatSBAIJ, return S as a MatSBAIJ since the lower triangular part is invalid */
   }
   PetscCall(MatDestroy(&E));
   PetscCall(MatScale(*S, -1.0));
   PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%sexplicit_operator_", ((PetscObject)A)->prefix ? ((PetscObject)A)->prefix : ""));
   PetscCall(MatSetOptionsPrefix(*S, prefix));
   PetscObjectOptionsBegin((PetscObject)*S);
-  PetscCall(PetscOptionsFList("-mat_type", "Matrix type", "MatSetType", MatList, !E && flg ? MATSBAIJ : mtype, type, sizeof(type), &set));
-  if (set) PetscCall(MatConvert(*S, type, MAT_INPLACE_MATRIX, S));
+  PetscCall(PetscOptionsFList("-mat_type", "Matrix type", "MatSetType", MatList, !E && flg == PETSC_TRUE ? MATSBAIJ : mtype, type, sizeof(type), &set));
+  if (set == PETSC_TRUE) PetscCall(MatConvert(*S, type, MAT_INPLACE_MATRIX, S));
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-mat_symmetric", "Sets the MAT_SYMMETRIC option", "MatSetOption", flg, &flg, &set));
-  if (set) PetscCall(MatSetOption(*S, MAT_SYMMETRIC, flg));
+  if (set == PETSC_TRUE) PetscCall(MatSetOption(*S, MAT_SYMMETRIC, flg));
   if (PetscDefined(USE_COMPLEX)) {
     flg = PETSC_FALSE;
     PetscCall(PetscOptionsBool("-mat_hermitian", "Sets the MAT_HERMITIAN option", "MatSetOption", flg, &flg, &set));
-    if (set) PetscCall(MatSetOption(*S, MAT_HERMITIAN, flg));
+    if (set == PETSC_TRUE) PetscCall(MatSetOption(*S, MAT_HERMITIAN, flg));
   }
   PetscOptionsEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -719,7 +719,7 @@ PetscErrorCode MatSchurComplementSetAinvType(Mat S, MatSchurComplementAinvType a
   PetscFunctionBegin;
   PetscValidHeaderSpecific(S, MAT_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)S, MATSCHURCOMPLEMENT, &isschur));
-  if (!isschur) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isschur == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscValidLogicalCollectiveEnum(S, ainvtype, 2);
   schur = (Mat_SchurComplement *)S->data;
   PetscCheck(ainvtype == MAT_SCHUR_COMPLEMENT_AINV_DIAG || ainvtype == MAT_SCHUR_COMPLEMENT_AINV_LUMP || ainvtype == MAT_SCHUR_COMPLEMENT_AINV_BLOCK_DIAG || ainvtype == MAT_SCHUR_COMPLEMENT_AINV_FULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unknown MatSchurComplementAinvType: %d", (int)ainvtype);
@@ -750,7 +750,7 @@ PetscErrorCode MatSchurComplementGetAinvType(Mat S, MatSchurComplementAinvType *
   PetscFunctionBegin;
   PetscValidHeaderSpecific(S, MAT_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)S, MATSCHURCOMPLEMENT, &isschur));
-  PetscCheck(isschur, PetscObjectComm((PetscObject)S), PETSC_ERR_ARG_WRONG, "Not for type %s", ((PetscObject)S)->type_name);
+  PetscCheck(isschur == PETSC_TRUE, PetscObjectComm((PetscObject)S), PETSC_ERR_ARG_WRONG, "Not for type %s", ((PetscObject)S)->type_name);
   schur = (Mat_SchurComplement *)S->data;
   if (ainvtype) *ainvtype = schur->ainvtype;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -803,17 +803,17 @@ PetscErrorCode MatCreateSchurComplementPmat(Mat A00, Mat A01, Mat A10, Mat A11, 
 
     if (ainvtype == MAT_SCHUR_COMPLEMENT_AINV_LUMP || ainvtype == MAT_SCHUR_COMPLEMENT_AINV_DIAG) {
       PetscCall(PetscObjectTypeCompare((PetscObject)A01, MATTRANSPOSEVIRTUAL, &flg));
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         PetscCall(MatTransposeGetMat(A01, &T));
         PetscCall(MatTranspose(T, MAT_INITIAL_MATRIX, &AdB));
       } else {
         PetscCall(PetscObjectTypeCompare((PetscObject)A01, MATHERMITIANTRANSPOSEVIRTUAL, &flg));
-        if (flg) {
+        if (flg == PETSC_TRUE) {
           PetscCall(MatHermitianTransposeGetMat(A01, &T));
           PetscCall(MatHermitianTranspose(T, MAT_INITIAL_MATRIX, &AdB));
         }
       }
-      if (!flg) PetscCall(MatDuplicate(A01, MAT_COPY_VALUES, &AdB));
+      if (flg == PETSC_FALSE) PetscCall(MatDuplicate(A01, MAT_COPY_VALUES, &AdB));
       else {
         PetscScalar shift, scale;
 
@@ -968,7 +968,7 @@ static PetscErrorCode MatProductSymbolic_SchurComplement_Dense(Mat C)
   PetscFunctionBegin;
   PetscCall(MatSetSizes(C, m, n, M, N));
   PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)C, &flg, MATSEQDENSE, MATMPIDENSE, ""));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(MatSetType(C, ((PetscObject)B)->type_name));
     PetscCall(MatSetVecType(C, B->defaultvectype));
     C->ops->productsymbolic = MatProductSymbolic_SchurComplement_Dense;
@@ -1028,7 +1028,7 @@ static PetscErrorCode MatProductSetFromOptions_SchurComplement_Any(Mat C)
   if (product->type == MATPRODUCT_ABC || product->type == MATPRODUCT_AtB) PetscFunctionReturn(PETSC_SUCCESS);
   /* A * S not yet supported (should be easy though) */
   PetscCall(PetscObjectTypeCompare((PetscObject)S, MATSCHURCOMPLEMENT, &isschur));
-  if (!isschur) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isschur == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
 
   Na = (Mat_SchurComplement *)S->data;
   if (Na->D) {

@@ -8,7 +8,7 @@ static PetscErrorCode CheckIdle(PetscDeviceContext dctx, const char operation[])
 
   PetscFunctionBegin;
   PetscCall(PetscDeviceContextQueryIdle(dctx, &idle));
-  if (!idle) {
+  if (idle == PETSC_FALSE) {
     PetscCall(PetscDeviceContextView(dctx, NULL));
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscDeviceContext was not idle after %s!", operation);
   }
@@ -67,10 +67,10 @@ static PetscErrorCode TestDelay(PetscDeviceContext dctx)
   PetscCall(PetscDeviceContextDelay(other, 0.1));
   PetscCall(PetscTime(&end));
   PetscCall(PetscDeviceContextQueryIdle(other, &idle));
-  if (synchronous) {
-    PetscCheck(idle, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Context is not idle after a synchronous delay");
+  if (synchronous == PETSC_TRUE) {
+    PetscCheck(idle == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Context is not idle after a synchronous delay");
     PetscCheck(end - start >= 0.09, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Synchronous delay returned too early: %g seconds", (double)(end - start));
-  } else PetscCheck(!idle, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Delayed device context is unexpectedly idle");
+  } else PetscCheck(idle == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Delayed device context is unexpectedly idle");
   PetscCall(PetscDeviceContextSynchronize(other));
   PetscCall(CheckIdle(other, "synchronizing a delayed context"));
   PetscCall(PetscDeviceContextDestroy(&other));

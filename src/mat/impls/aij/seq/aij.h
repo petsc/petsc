@@ -186,7 +186,7 @@ typedef struct {
     const PetscBool oldvalues = (PetscBool)(A != PETSC_NULLPTR); \
     PetscInt        nonew = 0, nounused = 0; \
     PetscBool       roworiented = PETSC_FALSE; \
-    if (oldvalues) { \
+    if (oldvalues == PETSC_TRUE) { \
       nonew       = ((Mat_SeqAIJ *)(A)->data)->nonew; \
       nounused    = ((Mat_SeqAIJ *)(A)->data)->nounused; \
       roworiented = ((Mat_SeqAIJ *)(A)->data)->roworiented; \
@@ -197,14 +197,14 @@ typedef struct {
   { \
     PetscBool ignore_ltriangular = PETSC_FALSE, getrow_utriangular = PETSC_FALSE; \
     MatSeqXAIJGetOptions_Private(A); \
-    if (oldvalues) { \
+    if (oldvalues == PETSC_TRUE) { \
       ignore_ltriangular = ((Mat_SeqSBAIJ *)(A)->data)->ignore_ltriangular; \
       getrow_utriangular = ((Mat_SeqSBAIJ *)(A)->data)->getrow_utriangular; \
     } \
     (void)0
 
 #define MatSeqXAIJRestoreOptions_Private(A) \
-  if (oldvalues) { \
+  if (oldvalues == PETSC_TRUE) { \
     ((Mat_SeqAIJ *)(A)->data)->nonew       = nonew; \
     ((Mat_SeqAIJ *)(A)->data)->nounused    = nounused; \
     ((Mat_SeqAIJ *)(A)->data)->roworiented = roworiented; \
@@ -213,7 +213,7 @@ typedef struct {
   (void)0
 
 #define MatSeqSBAIJRestoreOptions_Private(A) \
-  if (oldvalues) { \
+  if (oldvalues == PETSC_TRUE) { \
     ((Mat_SeqSBAIJ *)(A)->data)->ignore_ltriangular = ignore_ltriangular; \
     ((Mat_SeqSBAIJ *)(A)->data)->getrow_utriangular = getrow_utriangular; \
   } \
@@ -236,7 +236,7 @@ static inline PetscErrorCode MatXAIJDeallocatea(Mat A, PetscScalar **array)
   Mat_SeqAIJ *a = (Mat_SeqAIJ *)A->data;
 
   PetscFunctionBegin;
-  if (a->free_a) PetscCall(PetscShmgetDeallocateArray((void **)array));
+  if (a->free_a == PETSC_TRUE) PetscCall(PetscShmgetDeallocateArray((void **)array));
   a->free_a = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -249,9 +249,9 @@ static inline PetscErrorCode MatSeqXAIJFreeAIJ(Mat AA, MatScalar **a, PetscInt *
   Mat_SeqAIJ *A = (Mat_SeqAIJ *)AA->data;
 
   PetscFunctionBegin;
-  if (A->free_a) PetscCall(PetscShmgetDeallocateArray((void **)a));
-  if (A->free_ij) PetscCall(PetscShmgetDeallocateArray((void **)j));
-  if (A->free_ij) PetscCall(PetscShmgetDeallocateArray((void **)i));
+  if (A->free_a == PETSC_TRUE) PetscCall(PetscShmgetDeallocateArray((void **)a));
+  if (A->free_ij == PETSC_TRUE) PetscCall(PetscShmgetDeallocateArray((void **)j));
+  if (A->free_ij == PETSC_TRUE) PetscCall(PetscShmgetDeallocateArray((void **)i));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 /*

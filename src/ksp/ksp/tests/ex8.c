@@ -83,7 +83,7 @@ int main(int argc, char **args)
      -random_sol forms a solution vector with random components.
   */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-random_exact_sol", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rctx));
     PetscCall(PetscRandomSetFromOptions(rctx));
     PetscCall(VecSetRandom(u, rctx));
@@ -105,7 +105,7 @@ int main(int argc, char **args)
   PetscCall(KSPSetTolerances(ksp, 1.e-2 / ((m + 1) * (n + 1)), PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-setfromoptions_first", &setfromoptions_first, NULL));
-  if (setfromoptions_first) {
+  if (setfromoptions_first == PETSC_TRUE) {
     /* code path for changing from KSPLSQR to KSPREONLY */
     PetscCall(KSPSetFromOptions(ksp));
   }
@@ -125,7 +125,7 @@ int main(int argc, char **args)
   PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "Configure with MUMPS if you want to run this example in parallel");
 #endif
 
-  if (!setfromoptions_first) {
+  if (setfromoptions_first == PETSC_FALSE) {
     /* when -setfromoptions_first is true, do not call KSPSetFromOptions() again and stick to KSPPREONLY */
     PetscCall(KSPSetFromOptions(ksp));
   }
@@ -137,7 +137,7 @@ int main(int argc, char **args)
   PetscCall(PCFactorGetMatrix(pc, &F));
   PetscCall(MatGetInertia(F, &in, NULL, NULL));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "INERTIA=%" PetscInt_FMT "\n", in));
-  if (solve) {
+  if (solve == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Solving the intermediate KSP\n"));
     PetscCall(KSPSolve(ksp, b, x));
   } else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "NOT Solving the intermediate KSP\n"));
@@ -146,7 +146,7 @@ int main(int argc, char **args)
                       Solve the linear system
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &B));
-  if (sameA) {
+  if (sameA == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Setting A\n"));
     PetscCall(MatAXPY(A, 1.1, B, DIFFERENT_NONZERO_PATTERN));
     PetscCall(KSPSetOperators(ksp, A, A));

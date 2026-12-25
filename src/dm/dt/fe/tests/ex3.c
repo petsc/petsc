@@ -72,7 +72,7 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
     PetscBool flg;
 
     PetscCall(PetscStrcmp(name, names[i], &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       options->exactSol = functions[i];
       break;
     }

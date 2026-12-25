@@ -341,7 +341,7 @@ static PetscErrorCode MatUpdate_LMVMBrdn(Mat B, Vec X, Vec F)
 
   PetscFunctionBegin;
   if (!lmvm->m) PetscFunctionReturn(PETSC_SUCCESS);
-  if (lmvm->prev_set) {
+  if (lmvm->prev_set == PETSC_TRUE) {
     LMBasis    Y;
     PetscInt   oldest, next;
     Vec        Fprev_old   = NULL;
@@ -351,7 +351,7 @@ static PetscErrorCode MatUpdate_LMVMBrdn(Mat B, Vec X, Vec F)
     PetscCall(MatLMVMGetRange(B, &oldest, &next));
     PetscCall(MatLMVMGetUpdatedBasis(B, LMBASIS_Y, &Y, NULL, NULL));
 
-    if (cache_YtFprev) {
+    if (cache_YtFprev == PETSC_TRUE) {
       if (!brdn->YtFprev) PetscCall(LMBasisCreateRow(Y, &brdn->YtFprev));
       PetscCall(LMBasisGetWorkVec(Y, &Fprev_old));
       PetscCall(MatLMVMGetUpdatedProducts(B, LMBASIS_Y, LMBASIS_Y, LMBLOCK_UPPER_TRIANGLE, &YtY));
@@ -364,7 +364,7 @@ static PetscErrorCode MatUpdate_LMVMBrdn(Mat B, Vec X, Vec F)
     PetscCall(VecAYPX(lmvm->Fprev, -1.0, F));
     /* Accept the update */
     PetscCall(MatUpdateKernel_LMVM(B, lmvm->Xprev, lmvm->Fprev));
-    if (cache_YtFprev) {
+    if (cache_YtFprev == PETSC_TRUE) {
       PetscInt oldest_new, next_new;
 
       PetscCall(MatLMVMGetRange(B, &oldest_new, &next_new));
@@ -376,7 +376,7 @@ static PetscErrorCode MatUpdate_LMVMBrdn(Mat B, Vec X, Vec F)
       PetscCall(LMProductsRestoreNextColumn(YtY, &YtFprev_old));
       PetscCall(LMBasisRestoreWorkVec(Y, &Fprev_old));
     }
-  } else if (cache_YtFprev) {
+  } else if (cache_YtFprev == PETSC_TRUE) {
     LMBasis Y;
 
     PetscCall(MatLMVMGetUpdatedBasis(B, LMBASIS_Y, &Y, NULL, NULL));

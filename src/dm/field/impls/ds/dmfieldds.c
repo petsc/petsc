@@ -41,14 +41,14 @@ static PetscErrorCode DMFieldView_DS(DMField field, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   disc = dsfield->disc[0];
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "PetscDS field %" PetscInt_FMT "\n", dsfield->fieldNum));
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscObjectView(disc, viewer));
     PetscCall(PetscViewerASCIIPopTab(viewer));
   }
   PetscCall(PetscViewerASCIIPushTab(viewer));
-  PetscCheck(!dsfield->multifieldVec, PetscObjectComm((PetscObject)field), PETSC_ERR_SUP, "View of subfield not implemented yet");
+  PetscCheck(dsfield->multifieldVec == PETSC_FALSE, PetscObjectComm((PetscObject)field), PETSC_ERR_SUP, "View of subfield not implemented yet");
   PetscCall(VecView(dsfield->vec, viewer));
   PetscCall(PetscViewerASCIIPopTab(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -131,7 +131,7 @@ static PetscErrorCode DMFieldRestoreClosure_Internal(DMField field, PetscInt cel
   PetscSection s;
 
   PetscFunctionBeginHot;
-  if (*isDG) {
+  if (*isDG == PETSC_TRUE) {
     PetscCall(DMRestoreWorkArray(dsfield->dmDG, *Nc, MPIU_SCALAR, values));
   } else {
     PetscCall(DMFieldGetDM(field, &fdm));
@@ -169,14 +169,14 @@ static PetscErrorCode DMFieldEvaluateFE_DS(DMField field, IS pointIS, PetscQuadr
   /* TODO: batch */
   PetscCall(PetscObjectTypeCompare((PetscObject)pointIS, ISSTRIDE, &isStride));
   PetscCall(ISGetLocalSize(pointIS, &numCells));
-  if (isStride) PetscCall(ISStrideGetInfo(pointIS, &sfirst, &stride));
+  if (isStride == PETSC_TRUE) PetscCall(ISStrideGetInfo(pointIS, &sfirst, &stride));
   else PetscCall(ISGetIndices(pointIS, &points));
   PetscCheck(classid == PETSCFE_CLASSID, PetscObjectComm((PetscObject)field), PETSC_ERR_SUP, "Not implemented");
   fe = (PetscFE)disc;
   PetscCall(PetscFEGetDimension(fe, &feDim));
   PetscCall(PetscFECreateTabulation(fe, 1, nq, qpoints, K, &T));
   for (i = 0; i < numCells; i++) {
-    PetscInt           c = isStride ? (sfirst + i * stride) : points[i];
+    PetscInt           c = isStride == PETSC_TRUE ? (sfirst + i * stride) : points[i];
     PetscInt           closureSize;
     const PetscScalar *array;
     PetscScalar       *elem = NULL;
@@ -220,7 +220,7 @@ static PetscErrorCode DMFieldEvaluateFE_DS(DMField field, IS pointIS, PetscQuadr
     PetscCall(DMFieldRestoreClosure_Internal(field, c, &isDG, &closureSize, &array, &elem));
   }
   PetscCall(PetscTabulationDestroy(&T));
-  if (!isStride) PetscCall(ISRestoreIndices(pointIS, &points));
+  if (isStride == PETSC_FALSE) PetscCall(ISRestoreIndices(pointIS, &points));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -695,7 +695,7 @@ PetscErrorCode DMFieldGetFVQuadrature_Internal(DMField field, IS pointIS, PetscQ
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMPLEX, &isplex));
   PetscCall(ISGetLocalSize(pointIS, &n));
-  if (isplex && n) {
+  if (isplex == PETSC_TRUE && n) {
     PetscCall(DMGetDimension(dm, &dim));
     PetscCall(ISGetIndices(pointIS, &points));
     PetscCall(DMPlexGetCellType(dm, points[0], &ct));
@@ -979,7 +979,7 @@ static PetscErrorCode DMFieldComputeFaceData_DS(DMField field, IS pointIS, Petsc
         co[p][s][2] = -1;
       }
     }
-    numOrient = found ? maxOrient + 1 - minOrient : 0;
+    numOrient = found == PETSC_TRUE ? maxOrient + 1 - minOrient : 0;
     PetscCall(DMPlexGetCone(K, 0, &coneK));
     /* count all (face,orientation) doubles that appear */
     PetscCall(PetscCalloc2(numOrient, &orients, numOrient, &orientPoints));
@@ -1144,7 +1144,7 @@ PetscErrorCode DMFieldCreateDSWithDG(DM dm, DM dmDG, PetscInt fieldNum, Vec vec,
     PetscCall(PetscObjectGetClassId(disc, &id));
     isContainer = (id == PETSC_CONTAINER_CLASSID) ? PETSC_TRUE : PETSC_FALSE;
   }
-  if (!disc || isContainer) {
+  if (!disc || isContainer == PETSC_TRUE) {
     MPI_Comm       comm = PetscObjectComm((PetscObject)dm);
     PetscFE        fe;
     DMPolytopeType ct = DM_POLYTOPE_UNKNOWN;

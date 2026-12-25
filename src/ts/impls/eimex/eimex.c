@@ -104,13 +104,13 @@ static PetscErrorCode TSStep_EIMEX(TS ts)
 
   PetscCall(TSEvaluateStep(ts, ns, ts->vec_sol, NULL)); /*update ts solution */
 
-  if (ext->ord_adapt && ext->nstages < ext->max_rows) {
+  if (ext->ord_adapt == PETSC_TRUE && ext->nstages < ext->max_rows) {
     accept = PETSC_FALSE;
-    while (!accept && ext->nstages < ext->max_rows) {
+    while (accept == PETSC_FALSE && ext->nstages < ext->max_rows) {
       PetscCall(TSErrorWeightedNorm(ts, ts->vec_sol, T[Map(ext->nstages - 1, ext->nstages - 2, ext->nstages)], ts->adapt->wnormtype, &local_error, &local_error_a, &local_error_r));
       accept = (local_error < 1.0) ? PETSC_TRUE : PETSC_FALSE;
 
-      if (!accept) { /* add one more stage*/
+      if (accept == PETSC_FALSE) { /* add one more stage*/
         PetscCall(TSStage_EIMEX(ts, ext->nstages));
         ext->nstages++;
         ext->row_ind++;
@@ -325,10 +325,10 @@ static PetscErrorCode TSSetUp_EIMEX(TS ts)
   if (-1 == ext->row_ind && -1 == ext->col_ind) {
     PetscCall(TSEIMEXSetRowCol(ts, ext->max_rows, ext->max_rows));
   } else { /* ext->row_ind and col_ind already set */
-    if (ext->ord_adapt) PetscCall(PetscInfo(ts, "Order adaptivity is enabled and TSEIMEXSetRowCol or -ts_eimex_row_col option will take no effect\n"));
+    if (ext->ord_adapt == PETSC_TRUE) PetscCall(PetscInfo(ts, "Order adaptivity is enabled and TSEIMEXSetRowCol or -ts_eimex_row_col option will take no effect\n"));
   }
 
-  if (ext->ord_adapt) {
+  if (ext->ord_adapt == PETSC_TRUE) {
     ext->nstages = 2; /* Start with the 2-stage scheme */
     PetscCall(TSEIMEXSetRowCol(ts, ext->nstages, ext->nstages));
   } else {
@@ -362,9 +362,9 @@ static PetscErrorCode TSSetFromOptions_EIMEX(TS ts, PetscOptionItems PetscOption
   {
     PetscBool flg;
     PetscCall(PetscOptionsInt("-ts_eimex_max_rows", "Define the maximum number of rows used", "TSEIMEXSetMaxRows", nrows, &nrows, &flg)); /* default value 3 */
-    if (flg) PetscCall(TSEIMEXSetMaxRows(ts, nrows));
+    if (flg == PETSC_TRUE) PetscCall(TSEIMEXSetMaxRows(ts, nrows));
     PetscCall(PetscOptionsIntArray("-ts_eimex_row_col", "Return the specific term in the T table", "TSEIMEXSetRowCol", tindex, &np, &flg));
-    if (flg) PetscCall(TSEIMEXSetRowCol(ts, tindex[0], tindex[1]));
+    if (flg == PETSC_TRUE) PetscCall(TSEIMEXSetRowCol(ts, tindex[0], tindex[1]));
     PetscCall(PetscOptionsBool("-ts_eimex_order_adapt", "Solve the problem with adaptive order", "TSEIMEXSetOrdAdapt", ext->ord_adapt, &ext->ord_adapt, NULL));
   }
   PetscOptionsHeadEnd();

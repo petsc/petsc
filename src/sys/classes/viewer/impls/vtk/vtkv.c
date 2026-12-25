@@ -105,15 +105,15 @@ static PetscErrorCode PetscViewerFileSetName_VTK(PetscViewer viewer, const char 
     PetscCall(PetscStrcasecmp(name + len - 4, ".vtu", &isvtu));
     PetscCall(PetscStrcasecmp(name + len - 4, ".vtr", &isvtr));
   }
-  if (isvtk) {
+  if (isvtk == PETSC_TRUE) {
     PetscCheck(viewer->format == PETSC_VIEWER_DEFAULT, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_INCOMP, "Cannot use file '%s' with format %s, should have '.vtk' extension", name, PetscViewerFormats[viewer->format]);
-  } else if (isvts) {
+  } else if (isvts == PETSC_TRUE) {
     if (viewer->format == PETSC_VIEWER_DEFAULT) viewer->format = PETSC_VIEWER_VTK_VTS;
     PetscCheck(viewer->format == PETSC_VIEWER_VTK_VTS, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_INCOMP, "Cannot use file '%s' with format %s, should have '.vts' extension", name, PetscViewerFormats[viewer->format]);
-  } else if (isvtu) {
+  } else if (isvtu == PETSC_TRUE) {
     if (viewer->format == PETSC_VIEWER_DEFAULT) viewer->format = PETSC_VIEWER_VTK_VTU;
     PetscCheck(viewer->format == PETSC_VIEWER_VTK_VTU, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_INCOMP, "Cannot use file '%s' with format %s, should have '.vtu' extension", name, PetscViewerFormats[viewer->format]);
-  } else if (isvtr) {
+  } else if (isvtr == PETSC_TRUE) {
     if (viewer->format == PETSC_VIEWER_DEFAULT) viewer->format = PETSC_VIEWER_VTK_VTR;
     PetscCheck(viewer->format == PETSC_VIEWER_VTK_VTR, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_INCOMP, "Cannot use file '%s' with format %s, should have '.vtr' extension", name, PetscViewerFormats[viewer->format]);
   } else SETERRQ(PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_UNKNOWN_TYPE, "File '%s' has unrecognized extension", name);
@@ -155,7 +155,7 @@ static PetscErrorCode PetscViewerVTKAddField_VTK(PetscViewer viewer, PetscObject
 
   PetscFunctionBegin;
   if (vtk->dm) {
-    PetscCheck(!checkdm || dm == vtk->dm, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_INCOMP, "Refusing to write a field from more than one grid to the same VTK file. Set checkdm = PETSC_FALSE to skip this check.");
+    PetscCheck(checkdm == PETSC_FALSE || dm == vtk->dm, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_INCOMP, "Refusing to write a field from more than one grid to the same VTK file. Set checkdm = PETSC_FALSE to skip this check.");
   } else {
     PetscCall(PetscObjectReference(dm));
     vtk->dm = dm;

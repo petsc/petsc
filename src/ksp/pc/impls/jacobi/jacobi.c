@@ -215,7 +215,7 @@ static PetscErrorCode PCSetUp_Jacobi(PC pc)
       PetscCall(MatGetRowSumAbs(pc->pmat, diag));
       // fix negative rows (eg, negative definite) -- this could be done for all, not needed for userowmax
       PetscCall(MatIsSPDKnown(pc->pmat, &isset, &isspd));
-      if (jac->fixdiag && (!isset || !isspd)) {
+      if (jac->fixdiag == PETSC_TRUE && (isset == PETSC_FALSE || isspd == PETSC_FALSE)) {
         PetscScalar       *x2;
         const PetscScalar *x;
         Vec                true_diag;
@@ -232,7 +232,7 @@ static PetscErrorCode PCSetUp_Jacobi(PC pc)
         }
         PetscCall(VecRestoreArrayRead(true_diag, &x));
         PetscCall(VecRestoreArray(diag, &x2));
-        PetscCheck(!jac->useabs || !negflag, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_INCOMP, "Jacobi use_abs and l1 not compatible with negative diagonal");
+        PetscCheck(jac->useabs == PETSC_FALSE || negflag == PETSC_FALSE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_INCOMP, "Jacobi use_abs and l1 not compatible with negative diagonal");
         PetscCall(VecDestroy(&true_diag));
       }
       if (jac->scale != 1.0) {
@@ -250,9 +250,9 @@ static PetscErrorCode PCSetUp_Jacobi(PC pc)
       break;
     }
     PetscCall(VecReciprocal(diag));
-    if (jac->useabs) PetscCall(VecAbs(diag));
+    if (jac->useabs == PETSC_TRUE) PetscCall(VecAbs(diag));
     PetscCall(MatIsSPDKnown(pc->pmat, &isset, &isspd));
-    if (jac->fixdiag && (!isset || !isspd)) {
+    if (jac->fixdiag == PETSC_TRUE && (isset == PETSC_FALSE || isspd == PETSC_FALSE)) {
       PetscCount nzeros;
 
       PetscCall(VecReplaceZeros(diag, 1.0, &nzeros));
@@ -291,7 +291,7 @@ static PetscErrorCode PCSetUp_Jacobi(PC pc)
     PetscCall(VecRestoreArray(diagsqrt, &x));
     PetscCall(VecLockReadPush(diagsqrt));
   }
-  if (zeroflag) PetscCall(PetscInfo(pc, "Zero detected in diagonal of matrix, using 1 at those locations\n"));
+  if (zeroflag == PETSC_TRUE) PetscCall(PetscInfo(pc, "Zero detected in diagonal of matrix, using 1 at those locations\n"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -430,7 +430,7 @@ static PetscErrorCode PCSetFromOptions_Jacobi(PC pc, PetscOptionItems PetscOptio
   PetscCall(PCJacobiGetType(pc, &deflt));
   PetscOptionsHeadBegin(PetscOptionsObject, "Jacobi options");
   PetscCall(PetscOptionsEnum("-pc_jacobi_type", "How to construct diagonal matrix", "PCJacobiSetType", PCJacobiTypes, (PetscEnum)deflt, (PetscEnum *)&type, &flg));
-  if (flg) PetscCall(PCJacobiSetType(pc, type));
+  if (flg == PETSC_TRUE) PetscCall(PCJacobiSetType(pc, type));
   PetscCall(PetscOptionsBool("-pc_jacobi_abs", "Use absolute values of diagonal entries", "PCJacobiSetUseAbs", jac->useabs, &jac->useabs, NULL));
   PetscCall(PetscOptionsBool("-pc_jacobi_fixdiagonal", "Fix null terms on diagonal", "PCJacobiSetFixDiagonal", jac->fixdiag, &jac->fixdiag, NULL));
   PetscCall(PetscOptionsRangeReal("-pc_jacobi_rowl1_scale", "scaling of off-diagonal elements for rowl1", "PCJacobiSetRowl1Scale", jac->scale, &jac->scale, NULL, 0.0, 1.0));
@@ -445,7 +445,7 @@ static PetscErrorCode PCView_Jacobi(PC pc, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PCJacobiType      type;
     PetscBool         useAbs, fixdiag;
     PetscViewerFormat format;
@@ -456,8 +456,8 @@ static PetscErrorCode PCView_Jacobi(PC pc, PetscViewer viewer)
     PetscCall(PCJacobiGetFixDiagonal(pc, &fixdiag));
     PetscCall(PCJacobiGetRowl1Scale(pc, &scale));
     if (type == PC_JACOBI_ROWL1)
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  type %s%s%s (l1-norm off-diagonal scaling %e)\n", PCJacobiTypes[type], useAbs ? ", using absolute value of entries" : "", !fixdiag ? ", not checking null diagonal entries" : "", (double)scale));
-    else PetscCall(PetscViewerASCIIPrintf(viewer, "  type %s%s%s\n", PCJacobiTypes[type], useAbs ? ", using absolute value of entries" : "", !fixdiag ? ", not checking null diagonal entries" : ""));
+      PetscCall(PetscViewerASCIIPrintf(viewer, "  type %s%s%s (l1-norm off-diagonal scaling %e)\n", PCJacobiTypes[type], useAbs == PETSC_TRUE ? ", using absolute value of entries" : "", fixdiag == PETSC_FALSE ? ", not checking null diagonal entries" : "", (double)scale));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "  type %s%s%s\n", PCJacobiTypes[type], useAbs == PETSC_TRUE ? ", using absolute value of entries" : "", fixdiag == PETSC_FALSE ? ", not checking null diagonal entries" : ""));
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO_DETAIL && jac->diag) PetscCall(VecView(jac->diag, viewer));
   }

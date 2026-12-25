@@ -64,7 +64,7 @@ static PetscErrorCode MatFDColoringView_Draw(MatFDColoring fd, PetscViewer viewe
   PetscFunctionBegin;
   PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
   PetscCall(PetscDrawIsNull(draw, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   xr = fd->N;
   yr = fd->M;
@@ -121,9 +121,9 @@ PetscErrorCode MatFDColoringView(MatFDColoring c, PetscViewer viewer)
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isdraw) {
+  if (isdraw == PETSC_TRUE) {
     PetscCall(MatFDColoringView_Draw(c, viewer));
-  } else if (isascii) {
+  } else if (isascii == PETSC_TRUE) {
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)c, viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Error tolerance=%g\n", (double)c->error_rel));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Umin=%g\n", (double)c->umin));
@@ -240,9 +240,9 @@ PetscErrorCode MatFDColoringSetUp(Mat mat, ISColoring iscoloring, MatFDColoring 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscValidHeaderSpecific(color, MAT_FDCOLORING_CLASSID, 3);
-  if (color->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (color->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectCompareId((PetscObject)mat, color->matid, &eq));
-  PetscCheck(eq, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONG, "Matrix used with MatFDColoringSetUp() must be that used with MatFDColoringCreate()");
+  PetscCheck(eq == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONG, "Matrix used with MatFDColoringSetUp() must be that used with MatFDColoringCreate()");
 
   PetscCall(PetscLogEventBegin(MAT_FDColoringSetUp, mat, 0, 0, 0));
   PetscUseTypeMethod(mat, fdcoloringsetup, iscoloring, color);
@@ -350,14 +350,14 @@ PetscErrorCode MatFDColoringSetFromOptions(MatFDColoring matfd)
   PetscCall(PetscOptionsReal("-mat_fd_coloring_err", "Square root of relative error in function", "MatFDColoringSetParameters", matfd->error_rel, &matfd->error_rel, NULL));
   PetscCall(PetscOptionsReal("-mat_fd_coloring_umin", "Minimum allowable u magnitude", "MatFDColoringSetParameters", matfd->umin, &matfd->umin, NULL));
   PetscCall(PetscOptionsString("-mat_fd_type", "Algorithm to compute h, wp or ds", "MatFDColoringCreate", matfd->htype, value, sizeof(value), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     if (value[0] == 'w' && value[1] == 'p') matfd->htype = "wp";
     else if (value[0] == 'd' && value[1] == 's') matfd->htype = "ds";
     else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown finite differencing type %s", value);
   }
   PetscCall(PetscOptionsInt("-mat_fd_coloring_brows", "Number of block rows", "MatFDColoringSetBlockSize", matfd->brows, &matfd->brows, NULL));
   PetscCall(PetscOptionsInt("-mat_fd_coloring_bcols", "Number of block columns", "MatFDColoringSetBlockSize", matfd->bcols, &matfd->bcols, &flg));
-  if (flg && matfd->bcols > matfd->ncolors) {
+  if (flg == PETSC_TRUE && matfd->bcols > matfd->ncolors) {
     /* input bcols cannot be > matfd->ncolors, thus set it as ncolors */
     matfd->bcols = matfd->ncolors;
   }
@@ -416,7 +416,7 @@ static PetscErrorCode MatFDColoringViewFromOptions(MatFDColoring fd, const char 
   } else {
     PetscCall(PetscOptionsCreateViewer(PetscObjectComm((PetscObject)fd), ((PetscObject)fd)->options, ((PetscObject)fd)->prefix, optionname, &viewer, &format, &flg));
   }
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscViewerPushFormat(viewer, format));
     PetscCall(MatFDColoringView(fd, viewer));
     PetscCall(PetscViewerPopFormat(viewer));
@@ -453,7 +453,7 @@ PetscErrorCode MatFDColoringCreate(Mat mat, ISColoring iscoloring, MatFDColoring
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscAssertPointer(color, 3);
-  PetscCheck(mat->assembled, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Matrix must be assembled by calls to MatAssemblyBegin/End();");
+  PetscCheck(mat->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Matrix must be assembled by calls to MatAssemblyBegin/End();");
   PetscCall(PetscLogEventBegin(MAT_FDColoringCreate, mat, 0, 0, 0));
   PetscCall(MatGetSize(mat, &M, &N));
   PetscCheck(M == N, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Only for square matrices");
@@ -597,15 +597,15 @@ PetscErrorCode MatFDColoringApply(Mat J, MatFDColoring coloring, Vec x1, void *s
   PetscValidHeaderSpecific(coloring, MAT_FDCOLORING_CLASSID, 2);
   PetscValidHeaderSpecific(x1, VEC_CLASSID, 3);
   PetscCall(PetscObjectCompareId((PetscObject)J, coloring->matid, &eq));
-  PetscCheck(eq, PetscObjectComm((PetscObject)J), PETSC_ERR_ARG_WRONG, "Matrix used with MatFDColoringApply() must be that used with MatFDColoringCreate()");
+  PetscCheck(eq == PETSC_TRUE, PetscObjectComm((PetscObject)J), PETSC_ERR_ARG_WRONG, "Matrix used with MatFDColoringApply() must be that used with MatFDColoringCreate()");
   PetscCheck(coloring->f, PetscObjectComm((PetscObject)J), PETSC_ERR_ARG_WRONGSTATE, "Must call MatFDColoringSetFunction()");
-  PetscCheck(coloring->setupcalled, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call MatFDColoringSetUp()");
+  PetscCheck(coloring->setupcalled == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call MatFDColoringSetUp()");
 
   PetscCall(MatSetUnfactored(J));
   PetscCall(PetscLogEventBegin(MAT_FDColoringApply, coloring, J, x1, 0));
   PetscUseTypeMethod(J, fdcoloringapply, coloring, x1, sctx);
   PetscCall(PetscLogEventEnd(MAT_FDColoringApply, coloring, J, x1, 0));
-  if (!coloring->viewed) {
+  if (coloring->viewed == PETSC_FALSE) {
     PetscCall(MatFDColoringViewFromOptions(coloring, NULL, "-mat_fd_coloring_view"));
     coloring->viewed = PETSC_TRUE;
   }

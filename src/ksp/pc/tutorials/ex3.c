@@ -108,7 +108,7 @@ int main(int argc, char **args)
 
   /* Set exact solution; then compute right-hand-side vector. */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-random_exact_sol", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rctx));
     PetscCall(PetscRandomSetFromOptions(rctx));
     PetscCall(VecSetRandom(u, rctx));
@@ -121,7 +121,7 @@ int main(int argc, char **args)
   /* View the exact solution vector if desired */
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-view_exact_sol", &flg, NULL));
-  if (flg) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
+  if (flg == PETSC_TRUE) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
                 Create the linear solver and set various options

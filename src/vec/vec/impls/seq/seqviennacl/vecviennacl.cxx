@@ -83,19 +83,19 @@ PETSC_EXTERN PetscErrorCode PetscViennaCLInit()
   PetscFunctionBegin;
   /* ViennaCL backend selection: CUDA, OpenCL, or OpenMP */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-viennacl_backend", string, sizeof(string), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     try {
       PetscCall(PetscStrcasecmp(string, "cuda", &flg_cuda));
       PetscCall(PetscStrcasecmp(string, "opencl", &flg_opencl));
       PetscCall(PetscStrcasecmp(string, "openmp", &flg_openmp));
 
       /* A default (sequential) CPU backend is always available - even if OpenMP is not enabled. */
-      if (flg_openmp) viennacl::backend::default_memory_type(viennacl::MAIN_MEMORY);
+      if (flg_openmp == PETSC_TRUE) viennacl::backend::default_memory_type(viennacl::MAIN_MEMORY);
 #if PetscDefined(HAVE_CUDA)
-      else if (flg_cuda) viennacl::backend::default_memory_type(viennacl::CUDA_MEMORY);
+      else if (flg_cuda == PETSC_TRUE) viennacl::backend::default_memory_type(viennacl::CUDA_MEMORY);
 #endif
 #if PetscDefined(HAVE_OPENCL)
-      else if (flg_opencl) viennacl::backend::default_memory_type(viennacl::OPENCL_MEMORY);
+      else if (flg_opencl == PETSC_TRUE) viennacl::backend::default_memory_type(viennacl::OPENCL_MEMORY);
 #endif
       else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, "ViennaCL error: Backend not recognized or available: %s.\n Pass -viennacl_view to see available backends for ViennaCL.", string);
     } catch (std::exception const &ex) {
@@ -106,16 +106,16 @@ PETSC_EXTERN PetscErrorCode PetscViennaCLInit()
 #if PetscDefined(HAVE_OPENCL)
   /* ViennaCL OpenCL device type configuration */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-viennacl_opencl_device_type", string, sizeof(string), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     try {
       PetscCall(PetscStrcasecmp(string, "cpu", &flg));
-      if (flg) viennacl::ocl::set_context_device_type(0, CL_DEVICE_TYPE_CPU);
+      if (flg == PETSC_TRUE) viennacl::ocl::set_context_device_type(0, CL_DEVICE_TYPE_CPU);
 
       PetscCall(PetscStrcasecmp(string, "gpu", &flg));
-      if (flg) viennacl::ocl::set_context_device_type(0, CL_DEVICE_TYPE_GPU);
+      if (flg == PETSC_TRUE) viennacl::ocl::set_context_device_type(0, CL_DEVICE_TYPE_GPU);
 
       PetscCall(PetscStrcasecmp(string, "accelerator", &flg));
-      if (flg) viennacl::ocl::set_context_device_type(0, CL_DEVICE_TYPE_ACCELERATOR);
+      if (flg == PETSC_TRUE) viennacl::ocl::set_context_device_type(0, CL_DEVICE_TYPE_ACCELERATOR);
     } catch (std::exception const &ex) {
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, "ViennaCL error: %s", ex.what());
     }
@@ -124,7 +124,7 @@ PETSC_EXTERN PetscErrorCode PetscViennaCLInit()
 
   /* Print available backends */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-viennacl_view", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "ViennaCL backends available: "));
 #if PetscDefined(HAVE_CUDA)
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "CUDA, "));
@@ -1170,7 +1170,7 @@ static PetscErrorCode VecBindToCPU_SeqAIJViennaCL(Vec V, PetscBool flg)
 {
   PetscFunctionBegin;
   V->boundtocpu = flg;
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(VecViennaCLCopyFromGPU(V));
     V->offloadmask          = PETSC_OFFLOAD_CPU; /* since the CPU code will likely change values in the vector */
     V->ops->dot             = VecDot_Seq;

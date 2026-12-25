@@ -39,7 +39,7 @@ typedef struct {
 PetscErrorCode SNESMSRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (SNESMSRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (SNESMSRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   SNESMSRegisterAllCalled = PETSC_TRUE;
 
   {
@@ -129,7 +129,7 @@ PetscErrorCode SNESMSRegisterDestroy(void)
 PetscErrorCode SNESMSInitializePackage(void)
 {
   PetscFunctionBegin;
-  if (SNESMSPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (SNESMSPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   SNESMSPackageInitialized = PETSC_TRUE;
 
   PetscCall(SNESMSRegisterAll());
@@ -332,7 +332,7 @@ static PetscErrorCode SNESSolve_MS(SNES snes)
   snes->norm = 0;
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)snes));
 
-  if (!snes->vec_func_init_set) PetscCall(SNESComputeFunction(snes, X, F));
+  if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F));
   else snes->vec_func_init_set = PETSC_FALSE;
 
   PetscCall(SNESMSStep_Norms(snes, 0, F));
@@ -391,7 +391,7 @@ static PetscErrorCode SNESView_MS(SNES snes, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "  multi-stage method type: %s\n", tab->name));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  multi-stage method type: %s\n", tab->name));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -413,16 +413,16 @@ static PetscErrorCode SNESSetFromOptions_MS(SNES snes, PetscOptionItems PetscOpt
     PetscCall(PetscMalloc1(count, (char ***)&namelist));
     for (link = SNESMSTableauList, count = 0; link; link = link->next, count++) namelist[count] = link->tab.name;
     PetscCall(PetscOptionsEList("-snes_ms_type", "Multistage smoother type", "SNESMSSetType", (const char *const *)namelist, count, mstype, &choice, &flg));
-    if (flg) PetscCall(SNESMSSetType(snes, namelist[choice]));
+    if (flg == PETSC_TRUE) PetscCall(SNESMSSetType(snes, namelist[choice]));
     PetscCall(PetscFree(namelist));
     PetscCall(SNESMSGetDamping(snes, &damping));
     PetscCall(PetscOptionsReal("-snes_ms_damping", "Damping for multistage method", "SNESMSSetDamping", damping, &damping, &flg));
-    if (flg) PetscCall(SNESMSSetDamping(snes, damping));
+    if (flg == PETSC_TRUE) PetscCall(SNESMSSetDamping(snes, damping));
 
     /* deprecated option */
     PetscCall(PetscOptionsDeprecated("-snes_ms_norms", NULL, "3.20", "Use -snes_norm_schedule always"));
     PetscCall(PetscOptionsBool("-snes_ms_norms", NULL, NULL, norms, &norms, NULL));
-    if (norms) PetscCall(SNESSetNormSchedule(snes, SNES_NORM_ALWAYS));
+    if (norms == PETSC_TRUE) PetscCall(SNESSetNormSchedule(snes, SNES_NORM_ALWAYS));
   }
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -447,13 +447,13 @@ static PetscErrorCode SNESMSSetType_MS(SNES snes, SNESMSType mstype)
   PetscFunctionBegin;
   if (ms->tableau) {
     PetscCall(PetscStrcmp(ms->tableau->name, mstype, &match));
-    if (match) PetscFunctionReturn(PETSC_SUCCESS);
+    if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   }
   for (link = SNESMSTableauList; link; link = link->next) {
     PetscCall(PetscStrcmp(link->tab.name, mstype, &match));
-    if (match) {
+    if (match == PETSC_TRUE) {
       ms->tableau = &link->tab;
-      if (snes->setupcalled) PetscCall(SNESSetUp_MS(snes));
+      if (snes->setupcalled == PETSC_TRUE) PetscCall(SNESSetUp_MS(snes));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
   }

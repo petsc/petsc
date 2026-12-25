@@ -44,7 +44,7 @@ PetscErrorCode KSPSetOptionsPrefix(KSP ksp, const char prefix[])
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
   if (!ksp->pc) PetscCall(KSPGetPC(ksp, &ksp->pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)ksp->pc, PCMPI, &ispcmpi));
-  if (ispcmpi) {
+  if (ispcmpi == PETSC_TRUE) {
     size_t     len;
     const char suffix[] = "mpi_linear_solver_server_";
     char      *newprefix;
@@ -257,9 +257,9 @@ PetscErrorCode KSPMonitorSetFromOptions(KSP ksp, const char opt[], const char na
 
   PetscFunctionBegin;
   PetscCall(PetscStrcmp(opt, "-all_ksp_monitor", &all));
-  if (!all) PetscCall(PetscObjectGetOptionsPrefix((PetscObject)ksp, &prefix));
+  if (all == PETSC_FALSE) PetscCall(PetscObjectGetOptionsPrefix((PetscObject)ksp, &prefix));
   PetscCall(PetscOptionsCreateViewer(PetscObjectComm((PetscObject)ksp), ((PetscObject)ksp)->options, prefix, opt, &viewer, &format, &flg));
-  if (!flg) PetscFunctionReturn(PETSC_SUCCESS);
+  if (flg == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscViewerGetType(viewer, &vtype));
   PetscCall(KSPMonitorMakeKey_Internal(name, vtype, format, key));
@@ -381,7 +381,7 @@ PetscErrorCode KSPSetFromOptions(KSP ksp)
   PetscCall(KSPRegisterAll());
   PetscObjectOptionsBegin((PetscObject)ksp);
   PetscCall(PetscOptionsFList("-ksp_type", "Krylov method", "KSPSetType", KSPList, (char *)(((PetscObject)ksp)->type_name ? ((PetscObject)ksp)->type_name : KSPGMRES), type, sizeof(type), &flg));
-  if (flg) PetscCall(KSPSetType(ksp, type));
+  if (flg == PETSC_TRUE) PetscCall(KSPSetType(ksp, type));
   /*
     Set the type if it was never set.
   */
@@ -391,7 +391,7 @@ PetscErrorCode KSPSetFromOptions(KSP ksp)
 
   /* Cancels all monitors hardwired into code before call to KSPSetFromOptions() */
   PetscCall(PetscOptionsBool("-ksp_monitor_cancel", "Remove any hardwired monitor routines", "KSPMonitorCancel", PETSC_FALSE, &flg, &set));
-  if (set && flg) PetscCall(KSPMonitorCancel(ksp));
+  if (set == PETSC_TRUE && flg == PETSC_TRUE) PetscCall(KSPMonitorCancel(ksp));
   PetscCall(PetscOptionsDeprecated("-ksp_monitor_short", "-ksp_monitor", "3.26", NULL));
   PetscCall(KSPMonitorSetFromOptions(ksp, "-ksp_monitor", "preconditioned_residual", NULL));
   PetscCall(KSPMonitorSetFromOptions(ksp, "-all_ksp_monitor", "preconditioned_residual", NULL));
@@ -402,21 +402,21 @@ PetscErrorCode KSPSetFromOptions(KSP ksp)
   PetscCall(KSPMonitorSetFromOptions(ksp, "-ksp_monitor_singular_value", "singular_value", ksp));
   PetscCall(KSPMonitorSetFromOptions(ksp, "-ksp_monitor_error", "error", ksp));
   PetscCall(PetscOptionsBool("-ksp_monitor_pause_final", "Pauses all draw monitors at the final iterate", "KSPMonitorPauseFinal_Internal", PETSC_FALSE, &ksp->pauseFinal, NULL));
-  PetscCall(PetscOptionsBool("-ksp_initial_guess_nonzero", "Use the contents of the solution vector for initial guess", "KSPSetInitialNonzero", ksp->guess_zero ? PETSC_FALSE : PETSC_TRUE, &flag, &flg));
-  if (flg) PetscCall(KSPSetInitialGuessNonzero(ksp, flag));
+  PetscCall(PetscOptionsBool("-ksp_initial_guess_nonzero", "Use the contents of the solution vector for initial guess", "KSPSetInitialNonzero", ksp->guess_zero == PETSC_TRUE ? PETSC_FALSE : PETSC_TRUE, &flag, &flg));
+  if (flg == PETSC_TRUE) PetscCall(KSPSetInitialGuessNonzero(ksp, flag));
 
   PetscCall(KSPGetReusePreconditioner(ksp, &reuse));
   PetscCall(PetscOptionsBool("-ksp_reuse_preconditioner", "Use initial preconditioner and don't ever compute a new one", "KSPReusePreconditioner", reuse, &reuse, NULL));
   PetscCall(KSPSetReusePreconditioner(ksp, reuse));
   PetscCall(PetscOptionsBool("-ksp_error_if_not_converged", "Generate error if solver does not converge", "KSPSetErrorIfNotConverged", ksp->errorifnotconverged, &ksp->errorifnotconverged, &set));
-  if (set) PetscCall(KSPSetErrorIfNotConverged(ksp, ksp->errorifnotconverged));
+  if (set == PETSC_TRUE) PetscCall(KSPSetErrorIfNotConverged(ksp, ksp->errorifnotconverged));
   PetscCall(PetscOptionsCreateViewer(comm, ((PetscObject)ksp)->options, prefix, "-ksp_view", &ksp->viewer, &ksp->format, &ksp->view));
   PetscCall(PetscOptionsCreateViewer(comm, ((PetscObject)ksp)->options, prefix, "-ksp_view_pre", &ksp->viewerPre, &ksp->formatPre, &ksp->viewPre));
   PetscCall(PetscViewerDestroy(&ksp->convergedreasonviewer));
   PetscCall(PetscOptionsCreateViewer(comm, ((PetscObject)ksp)->options, ((PetscObject)ksp)->prefix, "-ksp_converged_reason", &ksp->convergedreasonviewer, &ksp->convergedreasonformat, NULL));
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-ksp_converged_reason_view_cancel", "Cancel all the converged reason view functions set using KSPConvergedReasonViewSet", "KSPConvergedReasonViewCancel", PETSC_FALSE, &flg, &set));
-  if (set && flg) PetscCall(KSPConvergedReasonViewCancel(ksp));
+  if (set == PETSC_TRUE && flg == PETSC_TRUE) PetscCall(KSPConvergedReasonViewCancel(ksp));
   PetscCall(PetscOptionsCreateViewer(comm, ((PetscObject)ksp)->options, prefix, "-ksp_view_mat", &ksp->viewerMat, &ksp->formatMat, &ksp->viewMat));
   PetscCall(PetscOptionsCreateViewer(comm, ((PetscObject)ksp)->options, prefix, "-ksp_view_pmat", &ksp->viewerPMat, &ksp->formatPMat, &ksp->viewPMat));
   PetscCall(PetscOptionsCreateViewer(comm, ((PetscObject)ksp)->options, prefix, "-ksp_view_rhs", &ksp->viewerRhs, &ksp->formatRhs, &ksp->viewRhs));
@@ -428,9 +428,9 @@ PetscErrorCode KSPSetFromOptions(KSP ksp)
   nmax = ksp->nmax;
   PetscCall(PetscOptionsDeprecated("-ksp_matsolve_block_size", "-ksp_matsolve_batch_size", "3.15", NULL));
   PetscCall(PetscOptionsInt("-ksp_matsolve_batch_size", "Maximum number of columns treated simultaneously", "KSPSetMatSolveBatchSize", nmax, &nmax, &flg));
-  if (flg) PetscCall(KSPSetMatSolveBatchSize(ksp, nmax));
+  if (flg == PETSC_TRUE) PetscCall(KSPSetMatSolveBatchSize(ksp, nmax));
   PetscCall(PetscObjectTypeCompare((PetscObject)ksp, KSPPREONLY, &flg));
-  if (flg) goto skipoptions;
+  if (flg == PETSC_TRUE) goto skipoptions;
 
   rtol   = ksp->rtol;
   abstol = ksp->abstol;
@@ -444,32 +444,32 @@ PetscErrorCode KSPSetFromOptions(KSP ksp)
   PetscCall(PetscOptionsRangeInt("-ksp_min_it", "Minimum number of iterations", "KSPSetMinimumIterations", ksp->min_it, &ksp->min_it, NULL, 0, ksp->max_it));
 
   PetscCall(PetscOptionsBool("-ksp_converged_use_initial_residual_norm", "Use initial residual norm for computing relative convergence", "KSPConvergedDefaultSetUIRNorm", PETSC_FALSE, &flag, &set));
-  if (set && flag) PetscCall(KSPConvergedDefaultSetUIRNorm(ksp));
+  if (set == PETSC_TRUE && flag == PETSC_TRUE) PetscCall(KSPConvergedDefaultSetUIRNorm(ksp));
   PetscCall(PetscOptionsBool("-ksp_converged_use_min_initial_residual_norm", "Use minimum of initial residual norm and b for computing relative convergence", "KSPConvergedDefaultSetUMIRNorm", PETSC_FALSE, &flag, &set));
-  if (set && flag) PetscCall(KSPConvergedDefaultSetUMIRNorm(ksp));
+  if (set == PETSC_TRUE && flag == PETSC_TRUE) PetscCall(KSPConvergedDefaultSetUMIRNorm(ksp));
   PetscCall(PetscOptionsBool("-ksp_converged_maxits", "Declare convergence if the maximum number of iterations is reached", "KSPConvergedDefaultSetConvergedMaxits", PETSC_FALSE, &flag, &set));
-  if (set) PetscCall(KSPConvergedDefaultSetConvergedMaxits(ksp, flag));
+  if (set == PETSC_TRUE) PetscCall(KSPConvergedDefaultSetConvergedMaxits(ksp, flag));
   PetscCall(KSPGetConvergedNegativeCurvature(ksp, &flag));
   PetscCall(PetscOptionsBool("-ksp_converged_neg_curve", "Declare convergence if negative curvature is detected", "KSPConvergedNegativeCurvature", flag, &flag, &set));
-  if (set) PetscCall(KSPSetConvergedNegativeCurvature(ksp, flag));
+  if (set == PETSC_TRUE) PetscCall(KSPSetConvergedNegativeCurvature(ksp, flag));
 
   PetscCall(PetscOptionsBool("-ksp_knoll", "Use preconditioner applied to b for initial guess", "KSPSetInitialGuessKnoll", ksp->guess_knoll, &ksp->guess_knoll, NULL));
   PetscCall(PetscOptionsFList("-ksp_guess_type", "Initial guess in Krylov method", NULL, KSPGuessList, NULL, type, sizeof(type), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(KSPGetGuess(ksp, &ksp->guess));
     PetscCall(KSPGuessSetType(ksp->guess, type));
     PetscCall(KSPGuessSetFromOptions(ksp->guess));
   } else { /* old option for KSP */
     nmax = 2;
     PetscCall(PetscOptionsIntArray("-ksp_fischer_guess", "Use Paul Fischer's algorithm or its variants for initial guess", "KSPSetUseFischerGuess", model, &nmax, &flag));
-    if (flag) {
+    if (flag == PETSC_TRUE) {
       PetscCheck(nmax == 2, comm, PETSC_ERR_ARG_OUTOFRANGE, "Must pass in model,size as arguments");
       PetscCall(KSPSetUseFischerGuess(ksp, model[0], model[1]));
     }
   }
 
   PetscCall(PetscOptionsEList("-ksp_convergence_test", "Convergence test", "KSPSetConvergenceTest", convtests, 3, "default", &indx, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     switch (indx) {
     case 0:
       PetscCall(KSPConvergedDefaultCreate(&ctx));
@@ -487,15 +487,15 @@ PetscErrorCode KSPSetFromOptions(KSP ksp)
 
   PetscCall(KSPSetUpNorms_Private(ksp, PETSC_FALSE, &normtype, NULL));
   PetscCall(PetscOptionsEnum("-ksp_norm_type", "KSP Norm type", "KSPSetNormType", KSPNormTypes, (PetscEnum)normtype, (PetscEnum *)&normtype, &flg));
-  if (flg) PetscCall(KSPSetNormType(ksp, normtype));
+  if (flg == PETSC_TRUE) PetscCall(KSPSetNormType(ksp, normtype));
 
   PetscCall(PetscOptionsInt("-ksp_check_norm_iteration", "First iteration to compute residual norm", "KSPSetCheckNormIteration", ksp->chknorm, &ksp->chknorm, NULL));
 
   PetscCall(PetscOptionsBool("-ksp_lag_norm", "Lag the calculation of the residual norm", "KSPSetLagNorm", ksp->lagnorm, &flag, &flg));
-  if (flg) PetscCall(KSPSetLagNorm(ksp, flag));
+  if (flg == PETSC_TRUE) PetscCall(KSPSetLagNorm(ksp, flag));
 
   PetscCall(PetscOptionsBool("-ksp_constant_null_space", "Add constant null space to Krylov solver matrix", "MatSetNullSpace", PETSC_FALSE, &flg, &set));
-  if (set && flg) {
+  if (set == PETSC_TRUE && flg == PETSC_TRUE) {
     MatNullSpace nsp;
     Mat          Amat = NULL;
 
@@ -509,11 +509,11 @@ PetscErrorCode KSPSetFromOptions(KSP ksp)
   PetscCall(PetscOptionsDeprecated("-ksp_gmres_classicalgramschmidt", NULL, "3.26", "Use -ksp_orthogonalization cgs"));
   PetscCall(PetscOptionsDeprecated("-ksp_gmres_modifiedgramschmidt", NULL, "3.26", "Use -ksp_orthogonalization mgs"));
   PetscCall(PetscOptionsGetBool(((PetscObject)ksp)->options, prefix, "-ksp_gmres_classicalgramschmidt", &flg, &set));
-  if (set && flg) PetscCall(KSPOrthogonalizationSet(ksp, KSPOrthogonalizationClassicalGramSchmidt));
+  if (set == PETSC_TRUE && flg == PETSC_TRUE) PetscCall(KSPOrthogonalizationSet(ksp, KSPOrthogonalizationClassicalGramSchmidt));
   PetscCall(PetscOptionsGetBool(((PetscObject)ksp)->options, prefix, "-ksp_gmres_modifiedgramschmidt", &flg, &set));
-  if (set && flg) PetscCall(KSPOrthogonalizationSet(ksp, KSPOrthogonalizationModifiedGramSchmidt));
+  if (set == PETSC_TRUE && flg == PETSC_TRUE) PetscCall(KSPOrthogonalizationSet(ksp, KSPOrthogonalizationModifiedGramSchmidt));
   PetscCall(PetscOptionsEList("-ksp_orthogonalization", "Orthogonalization method", "KSPOrthogonalizationSet", orthogs, 2, "cgs", &indx, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     switch (indx) {
     case 0:
       PetscCall(KSPOrthogonalizationSet(ksp, KSPOrthogonalizationClassicalGramSchmidt));
@@ -530,20 +530,20 @@ PetscErrorCode KSPSetFromOptions(KSP ksp)
   flg = PETSC_FALSE;
   if (ksp->pc) {
     PetscCall(PetscObjectTypeCompare((PetscObject)ksp->pc, PCKSP, &flg));
-    if (!flg) PetscCall(PetscObjectTypeCompare((PetscObject)ksp->pc, PCBJACOBI, &flg));
-    if (!flg) PetscCall(PetscObjectTypeCompare((PetscObject)ksp->pc, PCDEFLATION, &flg));
+    if (flg == PETSC_FALSE) PetscCall(PetscObjectTypeCompare((PetscObject)ksp->pc, PCBJACOBI, &flg));
+    if (flg == PETSC_FALSE) PetscCall(PetscObjectTypeCompare((PetscObject)ksp->pc, PCDEFLATION, &flg));
   }
 
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     /* Using dynamic tolerance in preconditioner */
     PetscCall(PetscOptionsString("-sub_ksp_dynamic_tolerance", "Use dynamic tolerance for inner PC", "KSPMonitorDynamicTolerance", "stdout", monfilename, sizeof(monfilename), &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       void     *scale;
       PetscReal coeff = 1.0;
 
       PetscCall(KSPMonitorDynamicToleranceCreate(&scale));
       PetscCall(PetscOptionsReal("-sub_ksp_dynamic_tolerance", "Coefficient of dynamic tolerance for inner PC", "KSPMonitorDynamicTolerance", coeff, &coeff, &flg));
-      if (flg) PetscCall(KSPMonitorDynamicToleranceSetCoefficient(scale, coeff));
+      if (flg == PETSC_TRUE) PetscCall(KSPMonitorDynamicToleranceSetCoefficient(scale, coeff));
       PetscCall(KSPMonitorSet(ksp, KSPMonitorDynamicTolerance, scale, KSPMonitorDynamicToleranceDestroy));
     }
   }
@@ -552,12 +552,12 @@ PetscErrorCode KSPSetFromOptions(KSP ksp)
    Calls Python function
   */
   PetscCall(PetscOptionsString("-ksp_monitor_python", "Use Python function", "KSPMonitorSet", NULL, monfilename, sizeof(monfilename), &flg));
-  if (flg) PetscCall(PetscPythonMonitorSet((PetscObject)ksp, monfilename));
+  if (flg == PETSC_TRUE) PetscCall(PetscPythonMonitorSet((PetscObject)ksp, monfilename));
   /*
     Graphically plots preconditioned residual norm and range of residual element values
   */
   PetscCall(PetscOptionsBool("-ksp_monitor_lg_range", "Monitor graphically range of preconditioned residual norm", "KSPMonitorSet", PETSC_FALSE, &flg, &set));
-  if (set && flg) {
+  if (set == PETSC_TRUE && flg == PETSC_TRUE) {
     PetscViewer ctx;
 
     PetscCall(PetscViewerDrawOpen(comm, NULL, NULL, PETSC_DECIDE, PETSC_DECIDE, 400, 300, &ctx));
@@ -565,7 +565,7 @@ PetscErrorCode KSPSetFromOptions(KSP ksp)
   }
   /* TODO Do these show up in help? */
   PetscCall(PetscOptionsHasName(((PetscObject)ksp)->options, prefix, "-ksp_converged_rate", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     const char *RateTypes[] = {"default", "residual", "error", "PetscRateType", "RATE_", NULL};
     PetscEnum   rtype       = (PetscEnum)1;
 
@@ -587,7 +587,7 @@ PetscErrorCode KSPSetFromOptions(KSP ksp)
     Publish convergence information using AMS
   */
   PetscCall(PetscOptionsBool("-ksp_monitor_saws", "Publish KSP progress using SAWs", "KSPMonitorSet", PETSC_FALSE, &flg, &set));
-  if (set && flg) {
+  if (set == PETSC_TRUE && flg == PETSC_TRUE) {
     PetscCtx ctx;
     PetscCall(KSPMonitorSAWsCreate(ksp, &ctx));
     PetscCall(KSPMonitorSet(ksp, KSPMonitorSAWs, ctx, KSPMonitorSAWsDestroy));
@@ -597,22 +597,22 @@ PetscErrorCode KSPSetFromOptions(KSP ksp)
 
   PetscCall(KSPSetUpNorms_Private(ksp, PETSC_FALSE, NULL, &pcside));
   PetscCall(PetscOptionsEnum("-ksp_pc_side", "KSP preconditioner side", "KSPSetPCSide", PCSides, (PetscEnum)pcside, (PetscEnum *)&pcside, &flg));
-  if (flg) PetscCall(KSPSetPCSide(ksp, pcside));
+  if (flg == PETSC_TRUE) PetscCall(KSPSetPCSide(ksp, pcside));
 
-  if (ksp->viewSV || ksp->viewEV) PetscCall(KSPSetComputeSingularValues(ksp, PETSC_TRUE));
+  if (ksp->viewSV == PETSC_TRUE || ksp->viewEV == PETSC_TRUE) PetscCall(KSPSetComputeSingularValues(ksp, PETSC_TRUE));
 
 #if PetscDefined(HAVE_SAWS)
   {
     PetscBool set;
     flg = PETSC_FALSE;
     PetscCall(PetscOptionsBool("-ksp_saws_block", "Block for SAWs at end of KSPSolve", "PetscObjectSAWsBlock", ((PetscObject)ksp)->amspublishblock, &flg, &set));
-    if (set) PetscCall(PetscObjectSAWsSetBlock((PetscObject)ksp, flg));
+    if (set == PETSC_TRUE) PetscCall(PetscObjectSAWsSetBlock((PetscObject)ksp, flg));
   }
 #endif
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-ksp_use_explicittranspose", "Explicitly transpose the system in KSPSolveTranspose() and KSPMatSolveTranspose()", "KSPSetUseExplicitTranspose", ksp->transpose.use_explicittranspose, &flg, &set));
-  if (set) PetscCall(KSPSetUseExplicitTranspose(ksp, flg));
+  if (set == PETSC_TRUE) PetscCall(KSPSetUseExplicitTranspose(ksp, flg));
 
   PetscTryTypeMethod(ksp, setfromoptions, PetscOptionsObject);
 skipoptions:
@@ -622,7 +622,7 @@ skipoptions:
   ksp->setfromoptionscalled++;
 
   if (!ksp->pc) PetscCall(KSPGetPC(ksp, &ksp->pc));
-  if (!ksp->skippcsetfromoptions) PetscCall(PCSetFromOptions(ksp->pc));
+  if (ksp->skippcsetfromoptions == PETSC_FALSE) PetscCall(PCSetFromOptions(ksp->pc));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

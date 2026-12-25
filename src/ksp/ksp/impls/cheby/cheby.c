@@ -349,12 +349,12 @@ static PetscErrorCode KSPSetFromOptions_Chebyshev(KSP ksp, PetscOptionItems Pets
   PetscOptionsHeadBegin(PetscOptionsObject, "KSP Chebyshev Options");
   PetscCall(PetscOptionsInt("-ksp_chebyshev_esteig_steps", "Number of est steps in Chebyshev", "", cheb->eststeps, &cheb->eststeps, NULL));
   PetscCall(PetscOptionsRealArray("-ksp_chebyshev_eigenvalues", "extreme eigenvalues", "KSPChebyshevSetEigenvalues", eminmax, &neigarg, &flgeig));
-  if (flgeig) {
+  if (flgeig == PETSC_TRUE) {
     PetscCheck(neigarg == 2, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_INCOMP, "-ksp_chebyshev_eigenvalues: must specify 2 parameters, min and max eigenvalues");
     PetscCall(KSPChebyshevSetEigenvalues(ksp, eminmax[1], eminmax[0]));
   }
   PetscCall(PetscOptionsRealArray("-ksp_chebyshev_esteig", "estimate eigenvalues using a Krylov method, then use this transform for Chebyshev eigenvalue bounds", "KSPChebyshevEstEigSet", tform, &nestarg, &flgest));
-  if (flgest) {
+  if (flgest == PETSC_TRUE) {
     switch (nestarg) {
     case 0:
       PetscCall(KSPChebyshevEstEigSet(ksp, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE));
@@ -422,7 +422,7 @@ static PetscErrorCode KSPSolve_Chebyshev_FirstKind(KSP ksp)
   c[km1] = 1.0;
   c[k]   = mu;
 
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, sol_orig, r)); /*  r = b - A*p[km1] */
     PetscCall(VecAYPX(r, -1.0, b));
   } else {
@@ -571,7 +571,7 @@ static PetscErrorCode KSPSolve_Chebyshev_FourthKind(KSP ksp)
   /* use scale*B as our preconditioner */
   scale = 1.0 / emax;
 
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, x, r)); /*  r = b - A*x */
     PetscCall(VecAYPX(r, -1.0, b));
   } else {
@@ -699,7 +699,7 @@ static PetscErrorCode KSPView_Chebyshev(KSP ksp, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     switch (cheb->chebykind) {
     case KSP_CHEBYSHEV_FIRST:
       PetscCall(PetscViewerASCIIPrintf(viewer, "  Chebyshev polynomial of first kind\n"));
@@ -720,7 +720,7 @@ static PetscErrorCode KSPView_Chebyshev(KSP ksp, PetscViewer viewer)
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscCall(KSPView(cheb->kspest, viewer));
       PetscCall(PetscViewerASCIIPopTab(viewer));
-      if (cheb->usenoisy) PetscCall(PetscViewerASCIIPrintf(viewer, "  estimating eigenvalues using a noisy random number generated right-hand side\n"));
+      if (cheb->usenoisy == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  estimating eigenvalues using a noisy random number generated right-hand side\n"));
     } else if (cheb->emax_provided != 0.) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  eigenvalues provided (min %g, max %g) with transform: [%g %g; %g %g]\n", (double)cheb->emin_provided, (double)cheb->emax_provided, (double)cheb->tform[0], (double)cheb->tform[1], (double)cheb->tform[2],
                                        (double)cheb->tform[3]));
@@ -763,7 +763,7 @@ static PetscErrorCode KSPSetUp_Chebyshev(KSP ksp)
 
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCJACOBI, &flg));
-    if (!flg) { // Provided estimates are only relevant for Jacobi
+    if (flg == PETSC_FALSE) { // Provided estimates are only relevant for Jacobi
       cheb->emax_provided = 0;
       cheb->emin_provided = 0;
     }
@@ -777,24 +777,24 @@ static PetscErrorCode KSPSetUp_Chebyshev(KSP ksp)
 
     PetscCall(KSPGetOperators(ksp, &Amat, &Pmat));
     PetscCall(MatIsSPDKnown(Pmat, &isset, &flg));
-    if (isset && flg) {
+    if (isset == PETSC_TRUE && flg == PETSC_TRUE) {
       const char *prefix;
 
       PetscCall(KSPGetOptionsPrefix(cheb->kspest, &prefix));
       PetscCall(PetscOptionsHasName(NULL, prefix, "-ksp_type", &flg));
-      if (!flg) PetscCall(KSPSetType(cheb->kspest, KSPCG));
+      if (flg == PETSC_FALSE) PetscCall(KSPSetType(cheb->kspest, KSPCG));
     }
     PetscCall(MatGetState(Amat, &amatstate));
     PetscCall(MatGetState(Pmat, &pmatstate));
     PetscCall(MatStateCompare(amatstate, cheb->amatstate, &amatsame));
     PetscCall(MatStateCompare(pmatstate, cheb->pmatstate, &pmatsame));
-    if (!amatsame || !pmatsame) {
+    if (amatsame == PETSC_FALSE || pmatsame == PETSC_FALSE) {
       PetscReal          max = 0.0, min = 0.0;
       Vec                B;
       KSPConvergedReason reason;
 
       PetscCall(KSPSetPC(cheb->kspest, ksp->pc));
-      if (cheb->usenoisy) {
+      if (cheb->usenoisy == PETSC_TRUE) {
         B = ksp->work[1];
         PetscCall(KSPSetNoisy_Private(Amat, B));
       } else {
@@ -802,7 +802,7 @@ static PetscErrorCode KSPSetUp_Chebyshev(KSP ksp)
 
         PetscCheck(ksp->vec_rhs, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Chebyshev must use a noisy random number generated right-hand side to estimate the eigenvalues when no right-hand side is available");
         PetscCall(PCPreSolveChangeRHS(ksp->pc, &change));
-        if (change) {
+        if (change == PETSC_TRUE) {
           B = ksp->work[1];
           PetscCall(VecCopy(ksp->vec_rhs, B));
         } else B = ksp->vec_rhs;

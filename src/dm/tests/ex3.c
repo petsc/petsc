@@ -28,7 +28,7 @@ int main(int argc, char **argv)
       Test putting two nodes on each processor, exact last processor gets the rest
   */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-distribute", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscMalloc1(size, &localnodes));
     for (i = 0; i < size - 1; i++) localnodes[i] = 2;
     localnodes[size - 1] = M - 2 * (size - 1);

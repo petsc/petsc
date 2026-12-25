@@ -21,7 +21,7 @@ static PetscErrorCode TestSetInf(Vec v)
   for (PetscInt i = 0; i < n; ++i) {
     const PetscScalar x = array[i];
 
-    PetscCheck(PetscIsInfOrNanScalar(x), PETSC_COMM_SELF, PETSC_ERR_PLIB, "array[%" PetscInt_FMT "] %g + %gi != infinity", i, (double)PetscRealPart(x), (double)PetscImaginaryPart(x));
+    PetscCheck(PetscIsInfOrNanScalar(x) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "array[%" PetscInt_FMT "] %g + %gi != infinity", i, (double)PetscRealPart(x), (double)PetscImaginaryPart(x));
   }
   PetscCall(VecRestoreArrayRead(v, (const PetscScalar **)&array));
   PetscFunctionReturn(PETSC_SUCCESS);

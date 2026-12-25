@@ -132,7 +132,7 @@ int main(int argc, char **argv)
   PetscCall(DMGetLocalToGlobalMapping(user.dm, &isltog));
   PetscCall(MatSetLocalToGlobalMapping(user.H, isltog, isltog));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-matrixfree", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatCreateShell(PETSC_COMM_WORLD, m, m, N, N, (void *)&user, &H_shell));
     PetscCall(MatShellSetOperation(H_shell, MATOP_MULT, (PetscErrorCodeFn *)MyMatMult));
     PetscCall(MatSetOption(H_shell, MAT_SYMMETRIC, PETSC_TRUE));
@@ -168,7 +168,7 @@ int main(int argc, char **argv)
   PetscCall(VecDestroy(&user.Left));
   PetscCall(VecDestroy(&user.Right));
   PetscCall(DMDestroy(&user.dm));
-  if (flg) PetscCall(MatDestroy(&H_shell));
+  if (flg == PETSC_TRUE) PetscCall(MatDestroy(&H_shell));
   PetscCall(PetscFinalize());
   return 0;
 }
@@ -433,7 +433,7 @@ PetscErrorCode FormHessian(Tao tao, Vec X, Mat Hptr, Mat Hessian, void *ptr)
 
   /* Initialize matrix entries to zero */
   PetscCall(MatAssembled(Hessian, &assembled));
-  if (assembled) PetscCall(MatZeroEntries(Hessian));
+  if (assembled == PETSC_TRUE) PetscCall(MatZeroEntries(Hessian));
 
   /* Get local mesh boundaries */
   PetscCall(DMDAGetCorners(user->dm, &xs, &ys, NULL, &xm, &ym, NULL));
@@ -698,14 +698,14 @@ static PetscErrorCode MSA_BoundaryConditions(AppCtx *user)
   /* Scale the boundary if desired */
 
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-bottom", &scl, &flg));
-  if (flg) PetscCall(VecScale(Bottom, scl));
+  if (flg == PETSC_TRUE) PetscCall(VecScale(Bottom, scl));
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-top", &scl, &flg));
-  if (flg) PetscCall(VecScale(Top, scl));
+  if (flg == PETSC_TRUE) PetscCall(VecScale(Top, scl));
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-right", &scl, &flg));
-  if (flg) PetscCall(VecScale(Right, scl));
+  if (flg == PETSC_TRUE) PetscCall(VecScale(Right, scl));
 
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-left", &scl, &flg));
-  if (flg) PetscCall(VecScale(Left, scl));
+  if (flg == PETSC_TRUE) PetscCall(VecScale(Left, scl));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -746,7 +746,7 @@ static PetscErrorCode MSA_Plate(Vec XL, Vec XU, PetscCtx ctx)
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-cylinder", &cylinder));
   /* Compute the optional lower box */
-  if (cylinder) {
+  if (cylinder == PETSC_TRUE) {
     for (i = xs; i < xs + xm; i++) {
       for (j = ys; j < ys + ym; j++) {
         row = (j - ys) * xm + (i - xs);
@@ -788,9 +788,9 @@ static PetscErrorCode MSA_InitialPoint(AppCtx *user, Vec X)
 
   PetscFunctionBeginUser;
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-start", &start, &flg));
-  if (flg && start == 0) { /* The zero vector is reasonable */
+  if (flg == PETSC_TRUE && start == 0) { /* The zero vector is reasonable */
     PetscCall(VecSet(X, zero));
-  } else if (flg && start > 0) { /* Try a random start between -0.5 and 0.5 */
+  } else if (flg == PETSC_TRUE && start > 0) { /* Try a random start between -0.5 and 0.5 */
     PetscRandom rctx;
     PetscReal   np5 = -0.5;
 

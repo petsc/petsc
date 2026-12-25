@@ -21,9 +21,9 @@ static PetscErrorCode CheckValuesAIJ(Mat A)
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQSBAIJ, &seqsbaij));
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATMPISBAIJ, &mpisbaij));
-  sbaij = (seqsbaij || mpisbaij) ? PETSC_TRUE : PETSC_FALSE;
+  sbaij = (seqsbaij == PETSC_TRUE || mpisbaij == PETSC_TRUE) ? PETSC_TRUE : PETSC_FALSE;
   for (i = rstart; i < rend; i++) {
-    for (j = (sbaij ? i : 0); j < N; j++) {
+    for (j = (sbaij == PETSC_TRUE ? i : 0); j < N; j++) {
       PetscCall(MatGetValue(A, i, j, &val));
       v = MakeValue(i, j, M);
       w = PetscRealPart(val);

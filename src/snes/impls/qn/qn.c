@@ -104,7 +104,7 @@ static PetscErrorCode SNESSolve_QN(SNES snes)
       PetscFunctionReturn(PETSC_SUCCESS);
     }
   } else {
-    if (!snes->vec_func_init_set) PetscCall(SNESComputeFunction(snes, X, F));
+    if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F));
     else snes->vec_func_init_set = PETSC_FALSE;
   }
   PetscCall(VecNorm(F, NORM_2, &fnorm));
@@ -154,7 +154,7 @@ static PetscErrorCode SNESSolve_QN(SNES snes)
     }
 
     /* scale the initial update */
-    if (qn->scale_type == SNES_QN_SCALE_JACOBIAN && restart) {
+    if (qn->scale_type == SNES_QN_SCALE_JACOBIAN && restart == PETSC_TRUE) {
       PetscCall(SNESComputeJacobian(snes, X, snes->jacobian, snes->jacobian_pre));
       SNESCheckJacobianDomainError(snes);
       PetscCall(KSPSetOperators(snes->ksp, snes->jacobian, snes->jacobian_pre));
@@ -231,11 +231,11 @@ static PetscErrorCode SNESSolve_QN(SNES snes)
 
     /* restart if either powell or periodic restart is satisfied. */
     restart = PETSC_FALSE;
-    if (lsreason || powell || periodic) {
+    if (lsreason || powell == PETSC_TRUE || periodic == PETSC_TRUE) {
       restart = PETSC_TRUE;
-      if (qn->monflg) {
+      if (qn->monflg == PETSC_TRUE) {
         PetscCall(PetscViewerASCIIAddTab(qn->monitor, ((PetscObject)snes)->tablevel + 2));
-        if (powell) {
+        if (powell == PETSC_TRUE) {
           PetscCall(PetscViewerASCIIPrintf(qn->monitor, "Powell restart! |%14.12e| > %6.4f*|%14.12e| i_r = %" PetscInt_FMT "\n", (double)PetscRealPart(DolddotD), (double)qn->powell_gamma, (double)PetscRealPart(DolddotDold), i_r));
         } else {
           PetscCall(PetscViewerASCIIPrintf(qn->monitor, "Periodic restart! i_r = %" PetscInt_FMT "\n", i_r));
@@ -328,13 +328,13 @@ static PetscErrorCode SNESSetFromOptions_QN(SNES snes, PetscOptionItems PetscOpt
   PetscCall(PetscOptionsReal("-snes_qn_powell_gamma", "Powell angle tolerance", "SNESQN", qn->powell_gamma, &qn->powell_gamma, NULL));
   PetscCall(PetscOptionsBool("-snes_qn_monitor", "Monitor for the QN methods", "SNESQN", qn->monflg, &qn->monflg, NULL));
   PetscCall(PetscOptionsEnum("-snes_qn_scale_type", "Scaling type", "SNESQNSetScaleType", SNESQNScaleTypes, (PetscEnum)stype, (PetscEnum *)&stype, &flg));
-  if (flg) PetscCall(SNESQNSetScaleType(snes, stype));
+  if (flg == PETSC_TRUE) PetscCall(SNESQNSetScaleType(snes, stype));
 
   PetscCall(PetscOptionsEnum("-snes_qn_restart_type", "Restart type", "SNESQNSetRestartType", SNESQNRestartTypes, (PetscEnum)rtype, (PetscEnum *)&rtype, &flg));
-  if (flg) PetscCall(SNESQNSetRestartType(snes, rtype));
+  if (flg == PETSC_TRUE) PetscCall(SNESQNSetRestartType(snes, rtype));
 
   PetscCall(PetscOptionsEnum("-snes_qn_type", "Quasi-Newton update type", "", SNESQNTypes, (PetscEnum)qtype, (PetscEnum *)&qtype, &flg));
-  if (flg) PetscCall(SNESQNSetType(snes, qtype));
+  if (flg == PETSC_TRUE) PetscCall(SNESQNSetType(snes, qtype));
   PetscOptionsHeadEnd();
   PetscCall(SNESQNGetMatrix_Private(snes, &qn->B));
   PetscCall(MatSetFromOptions(qn->B));
@@ -350,7 +350,7 @@ static PetscErrorCode SNESSetFromOptions_QN(SNES snes, PetscOptionItems PetscOpt
       }
     }
   }
-  if (qn->monflg) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)snes), &qn->monitor));
+  if (qn->monflg == PETSC_TRUE) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)snes), &qn->monitor));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -361,7 +361,7 @@ static PetscErrorCode SNESView_QN(SNES snes, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  type is %s, restart type is %s, scale type is %s\n", SNESQNTypes[qn->type], SNESQNRestartTypes[qn->restart_type], SNESQNScaleTypes[qn->scale_type]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Stored subspace size: %" PetscInt_FMT "\n", qn->m));
     PetscCall(MatView(qn->B, viewer));

@@ -413,7 +413,7 @@ PetscErrorCode DMRefine_Plex(DM dm, MPI_Comm comm, DM *rdm)
   PetscFunctionBegin;
   PetscCall(DMPlexGetRefinementUniform(dm, &isUniform));
   PetscCall(DMViewFromOptions(dm, NULL, "-initref_dm_view"));
-  if (isUniform) {
+  if (isUniform == PETSC_TRUE) {
     DMPlexTransform     tr;
     DM                  cdm, rcdm;
     DMPlexTransformType trType;
@@ -454,13 +454,13 @@ PetscErrorCode DMRefine_Plex(DM dm, MPI_Comm comm, DM *rdm)
     }
     PetscCall(DMPlexGetUseCeed(cdm, &useCeed));
     PetscCall(DMPlexSetUseCeed(rcdm, useCeed));
-    if (useCeed) {
+    if (useCeed == PETSC_TRUE) {
       PetscCall(DMPlexSetUseMatClosurePermutation(rcdm, PETSC_FALSE));
       PetscCall(DMUseTensorOrder(rcdm, PETSC_TRUE));
     }
     PetscCall(DMPlexTransformCreateDiscLabels(tr, *rdm));
     PetscCall(DMPlexGetSaveTransform(dm, &save));
-    if (save) PetscCall(DMPlexSetTransform(*rdm, tr));
+    if (save == PETSC_TRUE) PetscCall(DMPlexSetTransform(*rdm, tr));
     PetscCall(DMPlexTransformDestroy(&tr));
   } else {
     PetscCall(DMPlexRefine_Internal(dm, NULL, NULL, NULL, rdm));
@@ -481,7 +481,7 @@ PetscErrorCode DMRefineHierarchy_Plex(DM dm, PetscInt nlevels, DM rdm[])
   PetscFunctionBegin;
   PetscCall(DMPlexGetRefinementUniform(dm, &isUniform));
   PetscCall(DMGetCoordinatesLocalized(dm, &localized));
-  if (isUniform) {
+  if (isUniform == PETSC_TRUE) {
     for (PetscInt r = 0; r < nlevels; ++r) {
       DMPlexTransform tr;
       DM              codm, rcodm;
@@ -505,7 +505,7 @@ PetscErrorCode DMRefineHierarchy_Plex(DM dm, PetscInt nlevels, DM rdm[])
       PetscCall(DMCopyDisc(codm, rcodm));
       PetscCall(DMPlexGetUseCeed(codm, &useCeed));
       PetscCall(DMPlexSetUseCeed(rcodm, useCeed));
-      if (useCeed) {
+      if (useCeed == PETSC_TRUE) {
         PetscCall(DMPlexSetUseMatClosurePermutation(rcodm, PETSC_FALSE));
         PetscCall(DMUseTensorOrder(rcodm, PETSC_TRUE));
       }
@@ -525,7 +525,7 @@ PetscErrorCode DMRefineHierarchy_Plex(DM dm, PetscInt nlevels, DM rdm[])
       PetscCall(DMPlexGetUseCeed(dm, &useCeed));
       PetscCall(DMPlexSetUseCeed(rdm[r], useCeed));
       PetscCall(DMCopyDisc(cdm, rdm[r]));
-      if (localized) PetscCall(DMLocalizeCoordinates(rdm[r]));
+      if (localized == PETSC_TRUE) PetscCall(DMLocalizeCoordinates(rdm[r]));
       PetscCall(DMSetCoarseDM(rdm[r], cdm));
       if (rdm[r]) {
         ((DM_Plex *)rdm[r]->data)->printFEM = ((DM_Plex *)dm->data)->printFEM;

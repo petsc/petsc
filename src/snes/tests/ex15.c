@@ -237,7 +237,7 @@ static PetscErrorCode SetupPrimalProblem(DM dm, AppCtx *user)
   PetscCall(PetscDSGetWeakForm(ds, &wf));
   PetscCall(DMGetLabel(dm, "marker", &label));
   PetscCall(PetscDSSetResidual(ds, 0, f0_q, f1_q));
-  if (user->particleRHS) {
+  if (user->particleRHS == PETSC_TRUE) {
     PetscCall(PetscDSSetResidual(ds, 1, f0_phi_backgroundCharge, NULL));
   } else {
     PetscCall(PetscDSSetResidual(ds, 1, f0_phi, NULL));
@@ -380,7 +380,7 @@ static PetscErrorCode SetupParameters(MPI_Comm comm, AppCtx *ctx)
     PetscBool         flg;
 
     PetscCall(PetscOptionsCreateViewer(comm, NULL, NULL, "-param_view", &viewer, &format, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(PetscViewerPushFormat(viewer, format));
       PetscCall(PetscBagView(bag, viewer));
       PetscCall(PetscViewerFlush(viewer));
@@ -457,7 +457,7 @@ int main(int argc, char **argv)
   PetscCall(SNESCreate(PETSC_COMM_WORLD, &snes));
   PetscCall(SNESSetDM(snes, dm));
   PetscCall(SetupDiscretization(dm, 2, names, SetupPrimalProblem, &user));
-  if (user.particleRHS) {
+  if (user.particleRHS == PETSC_TRUE) {
     PetscCall(PetscBagCreate(PETSC_COMM_SELF, sizeof(Parameter), &user.bag));
     PetscCall(CreateSwarm(dm, &user, &sw));
     PetscCall(SetupParameters(PETSC_COMM_WORLD, &user));
@@ -468,7 +468,7 @@ int main(int argc, char **argv)
   PetscCall(SNESSetFromOptions(snes));
   PetscCall(DMPlexSetSNESLocalFEM(dm, PETSC_FALSE, &user));
   PetscCall(DMSNESCheckFromOptions(snes, u));
-  if (user.particleRHS) {
+  if (user.particleRHS == PETSC_TRUE) {
     DM       potential_dm;
     IS       potential_IS;
     Mat      M_p;
@@ -503,7 +503,7 @@ int main(int argc, char **argv)
   PetscCall(VecDestroy(&u));
   PetscCall(SNESDestroy(&snes));
   PetscCall(DMDestroy(&dm));
-  if (user.particleRHS) {
+  if (user.particleRHS == PETSC_TRUE) {
     PetscCall(DMDestroy(&sw));
     PetscCall(PetscBagDestroy(&user.bag));
   }

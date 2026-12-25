@@ -124,7 +124,7 @@ PetscErrorCode PetscMonitorCompare(PetscErrorCode (*nmon)(void), void *nmctx, Pe
       PetscViewerAndFormat *old = (PetscViewerAndFormat *)mctx, *newo = (PetscViewerAndFormat *)nmctx;
       if (old->viewer == newo->viewer && old->format == newo->format) *identical = PETSC_TRUE;
     }
-    if (*identical) {
+    if (*identical == PETSC_TRUE) {
       if (mdestroy) PetscCall((*mdestroy)(&nmctx));
     }
   }

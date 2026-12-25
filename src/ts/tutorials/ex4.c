@@ -162,7 +162,7 @@ int main(int argc, char **argv)
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-nonlinear", &flg, NULL));
-  PetscCall(TSSetProblemType(ts, flg ? TS_NONLINEAR : TS_LINEAR));
+  PetscCall(TSSetProblemType(ts, flg == PETSC_TRUE ? TS_NONLINEAR : TS_LINEAR));
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
      Set optional user-defined monitoring routine
@@ -181,7 +181,7 @@ int main(int argc, char **argv)
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-time_dependent_rhs", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     /*
        For linear problems with a time-dependent f(u,t) in the equation
        u_t = f(u,t), the user provides the discretized right-hand side
@@ -326,7 +326,7 @@ PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
   /*
      Print debugging information if desired
   */
-  if (appctx->debug) {
+  if (appctx->debug == PETSC_TRUE) {
     PetscCall(PetscPrintf(appctx->comm, "initial guess vector\n"));
     PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
   }
@@ -413,7 +413,7 @@ PetscErrorCode Monitor(TS ts, PetscInt step, PetscReal time, Vec u, PetscCtx ctx
   /*
      Print debugging information if desired
   */
-  if (appctx->debug) {
+  if (appctx->debug == PETSC_TRUE) {
     PetscCall(PetscPrintf(appctx->comm, "Computed solution vector\n"));
     PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(PetscPrintf(appctx->comm, "Exact solution vector\n"));
@@ -446,7 +446,7 @@ PetscErrorCode Monitor(TS ts, PetscInt step, PetscReal time, Vec u, PetscCtx ctx
   /*
      Print debugging information if desired
   */
-  if (appctx->debug) {
+  if (appctx->debug == PETSC_TRUE) {
     PetscCall(PetscPrintf(appctx->comm, "Error vector\n"));
     PetscCall(VecView(appctx->solution, PETSC_VIEWER_STDOUT_WORLD));
   }

@@ -51,7 +51,7 @@ int main(int argc, char **args)
   PetscCall(MatTranspose(C, MAT_INITIAL_MATRIX, &A));
 
   PetscCall(MatEqual(C, A, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_SUP, "C != C^T");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "C != C^T");
 
   PetscCall(MatDestroy(&C));
   PetscCall(MatDestroy(&A));

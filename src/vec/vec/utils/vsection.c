@@ -29,7 +29,7 @@ PetscErrorCode PetscSectionVecView(PetscSection s, Vec v, PetscViewer viewer)
   if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)v), &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 3);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     const char *name;
 
     PetscCall(PetscObjectGetName((PetscObject)v, &name));
@@ -114,12 +114,12 @@ PetscErrorCode VecSetValuesSection(Vec v, PetscSection s, PetscInt point, const 
   PetscCall(PetscSectionGetConstraintDof(s, point, &cDim));
   PetscCall(VecGetArray(v, &baseArray));
   array = &baseArray[s->atlasOff[p]];
-  if (!cDim && doInterior) {
+  if (!cDim && doInterior == PETSC_TRUE) {
     if (orientation >= 0) {
       const PetscInt dim = s->atlasDof[p];
       PetscInt       i;
 
-      if (doInsert) {
+      if (doInsert == PETSC_TRUE) {
         for (i = 0; i < dim; ++i) array[i] = values[i];
       } else {
         for (i = 0; i < dim; ++i) array[i] += values[i];
@@ -142,23 +142,23 @@ PetscErrorCode VecSetValuesSection(Vec v, PetscSection s, PetscInt point, const 
       const PetscInt *cDof;
 
       PetscCall(PetscSectionGetConstraintIndices(s, point, &cDof));
-      if (doInsert) {
+      if (doInsert == PETSC_TRUE) {
         for (i = 0; i < dim; ++i) {
           if (cInd < cDim && i == cDof[cInd]) {
-            if (doBC) array[i] = values[i]; /* Constrained update */
+            if (doBC == PETSC_TRUE) array[i] = values[i]; /* Constrained update */
             ++cInd;
             continue;
           }
-          if (doInterior) array[i] = values[i]; /* Unconstrained update */
+          if (doInterior == PETSC_TRUE) array[i] = values[i]; /* Unconstrained update */
         }
       } else {
         for (i = 0; i < dim; ++i) {
           if (cInd < cDim && i == cDof[cInd]) {
-            if (doBC) array[i] += values[i]; /* Constrained update */
+            if (doBC == PETSC_TRUE) array[i] += values[i]; /* Constrained update */
             ++cInd;
             continue;
           }
-          if (doInterior) array[i] += values[i]; /* Unconstrained update */
+          if (doInterior == PETSC_TRUE) array[i] += values[i]; /* Unconstrained update */
         }
       }
     } else {
@@ -180,7 +180,7 @@ PetscErrorCode VecSetValuesSection(Vec v, PetscSection s, PetscInt point, const 
             ++cInd;
             continue;
           }
-          if (doInterior) array[j] = values[k]; /* Unconstrained update */
+          if (doInterior == PETSC_TRUE) array[j] = values[k]; /* Unconstrained update */
         }
         offset += dim;
         cOffset += dim - tDim;

@@ -85,7 +85,7 @@ int main(int argc, char **argv)
     PetscCall(DMNetworkGetSubnetwork(dmnetwork, net, &nv, &ne, &vtx, &edges));
     for (v = 0; v < nv; v++) {
       PetscCall(DMNetworkIsSharedVertex(dmnetwork, vtx[v], &sharedv));
-      if (sharedv) continue;
+      if (sharedv == PETSC_TRUE) continue;
 
       if (!net) {
         /* Set nvar = 2 for subnet0 */
@@ -119,7 +119,7 @@ int main(int argc, char **argv)
 
   /* Redistribute the network layout; use '-distribute false' to skip */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-distribute", &distribute, NULL));
-  if (distribute) {
+  if (distribute == PETSC_TRUE) {
     PetscCall(DMNetworkDistribute(&dmnetwork, 0));
     PetscCall(DMView(dmnetwork, PETSC_VIEWER_STDOUT_WORLD));
   }
@@ -131,7 +131,7 @@ int main(int argc, char **argv)
   PetscCall(DMNetworkGetSharedVertices(dmnetwork, &nv, &vtx));
   for (v = 0; v < nv; v++) {
     PetscCall(DMNetworkIsGhostVertex(dmnetwork, vtx[v], &ghost));
-    if (ghost) continue;
+    if (ghost == PETSC_TRUE) continue;
 
     /* only one process holds a non-ghost vertex */
     PetscCall(DMNetworkGetComponent(dmnetwork, vtx[v], ALL_COMPONENTS, NULL, NULL, &nvar));

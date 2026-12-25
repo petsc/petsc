@@ -62,11 +62,11 @@ int main(int argc, char **argv)
      Examples on how to use individual PetscInfo() commands.
   */
   PetscCall(PetscInfoEnabled(testMatClassid, &isEnabled));
-  if (isEnabled) PetscCall(PetscInfo(A, "Mat info is enabled\n"));
+  if (isEnabled == PETSC_TRUE) PetscCall(PetscInfo(A, "Mat info is enabled\n"));
   PetscCall(PetscInfoEnabled(testVecClassid, &isEnabled));
-  if (isEnabled) PetscCall(PetscInfo(b, "Vec info is enabled\n"));
+  if (isEnabled == PETSC_TRUE) PetscCall(PetscInfo(b, "Vec info is enabled\n"));
   PetscCall(PetscInfoEnabled(testSysClassid, &isEnabled));
-  if (isEnabled) PetscCall(PetscInfo(NULL, "Sys info is enabled\n"));
+  if (isEnabled == PETSC_TRUE) PetscCall(PetscInfo(NULL, "Sys info is enabled\n"));
 
   /* Retrieve filename to append later entries to */
   PetscCall(PetscInfoGetFile(&filename, &infoFile));
@@ -82,11 +82,11 @@ int main(int argc, char **argv)
       - Note these should NEVER print.
   */
   PetscCall(PetscInfoEnabled(testMatClassid, &isEnabled));
-  if (isEnabled) PetscCall(PetscInfo(A, "Mat info is enabled after PetscInfoDestroy\n"));
+  if (isEnabled == PETSC_TRUE) PetscCall(PetscInfo(A, "Mat info is enabled after PetscInfoDestroy\n"));
   PetscCall(PetscInfoEnabled(testVecClassid, &isEnabled));
-  if (isEnabled) PetscCall(PetscInfo(b, "Vec info is enabled after PetscInfoDestroy\n"));
+  if (isEnabled == PETSC_TRUE) PetscCall(PetscInfo(b, "Vec info is enabled after PetscInfoDestroy\n"));
   PetscCall(PetscInfoEnabled(testSysClassid, &isEnabled));
-  if (isEnabled) PetscCall(PetscInfo(NULL, "Sys info is enabled after PetscInfoDestroy\n"));
+  if (isEnabled == PETSC_TRUE) PetscCall(PetscInfo(NULL, "Sys info is enabled after PetscInfoDestroy\n"));
 
   /*
      Reactivate PetscInfo() printing in one of two ways.

@@ -40,9 +40,9 @@ PetscErrorCode PetscErrorPrintfInitialize(void)
   PetscCall(PetscGetVersion(version, sizeof(version)));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-error_output_stdout", &use_stdout, NULL));
-  if (use_stdout) PETSC_STDERR = PETSC_STDOUT;
+  if (use_stdout == PETSC_TRUE) PETSC_STDERR = PETSC_STDOUT;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-error_output_none", &use_none, NULL));
-  if (use_none) PetscErrorPrintf = PetscErrorPrintfNone;
+  if (use_none == PETSC_TRUE) PetscErrorPrintf = PetscErrorPrintfNone;
   PetscErrorPrintfInitializeCalled = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -170,7 +170,7 @@ PetscErrorCode PetscTraceBackErrorHandler(MPI_Comm comm, int line, const char *f
   // reinitialize the error handler when a new initializing error is detected
   if (p != PETSC_ERROR_REPEAT) {
     petsc_traceback_error_silent = PETSC_FALSE;
-    if (PetscCIEnabledPortableErrorOutput) {
+    if (PetscCIEnabledPortableErrorOutput == PETSC_TRUE) {
       PetscMPIInt size = 1;
 
       if (comm != MPI_COMM_NULL) MPI_Comm_size(comm, &size);
@@ -178,11 +178,11 @@ PetscErrorCode PetscTraceBackErrorHandler(MPI_Comm comm, int line, const char *f
     }
   }
 
-  if (rank == 0 && (!PetscCIEnabledPortableErrorOutput || PetscGlobalRank == 0) && (p != PETSC_ERROR_REPEAT || !petsc_traceback_error_silent)) {
+  if (rank == 0 && (PetscCIEnabledPortableErrorOutput == PETSC_FALSE || PetscGlobalRank == 0) && (p != PETSC_ERROR_REPEAT || petsc_traceback_error_silent == PETSC_FALSE)) {
     static int cnt    = 1;
     PetscBool  python = (n == PETSC_ERR_PYTHON && cnt == 1) ? PETSC_TRUE : PETSC_FALSE;
 
-    if (p == PETSC_ERROR_INITIAL || python) {
+    if (p == PETSC_ERROR_INITIAL || python == PETSC_TRUE) {
       PetscErrorPrintfHilight();
       (void)(*PetscErrorPrintf)("--------------------- Error Message --------------------------------------------------------------\n");
       PetscErrorPrintfNormal();
@@ -203,7 +203,7 @@ PetscErrorCode PetscTraceBackErrorHandler(MPI_Comm comm, int line, const char *f
         (void)PetscErrorMessage(n, &text, NULL);
         if (text) (void)(*PetscErrorPrintf)("%s\n", text);
       }
-      if (python) (void)PetscPythonPrintError();
+      if (python == PETSC_TRUE) (void)PetscPythonPrintError();
       else if (mess) (void)(*PetscErrorPrintf)("%s\n", mess);
 #if defined(PETSC_PKG_CUDA_MIN_ARCH)
       int confCudaArch = PETSC_PKG_CUDA_MIN_ARCH;    // if PETSc was configured with numbered CUDA arches, get the min arch.
@@ -215,11 +215,11 @@ PetscErrorCode PetscTraceBackErrorHandler(MPI_Comm comm, int line, const char *f
 #endif
       (void)PetscOptionsLeftError();
       (void)(*PetscErrorPrintf)("See https://petsc.org/release/faq/ for trouble shooting.\n");
-      if (!PetscCIEnabledPortableErrorOutput) {
+      if (PetscCIEnabledPortableErrorOutput == PETSC_FALSE) {
         size_t clen;
 
         (void)(*PetscErrorPrintf)("%s\n", version);
-        if (PetscErrorPrintfInitializeCalled) (void)(*PetscErrorPrintf)("%s with %d MPI process(es) and PETSC_ARCH %s on %s by %s %s\n", pname, PetscGlobalSize, arch, hostname, username, date);
+        if (PetscErrorPrintfInitializeCalled == PETSC_TRUE) (void)(*PetscErrorPrintf)("%s with %d MPI process(es) and PETSC_ARCH %s on %s by %s %s\n", pname, PetscGlobalSize, arch, hostname, username, date);
         (void)PetscStrlen(petscconfigureoptions, &clen);
         (void)(*PetscErrorPrintf)("Configure options: %s\n", clen ? petscconfigureoptions : "none used");
       }
@@ -231,7 +231,7 @@ PetscErrorCode PetscTraceBackErrorHandler(MPI_Comm comm, int line, const char *f
       PetscBool ismain = PETSC_FALSE;
 
       (void)PetscStrncmp(fun, "main", 4, &ismain);
-      if (ismain) {
+      if (ismain == PETSC_TRUE) {
         if (n <= PETSC_ERR_MIN_VALUE || n >= PETSC_ERR_MAX_VALUE) (void)(*PetscErrorPrintf)("Reached the main program with an out-of-range error code %d. This should never happen\n", n);
         (void)PetscOptionsViewError();
         PetscErrorPrintfHilight();
@@ -246,7 +246,7 @@ PetscErrorCode PetscTraceBackErrorHandler(MPI_Comm comm, int line, const char *f
       PetscBool ismain = PETSC_FALSE;
 
       (void)PetscStrncmp(fun, "main", 4, &ismain);
-      if (ismain && petsc_traceback_error_silent) {
+      if (ismain == PETSC_TRUE && petsc_traceback_error_silent == PETSC_TRUE) {
         /* This results from PetscError() being called in main: PETSCABORT()
            will be called after the error handler.  But this thread is not the
            root rank of the communicator that initialized the error.  So sleep
@@ -255,7 +255,7 @@ PetscErrorCode PetscTraceBackErrorHandler(MPI_Comm comm, int line, const char *f
            (Unless this is running CI, in which case do not sleep because
            we expect all processes to call MPI_Finalize() and make a clean
            exit.) */
-        if (!PetscCIEnabledPortableErrorOutput) (void)PetscSleep(10.0);
+        if (PetscCIEnabledPortableErrorOutput == PETSC_FALSE) (void)PetscSleep(10.0);
       }
     }
   }

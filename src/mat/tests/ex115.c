@@ -34,7 +34,7 @@ int main(int argc, char **args)
   #endif
 #endif
 
-  if (!flg) { /* Create a matrix and test MatSetValues */
+  if (flg == PETSC_FALSE) { /* Create a matrix and test MatSetValues */
     PetscMPIInt size;
 
     PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
@@ -82,7 +82,7 @@ int main(int argc, char **args)
       PetscBool test_offproc = PETSC_FALSE;
 
       PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_offproc", &test_offproc, NULL));
-      if (test_offproc) {
+      if (test_offproc == PETSC_TRUE) {
         const PetscInt *ranges;
         PetscMPIInt     rank;
 
@@ -141,19 +141,19 @@ int main(int argc, char **args)
   PetscCall(MatConvert(A, MATHYPRE, MAT_INITIAL_MATRIX, &B));
   PetscCall(MatViewFromOptions(B, NULL, "-view_convert"));
   PetscCall(MatMultEqual(B, A, 4, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error Mat HYPRE init");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error Mat HYPRE init");
   PetscCall(MatConvert(A, MATHYPRE, MAT_REUSE_MATRIX, &B));
   PetscCall(MatViewFromOptions(B, NULL, "-view_convert"));
   PetscCall(MatMultEqual(B, A, 4, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error Mat HYPRE reuse");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error Mat HYPRE reuse");
   PetscCall(MatConvert(B, MATIS, MAT_INITIAL_MATRIX, &D));
   PetscCall(MatConvert(B, MATIS, MAT_REUSE_MATRIX, &D));
   PetscCall(MatMultEqual(D, A, 4, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error Mat IS");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error Mat IS");
   PetscCall(MatConvert(B, MATAIJ, MAT_INITIAL_MATRIX, &C));
   PetscCall(MatConvert(B, MATAIJ, MAT_REUSE_MATRIX, &C));
   PetscCall(MatMultEqual(C, A, 4, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error Mat AIJ");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error Mat AIJ");
   PetscCall(MatAXPY(C, -1., A, SAME_NONZERO_PATTERN));
   PetscCall(MatNorm(C, NORM_INFINITY, &err));
   PetscCheck(err <= PETSC_SMALL, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error Mat AIJ %g", err);
@@ -173,24 +173,24 @@ int main(int argc, char **args)
 
   /* check MatMult operations */
   PetscCall(MatMultEqual(A, B, 4, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error MatMult B");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error MatMult B");
   PetscCall(MatMultEqual(A, C, 4, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error MatMult C");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error MatMult C");
   PetscCall(MatMultAddEqual(A, B, 4, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error MatMultAdd B");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error MatMultAdd B");
   PetscCall(MatMultAddEqual(A, C, 4, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error MatMultAdd C");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error MatMultAdd C");
   PetscCall(MatMultTransposeEqual(A, B, 4, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error MatMultTranspose B");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error MatMultTranspose B");
   PetscCall(MatMultTransposeEqual(A, C, 4, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error MatMultTranspose C");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error MatMultTranspose C");
   PetscCall(MatMultTransposeAddEqual(A, B, 4, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error MatMultTransposeAdd B");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error MatMultTransposeAdd B");
   PetscCall(MatMultTransposeAddEqual(A, C, 4, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error MatMultTransposeAdd C");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Error MatMultTransposeAdd C");
 
   /* check PtAP */
-  if (testptap && M == N) {
+  if (testptap == PETSC_TRUE && M == N) {
     Mat pP, hP;
 
     /* PETSc MatPtAP -> output is a MatAIJ
@@ -199,19 +199,19 @@ int main(int argc, char **args)
     PetscCall(MatPtAP(A, A, MAT_REUSE_MATRIX, PETSC_DETERMINE, &pP));
     PetscCall(MatNorm(pP, NORM_INFINITY, &norm));
     PetscCall(MatPtAPMultEqual(A, A, pP, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatPtAP_MatAIJ");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatPtAP_MatAIJ");
 
     /* MatPtAP_HYPRE_HYPRE -> output is a MatHYPRE */
     PetscCall(MatPtAP(C, B, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &hP));
     PetscCall(MatPtAP(C, B, MAT_REUSE_MATRIX, PETSC_DETERMINE, &hP));
     PetscCall(MatPtAPMultEqual(C, B, hP, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatPtAP_HYPRE_HYPRE");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatPtAP_HYPRE_HYPRE");
 
     /* Test MatAXPY_Basic() */
 #if !PetscDefined(HAVE_HYPRE_DEVICE)
     PetscCall(MatAXPY(hP, -1., pP, DIFFERENT_NONZERO_PATTERN));
     PetscCall(MatHasOperation(hP, MATOP_NORM, &flg));
-    if (!flg) { /* TODO add MatNorm_HYPRE */
+    if (flg == PETSC_FALSE) { /* TODO add MatNorm_HYPRE */
       PetscCall(MatConvert(hP, MATAIJ, MAT_INPLACE_MATRIX, &hP));
     }
     PetscCall(MatNorm(hP, NORM_INFINITY, &err));
@@ -225,7 +225,7 @@ int main(int argc, char **args)
     PetscCall(MatPtAP(A, B, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &hP));
     PetscCall(MatPtAP(A, B, MAT_REUSE_MATRIX, PETSC_DETERMINE, &hP));
     PetscCall(MatPtAPMultEqual(A, B, hP, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatPtAP_AIJ_HYPRE");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatPtAP_AIJ_HYPRE");
     PetscCall(MatDestroy(&hP));
 #endif
   }
@@ -233,7 +233,7 @@ int main(int argc, char **args)
   PetscCall(MatDestroy(&B));
 
   /* check MatMatMult */
-  if (testmatmatmult) {
+  if (testmatmatmult == PETSC_TRUE) {
     PetscCall(MatTranspose(A, MAT_INITIAL_MATRIX, &B));
     PetscCall(MatConvert(A, MATHYPRE, MAT_INITIAL_MATRIX, &C));
     PetscCall(MatConvert(B, MATHYPRE, MAT_INITIAL_MATRIX, &D));
@@ -244,20 +244,20 @@ int main(int argc, char **args)
     PetscCall(MatMatMult(A, B, MAT_REUSE_MATRIX, PETSC_DETERMINE, &pAB));
     PetscCall(MatNorm(pAB, NORM_INFINITY, &norm));
     PetscCall(MatMatMultEqual(A, B, pAB, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatMatMult_AIJ_AIJ");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatMatMult_AIJ_AIJ");
 
     /* MatMatMult_HYPRE_HYPRE -> output is a MatHYPRE */
     PetscCall(MatMatMult(C, D, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &CD));
     PetscCall(MatMatMult(C, D, MAT_REUSE_MATRIX, PETSC_DETERMINE, &CD));
     PetscCall(MatMatMultEqual(C, D, CD, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatMatMult_HYPRE_HYPRE");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in MatMatMult_HYPRE_HYPRE");
 
     /* Test MatAXPY_Basic() */
 #if !PetscDefined(HAVE_HYPRE_DEVICE)
     PetscCall(MatAXPY(CD, -1., pAB, DIFFERENT_NONZERO_PATTERN));
 
     PetscCall(MatHasOperation(CD, MATOP_NORM, &flg));
-    if (!flg) { /* TODO add MatNorm_HYPRE */
+    if (flg == PETSC_FALSE) { /* TODO add MatNorm_HYPRE */
       PetscCall(MatConvert(CD, MATAIJ, MAT_INPLACE_MATRIX, &CD));
     }
     PetscCall(MatNorm(CD, NORM_INFINITY, &err));
@@ -347,7 +347,7 @@ int main(int argc, char **args)
       /* AXPY with HYPRE and AIJ */
       PetscCall(MatAXPY(D, -1.0, C, str));
       PetscCall(MatHasOperation(D, MATOP_NORM, &flg));
-      if (!flg) { /* TODO add MatNorm_HYPRE */
+      if (flg == PETSC_FALSE) { /* TODO add MatNorm_HYPRE */
         PetscCall(MatConvert(D, MATAIJ, MAT_INPLACE_MATRIX, &D));
       }
       PetscCall(MatNorm(D, NORM_INFINITY, &err));
@@ -387,7 +387,7 @@ int main(int argc, char **args)
 #endif
 
   PetscCall(MatHasCongruentLayouts(A, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Vec y, y2;
 
     PetscCall(MatConvert(A, MATHYPRE, MAT_INITIAL_MATRIX, &B));

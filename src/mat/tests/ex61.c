@@ -19,7 +19,7 @@ int main(int argc, char **args)
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-baij", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatCreateSeqBAIJ(PETSC_COMM_WORLD, 1, 3, 3, 0, rowlens, &A));
     PetscCall(MatSeqBAIJSetColumnIndices(A, cols));
   } else {

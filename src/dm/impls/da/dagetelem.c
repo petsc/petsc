@@ -210,7 +210,7 @@ PetscErrorCode DMDAGetElementsCorners(DM da, PeOp PetscInt *gx, PeOp PetscInt *g
   if (gy) PetscAssertPointer(gy, 3);
   if (gz) PetscAssertPointer(gz, 4);
   PetscCall(PetscObjectTypeCompare((PetscObject)da, DMDA, &isda));
-  PetscCheck(isda, PetscObjectComm((PetscObject)da), PETSC_ERR_USER, "Not for DM type %s", ((PetscObject)da)->type_name);
+  PetscCheck(isda == PETSC_TRUE, PetscObjectComm((PetscObject)da), PETSC_ERR_USER, "Not for DM type %s", ((PetscObject)da)->type_name);
   PetscCall(DMDAGetCorners(da, &xs, &ys, &zs, NULL, NULL, NULL));
   PetscCall(DMDAGetGhostCorners(da, &Xs, &Ys, &Zs, NULL, NULL, NULL));
   if (xs != Xs) xs -= 1;
@@ -256,7 +256,7 @@ PetscErrorCode DMDAGetElementsSizes(DM da, PeOp PetscInt *mx, PeOp PetscInt *my,
   if (my) PetscAssertPointer(my, 3);
   if (mz) PetscAssertPointer(mz, 4);
   PetscCall(PetscObjectTypeCompare((PetscObject)da, DMDA, &isda));
-  PetscCheck(isda, PetscObjectComm((PetscObject)da), PETSC_ERR_USER, "Not for DM type %s", ((PetscObject)da)->type_name);
+  PetscCheck(isda == PETSC_TRUE, PetscObjectComm((PetscObject)da), PETSC_ERR_USER, "Not for DM type %s", ((PetscObject)da)->type_name);
   PetscCall(DMDAGetCorners(da, &xs, &ys, &zs, &xe, &ye, &ze));
   PetscCall(DMDAGetGhostCorners(da, &Xs, &Ys, &Zs, NULL, NULL, NULL));
   xe += xs;
@@ -306,7 +306,7 @@ PetscErrorCode DMDASetElementType(DM da, DMDAElementType etype)
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
   PetscValidLogicalCollectiveEnum(da, etype, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)da, DMDA, &isda));
-  if (!isda) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isda == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   if (dd->elementtype != etype) {
     PetscCall(PetscFree(dd->e));
     PetscCall(ISDestroy(&dd->ecorners));
@@ -343,7 +343,7 @@ PetscErrorCode DMDAGetElementType(DM da, DMDAElementType *etype)
   PetscValidHeaderSpecificType(da, DM_CLASSID, 1, DMDA);
   PetscAssertPointer(etype, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)da, DMDA, &isda));
-  PetscCheck(isda, PetscObjectComm((PetscObject)da), PETSC_ERR_USER, "Not for DM type %s", ((PetscObject)da)->type_name);
+  PetscCheck(isda == PETSC_TRUE, PetscObjectComm((PetscObject)da), PETSC_ERR_USER, "Not for DM type %s", ((PetscObject)da)->type_name);
   *etype = dd->elementtype;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -395,7 +395,7 @@ PetscErrorCode DMDAGetElements(DM dm, PetscInt *nel, PetscInt *nen, const PetscI
   PetscAssertPointer(nen, 3);
   PetscAssertPointer(e, 4);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMDA, &isda));
-  PetscCheck(isda, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for DM type %s", ((PetscObject)dm)->type_name);
+  PetscCheck(isda == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for DM type %s", ((PetscObject)dm)->type_name);
   PetscCheck(dd->stencil_type != DMDA_STENCIL_STAR, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "DMDAGetElements() requires you use a stencil type of DMDA_STENCIL_BOX");
   PetscCall(DMGetDimension(dm, &dim));
   if (dd->e) {
@@ -447,7 +447,7 @@ PetscErrorCode DMDAGetSubdomainCornersIS(DM dm, IS *is)
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMDA);
   PetscAssertPointer(is, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMDA, &isda));
-  PetscCheck(isda, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for DM type %s", ((PetscObject)dm)->type_name);
+  PetscCheck(isda == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Not for DM type %s", ((PetscObject)dm)->type_name);
   PetscCheck(dd->stencil_type != DMDA_STENCIL_STAR, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "DMDAGetElement() requires you use a stencil type of DMDA_STENCIL_BOX");
   if (!dd->ecorners) { /* compute elements if not yet done */
     const PetscInt *e;

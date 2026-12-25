@@ -32,7 +32,7 @@ PetscErrorCode VecStashCreate_Private(MPI_Comm comm, PetscInt bs, VecStash *stas
   nopt = stash->size;
   PetscCall(PetscMalloc1(nopt, &opt));
   PetscCall(PetscOptionsGetIntArray(NULL, NULL, "-vecstash_initial_size", opt, &nopt, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     if (nopt == 1) max = opt[0];
     else if (nopt == stash->size) max = opt[stash->rank];
     else if (stash->rank < nopt) max = opt[stash->rank];
@@ -342,7 +342,7 @@ PetscErrorCode VecStashScatterGetMesg_Private(VecStash *stash, PetscMPIInt *nval
   flg_v = stash->nprocs;
   /* If a matching pair of receives are found, process them, and return the data to
      the calling function. Until then keep receiving messages */
-  while (!match_found) {
+  while (match_found == PETSC_FALSE) {
     PetscCallMPI(MPI_Waitany(2 * stash->nrecvs, stash->recv_waits, &i, &recv_status));
     /* Now pack the received message into a structure which is usable by others */
     if (i % 2) {

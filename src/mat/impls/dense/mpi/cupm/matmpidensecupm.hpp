@@ -256,14 +256,14 @@ inline PetscErrorCode MatDense_MPI_CUPM<T>::BindToCPU(Mat A, PetscBool usehost) 
   PetscCheck(!mimpl->matinuse, PetscObjectComm(pobj), PETSC_ERR_ORDER, "Need to call MatDenseRestoreSubMatrix() first");
   if (const auto mimpl_A = mimpl->A) PetscCall(MatBindToCPU(mimpl_A, usehost));
   A->boundtocpu = usehost;
-  PetscCall(PetscStrFreeAllocpy(usehost ? PETSCRANDER48 : PETSCDEVICERAND(), &A->defaultrandtype));
-  if (!usehost) {
+  PetscCall(PetscStrFreeAllocpy(usehost == PETSC_TRUE ? PETSCRANDER48 : PETSCDEVICERAND(), &A->defaultrandtype));
+  if (usehost == PETSC_FALSE) {
     PetscBool iscupm;
 
     PetscCall(PetscObjectTypeCompare(PetscObjectCast(mimpl->cvec), VecMPI_CUPM::VECMPICUPM(), &iscupm));
-    if (!iscupm) PetscCall(VecDestroy(&mimpl->cvec));
+    if (iscupm == PETSC_FALSE) PetscCall(VecDestroy(&mimpl->cvec));
     PetscCall(PetscObjectTypeCompare(PetscObjectCast(mimpl->cmat), MATMPIDENSECUPM(), &iscupm));
-    if (!iscupm) PetscCall(MatDestroy(&mimpl->cmat));
+    if (iscupm == PETSC_FALSE) PetscCall(MatDestroy(&mimpl->cmat));
   }
 
   MatComposeOp_CUPM(usehost, pobj, "MatDenseGetColumnVec_C", MatDenseGetColumnVec_MPIDense, GetColumnVec<PETSC_MEMORY_ACCESS_READ_WRITE>);

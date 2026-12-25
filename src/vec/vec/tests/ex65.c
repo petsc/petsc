@@ -83,7 +83,7 @@ static PetscErrorCode TestCopyToHost(Vec x)
   PetscCall(VecGetLocalSize(x, &n));
   PetscCall(VecGetSize(x, &N));
   PetscCall(VecSetPinnedMemoryMin(x, 0));
-  if (bound) {
+  if (bound == PETSC_TRUE) {
     PetscCall(VecDuplicate(x, &y));
     PetscCall(VecSetPinnedMemoryMin(y, 0));
     PetscCall(VecBindToCPU(y, PETSC_TRUE));
@@ -171,7 +171,7 @@ static PetscErrorCode TestHostArrayHandoff(Vec v)
       for (PetscInt i = 0; i < n; ++i) host[i] = 2;
       PetscCall(VecPlaceArray(x, host));
     }
-    if (replace) {
+    if (replace == PETSC_TRUE) {
       PetscCall(PetscMalloc1(n, &replacement));
       for (PetscInt i = 0; i < n; ++i) replacement[i] = 3;
     }
@@ -202,7 +202,7 @@ static PetscErrorCode TestHostArrayHandoff(Vec v)
       PetscCall(VecRestoreArrayReadAndMemType(x, &ar));
       PetscCall(VecRestoreArrayWriteAndMemType(snapshot, &b));
     }
-    if (replace) PetscCall(VecReplaceArray(x, replacement));
+    if (replace == PETSC_TRUE) PetscCall(VecReplaceArray(x, replacement));
     else PetscCall(VecResetArray(x));
     if (host)
       for (PetscInt i = 0; i < n; ++i) {
@@ -210,7 +210,7 @@ static PetscErrorCode TestHostArrayHandoff(Vec v)
         host[i] = 9;
       }
     PetscCall(VecGetArrayRead(x, &ar));
-    for (PetscInt i = 0; i < n; ++i) PetscCheck(ar[i] == (replace ? 3 : 1), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrect active host array entry %" PetscInt_FMT, i);
+    for (PetscInt i = 0; i < n; ++i) PetscCheck(ar[i] == (replace == PETSC_TRUE ? 3 : 1), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrect active host array entry %" PetscInt_FMT, i);
     PetscCall(VecRestoreArrayRead(x, &ar));
     PetscCall(PetscDeviceContextSynchronize(dctx));
     if (snapshot) {
@@ -256,7 +256,7 @@ static PetscErrorCode TestArrayAsync(Vec x)
     if (modes[k] == PETSC_MEMORY_ACCESS_READ) PetscCall(VecGetArrayReadAndMemTypeAsync(x, &ar, &mtype));
     else if (modes[k] == PETSC_MEMORY_ACCESS_WRITE) PetscCall(VecGetArrayWriteAndMemTypeAsync(x, &a, &mtype));
     else PetscCall(VecGetArrayAndMemTypeAsync(x, &a, &mtype));
-    if (PetscMemTypeDevice(mtype)) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
+    if (PetscMemTypeDevice(mtype) == PETSC_TRUE) PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
     if (dctx) PetscCall(PetscDeviceContextSynchronize(dctx));
     PetscCall(VecCreateMPIWithArrayAndMemType(PetscObjectComm((PetscObject)x), mtype, 1, n, N, modes[k] == PETSC_MEMORY_ACCESS_READ ? (PetscScalar *)ar : a, &view));
     if (modes[k] == PETSC_MEMORY_ACCESS_WRITE) PetscCall(VecSet(view, 3));
@@ -298,9 +298,9 @@ int main(int argc, char **argv)
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_bind_to_cpu", &test_bind, NULL));
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_copy_to_host", &test_copy, NULL));
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_host_array_handoff", &test_handoff, NULL));
-    if (test_bind) PetscCall(TestBindToCPU(global));
-    if (test_copy) PetscCall(TestCopyToHost(global));
-    if (test_handoff) PetscCall(TestHostArrayHandoff(global));
+    if (test_bind == PETSC_TRUE) PetscCall(TestBindToCPU(global));
+    if (test_copy == PETSC_TRUE) PetscCall(TestCopyToHost(global));
+    if (test_handoff == PETSC_TRUE) PetscCall(TestHostArrayHandoff(global));
   }
 #endif
   PetscCall(TestArrayAsync(global));
@@ -319,7 +319,7 @@ int main(int argc, char **argv)
     PetscOffloadMask mask;
 
     PetscCall(VecGetOffloadMask(global, &mask));
-    PetscCheck(PetscMemTypeHost(memtype) || mask == PETSC_OFFLOAD_GPU, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected offload state");
+    PetscCheck(PetscMemTypeHost(memtype) == PETSC_TRUE || mask == PETSC_OFFLOAD_GPU, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected offload state");
   }
 
   PetscCall(VecCreateLocalVector(global, &local));
@@ -330,9 +330,9 @@ int main(int argc, char **argv)
     PetscOffloadMask   mask;
 
     PetscCall(VecGetOffloadMask(local, &mask));
-    PetscCheck(PetscMemTypeHost(memtype) || mask == PETSC_OFFLOAD_GPU, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected local vector offload state");
+    PetscCheck(PetscMemTypeHost(memtype) == PETSC_TRUE || mask == PETSC_OFFLOAD_GPU, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected local vector offload state");
     PetscCall(VecGetOffloadMask(global, &mask));
-    PetscCheck(PetscMemTypeHost(memtype) || mask == PETSC_OFFLOAD_GPU, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected global vector offload state");
+    PetscCheck(PetscMemTypeHost(memtype) == PETSC_TRUE || mask == PETSC_OFFLOAD_GPU, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected global vector offload state");
 
     PetscCall(VecGetArrayRead(local, &local_array));
     for (PetscInt i = 0; i < N; i++) {

@@ -1277,7 +1277,7 @@ static PetscErrorCode MatProductNumeric_MPIAIJKokkos(Mat C)
   // See if numeric has already been done in symbolic (e.g., user calls MatMatMult(A,B,MAT_INITIAL_MATRIX,..,C)).
   // If yes, skip the numeric, but reset the flag so that next time when user calls MatMatMult(E,F,MAT_REUSE_MATRIX,..,C),
   // we still do numeric.
-  if (pdata->reusesym) { // numeric reuses results from symbolic
+  if (pdata->reusesym == PETSC_TRUE) { // numeric reuses results from symbolic
     pdata->reusesym = PETSC_FALSE;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -1431,10 +1431,10 @@ PETSC_INTERN PetscErrorCode MatProductSetFromOptions_MPIAIJKokkos(Mat mat)
   PetscFunctionBegin;
   MatCheckProduct(mat, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)product->B, ((PetscObject)product->A)->type_name, &match));
-  if (match) { /* we can always fallback to the CPU if requested */
+  if (match == PETSC_TRUE) { /* we can always fallback to the CPU if requested */
     switch (product->type) {
     case MATPRODUCT_AB:
-      if (product->api_user) {
+      if (product->api_user == PETSC_TRUE) {
         PetscOptionsBegin(PetscObjectComm((PetscObject)mat), ((PetscObject)mat)->prefix, "MatMatMult", "Mat");
         PetscCall(PetscOptionsBool("-matmatmult_backend_cpu", "Use CPU code", "MatMatMult", usecpu, &usecpu, NULL));
         PetscOptionsEnd();
@@ -1445,7 +1445,7 @@ PETSC_INTERN PetscErrorCode MatProductSetFromOptions_MPIAIJKokkos(Mat mat)
       }
       break;
     case MATPRODUCT_AtB:
-      if (product->api_user) {
+      if (product->api_user == PETSC_TRUE) {
         PetscOptionsBegin(PetscObjectComm((PetscObject)mat), ((PetscObject)mat)->prefix, "MatTransposeMatMult", "Mat");
         PetscCall(PetscOptionsBool("-mattransposematmult_backend_cpu", "Use CPU code", "MatTransposeMatMult", usecpu, &usecpu, NULL));
         PetscOptionsEnd();
@@ -1456,7 +1456,7 @@ PETSC_INTERN PetscErrorCode MatProductSetFromOptions_MPIAIJKokkos(Mat mat)
       }
       break;
     case MATPRODUCT_PtAP:
-      if (product->api_user) {
+      if (product->api_user == PETSC_TRUE) {
         PetscOptionsBegin(PetscObjectComm((PetscObject)mat), ((PetscObject)mat)->prefix, "MatPtAP", "Mat");
         PetscCall(PetscOptionsBool("-matptap_backend_cpu", "Use CPU code", "MatPtAP", usecpu, &usecpu, NULL));
         PetscOptionsEnd();
@@ -1469,9 +1469,9 @@ PETSC_INTERN PetscErrorCode MatProductSetFromOptions_MPIAIJKokkos(Mat mat)
     default:
       break;
     }
-    match = (PetscBool)!usecpu;
+    match = (PetscBool)(usecpu == PETSC_FALSE);
   }
-  if (match) {
+  if (match == PETSC_TRUE) {
     switch (product->type) {
     case MATPRODUCT_AB:
     case MATPRODUCT_AtB:
@@ -1598,8 +1598,8 @@ static PetscErrorCode MatSetValuesCOO_MPIAIJKokkos(Mat mat, const PetscScalar v[
   const auto &Bperm2 = coo->Bperm2;
   const auto &Cperm1 = coo->Cperm1;
 
-  PetscCall(PetscGetMemType(v, &memtype)); /* Return PETSC_MEMTYPE_HOST when v is NULL */
-  if (PetscMemTypeHost(memtype)) {         /* If user gave v[] in host, we need to copy it to device if any */
+  PetscCall(PetscGetMemType(v, &memtype));       /* Return PETSC_MEMTYPE_HOST when v is NULL */
+  if (PetscMemTypeHost(memtype) == PETSC_TRUE) { /* If user gave v[] in host, we need to copy it to device if any */
     v1 = Kokkos::create_mirror_view_and_copy(exec, MatScalarKokkosViewHost((PetscScalar *)v, n));
     PetscCall(PetscLogCpuToGpu(n * sizeof(PetscScalar)));
   } else {
@@ -1687,7 +1687,7 @@ static PetscErrorCode MatShift_MPIAIJKokkos(Mat A, PetscScalar a)
 
   PetscFunctionBegin;
   PetscCall(MatHasCongruentLayouts(A, &congruent));
-  if (congruent) { // square matrix and the diagonals are solely in the diag block
+  if (congruent == PETSC_TRUE) { // square matrix and the diagonals are solely in the diag block
     PetscCall(MatShift(mpiaij->A, a));
   } else { // too hard, use the general version
     PetscCall(MatShift_Basic(A, a));

@@ -41,7 +41,7 @@ static PetscErrorCode KSPSolve_PIPEBCGS(KSP ksp)
 
   /* Compute initial residual */
   PetscCall(KSPGetPC(ksp, &pc));
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, pc->mat, X, Q2));
     PetscCall(VecCopy(B, R));
     PetscCall(VecAXPY(R, -1.0, Q2));

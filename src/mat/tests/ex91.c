@@ -72,7 +72,7 @@ int main(int argc, char **args)
   PetscCall(MatDestroy(&Atrans));
   PetscCall(MatTranspose(A, MAT_INITIAL_MATRIX, &Atrans));
   PetscCall(MatEqual(A, Atrans, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "A+A^T is non-symmetric");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "A+A^T is non-symmetric");
   PetscCall(MatDestroy(&Atrans));
 
   /* create a SeqSBAIJ matrix sA (= A) */
@@ -130,7 +130,7 @@ int main(int argc, char **args)
 
   for (i = 0; i < nd; ++i) {
     PetscCall(ISEqual(is1[i], is2[i], &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "i=%" PetscInt_FMT ", is1 != is2", i);
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "i=%" PetscInt_FMT ", is1 != is2", i);
   }
 
   PetscCall(MatCreateSubMatrices(A, nd, is1, is1, MAT_INITIAL_MATRIX, &submatA));

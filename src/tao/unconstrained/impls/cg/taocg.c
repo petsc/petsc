@@ -23,7 +23,7 @@ static PetscErrorCode TaoSolve_CG(Tao tao)
   /*  Check convergence criteria */
   PetscCall(TaoComputeObjectiveAndGradient(tao, tao->solution, &f, tao->gradient));
   PetscCall(VecNorm(tao->gradient, NORM_2, &gnorm));
-  PetscCheck(!PetscIsInfOrNanReal(f) && !PetscIsInfOrNanReal(gnorm), PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
+  PetscCheck(PetscIsInfOrNanReal(f) == PETSC_FALSE && PetscIsInfOrNanReal(gnorm) == PETSC_FALSE, PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
 
   tao->reason = TAO_CONTINUE_ITERATING;
   PetscCall(TaoLogConvergenceHistory(tao, f, gnorm, 0.0, tao->ksp_its));
@@ -62,7 +62,7 @@ static PetscErrorCode TaoSolve_CG(Tao tao)
     PetscCall(VecCopy(tao->solution, cgP->X_old));
     PetscCall(VecCopy(tao->gradient, cgP->G_old));
     PetscCall(VecDot(tao->gradient, tao->stepdirection, &gd));
-    if ((gd >= 0) || PetscIsInfOrNanReal(gd)) {
+    if ((gd >= 0) || PetscIsInfOrNanReal(gd) == PETSC_TRUE) {
       ++cgP->ngradsteps;
       if (f != 0.0) {
         delta = 2.0 * PetscAbsScalar(f) / gnorm2;
@@ -134,7 +134,7 @@ static PetscErrorCode TaoSolve_CG(Tao tao)
 
     /*  Check for bad value */
     PetscCall(VecNorm(tao->gradient, NORM_2, &gnorm));
-    PetscCheck(!PetscIsInfOrNanReal(f) && !PetscIsInfOrNanReal(gnorm), PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User-provided compute function generated infinity or NaN");
+    PetscCheck(PetscIsInfOrNanReal(f) == PETSC_FALSE && PetscIsInfOrNanReal(gnorm) == PETSC_FALSE, PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User-provided compute function generated infinity or NaN");
 
     /*  Check for termination */
     gnorm2 = gnorm * gnorm;
@@ -210,7 +210,7 @@ static PetscErrorCode TaoDestroy_CG(Tao tao)
   TAO_CG *cgP = (TAO_CG *)tao->data;
 
   PetscFunctionBegin;
-  if (tao->setupcalled) {
+  if (tao->setupcalled == PETSC_TRUE) {
     PetscCall(VecDestroy(&cgP->X_old));
     PetscCall(VecDestroy(&cgP->G_old));
   }
@@ -241,7 +241,7 @@ static PetscErrorCode TaoView_CG(Tao tao, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "CG Type: %s\n", CG_Table[cgP->cg_type]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Gradient steps: %" PetscInt_FMT "\n", cgP->ngradsteps));

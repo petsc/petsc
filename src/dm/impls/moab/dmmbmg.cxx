@@ -257,7 +257,7 @@ PETSC_INTERN PetscErrorCode DMCreateInterpolation_Moab(DM dmp, DM dmc, Mat *inte
   std::vector<PetscReal>          pcoords, ccoords, values_phi;
   std::vector<PetscScalar>        values_phi_scalar;
 
-  if (use_consistent_bases) {
+  if (use_consistent_bases == PETSC_TRUE) {
     const moab::EntityHandle ehandle = dmbp->elocal->front();
 
     PetscCallMOAB(dmbp->hierarchy->parent_to_child(ehandle, dmbp->hlevel, dmbc->hlevel, children));
@@ -314,7 +314,7 @@ PETSC_INTERN PetscErrorCode DMCreateInterpolation_Moab(DM dmp, DM dmc, Mat *inte
     PetscCall(DMMoabGetDofsBlocked(dmc, connc.size(), &connc[0], &dofsc[0]));
 
     /* Compute the actual interpolation weights when projecting solution/residual between levels */
-    if (use_consistent_bases) {
+    if (use_consistent_bases == PETSC_TRUE) {
       /* Use the cached values of natural parametric coordinates and basis pre-evaluated.
          We are making an assumption here that UMR used in GMG to generate the hierarchy uses
          the same template for all elements; This will fail for mixed element meshes (TRI/QUAD).
@@ -402,11 +402,11 @@ static PetscErrorCode DMMoab_UMR_Private(DM dm, MPI_Comm comm, PetscBool refine,
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(dmref, 4);
 
-  if ((dmb->hlevel == dmb->nhlevels && refine) || (dmb->hlevel == 0 && !refine)) {
-    if (dmb->hlevel + 1 > dmb->nhlevels && refine) {
+  if ((dmb->hlevel == dmb->nhlevels && refine == PETSC_TRUE) || (dmb->hlevel == 0 && refine == PETSC_FALSE)) {
+    if (dmb->hlevel + 1 > dmb->nhlevels && refine == PETSC_TRUE) {
       PetscCall(PetscInfo(NULL, "Invalid multigrid refinement hierarchy level specified (%" PetscInt_FMT "). MOAB UMR max levels = %" PetscInt_FMT ". Creating a NULL object.\n", dmb->hlevel + 1, dmb->nhlevels));
     }
-    if (dmb->hlevel - 1 < 0 && !refine) PetscCall(PetscInfo(NULL, "Invalid multigrid coarsen hierarchy level specified (%" PetscInt_FMT "). Creating a NULL object.\n", dmb->hlevel - 1));
+    if (dmb->hlevel - 1 < 0 && refine == PETSC_FALSE) PetscCall(PetscInfo(NULL, "Invalid multigrid coarsen hierarchy level specified (%" PetscInt_FMT "). Creating a NULL object.\n", dmb->hlevel - 1));
     *dmref = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -422,7 +422,7 @@ static PetscErrorCode DMMoab_UMR_Private(DM dm, MPI_Comm comm, PetscBool refine,
   dd2->nghostrings      = dmb->nghostrings;
 
   /* set the new level based on refinement/coarsening */
-  if (refine) {
+  if (refine == PETSC_TRUE) {
     dd2->hlevel = dmb->hlevel + 1;
   } else {
     dd2->hlevel = dmb->hlevel - 1;

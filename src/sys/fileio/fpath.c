@@ -33,7 +33,7 @@ PetscErrorCode PetscGetFullPath(const char path[], char fullpath[], size_t flen)
   PetscFunctionBegin;
   if (path[0] == '/') {
     PetscCall(PetscStrncmp("/tmp_mnt/", path, 9, &flg));
-    if (flg) PetscCall(PetscStrncpy(fullpath, path + 8, flen));
+    if (flg == PETSC_TRUE) PetscCall(PetscStrncpy(fullpath, path + 8, flen));
     else PetscCall(PetscStrncpy(fullpath, path, flen));
     fullpath[flen - 1] = 0;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -98,7 +98,7 @@ PetscErrorCode PetscGetFullPath(const char path[], char fullpath[], size_t flen)
 
   /* Remove the automounter part of the path */
   PetscCall(PetscStrncmp(fullpath, "/tmp_mnt/", 9, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     char tmppath[PETSC_MAX_PATH_LEN];
     PetscCall(PetscStrncpy(tmppath, fullpath + 8, sizeof(tmppath)));
     PetscCall(PetscStrncpy(fullpath, tmppath, flen));

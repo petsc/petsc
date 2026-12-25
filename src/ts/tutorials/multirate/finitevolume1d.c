@@ -655,7 +655,7 @@ PetscErrorCode SolutionStatsView(DM da, Vec X, PetscViewer viewer)
 
   PetscFunctionBeginUser;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  PetscCheck(isascii, PETSC_COMM_SELF, PETSC_ERR_SUP, "Viewer type not supported");
+  PetscCheck(isascii == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Viewer type not supported");
   /* PETSc lacks a function to compute total variation norm (difficult in multiple dimensions), we do it here */
   PetscCall(DMGetLocalVector(da, &Xloc));
   PetscCall(DMGlobalToLocalBegin(da, X, INSERT_VALUES, Xloc));

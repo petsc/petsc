@@ -100,7 +100,7 @@ int main(int argc, char **argv)
   PetscCall(KSPLSQRGetStandardErrorVec(QRsolver, &se));
   if (se) PetscCall(VecViewFromOptions(se, NULL, "-se_view"));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-exact", &exact, NULL));
-  if (exact) {
+  if (exact == PETSC_TRUE) {
     PetscCall(KSPDestroy(&QRsolver));
     PetscCall(MatDestroy(&C));
     PetscCall(MatConvert(Q, MATAIJ, MAT_INPLACE_MATRIX, &Q));

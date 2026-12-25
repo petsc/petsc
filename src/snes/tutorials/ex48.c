@@ -434,7 +434,7 @@ static PetscErrorCode THICreate(MPI_Comm comm, THI *inthi)
 
   PetscFunctionBeginUser;
   *inthi = NULL;
-  if (!registered) {
+  if (registered == PETSC_FALSE) {
     PetscCall(PetscClassIdRegister("Toy Hydrostatic Ice", &THI_CLASSID));
     registered = PETSC_TRUE;
   }
@@ -471,7 +471,7 @@ static PetscErrorCode THICreate(MPI_Comm comm, THI *inthi)
     PetscBool      flg;
     L = thi->Lx;
     PetscCall(PetscOptionsReal("-thi_L", "Domain size (m)", "", L, &L, &flg));
-    if (flg) thi->Lx = thi->Ly = L;
+    if (flg == PETSC_TRUE) thi->Lx = thi->Ly = L;
     PetscCall(PetscOptionsReal("-thi_Lx", "X Domain size (m)", "", thi->Lx, &thi->Lx, NULL));
     PetscCall(PetscOptionsReal("-thi_Ly", "Y Domain size (m)", "", thi->Ly, &thi->Ly, NULL));
     PetscCall(PetscOptionsReal("-thi_Lz", "Z Domain size (m)", "", thi->Lz, &thi->Lz, NULL));
@@ -551,7 +551,7 @@ static PetscErrorCode THICreate(MPI_Comm comm, THI *inthi)
               driving = rho * grav * PetscSinReal(thi->alpha) * 1000 * units->meter;
     THIViscosity(thi, 0.5 * gradu * gradu, &eta, &deta);
     thi->rhog = rho * grav;
-    if (thi->verbose) {
+    if (thi->verbose == PETSC_TRUE) {
       PetscCall(PetscPrintf(PetscObjectComm((PetscObject)thi), "Units: meter %8.2g  second %8.2g  kg %8.2g  Pa %8.2g\n", (double)units->meter, (double)units->second, (double)units->kilogram, (double)units->Pascal));
       PetscCall(PetscPrintf(PetscObjectComm((PetscObject)thi), "Domain (%6.2g,%6.2g,%6.2g), pressure %8.2g, driving stress %8.2g\n", (double)thi->Lx, (double)thi->Ly, (double)thi->Lz, (double)(rho * grav * 1e3 * units->meter), (double)driving));
       PetscCall(PetscPrintf(PetscObjectComm((PetscObject)thi), "Large velocity 1km/a %8.2g, velocity gradient %8.2g, eta %8.2g, stress %8.2g, ratio %8.2g\n", (double)u, (double)gradu, (double)eta, (double)(2 * eta * gradu), (double)(2 * eta * gradu / driving)));
@@ -608,10 +608,10 @@ static PetscErrorCode THISetUpDM(THI thi, DM dm)
     }
   }
   PetscCall(THIInitializePrm(thi, da2prm, X));
-  if (thi->tridiagonal) { /* Reset coarse Jacobian evaluation */
+  if (thi->tridiagonal == PETSC_TRUE) { /* Reset coarse Jacobian evaluation */
     PetscCall(DMDASNESSetJacobianLocal(dm, (DMDASNESJacobianFn *)THIJacobianLocal_3D_Full, thi));
   }
-  if (thi->coarse2d) PetscCall(DMDASNESSetJacobianLocal(dm, (DMDASNESJacobianFn *)THIJacobianLocal_2D, thi));
+  if (thi->coarse2d == PETSC_TRUE) PetscCall(DMDASNESSetJacobianLocal(dm, (DMDASNESJacobianFn *)THIJacobianLocal_2D, thi));
   PetscCall(PetscObjectCompose((PetscObject)dm, "DMDA2Prm", (PetscObject)da2prm));
   PetscCall(PetscObjectCompose((PetscObject)dm, "DMDA2Prm_Vec", (PetscObject)X));
   PetscCall(DMDestroy(&da2prm));
@@ -781,7 +781,7 @@ static PetscErrorCode THIFunctionLocal(DMDALocalInfo *info, Node ***x, Node ***f
         PrmHexGetZ(pn, k, zm, zn);
         HexExtract(x, i, j, k, n);
         HexExtractRef(f, i, j, k, fn);
-        if (thi->no_slip && k == 0) {
+        if (thi->no_slip == PETSC_TRUE && k == 0) {
           for (l = 0; l < 4; l++) n[l].u = n[l].v = 0;
           /* The first 4 basis functions lie on the bottom layer, so their contribution is exactly 0, hence we can skip them */
           ls = 4;
@@ -803,7 +803,7 @@ static PetscErrorCode THIFunctionLocal(DMDALocalInfo *info, Node ***x, Node ***f
           }
         }
         if (k == 0) { /* we are on a bottom face */
-          if (thi->no_slip) {
+          if (thi->no_slip == PETSC_TRUE) {
             /* Note: Non-Galerkin coarse grid operators are very sensitive to the scaling of Dirichlet boundary
             * conditions.  After shenanigans above, etabase contains the effective viscosity at the closest quadrature
             * point to the bed.  We want the diagonal entry in the Dirichlet condition to have similar magnitude to the
@@ -1036,7 +1036,7 @@ static PetscErrorCode THIJacobianLocal_2D(DMDALocalInfo *info, Node **x, Mat J, 
   PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
   PetscCall(MatSetOption(B, MAT_SYMMETRIC, PETSC_TRUE));
-  if (thi->verbose) PetscCall(THIMatrixStatistics(thi, B, PETSC_VIEWER_STDOUT_WORLD));
+  if (thi->verbose == PETSC_TRUE) PetscCall(THIMatrixStatistics(thi, B, PETSC_VIEWER_STDOUT_WORLD));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1072,7 +1072,7 @@ static PetscErrorCode THIJacobianLocal_3D(DMDALocalInfo *info, Node ***x, Mat B,
         PrmHexGetZ(pn, k, zm, zn);
         HexExtract(x, i, j, k, n);
         PetscCall(PetscMemzero(Ke, sizeof(Ke)));
-        if (thi->no_slip && k == 0) {
+        if (thi->no_slip == PETSC_TRUE && k == 0) {
           for (l = 0; l < 4; l++) n[l].u = n[l].v = 0;
           ls = 4;
         }
@@ -1139,7 +1139,7 @@ static PetscErrorCode THIJacobianLocal_3D(DMDALocalInfo *info, Node ***x, Mat B,
           }
         }
         if (k == 0) { /* on a bottom face */
-          if (thi->no_slip) {
+          if (thi->no_slip == PETSC_TRUE) {
             const PetscReal   hz    = PetscRealPart(pn[0].h) / (zm - 1);
             const PetscScalar diagu = 2 * etabase / thi->rhog * (hx * hy / hz + hx * hz / hy + 4 * hy * hz / hx), diagv = 2 * etabase / thi->rhog * (hx * hy / hz + 4 * hx * hz / hy + hy * hz / hx);
             Ke[0][0] = thi->dirichlet_scale * diagu;
@@ -1226,7 +1226,7 @@ static PetscErrorCode THIJacobianLocal_3D(DMDALocalInfo *info, Node ***x, Mat B,
   PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
   PetscCall(MatSetOption(B, MAT_SYMMETRIC, PETSC_TRUE));
-  if (thi->verbose) PetscCall(THIMatrixStatistics(thi, B, PETSC_VIEWER_STDOUT_WORLD));
+  if (thi->verbose == PETSC_TRUE) PetscCall(THIMatrixStatistics(thi, B, PETSC_VIEWER_STDOUT_WORLD));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1461,14 +1461,14 @@ int main(int argc, char *argv[])
       PetscCall(PetscOptionsInt("-M", "Number of elements in x-direction on coarse level", "", M, &M, NULL));
       N = M;
       PetscCall(PetscOptionsInt("-N", "Number of elements in y-direction on coarse level (if different from M)", "", N, &N, NULL));
-      if (thi->coarse2d) {
+      if (thi->coarse2d == PETSC_TRUE) {
         PetscCall(PetscOptionsInt("-zlevels", "Number of elements in z-direction on fine level", "", thi->zlevels, &thi->zlevels, NULL));
       } else {
         PetscCall(PetscOptionsInt("-P", "Number of elements in z-direction on coarse level", "", P, &P, NULL));
       }
     }
     PetscOptionsEnd();
-    if (thi->coarse2d) {
+    if (thi->coarse2d == PETSC_TRUE) {
       PetscCall(DMDACreate2d(comm, DM_BOUNDARY_PERIODIC, DM_BOUNDARY_PERIODIC, DMDA_STENCIL_BOX, N, M, PETSC_DETERMINE, PETSC_DETERMINE, sizeof(Node) / sizeof(PetscScalar), 1, NULL, NULL, &da));
       PetscCall(DMSetFromOptions(da));
       PetscCall(DMSetUp(da));
@@ -1485,7 +1485,7 @@ int main(int argc, char *argv[])
     PetscCall(DMDASetFieldName(da, 1, "y-velocity"));
   }
   PetscCall(THISetUpDM(thi, da));
-  if (thi->tridiagonal) da->ops->creatematrix = DMCreateMatrix_THI_Tridiagonal;
+  if (thi->tridiagonal == PETSC_TRUE) da->ops->creatematrix = DMCreateMatrix_THI_Tridiagonal;
 
   { /* Set the fine level matrix type if -da_refine */
     PetscInt rlevel, clevel;
@@ -1495,7 +1495,7 @@ int main(int argc, char *argv[])
   }
 
   PetscCall(DMDASNESSetFunctionLocal(da, ADD_VALUES, (DMDASNESFunctionFn *)THIFunctionLocal, thi));
-  if (thi->tridiagonal) {
+  if (thi->tridiagonal == PETSC_TRUE) {
     PetscCall(DMDASNESSetJacobianLocal(da, (DMDASNESJacobianFn *)THIJacobianLocal_3D_Tridiagonal, thi));
   } else {
     PetscCall(DMDASNESSetJacobianLocal(da, (DMDASNESJacobianFn *)THIJacobianLocal_3D_Full, thi));
@@ -1519,7 +1519,7 @@ int main(int argc, char *argv[])
     PetscBool flg;
     char      filename[PETSC_MAX_PATH_LEN] = "";
     PetscCall(PetscOptionsGetString(NULL, NULL, "-o", filename, sizeof(filename), &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       Vec X;
       DM  dm;
       PetscCall(SNESGetSolution(snes, &X));

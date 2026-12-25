@@ -241,7 +241,7 @@ static PetscErrorCode MatSetValues_BlockMat(Mat A, PetscInt m, const PetscInt im
       if (A->symmetric == PETSC_BOOL3_TRUE && brow > bcol) continue;
       ridx = row % bs;
       cidx = col % bs;
-      if (roworiented) value = v[l + k * n];
+      if (roworiented == PETSC_TRUE) value = v[l + k * n];
       else value = v[k + l * m];
 
       if (col <= lastcol) low = 0;
@@ -330,15 +330,15 @@ static PetscErrorCode MatLoad_BlockMat(Mat newmat, PetscViewer viewer)
           nextcol = PetscMin(nextcol, ii[j][0] / bs);
         }
       }
-      if (!notdone) break;
-      if (!flg || (nextcol >= i)) lens[i]++;
+      if (notdone == PETSC_FALSE) break;
+      if (flg == PETSC_FALSE || (nextcol >= i)) lens[i]++;
       currentcol = nextcol;
     }
   }
 
   if (newmat->rmap->n < 0 && newmat->rmap->N < 0 && newmat->cmap->n < 0 && newmat->cmap->N < 0) PetscCall(MatSetSizes(newmat, m, n, PETSC_DETERMINE, PETSC_DETERMINE));
   PetscCall(MatBlockMatSetPreallocation(newmat, bs, 0, lens));
-  if (flg) PetscCall(MatSetOption(newmat, MAT_SYMMETRIC, PETSC_TRUE));
+  if (flg == PETSC_TRUE) PetscCall(MatSetOption(newmat, MAT_SYMMETRIC, PETSC_TRUE));
   amat = (Mat_BlockMat *)newmat->data;
 
   /* preallocate the submatrices */
@@ -370,12 +370,12 @@ static PetscErrorCode MatLoad_BlockMat(Mat newmat, PetscViewer viewer)
         }
       }
       PetscCheck(cnt < amat->maxnz, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Number of blocks found greater than expected %" PetscInt_FMT, cnt);
-      if (!flg || currentcol >= i) {
+      if (flg == PETSC_FALSE || currentcol >= i) {
         amat->j[cnt] = currentcol;
         PetscCall(MatCreateSeqAIJ(PETSC_COMM_SELF, bs, bs, 0, llens, amat->a + cnt++));
       }
 
-      if (!notdone) break;
+      if (notdone == PETSC_FALSE) break;
       currentcol = nextcol;
     }
     amat->ilen[i] = lens[i];
@@ -546,9 +546,9 @@ static PetscErrorCode MatCreateSubMatrix_BlockMat(Mat A, IS isrow, IS iscol, Mat
 
   PetscFunctionBegin;
   PetscCall(ISEqual(isrow, iscol, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only for identical column and row indices");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only for identical column and row indices");
   PetscCall(PetscObjectTypeCompare((PetscObject)iscol, ISSTRIDE, &stride));
-  PetscCheck(stride, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only for stride indices");
+  PetscCheck(stride == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only for stride indices");
   PetscCall(ISStrideGetInfo(iscol, &first, &step));
   PetscCheck(step == A->rmap->bs, PETSC_COMM_SELF, PETSC_ERR_SUP, "Can only select one entry from each block");
 
@@ -645,7 +645,7 @@ static PetscErrorCode MatAssemblyEnd_BlockMat(Mat A, MatAssemblyType mode)
 static PetscErrorCode MatSetOption_BlockMat(Mat A, MatOption opt, PetscBool flg)
 {
   PetscFunctionBegin;
-  if (opt == MAT_SYMMETRIC && flg) {
+  if (opt == MAT_SYMMETRIC && flg == PETSC_TRUE) {
     A->ops->sor  = MatSOR_BlockMat_Symmetric;
     A->ops->mult = MatMult_BlockMat_Symmetric;
   } else {

@@ -48,7 +48,7 @@ static PetscErrorCode AppCtxInitialize(MPI_Comm comm, AppCtx *usr)
 static PetscErrorCode AppCtxFinalize(AppCtx *usr, Tao tao)
 {
   PetscFunctionBeginUser;
-  if (usr->test) {
+  if (usr->test == PETSC_TRUE) {
     /* Test the LMVM matrix */
     KSP       ksp;
     PC        pc;
@@ -101,7 +101,7 @@ static PETSC_UNUSED PetscErrorCode AppCtxCreateHessianMatrices(AppCtx *usr, Mat 
     *H = hessian;
   }
   if (Hpre) {
-    if (usr->jacobi_pc) PetscCall(MatCreateSeqBAIJ(PETSC_COMM_SELF, 1, usr->n, usr->n, 1, NULL, Hpre));
+    if (usr->jacobi_pc == PETSC_TRUE) PetscCall(MatCreateSeqBAIJ(PETSC_COMM_SELF, 1, usr->n, usr->n, 1, NULL, Hpre));
     else {
       PetscCall(PetscObjectReference((PetscObject)hessian));
       *Hpre = hessian;
@@ -135,7 +135,7 @@ static PetscErrorCode AppCtxFormFunctionGradient(AppCtx *user, Vec X, PetscReal 
   PetscCall(VecGetArray(G, &g));
 
   /* Compute G(X) */
-  if (user->chained) {
+  if (user->chained == PETSC_TRUE) {
     g[0] = 0;
     for (PetscInt i = 0; i < user->n - 1; i++) {
       t1 = x[i + 1] - x[i] * x[i];
@@ -183,13 +183,13 @@ static PetscErrorCode AppCtxFormHessian(AppCtx *user, Vec X, Mat H)
   PetscFunctionBeginUser;
   /* Zero existing matrix entries */
   PetscCall(MatAssembled(H, &assembled));
-  if (assembled) PetscCall(MatZeroEntries(H));
+  if (assembled == PETSC_TRUE) PetscCall(MatZeroEntries(H));
 
   /* Get a pointer to vector data */
   PetscCall(VecGetArrayRead(X, &x));
 
   /* Compute H(X) entries */
-  if (user->chained) {
+  if (user->chained == PETSC_TRUE) {
     PetscCall(MatZeroEntries(H));
     for (PetscInt i = 0; i < user->n - 1; i++) {
       PetscScalar t1 = x[i + 1] - x[i] * x[i];

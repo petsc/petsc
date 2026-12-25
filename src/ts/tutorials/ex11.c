@@ -665,24 +665,24 @@ static PetscErrorCode PhysicsCreate_Euler(Model mod, Physics phys, PetscOptionIt
     eu->itana = 1. / PetscTanReal(alpha * PETSC_PI / 180.0);
     PetscCall(PetscOptionsString("-eu_type", "Type of Euler test", "", type, type, sizeof(type), NULL));
     PetscCall(PetscStrcmp(type, "linear_wave", &is));
-    if (is) {
+    if (is == PETSC_TRUE) {
       /* Remember this should be periodic */
       eu->type = EULER_LINEAR_WAVE;
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%s set Euler type: %s\n", PETSC_FUNCTION_NAME, "linear_wave"));
     } else {
       PetscCheck(DIM == 2, PETSC_COMM_WORLD, PETSC_ERR_SUP, "DIM must be 2 unless linear wave test %s", type);
       PetscCall(PetscStrcmp(type, "iv_shock", &is));
-      if (is) {
+      if (is == PETSC_TRUE) {
         eu->type = EULER_IV_SHOCK;
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%s set Euler type: %s\n", PETSC_FUNCTION_NAME, "iv_shock"));
       } else {
         PetscCall(PetscStrcmp(type, "ss_shock", &is));
-        if (is) {
+        if (is == PETSC_TRUE) {
           eu->type = EULER_SS_SHOCK;
           PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%s set Euler type: %s\n", PETSC_FUNCTION_NAME, "ss_shock"));
         } else {
           PetscCall(PetscStrcmp(type, "shock_tube", &is));
-          PetscCheck(is, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Unknown Euler type %s", type);
+          PetscCheck(is == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Unknown Euler type %s", type);
           eu->type = EULER_SHOCK_TUBE;
           PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%s set Euler type: %s\n", PETSC_FUNCTION_NAME, "shock_tube"));
         }
@@ -872,7 +872,7 @@ static PetscErrorCode ModelFunctionalSetFromOptions(Model mod, PetscOptionItems 
     for (link = mod->functionalRegistry; link; link = link->next) {
       PetscBool match;
       PetscCall(PetscStrcasecmp(names[i], link->name, &match));
-      if (match) break;
+      if (match == PETSC_TRUE) break;
     }
     PetscCheck(link, mod->comm, PETSC_ERR_USER, "No known functional '%s'", names[i]);
     mod->functionalMonitored[i] = link;
@@ -955,7 +955,7 @@ static PetscErrorCode MonitorVTK(TS ts, PetscInt stepnum, PetscReal time, Vec X,
 
   PetscFunctionBeginUser;
   PetscCall(TSGetStepRollBack(ts, &rollback));
-  if (rollback) PetscFunctionReturn(PETSC_SUCCESS);
+  if (rollback == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectSetName((PetscObject)X, "u"));
   PetscCall(VecGetDM(X, &dm));
   PetscCall(VecNorm(X, NORM_INFINITY, &xnorm));
@@ -1074,11 +1074,11 @@ static PetscErrorCode initializeTS(DM dm, User user, TS *ts)
   PetscCall(TSCreate(PetscObjectComm((PetscObject)dm), ts));
   PetscCall(TSSetType(*ts, TSSSP));
   PetscCall(TSSetDM(*ts, dm));
-  if (user->vtkmon) PetscCall(TSMonitorSet(*ts, MonitorVTK, user, NULL));
+  if (user->vtkmon == PETSC_TRUE) PetscCall(TSMonitorSet(*ts, MonitorVTK, user, NULL));
   PetscCall(DMTSSetBoundaryLocal(dm, DMPlexTSComputeBoundary, user));
 #if PetscDefined(HAVE_LIBCEED)
   PetscCall(DMPlexGetUseCeed(dm, &useCeed));
-  if (useCeed) PetscCall(DMTSSetRHSFunctionLocal(dm, DMPlexTSComputeRHSFunctionFVMCEED, user));
+  if (useCeed == PETSC_TRUE) PetscCall(DMTSSetRHSFunctionLocal(dm, DMPlexTSComputeRHSFunctionFVMCEED, user));
   else
 #endif
     PetscCall(DMTSSetRHSFunctionLocal(dm, DMPlexTSComputeRHSFunctionFVM, user));
@@ -1287,7 +1287,7 @@ int main(int argc, char **argv)
   }
   PetscOptionsEnd();
 
-  if (useAMR) {
+  if (useAMR == PETSC_TRUE) {
     VecTaggerBox refineBox, coarsenBox;
 
     refineBox.min = refineBox.max = PETSC_MAX_REAL;
@@ -1346,7 +1346,7 @@ int main(int argc, char **argv)
       PetscCall(PetscOptionsIntArray("-dm_plex_box_faces", "Number of faces along each dimension", "", cells, &n, NULL));
       PetscOptionsEnd();
       /* TODO Rewrite this with Mark, and remove grid_bounds at that time */
-      if (flg2) {
+      if (flg2 == PETSC_TRUE) {
         PetscInt     dimEmbed;
         PetscInt     nCoords;
         PetscScalar *coords;
@@ -1361,7 +1361,7 @@ int main(int argc, char **argv)
           PetscScalar *coord = &coords[i];
           for (PetscInt j = 0; j < dimEmbed; j++) {
             coord[j] = mod->bounds[2 * j] + coord[j] * (mod->bounds[2 * j + 1] - mod->bounds[2 * j]);
-            if (dim == 2 && cells[1] == 1 && j == 0 && skew) {
+            if (dim == 2 && cells[1] == 1 && j == 0 && skew == PETSC_TRUE) {
               if (cells[0] == 2 && i == 8) {
                 coord[j] = .57735026918963; /* hack to get 60 deg skewed mesh */
               } else if (cells[0] == 3) {
@@ -1430,7 +1430,7 @@ int main(int argc, char **argv)
     PetscOptionsBegin(comm, "", "Mesh conversion options", "DMPLEX");
     PetscCall(PetscOptionsFList("-dm_type", "Convert DMPlex to another format", "ex12", DMList, DMPLEX, convType, sizeof(convType), &flg));
     PetscOptionsEnd();
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       DM dmConv;
 
       PetscCall(DMConvert(dm, convType, &dmConv));
@@ -1446,7 +1446,7 @@ int main(int argc, char **argv)
   {
     PetscBool useCeed;
     PetscCall(DMPlexGetUseCeed(dm, &useCeed));
-    if (useCeed) PetscCall((*user->model->setupCEED)(dm, user->model->physics));
+    if (useCeed == PETSC_TRUE) PetscCall((*user->model->setupCEED)(dm, user->model->physics));
   }
 #endif
 
@@ -1455,7 +1455,7 @@ int main(int argc, char **argv)
   PetscCall(DMCreateGlobalVector(dm, &X));
   PetscCall(PetscObjectSetName((PetscObject)X, "solution"));
   PetscCall(SetInitialCondition(dm, X, user));
-  if (useAMR) {
+  if (useAMR == PETSC_TRUE) {
     /* use no limiting when reconstructing gradients for adaptivity */
     PetscCall(PetscFVGetLimiter(fvm, &limiter));
     PetscCall(PetscObjectReference((PetscObject)limiter));
@@ -1483,7 +1483,7 @@ int main(int argc, char **argv)
       PetscCall(VecViewFromOptions(X, NULL, "-initial_vec_view"));
 
       PetscCall(adaptToleranceFVMSetUp(ts, -1, 0.0, X, &resize, &tctx));
-      if (!resize) break;
+      if (resize == PETSC_FALSE) break;
       PetscCall(DMDestroy(&dm));
       PetscCall(VecDestroy(&X));
       dm             = tctx.adaptedDM;
@@ -1496,7 +1496,7 @@ int main(int argc, char **argv)
   }
 
   PetscCall(DMConvert(dm, DMPLEX, &plex));
-  if (vtkCellGeom) {
+  if (vtkCellGeom == PETSC_TRUE) {
     DM  dmCell;
     Vec cellgeom, partition;
 
@@ -1525,7 +1525,7 @@ int main(int argc, char **argv)
      and interpolate data from old to new mesh
      When mesh adaption is requested, the step will be rolled back
   */
-  if (useAMR) PetscCall(TSSetResize(ts, PETSC_TRUE, adaptToleranceFVMSetUp, Transfer, &tctx));
+  if (useAMR == PETSC_TRUE) PetscCall(TSSetResize(ts, PETSC_TRUE, adaptToleranceFVMSetUp, Transfer, &tctx));
   PetscCall(TSSetSolution(ts, X));
   PetscCall(VecDestroy(&X));
   PetscCall(TSSolve(ts, NULL));

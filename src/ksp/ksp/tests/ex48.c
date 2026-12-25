@@ -128,7 +128,7 @@ int main(int argc, char **args)
   */
   PetscCall(KSPSetFromOptions(ksp));
 
-  if (nonzeroguess) {
+  if (nonzeroguess == PETSC_TRUE) {
     PetscScalar p = .5;
     PetscCall(VecSet(x, p));
     PetscCall(KSPSetInitialGuessNonzero(ksp, PETSC_TRUE));

@@ -184,7 +184,7 @@ PetscErrorCode TaoTermSumParametersUnpack(TaoTerm term, Vec *params, Vec p_arr[]
     Vec subparam;
 
     PetscCall(VecNestGetSubVec(*params, i, &subparam));
-    if (is_dummy && is_dummy[i]) {
+    if (is_dummy && is_dummy[i] == PETSC_TRUE) {
       p_arr[i] = NULL;
     } else {
       PetscCall(PetscObjectReference((PetscObject)subparam));
@@ -232,7 +232,7 @@ PetscErrorCode VecNestGetTaoTermSumParameters(Vec params, PetscInt index, Vec *s
   PetscAssertPointer(subparams, 3);
   PetscCall(PetscObjectQuery((PetscObject)params, "__TaoTermSumParametersPack", (PetscObject *)&is_dummy_container));
   if (is_dummy_container) PetscCall(PetscContainerGetPointer(is_dummy_container, (void **)&is_dummy));
-  if (is_dummy && is_dummy[index]) {
+  if (is_dummy && is_dummy[index] == PETSC_TRUE) {
     *subparams = NULL;
   } else {
     PetscCall(VecNestGetSubVec(params, index, subparams));
@@ -299,13 +299,13 @@ static PetscErrorCode TaoTermViewSumPrintSubtermName(PetscViewer viewer, TaoTerm
       PetscBool has_spaces;
 
       PetscCall(TaoTermView_Sum_NameHasSpaces(subterm_name, &has_spaces));
-      if (has_spaces) PetscCall(PetscViewerASCIIPrintf(viewer, "%s_{%s}%s", f, subterm_name, colon_newline ? ":\n" : ""));
-      else PetscCall(PetscViewerASCIIPrintf(viewer, "%s%s", subterm_name, colon_newline ? ":\n" : ""));
+      if (has_spaces == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "%s_{%s}%s", f, subterm_name, colon_newline == PETSC_TRUE ? ":\n" : ""));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "%s%s", subterm_name, colon_newline == PETSC_TRUE ? ":\n" : ""));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
   }
-  if (subterm_prefix) PetscCall(PetscViewerASCIIPrintf(viewer, "%s_{%s}%s", f, subterm_prefix, colon_newline ? ":\n" : ""));
-  else PetscCall(PetscViewerASCIIPrintf(viewer, "%s_%" PetscInt_FMT "%s", f, i, colon_newline ? ":\n" : ""));
+  if (subterm_prefix) PetscCall(PetscViewerASCIIPrintf(viewer, "%s_{%s}%s", f, subterm_prefix, colon_newline == PETSC_TRUE ? ":\n" : ""));
+  else PetscCall(PetscViewerASCIIPrintf(viewer, "%s_%" PetscInt_FMT "%s", f, i, colon_newline == PETSC_TRUE ? ":\n" : ""));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -325,13 +325,13 @@ PETSC_INTERN PetscErrorCode TaoTermViewSumPrintMapName(PetscViewer viewer, Mat m
       PetscBool has_spaces;
 
       PetscCall(TaoTermView_Sum_NameHasSpaces(map_name, &has_spaces));
-      if (has_spaces) PetscCall(PetscViewerASCIIPrintf(viewer, "%s_{%s}%s", A, map_name, colon_newline ? ":\n" : ""));
-      else PetscCall(PetscViewerASCIIPrintf(viewer, "%s%s", map_name, colon_newline ? ":\n" : ""));
+      if (has_spaces == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "%s_{%s}%s", A, map_name, colon_newline == PETSC_TRUE ? ":\n" : ""));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "%s%s", map_name, colon_newline == PETSC_TRUE ? ":\n" : ""));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
   }
-  if (map_prefix) PetscCall(PetscViewerASCIIPrintf(viewer, "%s_{%s}%s", A, map_prefix, colon_newline ? ":\n" : ""));
-  else PetscCall(PetscViewerASCIIPrintf(viewer, "%s_%" PetscInt_FMT "%s", A, i, colon_newline ? ":\n" : ""));
+  if (map_prefix) PetscCall(PetscViewerASCIIPrintf(viewer, "%s_{%s}%s", A, map_prefix, colon_newline == PETSC_TRUE ? ":\n" : ""));
+  else PetscCall(PetscViewerASCIIPrintf(viewer, "%s_%" PetscInt_FMT "%s", A, i, colon_newline == PETSC_TRUE ? ":\n" : ""));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -344,12 +344,12 @@ PETSC_INTERN PetscErrorCode TaoTermViewSumPrintSubterm(TaoTerm term, PetscViewer
 
   PetscFunctionBegin;
   PetscCall(TaoTermSumGetTerm(term, i, NULL, &scale, &subterm, &map));
-  if (scale == 1.0) PetscCall(PetscViewerASCIIPrintf(viewer, "%s", initial ? "" : " + "));
-  else if (initial) PetscCall(PetscViewerASCIIPrintf(viewer, "%g ", (double)scale));
+  if (scale == 1.0) PetscCall(PetscViewerASCIIPrintf(viewer, "%s", initial == PETSC_TRUE ? "" : " + "));
+  else if (initial == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "%g ", (double)scale));
   else PetscCall(PetscViewerASCIIPrintf(viewer, " %s %g ", scale >= 0.0 ? "+" : "-", (double)PetscAbsReal(scale)));
   PetscCall(TaoTermViewSumPrintSubtermName(viewer, subterm, i, f, PETSC_FALSE));
   PetscCall(PetscViewerASCIIPrintf(viewer, "("));
-  if (print_map && map) {
+  if (print_map == PETSC_TRUE && map) {
     PetscCall(TaoTermViewSumPrintMapName(viewer, map, i, A, PETSC_FALSE));
     PetscCall(PetscViewerASCIIPrintf(viewer, " "));
   }
@@ -406,7 +406,7 @@ static PetscErrorCode TaoTermView_Sum(TaoTerm term, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &iascii));
-  if (iascii) {
+  if (iascii == PETSC_TRUE) {
     PetscViewerFormat format;
 
     PetscCall(PetscViewerGetFormat(viewer, &format));
@@ -454,10 +454,10 @@ static PetscErrorCode TaoTermView_Sum(TaoTerm term, PetscViewer viewer)
           preceding = PETSC_TRUE;
         }
         if (TaoTermGradientMasked(mask)) {
-          PetscCall(PetscViewerASCIIPrintf(viewer, "%sgradient", preceding ? ", " : ""));
+          PetscCall(PetscViewerASCIIPrintf(viewer, "%sgradient", preceding == PETSC_TRUE ? ", " : ""));
           preceding = PETSC_TRUE;
         }
-        if (TaoTermHessianMasked(mask)) PetscCall(PetscViewerASCIIPrintf(viewer, "%shessian", preceding ? ", " : ""));
+        if (TaoTermHessianMasked(mask)) PetscCall(PetscViewerASCIIPrintf(viewer, "%shessian", preceding == PETSC_TRUE ? ", " : ""));
         PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
         PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_TRUE));
       }
@@ -705,7 +705,7 @@ static PetscErrorCode TaoTermSumSetTermHessianMatrices_Sum(TaoTerm term, PetscIn
   summand = &sum->terms[index];
 
   PetscCall(PetscObjectTypeCompare((PetscObject)summand->term, TAOTERMCALLBACKS, &is_callback));
-  if (is_callback) {
+  if (is_callback == PETSC_TRUE) {
     MatType   H_type, Hpre_type;
     PetscBool Hpre_is_H;
 
@@ -952,7 +952,7 @@ static PetscErrorCode TaoTermSetFromOptions_Sum(TaoTerm term, PetscOptionItems P
 
     PetscCall(PetscSNPrintf(arg, 256, "-tao_term_sum_%smask", subprefix));
     PetscCall(PetscOptionsEnumArray(arg, "The mask of the term in the TaoTermSum", "TaoTermSumSetTermMask", TaoTermMasks, masks, &n_masks, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscEnum mask = (PetscEnum)TAOTERM_MASK_NONE;
 
       for (PetscInt j = 0; j < n_masks; j++) {
@@ -1160,9 +1160,9 @@ static PetscErrorCode TaoTermSetUp_Sum(TaoTerm term)
     }
   }
   PetscCall(MatSetLayouts(term->solution_factory, layout, clayout));
-  if (all_none) {
+  if (all_none == PETSC_TRUE) {
     term->parameters_mode = TAOTERM_PARAMETERS_NONE;
-  } else if (any_required) {
+  } else if (any_required == PETSC_TRUE) {
     term->parameters_mode = TAOTERM_PARAMETERS_REQUIRED;
   } else {
     term->parameters_mode = TAOTERM_PARAMETERS_OPTIONAL;
@@ -1219,7 +1219,7 @@ static PetscErrorCode TaoTermCreateHessianMatrices_Sum(TaoTerm term, Mat *H, Mat
     PetscBool       is_callback;
 
     PetscCall(PetscObjectTypeCompare((PetscObject)summand->term, TAOTERMCALLBACKS, &is_callback));
-    if (is_callback) {
+    if (is_callback == PETSC_TRUE) {
       Mat c_H;
 
       PetscCall(TaoTermSumGetTermHessianMatrices(term, i, NULL, NULL, &c_H, NULL));
@@ -1228,7 +1228,7 @@ static PetscErrorCode TaoTermCreateHessianMatrices_Sum(TaoTerm term, Mat *H, Mat
     PetscCall(TaoTermMappingCreateHessianMatrices(summand, &summand->_mapped_H, &summand->_mapped_Hpre));
 
     sub_Hpre_is_H = (summand->_mapped_H == summand->_mapped_Hpre) ? PETSC_TRUE : PETSC_FALSE;
-    Hpre_is_H     = (Hpre_is_H && sub_Hpre_is_H) ? PETSC_TRUE : PETSC_FALSE;
+    Hpre_is_H     = (Hpre_is_H == PETSC_TRUE && sub_Hpre_is_H == PETSC_TRUE) ? PETSC_TRUE : PETSC_FALSE;
   }
 
   term->Hpre_is_H = Hpre_is_H;

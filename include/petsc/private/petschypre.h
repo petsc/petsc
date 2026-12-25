@@ -106,10 +106,10 @@ static inline PetscErrorCode PetscHYPREInitialize(void)
     PetscBool set  = PETSC_FALSE;
 
     PetscCall(PetscOptionsGetInt(NULL, NULL, "-hypre_umpire_device_pool_size", &size, &set));
-    if (set) {
+    if (set == PETSC_TRUE) {
       PetscCheck(size >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "-hypre_umpire_device_pool_size must be non-negative");
       PetscCallHYPRE(HYPRE_SetUmpireDevicePoolSize((size_t)(size << 20))); // converr to size in bytes
-    } else if (PetscCIEnabled) {
+    } else if (PetscCIEnabled == PETSC_TRUE) {
       // Set smaller pool size for CI tests to avoid OOM, but keep the default for users
       PetscCallHYPRE(HYPRE_SetUmpireDevicePoolSize((size_t)(256 << 20))); // 256 MiB
     }
@@ -118,7 +118,7 @@ static inline PetscErrorCode PetscHYPREInitialize(void)
   // HYPRE_USING_GPU_AWARE_MPI indicates hypre is configured with --enable-gpu-aware-mpi.
   // HYPRE_SetGpuAwareMPI() controls whether to actually use GPU-aware MPI.
   #if PETSC_PKG_HYPRE_VERSION_GE(2, 31, 0) && defined(HYPRE_USING_GPU_AWARE_MPI)
-    PetscCallHYPRE(HYPRE_SetGpuAwareMPI(use_gpu_aware_mpi ? 1 : 0));
+    PetscCallHYPRE(HYPRE_SetGpuAwareMPI(use_gpu_aware_mpi == PETSC_TRUE ? 1 : 0));
   #endif
     PetscCall(PetscRegisterFinalize(PetscHYPREFinalize_Private));
   }

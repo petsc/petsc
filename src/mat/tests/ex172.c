@@ -40,9 +40,9 @@ int main(int argc, char **args)
 
   PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &C));
   /* Add B */
-  PetscCall(MatAXPY(C, 1.0, B, (different) ? DIFFERENT_NONZERO_PATTERN : SUBSET_NONZERO_PATTERN));
+  PetscCall(MatAXPY(C, 1.0, B, (different == PETSC_TRUE) ? DIFFERENT_NONZERO_PATTERN : SUBSET_NONZERO_PATTERN));
   /* Add A */
-  if (!skip) PetscCall(MatAXPY(C, 1.0, A, SUBSET_NONZERO_PATTERN));
+  if (skip == PETSC_FALSE) PetscCall(MatAXPY(C, 1.0, A, SUBSET_NONZERO_PATTERN));
 
   /*
      Free memory

@@ -133,7 +133,7 @@ static PetscErrorCode PetscViewerCheckVersion_Private(PetscViewer viewer, DMPlex
     }
     break;
   }
-  PetscCheck(valid, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "DMPlexStorageVersion %d.%d.%d not supported", version->major, version->minor, version->subminor);
+  PetscCheck(valid == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "DMPlexStorageVersion %d.%d.%d not supported", version->major, version->minor, version->subminor);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -180,11 +180,11 @@ PetscErrorCode PetscViewerHDF5SetDMPlexStorageVersionWriting(PetscViewer viewer,
 
     PetscCall(PetscViewerPrintVersion_Private(viewer, viewerVersion, viewerVersionStr, 16));
     PetscCall(PetscStrcmp(versionStr, viewerVersionStr, &flg));
-    PetscCheck(flg, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "User requested DMPlex storage version %s but viewer already has version %s - cannot mix versions", versionStr, viewerVersionStr);
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "User requested DMPlex storage version %s but viewer already has version %s - cannot mix versions", versionStr, viewerVersionStr);
   }
 
   PetscCall(PetscViewerHDF5HasAttribute(viewer, NULL, ATTR_NAME, &fileHasVersion));
-  if (fileHasVersion) {
+  if (fileHasVersion == PETSC_TRUE) {
     PetscBool flg;
     char     *tmp;
 
@@ -192,7 +192,7 @@ PetscErrorCode PetscViewerHDF5SetDMPlexStorageVersionWriting(PetscViewer viewer,
     PetscCall(PetscStrncpy(fileVersion, tmp, sizeof(fileVersion)));
     PetscCall(PetscFree(tmp));
     PetscCall(PetscStrcmp(fileVersion, versionStr, &flg));
-    PetscCheck(flg, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "User requested DMPlex storage version %s but file already has version %s - cannot mix versions", versionStr, fileVersion);
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "User requested DMPlex storage version %s but file already has version %s - cannot mix versions", versionStr, fileVersion);
   } else {
     PetscCall(PetscViewerHDF5WriteAttribute(viewer, "/", ATTR_NAME, PETSC_STRING, versionStr));
   }
@@ -239,7 +239,7 @@ PetscErrorCode PetscViewerHDF5GetDMPlexStorageVersionWriting(PetscViewer viewer,
 
   PetscCall(PetscStrncpy(fileVersion, DMPLEX_STORAGE_VERSION_STABLE, sizeof(fileVersion)));
   PetscCall(PetscViewerHDF5HasAttribute(viewer, NULL, ATTR_NAME, &fileHasVersion));
-  if (fileHasVersion) {
+  if (fileHasVersion == PETSC_TRUE) {
     char *tmp;
 
     PetscCall(PetscViewerHDF5ReadAttribute(viewer, "/", ATTR_NAME, PETSC_STRING, NULL, &tmp));
@@ -250,13 +250,13 @@ PetscErrorCode PetscViewerHDF5GetDMPlexStorageVersionWriting(PetscViewer viewer,
   PetscObjectOptionsBegin((PetscObject)viewer);
   PetscCall(PetscOptionsString("-dm_plex_view_hdf5_storage_version", "DMPlex HDF5 viewer storage version", NULL, optVersion, optVersion, sizeof(optVersion), NULL));
   PetscOptionsEnd();
-  if (!fileHasVersion) {
+  if (fileHasVersion == PETSC_FALSE) {
     PetscCall(PetscViewerHDF5WriteAttribute(viewer, "/", ATTR_NAME, PETSC_STRING, optVersion));
   } else {
     PetscBool flg;
 
     PetscCall(PetscStrcmp(fileVersion, optVersion, &flg));
-    PetscCheck(flg, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "User requested DMPlex storage version %s but file already has version %s - cannot mix versions", optVersion, fileVersion);
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "User requested DMPlex storage version %s but file already has version %s - cannot mix versions", optVersion, fileVersion);
   }
   PetscCall(PetscViewerHDF5WriteAttribute(viewer, NULL, "petsc_version_git", PETSC_STRING, PETSC_VERSION_GIT));
   PetscCall(PetscViewerParseVersion_Private(viewer, optVersion, version));
@@ -297,17 +297,17 @@ PetscErrorCode PetscViewerHDF5SetDMPlexStorageVersionReading(PetscViewer viewer,
 
     PetscCall(PetscViewerPrintVersion_Private(viewer, viewerVersion, viewerVersionStr, 16));
     PetscCall(PetscStrcmp(versionStr, viewerVersionStr, &flg));
-    PetscCheck(flg, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "User requested DMPlex storage version %s but viewer already has version %s - cannot mix versions", versionStr, viewerVersionStr);
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "User requested DMPlex storage version %s but viewer already has version %s - cannot mix versions", versionStr, viewerVersionStr);
   }
 
   PetscCall(PetscViewerHDF5HasAttribute(viewer, NULL, ATTR_NAME, &fileHasVersion));
-  if (fileHasVersion) {
+  if (fileHasVersion == PETSC_TRUE) {
     char     *fileVersion;
     PetscBool flg;
 
     PetscCall(PetscViewerHDF5ReadAttribute(viewer, "/", ATTR_NAME, PETSC_STRING, NULL, &fileVersion));
     PetscCall(PetscStrcmp(fileVersion, versionStr, &flg));
-    PetscCheck(flg, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "User requested DMPlex storage version %s but file already has version %s - cannot mix versions", versionStr, fileVersion);
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "User requested DMPlex storage version %s but file already has version %s - cannot mix versions", versionStr, fileVersion);
     PetscCall(PetscFree(fileVersion));
   }
   PetscCall(PetscNew(&viewerVersion));
@@ -379,7 +379,7 @@ PetscErrorCode DMSequenceGetLength_HDF5_Internal(DM dm, const char seqname[], Pe
   PetscFunctionBegin;
   PetscCall(PetscViewerHDF5GetGroup(viewer, NULL, &groupname));
   PetscCall(PetscViewerHDF5HasDataset(viewer, seqname, &has));
-  PetscCheck(has, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "Object (dataset) \"%s\" not stored in group %s", seqname, groupname);
+  PetscCheck(has == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "Object (dataset) \"%s\" not stored in group %s", seqname, groupname);
 
   PetscCall(PetscViewerHDF5OpenGroup(viewer, NULL, &file, &group));
   PetscCallHDF5Return(dset, H5Dopen2, group, seqname, H5P_DEFAULT);
@@ -410,7 +410,7 @@ static PetscErrorCode DMSequenceView_HDF5(DM dm, const char seqname[], PetscInt 
     PetscBool istime;
 
     PetscCall(PetscStrncmp(seqname, "time", 5, &istime));
-    if (istime) {
+    if (istime == PETSC_TRUE) {
       PetscCall(DMPlexGetScale(dm, PETSC_UNIT_TIME, &timeScale));
       value *= timeScale;
     }
@@ -454,7 +454,7 @@ PetscErrorCode DMSequenceLoad_HDF5_Internal(DM dm, const char seqname[], PetscIn
     *value = a[0];
     PetscCall(VecRestoreArrayRead(stamp, &a));
     PetscCall(PetscStrncmp(seqname, "time", 5, &istime));
-    if (istime) {
+    if (istime == PETSC_TRUE) {
       PetscCall(DMPlexGetScale(dm, PETSC_UNIT_TIME, &timeScale));
       *value /= timeScale;
     }
@@ -552,7 +552,7 @@ PetscErrorCode VecView_Plex_Local_HDF5_Internal(Vec v, PetscViewer viewer)
       PetscInt                *pStart, *pEnd;
       PetscViewerVTKFieldType *ft;
 
-      if (DMPlexStorageVersionEQ(version, 1, 1, 0)) PetscCall(DMPlexGetFieldTypes_Internal(dm, section, f, &Nt, &pStart, &pEnd, &ft));
+      if (DMPlexStorageVersionEQ(version, 1, 1, 0) == PETSC_TRUE) PetscCall(DMPlexGetFieldTypes_Internal(dm, section, f, &Nt, &pStart, &pEnd, &ft));
       else {
         PetscCall(PetscMalloc3(Nt, &pStart, Nt, &pEnd, Nt, &ft));
         PetscCall(DMPlexGetFieldType_Internal(dm, section, f, &pStart[0], &pEnd[0], &ft[0]));
@@ -631,7 +631,7 @@ PetscErrorCode VecView_Plex_Local_HDF5_Internal(Vec v, PetscViewer viewer)
         }
         PetscCall(PetscStrlcat(subname, fname, sizeof(subname)));
         PetscCall(PetscObjectSetName((PetscObject)subv, subname));
-        if (isseq) PetscCall(VecView_Seq(subv, viewer));
+        if (isseq == PETSC_TRUE) PetscCall(VecView_Seq(subv, viewer));
         else PetscCall(VecView_MPI(subv, viewer));
         if (ft[t] == PETSC_VTK_POINT_VECTOR_FIELD || ft[t] == PETSC_VTK_CELL_VECTOR_FIELD) {
           PetscCall(PetscViewerHDF5WriteObjectAttribute(viewer, (PetscObject)subv, "vector_field_type", PETSC_STRING, "vector"));
@@ -652,12 +652,12 @@ PetscErrorCode VecView_Plex_Local_HDF5_Internal(Vec v, PetscViewer viewer)
         else PetscCall(PetscSectionRestoreField_Internal(section, sectionGlobal, gv, f, pStart[t], pEnd[t], &is, &subv));
         PetscCall(PetscViewerHDF5PopGroup(viewer));
       }
-      if (!DMPlexStorageVersionEQ(version, 1, 1, 0)) PetscCall(PetscFree3(pStart, pEnd, ft));
+      if (DMPlexStorageVersionEQ(version, 1, 1, 0) == PETSC_FALSE) PetscCall(PetscFree3(pStart, pEnd, ft));
     }
   } else {
     /* Output full vector */
     PetscCall(PetscViewerHDF5PushGroup(viewer, "/fields"));
-    if (isseq) PetscCall(VecView_Seq(gv, viewer));
+    if (isseq == PETSC_TRUE) PetscCall(VecView_Seq(gv, viewer));
     else PetscCall(VecView_MPI(gv, viewer));
     PetscCall(PetscViewerHDF5PopGroup(viewer));
   }
@@ -690,7 +690,7 @@ PetscErrorCode VecView_Plex_HDF5_Internal(Vec v, PetscViewer viewer)
   PetscCall(DMGetOutputSequenceNumber(dm, NULL, &time));
   PetscCall(DMPlexInsertBoundaryValues(dm, PETSC_TRUE, locv, time, NULL, NULL, NULL));
   PetscCall(VecView_Plex_Local_HDF5_Internal(locv, viewer));
-  if (DMPlexStorageVersionEQ(version, 1, 1, 0)) {
+  if (DMPlexStorageVersionEQ(version, 1, 1, 0) == PETSC_TRUE) {
     PetscCall(PetscViewerHDF5PushGroup(viewer, "/fields"));
     PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_HDF5_VIZ));
     PetscCall(VecView_Plex_Local_HDF5_Internal(locv, viewer));
@@ -709,7 +709,7 @@ PetscErrorCode VecView_Plex_HDF5_Native_Internal(Vec v, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)v, VECSEQ, &isseq));
   PetscCall(PetscViewerHDF5PushGroup(viewer, "/fields"));
-  if (isseq) PetscCall(VecView_Seq(v, viewer));
+  if (isseq == PETSC_TRUE) PetscCall(VecView_Seq(v, viewer));
   else PetscCall(VecView_MPI(v, viewer));
   PetscCall(PetscViewerHDF5PopGroup(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -811,7 +811,7 @@ static PetscErrorCode DMPlexDistributionView_HDF5_Private(DM dm, IS globalPointN
   PetscCall(ISCreateGeneral(comm, 1, chartSize, PETSC_OWN_POINTER, &chartSizesIS));
   PetscCall(ISCreateGeneral(comm, *chartSize, owners, PETSC_OWN_POINTER, &ownersIS));
   PetscCall(ISCreateGeneral(comm, *chartSize, gpoints, PETSC_OWN_POINTER, &gpointsIS));
-  if (DMPlexStorageVersionGE(version, 3, 1, 0)) {
+  if (DMPlexStorageVersionGE(version, 3, 1, 0) == PETSC_TRUE) {
     PetscCall(PetscViewerHDF5GetCompress(viewer, &ocompress));
     PetscCall(PetscViewerHDF5SetCompress(viewer, PETSC_TRUE));
   }
@@ -825,7 +825,7 @@ static PetscErrorCode DMPlexDistributionView_HDF5_Private(DM dm, IS globalPointN
   PetscCall(ISDestroy(&ownersIS));
   PetscCall(ISDestroy(&gpointsIS));
   PetscCall(ISRestoreIndices(globalPointNumbers, &gpoint));
-  if (DMPlexStorageVersionGE(version, 3, 1, 0)) PetscCall(PetscViewerHDF5SetCompress(viewer, ocompress));
+  if (DMPlexStorageVersionGE(version, 3, 1, 0) == PETSC_TRUE) PetscCall(PetscViewerHDF5SetCompress(viewer, ocompress));
   PetscCall(PetscLogEventEnd(DMPLEX_DistributionView, viewer, 0, 0, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -881,7 +881,7 @@ static PetscErrorCode DMPlexTopologyView_HDF5_Inner_Private(DM dm, IS globalPoin
   PetscCall(PetscObjectSetName((PetscObject)coneSizesIS, coneSizesName));
   PetscCall(PetscObjectSetName((PetscObject)conesIS, conesName));
   PetscCall(PetscObjectSetName((PetscObject)orientationsIS, orientationsName));
-  if (DMPlexStorageVersionGE(version, 3, 1, 0)) {
+  if (DMPlexStorageVersionGE(version, 3, 1, 0) == PETSC_TRUE) {
     PetscCall(PetscViewerHDF5GetCompress(viewer, &ocompress));
     PetscCall(PetscViewerHDF5SetCompress(viewer, PETSC_TRUE));
   }
@@ -908,7 +908,7 @@ static PetscErrorCode DMPlexTopologyView_HDF5_Inner_Private(DM dm, IS globalPoin
     PetscCall(ISDestroy(&pointsIS));
   }
   PetscCall(ISRestoreIndices(globalPointNumbers, &gpoint));
-  if (DMPlexStorageVersionGE(version, 3, 1, 0)) PetscCall(PetscViewerHDF5SetCompress(viewer, ocompress));
+  if (DMPlexStorageVersionGE(version, 3, 1, 0) == PETSC_TRUE) PetscCall(PetscViewerHDF5SetCompress(viewer, ocompress));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1047,7 +1047,7 @@ PetscErrorCode DMPlexTopologyView_HDF5_Internal(DM dm, IS globalPointNumbers, Pe
   PetscCall(PetscViewerHDF5GetDMPlexStorageVersionWriting(viewer, &version));
   PetscCall(PetscInfo(dm, "Writing DM %s storage version %d.%d.%d\n", dm->hdr.name, version->major, version->minor, version->subminor));
   PetscCall(DMPlexGetHDF5Name_Private(dm, &topologydm_name));
-  if (DMPlexStorageVersionGE(version, 2, 0, 0)) {
+  if (DMPlexStorageVersionGE(version, 2, 0, 0) == PETSC_TRUE) {
     PetscCall(PetscSNPrintf(group, sizeof(group), "topologies/%s", topologydm_name));
   } else {
     PetscCall(PetscStrncpy(group, "/", sizeof(group)));
@@ -1063,7 +1063,7 @@ PetscErrorCode DMPlexTopologyView_HDF5_Internal(DM dm, IS globalPointNumbers, Pe
   }
   PetscCall(PetscViewerHDF5PopGroup(viewer)); /* "topology" */
 
-  if (DMPlexStorageVersionGE(version, 2, 1, 0)) {
+  if (DMPlexStorageVersionGE(version, 2, 1, 0) == PETSC_TRUE) {
     const char *distribution_name;
 
     PetscCall(DMPlexDistributionGetName(dm, &distribution_name));
@@ -1157,7 +1157,7 @@ static PetscErrorCode CreateConesIS_Private(DM dm, PetscInt cStart, PetscInt cEn
     for (p = 0; p < Nc; ++p) {
       PetscInt nv, gv = gvertex[closure[p] - vStart];
 
-      if (replace) {
+      if (replace == PETSC_TRUE) {
         PetscCall(PetscFindInt(closure[p], vExtra, cutverts, &nv));
         if (nv >= 0) gv = gvertex[vEnd - vStart + nv];
       }
@@ -1208,7 +1208,7 @@ static PetscErrorCode DMPlexTopologyView_HDF5_XDMF_Private(DM dm, IS globalCellN
       if (dep == depth - cellHeight) doOutput = PETSC_TRUE;
     }
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &doOutput, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)dm)));
-    if (!doOutput) continue;
+    if (doOutput == PETSC_FALSE) continue;
     PetscCall(CreateConesIS_Private(dm, pStart, pEnd, globalCellNumbers, &numCorners, &cellIS));
     if (!n) {
       PetscCall(PetscViewerHDF5PushGroup(viewer, "/viz/topology"));
@@ -1273,12 +1273,12 @@ PetscErrorCode DMPlexCoordinatesView_HDF5_Internal(DM dm, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscViewerGetFormat(viewer, &format));
   PetscCall(PetscViewerHDF5GetDMPlexStorageVersionWriting(viewer, &version));
-  if (!DMPlexStorageVersionGE(version, 2, 0, 0) || format == PETSC_VIEWER_HDF5_XDMF || format == PETSC_VIEWER_HDF5_VIZ) {
+  if (DMPlexStorageVersionGE(version, 2, 0, 0) == PETSC_FALSE || format == PETSC_VIEWER_HDF5_XDMF || format == PETSC_VIEWER_HDF5_VIZ) {
     PetscCall(DMPlexCoordinatesView_HDF5_Legacy_Private(dm, viewer));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   /* since 2.0.0 */
-  if (DMPlexStorageVersionGE(version, 3, 1, 0)) {
+  if (DMPlexStorageVersionGE(version, 3, 1, 0) == PETSC_TRUE) {
     PetscCall(PetscViewerHDF5GetCompress(viewer, &ocompress));
     PetscCall(PetscViewerHDF5SetCompress(viewer, PETSC_TRUE));
   }
@@ -1294,7 +1294,7 @@ PetscErrorCode DMPlexCoordinatesView_HDF5_Internal(DM dm, PetscViewer viewer)
   PetscCall(PetscViewerHDF5WriteAttribute(viewer, NULL, "coordinatesName", PETSC_STRING, coordinates_name));
   PetscCall(PetscViewerHDF5PopGroup(viewer));
   PetscCall(PetscViewerHDF5PopGroup(viewer));
-  if (viewSection) PetscCall(DMPlexSectionView(dm, viewer, cdm));
+  if (viewSection == PETSC_TRUE) PetscCall(DMPlexSectionView(dm, viewer, cdm));
   PetscCall(VecCreate(PetscObjectComm((PetscObject)coords), &newcoords));
   PetscCall(PetscObjectSetName((PetscObject)newcoords, coordinates_name));
   PetscCall(VecGetSize(coords, &M));
@@ -1310,7 +1310,7 @@ PetscErrorCode DMPlexCoordinatesView_HDF5_Internal(DM dm, PetscViewer viewer)
   PetscCall(DMPlexGlobalVectorView(dm, viewer, cdm, newcoords));
   PetscCall(PetscViewerPopFormat(viewer));
   PetscCall(VecDestroy(&newcoords));
-  if (DMPlexStorageVersionGE(version, 3, 1, 0)) PetscCall(PetscViewerHDF5SetCompress(viewer, ocompress));
+  if (DMPlexStorageVersionGE(version, 3, 1, 0) == PETSC_TRUE) PetscCall(PetscViewerHDF5SetCompress(viewer, ocompress));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1352,10 +1352,10 @@ static PetscErrorCode DMPlexCoordinatesView_HDF5_XDMF_Private(DM dm, PetscViewer
   for (v = vStart; v < vEnd; ++v) {
     PetscCall(PetscSectionGetDof(cGlobalSection, v, &dof));
     if (dof < 0) continue;
-    if (embedded) N += dof + 1;
+    if (embedded == PETSC_TRUE) N += dof + 1;
     else N += dof;
   }
-  if (embedded) PetscCall(VecSetBlockSize(newcoords, bs + 1));
+  if (embedded == PETSC_TRUE) PetscCall(VecSetBlockSize(newcoords, bs + 1));
   else PetscCall(VecSetBlockSize(newcoords, bs));
   PetscCall(VecSetSizes(newcoords, N, PETSC_DETERMINE));
   PetscCall(VecSetType(newcoords, VECSTANDARD));
@@ -1366,7 +1366,7 @@ static PetscErrorCode DMPlexCoordinatesView_HDF5_XDMF_Private(DM dm, PetscViewer
     PetscCall(PetscSectionGetDof(cGlobalSection, v, &dof));
     PetscCall(PetscSectionGetOffset(cSection, v, &off));
     if (dof < 0) continue;
-    if (embedded) {
+    if (embedded == PETSC_TRUE) {
       if (L && (L[0] > 0.0) && (L[1] > 0.0)) {
         PetscReal theta, phi, r, R;
         /* XY-periodic */
@@ -1457,13 +1457,13 @@ PetscErrorCode DMPlexLabelsView_HDF5_Internal(DM dm, IS globalPointNumbers, Pets
   PetscFunctionBegin;
   PetscCall(PetscOptionsGetBool(NULL, dm->hdr.prefix, "-dm_plex_omit_celltypes", &omitCelltypes, NULL));
   PetscCall(PetscViewerHDF5GetDMPlexStorageVersionWriting(viewer, &version));
-  if (DMPlexStorageVersionGE(version, 3, 1, 0)) {
+  if (DMPlexStorageVersionGE(version, 3, 1, 0) == PETSC_TRUE) {
     PetscCall(PetscViewerHDF5GetCompress(viewer, &ocompress));
     PetscCall(PetscViewerHDF5SetCompress(viewer, PETSC_TRUE));
   }
   PetscCall(ISGetIndices(globalPointNumbers, &gpoint));
   PetscCall(DMPlexGetHDF5Name_Private(dm, &topologydm_name));
-  if (DMPlexStorageVersionGE(version, 2, 0, 0)) {
+  if (DMPlexStorageVersionGE(version, 2, 0, 0) == PETSC_TRUE) {
     PetscCall(PetscSNPrintf(group, sizeof(group), "topologies/%s/labels", topologydm_name));
   } else {
     PetscCall(PetscStrncpy(group, "/labels", sizeof(group)));
@@ -1484,7 +1484,7 @@ PetscErrorCode DMPlexLabelsView_HDF5_Internal(DM dm, IS globalPointNumbers, Pets
     PetscCall(PetscStrncmp(name, "depth", 10, &isDepth));
     PetscCall(PetscStrncmp(name, "celltype", 10, &isCelltype));
     // TODO Should only filter out celltype if it can be calculated
-    if (isDepth || (isCelltype && omitCelltypes) || !output) continue;
+    if (isDepth == PETSC_TRUE || (isCelltype == PETSC_TRUE && omitCelltypes == PETSC_TRUE) || output == PETSC_FALSE) continue;
     PetscCall(PetscViewerHDF5PushGroup(viewer, name));
     PetscCall(DMLabelGetValueIS(label, &valueIS));
     /* Must copy to a new IS on the global comm */
@@ -1530,7 +1530,7 @@ PetscErrorCode DMPlexLabelsView_HDF5_Internal(DM dm, IS globalPointNumbers, Pets
   }
   PetscCall(ISRestoreIndices(globalPointNumbers, &gpoint));
   PetscCall(PetscViewerHDF5PopGroup(viewer));
-  if (DMPlexStorageVersionGE(version, 3, 1, 0)) PetscCall(PetscViewerHDF5SetCompress(viewer, ocompress));
+  if (DMPlexStorageVersionGE(version, 3, 1, 0) == PETSC_TRUE) PetscCall(PetscViewerHDF5SetCompress(viewer, ocompress));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1568,16 +1568,16 @@ PetscErrorCode DMPlexView_HDF5_Internal(DM dm, PetscViewer viewer)
     SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "PetscViewerFormat %s not supported for HDF5 output.", PetscViewerFormats[format]);
   }
 
-  if (viz_geom) PetscCall(DMPlexCoordinatesView_HDF5_XDMF_Private(dm, viewer));
-  if (xdmf_topo) PetscCall(DMPlexTopologyView_HDF5_XDMF_Private(dm, globalPointNumbers, viewer));
-  if (petsc_topo) {
+  if (viz_geom == PETSC_TRUE) PetscCall(DMPlexCoordinatesView_HDF5_XDMF_Private(dm, viewer));
+  if (xdmf_topo == PETSC_TRUE) PetscCall(DMPlexTopologyView_HDF5_XDMF_Private(dm, globalPointNumbers, viewer));
+  if (petsc_topo == PETSC_TRUE) {
     PetscBool viewLabels = PETSC_TRUE;
 
     PetscCall(DMPlexTopologyView_HDF5_Internal(dm, globalPointNumbers, viewer));
     PetscCall(PetscOptionsGetBool(NULL, dm->hdr.prefix, "-dm_plex_view_labels", &viewLabels, NULL));
-    if (viewLabels) PetscCall(DMPlexLabelsView_HDF5_Internal(dm, globalPointNumbers, viewer));
+    if (viewLabels == PETSC_TRUE) PetscCall(DMPlexLabelsView_HDF5_Internal(dm, globalPointNumbers, viewer));
   }
-  if (view_rank) {
+  if (view_rank == PETSC_TRUE) {
     Vec      v;
     PetscInt cellHeight;
 
@@ -1603,7 +1603,7 @@ PetscErrorCode DMPlexSectionView_HDF5_Internal(DM dm, PetscViewer viewer, DM sec
 
   PetscFunctionBegin;
   PetscCall(PetscViewerHDF5GetDMPlexStorageVersionWriting(viewer, &version));
-  if (DMPlexStorageVersionGE(version, 3, 1, 0)) {
+  if (DMPlexStorageVersionGE(version, 3, 1, 0) == PETSC_TRUE) {
     PetscCall(PetscViewerHDF5GetCompress(viewer, &ocompress));
     PetscCall(PetscViewerHDF5SetCompress(viewer, PETSC_TRUE));
   }
@@ -1647,7 +1647,7 @@ PetscErrorCode DMPlexSectionView_HDF5_Internal(DM dm, PetscViewer viewer, DM sec
   PetscCall(PetscViewerHDF5PopGroup(viewer));
   PetscCall(PetscViewerHDF5PopGroup(viewer));
   PetscCall(PetscViewerHDF5PopGroup(viewer));
-  if (DMPlexStorageVersionGE(version, 3, 1, 0)) PetscCall(PetscViewerHDF5SetCompress(viewer, ocompress));
+  if (DMPlexStorageVersionGE(version, 3, 1, 0) == PETSC_TRUE) PetscCall(PetscViewerHDF5SetCompress(viewer, ocompress));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1747,7 +1747,7 @@ PetscErrorCode DMPlexLocalVectorView_HDF5_Internal(DM dm, PetscViewer viewer, DM
   PetscCall(PetscObjectSetName((PetscObject)gvec, vec_name));
   PetscCall(DMGetGlobalSection(sectiondm, &section));
   PetscCall(PetscSectionGetIncludesConstraints(section, &includesConstraints));
-  if (includesConstraints) PetscCall(PetscSectionGetStorageSize(section, &m));
+  if (includesConstraints == PETSC_TRUE) PetscCall(PetscSectionGetStorageSize(section, &m));
   else PetscCall(PetscSectionGetConstrainedStorageSize(section, &m));
   PetscCall(VecSetSizes(gvec, m, PETSC_DECIDE));
   PetscCall(VecSetUp(gvec));
@@ -1898,7 +1898,7 @@ static herr_t ReadLabelHDF5_Static(hid_t g_id, const char *lname, const H5L_info
   herr_t         err;
 
   PetscCall(DMHasLabel(dm, lname, &flg));
-  if (flg) PetscCall(DMRemoveLabel(dm, lname, NULL));
+  if (flg == PETSC_TRUE) PetscCall(DMRemoveLabel(dm, lname, NULL));
   ierr = DMCreateLabel(dm, lname);
   if (ierr) return (herr_t)ierr;
   ierr = DMGetLabel(dm, lname, &ctx->label);
@@ -1923,18 +1923,18 @@ PetscErrorCode DMPlexLabelsLoad_HDF5_Internal(DM dm, PetscViewer viewer, PetscSF
 
   PetscFunctionBegin;
   PetscCall(DMPlexIsDistributed(dm, &distributed));
-  if (distributed) PetscCheck(sfXC, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_NULL, "PetscSF must be given for parallel load");
+  if (distributed == PETSC_TRUE) PetscCheck(sfXC, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_NULL, "PetscSF must be given for parallel load");
   PetscCall(LoadLabelsCtxCreate(dm, viewer, sfXC, &ctx));
   PetscCall(DMPlexGetHDF5Name_Private(dm, &topologydm_name));
   PetscCall(PetscViewerHDF5GetDMPlexStorageVersionReading(viewer, &version));
-  if (DMPlexStorageVersionGE(version, 2, 0, 0)) {
+  if (DMPlexStorageVersionGE(version, 2, 0, 0) == PETSC_TRUE) {
     PetscCall(PetscSNPrintf(group, sizeof(group), "topologies/%s/labels", topologydm_name));
   } else {
     PetscCall(PetscStrncpy(group, "labels", sizeof(group)));
   }
   PetscCall(PetscViewerHDF5PushGroup(viewer, group));
   PetscCall(PetscViewerHDF5HasGroup(viewer, NULL, &hasGroup));
-  if (hasGroup) {
+  if (hasGroup == PETSC_TRUE) {
     hid_t fileId, groupId;
 
     PetscCall(PetscViewerHDF5OpenGroup(viewer, NULL, &fileId, &groupId));
@@ -1969,11 +1969,11 @@ static PetscErrorCode DMPlexDistributionLoad_HDF5_Private(DM dm, PetscViewer vie
   if (!distribution_name) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogEventBegin(DMPLEX_DistributionLoad, viewer, 0, 0, 0));
   PetscCall(PetscViewerHDF5HasGroup(viewer, NULL, &has));
-  if (!has) {
+  if (has == PETSC_FALSE) {
     const char *full_group;
 
     PetscCall(PetscViewerHDF5GetGroup(viewer, NULL, &full_group));
-    PetscCheck(has, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Distribution %s cannot be found: HDF5 group %s not found in file", distribution_name, full_group);
+    PetscCheck(has == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Distribution %s cannot be found: HDF5 group %s not found in file", distribution_name, full_group);
   }
   PetscCall(PetscViewerHDF5ReadAttribute(viewer, NULL, "comm_size", PETSC_INT, NULL, (void *)&dist_size));
   PetscCheck(dist_size == (PetscInt)size, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Mismatching comm sizes: comm size of this session (%d) != comm size used for %s (%" PetscInt_FMT ")", size, distribution_name, dist_size);
@@ -2336,7 +2336,7 @@ static PetscErrorCode PlexLayerLoad_Private(PlexLayer layer, PetscViewer viewer,
 
     PetscCall(PetscSectionGetPointLayout(comm, coneSizesSection, &pointsLayout0));
     PetscCall(PetscLayoutCompare(pointsLayout, pointsLayout0, &flg));
-    PetscCheck(flg, comm, PETSC_ERR_PLIB, "points layout != coneSizesSection point layout");
+    PetscCheck(flg == PETSC_TRUE, comm, PETSC_ERR_PLIB, "points layout != coneSizesSection point layout");
     PetscCall(PetscLayoutDestroy(&pointsLayout0));
   }
   PetscCall(PetscViewerHDF5PopGroup(viewer));
@@ -2691,7 +2691,7 @@ PetscErrorCode DMPlexTopologyLoad_HDF5_Internal(DM dm, PetscViewer viewer, Petsc
   PetscFunctionBegin;
   PetscCall(DMPlexGetHDF5Name_Private(dm, &topologydm_name));
   PetscCall(PetscViewerHDF5GetDMPlexStorageVersionReading(viewer, &version));
-  if (DMPlexStorageVersionGE(version, 2, 0, 0)) {
+  if (DMPlexStorageVersionGE(version, 2, 0, 0) == PETSC_TRUE) {
     PetscCall(PetscSNPrintf(group, sizeof(group), "topologies/%s", topologydm_name));
   } else {
     PetscCall(PetscStrncpy(group, "/", sizeof(group)));
@@ -2707,7 +2707,7 @@ PetscErrorCode DMPlexTopologyLoad_HDF5_Internal(DM dm, PetscViewer viewer, Petsc
   }
   PetscCall(PetscViewerHDF5PopGroup(viewer)); /* "topology" */
 
-  if (DMPlexStorageVersionGE(version, 2, 0, 0)) {
+  if (DMPlexStorageVersionGE(version, 2, 0, 0) == PETSC_TRUE) {
     DM          distdm;
     PetscSF     distsf;
     const char *distribution_name;
@@ -2717,7 +2717,7 @@ PetscErrorCode DMPlexTopologyLoad_HDF5_Internal(DM dm, PetscViewer viewer, Petsc
     /* this group is guaranteed to be present since DMPlexStorageVersion 2.1.0 */
     PetscCall(PetscViewerHDF5PushGroup(viewer, "distributions"));
     PetscCall(PetscViewerHDF5HasGroup(viewer, NULL, &exists));
-    if (exists) {
+    if (exists == PETSC_TRUE) {
       PetscCall(PetscViewerHDF5PushGroup(viewer, distribution_name));
       PetscCall(DMPlexDistributionLoad_HDF5_Private(dm, viewer, sfwork, &distsf, &distdm));
       if (distdm) {
@@ -2798,7 +2798,7 @@ PetscErrorCode DMPlexCoordinatesLoad_HDF5_Internal(DM dm, PetscViewer viewer, Pe
 
   PetscFunctionBegin;
   PetscCall(PetscViewerHDF5GetDMPlexStorageVersionReading(viewer, &version));
-  if (!DMPlexStorageVersionGE(version, 2, 0, 0)) {
+  if (DMPlexStorageVersionGE(version, 2, 0, 0) == PETSC_FALSE) {
     PetscCall(DMPlexCoordinatesLoad_HDF5_Legacy_Private(dm, viewer));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -2839,7 +2839,7 @@ PetscErrorCode DMPlexLoad_HDF5_Internal(DM dm, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscViewerHDF5GetDMPlexStorageVersionReading(viewer, &version));
   PetscCall(PetscInfo(dm, "Loading DM %s storage version %d.%d.%d\n", dm->hdr.name, version->major, version->minor, version->subminor));
-  if (!DMPlexStorageVersionGE(version, 2, 0, 0)) {
+  if (DMPlexStorageVersionGE(version, 2, 0, 0) == PETSC_FALSE) {
     PetscCall(DMPlexTopologyLoad_HDF5_Internal(dm, viewer, NULL));
     PetscCall(DMPlexLabelsLoad_HDF5_Internal(dm, viewer, NULL));
     PetscCall(DMPlexCoordinatesLoad_HDF5_Legacy_Private(dm, viewer));
@@ -2867,16 +2867,16 @@ static PetscErrorCode DMPlexSectionLoad_HDF5_Internal_CreateDataSF(PetscSection 
   PetscCall(PetscSectionGetChart(leafSection, &pStart, &pEnd));
   PetscCall(PetscSectionGetIncludesConstraints(rootSection, &rootIncludeConstraints));
   PetscCall(PetscSectionGetIncludesConstraints(leafSection, &leafIncludeConstraints));
-  if (rootIncludeConstraints && leafIncludeConstraints) PetscCall(PetscSectionGetStorageSize(leafSection, &m));
+  if (rootIncludeConstraints == PETSC_TRUE && leafIncludeConstraints == PETSC_TRUE) PetscCall(PetscSectionGetStorageSize(leafSection, &m));
   else PetscCall(PetscSectionGetConstrainedStorageSize(leafSection, &m));
   PetscCall(PetscMalloc1(m, &ilocal));
   PetscCall(PetscMalloc1(m, &goffs));
   /* Currently, PetscSFDistributeSection() returns globalOffsets[] only */
   /* for the top-level section (not for each field), so one must have   */
   /* rootSection->pointMajor == PETSC_TRUE.                             */
-  PetscCheck(rootSection->pointMajor, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support for field major ordering");
+  PetscCheck(rootSection->pointMajor == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support for field major ordering");
   /* Currently, we also assume that leafSection->pointMajor == PETSC_TRUE. */
-  PetscCheck(leafSection->pointMajor, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support for field major ordering");
+  PetscCheck(leafSection->pointMajor == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support for field major ordering");
   for (p = pStart, m = 0; p < pEnd; ++p) {
     PetscInt        dof, cdof, i, j, off, goff;
     const PetscInt *cinds;
@@ -2890,12 +2890,12 @@ static PetscErrorCode DMPlexSectionLoad_HDF5_Internal_CreateDataSF(PetscSection 
     for (i = 0, j = 0; i < dof; ++i) {
       PetscBool constrained = (PetscBool)(j < cdof && i == cinds[j]);
 
-      if (!constrained || (leafIncludeConstraints && rootIncludeConstraints)) {
+      if (constrained == PETSC_FALSE || (leafIncludeConstraints == PETSC_TRUE && rootIncludeConstraints == PETSC_TRUE)) {
         ilocal[m]  = off++;
         goffs[m++] = goff++;
-      } else if (leafIncludeConstraints && !rootIncludeConstraints) ++off;
-      else if (!leafIncludeConstraints && rootIncludeConstraints) ++goff;
-      if (constrained) ++j;
+      } else if (leafIncludeConstraints == PETSC_TRUE && rootIncludeConstraints == PETSC_FALSE) ++off;
+      else if (leafIncludeConstraints == PETSC_FALSE && rootIncludeConstraints == PETSC_TRUE) ++goff;
+      if (constrained == PETSC_TRUE) ++j;
     }
   }
   PetscCall(PetscSFCreate(comm, sectionSF));
@@ -2932,7 +2932,7 @@ PetscErrorCode DMPlexSectionLoad_HDF5_Internal(DM dm, PetscViewer viewer, DM sec
   /* Load raw section (sectionA)              */
   PetscCall(PetscSectionCreate(comm, &sectionA));
   PetscCall(PetscViewerHDF5HasGroup(viewer, "section", &has));
-  if (has) PetscCall(PetscSectionLoad(sectionA, viewer));
+  if (has == PETSC_TRUE) PetscCall(PetscSectionLoad(sectionA, viewer));
   else {
     // TODO If section is missing, create the default affine section with dim dofs on each vertex. Use PetscSplitOwnership() to split vertices.
     //   How do I know the total number of vertices?
@@ -3038,7 +3038,7 @@ PetscErrorCode DMPlexSectionLoad_HDF5_Internal(DM dm, PetscViewer viewer, DM sec
 
     PetscCall(PetscSFDistributeSection(sfAB, sectionA, &offsetsA, sectionB));
     PetscCall(PetscSectionGetIncludesConstraints(sectionA, &includesConstraintsA));
-    if (includesConstraintsA) PetscCall(PetscSectionGetStorageSize(sectionA, &m));
+    if (includesConstraintsA == PETSC_TRUE) PetscCall(PetscSectionGetStorageSize(sectionA, &m));
     else PetscCall(PetscSectionGetConstrainedStorageSize(sectionA, &m));
     PetscCallMPI(MPIU_Allreduce(&m, &M, 1, MPIU_INT, MPI_SUM, comm));
     PetscCall(PetscLayoutCreate(comm, &layout));

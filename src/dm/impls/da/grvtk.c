@@ -28,7 +28,7 @@ static PetscErrorCode DMDAGetFieldsNamed(DM da, PetscBool *fieldsnamed)
 
 static PetscErrorCode DMDAVTKWriteAll_VTS(DM da, PetscViewer viewer)
 {
-  const char              *byte_order = PetscBinaryBigEndian() ? "BigEndian" : "LittleEndian";
+  const char              *byte_order = PetscBinaryBigEndian() == PETSC_TRUE ? "BigEndian" : "LittleEndian";
   const char              *precision  = PetscDefined(USE_REAL_SINGLE) ? "Float32" : (PetscDefined(USE_REAL_DOUBLE) ? "Float64" : "UnknownPrecision");
   MPI_Comm                 comm;
   Vec                      Coords;
@@ -113,7 +113,7 @@ static PetscErrorCode DMDAVTKWriteAll_VTS(DM da, PetscViewer viewer)
 
       /* If any fields are named, add scalar fields. Otherwise, add a vector field */
       PetscCall(DMDAGetFieldsNamed(daCurr, &fieldsnamed));
-      if (fieldsnamed) {
+      if (fieldsnamed == PETSC_TRUE) {
         for (PetscInt f = 0; f < bs; f++) {
           char        buf[256];
           const char *fieldname;
@@ -219,7 +219,7 @@ static PetscErrorCode DMDAVTKWriteAll_VTS(DM da, PetscViewer viewer)
 
         /* If any fields are named, add scalar fields. Otherwise, add a vector field */
         PetscCall(DMDAGetFieldsNamed(daCurr, &fieldsnamed));
-        if (fieldsnamed) {
+        if (fieldsnamed == PETSC_TRUE) {
           for (PetscInt f = 0; f < bs; f++) {
             /* Extract and transpose the f'th field */
             for (k = 0; k < zm; k++) {
@@ -248,7 +248,7 @@ static PetscErrorCode DMDAVTKWriteAll_VTS(DM da, PetscViewer viewer)
 
 static PetscErrorCode DMDAVTKWriteAll_VTR(DM da, PetscViewer viewer)
 {
-  const char              *byte_order = PetscBinaryBigEndian() ? "BigEndian" : "LittleEndian";
+  const char              *byte_order = PetscBinaryBigEndian() == PETSC_TRUE ? "BigEndian" : "LittleEndian";
   const char              *precision  = PetscDefined(USE_REAL_SINGLE) ? "Float32" : (PetscDefined(USE_REAL_DOUBLE) ? "Float64" : "UnknownPrecision");
   MPI_Comm                 comm;
   PetscViewer_VTK         *vtk = (PetscViewer_VTK *)viewer->data;
@@ -323,7 +323,7 @@ static PetscErrorCode DMDAVTKWriteAll_VTR(DM da, PetscViewer viewer)
 
       /* If any fields are named, add scalar fields. Otherwise, add a vector field */
       PetscCall(DMDAGetFieldsNamed(daCurr, &fieldsnamed));
-      if (fieldsnamed) {
+      if (fieldsnamed == PETSC_TRUE) {
         for (PetscInt f = 0; f < bs; f++) {
           char        buf[256];
           const char *fieldname;
@@ -455,7 +455,7 @@ static PetscErrorCode DMDAVTKWriteAll_VTR(DM da, PetscViewer viewer)
         } else PetscCall(PetscArraycpy(array, x, nnodes * bs));
         /* If any fields are named, add scalar fields. Otherwise, add a vector field */
         PetscCall(DMDAGetFieldsNamed(daCurr, &fieldsnamed));
-        if (fieldsnamed) {
+        if (fieldsnamed == PETSC_TRUE) {
           for (PetscInt f = 0; f < bs; f++) {
             /* Extract and transpose the f'th field */
             for (k = 0; k < zm; k++) {
@@ -514,7 +514,7 @@ PetscErrorCode DMDAVTKWriteAll(PetscObject odm, PetscViewer viewer)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERVTK, &isvtk));
-  PetscCheck(isvtk, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_INCOMP, "Cannot use viewer type %s", ((PetscObject)viewer)->type_name);
+  PetscCheck(isvtk == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_INCOMP, "Cannot use viewer type %s", ((PetscObject)viewer)->type_name);
   switch (viewer->format) {
   case PETSC_VIEWER_VTK_VTS:
     PetscCall(DMDAVTKWriteAll_VTS(dm, viewer));

@@ -71,7 +71,7 @@ PetscErrorCode TSGLLEAdaptRegister(const char sname[], PetscErrorCode (*function
 PetscErrorCode TSGLLEAdaptRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (TSGLLEAdaptRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (TSGLLEAdaptRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   TSGLLEAdaptRegisterAllCalled = PETSC_TRUE;
   PetscCall(TSGLLEAdaptRegister(TSGLLEADAPT_NONE, TSGLLEAdaptCreate_None));
   PetscCall(TSGLLEAdaptRegister(TSGLLEADAPT_SIZE, TSGLLEAdaptCreate_Size));
@@ -107,7 +107,7 @@ PetscErrorCode TSGLLEAdaptFinalizePackage(void)
 PetscErrorCode TSGLLEAdaptInitializePackage(void)
 {
   PetscFunctionBegin;
-  if (TSGLLEAdaptPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (TSGLLEAdaptPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   TSGLLEAdaptPackageInitialized = PETSC_TRUE;
   PetscCall(PetscClassIdRegister("TSGLLEAdapt", &TSGLLEADAPT_CLASSID));
   PetscCall(TSGLLEAdaptRegisterAll());
@@ -180,7 +180,7 @@ PetscErrorCode TSGLLEAdaptView(TSGLLEAdapt adapt, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)adapt, viewer));
     if (adapt->ops->view) {
       PetscCall(PetscViewerASCIIPushTab(viewer));
@@ -246,7 +246,7 @@ PetscErrorCode TSGLLEAdaptSetFromOptions(TSGLLEAdapt adapt, PetscOptionItems Pet
   * function can only be called from inside TSSetFromOptions_GLLE()  */
   PetscOptionsHeadBegin(PetscOptionsObject, "TSGLLE Adaptivity options");
   PetscCall(PetscOptionsFList("-ts_adapt_type", "Algorithm to use for adaptivity", "TSGLLEAdaptSetType", TSGLLEAdaptList, ((PetscObject)adapt)->type_name ? ((PetscObject)adapt)->type_name : type, type, sizeof(type), &flg));
-  if (flg || !((PetscObject)adapt)->type_name) PetscCall(TSGLLEAdaptSetType(adapt, type));
+  if (flg == PETSC_TRUE || !((PetscObject)adapt)->type_name) PetscCall(TSGLLEAdaptSetType(adapt, type));
   PetscTryTypeMethod(adapt, setfromoptions, PetscOptionsObject);
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);

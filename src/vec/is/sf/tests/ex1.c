@@ -10,7 +10,7 @@ static PetscErrorCode CheckGraphNotSet(PetscSF sf)
   const PetscSFNode *iremote;
 
   PetscFunctionBegin;
-  PetscCheck(!sf->graphset, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF graph is set");
+  PetscCheck(sf->graphset == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF graph is set");
   PetscCall(PetscSFGetGraph(sf, &nroots, &nleaves, &ilocal, &iremote));
   PetscCheck(nroots < 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF graph is set");
   PetscCheck(nleaves < 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "SF graph is set");

@@ -56,7 +56,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-ldu", &ldu, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-matmattrials", &ntrials, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-randommat", &randommat, NULL));
-  if (!flgglob) PetscCall(PetscOptionsGetBool(NULL, NULL, "-testlayout", &testlayout, NULL));
+  if (flgglob == PETSC_FALSE) PetscCall(PetscOptionsGetBool(NULL, NULL, "-testlayout", &testlayout, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-Asymm", &Asymm, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-symm", &symm, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-kernel", &kernel, NULL));
@@ -65,24 +65,24 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-bgpu", &bgpu, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-cgpu", &cgpu, NULL));
   PetscCall(PetscOptionsGetScalar(NULL, NULL, "-scale", &scale, NULL));
-  if (!Asymm) symm = PETSC_FALSE;
+  if (Asymm == PETSC_FALSE) symm = PETSC_FALSE;
 
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
 
   /* Disable tests for unimplemented variants */
-  testtrans    = (PetscBool)(size == 1 || symm);
-  testnorm     = (PetscBool)(size == 1 || symm);
-  testorthog   = (PetscBool)(size == 1 || symm);
-  testcompress = (PetscBool)(size == 1 || symm);
+  testtrans    = (PetscBool)(size == 1 || symm == PETSC_TRUE);
+  testnorm     = (PetscBool)(size == 1 || symm == PETSC_TRUE);
+  testorthog   = (PetscBool)(size == 1 || symm == PETSC_TRUE);
+  testcompress = (PetscBool)(size == 1 || symm == PETSC_TRUE);
   testhlru     = (PetscBool)(size == 1);
 
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   PetscCall(PetscLayoutCreate(PETSC_COMM_WORLD, &map));
-  if (testlayout) {
+  if (testlayout == PETSC_TRUE) {
     if (rank % 2) n = PetscMax(2 * n - 5 * rank, 0);
     else n = 2 * n + rank;
   }
-  if (!flgglob) {
+  if (flgglob == PETSC_FALSE) {
     PetscCall(PetscLayoutSetLocalSize(map, n));
     PetscCall(PetscLayoutSetUp(map));
     PetscCall(PetscLayoutGetSize(map, &N));
@@ -108,8 +108,8 @@ int main(int argc, char **argv)
   PetscCall(PetscRandomGetValuesReal(r, N * dim, coords));
   PetscCall(PetscRandomDestroy(&r));
 
-  if (kernel || !randommat) {
-    MatH2OpusKernelFn *k = Asymm ? GenEntry_Symm : GenEntry_Unsymm;
+  if (kernel == PETSC_TRUE || randommat == PETSC_FALSE) {
+    MatH2OpusKernelFn *k = Asymm == PETSC_TRUE ? GenEntry_Symm : GenEntry_Unsymm;
     PetscInt           ist, ien;
 
     PetscCall(MatGetOwnershipRange(A, &ist, &ien));
@@ -118,7 +118,7 @@ int main(int argc, char **argv)
     }
     PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
-    if (kernel) {
+    if (kernel == PETSC_TRUE) {
       PetscCall(MatCreateH2OpusFromKernel(PETSC_COMM_WORLD, n, n, N, N, dim, coords + ist * dim, PETSC_TRUE, k, NULL, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, &B));
     } else {
       PetscCall(MatCreateH2OpusFromMat(A, dim, coords + ist * dim, PETSC_TRUE, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, &B));
@@ -128,7 +128,7 @@ int main(int argc, char **argv)
 
     PetscCall(MatGetOwnershipRange(A, &ist, NULL));
     PetscCall(MatSetRandom(A, NULL));
-    if (Asymm) {
+    if (Asymm == PETSC_TRUE) {
       PetscCall(MatTranspose(A, MAT_INITIAL_MATRIX, &B));
       PetscCall(MatAXPY(A, 1.0, B, SAME_NONZERO_PATTERN));
       PetscCall(MatDestroy(&B));
@@ -137,13 +137,13 @@ int main(int argc, char **argv)
     PetscCall(MatCreateH2OpusFromMat(A, dim, coords + ist * dim, PETSC_TRUE, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, &B));
   }
   PetscCall(PetscFree(coords));
-  if (agpu) PetscCall(MatConvert(A, MATDENSECUDA, MAT_INPLACE_MATRIX, &A));
+  if (agpu == PETSC_TRUE) PetscCall(MatConvert(A, MATDENSECUDA, MAT_INPLACE_MATRIX, &A));
   PetscCall(MatViewFromOptions(A, NULL, "-A_view"));
 
   PetscCall(MatSetOption(B, MAT_SYMMETRIC, symm));
 
   /* assemble the H-matrix */
-  PetscCall(MatBindToCPU(B, (PetscBool)!bgpu));
+  PetscCall(MatBindToCPU(B, (PetscBool)(bgpu == PETSC_FALSE)));
   PetscCall(MatSetFromOptions(B));
   PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
@@ -185,7 +185,7 @@ int main(int argc, char **argv)
   PetscCall(MatNorm(A, NORM_1, &norms[1]));
   PetscCall(MatNorm(A, NORM_2, &norms[2]));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "A Approx Matrix norms: infty=%g, norm_1=%g, norm_2=%g\n", (double)norms[0], (double)norms[1], (double)norms[2]));
-  if (testnorm) {
+  if (testnorm == PETSC_TRUE) {
     PetscCall(MatNorm(B, NORM_INFINITY, &norms[0]));
     PetscCall(MatNorm(B, NORM_1, &norms[1]));
     PetscCall(MatNorm(B, NORM_2, &norms[2]));
@@ -201,14 +201,14 @@ int main(int argc, char **argv)
   PetscCall(MatDuplicate(B, MAT_COPY_VALUES, &D));
   PetscCall(MatSetOption(D, MAT_SYMMETRIC, symm));
   PetscCall(MatMultEqual(B, D, 10, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatMult error after MatDuplicate\n"));
-  if (testtrans) {
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatMult error after MatDuplicate\n"));
+  if (testtrans == PETSC_TRUE) {
     PetscCall(MatMultTransposeEqual(B, D, 10, &flg));
-    if (!flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatMultTranspose error after MatDuplicate\n"));
+    if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatMultTranspose error after MatDuplicate\n"));
   }
   PetscCall(MatDestroy(&D));
 
-  if (testtrans) { /* MatMultTranspose for nonsymmetric matrices not implemented */
+  if (testtrans == PETSC_TRUE) { /* MatMultTranspose for nonsymmetric matrices not implemented */
     PetscCall(VecSetRandom(Ay, NULL));
     PetscCall(VecCopy(Ay, By));
     PetscCall(MatMultTranspose(A, Ay, Ax));
@@ -235,12 +235,12 @@ int main(int argc, char **argv)
   PetscCall(MatCreateDense(PETSC_COMM_WORLD, n, PETSC_DECIDE, N, nrhs, Cdata, &C));
   PetscCall(MatDenseSetLDA(C, n + ldc));
   PetscCall(MatSetRandom(C, NULL));
-  if (cgpu) PetscCall(MatConvert(C, MATDENSECUDA, MAT_INPLACE_MATRIX, &C));
+  if (cgpu == PETSC_TRUE) PetscCall(MatConvert(C, MATDENSECUDA, MAT_INPLACE_MATRIX, &C));
   for (nt = 0; nt < ntrials; nt++) {
     PetscCall(MatMatMult(B, C, nt ? MAT_REUSE_MATRIX : MAT_INITIAL_MATRIX, PETSC_DETERMINE, &D));
     PetscCall(MatViewFromOptions(D, NULL, "-bc_view"));
     PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)D, &flg, MATSEQDENSE, MATMPIDENSE, ""));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(MatCreateVecs(B, &x, &y));
       PetscCall(MatCreateVecs(D, NULL, &v));
       for (i = 0; i < nrhs; i++) {
@@ -259,12 +259,12 @@ int main(int argc, char **argv)
   PetscCall(MatDestroy(&D));
 
   /* Test MatTransposeMatMult */
-  if (testtrans) { /* MatMultTranspose for nonsymmetric matrices not implemented */
+  if (testtrans == PETSC_TRUE) { /* MatMultTranspose for nonsymmetric matrices not implemented */
     for (nt = 0; nt < ntrials; nt++) {
       PetscCall(MatTransposeMatMult(B, C, nt ? MAT_REUSE_MATRIX : MAT_INITIAL_MATRIX, PETSC_DETERMINE, &D));
       PetscCall(MatViewFromOptions(D, NULL, "-btc_view"));
       PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)D, &flg, MATSEQDENSE, MATMPIDENSE, ""));
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         PetscCall(MatCreateVecs(B, &y, &x));
         PetscCall(MatCreateVecs(D, NULL, &v));
         for (i = 0; i < nrhs; i++) {
@@ -284,17 +284,17 @@ int main(int argc, char **argv)
   }
 
   /* Test basis orthogonalization */
-  if (testorthog) {
+  if (testorthog == PETSC_TRUE) {
     PetscCall(MatDuplicate(B, MAT_COPY_VALUES, &D));
     PetscCall(MatSetOption(D, MAT_SYMMETRIC, symm));
     PetscCall(MatH2OpusOrthogonalize(D));
     PetscCall(MatMultEqual(B, D, 10, &flg));
-    if (!flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatMult error after basis ortogonalization\n"));
+    if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatMult error after basis ortogonalization\n"));
     PetscCall(MatDestroy(&D));
   }
 
   /* Test matrix compression */
-  if (testcompress) {
+  if (testcompress == PETSC_TRUE) {
     PetscCall(MatDuplicate(B, MAT_COPY_VALUES, &D));
     PetscCall(MatSetOption(D, MAT_SYMMETRIC, symm));
     PetscCall(MatH2OpusCompress(D, PETSC_SMALL));
@@ -302,7 +302,7 @@ int main(int argc, char **argv)
   }
 
   /* Test low-rank update */
-  if (testhlru) {
+  if (testhlru == PETSC_TRUE) {
     Mat          U, V;
     PetscScalar *Udata = NULL, *Vdata = NULL;
 
@@ -320,7 +320,7 @@ int main(int argc, char **argv)
     PetscCall(MatH2OpusLowRankUpdate(D, U, V, 0.5));
     PetscCall(MatH2OpusLowRankUpdate(D, U, V, -0.5));
     PetscCall(MatMultEqual(B, D, 10, &flg));
-    if (!flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatMult error after low-rank update\n"));
+    if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatMult error after low-rank update\n"));
     PetscCall(MatDestroy(&D));
     PetscCall(MatDestroy(&U));
     PetscCall(PetscFree(Udata));
@@ -329,7 +329,7 @@ int main(int argc, char **argv)
   }
 
   /* check explicit operator */
-  if (checkexpl) {
+  if (checkexpl == PETSC_TRUE) {
     Mat Be, Bet;
 
     PetscCall(MatComputeOperator(B, MATDENSE, &D));
@@ -343,7 +343,7 @@ int main(int argc, char **argv)
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Approximation error %g (%g / %g, %g)\n", nD / nA, nD, nA, nB));
     PetscCall(MatDestroy(&D));
 
-    if (testtrans) { /* MatMultTranspose for nonsymmetric matrices not implemented */
+    if (testtrans == PETSC_TRUE) { /* MatMultTranspose for nonsymmetric matrices not implemented */
       PetscCall(MatTranspose(A, MAT_INPLACE_MATRIX, &A));
       PetscCall(MatComputeOperatorTranspose(B, MATDENSE, &D));
       PetscCall(MatDuplicate(D, MAT_COPY_VALUES, &Bet));

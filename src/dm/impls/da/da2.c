@@ -20,7 +20,7 @@ static PetscErrorCode DMView_DA_2d(DM da, PetscViewer viewer)
 #if PetscDefined(HAVE_MATLAB)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERMATLAB, &ismatlab));
 #endif
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscViewerFormat format;
 
     PetscCall(PetscViewerGetFormat(viewer, &format));
@@ -52,7 +52,7 @@ static PetscErrorCode DMView_DA_2d(DM da, PetscViewer viewer)
       PetscCall(PetscViewerFlush(viewer));
       PetscCall(PetscViewerASCIIPopSynchronized(viewer));
     } else if (format == PETSC_VIEWER_ASCII_GLVIS) PetscCall(DMView_DA_GLVis(da, viewer));
-  } else if (isdraw) {
+  } else if (isdraw == PETSC_TRUE) {
     PetscDraw       draw;
     double          ymin = -1 * dd->s - 1, ymax = dd->N + dd->s;
     double          xmin = -1 * dd->s - 1, xmax = dd->M + dd->s;
@@ -64,7 +64,7 @@ static PetscErrorCode DMView_DA_2d(DM da, PetscViewer viewer)
 
     PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
     PetscCall(PetscDrawIsNull(draw, &isnull));
-    if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+    if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
     PetscCall(PetscDrawCheckResizedWindow(draw));
     PetscCall(PetscDrawClear(draw));
@@ -128,12 +128,12 @@ static PetscErrorCode DMView_DA_2d(DM da, PetscViewer viewer)
     PetscCall(PetscDrawFlush(draw));
     PetscCall(PetscDrawPause(draw));
     PetscCall(PetscDrawSave(draw));
-  } else if (isglvis) {
+  } else if (isglvis == PETSC_TRUE) {
     PetscCall(DMView_DA_GLVis(da, viewer));
-  } else if (isbinary) {
+  } else if (isbinary == PETSC_TRUE) {
     PetscCall(DMView_DA_Binary(da, viewer));
 #if PetscDefined(HAVE_MATLAB)
-  } else if (ismatlab) {
+  } else if (ismatlab == PETSC_TRUE) {
     PetscCall(DMView_DA_Matlab(da, viewer));
 #endif
   }

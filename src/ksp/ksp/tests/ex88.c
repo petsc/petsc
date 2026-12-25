@@ -11,7 +11,7 @@ static PetscErrorCode TestConvergence(KSP ksp, PetscInt it, PetscReal rnorm, KSP
   ConvergedCtx *user = (ConvergedCtx *)ctx;
 
   PetscFunctionBeginUser;
-  if (user->converged) *reason = KSP_CONVERGED_USER;
+  if (user->converged == PETSC_TRUE) *reason = KSP_CONVERGED_USER;
   else *reason = KSP_DIVERGED_USER;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

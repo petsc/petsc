@@ -495,7 +495,7 @@ static PetscErrorCode THICreate(MPI_Comm comm, THI *inthi)
 
   PetscFunctionBeginUser;
   *inthi = 0;
-  if (!registered) {
+  if (registered == PETSC_FALSE) {
     PetscCall(PetscClassIdRegister("Toy Hydrostatic Ice", &THI_CLASSID));
     registered = PETSC_TRUE;
   }
@@ -539,7 +539,7 @@ static PetscErrorCode THICreate(MPI_Comm comm, THI *inthi)
     PetscBool      flg;
     L = thi->Lx;
     PetscCall(PetscOptionsReal("-thi_L", "Domain size (m)", "", L, &L, &flg));
-    if (flg) thi->Lx = thi->Ly = L;
+    if (flg == PETSC_TRUE) thi->Lx = thi->Ly = L;
     PetscCall(PetscOptionsReal("-thi_Lx", "X Domain size (m)", "", thi->Lx, &thi->Lx, NULL));
     PetscCall(PetscOptionsReal("-thi_Ly", "Y Domain size (m)", "", thi->Ly, &thi->Ly, NULL));
     PetscCall(PetscOptionsReal("-thi_Lz", "Z Domain size (m)", "", thi->Lz, &thi->Lz, NULL));
@@ -606,7 +606,7 @@ static PetscErrorCode THICreate(MPI_Comm comm, THI *inthi)
     PetscCall(PetscStrallocpy(mtype, &thi->mattype));
     PetscCall(PetscOptionsBool("-thi_verbose", "Enable verbose output (like matrix sizes and statistics)", "", thi->verbose, &thi->verbose, NULL));
     PetscCall(PetscOptionsString("-thi_monitor", "Basename to write state files to", NULL, monitor_basename, monitor_basename, sizeof(monitor_basename), &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(PetscStrallocpy(monitor_basename, &thi->monitor_basename));
       thi->monitor_interval = 1;
       PetscCall(PetscOptionsInt("-thi_monitor_interval", "Frequency at which to write state files", NULL, thi->monitor_interval, &thi->monitor_interval, NULL));
@@ -628,7 +628,7 @@ static PetscErrorCode THICreate(MPI_Comm comm, THI *inthi)
               driving = rho * grav * PetscSinReal(thi->alpha) * 1000 * units->meter;
     THIViscosity(thi, 0.5 * gradu * gradu, &eta, &deta);
     thi->rhog = rho * grav;
-    if (thi->verbose) {
+    if (thi->verbose == PETSC_TRUE) {
       PetscCall(PetscPrintf(PetscObjectComm((PetscObject)thi), "Units: meter %8.2g  second %8.2g  kg %8.2g  Pa %8.2g\n", (double)units->meter, (double)units->second, (double)units->kilogram, (double)units->Pascal));
       PetscCall(PetscPrintf(PetscObjectComm((PetscObject)thi), "Domain (%6.2g,%6.2g,%6.2g), pressure %8.2g, driving stress %8.2g\n", (double)thi->Lx, (double)thi->Ly, (double)thi->Lz, (double)(rho * grav * 1e3 * units->meter), (double)driving));
       PetscCall(PetscPrintf(PetscObjectComm((PetscObject)thi), "Large velocity 1km/a %8.2g, velocity gradient %8.2g, eta %8.2g, stress %8.2g, ratio %8.2g\n", (double)u, (double)gradu, (double)eta, (double)(2 * eta * gradu, 2 * eta * gradu / driving)));
@@ -777,7 +777,7 @@ static PetscErrorCode THIFunctionLocal_3D(DMDALocalInfo *info, const Node ***x, 
         HexExtract(x, i, j, k, n);
         HexExtract(xdot, i, j, k, ndot);
         HexExtractRef(f, i, j, k, fn);
-        if (thi->no_slip && k == 0) {
+        if (thi->no_slip == PETSC_TRUE && k == 0) {
           for (l = 0; l < 4; l++) n[l].u = n[l].v = 0;
           /* The first 4 basis functions lie on the bottom layer, so their contribution is exactly 0, hence we can skip them */
           ls = 4;
@@ -805,7 +805,7 @@ static PetscErrorCode THIFunctionLocal_3D(DMDALocalInfo *info, const Node ***x, 
           }
         }
         if (k == 0) { /* we are on a bottom face */
-          if (thi->no_slip) {
+          if (thi->no_slip == PETSC_TRUE) {
             /* Note: Non-Galerkin coarse grid operators are very sensitive to the scaling of Dirichlet boundary
             * conditions.  After shenanigans above, etabase contains the effective viscosity at the closest quadrature
             * point to the bed.  We want the diagonal entry in the Dirichlet condition to have similar magnitude to the
@@ -940,7 +940,7 @@ static PetscErrorCode THIFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, Pe
   PetscCall(DMLocalToGlobalBegin(da2, F2, INSERT_VALUES, F2g));
   PetscCall(DMLocalToGlobalEnd(da2, F2, INSERT_VALUES, F2g));
 
-  if (thi->verbose) {
+  if (thi->verbose == PETSC_TRUE) {
     PetscViewer viewer;
     PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)thi), &viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "3D_Velocity residual (bs=2):\n"));
@@ -1118,7 +1118,7 @@ static PetscErrorCode THIJacobianLocal_Momentum(DMDALocalInfo *info, const Node 
         HexExtract(x, i, j, k, n);
         PetscCall(PetscMemzero(Ke, sizeof(Ke)));
         PetscCall(PetscMemzero(Kcpl, sizeof(Kcpl)));
-        if (thi->no_slip && k == 0) {
+        if (thi->no_slip == PETSC_TRUE && k == 0) {
           for (l = 0; l < 4; l++) n[l].u = n[l].v = 0;
           ls = 4;
         }
@@ -1161,7 +1161,7 @@ static PetscErrorCode THIJacobianLocal_Momentum(DMDALocalInfo *info, const Node 
           }
         }
         if (k == 0) { /* on a bottom face */
-          if (thi->no_slip) {
+          if (thi->no_slip == PETSC_TRUE) {
             const PetscReal   hz    = PetscRealPart(pn[0].h) / (zm - 1);
             const PetscScalar diagu = 2 * etabase / thi->rhog * (hx * hy / hz + hx * hz / hy + 4 * hy * hz / hx), diagv = 2 * etabase / thi->rhog * (hx * hy / hz + 4 * hx * hz / hy + hy * hz / hx);
             Ke[0][0] = thi->dirichlet_scale * diagu;
@@ -1328,7 +1328,7 @@ static PetscErrorCode THIJacobian(TS ts, PetscReal t, Vec X, Vec Xdot, PetscReal
     PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
   }
-  if (thi->verbose) PetscCall(THIMatrixStatistics(thi, B, PETSC_VIEWER_STDOUT_WORLD));
+  if (thi->verbose == PETSC_TRUE) PetscCall(THIMatrixStatistics(thi, B, PETSC_VIEWER_STDOUT_WORLD));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1589,7 +1589,7 @@ int main(int argc, char *argv[])
     PetscBool flg;
     char      filename[PETSC_MAX_PATH_LEN] = "";
     PetscCall(PetscOptionsGetString(NULL, NULL, "-o", filename, sizeof(filename), &flg));
-    if (flg) PetscCall(THIDAVecView_VTK_XML(thi, pack, X, filename, NULL));
+    if (flg == PETSC_TRUE) PetscCall(THIDAVecView_VTK_XML(thi, pack, X, filename, NULL));
   }
 
   PetscCall(VecDestroy(&X));

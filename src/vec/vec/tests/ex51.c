@@ -49,7 +49,7 @@ int main(int argc, char **argv)
   PetscCall(PetscObjectSetName((PetscObject)writevec, "temp"));
 
   /* Save to disk in specified format, destroy vector & viewer */
-  if (usehdf5) {
+  if (usehdf5 == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "writing vector in hdf5 to vector.dat ...\n"));
     PetscCall(PetscViewerHDF5Open(PETSC_COMM_WORLD, "vector.dat", FILE_MODE_WRITE, &viewer));
   } else {
@@ -79,7 +79,7 @@ int main(int argc, char **argv)
   PetscCall(PetscObjectSetName((PetscObject)loadvec, "temp"));
 
   /* Load the previously saved vector into the subvector, destroy viewer */
-  if (usehdf5) {
+  if (usehdf5 == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "reading vector in hdf5 from vector.dat ...\n"));
     PetscCall(PetscViewerHDF5Open(PETSC_COMM_WORLD, "vector.dat", FILE_MODE_READ, &viewer));
   } else {

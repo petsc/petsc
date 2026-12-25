@@ -111,7 +111,7 @@ int main(int argc, char **argv)
 
   PetscCall(SNESSetFromOptions(snes));
 
-  if (use_monitor) {
+  if (use_monitor == PETSC_TRUE) {
     /* create graphics windows */
     PetscCall(PetscViewerDrawOpen(PETSC_COMM_WORLD, NULL, "u_lambda - state variables and Lagrange multipliers", -1, -1, -1, -1, &user.u_lambda_viewer));
     PetscCall(PetscViewerDrawOpen(PETSC_COMM_WORLD, NULL, "fu_lambda - derivative w.r.t. state variables and Lagrange multipliers", -1, -1, -1, -1, &user.fu_lambda_viewer));
@@ -124,7 +124,7 @@ int main(int argc, char **argv)
   PetscCall(DMDestroy(&red));
   PetscCall(DMDestroy(&da));
   PetscCall(DMDestroy(&packer));
-  if (use_monitor) {
+  if (use_monitor == PETSC_TRUE) {
     PetscCall(PetscViewerDestroy(&user.u_lambda_viewer));
     PetscCall(PetscViewerDestroy(&user.fu_lambda_viewer));
   }

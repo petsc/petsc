@@ -90,7 +90,7 @@ PetscErrorCode DMPlexLoad_HDF5_Xdmf_Internal(DM dm, PetscViewer viewer)
   PetscCall(PetscViewerHDF5PushGroup(viewer, topo_path));
   PetscCall(ISCreate(comm, &cells));
   PetscCall(PetscObjectSetName((PetscObject)cells, topo_name));
-  if (seq) {
+  if (seq == PETSC_TRUE) {
     PetscCall(PetscViewerHDF5ReadSizes(viewer, topo_name, NULL, &numCells));
     PetscCall(PetscLayoutSetSize(cells->map, numCells));
     numCells = rank == 0 ? numCells : 0;
@@ -107,7 +107,7 @@ PetscErrorCode DMPlexLoad_HDF5_Xdmf_Internal(DM dm, PetscViewer viewer)
   PetscCall(PetscViewerHDF5PushGroup(viewer, geom_path));
   PetscCall(VecCreate(comm, &coordinates));
   PetscCall(PetscObjectSetName((PetscObject)coordinates, geom_name));
-  if (seq) {
+  if (seq == PETSC_TRUE) {
     PetscCall(PetscViewerHDF5ReadSizes(viewer, geom_name, NULL, &numVertices));
     PetscCall(PetscLayoutSetSize(coordinates->map, numVertices));
     numVertices = rank == 0 ? numVertices : 0;

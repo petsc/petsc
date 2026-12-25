@@ -140,11 +140,11 @@ int main(int argc, char *argv[])
     PetscInt      faceCPStartRow, faceWStartRow;
 
     PetscCall(PetscHMapIFind(cpHashTable, id, &CPiter, &CPfound));
-    PetscCheck(CPfound, comm, PETSC_ERR_SUP, "FACE ID not found in Control Point Hash Table");
+    PetscCheck(CPfound == PETSC_TRUE, comm, PETSC_ERR_SUP, "FACE ID not found in Control Point Hash Table");
     PetscCall(PetscHMapIGet(cpHashTable, id, &faceCPStartRow));
 
     PetscCall(PetscHMapIFind(wHashTable, id, &Witer, &Wfound));
-    PetscCheck(Wfound, comm, PETSC_ERR_SUP, "FACE ID not found in Control Point Weights Hash Table");
+    PetscCheck(Wfound == PETSC_TRUE, comm, PETSC_ERR_SUP, "FACE ID not found in Control Point Weights Hash Table");
     PetscCall(PetscHMapIGet(wHashTable, id, &faceWStartRow));
 
     for (PetscInt ii = 0; ii < numCntrlPnts; ++ii) {

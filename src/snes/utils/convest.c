@@ -250,7 +250,7 @@ PetscErrorCode PetscConvEstMonitorDefault(PetscConvEst ce, PetscInt r)
   PetscInt f;
 
   PetscFunctionBegin;
-  if (ce->monitor) {
+  if (ce->monitor == PETSC_TRUE) {
     PetscInt  *dofs   = &ce->dofs[r * ce->Nf];
     PetscReal *errors = &ce->errors[r * ce->Nf];
 
@@ -303,7 +303,7 @@ static PetscErrorCode PetscConvEstComputeErrorSNES_Private(PetscConvEst ce, Pets
   PetscCall(DMComputeL2FieldDiff(dm, 0.0, ce->exactSol, ce->ctxs, u, errors));
   PetscCall(PetscObjectGetOptionsPrefix((PetscObject)ce, &prefix));
   PetscCall(PetscOptionsHasName(NULL, prefix, "-convest_error_view", &errorView));
-  if (errorView) {
+  if (errorView == PETSC_TRUE) {
     DM                   dmError;
     PetscFE              feError, fe;
     PetscQuadrature      quad;
@@ -392,7 +392,7 @@ static PetscErrorCode PetscConvEstGetConvRateSNES_Private(PetscConvEst ce, Petsc
     if (stage < 0) PetscCall(PetscLogStageRegister(stageName, &stage));
     PetscCall(PetscLogStagePush(stage));
     if (r > 0) {
-      if (!ce->noRefine) {
+      if (ce->noRefine == PETSC_FALSE) {
         PetscCall(DMRefine(dm[r - 1], MPI_COMM_NULL, &dm[r]));
         PetscCall(DMSetCoarseDM(dm[r], dm[r - 1]));
       } else {
@@ -559,7 +559,7 @@ PetscErrorCode PetscConvEstRateView(PetscConvEst ce, const PetscReal alpha[], Pe
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isAscii));
-  if (isAscii) {
+  if (isAscii == PETSC_TRUE) {
     PetscInt Nf = ce->Nf, f;
 
     PetscCall(PetscViewerASCIIAddTab(viewer, ((PetscObject)ce)->tablevel));

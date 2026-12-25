@@ -114,7 +114,7 @@ int main(int argc, char **argv)
   PetscCall(PetscObjectSetName((PetscObject)U, "Exact Solution"));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_set_pc_type_lu", &test_set_pc_type_lu, NULL));
-  if (test_set_pc_type_lu) {
+  if (test_set_pc_type_lu == PETSC_TRUE) {
     PetscCall(SNESGetKSP(snes, &ksp));
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PCSetType(pc, PCLU));

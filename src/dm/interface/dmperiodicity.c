@@ -94,7 +94,7 @@ PetscErrorCode DMLocalizeCoordinate(DM dm, const PetscScalar in[], PetscBool end
   if (!dm->maxCell) {
     for (d = 0; d < dim; ++d) out[d] = in[d];
   } else {
-    if (endpoint) {
+    if (endpoint == PETSC_TRUE) {
       for (d = 0; d < dim; ++d) {
         if ((PetscAbsReal(PetscRealPart(in[d]) / dm->L[d] - PetscFloorReal(PetscRealPart(in[d]) / dm->L[d])) < PETSC_SMALL) && (PetscRealPart(in[d]) / dm->L[d] > PETSC_SMALL)) {
           out[d] = in[d] - dm->L[d] * (PetscFloorReal(PetscRealPart(in[d]) / dm->L[d]) - 1);
@@ -313,7 +313,7 @@ PetscErrorCode DMSetSparseLocalize(DM dm, PetscBool sparse)
   // Blow away previously localized coordinates if they were created with the other sparse localize option
   PetscCall(DMGetSparseLocalize(dm, &prevSparse));
   PetscCall(DMGetCoordinatesLocalized(dm, &areLocalized));
-  if (prevSparse != sparse && areLocalized) PetscCall(DMDestroyCoordinates_Internal(&dm->coordinates[1]));
+  if (prevSparse != sparse && areLocalized == PETSC_TRUE) PetscCall(DMDestroyCoordinates_Internal(&dm->coordinates[1]));
   dm->sparseLocalize = sparse;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -351,7 +351,7 @@ PetscErrorCode DMLocalizeCoordinates(DM dm)
   if (!L) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
   PetscCall(DMGetCoordinatesLocalized(dm, &isLocalized));
-  if (isLocalized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isLocalized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(DMGetCoordinateDM(dm, &cdm));
   PetscCall(DMConvert(dm, DMPLEX, &plex));
@@ -406,7 +406,7 @@ PetscErrorCode DMLocalizeCoordinates(DM dm)
         if (d < Nc) break;
       }
       if (p < dof / Nc) useDG = PETSC_TRUE;
-      if (p < dof / Nc || !sparseLocalize) {
+      if (p < dof / Nc || sparseLocalize == PETSC_FALSE) {
         PetscCall(PetscSectionSetDof(csDG, c, dof));
         PetscCall(PetscSectionSetFieldDof(csDG, c, 0, dof));
       }
@@ -414,7 +414,7 @@ PetscErrorCode DMLocalizeCoordinates(DM dm)
     }
   }
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &useDG, 1, MPI_C_BOOL, MPI_LOR, comm));
-  if (!useDG) goto end;
+  if (useDG == PETSC_FALSE) goto end;
 
   PetscCall(PetscSectionSetUp(csDG));
   PetscCall(PetscSectionGetStorageSize(csDG, &coordSize));

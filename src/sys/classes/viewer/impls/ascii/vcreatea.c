@@ -208,7 +208,7 @@ PetscErrorCode PetscViewerASCIIOpen(MPI_Comm comm, const char name[], PetscViewe
   if (iflg) {
     while (vlink) {
       PetscCall(PetscStrcmp(name, ((PetscViewer_ASCII *)vlink->viewer->data)->filename, &eq));
-      if (eq) {
+      if (eq == PETSC_TRUE) {
         PetscCall(PetscObjectReference((PetscObject)vlink->viewer));
         *viewer = vlink->viewer;
         PetscCall(PetscCommDestroy(&comm));

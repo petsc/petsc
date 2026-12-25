@@ -46,7 +46,7 @@ static PetscErrorCode MatCopyHashToXAIJ_Seq_Hash(Mat A, Mat B)
   PetscCall(MatSetOption(B, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_FALSE));
   PetscCall(PetscHMapIJVGetSize(a->ht, &n));
   /* do not need PetscShmgetAllocateArray() since arrays are temporary */
-  PetscCall(PetscMalloc3(n, &cols, m + 1, &rowstarts, B->structure_only ? 0 : n, &values));
+  PetscCall(PetscMalloc3(n, &cols, m + 1, &rowstarts, (B->structure_only == PETSC_TRUE ? 0 : n), &values));
   rowstarts[0] = 0;
   for (PetscInt i = 0; i < m; i++) rowstarts[i + 1] = rowstarts[i] + a->dnz[i];
 
@@ -54,7 +54,7 @@ static PetscErrorCode MatCopyHashToXAIJ_Seq_Hash(Mat A, Mat B)
   while (!PetscHashIterAtEnd(a->ht, hi)) {
     PetscHashIterGetKey(a->ht, hi, key);
     cols[rowstarts[key.i]] = key.j;
-    if (!B->structure_only) {
+    if (B->structure_only == PETSC_FALSE) {
       PetscHashIterGetVal(a->ht, hi, value);
       values[rowstarts[key.i]] = value;
     }

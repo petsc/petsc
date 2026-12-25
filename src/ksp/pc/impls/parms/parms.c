@@ -170,12 +170,12 @@ static PetscErrorCode PCSetUp_PARMS(PC pc)
   }
   parms_PCSetInnerEps(parms->pc, parms->solvetol);
   parms_PCSetNlevels(parms->pc, parms->levels);
-  parms_PCSetPermType(parms->pc, parms->nonsymperm ? 1 : 0);
+  parms_PCSetPermType(parms->pc, parms->nonsymperm == PETSC_TRUE ? 1 : 0);
   parms_PCSetBsize(parms->pc, parms->blocksize);
   parms_PCSetTolInd(parms->pc, parms->indtol);
   parms_PCSetInnerKSize(parms->pc, parms->maxdim);
   parms_PCSetInnerMaxits(parms->pc, parms->maxits);
-  for (i = 0; i < 8; i++) meth[i] = parms->meth[i] ? 1 : 0;
+  for (i = 0; i < 8; i++) meth[i] = parms->meth[i] == PETSC_TRUE ? 1 : 0;
   parms_PCSetPermScalOptions(parms->pc, &meth[0], 1);
   parms_PCSetPermScalOptions(parms->pc, &meth[4], 0);
   parms_PCSetFill(parms->pc, parms->lfil);
@@ -200,7 +200,7 @@ static PetscErrorCode PCView_PARMS(PC pc, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     parms_PCGetName(parms->pc, &str);
     PetscCall(PetscViewerASCIIPrintf(viewer, "  global preconditioner: %s\n", str));
     parms_PCILUGetName(parms->pc, &str);
@@ -209,19 +209,19 @@ static PetscErrorCode PCView_PARMS(PC pc, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "  non-zero elements/original non-zero entries: %-4.2f\n", fill_fact));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Tolerance for local solve: %g\n", parms->solvetol));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Number of levels: %d\n", parms->levels));
-    if (parms->nonsymperm) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using nonsymmetric permutation\n"));
+    if (parms->nonsymperm == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using nonsymmetric permutation\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Block size: %d\n", parms->blocksize));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Tolerance for independent sets: %g\n", parms->indtol));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Inner Krylov dimension: %d\n", parms->maxdim));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Maximum number of inner iterations: %d\n", parms->maxits));
-    if (parms->meth[0]) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using nonsymmetric permutation for interlevel blocks\n"));
-    if (parms->meth[1]) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using column permutation for interlevel blocks\n"));
-    if (parms->meth[2]) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using row scaling for interlevel blocks\n"));
-    if (parms->meth[3]) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using column scaling for interlevel blocks\n"));
-    if (parms->meth[4]) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using nonsymmetric permutation for last level blocks\n"));
-    if (parms->meth[5]) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using column permutation for last level blocks\n"));
-    if (parms->meth[6]) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using row scaling for last level blocks\n"));
-    if (parms->meth[7]) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using column scaling for last level blocks\n"));
+    if (parms->meth[0] == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using nonsymmetric permutation for interlevel blocks\n"));
+    if (parms->meth[1] == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using column permutation for interlevel blocks\n"));
+    if (parms->meth[2] == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using row scaling for interlevel blocks\n"));
+    if (parms->meth[3] == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using column scaling for interlevel blocks\n"));
+    if (parms->meth[4] == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using nonsymmetric permutation for last level blocks\n"));
+    if (parms->meth[5] == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using column permutation for last level blocks\n"));
+    if (parms->meth[6] == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using row scaling for last level blocks\n"));
+    if (parms->meth[7] == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using column scaling for last level blocks\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  amount of fill-in for ilut, iluk and arms: %d\n", parms->lfil[0]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  amount of fill-in for schur: %d\n", parms->lfil[4]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  amount of fill-in for ILUT L and U: %d\n", parms->lfil[5]));
@@ -264,9 +264,9 @@ static PetscErrorCode PCSetFromOptions_PARMS(PC pc, PetscOptionItems PetscOption
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "PARMS Options");
   PetscCall(PetscOptionsEnum("-pc_parms_global", "Global preconditioner", "PCPARMSSetGlobal", PCPARMSGlobalTypes, (PetscEnum)parms->global, (PetscEnum *)&global, &flag));
-  if (flag) PetscCall(PCPARMSSetGlobal(pc, global));
+  if (flag == PETSC_TRUE) PetscCall(PCPARMSSetGlobal(pc, global));
   PetscCall(PetscOptionsEnum("-pc_parms_local", "Local preconditioner", "PCPARMSSetLocal", PCPARMSLocalTypes, (PetscEnum)parms->local, (PetscEnum *)&local, &flag));
-  if (flag) PetscCall(PCPARMSSetLocal(pc, local));
+  if (flag == PETSC_TRUE) PetscCall(PCPARMSSetLocal(pc, local));
   PetscCall(PetscOptionsReal("-pc_parms_solve_tol", "Tolerance for local solve", "PCPARMSSetSolveTolerances", parms->solvetol, &parms->solvetol, NULL));
   PetscCall(PetscOptionsInt("-pc_parms_levels", "Number of levels", "None", parms->levels, &parms->levels, NULL));
   PetscCall(PetscOptionsBool("-pc_parms_nonsymmetric_perm", "Use nonsymmetric permutation", "PCPARMSSetNonsymPerm", parms->nonsymperm, &parms->nonsymperm, NULL));
@@ -283,15 +283,15 @@ static PetscErrorCode PCSetFromOptions_PARMS(PC pc, PetscOptionItems PetscOption
   PetscCall(PetscOptionsBool("-pc_parms_last_row_scaling", "row scaling for last level blocks", "None", parms->meth[6], &parms->meth[6], NULL));
   PetscCall(PetscOptionsBool("-pc_parms_last_column_scaling", "column scaling for last level blocks", "None", parms->meth[7], &parms->meth[7], NULL));
   PetscCall(PetscOptionsInt("-pc_parms_lfil_ilu_arms", "amount of fill-in for ilut, iluk and arms", "PCPARMSSetFill", parms->lfil[0], &parms->lfil[0], &flag));
-  if (flag) parms->lfil[1] = parms->lfil[2] = parms->lfil[3] = parms->lfil[0];
+  if (flag == PETSC_TRUE) parms->lfil[1] = parms->lfil[2] = parms->lfil[3] = parms->lfil[0];
   PetscCall(PetscOptionsInt("-pc_parms_lfil_schur", "amount of fill-in for schur", "PCPARMSSetFill", parms->lfil[4], &parms->lfil[4], NULL));
   PetscCall(PetscOptionsInt("-pc_parms_lfil_ilut_L_U", "amount of fill-in for ILUT L and U", "PCPARMSSetFill", parms->lfil[5], &parms->lfil[5], &flag));
-  if (flag) parms->lfil[6] = parms->lfil[5];
+  if (flag == PETSC_TRUE) parms->lfil[6] = parms->lfil[5];
   PetscCall(PetscOptionsReal("-pc_parms_droptol_factors", "drop tolerance for L, U, L^{-1}F and EU^{-1}", "None", parms->droptol[0], &parms->droptol[0], NULL));
   PetscCall(PetscOptionsReal("-pc_parms_droptol_schur_compl", "drop tolerance for Schur complement at each level", "None", parms->droptol[4], &parms->droptol[4], &flag));
-  if (flag) parms->droptol[1] = parms->droptol[2] = parms->droptol[3] = parms->droptol[0];
+  if (flag == PETSC_TRUE) parms->droptol[1] = parms->droptol[2] = parms->droptol[3] = parms->droptol[0];
   PetscCall(PetscOptionsReal("-pc_parms_droptol_last_schur", "drop tolerance for ILUT in last level Schur complement", "None", parms->droptol[5], &parms->droptol[5], &flag));
-  if (flag) parms->droptol[6] = parms->droptol[5];
+  if (flag == PETSC_TRUE) parms->droptol[6] = parms->droptol[5];
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -498,7 +498,7 @@ static PetscErrorCode PCPARMSSetNonsymPerm_PARMS(PC pc, PetscBool nonsym)
   PC_PARMS *parms = (PC_PARMS *)pc->data;
 
   PetscFunctionBegin;
-  if ((nonsym && !parms->nonsymperm) || (!nonsym && parms->nonsymperm)) {
+  if ((nonsym == PETSC_TRUE && parms->nonsymperm == PETSC_FALSE) || (nonsym == PETSC_FALSE && parms->nonsymperm == PETSC_TRUE)) {
     parms->nonsymperm = nonsym;
     pc->setupcalled   = PETSC_FALSE;
   }

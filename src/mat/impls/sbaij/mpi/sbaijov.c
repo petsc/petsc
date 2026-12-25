@@ -24,7 +24,7 @@ PetscErrorCode MatIncreaseOverlap_MPISBAIJ(Mat C, PetscInt is_max, IS is[], Pets
   /*  previous non-scalable implementation  */
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-IncreaseOverlap_old", &flg));
-  if (flg) { /* previous non-scalable implementation */
+  if (flg == PETSC_TRUE) { /* previous non-scalable implementation */
     printf("use previous non-scalable implementation...\n");
     for (i = 0; i < ov; ++i) PetscCall(MatIncreaseOverlap_MPISBAIJ_Once(C, is_max, is_new));
   } else if (ov && is_max) {

@@ -184,7 +184,7 @@ PetscErrorCode FormOperator(DM dmnetwork, Mat A, Vec b)
     PetscCall(DMNetworkGetComponent(dmnetwork, cone[0], 0, NULL, (void **)&node, NULL));
 
     /* from node */
-    if (!node->gr) { /* not a boundary node */
+    if (node->gr == PETSC_FALSE) { /* not a boundary node */
       row[0] = lofst_fr;
       col[0] = lofst;
       val[0] = -1;
@@ -194,7 +194,7 @@ PetscErrorCode FormOperator(DM dmnetwork, Mat A, Vec b)
     /* to node */
     PetscCall(DMNetworkGetComponent(dmnetwork, cone[1], 0, NULL, (void **)&node, NULL));
 
-    if (!node->gr) { /* not a boundary node */
+    if (node->gr == PETSC_FALSE) { /* not a boundary node */
       row[0] = lofst_to;
       col[0] = lofst;
       val[0] = 1;
@@ -206,11 +206,11 @@ PetscErrorCode FormOperator(DM dmnetwork, Mat A, Vec b)
   PetscCall(DMNetworkGetVertexRange(dmnetwork, &vStart, &vEnd));
   for (v = vStart; v < vEnd; v++) {
     PetscCall(DMNetworkIsGhostVertex(dmnetwork, v, &ghost));
-    if (!ghost) {
+    if (ghost == PETSC_FALSE) {
       PetscCall(DMNetworkGetComponent(dmnetwork, v, 0, NULL, (void **)&node, NULL));
       PetscCall(DMNetworkGetLocalVecOffset(dmnetwork, v, ALL_COMPONENTS, &lofst));
 
-      if (node->gr) { /* a boundary node */
+      if (node->gr == PETSC_TRUE) { /* a boundary node */
         row[0] = lofst;
         col[0] = lofst;
         val[0] = 1;

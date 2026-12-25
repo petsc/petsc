@@ -20,7 +20,7 @@ static PetscErrorCode TaoSolve_BLMVM(Tao tao)
   PetscCall(VecBoundGradientProjection(blmP->unprojected_gradient, tao->solution, tao->XL, tao->XU, tao->gradient));
 
   PetscCall(TaoGradientNorm(tao, tao->gradient, NORM_2, &gnorm));
-  PetscCheck(!PetscIsInfOrNanReal(f) && !PetscIsInfOrNanReal(gnorm), PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
+  PetscCheck(PetscIsInfOrNanReal(f) == PETSC_FALSE && PetscIsInfOrNanReal(gnorm) == PETSC_FALSE, PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
 
   tao->reason = TAO_CONTINUE_ITERATING;
   PetscCall(TaoLogConvergenceHistory(tao, f, gnorm, 0.0, tao->ksp_its));
@@ -29,7 +29,7 @@ static PetscErrorCode TaoSolve_BLMVM(Tao tao)
   if (tao->reason != TAO_CONTINUE_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
 
   /* Set counter for gradient/reset steps */
-  if (!blmP->recycle) {
+  if (blmP->recycle == PETSC_FALSE) {
     blmP->grad  = 0;
     blmP->reset = 0;
     PetscCall(MatLMVMReset(blmP->M, PETSC_FALSE));
@@ -105,7 +105,7 @@ static PetscErrorCode TaoSolve_BLMVM(Tao tao)
     /* Check for converged */
     PetscCall(VecBoundGradientProjection(blmP->unprojected_gradient, tao->solution, tao->XL, tao->XU, tao->gradient));
     PetscCall(TaoGradientNorm(tao, tao->gradient, NORM_2, &gnorm));
-    PetscCheck(!PetscIsInfOrNanReal(f) && !PetscIsInfOrNanReal(gnorm), PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated Not-a-Number");
+    PetscCheck(PetscIsInfOrNanReal(f) == PETSC_FALSE && PetscIsInfOrNanReal(gnorm) == PETSC_FALSE, PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated Not-a-Number");
     tao->niter++;
     PetscCall(TaoLogConvergenceHistory(tao, f, gnorm, 0.0, tao->ksp_its));
     PetscCall(TaoMonitor(tao, tao->niter, f, gnorm, 0.0, stepsize));
@@ -138,7 +138,7 @@ static PetscErrorCode TaoDestroy_BLMVM(Tao tao)
   TAO_BLMVM *blmP = (TAO_BLMVM *)tao->data;
 
   PetscFunctionBegin;
-  if (tao->setupcalled) {
+  if (tao->setupcalled == PETSC_TRUE) {
     PetscCall(VecDestroy(&blmP->unprojected_gradient));
     PetscCall(VecDestroy(&blmP->Xold));
     PetscCall(VecDestroy(&blmP->Gold));
@@ -162,7 +162,7 @@ static PetscErrorCode TaoSetFromOptions_BLMVM(Tao tao, PetscOptionItems PetscOpt
   PetscCall(MatAppendOptionsPrefix(blmP->M, "tao_blmvm_"));
   PetscCall(MatSetFromOptions(blmP->M));
   PetscCall(MatIsSPDKnown(blmP->M, &is_set, &is_spd));
-  PetscCheck(is_set && is_spd, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "LMVM matrix must be symmetric positive-definite");
+  PetscCheck(is_set == PETSC_TRUE && is_spd == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "LMVM matrix must be symmetric positive-definite");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -173,7 +173,7 @@ static PetscErrorCode TaoView_BLMVM(Tao tao, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "Gradient steps: %" PetscInt_FMT "\n", lmP->grad));
     PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_ASCII_INFO));
     PetscCall(MatView(lmP->M, viewer));
@@ -268,10 +268,10 @@ PetscErrorCode TaoLMVMRecycle(Tao tao, PetscBool flg)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOLMVM, &is_lmvm));
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOBLMVM, &is_blmvm));
-  if (is_lmvm) {
+  if (is_lmvm == PETSC_TRUE) {
     lmP          = (TAO_LMVM *)tao->data;
     lmP->recycle = flg;
-  } else if (is_blmvm) {
+  } else if (is_blmvm == PETSC_TRUE) {
     blmP          = (TAO_BLMVM *)tao->data;
     blmP->recycle = flg;
   }
@@ -298,11 +298,11 @@ PetscErrorCode TaoLMVMSetH0(Tao tao, Mat H0)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOLMVM, &is_lmvm));
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOBLMVM, &is_blmvm));
-  if (is_lmvm) {
+  if (is_lmvm == PETSC_TRUE) {
     lmP = (TAO_LMVM *)tao->data;
     PetscCall(PetscObjectReference((PetscObject)H0));
     lmP->H0 = H0;
-  } else if (is_blmvm) {
+  } else if (is_blmvm == PETSC_TRUE) {
     blmP = (TAO_BLMVM *)tao->data;
     PetscCall(PetscObjectReference((PetscObject)H0));
     blmP->H0 = H0;
@@ -333,10 +333,10 @@ PetscErrorCode TaoLMVMGetH0(Tao tao, Mat *H0)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOLMVM, &is_lmvm));
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOBLMVM, &is_blmvm));
-  if (is_lmvm) {
+  if (is_lmvm == PETSC_TRUE) {
     lmP = (TAO_LMVM *)tao->data;
     M   = lmP->M;
-  } else if (is_blmvm) {
+  } else if (is_blmvm == PETSC_TRUE) {
     blmP = (TAO_BLMVM *)tao->data;
     M    = blmP->M;
   } else SETERRQ(PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONG, "This routine applies to TAO_LMVM and TAO_BLMVM.");
@@ -367,10 +367,10 @@ PetscErrorCode TaoLMVMGetH0KSP(Tao tao, KSP *ksp)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOLMVM, &is_lmvm));
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOBLMVM, &is_blmvm));
-  if (is_lmvm) {
+  if (is_lmvm == PETSC_TRUE) {
     lmP = (TAO_LMVM *)tao->data;
     M   = lmP->M;
-  } else if (is_blmvm) {
+  } else if (is_blmvm == PETSC_TRUE) {
     blmP = (TAO_BLMVM *)tao->data;
     M    = blmP->M;
   } else SETERRQ(PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONG, "This routine applies to TAO_LMVM and TAO_BLMVM.");

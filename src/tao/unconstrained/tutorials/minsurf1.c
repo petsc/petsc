@@ -565,7 +565,7 @@ static PetscErrorCode MSA_InitialPoint(AppCtx *user, Vec X)
   PetscCall(VecSet(X, zero));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-start", &start, &flg));
 
-  if (flg && start == 0) { /* The zero vector is reasonable */
+  if (flg == PETSC_TRUE && start == 0) { /* The zero vector is reasonable */
     PetscCall(VecSet(X, zero));
   } else { /* Take an average of the boundary conditions */
     PetscInt   row;

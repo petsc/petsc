@@ -373,7 +373,7 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
     PetscCall(PetscInfo(snes, "Using Krylov convergence test SNESTRDC_KSPConverged_Private\n"));
   }
 
-  if (!snes->vec_func_init_set) {
+  if (snes->vec_func_init_set == PETSC_FALSE) {
     PetscCall(SNESComputeFunction(snes, X, F)); /* F(X) */
   } else snes->vec_func_init_set = PETSC_FALSE;
 
@@ -412,7 +412,7 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
     /* rescale Jacobian, Newton solution update, and re-calculate delta for multiphase (multivariable)
        for inner iteration and Cauchy direction calculation
     */
-    if (bs > 1 && neP->auto_scale_multiphase) {
+    if (bs > 1 && neP->auto_scale_multiphase == PETSC_TRUE) {
       PetscCall(VecStrideNormAll(YNtmp, NORM_INFINITY, inorms));
       for (j = 0; j < bs; j++) {
         if (neP->auto_scale_max > 1.0) {
@@ -441,7 +441,7 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
     while (1) {
       if (ynnorm <= delta) { /* see if the Newton solution is within the trust region */
         PetscCall(VecCopy(YNtmp, Y));
-      } else if (neP->use_cauchy) { /* use Cauchy direction if enabled */
+      } else if (neP->use_cauchy == PETSC_TRUE) { /* use Cauchy direction if enabled */
         PetscCall(MatMult(jac, GradF, W));
         PetscCall(VecDotRealPart(W, W, &gTBg));     /* completes GradF^T J^T J GradF */
         PetscCall(VecNorm(GradF, NORM_2, &gfnorm)); /* grad f norm <- || grad f || */
@@ -488,7 +488,7 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
       mp = f0 - gTy + 0.5 * yTHy; /* quadratic model to satisfy, -gTy because our update is X-Y*/
 
       /* scale back solution update */
-      if (bs > 1 && neP->auto_scale_multiphase) {
+      if (bs > 1 && neP->auto_scale_multiphase == PETSC_TRUE) {
         for (j = 0; j < bs; j++) {
           PetscCall(VecStrideScale(Y, j, inorms[j]));
           if (inner_count == 0) {
@@ -509,7 +509,7 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
       PetscCall(SNESNewtonTRDCPreCheck(snes, X, Y, &changed_y));
       PetscCall(VecWAXPY(W, -1.0, Y, X));
       PetscCall(SNESNewtonTRDCPostCheck(snes, X, Y, W, &changed_y, &changed_w));
-      if (changed_y) PetscCall(VecWAXPY(W, -1.0, Y, X));
+      if (changed_y == PETSC_TRUE) PetscCall(VecWAXPY(W, -1.0, Y, X));
       PetscCall(VecCopy(Y, snes->vec_sol_update));
       PetscCall(SNESComputeFunction(snes, W, G)); /*  F(X-Y) = G */
       PetscCall(VecNorm(G, NORM_2, &gnorm));      /* gnorm <- || g || */
@@ -527,7 +527,7 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
       neP->delta = delta;
       if (rho >= neP->eta1) {
         /* unscale delta and xnorm before going to the next outer iteration */
-        if (bs > 1 && neP->auto_scale_multiphase) {
+        if (bs > 1 && neP->auto_scale_multiphase == PETSC_TRUE) {
           neP->delta = delta / xnorm;
           xnorm      = temp_xnorm;
           ynorm      = temp_ynorm;
@@ -543,7 +543,7 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
       PetscCall(SNESTRDC_Converged_Private(snes, snes->iter, xnorm, ynorm, fnorm, &reason, snes->cnvP));
       /* if multiphase state changes, break out inner iteration */
       if (reason == SNES_BREAKOUT_INNER_ITER) {
-        if (bs > 1 && neP->auto_scale_multiphase) {
+        if (bs > 1 && neP->auto_scale_multiphase == PETSC_TRUE) {
           /* unscale delta and xnorm before going to the next outer iteration */
           neP->delta = delta / xnorm;
           xnorm      = temp_xnorm;
@@ -568,7 +568,7 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
       }
       snes->numFailures++;
     }
-    if (!breakout) {
+    if (breakout == PETSC_FALSE) {
       /* Update function and solution vectors */
       fnorm = gnorm;
       PetscCall(VecCopy(G, F));
@@ -650,7 +650,7 @@ static PetscErrorCode SNESView_NEWTONTRDC(SNES snes, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Trust region tolerance %g\n", (double)tr->deltatol));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  eta1=%g, eta2=%g, eta3=%g\n", (double)tr->eta1, (double)tr->eta2, (double)tr->eta3));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  delta0=%g, t1=%g, t2=%g, deltaM=%g\n", (double)tr->delta0, (double)tr->t1, (double)tr->t2, (double)tr->deltaM));

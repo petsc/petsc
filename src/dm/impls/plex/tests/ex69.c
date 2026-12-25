@@ -1347,7 +1347,7 @@ static PetscErrorCode TestAssembly(DM dm, AppCtx *user)
   // Test projection to fault mesh, which is collective although a process can have no cohesive cells
   hasCohesive = cMax < cEnd ? PETSC_TRUE : PETSC_FALSE;
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &hasCohesive, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)dm)));
-  if (hasCohesive) {
+  if (hasCohesive == PETSC_TRUE) {
     PetscCall(DMPlexCreateCohesiveSubmesh(dm, PETSC_FALSE, NULL, 0, &dmFault));
     PetscCall(PetscObjectSetName((PetscObject)dmFault, "Fault Mesh"));
     PetscCall(DMViewFromOptions(dmFault, NULL, "-fault_view"));

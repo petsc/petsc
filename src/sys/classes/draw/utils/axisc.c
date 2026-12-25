@@ -164,7 +164,7 @@ PetscErrorCode PetscDrawAxisSetLimits(PetscDrawAxis axis, PetscReal xmin, PetscR
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(axis, PETSC_DRAWAXIS_CLASSID, 1);
-  if (axis->hold) PetscFunctionReturn(PETSC_SUCCESS);
+  if (axis->hold == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   axis->xlow  = xmin;
   axis->xhigh = xmax;
   axis->ylow  = ymin;
@@ -263,7 +263,7 @@ PetscErrorCode PetscDrawAxisDraw(PetscDrawAxis axis)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(axis, PETSC_DRAWAXIS_CLASSID, 1);
   PetscCall(PetscDrawIsNull(axis->win, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)axis), &rank));
 
   draw = axis->win;
@@ -404,7 +404,7 @@ PetscErrorCode PetscStripe0(char *buf)
   PetscFunctionBegin;
   PetscCall(PetscStrlen(buf, &n));
   PetscCall(PetscStrendswith(buf, "e00", &flg));
-  if (flg) buf[n - 3] = 0;
+  if (flg == PETSC_TRUE) buf[n - 3] = 0;
   PetscCall(PetscStrstr(buf, "e0", &str));
   if (str) {
     buf[n - 2] = buf[n - 1];

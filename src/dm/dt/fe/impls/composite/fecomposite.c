@@ -134,7 +134,7 @@ static PetscErrorCode PetscFEComputeTabulation_Composite(PetscFE fem, PetscInt n
         for (e = 0; e < dim; ++e) subpoint[d] += cmp->invjac[(s * dim + d) * dim + e] * (points[p * dim + e] - cmp->v0[s * dim + e]);
       }
       PetscCall(DMPolytopeInCellTest(ct, subpoint, &inside));
-      if (inside) {
+      if (inside == PETSC_TRUE) {
         subpoints[p] = s;
         break;
       }

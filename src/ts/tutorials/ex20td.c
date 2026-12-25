@@ -320,7 +320,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetMaxTime(ts, user.final_time));
   PetscCall(TSSetTimeStep(ts, user.final_time / user.max_steps));
 
-  if (monitor) PetscCall(TSMonitorSet(ts, Monitor, &user, NULL));
+  if (monitor == PETSC_TRUE) PetscCall(TSMonitorSet(ts, Monitor, &user, NULL));
   if (sa == SA_TRACK) PetscCall(TSAdjointMonitorSet(ts, AdjointMonitor, &user, NULL));
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

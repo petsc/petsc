@@ -117,7 +117,7 @@ PetscErrorCode PetscDTAltVApply(PetscInt N, PetscInt k, const PetscReal *w, cons
         PetscReal prod;
 
         PetscCall(PetscDTEnumPerm(k, j, perm, &permOdd));
-        prod = permOdd ? -1. : 1.;
+        prod = permOdd == PETSC_TRUE ? -1. : 1.;
         for (l = 0; l < k; l++) prod *= v[perm[l] * N + subset[l]];
         subsum += prod;
       }
@@ -199,7 +199,7 @@ PetscErrorCode PetscDTAltVWedge(PetscInt N, PetscInt j, PetscInt k, const PetscR
         for (m = 0; m < k; m++) subsetk[m] = subset[subsetjk[j + m]];
         PetscCall(PetscDTSubsetIndex(N, j, subsetj, &jInd));
         PetscCall(PetscDTSubsetIndex(N, k, subsetk, &kInd));
-        sum += jkOdd ? -(a[jInd] * b[kInd]) : (a[jInd] * b[kInd]);
+        sum += jkOdd == PETSC_TRUE ? -(a[jInd] * b[kInd]) : (a[jInd] * b[kInd]);
       }
       awedgeb[i] = sum;
     }
@@ -287,7 +287,7 @@ PetscErrorCode PetscDTAltVWedgeMatrix(PetscInt N, PetscInt j, PetscInt k, const 
         for (m = 0; m < k; m++) subsetk[m] = subset[subsetjk[j + m]];
         PetscCall(PetscDTSubsetIndex(N, j, subsetj, &jInd));
         PetscCall(PetscDTSubsetIndex(N, k, subsetk, &kInd));
-        awedgeMat[i * Nk + kInd] += jkOdd ? -a[jInd] : a[jInd];
+        awedgeMat[i * Nk + kInd] += jkOdd == PETSC_TRUE ? -a[jInd] : a[jInd];
       }
     }
     PetscCall(PetscFree4(subset, subsetjk, subsetj, subsetk));
@@ -412,13 +412,13 @@ PetscErrorCode PetscDTAltVPullback(PetscInt N, PetscInt M, const PetscReal *L, P
           PetscBool isOdd;
 
           PetscCall(PetscDTEnumPerm(k, p, perm, &isOdd));
-          prod = isOdd ? -ww[i] : ww[i];
+          prod = isOdd == PETSC_TRUE ? -ww[i] : ww[i];
           for (l = 0; l < k; l++) prod *= L[subsetw[perm[l]] * N + subsetv[l]];
           Lstarw[j] += prod;
         }
       }
     }
-    if (negative) {
+    if (negative == PETSC_TRUE) {
       PetscReal *sLsw;
 
       PetscCall(PetscMalloc1(Nk, &sLsw));
@@ -517,21 +517,21 @@ PetscErrorCode PetscDTAltVPullbackMatrix(PetscInt N, PetscInt M, const PetscReal
       PetscInt  iidx, jidx;
 
       PetscCall(PetscDTEnumSplit(M, k, i, subsetw, &iOdd));
-      iidx = negative ? Mk - 1 - i : i;
-      iOdd = negative ? (PetscBool)(iOdd ^ ((k * (M - k)) & 1)) : PETSC_FALSE;
+      iidx = negative == PETSC_TRUE ? Mk - 1 - i : i;
+      iOdd = negative == PETSC_TRUE ? (PetscBool)(iOdd ^ ((k * (M - k)) & 1)) : PETSC_FALSE;
       for (j = 0; j < Nk; j++) {
         PetscBool jOdd;
 
         PetscCall(PetscDTEnumSplit(N, k, j, subsetv, &jOdd));
-        jidx = negative ? Nk - 1 - j : j;
-        jOdd = negative ? (PetscBool)(iOdd ^ jOdd ^ ((k * (N - k)) & 1)) : PETSC_FALSE;
+        jidx = negative == PETSC_TRUE ? Nk - 1 - j : j;
+        jOdd = negative == PETSC_TRUE ? (PetscBool)(iOdd ^ jOdd ^ ((k * (N - k)) & 1)) : PETSC_FALSE;
         for (p = 0; p < Nf; p++) {
           PetscReal prod;
           PetscBool isOdd;
 
           PetscCall(PetscDTEnumPerm(k, p, perm, &isOdd));
           isOdd = (PetscBool)(isOdd ^ jOdd);
-          prod  = isOdd ? -1. : 1.;
+          prod  = isOdd == PETSC_TRUE ? -1. : 1.;
           for (l = 0; l < k; l++) prod *= L[subsetw[perm[l]] * N + subsetv[l]];
           Lstar[jidx * Mk + iidx] += prod;
         }
@@ -598,7 +598,7 @@ PetscErrorCode PetscDTAltVInterior(PetscInt N, PetscInt k, const PetscReal *w, c
           if (l != j) work[m++] = subset[l];
         }
         PetscCall(PetscDTSubsetIndex(N, k - 1, work, &idx));
-        wIntv[idx] += flip ? -(w[i] * v[subset[j]]) : (w[i] * v[subset[j]]);
+        wIntv[idx] += flip == PETSC_TRUE ? -(w[i] * v[subset[j]]) : (w[i] * v[subset[j]]);
       }
     }
     PetscCall(PetscFree2(subset, work));
@@ -664,7 +664,7 @@ PetscErrorCode PetscDTAltVInteriorMatrix(PetscInt N, PetscInt k, const PetscReal
           if (l != j) work[m++] = subset[l];
         }
         PetscCall(PetscDTSubsetIndex(N, k - 1, work, &idx));
-        intvMat[idx * Nk + i] += flip ? -v[subset[j]] : v[subset[j]];
+        intvMat[idx * Nk + i] += flip == PETSC_TRUE ? -v[subset[j]] : v[subset[j]];
       }
     }
     PetscCall(PetscFree2(subset, work));
@@ -752,7 +752,7 @@ PetscErrorCode PetscDTAltVInteriorPattern(PetscInt N, PetscInt k, PetscInt (*ind
         PetscCall(PetscDTSubsetIndex(N, k - 1, work, &idx));
         indices[i * k + j][0] = idx;
         indices[i * k + j][1] = i;
-        indices[i * k + j][2] = flip ? -(subset[j] + 1) : subset[j];
+        indices[i * k + j][2] = flip == PETSC_TRUE ? -(subset[j] + 1) : subset[j];
       }
     }
     PetscCall(PetscFree2(subset, work));
@@ -817,7 +817,7 @@ PetscErrorCode PetscDTAltVStar(PetscInt N, PetscInt k, PetscInt pow, const Petsc
         PetscCall(PetscDTEnumSplit(N, l, i, subset, &sOdd));
         PetscCall(PetscDTSubsetIndex(N, l, subset, &idx));
         PetscCall(PetscDTSubsetIndex(N, N - l, &subset[l], &j));
-        starw[j] = sOdd ? -w[idx] : w[idx];
+        starw[j] = sOdd == PETSC_TRUE ? -w[idx] : w[idx];
       }
     } else {
       for (PetscInt i = 0; i < Nk; i++) starw[i] = w[i];

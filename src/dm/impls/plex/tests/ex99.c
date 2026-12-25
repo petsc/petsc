@@ -99,7 +99,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscStrncpy(geodir, "${PETSC_DIR}/share/petsc/datafiles/meshes", sizeof(geodir)));
   PetscCall(PetscOptionsGetenv(PETSC_COMM_SELF, "GMSH", path, sizeof(path), &set));
-  if (set) PetscCall(PetscStrncpy(gmsh, path, sizeof(gmsh)));
+  if (set == PETSC_TRUE) PetscCall(PetscStrncpy(gmsh, path, sizeof(gmsh)));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-gmsh", gmsh, sizeof(gmsh), NULL));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-dir", geodir, sizeof(geodir), NULL));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-out", outdir, sizeof(outdir), NULL));
@@ -123,7 +123,7 @@ int main(int argc, char **argv)
     }
   }
 
-  PetscCall(PetscSNPrintf(tag, sizeof(tag), "%s-%d-%d-%s%s", mshlist[msh], (int)dim, (int)order, fmtlist[fmt], bin ? "-bin" : ""));
+  PetscCall(PetscSNPrintf(tag, sizeof(tag), "%s-%d-%d-%s%s", mshlist[msh], (int)dim, (int)order, fmtlist[fmt], bin == PETSC_TRUE ? "-bin" : ""));
   PetscCall(PetscSNPrintf(geo, sizeof(geo), "%s/gmsh-%s.geo", geodir, mshlist[msh]));
   PetscCall(PetscSNPrintf(out, sizeof(out), "%s/mesh-%s.msh", outdir, tag));
   PetscCall(PetscStrreplace(PETSC_COMM_SELF, geo, path, sizeof(path)));
@@ -131,9 +131,9 @@ int main(int argc, char **argv)
   PetscCall(PetscStrreplace(PETSC_COMM_SELF, out, path, sizeof(path)));
   PetscCall(PetscFixFilename(path, out));
   PetscCall(PetscTestFile(geo, 'r', &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_USER_INPUT, "File not found: %s", geo);
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER_INPUT, "File not found: %s", geo);
 
-  PetscCall(PetscSNPrintf(cmd, sizeof(cmd), cmdtemplate, gmsh, fmtlist[fmt], bin ? "-bin" : "", (int)dim, (int)order, geo, out));
+  PetscCall(PetscSNPrintf(cmd, sizeof(cmd), cmdtemplate, gmsh, fmtlist[fmt], bin == PETSC_TRUE ? "-bin" : "", (int)dim, (int)order, geo, out));
   PetscCall(PetscPOpen(PETSC_COMM_SELF, NULL, cmd, "r", &fp));
   PetscCall(PetscPClose(PETSC_COMM_SELF, fp));
 
@@ -147,7 +147,7 @@ int main(int argc, char **argv)
     PetscReal integral = 0, tol = (PetscReal)1.0e-4;
     PetscCall(PetscOptionsGetReal(NULL, NULL, "-integral", &integral, &check));
     PetscCall(PetscOptionsGetReal(NULL, NULL, "-tol", &tol, NULL));
-    if (check) {
+    if (check == PETSC_TRUE) {
       PetscCall(CreateFE(dm));
       PetscCall(CheckIntegral(dm, integral, tol));
     }

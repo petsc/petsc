@@ -41,7 +41,7 @@ PetscErrorCode DMGetCeed(DM dm, Ceed *ceed)
 
 static CeedMemType PetscMemType2Ceed(PetscMemType mem_type)
 {
-  return PetscMemTypeDevice(mem_type) ? CEED_MEM_DEVICE : CEED_MEM_HOST;
+  return PetscMemTypeDevice(mem_type) == PETSC_TRUE ? CEED_MEM_DEVICE : CEED_MEM_HOST;
 }
 
 PetscErrorCode VecGetCeedVector(Vec X, Ceed ceed, CeedVector *cx)
@@ -214,7 +214,7 @@ PetscErrorCode DMCeedCreate_Internal(DM dm, IS cellIS, PetscBool createGeometry,
   PetscCall(CeedBasisGetNumQuadraturePoints(sd->basis, &Nq));
   PetscCall(DMPlexGetCeedRestriction(dm, NULL, 0, 0, 0, &sd->er));
 
-  if (createGeometry) {
+  if (createGeometry == PETSC_TRUE) {
     DM cdm;
 
     PetscCall(DMGetCoordinateDM(dm, &cdm));
@@ -339,14 +339,14 @@ PetscErrorCode DMCeedCreateFVM_Internal(DM dm, IS faceIS, PetscBool createGeomet
   PetscCall(PetscFVGetNumComponents(fv, &Nc));
   PetscCall(DMPlexCreateCeedRestrictionFVM(dm, &sd->erL, &sd->erR));
 
-  if (createGeometry) {
+  if (createGeometry == PETSC_TRUE) {
     DM cdm;
 
     PetscCall(DMGetCoordinateDM(dm, &cdm));
     PetscCall(DMCeedCreateGeometryFVM(cdm, faceIS, &Nqdata, &sd->erq, &sd->qd, &sd->geom));
   }
 
-  if (createInfo) {
+  if (createInfo == PETSC_TRUE) {
     DM cdm;
 
     PetscCall(DMGetCoordinateDM(dm, &cdm));
@@ -358,7 +358,7 @@ PetscErrorCode DMCeedCreateFVM_Internal(DM dm, IS faceIS, PetscBool createGeomet
   PetscCallCEED(CeedQFunctionAddInput(sd->qf, "uL", Nc, CEED_EVAL_NONE));
   PetscCallCEED(CeedQFunctionAddInput(sd->qf, "uR", Nc, CEED_EVAL_NONE));
   PetscCallCEED(CeedQFunctionAddInput(sd->qf, "geom", Nqdata, CEED_EVAL_NONE));
-  if (createInfo) PetscCallCEED(CeedQFunctionAddInput(sd->qf, "info", Nqinfo, CEED_EVAL_NONE));
+  if (createInfo == PETSC_TRUE) PetscCallCEED(CeedQFunctionAddInput(sd->qf, "info", Nqinfo, CEED_EVAL_NONE));
   PetscCallCEED(CeedQFunctionAddOutput(sd->qf, "cL", Nc, CEED_EVAL_NONE));
   PetscCallCEED(CeedQFunctionAddOutput(sd->qf, "cR", Nc, CEED_EVAL_NONE));
 
@@ -368,7 +368,7 @@ PetscErrorCode DMCeedCreateFVM_Internal(DM dm, IS faceIS, PetscBool createGeomet
   PetscCallCEED(CeedOperatorSetField(sd->op, "uL", sd->erL, CEED_BASIS_NONE, CEED_VECTOR_ACTIVE));
   PetscCallCEED(CeedOperatorSetField(sd->op, "uR", sd->erR, CEED_BASIS_NONE, CEED_VECTOR_ACTIVE));
   PetscCallCEED(CeedOperatorSetField(sd->op, "geom", sd->erq, CEED_BASIS_NONE, sd->qd));
-  if (createInfo) PetscCallCEED(CeedOperatorSetField(sd->op, "info", sd->eri, CEED_BASIS_NONE, sd->qi));
+  if (createInfo == PETSC_TRUE) PetscCallCEED(CeedOperatorSetField(sd->op, "info", sd->eri, CEED_BASIS_NONE, sd->qi));
   PetscCallCEED(CeedOperatorSetField(sd->op, "cL", sd->erL, CEED_BASIS_NONE, CEED_VECTOR_ACTIVE));
   PetscCallCEED(CeedOperatorSetField(sd->op, "cR", sd->erR, CEED_BASIS_NONE, CEED_VECTOR_ACTIVE));
 

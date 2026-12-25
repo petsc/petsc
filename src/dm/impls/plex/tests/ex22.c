@@ -17,7 +17,7 @@ static PetscErrorCode testIdentity(DM dm, PetscBool dmIsSimplicial, PetscInt cel
   PetscCall(DMGetWorkArray(dm, dimR * numPoints, MPIU_REAL, &inverted));
 
   for (i = 0; i < dimR * numPoints; i++) PetscCall(PetscRandomGetValueReal(randCtx, &preimage[i]));
-  if (dmIsSimplicial && dimR > 1) {
+  if (dmIsSimplicial == PETSC_TRUE && dimR > 1) {
     for (i = 0; i < numPoints; i++) {
       for (j = 0; j < dimR; j++) {
         PetscReal x = preimage[i * dimR + j];

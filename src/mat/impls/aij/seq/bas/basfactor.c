@@ -18,12 +18,12 @@ static PetscErrorCode MatICCFactorSymbolic_SeqAIJ_Bas(Mat fact, Mat A, IS perm, 
   PetscFunctionBegin;
   PetscCheck(A->rmap->n == A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must be square matrix, rows %" PetscInt_FMT " columns %" PetscInt_FMT, A->rmap->n, A->cmap->n);
   PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, &adiag, &diagDense));
-  PetscCheck(diagDense, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is missing diagonal entries");
+  PetscCheck(diagDense == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is missing diagonal entries");
   PetscCall(ISIdentity(perm, &perm_identity));
   PetscCall(ISInvertPermutation(perm, PETSC_DECIDE, &iperm));
 
   /* ICC(0) without matrix ordering: simply copies fill pattern */
-  if (!levels && perm_identity) {
+  if (!levels && perm_identity == PETSC_TRUE) {
     PetscCall(PetscMalloc1(am + 1, &ui));
     ui[0] = 0;
 
@@ -125,7 +125,7 @@ static PetscErrorCode MatCholeskyFactorNumeric_SeqAIJ_Bas(Mat B, Mat A, const Ma
     PetscBool success;
 
     ierr = (int)spbas_incomplete_cholesky(A, rip, riip, Pattern, droptol, shiftnz, &matrix_LT, &success);
-    if (!success) {
+    if (success == PETSC_FALSE) {
       shiftnz *= 1.5;
       if (shiftnz < 1e-5) shiftnz = 1e-5;
       PetscCall(PetscInfo(NULL, "spbas_incomplete_cholesky found a negative diagonal. Trying again with Manteuffel shift=%g\n", (double)shiftnz));
@@ -149,7 +149,7 @@ static PetscErrorCode MatCholeskyFactorNumeric_SeqAIJ_Bas(Mat B, Mat A, const Ma
 
   /* Set the appropriate solution functions */
   PetscCall(ISIdentity(ip, &perm_identity));
-  if (perm_identity) {
+  if (perm_identity == PETSC_TRUE) {
     B->ops->solve          = MatSolve_SeqSBAIJ_1_NaturalOrdering_inplace;
     B->ops->solvetranspose = MatSolve_SeqSBAIJ_1_NaturalOrdering_inplace;
     B->ops->forwardsolve   = MatForwardSolve_SeqSBAIJ_1_NaturalOrdering_inplace;

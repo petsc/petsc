@@ -174,7 +174,7 @@ int main(int argc, char **argv)
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
      Pass information to graphical monitoring routine
    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-  if (showsolutions) {
+  if (showsolutions == PETSC_TRUE) {
     PetscCall(DMDAGetCorners(user.dm, &xs, NULL, NULL, &xm, NULL, NULL));
     for (i = xs; i < xs + xm; i++) PetscCall(MonitorCell(ts, &user, i));
   }
@@ -315,7 +315,7 @@ static PetscErrorCode FormRHSFunction(TS ts, PetscReal t, Vec X, Vec F, void *pt
   PetscInt            i, xs, xm;
 
   PetscFunctionBeginUser;
-  if (user->reactions) {
+  if (user->reactions == PETSC_TRUE) {
     PetscCall(TSGetDM(ts, &dm));
     PetscCall(DMDAVecGetArrayDOFRead(dm, X, &x));
     PetscCall(DMDAVecGetArrayDOF(dm, F, &f));
@@ -333,7 +333,7 @@ static PetscErrorCode FormRHSFunction(TS ts, PetscReal t, Vec X, Vec F, void *pt
   } else {
     PetscCall(VecZeroEntries(F));
   }
-  if (user->diffusion) PetscCall(FormDiffusionFunction(ts, t, X, F, ptr));
+  if (user->diffusion == PETSC_TRUE) PetscCall(FormDiffusionFunction(ts, t, X, F, ptr));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -345,7 +345,7 @@ static PetscErrorCode FormRHSJacobian(TS ts, PetscReal t, Vec X, Mat Amat, Mat P
   DM                  dm;
 
   PetscFunctionBeginUser;
-  if (user->reactions) {
+  if (user->reactions == PETSC_TRUE) {
     PetscCall(TSGetDM(ts, &dm));
     PetscCall(MatZeroEntries(Pmat));
     PetscCall(MatSetOption(Pmat, MAT_ROW_ORIENTED, PETSC_FALSE));
@@ -369,7 +369,7 @@ static PetscErrorCode FormRHSJacobian(TS ts, PetscReal t, Vec X, Mat Amat, Mat P
   } else {
     PetscCall(MatZeroEntries(Pmat));
   }
-  if (user->diffusion) PetscCall(FormDiffusionJacobian(ts, t, X, Amat, Pmat, ptr));
+  if (user->diffusion == PETSC_TRUE) PetscCall(FormDiffusionJacobian(ts, t, X, Amat, Pmat, ptr));
   if (Amat != Pmat) {
     PetscCall(MatAssemblyBegin(Amat, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(Amat, MAT_FINAL_ASSEMBLY));

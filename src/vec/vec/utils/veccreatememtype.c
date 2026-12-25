@@ -38,14 +38,14 @@ PetscErrorCode VecCreateSeqWithArrayAndMemType(MPI_Comm comm, PetscMemType mtype
     PetscCheck(PetscDefined(HAVE_CUDA) || PetscDefined(HAVE_HIP), comm, PETSC_ERR_SUP, "Not for PetscMemType %s without CUDA or HIP support", PetscMemTypeToString(mtype));
     if (PetscDefined(HAVE_CUDA)) PetscCall(VecCreateSeqCUDAWithArray(comm, bs, n, array, V));
     else PetscCall(VecCreateSeqHIPWithArray(comm, bs, n, array, V));
-  } else if (PetscMemTypeCUDA(mtype)) {
+  } else if (PetscMemTypeCUDA(mtype) == PETSC_TRUE) {
     PetscCheck(PetscDefined(HAVE_CUDA), comm, PETSC_ERR_SUP, "Not for PetscMemType %s without CUDA support", PetscMemTypeToString(mtype));
     PetscCall(VecCreateSeqCUDAWithArray(comm, bs, n, array, V));
-  } else if (PetscMemTypeHIP(mtype)) {
+  } else if (PetscMemTypeHIP(mtype) == PETSC_TRUE) {
     PetscCheck(PetscDefined(HAVE_HIP), comm, PETSC_ERR_SUP, "Not for PetscMemType %s without HIP support", PetscMemTypeToString(mtype));
     PetscCall(VecCreateSeqHIPWithArray(comm, bs, n, array, V));
   } else {
-    PetscCheck(PetscMemTypeHost(mtype), comm, PETSC_ERR_SUP, "Not for PetscMemType %s", PetscMemTypeToString(mtype));
+    PetscCheck(PetscMemTypeHost(mtype) == PETSC_TRUE, comm, PETSC_ERR_SUP, "Not for PetscMemType %s", PetscMemTypeToString(mtype));
     PetscCall(VecCreateSeqWithArray(comm, bs, n, array, V));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -89,14 +89,14 @@ PetscErrorCode VecCreateMPIWithArrayAndMemType(MPI_Comm comm, PetscMemType mtype
     PetscCheck(PetscDefined(HAVE_CUDA) || PetscDefined(HAVE_HIP), comm, PETSC_ERR_SUP, "Not for PetscMemType %s without CUDA or HIP support", PetscMemTypeToString(mtype));
     if (PetscDefined(HAVE_CUDA)) PetscCall(VecCreateMPICUDAWithArray(comm, bs, n, N, array, V));
     else PetscCall(VecCreateMPIHIPWithArray(comm, bs, n, N, array, V));
-  } else if (PetscMemTypeCUDA(mtype)) {
+  } else if (PetscMemTypeCUDA(mtype) == PETSC_TRUE) {
     PetscCheck(PetscDefined(HAVE_CUDA), comm, PETSC_ERR_SUP, "Not for PetscMemType %s without CUDA support", PetscMemTypeToString(mtype));
     PetscCall(VecCreateMPICUDAWithArray(comm, bs, n, N, array, V));
-  } else if (PetscMemTypeHIP(mtype)) {
+  } else if (PetscMemTypeHIP(mtype) == PETSC_TRUE) {
     PetscCheck(PetscDefined(HAVE_HIP), comm, PETSC_ERR_SUP, "Not for PetscMemType %s without HIP support", PetscMemTypeToString(mtype));
     PetscCall(VecCreateMPIHIPWithArray(comm, bs, n, N, array, V));
   } else {
-    PetscCheck(PetscMemTypeHost(mtype), comm, PETSC_ERR_SUP, "Not for PetscMemType %s", PetscMemTypeToString(mtype));
+    PetscCheck(PetscMemTypeHost(mtype) == PETSC_TRUE, comm, PETSC_ERR_SUP, "Not for PetscMemType %s", PetscMemTypeToString(mtype));
     PetscCall(VecCreateMPIWithArray(comm, bs, n, N, array, V));
   }
   PetscFunctionReturn(PETSC_SUCCESS);

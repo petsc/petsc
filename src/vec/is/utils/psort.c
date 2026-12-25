@@ -11,7 +11,7 @@ static PetscErrorCode PetscParallelSortInt_Bitonic_Merge(MPI_Comm comm, PetscMPI
   diff = rankEnd - rankStart;
   if (diff <= 0) PetscFunctionReturn(PETSC_SUCCESS);
   if (diff == 1) {
-    if (forward) {
+    if (forward == PETSC_TRUE) {
       PetscCall(PetscSortInt(n, keys));
     } else {
       PetscCall(PetscSortReverseInt(n, keys));
@@ -54,7 +54,7 @@ static PetscErrorCode PetscParallelSortInt_Bitonic_Recursive(MPI_Comm comm, Pets
   diff = rankEnd - rankStart;
   if (diff <= 0) PetscFunctionReturn(PETSC_SUCCESS);
   if (diff == 1) {
-    if (forward) {
+    if (forward == PETSC_TRUE) {
       PetscCall(PetscSortInt(n, keys));
     } else {
       PetscCall(PetscSortReverseInt(n, keys));
@@ -64,7 +64,7 @@ static PetscErrorCode PetscParallelSortInt_Bitonic_Recursive(MPI_Comm comm, Pets
   mid = rankStart + diff / 2;
   /* divide and conquer */
   if (rank < mid) {
-    PetscCall(PetscParallelSortInt_Bitonic_Recursive(comm, tag, rankStart, mid, rank, n, keys, buffer, (PetscBool)!forward));
+    PetscCall(PetscParallelSortInt_Bitonic_Recursive(comm, tag, rankStart, mid, rank, n, keys, buffer, (PetscBool)(forward == PETSC_FALSE)));
   } else {
     PetscCall(PetscParallelSortInt_Bitonic_Recursive(comm, tag, mid, rankEnd, rank, n, keys, buffer, forward));
   }
@@ -126,7 +126,7 @@ static PetscErrorCode PetscParallelSampleSelect(PetscLayout mapin, PetscLayout m
     PetscBool sorted;
 
     PetscCall(PetscParallelSortedInt(mapin->comm, size - 1, pivots, &sorted));
-    PetscCheck(sorted, mapin->comm, PETSC_ERR_PLIB, "bitonic sort failed");
+    PetscCheck(sorted == PETSC_TRUE, mapin->comm, PETSC_ERR_PLIB, "bitonic sort failed");
   }
 
   /* if there are Z nonempty processes, we have (P - 1) * Z real pivots, and we want to select
@@ -273,7 +273,7 @@ static PetscErrorCode PetscParallelSortInt_Samplesort(PetscLayout mapin, PetscLa
     PetscBool sorted;
 
     PetscCall(PetscParallelSortedInt(mapin->comm, nrecv, buffer, &sorted));
-    PetscCheck(sorted, mapin->comm, PETSC_ERR_PLIB, "samplesort (pre-redistribute) sort failed");
+    PetscCheck(sorted == PETSC_TRUE, mapin->comm, PETSC_ERR_PLIB, "samplesort (pre-redistribute) sort failed");
   }
 
   /* redistribute to the desired order */
@@ -345,7 +345,7 @@ PetscErrorCode PetscParallelSortInt(PetscLayout mapin, PetscLayout mapout, Petsc
     PetscBool sorted;
 
     PetscCall(PetscParallelSortedInt(mapout->comm, mapout->n, keysout, &sorted));
-    PetscCheck(sorted, mapout->comm, PETSC_ERR_PLIB, "samplesort sort failed");
+    PetscCheck(sorted == PETSC_TRUE, mapout->comm, PETSC_ERR_PLIB, "samplesort sort failed");
   }
   PetscCall(PetscFree(keysincopy));
   PetscFunctionReturn(PETSC_SUCCESS);

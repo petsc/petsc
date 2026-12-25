@@ -33,7 +33,7 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
   PetscCall(PetscStrncpy(options->partitioning, MATPARTITIONINGPARMETIS, sizeof(options->partitioning)));
   PetscCall(PetscOptionsString("-partitioning", "The mat partitioning type to test", "None", options->partitioning, options->partitioning, sizeof(options->partitioning), NULL));
   PetscCall(PetscOptionsBool("-repartition", "Partition again after the first partition?", FILENAME, repartition, &repartition, NULL));
-  if (repartition) {
+  if (repartition == PETSC_TRUE) {
     PetscCall(PetscStrncpy(options->repartitioning, MATPARTITIONINGPARMETIS, 64));
     PetscCall(PetscOptionsString("-repartitioning", "The mat partitioning type to test (second partitioning)", "None", options->repartitioning, options->repartitioning, sizeof(options->repartitioning), NULL));
   } else {
@@ -86,7 +86,7 @@ int main(int argc, char **argv)
   PetscCall(CreateMesh(comm, &user, &dm1));
   PetscCall(CreateMesh(comm, &user, &dm2));
 
-  if (user.tpw) {
+  if (user.tpw == PETSC_TRUE) {
     PetscBool isscotch;
 
     PetscCall(PetscSectionCreate(comm, &tpws));
@@ -97,7 +97,7 @@ int main(int argc, char **argv)
     }
     // PTScotch cannot have a zero partition weight
     PetscCall(PetscStrncmp(user.partitioning, PETSCPARTITIONERPTSCOTCH, sizeof(PETSCPARTITIONERPTSCOTCH), &isscotch));
-    if (!isscotch && size > 1) { /* test zero tpw entry */
+    if (isscotch == PETSC_FALSE && size > 1) { /* test zero tpw entry */
       PetscCall(PetscSectionSetDof(tpws, 0, 0));
     }
     PetscCall(PetscSectionSetUp(tpws));
@@ -128,9 +128,9 @@ int main(int argc, char **argv)
   PetscCall(ISViewFromOptions(is1g, NULL, "-seq_is1_view"));
   PetscCall(ISViewFromOptions(is2g, NULL, "-seq_is2_view"));
   /* compare the two ISs */
-  if (user.compare_is) {
+  if (user.compare_is == PETSC_TRUE) {
     PetscCall(ISEqualUnsorted(is1g, is2g, &flg));
-    if (!flg) PetscCall(PetscPrintf(comm, "ISs are not equal with type %s with size %d.\n", user.partitioning, size));
+    if (flg == PETSC_FALSE) PetscCall(PetscPrintf(comm, "ISs are not equal with type %s with size %d.\n", user.partitioning, size));
   }
   PetscCall(ISDestroy(&is1g));
   PetscCall(ISDestroy(&is2g));
@@ -138,9 +138,9 @@ int main(int argc, char **argv)
   /* compare the two PetscSections */
   PetscCall(PetscSectionViewFromOptions(s1, NULL, "-seq_s1_view"));
   PetscCall(PetscSectionViewFromOptions(s2, NULL, "-seq_s2_view"));
-  if (user.compare_is) {
+  if (user.compare_is == PETSC_TRUE) {
     PetscCall(PetscSectionCompare(s1, s2, &flg));
-    if (!flg) PetscCall(PetscPrintf(comm, "PetscSections are not equal with %s with size %d.\n", user.partitioning, size));
+    if (flg == PETSC_FALSE) PetscCall(PetscPrintf(comm, "PetscSections are not equal with %s with size %d.\n", user.partitioning, size));
   }
 
   /* distribute both DMs */
@@ -165,15 +165,15 @@ int main(int argc, char **argv)
   PetscCall(DMViewFromOptions(dmdist2, NULL, "-dm_dist2_view"));
 
   /* compare the two distributed DMs */
-  if (user.compare_dm) {
+  if (user.compare_dm == PETSC_TRUE) {
     PetscCall(DMPlexEqual(dmdist1, dmdist2, &flg));
-    if (!flg) PetscCall(PetscPrintf(comm, "Distributed DMs are not equal %s with size %d.\n", user.partitioning, size));
+    if (flg == PETSC_FALSE) PetscCall(PetscPrintf(comm, "Distributed DMs are not equal %s with size %d.\n", user.partitioning, size));
   }
 
   /* if repartitioning is disabled, then quit */
   if (user.repartitioning[0] == '\0') return 0;
 
-  if (user.tpw) {
+  if (user.tpw == PETSC_TRUE) {
     PetscCall(PetscSectionCreate(comm, &tpws));
     PetscCall(PetscSectionSetChart(tpws, 0, size));
     for (PetscInt i = 0; i < size; i++) {
@@ -208,9 +208,9 @@ int main(int argc, char **argv)
   PetscCall(ISOnComm(is2, comm, PETSC_USE_POINTER, &is2g));
   PetscCall(ISViewFromOptions(is1g, NULL, "-dist_is1_view"));
   PetscCall(ISViewFromOptions(is2g, NULL, "-dist_is2_view"));
-  if (user.compare_is) {
+  if (user.compare_is == PETSC_TRUE) {
     PetscCall(ISEqualUnsorted(is1g, is2g, &flg));
-    if (!flg) PetscCall(PetscPrintf(comm, "Distributed ISs are not equal, with %s with size %d.\n", user.repartitioning, size));
+    if (flg == PETSC_FALSE) PetscCall(PetscPrintf(comm, "Distributed ISs are not equal, with %s with size %d.\n", user.repartitioning, size));
   }
   PetscCall(ISDestroy(&is1g));
   PetscCall(ISDestroy(&is2g));
@@ -218,9 +218,9 @@ int main(int argc, char **argv)
   /* compare the two PetscSections */
   PetscCall(PetscSectionViewFromOptions(s1, NULL, "-dist_s1_view"));
   PetscCall(PetscSectionViewFromOptions(s2, NULL, "-dist_s2_view"));
-  if (user.compare_is) {
+  if (user.compare_is == PETSC_TRUE) {
     PetscCall(PetscSectionCompare(s1, s2, &flg));
-    if (!flg) PetscCall(PetscPrintf(comm, "Distributed PetscSections are not equal, with %s with size %d.\n", user.repartitioning, size));
+    if (flg == PETSC_FALSE) PetscCall(PetscPrintf(comm, "Distributed PetscSections are not equal, with %s with size %d.\n", user.repartitioning, size));
   }
 
   /* redistribute both distributed DMs */
@@ -233,7 +233,7 @@ int main(int argc, char **argv)
   PetscCall(DMPlexIsInterpolated(dm1, &interp));
   if (interp == DMPLEX_INTERPOLATED_NONE) {
     PetscCall(DMPlexEqual(dm1, dm2, &flg));
-    if (!flg) PetscCall(PetscPrintf(comm, "Redistributed DMs are not equal, with %s with size %d.\n", user.repartitioning, size));
+    if (flg == PETSC_FALSE) PetscCall(PetscPrintf(comm, "Redistributed DMs are not equal, with %s with size %d.\n", user.repartitioning, size));
   }
 
   /* cleanup */

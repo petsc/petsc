@@ -337,7 +337,7 @@ PetscErrorCode FormJacobianState(Tao tao, Vec X, Mat J, Mat JPre, Mat JInv, void
   PetscCall(VecReciprocal(user->Swork));
   PetscCall(MatCopy(user->Div, user->Divwork, SAME_NONZERO_PATTERN));
   PetscCall(MatDiagonalScale(user->Divwork, NULL, user->Swork));
-  if (user->dsg_formed) {
+  if (user->dsg_formed == PETSC_TRUE) {
     PetscCall(MatProductNumeric(user->DSG));
   } else {
     PetscCall(MatMatMult(user->Divwork, user->Grad, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &user->DSG));
@@ -497,7 +497,7 @@ PetscErrorCode StateMatBlockPrecMult(PC PC_shell, Vec X, Vec Y)
   PetscFunctionBegin;
   PetscCall(PCShellGetContext(PC_shell, &user));
 
-  PetscCheck(user->dsg_formed, PETSC_COMM_SELF, PETSC_ERR_SUP, "DSG not formed");
+  PetscCheck(user->dsg_formed == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "DSG not formed");
   PetscCall(MatSOR(user->DSG, X, 1.0, (MatSORType)(SOR_ZERO_INITIAL_GUESS | SOR_LOCAL_SYMMETRIC_SWEEP), 0.0, 1, 1, Y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1030,7 +1030,7 @@ PetscErrorCode ParabolicInitialize(AppCtx *user)
   /* Next form DSG = Div*Grad */
   PetscCall(MatCopy(user->Div, user->Divwork, SAME_NONZERO_PATTERN));
   PetscCall(MatDiagonalScale(user->Divwork, NULL, user->Av_u));
-  if (user->dsg_formed) {
+  if (user->dsg_formed == PETSC_TRUE) {
     PetscCall(MatProductNumeric(user->DSG));
   } else {
     PetscCall(MatMatMult(user->Div, user->Grad, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &user->DSG));
@@ -1054,7 +1054,7 @@ PetscErrorCode ParabolicInitialize(AppCtx *user)
   /* Next form DSG = Div*S*Grad */
   PetscCall(MatCopy(user->Div, user->Divwork, SAME_NONZERO_PATTERN));
   PetscCall(MatDiagonalScale(user->Divwork, NULL, user->Av_u));
-  if (user->dsg_formed) {
+  if (user->dsg_formed == PETSC_TRUE) {
     PetscCall(MatProductNumeric(user->DSG));
   } else {
     PetscCall(MatMatMult(user->Div, user->Grad, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &user->DSG));

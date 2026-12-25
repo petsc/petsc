@@ -132,7 +132,7 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart_coors2d(PC_Telescope sred, DM
   PetscFunctionBegin;
   PetscCall(DMGetCoordinates(dm, &coor));
   if (!coor) PetscFunctionReturn(PETSC_SUCCESS);
-  if (PCTelescope_isActiveRank(sred)) PetscCall(DMDASetUniformCoordinates(subdm, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0));
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) PetscCall(DMDASetUniformCoordinates(subdm, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0));
   /* Get the coordinate vector from the distributed array */
   PetscCall(DMGetCoordinateDM(dm, &cdm));
   PetscCall(DMDACreateNaturalVector(cdm, &coor_natural));
@@ -142,7 +142,7 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart_coors2d(PC_Telescope sred, DM
 
   /* get indices of the guys I want to grab */
   PetscCall(DMDAGetInfo(dm, NULL, &M, &N, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     PetscCall(DMDAGetCorners(subdm, &si, &sj, NULL, &ni, &nj, NULL));
     Ml = ni;
     Nl = nj;
@@ -154,7 +154,7 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart_coors2d(PC_Telescope sred, DM
 
   PetscCall(PetscMalloc1(Ml * Nl * 2, &fine_indices));
   c = 0;
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     for (j = sj; j < sj + nj; j++) {
       for (i = si; i < si + ni; i++) {
         nidx                = i + j * M;
@@ -179,7 +179,7 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart_coors2d(PC_Telescope sred, DM
   PetscCall(VecScatterBegin(sctx, coor_natural, perm_coors, INSERT_VALUES, SCATTER_FORWARD));
   PetscCall(VecScatterEnd(sctx, coor_natural, perm_coors, INSERT_VALUES, SCATTER_FORWARD));
   /* access */
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     Vec                _coors;
     const PetscScalar *LA_perm;
     PetscScalar       *LA_coors;
@@ -193,7 +193,7 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart_coors2d(PC_Telescope sred, DM
   }
 
   /* update local coords */
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     DM  _dmc;
     Vec _coors, _coors_local;
     PetscCall(DMGetCoordinateDM(subdm, &_dmc));
@@ -224,7 +224,7 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart_coors3d(PC_Telescope sred, DM
   PetscCall(DMGetCoordinates(dm, &coor));
   if (!coor) PetscFunctionReturn(PETSC_SUCCESS);
 
-  if (PCTelescope_isActiveRank(sred)) PetscCall(DMDASetUniformCoordinates(subdm, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0));
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) PetscCall(DMDASetUniformCoordinates(subdm, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0));
 
   /* Get the coordinate vector from the distributed array */
   PetscCall(DMGetCoordinateDM(dm, &cdm));
@@ -235,7 +235,7 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart_coors3d(PC_Telescope sred, DM
   /* get indices of the guys I want to grab */
   PetscCall(DMDAGetInfo(dm, NULL, &M, &N, &P, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
 
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     PetscCall(DMDAGetCorners(subdm, &si, &sj, &sk, &ni, &nj, &nk));
     Ml = ni;
     Nl = nj;
@@ -249,7 +249,7 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart_coors3d(PC_Telescope sred, DM
   PetscCall(PetscMalloc1(Ml * Nl * Pl * 3, &fine_indices));
 
   c = 0;
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     for (k = sk; k < sk + nk; k++) {
       for (j = sj; j < sj + nj; j++) {
         for (i = si; i < si + ni; i++) {
@@ -276,7 +276,7 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart_coors3d(PC_Telescope sred, DM
   PetscCall(VecScatterEnd(sctx, coor_natural, perm_coors, INSERT_VALUES, SCATTER_FORWARD));
 
   /* access */
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     Vec                _coors;
     const PetscScalar *LA_perm;
     PetscScalar       *LA_coors;
@@ -290,7 +290,7 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart_coors3d(PC_Telescope sred, DM
   }
 
   /* update local coords */
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     DM  _dmc;
     Vec _coors, _coors_local;
 
@@ -369,7 +369,7 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart(PC pc, PC_Telescope sred, PC_
   ctx->dmrepart = NULL;
   _range_i_re = _range_j_re = _range_k_re = NULL;
   /* Create DMDA on the child communicator */
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     switch (dim) {
     case 1:
       PetscCall(PetscInfo(pc, "PCTelescope: setting up the DMDA on comm subset (1D)\n"));
@@ -471,10 +471,10 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart(PC pc, PC_Telescope sred, PC_
     PetscCall(DMKSPGetComputeOperators(dm, &dmksp_func, &dmksp_ctx));
 
     /* attach dm to ksp on sub communicator */
-    if (PCTelescope_isActiveRank(sred)) {
+    if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
       PetscCall(KSPSetDM(sred->ksp, ctx->dmrepart));
 
-      if (!dmksp_func || sred->ignore_kspcomputeoperators) {
+      if (!dmksp_func || sred->ignore_kspcomputeoperators == PETSC_TRUE) {
         PetscCall(KSPSetDMActive(sred->ksp, KSP_DMACTIVE_ALL, PETSC_FALSE));
       } else {
         /* sub ksp inherits dmksp_func and context provided by user */
@@ -641,7 +641,7 @@ static PetscErrorCode PCTelescopeSetUp_dmda_scatters(PC pc, PC_Telescope sred, P
   m    = 0;
   xred = NULL;
   yred = NULL;
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     PetscCall(DMCreateGlobalVector(ctx->dmrepart, &xred));
     PetscCall(VecDuplicate(xred, &yred));
     PetscCall(VecGetOwnershipRange(xred, &st, &ed));
@@ -728,7 +728,7 @@ static PetscErrorCode PCTelescopeMatCreate_dmda_dmactivefalse(PC pc, PC_Telescop
   PetscCall(MatCreateSubMatrices(Bperm, 1, &isrow, &iscol, MAT_INITIAL_MATRIX, &_Blocal));
   Blocal = *_Blocal;
   Bred   = NULL;
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     PetscInt mm;
 
     if (reuse != MAT_INITIAL_MATRIX) Bred = *A;
@@ -754,12 +754,12 @@ PetscErrorCode PCTelescopeMatCreate_dmda(PC pc, PC_Telescope sred, MatReuse reus
   PetscCall(PCGetDM(pc, &dm));
   PetscCall(DMKSPGetComputeOperators(dm, &dmksp_func, &dmksp_ctx));
   /* We assume that dmksp_func = NULL, is equivalent to dmActive = PETSC_FALSE */
-  if (dmksp_func && !sred->ignore_kspcomputeoperators) {
+  if (dmksp_func && sred->ignore_kspcomputeoperators == PETSC_FALSE) {
     DM  dmrepart;
     Mat Ak;
 
     *A = NULL;
-    if (PCTelescope_isActiveRank(sred)) {
+    if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
       PetscCall(KSPGetDM(sred->ksp, &dmrepart));
       if (reuse == MAT_INITIAL_MATRIX) {
         PetscCall(DMCreateMatrix(dmrepart, &Ak));
@@ -792,7 +792,7 @@ static PetscErrorCode PCTelescopeSubNullSpaceCreate_dmda_Telescope(PC pc, PC_Tel
   subcomm = PetscSubcommChild(sred->psubcomm);
   PetscCall(MatNullSpaceGetVecs(nullspace, &has_const, &n, &vecs));
 
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     /* create new vectors */
     if (n) PetscCall(VecDuplicateVecs(sred->xred, n, &sub_vecs));
   }
@@ -823,7 +823,7 @@ static PetscErrorCode PCTelescopeSubNullSpaceCreate_dmda_Telescope(PC pc, PC_Tel
     PetscCall(VecRestoreArrayRead(sred->xtmp, &x_array));
   }
 
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     /* create new (near) nullspace for redundant object */
     PetscCall(MatNullSpaceCreate(subcomm, has_const, n, sub_vecs, sub_nullspace));
     PetscCall(VecDestroyVecs(n, &sub_vecs));
@@ -845,7 +845,7 @@ PetscErrorCode PCTelescopeMatNullSpaceCreate_dmda(PC pc, PC_Telescope sred, Mat 
     if (nullspace) {
       PetscCall(PetscInfo(pc, "PCTelescope: generating nullspace (DMDA)\n"));
       PetscCall(PCTelescopeSubNullSpaceCreate_dmda_Telescope(pc, sred, nullspace, &sub_nullspace));
-      if (PCTelescope_isActiveRank(sred)) {
+      if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
         PetscCall(MatSetNullSpace(sub_mat, sub_nullspace));
         PetscCall(MatNullSpaceDestroy(&sub_nullspace));
       }
@@ -857,7 +857,7 @@ PetscErrorCode PCTelescopeMatNullSpaceCreate_dmda(PC pc, PC_Telescope sred, Mat 
     if (nearnullspace) {
       PetscCall(PetscInfo(pc, "PCTelescope: generating near nullspace (DMDA)\n"));
       PetscCall(PCTelescopeSubNullSpaceCreate_dmda_Telescope(pc, sred, nearnullspace, &sub_nearnullspace));
-      if (PCTelescope_isActiveRank(sred)) {
+      if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
         PetscCall(MatSetNearNullSpace(sub_mat, sub_nearnullspace));
         PetscCall(MatNullSpaceDestroy(&sub_nearnullspace));
       }
@@ -908,7 +908,7 @@ PetscErrorCode PCApply_Telescope_dmda(PC pc, Vec x, Vec y)
   PetscCall(VecRestoreArrayRead(xtmp, &x_array));
 
   /* solve */
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     PetscCall(KSPSolve(sred->ksp, xred, yred));
     PetscCall(KSPCheckSolve(sred->ksp, pc, yred));
   }
@@ -951,7 +951,7 @@ PetscErrorCode PCApplyRichardson_Telescope_dmda(PC pc, Vec x, Vec y, Vec w, Pets
   PetscCheck(its <= 1, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "PCApplyRichardson_Telescope_dmda only supports max_it = 1");
   *reason = (PCRichardsonConvergedReason)0;
 
-  if (!zeroguess) {
+  if (zeroguess == PETSC_FALSE) {
     PetscCall(PetscInfo(pc, "PCTelescopeDMDA: Scattering y for non-zero-initial guess\n"));
     /* permute vector into ordering associated with re-partitioned dmda */
     PetscCall(MatMultTranspose(perm, y, xp));
@@ -972,14 +972,14 @@ PetscErrorCode PCApplyRichardson_Telescope_dmda(PC pc, Vec x, Vec y, Vec w, Pets
     PetscCall(VecRestoreArrayRead(xtmp, &x_array));
   }
 
-  if (PCTelescope_isActiveRank(sred)) {
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
     PetscCall(KSPGetInitialGuessNonzero(sred->ksp, &default_init_guess_value));
-    if (!zeroguess) PetscCall(KSPSetInitialGuessNonzero(sred->ksp, PETSC_TRUE));
+    if (zeroguess == PETSC_FALSE) PetscCall(KSPSetInitialGuessNonzero(sred->ksp, PETSC_TRUE));
   }
 
   PetscCall(PCApply_Telescope_dmda(pc, x, y));
 
-  if (PCTelescope_isActiveRank(sred)) PetscCall(KSPSetInitialGuessNonzero(sred->ksp, default_init_guess_value));
+  if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) PetscCall(KSPSetInitialGuessNonzero(sred->ksp, default_init_guess_value));
 
   if (!*reason) *reason = PCRICHARDSON_CONVERGED_ITS;
   *outits = 1;

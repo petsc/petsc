@@ -592,7 +592,7 @@ PetscErrorCode DMSwarmPICInsertPointsCellwise(DM dm, DM dmc, PetscInt e, PetscIn
   PetscCall(DMSwarmCellDMGetCoordinateFields(celldm, &Nfc, &coordFields));
   PetscCheck(Nfc == 1, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "We only support a single coordinate field right now, not %" PetscInt_FMT, Nfc);
 
-  if (proximity_initialization) {
+  if (proximity_initialization == PETSC_TRUE) {
     PetscInt  *nnlist;
     PetscReal *coor_q, *coor_qn;
     PetscInt   npoints_e, *plist_e;
@@ -1036,7 +1036,7 @@ static PetscErrorCode SolveTimeDepStokes(PetscInt mx, PetscInt my)
     for (PetscInt p = 0; p < npoints; p++) {
       PetscReal x_p[2], rr[2];
 
-      if (randomize_coords) {
+      if (randomize_coords == PETSC_TRUE) {
         PetscCall(PetscRandomGetValueReal(r, &rr[0]));
         PetscCall(PetscRandomGetValueReal(r, &rr[1]));
         array_x[2 * p + 0] += rr[0];
@@ -1075,10 +1075,10 @@ static PetscErrorCode SolveTimeDepStokes(PetscInt mx, PetscInt my)
      If the particle coordinates where randomly shifted, they may have crossed into another
      element, or into another sub-domain. To account for this we call the Migrate function.
   */
-  if (randomize_coords) PetscCall(DMSwarmMigrate(dms_mpoint, PETSC_TRUE));
+  if (randomize_coords == PETSC_TRUE) PetscCall(DMSwarmMigrate(dms_mpoint, PETSC_TRUE));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-no_view", &no_view, NULL));
-  if (!no_view) PetscCall(DMSwarmViewXDMF(dms_mpoint, "ic_coeff_dms.xmf"));
+  if (no_view == PETSC_FALSE) PetscCall(DMSwarmViewXDMF(dms_mpoint, "ic_coeff_dms.xmf"));
 
   /* project the swarm properties */
   PetscCall(DMCreateGlobalVector(dm_coeff, &pfields[0]));
@@ -1091,7 +1091,7 @@ static PetscErrorCode SolveTimeDepStokes(PetscInt mx, PetscInt my)
   PetscCall(MaterialPoint_Interpolate(dm_coeff, eta_v, rho_v, dms_quadrature));
 
   /* view projected coefficients eta and rho */
-  if (!no_view) {
+  if (no_view == PETSC_FALSE) {
     PetscViewer viewer;
 
     PetscCall(PetscViewerCreate(PETSC_COMM_WORLD, &viewer));
@@ -1123,7 +1123,7 @@ static PetscErrorCode SolveTimeDepStokes(PetscInt mx, PetscInt my)
   PetscCall(KSPSetFromOptions(ksp));
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCBDDC, &isbddc));
-  if (isbddc) PetscCall(KSPSetOperators(ksp, A, A));
+  if (isbddc == PETSC_TRUE) PetscCall(KSPSetOperators(ksp, A, A));
 
   /* Define u-v-p indices for fieldsplit */
   {
@@ -1149,7 +1149,7 @@ static PetscErrorCode SolveTimeDepStokes(PetscInt mx, PetscInt my)
     is_pcfs = PETSC_FALSE;
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCFIELDSPLIT, &is_pcfs));
 
-    if (is_pcfs) {
+    if (is_pcfs == PETSC_TRUE) {
       PetscCall(KSPSetUp(ksp));
       PetscCall(KSPGetPC(ksp, &pc));
       PetscCall(PCFieldSplitGetSubKSP(pc, &nsplits, &sub_ksp));
@@ -1186,7 +1186,7 @@ static PetscErrorCode SolveTimeDepStokes(PetscInt mx, PetscInt my)
     PetscCall(DMDAApplyBoundaryConditions(dm_stokes, B, NULL));
 
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, ".... solve\n"));
-    PetscCall(KSPSetOperators(ksp, A, isbddc ? A : B));
+    PetscCall(KSPSetOperators(ksp, A, isbddc == PETSC_TRUE ? A : B));
     PetscCall(KSPSolve(ksp, f, X));
 
     PetscCall(VecStrideMax(X, 0, NULL, &vx[1]));
@@ -1273,7 +1273,7 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-mx", &mx, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-my", &my, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-mxy", &mx, &set));
-  if (set) my = mx;
+  if (set == PETSC_TRUE) my = mx;
   PetscCall(SolveTimeDepStokes(mx, my));
   PetscCall(PetscFinalize());
   return 0;

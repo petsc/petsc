@@ -75,7 +75,7 @@ static PetscErrorCode MatCoarsenApply_MISK_private(IS perm, const PetscInt misk,
     PetscBool        *lid_removed, isOK;
     PetscSF           sf;
 
-    if (isMPI) {
+    if (isMPI == PETSC_TRUE) {
       mpimat = (Mat_MPIAIJ *)cMat->data;
       matA   = (Mat_SeqAIJ *)mpimat->A->data;
       matB   = (Mat_SeqAIJ *)mpimat->B->data;
@@ -86,10 +86,10 @@ static PetscErrorCode MatCoarsenApply_MISK_private(IS perm, const PetscInt misk,
 
       matA = (Mat_SeqAIJ *)cMat->data;
       PetscCall(PetscObjectBaseTypeCompare((PetscObject)cMat, MATSEQAIJ, &isAIJ));
-      PetscCheck(isAIJ, PETSC_COMM_SELF, PETSC_ERR_USER, "Require AIJ matrix.");
+      PetscCheck(isAIJ == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "Require AIJ matrix.");
     }
     PetscCall(MatGetOwnershipRange(cMat, &my0, &Iend));
-    if (isMPI) {
+    if (isMPI == PETSC_TRUE) {
       PetscInt *lid_gid;
 
       PetscCall(PetscMalloc1(nloc_inner, &lid_gid)); /* explicit array needed */
@@ -128,7 +128,7 @@ static PetscErrorCode MatCoarsenApply_MISK_private(IS perm, const PetscInt misk,
       for (kk = 0; kk < nloc_inner; kk++) {
         const PetscInt lid = perm_ix ? perm_ix[kk] : kk;
         state              = lid_state[lid];
-        if (iterIdx == 0 && lid_removed[lid]) continue;
+        if (iterIdx == 0 && lid_removed[lid] == PETSC_TRUE) continue;
         if (state == MIS_NOT_DONE) {
           /* parallel test, delete if selected ghost */
           isOK = PETSC_TRUE;
@@ -146,7 +146,7 @@ static PetscErrorCode MatCoarsenApply_MISK_private(IS perm, const PetscInt misk,
               }
             }
           }
-          if (isOK) { /* select or remove this vertex if it is a true singleton like a BC */
+          if (isOK == PETSC_TRUE) { /* select or remove this vertex if it is a true singleton like a BC */
             nDone++;
             /* check for singleton */
             ai = matA->i;
@@ -184,7 +184,7 @@ static PetscErrorCode MatCoarsenApply_MISK_private(IS perm, const PetscInt misk,
       } /* vertex loop */
 
       /* update ghost states and count todos */
-      if (isMPI) {
+      if (isMPI == PETSC_TRUE) {
         /* scatter states, check for done */
         PetscCall(PetscSFBcastBegin(sf, MPIU_INT, lid_state, cpcol_state, MPI_REPLACE));
         PetscCall(PetscSFBcastEnd(sf, MPIU_INT, lid_state, cpcol_state, MPI_REPLACE));
@@ -378,7 +378,7 @@ static PetscErrorCode MatCoarsenView_MISK(MatCoarsen coarse, PetscViewer viewer)
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)coarse), &rank));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscViewerGetFormat(viewer, &format));
-  if (isascii && format == PETSC_VIEWER_ASCII_INFO_DETAIL && coarse->agg_lists) {
+  if (isascii == PETSC_TRUE && format == PETSC_VIEWER_ASCII_INFO_DETAIL && coarse->agg_lists) {
     PetscCall(PetscViewerASCIIPushSynchronized(viewer));
     PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "  [%d] MISK aggregator\n", rank));
     if (!rank) PetscCall(PetscCoarsenDataView_private(coarse->agg_lists, viewer));
@@ -396,7 +396,7 @@ static PetscErrorCode MatCoarsenSetFromOptions_MISK(MatCoarsen coarse, PetscOpti
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "MatCoarsen-MISk options");
   PetscCall(PetscOptionsInt("-mat_coarsen_misk_distance", "k distance for MIS", "", k, &k, &flg));
-  if (flg) coarse->subctx = (void *)(size_t)k;
+  if (flg == PETSC_TRUE) coarse->subctx = (void *)(size_t)k;
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }

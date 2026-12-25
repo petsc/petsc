@@ -65,7 +65,7 @@ PetscErrorCode DMSwarmCellDMView(DMSwarmCellDM celldm, PetscViewer viewer)
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(celldm, 1, viewer, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)celldm, viewer));
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "solution field%s:", celldm->Nf > 1 ? "s" : ""));
@@ -79,7 +79,7 @@ PetscErrorCode DMSwarmCellDMView(DMSwarmCellDM celldm, PetscViewer viewer)
     PetscCall(PetscViewerPopFormat(viewer));
   }
   PetscTryTypeMethod(celldm, view, viewer);
-  if (isascii) PetscCall(PetscViewerASCIIPopTab(viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPopTab(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -400,7 +400,7 @@ PetscErrorCode DMSwarmSetPointsUniformCoordinates(DM sw, PetscReal min[], PetscR
           if (xp[b] < lmin[b]) point_inside = PETSC_FALSE;
           if (xp[b] > lmax[b]) point_inside = PETSC_FALSE;
         }
-        if (point_inside) n_estimate++;
+        if (point_inside == PETSC_TRUE) n_estimate++;
       }
     }
   }
@@ -428,7 +428,7 @@ PetscErrorCode DMSwarmSetPointsUniformCoordinates(DM sw, PetscReal min[], PetscR
           if (xp[b] < lmin[b]) point_inside = PETSC_FALSE;
           if (xp[b] > lmax[b]) point_inside = PETSC_FALSE;
         }
-        if (point_inside) {
+        if (point_inside == PETSC_TRUE) {
           for (b = 0; b < bs; b++) _pos[bs * n_estimate + b] = xp[b];
           n_estimate++;
         }
@@ -545,7 +545,7 @@ PetscErrorCode DMSwarmSetPointCoordinates(DM sw, PetscInt npoints, PetscReal coo
   PetscCall(VecRestoreArrayRead(coorlocal, &_coor));
 
   /* broadcast points from rank 0 if requested */
-  if (redundant) {
+  if (redundant == PETSC_TRUE) {
     PetscMPIInt imy;
 
     my_npoints = npoints;
@@ -572,7 +572,7 @@ PetscErrorCode DMSwarmSetPointCoordinates(DM sw, PetscInt npoints, PetscReal coo
       if (my_coor[bs * i + b] < gmin[b]) point_inside = PETSC_FALSE;
       if (my_coor[bs * i + b] > gmax[b]) point_inside = PETSC_FALSE;
     }
-    if (point_inside) n_estimate++;
+    if (point_inside == PETSC_TRUE) n_estimate++;
   }
 
   /* create candidate list */
@@ -590,7 +590,7 @@ PetscErrorCode DMSwarmSetPointCoordinates(DM sw, PetscInt npoints, PetscReal coo
       if (my_coor[bs * i + b] < gmin[b]) point_inside = PETSC_FALSE;
       if (my_coor[bs * i + b] > gmax[b]) point_inside = PETSC_FALSE;
     }
-    if (point_inside) {
+    if (point_inside == PETSC_TRUE) {
       for (b = 0; b < bs; b++) _pos[bs * n_estimate + b] = my_coor[bs * i + b];
       n_estimate++;
     }
@@ -635,7 +635,7 @@ PetscErrorCode DMSwarmSetPointCoordinates(DM sw, PetscInt npoints, PetscReal coo
   PetscCall(DMSwarmRestoreField(sw, coordFields[0], NULL, NULL, (void **)&swarm_coor));
   PetscCall(VecRestoreArrayRead(pos, &_coor));
 
-  if (redundant) {
+  if (redundant == PETSC_TRUE) {
     if (rank > 0) PetscCall(PetscFree(my_coor));
   }
   PetscCall(PetscSFDestroy(&sfcell));
@@ -682,9 +682,9 @@ PetscErrorCode DMSwarmInsertPointsUsingCellDM(DM dm, DMSwarmPICLayoutType layout
   PetscCall(DMSwarmGetCellDM(dm, &celldm));
   PetscCall(PetscObjectTypeCompare((PetscObject)celldm, DMDA, &isDA));
   PetscCall(PetscObjectTypeCompare((PetscObject)celldm, DMPLEX, &isPLEX));
-  if (isDA) {
+  if (isDA == PETSC_TRUE) {
     PetscCall(private_DMSwarmInsertPointsUsingCellDM_DA(dm, celldm, layout_type, fill_param));
-  } else if (isPLEX) {
+  } else if (isPLEX == PETSC_TRUE) {
     PetscCall(private_DMSwarmInsertPointsUsingCellDM_PLEX(dm, celldm, layout_type, fill_param));
   } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only supported for cell DMs of type DMDA and DMPLEX");
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -729,8 +729,8 @@ PetscErrorCode DMSwarmSetPointCoordinatesCellwise(DM dm, PetscInt npoints, Petsc
   PetscCall(DMSwarmGetCellDM(dm, &celldm));
   PetscCall(PetscObjectTypeCompare((PetscObject)celldm, DMDA, &isDA));
   PetscCall(PetscObjectTypeCompare((PetscObject)celldm, DMPLEX, &isPLEX));
-  PetscCheck(!isDA, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only supported for cell DMs of type DMPLEX. Recommended you use DMSwarmInsertPointsUsingCellDM()");
-  PetscCheck(isPLEX, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only supported for cell DMs of type DMDA and DMPLEX");
+  PetscCheck(isDA == PETSC_FALSE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only supported for cell DMs of type DMPLEX. Recommended you use DMSwarmInsertPointsUsingCellDM()");
+  PetscCheck(isPLEX == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only supported for cell DMs of type DMDA and DMPLEX");
   PetscCall(private_DMSwarmSetPointCoordinatesCellwise_PLEX(dm, celldm, npoints, xi));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -765,7 +765,7 @@ PetscErrorCode DMSwarmCreatePointPerCellCount(DM sw, PetscInt *ncells, PetscInt 
   PetscFunctionBegin;
   PetscCall(DMSwarmSortGetIsValid(sw, &isvalid));
   nel = 0;
-  if (isvalid) {
+  if (isvalid == PETSC_TRUE) {
     PetscCall(DMSwarmSortGetSizes(sw, &nel, NULL));
 
     PetscCall(PetscMalloc1(nel, &sum));
@@ -782,19 +782,19 @@ PetscErrorCode DMSwarmCreatePointPerCellCount(DM sw, PetscInt *ncells, PetscInt 
     PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMDA, &isda));
     PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMPLEX, &isplex));
     PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-    if (isda) {
+    if (isda == PETSC_TRUE) {
       PetscInt        _nel, _npe;
       const PetscInt *_element;
 
       PetscCall(DMDAGetElements(dm, &_nel, &_npe, &_element));
       nel = _nel;
       PetscCall(DMDARestoreElements(dm, &_nel, &_npe, &_element));
-    } else if (isplex) {
+    } else if (isplex == PETSC_TRUE) {
       PetscInt ps, pe;
 
       PetscCall(DMPlexGetHeightStratum(dm, 0, &ps, &pe));
       nel = pe - ps;
-    } else if (isshell) {
+    } else if (isshell == PETSC_TRUE) {
       PetscErrorCode (*method_DMShellGetNumberOfCells)(DM, PetscInt *);
 
       PetscCall(PetscObjectQueryFunction((PetscObject)dm, "DMGetNumberOfCells_C", &method_DMShellGetNumberOfCells));
@@ -1003,7 +1003,7 @@ PetscErrorCode DMSwarmComputeLocalSize(DM sw, PetscInt N, PetscProbFn *density)
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
   PetscCall(DMPlexIsSimplex(dm, &simplex));
   PetscCall(DMGetCoordinatesLocalSetUp(dm));
-  if (simplex) PetscCall(PetscDTStroudConicalQuadrature(dim, 1, 5, -1.0, 1.0, &quad));
+  if (simplex == PETSC_TRUE) PetscCall(PetscDTStroudConicalQuadrature(dim, 1, 5, -1.0, 1.0, &quad));
   else PetscCall(PetscDTGaussTensorQuadrature(dim, 1, 5, -1.0, 1.0, &quad));
   PetscCall(PetscQuadratureGetData(quad, NULL, NULL, &Nq, &xq, &wq));
   PetscCall(PetscCalloc2(Ns, &n_int, (cEnd - cStart) * Ns, &npc_s));
@@ -1077,10 +1077,10 @@ PetscErrorCode DMSwarmComputeLocalSizeFromOptions(DM sw)
   PetscCall(PetscOptionsIntArray("-dm_swarm_num_particles", "The target number of particles", "", N, &n, NULL));
   PetscCall(DMSwarmGetNumSpecies(sw, &Ns));
   PetscCall(PetscOptionsInt("-dm_swarm_num_species", "The number of species", "DMSwarmSetNumSpecies", Ns, &Ns, &flg));
-  if (flg) PetscCall(DMSwarmSetNumSpecies(sw, Ns));
+  if (flg == PETSC_TRUE) PetscCall(DMSwarmSetNumSpecies(sw, Ns));
   PetscCall(PetscOptionsString("-dm_swarm_coordinate_function", "Function to determine particle coordinates", "DMSwarmSetCoordinateFunction", funcname, funcname, sizeof(funcname), &flg));
   PetscOptionsEnd();
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscSimplePointFn *coordFunc;
 
     PetscCall(DMSwarmGetNumSpecies(sw, &Ns));
@@ -1290,7 +1290,7 @@ PetscErrorCode DMSwarmInitializeVelocitiesFromOptions(DM sw, const PetscReal v0[
   PetscOptionsBegin(PetscObjectComm((PetscObject)sw), "", "DMSwarm Options", "DMSWARM");
   PetscCall(PetscOptionsString("-dm_swarm_velocity_function", "Function to determine particle velocities", "DMSwarmSetVelocityFunction", funcname, funcname, sizeof(funcname), &flg));
   PetscOptionsEnd();
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscSimplePointFn *velFunc;
 
     PetscCall(PetscDLSym(NULL, funcname, (void **)&velFunc));

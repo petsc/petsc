@@ -438,7 +438,7 @@ static PetscErrorCode VecView_Nest(Vec x, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "VecNest, rows=%" PetscInt_FMT ", structure:\n", bx->nb));
     for (i = 0; i < bx->nb; i++) {
@@ -470,9 +470,9 @@ static PetscErrorCode VecSize_Nest_Recursive(Vec x, PetscBool globalsize, PetscI
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)x, VECNEST, &isnest));
-  if (!isnest) {
+  if (isnest == PETSC_FALSE) {
     /* Not nest */
-    if (globalsize) PetscCall(VecGetSize(x, &size));
+    if (globalsize == PETSC_TRUE) PetscCall(VecGetSize(x, &size));
     else PetscCall(VecGetLocalSize(x, &size));
     *L = *L + size;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -532,7 +532,7 @@ static PetscErrorCode VecGetSubVector_Nest(Vec X, IS is, Vec *x)
   for (i = 0; i < bx->nb; i++) {
     PetscBool issame = PETSC_FALSE;
     PetscCall(ISEqual(is, bx->is[i], &issame));
-    if (issame) {
+    if (issame == PETSC_TRUE) {
       *x = bx->v[i];
       PetscCall(PetscObjectReference((PetscObject)*x));
       break;
@@ -945,7 +945,7 @@ static PetscErrorCode VecNestSetSubVec_Private(Vec X, PetscInt idxm, Vec x)
   /* check if they are equal */
   PetscCall(ISEqual(is, bx->is[idxm], &issame));
 
-  if (!issame) {
+  if (issame == PETSC_FALSE) {
     /* The IS of given vector has a different layout compared to the existing block vector.
      Destroy the existing reference and update the IS. */
     PetscCall(ISDestroy(&bx->is[idxm]));
@@ -1168,7 +1168,7 @@ static PetscErrorCode VecSetUp_Nest_Private(Vec V, PetscInt nb, Vec x[])
   PetscInt  i;
 
   PetscFunctionBegin;
-  if (ctx->setup_called) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ctx->setup_called == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   ctx->nb = nb;
   PetscCheck(ctx->nb >= 0, PetscObjectComm((PetscObject)V), PETSC_ERR_ARG_WRONG, "Cannot create VECNEST with < 0 blocks.");

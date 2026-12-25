@@ -50,7 +50,7 @@ int main(int argc, char **argv)
   PetscCall(DMCreateGlobalVector(da, &b));
   PetscCall(ComputeRHS(da, b));
   PetscCall(DMSetMatType(da, MATBAIJ));
-  if (sbaij) PetscCall(DMSetMatType(da, MATSBAIJ));
+  if (sbaij == PETSC_TRUE) PetscCall(DMSetMatType(da, MATSBAIJ));
   PetscCall(DMCreateMatrix(da, &A));
   PetscCall(ComputeMatrix(da, A));
 
@@ -63,11 +63,11 @@ int main(int argc, char **argv)
   /* Test sbaij matrix */
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_sbaij1", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Mat       sA;
     PetscBool issymm;
     PetscCall(MatIsTranspose(A, A, 0.0, &issymm));
-    if (issymm) PetscCall(MatSetOption(A, MAT_SYMMETRIC, PETSC_TRUE));
+    if (issymm == PETSC_TRUE) PetscCall(MatSetOption(A, MAT_SYMMETRIC, PETSC_TRUE));
     else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Warning: A is non-symmetric\n"));
     PetscCall(MatConvert(A, MATSBAIJ, MAT_INITIAL_MATRIX, &sA));
     PetscCall(MatDestroy(&A));
@@ -80,7 +80,7 @@ int main(int argc, char **argv)
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PCSetDM(pc, da));
 
-  if (trans) {
+  if (trans == PETSC_TRUE) {
     PetscCall(KSPSolveTranspose(ksp, b, x));
   } else {
     PetscCall(KSPSolve(ksp, b, x));
@@ -89,7 +89,7 @@ int main(int argc, char **argv)
   /* check final residual */
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-check_final_residual", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Vec       b1;
     PetscReal norm;
     PetscCall(KSPGetSolution(ksp, &x));

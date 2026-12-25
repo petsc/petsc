@@ -82,7 +82,7 @@ static PetscErrorCode MarkedObjectMapView(PetscViewer vwr, std::size_t nkeys, co
 PETSC_ATTRIBUTE_FORMAT(10, 11) static PetscErrorCode CheckMarkedObjectMap_Private(PetscBool cond, const char cond_str[], MPI_Comm comm, PetscDeviceContext dctx, std::size_t nkeys, const PetscObjectId *keys, const PetscMemoryAccessMode *modes, const std::size_t *ndeps, const PetscEvent **dependencies, const char *format, ...)
 {
   PetscFunctionBegin;
-  if (PetscUnlikely(!cond)) {
+  if (PetscUnlikely(cond == PETSC_FALSE)) {
     std::array<char, 2048> buf;
     std::va_list           argp;
     std::size_t            len;
@@ -258,7 +258,7 @@ int main(int argc, char *argv[])
     PetscCall(PetscContainerCreate(PETSC_COMM_WORLD, c));
     PetscCall(PetscObjectSetName((PetscObject)*c, name));
     PetscCall(PetscObjectGetId((PetscObject)*c, id));
-    if (container_view) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Container '%s' -> id %" PetscInt64_FMT "\n", name, *id));
+    if (container_view == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Container '%s' -> id %" PetscInt64_FMT "\n", name, *id));
     PetscFunctionReturn(PETSC_SUCCESS);
   };
   const auto sync_all = [&] {

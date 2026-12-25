@@ -193,7 +193,7 @@ static PetscErrorCode TSBDF_PreSolve(TS ts)
   PetscFunctionBegin;
   PetscCall(TSBDF_GetVecs(ts, NULL, &V, &V0));
   LagrangeBasisDers(n, bdf->time[0], bdf->time, alpha);
-  for (i = 1; i < n; i++) vecs[i] = bdf->transientvar ? bdf->tvwork[i] : bdf->work[i];
+  for (i = 1; i < n; i++) vecs[i] = bdf->transientvar == PETSC_TRUE ? bdf->tvwork[i] : bdf->work[i];
   PetscCall(VecZeroEntries(V0));
   PetscCall(VecMAXPY(V0, n - 1, alpha + 1, vecs + 1));
   bdf->shift = PetscRealPart(alpha[0]);
@@ -233,7 +233,7 @@ static PetscErrorCode TSBDF_Restart(TS ts, PetscBool *accept)
   PetscCall(TSBDF_SNESSolve(ts, NULL, bdf->work[0]));
   PetscCall(TSPostStage(ts, bdf->time[0], 0, &bdf->work[0]));
   PetscCall(TSAdaptCheckStage(ts->adapt, ts, bdf->time[0], bdf->work[0], accept));
-  if (!*accept) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*accept == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
 
   bdf->k = PetscMin(2, bdf->order);
   bdf->n++;
@@ -255,33 +255,33 @@ static PetscErrorCode TSStep_BDF(TS ts)
   PetscFunctionBegin;
   PetscCall(PetscCitationsRegister(citation, &cited));
 
-  if (!ts->steprollback && !ts->steprestart) {
+  if (ts->steprollback == PETSC_FALSE && ts->steprestart == PETSC_FALSE) {
     bdf->k = PetscMin(bdf->k + 1, bdf->order);
     PetscCall(TSBDF_Advance(ts, ts->ptime, ts->vec_sol));
   }
 
   bdf->status = TS_STEP_INCOMPLETE;
   while (!ts->reason && bdf->status != TS_STEP_COMPLETE) {
-    if (ts->steprestart) {
+    if (ts->steprestart == PETSC_TRUE) {
       PetscCall(TSBDF_Restart(ts, &stageok));
-      if (!stageok) goto reject_step;
+      if (stageok == PETSC_FALSE) goto reject_step;
     }
 
     bdf->time[0] = ts->ptime + ts->time_step;
-    if (bdf->extrapolate) PetscCall(TSBDF_Extrapolate(ts, bdf->k - (accept ? 0 : 1), bdf->time[0], bdf->work[0]));
-    else if (!accept) PetscCall(VecCopy(ts->vec_sol, bdf->work[0]));
+    if (bdf->extrapolate == PETSC_TRUE) PetscCall(TSBDF_Extrapolate(ts, bdf->k - (accept == PETSC_TRUE ? 0 : 1), bdf->time[0], bdf->work[0]));
+    else if (accept == PETSC_FALSE) PetscCall(VecCopy(ts->vec_sol, bdf->work[0]));
     PetscCall(TSPreStage(ts, bdf->time[0]));
     PetscCall(TSBDF_SNESSolve(ts, NULL, bdf->work[0]));
     PetscCall(TSPostStage(ts, bdf->time[0], 0, &bdf->work[0]));
     PetscCall(TSAdaptCheckStage(ts->adapt, ts, bdf->time[0], bdf->work[0], &stageok));
-    if (!stageok) goto reject_step;
+    if (stageok == PETSC_FALSE) goto reject_step;
 
     bdf->status = TS_STEP_PENDING;
     PetscCall(TSAdaptCandidatesClear(ts->adapt));
     PetscCall(TSAdaptCandidateAdd(ts->adapt, BDF_SchemeName[bdf->k], bdf->k, 1, 1.0, 1.0, PETSC_TRUE));
     PetscCall(TSAdaptChoose(ts->adapt, ts, ts->time_step, NULL, &next_time_step, &accept));
-    bdf->status = accept ? TS_STEP_COMPLETE : TS_STEP_INCOMPLETE;
-    if (!accept) {
+    bdf->status = accept == PETSC_TRUE ? TS_STEP_COMPLETE : TS_STEP_INCOMPLETE;
+    if (accept == PETSC_FALSE) {
       ts->time_step = next_time_step;
       goto reject_step;
     }
@@ -339,14 +339,14 @@ static PetscErrorCode TSResizeRegister_BDF(TS ts, PetscBool reg)
 
   PetscFunctionBegin;
   PetscAssert(maxn == 8, PetscObjectComm((PetscObject)ts), PETSC_ERR_PLIB, "names need to be redefined");
-  if (reg) {
+  if (reg == PETSC_TRUE) {
     for (i = 1; i < PetscMin(bdf->n + 1, maxn); i++) PetscCall(TSResizeRegisterVec(ts, names[i], bdf->work[i]));
   } else {
     for (i = 1; i < maxn; i++) {
       PetscCall(TSResizeRetrieveVec(ts, names[i], &bdf->work[i]));
       if (!bdf->work[i]) break;
       PetscCall(PetscObjectReference((PetscObject)bdf->work[i]));
-      if (bdf->transientvar) {
+      if (bdf->transientvar == PETSC_TRUE) {
         PetscCall(VecDuplicate(bdf->work[i], &bdf->tvwork[i]));
         PetscCall(TSComputeTransientVariable(ts, bdf->work[i], bdf->tvwork[i]));
       }
@@ -366,7 +366,7 @@ static PetscErrorCode SNESTSFormFunction_BDF(SNES snes, Vec X, Vec F, TS ts)
   PetscFunctionBegin;
   PetscCall(SNESGetDM(snes, &dm));
   PetscCall(TSBDF_GetVecs(ts, dm, &V, &V0));
-  if (bdf->transientvar) { /* shift*C(X) + V0 */
+  if (bdf->transientvar == PETSC_TRUE) { /* shift*C(X) + V0 */
     PetscCall(TSComputeTransientVariable(ts, X, V));
     PetscCall(VecAYPX(V, shift, V0));
   } else { /* shift*X + V0 */
@@ -442,7 +442,7 @@ static PetscErrorCode TSSetUp_BDF(TS ts)
   for (size_t i = 0; i < n; i++) {
     if (!bdf->work[i]) PetscCall(VecDuplicate(ts->vec_sol, &bdf->work[i]));
     else cnt++;
-    if (i && bdf->transientvar && !bdf->tvwork[i]) PetscCall(VecDuplicate(ts->vec_sol, &bdf->tvwork[i]));
+    if (i && bdf->transientvar == PETSC_TRUE && !bdf->tvwork[i]) PetscCall(VecDuplicate(ts->vec_sol, &bdf->tvwork[i]));
   }
   if (!cnt) bdf->k = bdf->n = 0;
   PetscCall(VecDuplicate(ts->vec_sol, &bdf->vec_dot));
@@ -471,7 +471,7 @@ static PetscErrorCode TSSetFromOptions_BDF(TS ts, PetscOptionItems PetscOptionsO
     PetscInt  order;
     PetscCall(TSBDFGetOrder(ts, &order));
     PetscCall(PetscOptionsInt("-ts_bdf_order", "Order of the BDF method", "TSBDFSetOrder", order, &order, &flg));
-    if (flg) PetscCall(TSBDFSetOrder(ts, order));
+    if (flg == PETSC_TRUE) PetscCall(TSBDFSetOrder(ts, order));
     PetscCall(PetscOptionsBool("-ts_bdf_initial_guess_extrapolate", "Extrapolate the initial guess of the nonlinear solve from previous time steps", "", bdf->extrapolate, &bdf->extrapolate, NULL));
   }
   PetscOptionsHeadEnd();
@@ -485,7 +485,7 @@ static PetscErrorCode TSView_BDF(TS ts, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "  Order=%" PetscInt_FMT "\n", bdf->order));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Order=%" PetscInt_FMT "\n", bdf->order));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

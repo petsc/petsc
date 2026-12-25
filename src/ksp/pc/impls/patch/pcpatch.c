@@ -76,7 +76,7 @@ static PetscErrorCode PCPatchConstruct_Vanka(void *vpatch, DM dm, PetscInt point
       const PetscInt newpoint = closure[ci];
 
       /* We've been told to ignore entities of this type.*/
-      if (shouldIgnore && newpoint >= iStart && newpoint < iEnd) continue;
+      if (shouldIgnore == PETSC_TRUE && newpoint >= iStart && newpoint < iEnd) continue;
       PetscCall(PetscHSetIAdd(ht, newpoint));
     }
     PetscCall(DMPlexRestoreTransitiveClosure(dm, cell, PETSC_TRUE, &closureSize, &closure));
@@ -102,7 +102,7 @@ static PetscErrorCode PCPatchConstruct_Pardecomp(void *vpatch, DM dm, PetscInt p
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
 
   PetscCall(DMHasLabel(dm, "pyop2_ghost", &isFiredrake));
-  if (isFiredrake) {
+  if (isFiredrake == PETSC_TRUE) {
     PetscCall(DMGetLabel(dm, "pyop2_ghost", &ghost));
     PetscCall(DMLabelCreateIndex(ghost, pStart, pEnd));
   } else {
@@ -119,7 +119,7 @@ static PetscErrorCode PCPatchConstruct_Pardecomp(void *vpatch, DM dm, PetscInt p
       flg = loc >= 0 ? PETSC_TRUE : PETSC_FALSE;
     }
     /* Not an owned entity, don't make a cell patch. */
-    if (flg) continue;
+    if (flg == PETSC_TRUE) continue;
     PetscCall(PetscHSetIAdd(ht, opoint));
   }
 
@@ -473,7 +473,7 @@ PetscErrorCode PCPatchGetSubKSP(PC pc, PetscInt *npatch, KSP *ksp[])
   PC_PATCH *patch = (PC_PATCH *)pc->data;
 
   PetscFunctionBegin;
-  PetscCheck(pc->setupcalled, PetscObjectComm((PetscObject)pc), PETSC_ERR_ORDER, "Need to call PCSetUp() on PC (or KSPSetUp() on the outer KSP object) before calling here");
+  PetscCheck(pc->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ORDER, "Need to call PCSetUp() on PC (or KSPSetUp() on the outer KSP object) before calling here");
   PetscCall(PetscMalloc1(patch->npatch, ksp));
   for (PetscInt i = 0; i < patch->npatch; ++i) (*ksp)[i] = (KSP)patch->solver[i];
   if (npatch) *npatch = patch->npatch;
@@ -1070,7 +1070,7 @@ static PetscErrorCode PCPatchCompleteCellPatch(PC pc, PetscHSetI ht, PetscHSetI 
 static PetscErrorCode PCPatchGetGlobalDofs(PC pc, PetscSection dofSection[], PetscInt f, PetscBool combined, PetscInt p, PetscInt *dof, PetscInt *off)
 {
   PetscFunctionBegin;
-  if (combined) {
+  if (combined == PETSC_TRUE) {
     if (f < 0) {
       if (dof) PetscCall(PetscSectionGetDof(dofSection[0], p, dof));
       if (off) PetscCall(PetscSectionGetOffset(dofSection[0], p, off));
@@ -1117,12 +1117,12 @@ static PetscErrorCode PCPatchGetPointDofs(PC pc, PetscHSetI pts, PetscHSetI dofs
     if (subspaces_to_exclude != NULL) {
       PetscBool should_exclude_k = PETSC_FALSE;
       PetscCall(PetscHSetIHas(*subspaces_to_exclude, k, &should_exclude_k));
-      if (should_exclude_k) {
+      if (should_exclude_k == PETSC_TRUE) {
         /* only get this subspace dofs at the base entity, not any others */
         PetscCall(PCPatchGetGlobalDofs(pc, patch->dofSection, k, patch->combined, base, &ldof, &loff));
         if (0 == ldof) continue;
         for (PetscInt j = loff; j < ldof + loff; ++j) {
-          PetscInt dof = (patch->combined) ? j : subspaceIndices[k][j];
+          PetscInt dof = (patch->combined == PETSC_TRUE) ? j : subspaceIndices[k][j];
           PetscCall(PetscHSetIAdd(dofs, dof));
         }
         continue; /* skip the other dofs of this subspace */
@@ -1136,7 +1136,7 @@ static PetscErrorCode PCPatchGetPointDofs(PC pc, PetscHSetI pts, PetscHSetI dofs
       PetscCall(PCPatchGetGlobalDofs(pc, patch->dofSection, k, patch->combined, p, &ldof, &loff));
       if (0 == ldof) continue;
       for (PetscInt j = loff; j < ldof + loff; ++j) {
-        PetscInt dof = (patch->combined) ? j : subspaceIndices[k][j];
+        PetscInt dof = (patch->combined == PETSC_TRUE) ? j : subspaceIndices[k][j];
         PetscCall(PetscHSetIAdd(dofs, dof));
       }
     }
@@ -1158,7 +1158,7 @@ static PetscErrorCode PCPatchComputeSetDifference_Private(PetscHSetI A, PetscHSe
     PetscHashIterGetKey(B, hi, key);
     PetscHashIterNext(B, hi);
     PetscCall(PetscHSetIHas(A, key, &flg));
-    if (!flg) PetscCall(PetscHSetIAdd(C, key));
+    if (flg == PETSC_FALSE) PetscCall(PetscHSetIAdd(C, key));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1201,7 +1201,7 @@ static PetscErrorCode PCPatchCreateCellPatches(PC pc)
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
 
-  if (patch->user_patches) {
+  if (patch->user_patches == PETSC_TRUE) {
     PetscCall(patch->userpatchconstructionop(pc, &patch->npatch, &patch->userIS, &patch->iterationSet, patch->userpatchconstructctx));
     vStart = 0;
     vEnd   = patch->npatch;
@@ -1216,7 +1216,7 @@ static PetscErrorCode PCPatchCreateCellPatches(PC pc)
 
   /* These labels mark the owned points.  We only create patches around points that this process owns. */
   PetscCall(DMHasLabel(dm, "pyop2_ghost", &isFiredrake));
-  if (isFiredrake) {
+  if (isFiredrake == PETSC_TRUE) {
     PetscCall(DMGetLabel(dm, "pyop2_ghost", &ghost));
     PetscCall(DMLabelCreateIndex(ghost, pStart, pEnd));
   } else {
@@ -1250,14 +1250,14 @@ static PetscErrorCode PCPatchCreateCellPatches(PC pc)
     PetscInt      chtSize, loc = -1;
     PetscBool     flg;
 
-    if (!patch->user_patches && patch->ctype != PC_PATCH_PARDECOMP) {
+    if (patch->user_patches == PETSC_FALSE && patch->ctype != PC_PATCH_PARDECOMP) {
       if (ghost) PetscCall(DMLabelHasPoint(ghost, v, &flg));
       else {
         PetscCall(PetscFindInt(v, nleaves, leaves, &loc));
         flg = loc >= 0 ? PETSC_TRUE : PETSC_FALSE;
       }
       /* Not an owned entity, don't make a cell patch. */
-      if (flg) continue;
+      if (flg == PETSC_TRUE) continue;
     }
 
     PetscCall(patch->patchconstructop((void *)patch, dm, v, ht));
@@ -1285,13 +1285,13 @@ static PetscErrorCode PCPatchCreateCellPatches(PC pc)
             PetscBool found;
             /* FIXME: can I do this while iterating over cht? */
             PetscCall(PetscHSetIHas(cht, support[p], &found));
-            if (!found) {
+            if (found == PETSC_FALSE) {
               interior = PETSC_FALSE;
               break;
             }
           }
         }
-        if (interior) {
+        if (interior == PETSC_TRUE) {
           PetscCall(PetscSectionAddDof(intFacetCounts, v, 1));
         } else {
           PetscCall(PetscSectionAddDof(extFacetCounts, v, 1));
@@ -1303,7 +1303,7 @@ static PetscErrorCode PCPatchCreateCellPatches(PC pc)
       PetscHashIterNext(cht, hi);
     }
   }
-  if (isFiredrake) PetscCall(DMLabelDestroyIndex(ghost));
+  if (isFiredrake == PETSC_TRUE) PetscCall(DMLabelDestroyIndex(ghost));
 
   PetscCall(PetscSectionSetUp(cellCounts));
   PetscCall(PetscSectionGetStorageSize(cellCounts, &numCells));
@@ -1355,13 +1355,13 @@ static PetscErrorCode PCPatchCreateCellPatches(PC pc)
             PetscBool found;
             /* FIXME: can I do this while iterating over cht? */
             PetscCall(PetscHSetIHas(cht, support[p], &found));
-            if (!found) {
+            if (found == PETSC_FALSE) {
               interior = PETSC_FALSE;
               break;
             }
           }
         }
-        if (interior) {
+        if (interior == PETSC_TRUE) {
           intFacetsToPatchCell[2 * (ifoff + ifn)]     = support[0];
           intFacetsToPatchCell[2 * (ifoff + ifn) + 1] = support[1];
           intFacetsArray[ifoff + ifn++]               = point;
@@ -1371,7 +1371,7 @@ static PetscErrorCode PCPatchCreateCellPatches(PC pc)
           for (PetscInt p = 0; p < supportSize; p++) {
             PetscBool found;
             PetscCall(PetscHSetIHas(cht, support[p], &found));
-            if (found && support[p] >= cStart && support[p] < cEnd) {
+            if (found == PETSC_TRUE && support[p] >= cStart && support[p] < cEnd) {
               supportCell = support[p];
               break;
             }
@@ -1395,17 +1395,17 @@ static PetscErrorCode PCPatchCreateCellPatches(PC pc)
       PetscInt  cell1  = intFacetsToPatchCell[2 * (ifoff + ifn) + 1];
       PetscBool found0 = PETSC_FALSE, found1 = PETSC_FALSE;
       for (n = 0; n < cdof; n++) {
-        if (!found0 && cell0 == cellsArray[coff + n]) {
+        if (found0 == PETSC_FALSE && cell0 == cellsArray[coff + n]) {
           intFacetsToPatchCell[2 * (ifoff + ifn)] = n;
           found0                                  = PETSC_TRUE;
         }
-        if (!found1 && cell1 == cellsArray[coff + n]) {
+        if (found1 == PETSC_FALSE && cell1 == cellsArray[coff + n]) {
           intFacetsToPatchCell[2 * (ifoff + ifn) + 1] = n;
           found1                                      = PETSC_TRUE;
         }
-        if (found0 && found1) break;
+        if (found0 == PETSC_TRUE && found1 == PETSC_TRUE) break;
       }
-      PetscCheck(found0 && found1, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Didn't manage to find local point numbers for facet support");
+      PetscCheck(found0 == PETSC_TRUE && found1 == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Didn't manage to find local point numbers for facet support");
     }
     for (efn = 0; efn < efdof; efn++) {
       PetscInt  cell0  = extFacetsToPatchCell[efoff + efn];
@@ -1417,7 +1417,7 @@ static PetscErrorCode PCPatchCreateCellPatches(PC pc)
           break;
         }
       }
-      PetscCheck(found0, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Didn't manage to find local point number for exterior facet support");
+      PetscCheck(found0 == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Didn't manage to find local point number for exterior facet support");
     }
   }
   PetscCall(PetscHSetIDestroy(&ht));
@@ -1425,7 +1425,7 @@ static PetscErrorCode PCPatchCreateCellPatches(PC pc)
 
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, numCells, cellsArray, PETSC_OWN_POINTER, &patch->cells));
   PetscCall(PetscObjectSetName((PetscObject)patch->cells, "Patch Cells"));
-  if (patch->viewCells) {
+  if (patch->viewCells == PETSC_TRUE) {
     PetscCall(ObjectView((PetscObject)patch->cellCounts, patch->viewerCells, patch->formatCells));
     PetscCall(ObjectView((PetscObject)patch->cells, patch->viewerCells, patch->formatCells));
   }
@@ -1433,7 +1433,7 @@ static PetscErrorCode PCPatchCreateCellPatches(PC pc)
   PetscCall(PetscObjectSetName((PetscObject)patch->intFacets, "Patch Interior Facets"));
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, 2 * numIntFacets, intFacetsToPatchCell, PETSC_OWN_POINTER, &patch->intFacetsToPatchCell));
   PetscCall(PetscObjectSetName((PetscObject)patch->intFacetsToPatchCell, "Patch Interior Facets local support"));
-  if (patch->viewIntFacets) {
+  if (patch->viewIntFacets == PETSC_TRUE) {
     PetscCall(ObjectView((PetscObject)patch->intFacetCounts, patch->viewerIntFacets, patch->formatIntFacets));
     PetscCall(ObjectView((PetscObject)patch->intFacets, patch->viewerIntFacets, patch->formatIntFacets));
     PetscCall(ObjectView((PetscObject)patch->intFacetsToPatchCell, patch->viewerIntFacets, patch->formatIntFacets));
@@ -1442,13 +1442,13 @@ static PetscErrorCode PCPatchCreateCellPatches(PC pc)
   PetscCall(PetscObjectSetName((PetscObject)patch->extFacets, "Patch Exterior Facets"));
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, numExtFacets, extFacetsToPatchCell, PETSC_OWN_POINTER, &patch->extFacetsToPatchCell));
   PetscCall(PetscObjectSetName((PetscObject)patch->extFacetsToPatchCell, "Patch Exterior Facets local support"));
-  if (patch->viewExtFacets) {
+  if (patch->viewExtFacets == PETSC_TRUE) {
     PetscCall(ObjectView((PetscObject)patch->extFacetCounts, patch->viewerExtFacets, patch->formatExtFacets));
     PetscCall(ObjectView((PetscObject)patch->extFacets, patch->viewerExtFacets, patch->formatExtFacets));
   }
   PetscCall(ISCreateGeneral(PETSC_COMM_SELF, numPoints, pointsArray, PETSC_OWN_POINTER, &patch->points));
   PetscCall(PetscObjectSetName((PetscObject)patch->points, "Patch Points"));
-  if (patch->viewPoints) {
+  if (patch->viewPoints == PETSC_TRUE) {
     PetscCall(ObjectView((PetscObject)patch->pointCounts, patch->viewerPoints, patch->formatPoints));
     PetscCall(ObjectView((PetscObject)patch->points, patch->viewerPoints, patch->formatPoints));
   }
@@ -1546,7 +1546,7 @@ static PetscErrorCode PCPatchCreateCellPatchDiscretisationInfo(PC pc)
   }
 
   isNonlinear = patch->isNonlinear;
-  if (isNonlinear) {
+  if (isNonlinear == PETSC_TRUE) {
     PetscCall(PetscMalloc1(numPoints * Nf, &offsArrayWithAll));
     PetscCall(PetscMalloc1(numDofs, &asmArrayWithAll));
     PetscCall(PetscMalloc1(numDofs, &dofsArrayWithAll));
@@ -1572,7 +1572,7 @@ static PetscErrorCode PCPatchCreateCellPatchDiscretisationInfo(PC pc)
   PetscCall(PetscHSetICreate(&seendofs));
   PetscCall(PetscHSetICreate(&artificialbcs));
 
-  if (!patch->combined) {
+  if (patch->combined == PETSC_FALSE) {
     PetscCall(PetscMalloc1(patch->nsubspaces, &subspaceIndices));
     for (i = 0; i < patch->nsubspaces; ++i) PetscCall(ISGetIndices(patch->isets[i], &subspaceIndices[i]));
   }
@@ -1601,7 +1601,7 @@ static PetscErrorCode PCPatchCreateCellPatchDiscretisationInfo(PC pc)
     PetscCall(PCPatchGetPointDofs(pc, ownedpts, owneddofs, v, subspaceIndices, &patch->subspaces_to_exclude));
     PetscCall(PCPatchGetPointDofs(pc, seenpts, seendofs, v, subspaceIndices, NULL));
     PetscCall(PCPatchComputeSetDifference_Private(owneddofs, seendofs, artificialbcs));
-    if (patch->viewPatches) {
+    if (patch->viewPatches == PETSC_TRUE) {
       PetscHSetI    globalbcdofs;
       PetscHashIter hi;
       MPI_Comm      comm = PetscObjectComm((PetscObject)pc);
@@ -1628,7 +1628,7 @@ static PetscErrorCode PCPatchCreateCellPatchDiscretisationInfo(PC pc)
         PetscCall(PetscSynchronizedPrintf(comm, "%" PetscInt_FMT " ", globalDof));
 
         PetscCall(PetscHSetIHas(globalBcs, globalDof, &flg));
-        if (flg) PetscCall(PetscHSetIAdd(globalbcdofs, globalDof));
+        if (flg == PETSC_TRUE) PetscCall(PetscHSetIAdd(globalbcdofs, globalDof));
       }
       PetscCall(PetscSynchronizedPrintf(comm, "\n"));
       PetscCall(PetscSynchronizedPrintf(comm, "Patch %" PetscInt_FMT ": global BCs:\n", v));
@@ -1678,7 +1678,7 @@ static PetscErrorCode PCPatchCreateCellPatchDiscretisationInfo(PC pc)
           PetscInt  globalDof, localDof;
           PetscBool isGlobalBcDof, isArtificialBcDof;
 
-          if (patch->combined) globalDof = cellDofMap[cell * dofsPerCell + j];
+          if (patch->combined == PETSC_TRUE) globalDof = cellDofMap[cell * dofsPerCell + j];
           else globalDof = subspaceIndices[k][cellDofMap[cell * dofsPerCell + j]];
 
           /* first, check if this is either a globally enforced or locally enforced BC dof */
@@ -1686,7 +1686,7 @@ static PetscErrorCode PCPatchCreateCellPatchDiscretisationInfo(PC pc)
           PetscCall(PetscHSetIHas(artificialbcs, globalDof, &isArtificialBcDof));
 
           /* if it's either, don't ever give it a local dof number */
-          if (isGlobalBcDof || isArtificialBcDof) {
+          if (isGlobalBcDof == PETSC_TRUE || isArtificialBcDof == PETSC_TRUE) {
             dofsArray[globalIndex] = -1; /* don't use this in assembly in this patch */
           } else {
             PetscCall(PetscHMapIGet(ht, globalDof, &localDof));
@@ -1700,7 +1700,7 @@ static PetscErrorCode PCPatchCreateCellPatchDiscretisationInfo(PC pc)
           }
 
           if (patch->local_composition_type == PC_COMPOSITE_MULTIPLICATIVE) {
-            if (isGlobalBcDof) {
+            if (isGlobalBcDof == PETSC_TRUE) {
               dofsArrayWithArtificial[globalIndex] = -1; /* don't use this in assembly in this patch */
             } else {
               PetscCall(PetscHMapIGet(htWithArtificial, globalDof, &localDof));
@@ -1714,7 +1714,7 @@ static PetscErrorCode PCPatchCreateCellPatchDiscretisationInfo(PC pc)
             }
           }
 
-          if (isNonlinear) {
+          if (isNonlinear == PETSC_TRUE) {
             /* Build the dofmap for the function space with _all_ dofs,
                including those in any kind of boundary condition */
             PetscCall(PetscHMapIGet(htWithAll, globalDof, &localDof));
@@ -1735,7 +1735,7 @@ static PetscErrorCode PCPatchCreateCellPatchDiscretisationInfo(PC pc)
       PetscCall(PetscHMapIGetSize(htWithArtificial, &dof));
       PetscCall(PetscSectionSetDof(gtolCountsWithArtificial, v, dof));
     }
-    if (isNonlinear) {
+    if (isNonlinear == PETSC_TRUE) {
       PetscCall(PetscHMapIGetSize(htWithAll, &dof));
       PetscCall(PetscSectionSetDof(gtolCountsWithAll, v, dof));
     }
@@ -1754,7 +1754,7 @@ static PetscErrorCode PCPatchCreateCellPatchDiscretisationInfo(PC pc)
     PetscCall(PetscSectionGetStorageSize(gtolCountsWithArtificial, &numGlobalDofsWithArtificial));
     PetscCall(PetscMalloc1(numGlobalDofsWithArtificial, &globalDofsArrayWithArtificial));
   }
-  if (isNonlinear) {
+  if (isNonlinear == PETSC_TRUE) {
     PetscCall(PetscSectionSetUp(gtolCountsWithAll));
     PetscCall(PetscSectionGetStorageSize(gtolCountsWithAll, &numGlobalDofsWithAll));
     PetscCall(PetscMalloc1(numGlobalDofsWithAll, &globalDofsArrayWithAll));
@@ -1788,14 +1788,14 @@ static PetscErrorCode PCPatchCreateCellPatchDiscretisationInfo(PC pc)
           PetscInt       globalDof;
           const PetscInt localDof = dofsArray[key];
 
-          if (patch->combined) globalDof = cellDofMap[cell * dofsPerCell + j];
+          if (patch->combined == PETSC_TRUE) globalDof = cellDofMap[cell * dofsPerCell + j];
           else globalDof = subspaceIndices[k][cellDofMap[cell * dofsPerCell + j]];
           if (localDof >= 0) PetscCall(PetscHMapISet(ht, globalDof, localDof));
           if (patch->local_composition_type == PC_COMPOSITE_MULTIPLICATIVE) {
             const PetscInt localDofWithArtificial = dofsArrayWithArtificial[key];
             if (localDofWithArtificial >= 0) PetscCall(PetscHMapISet(htWithArtificial, globalDof, localDofWithArtificial));
           }
-          if (isNonlinear) {
+          if (isNonlinear == PETSC_TRUE) {
             const PetscInt localDofWithAll = dofsArrayWithAll[key];
             if (localDofWithAll >= 0) PetscCall(PetscHMapISet(htWithAll, globalDof, localDofWithAll));
           }
@@ -1826,7 +1826,7 @@ static PetscErrorCode PCPatchCreateCellPatchDiscretisationInfo(PC pc)
           PetscHashIterNext(htWithArtificial, hi);
         }
       }
-      if (isNonlinear) {
+      if (isNonlinear == PETSC_TRUE) {
         PetscCall(PetscSectionGetOffset(gtolCountsWithAll, v, &goff));
         PetscHashIterBegin(htWithAll, hi);
         while (!PetscHashIterAtEnd(htWithAll, hi)) {
@@ -1849,7 +1849,7 @@ static PetscErrorCode PCPatchCreateCellPatchDiscretisationInfo(PC pc)
           PetscCall(PetscHMapIGet(htWithArtificial, globalDof, &localDof));
           offsArrayWithArtificial[(ooff + p) * Nf + k] = localDof;
         }
-        if (isNonlinear) {
+        if (isNonlinear == PETSC_TRUE) {
           PetscCall(PetscHMapIGet(htWithAll, globalDof, &localDof));
           offsArrayWithAll[(ooff + p) * Nf + k] = localDof;
         }
@@ -1881,7 +1881,7 @@ static PetscErrorCode PCPatchCreateCellPatchDiscretisationInfo(PC pc)
           for (j = 0; j < dofsPerCell; ++j) {
             PetscInt globalDof, localDof;
 
-            if (patch->combined) globalDof = cellDofMap[cell * dofsPerCell + j];
+            if (patch->combined == PETSC_TRUE) globalDof = cellDofMap[cell * dofsPerCell + j];
             else globalDof = subspaceIndices[k][cellDofMap[cell * dofsPerCell + j]];
             PetscCall(PetscHMapIGet(ht, globalDof, &localDof));
             /* If it's not in the hash table, i.e. is a BC dof,
@@ -1893,7 +1893,7 @@ static PetscErrorCode PCPatchCreateCellPatchDiscretisationInfo(PC pc)
               PetscCall(PetscHMapIGet(htWithArtificial, globalDof, &localDof));
               asmArrayWithArtificial[asmKey] = localDof;
             }
-            if (isNonlinear) {
+            if (isNonlinear == PETSC_TRUE) {
               PetscCall(PetscHMapIGet(htWithAll, globalDof, &localDof));
               asmArrayWithAll[asmKey] = localDof;
             }
@@ -1906,7 +1906,7 @@ static PetscErrorCode PCPatchCreateCellPatchDiscretisationInfo(PC pc)
   if (1 == patch->nsubspaces) {
     PetscCall(PetscArraycpy(asmArray, dofsArray, numDofs));
     if (patch->local_composition_type == PC_COMPOSITE_MULTIPLICATIVE) PetscCall(PetscArraycpy(asmArrayWithArtificial, dofsArrayWithArtificial, numDofs));
-    if (isNonlinear) PetscCall(PetscArraycpy(asmArrayWithAll, dofsArrayWithAll, numDofs));
+    if (isNonlinear == PETSC_TRUE) PetscCall(PetscArraycpy(asmArrayWithAll, dofsArrayWithAll, numDofs));
   }
 
   PetscCall(PetscHMapIDestroy(&ht));
@@ -1916,15 +1916,15 @@ static PetscErrorCode PCPatchCreateCellPatchDiscretisationInfo(PC pc)
   PetscCall(ISRestoreIndices(points, &pointsArray));
   PetscCall(PetscFree(dofsArray));
   if (patch->local_composition_type == PC_COMPOSITE_MULTIPLICATIVE) PetscCall(PetscFree(dofsArrayWithArtificial));
-  if (isNonlinear) PetscCall(PetscFree(dofsArrayWithAll));
-  if (!patch->combined) {
+  if (isNonlinear == PETSC_TRUE) PetscCall(PetscFree(dofsArrayWithAll));
+  if (patch->combined == PETSC_FALSE) {
     for (i = 0; i < patch->nsubspaces; ++i) PetscCall(ISRestoreIndices(patch->isets[i], &subspaceIndices[i]));
     PetscCall(PetscFree(subspaceIndices));
   }
   /* Create placeholder section for map from points to patch dofs */
   PetscCall(PetscSectionCreate(PETSC_COMM_SELF, &patch->patchSection));
   PetscCall(PetscSectionSetNumFields(patch->patchSection, patch->nsubspaces));
-  if (patch->combined) {
+  if (patch->combined == PETSC_TRUE) {
     PetscInt numFields;
     PetscCall(PetscSectionGetNumFields(patch->dofSection[0], &numFields));
     PetscCheck(numFields == patch->nsubspaces, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Mismatch between number of section fields %" PetscInt_FMT " and number of subspaces %" PetscInt_FMT, numFields, patch->nsubspaces);
@@ -1976,7 +1976,7 @@ static PetscErrorCode PCPatchCreateCellPatchDiscretisationInfo(PC pc)
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, numDofs, asmArrayWithArtificial, PETSC_OWN_POINTER, &patch->dofsWithArtificial));
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, numPoints * Nf, offsArrayWithArtificial, PETSC_OWN_POINTER, &patch->offsWithArtificial));
   }
-  if (isNonlinear) {
+  if (isNonlinear == PETSC_TRUE) {
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, numGlobalDofsWithAll, globalDofsArrayWithAll, PETSC_OWN_POINTER, &patch->gtolWithAll));
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, numDofs, asmArrayWithAll, PETSC_OWN_POINTER, &patch->dofsWithAll));
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, numPoints * Nf, offsArrayWithAll, PETSC_OWN_POINTER, &patch->offsWithAll));
@@ -1992,7 +1992,7 @@ static PetscErrorCode PCPatchCreateMatrix_Private(PC pc, PetscInt point, Mat *ma
   const char *prefix = NULL;
 
   PetscFunctionBegin;
-  if (withArtificial) {
+  if (withArtificial == PETSC_TRUE) {
     /* would be nice if we could create a rectangular matrix of size numDofsWithArtificial x numDofs here */
     PetscInt pStart;
     PetscCall(PetscSectionGetChart(patch->gtolCountsWithArtificial, &pStart, NULL));
@@ -2013,15 +2013,15 @@ static PetscErrorCode PCPatchCreateMatrix_Private(PC pc, PetscInt point, Mat *ma
   else if (!patch->sub_mat_type) PetscCall(MatSetType(*mat, MATDENSE));
   PetscCall(MatSetSizes(*mat, rsize, csize, rsize, csize));
   PetscCall(PetscObjectTypeCompare((PetscObject)*mat, MATDENSE, &flg));
-  if (!flg) PetscCall(PetscObjectTypeCompare((PetscObject)*mat, MATSEQDENSE, &flg));
+  if (flg == PETSC_FALSE) PetscCall(PetscObjectTypeCompare((PetscObject)*mat, MATSEQDENSE, &flg));
   /* Sparse patch matrices */
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscBT         bt;
     PetscInt       *dnnz      = NULL;
     const PetscInt *dofsArray = NULL;
     PetscInt        pStart, pEnd, ncell, offset, c, i, j;
 
-    if (withArtificial) {
+    if (withArtificial == PETSC_TRUE) {
       PetscCall(ISGetIndices(patch->dofsWithArtificial, &dofsArray));
     } else {
       PetscCall(ISGetIndices(patch->dofs, &dofsArray));
@@ -2200,7 +2200,7 @@ static PetscErrorCode PCPatchCreateMatrix_Private(PC pc, PetscInt point, Mat *ma
       PetscCall(MatDestroy(&preallocator));
     }
     PetscCall(PetscLogEventEnd(PC_Patch_Prealloc, pc, 0, 0, 0));
-    if (withArtificial) {
+    if (withArtificial == PETSC_TRUE) {
       PetscCall(ISRestoreIndices(patch->dofsWithArtificial, &dofsArray));
     } else {
       PetscCall(ISRestoreIndices(patch->dofs, &dofsArray));
@@ -2219,7 +2219,7 @@ static PetscErrorCode PCPatchComputeFunction_DMPlex_Private(PC pc, PetscInt patc
   PetscInt        Nf = patch->nsubspaces, Np, poff, p, f;
 
   PetscFunctionBegin;
-  PetscCheck(!patch->precomputeElementTensors, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Precomputing element tensors not implemented with DMPlex compute function");
+  PetscCheck(patch->precomputeElementTensors == PETSC_FALSE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Precomputing element tensors not implemented with DMPlex compute function");
   PetscCall(PCGetDM(pc, &dm));
   PetscCall(DMConvert(dm, DMPLEX, &plex));
   dm = plex;
@@ -2242,7 +2242,7 @@ static PetscErrorCode PCPatchComputeFunction_DMPlex_Private(PC pc, PetscInt patc
   }
   PetscCall(ISRestoreIndices(patch->points, &parray));
   PetscCall(ISRestoreIndices(patch->offs, &oarray));
-  if (patch->viewSection) PetscCall(ObjectView((PetscObject)patch->patchSection, patch->viewerSection, patch->formatSection));
+  if (patch->viewSection == PETSC_TRUE) PetscCall(ObjectView((PetscObject)patch->patchSection, patch->viewerSection, patch->formatSection));
   PetscCall(DMPlexComputeResidual_Patch_Internal(dm, patch->patchSection, cellIS, 0.0, x, NULL, F, ctx));
   PetscCall(DMDestroy(&dm));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2347,7 +2347,7 @@ PetscErrorCode PCPatchComputeFunction_Internal(PC pc, Vec x, Vec F, PetscInt poi
   PetscCall(ISRestoreIndices(patch->dofs, &dofsArray));
   PetscCall(ISRestoreIndices(patch->dofsWithAll, &dofsArrayWithAll));
   PetscCall(ISRestoreIndices(patch->cells, &cellsArray));
-  if (patch->viewMatrix) {
+  if (patch->viewMatrix == PETSC_TRUE) {
     char name[PETSC_MAX_PATH_LEN];
 
     PetscCall(PetscSNPrintf(name, PETSC_MAX_PATH_LEN - 1, "Patch vector for Point %" PetscInt_FMT, point));
@@ -2389,7 +2389,7 @@ static PetscErrorCode PCPatchComputeOperator_DMPlex_Private(PC pc, PetscInt patc
   }
   PetscCall(ISRestoreIndices(patch->points, &parray));
   PetscCall(ISRestoreIndices(patch->offs, &oarray));
-  if (patch->viewSection) PetscCall(ObjectView((PetscObject)patch->patchSection, patch->viewerSection, patch->formatSection));
+  if (patch->viewSection == PETSC_TRUE) PetscCall(ObjectView((PetscObject)patch->patchSection, patch->viewerSection, patch->formatSection));
   /* TODO Shut off MatViewFromOptions() in MatAssemblyEnd() here */
   PetscCall(DMPlexComputeJacobian_Patch_Internal(dm, patch->patchSection, patch->patchSection, cellIS, 0.0, 0.0, x, NULL, J, J, ctx));
   PetscCall(DMDestroy(&dm));
@@ -2410,12 +2410,12 @@ PetscErrorCode PCPatchComputeOperator_Internal(PC pc, Vec x, Mat mat, PetscInt p
   PetscCall(PetscLogEventBegin(PC_Patch_ComputeOp, pc, 0, 0, 0));
   isNonlinear = patch->isNonlinear;
   PetscCheck(patch->usercomputeop || patch->usercomputeopintfacet || patch->usercomputeopextfacet, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call PCPatchSetComputeOperator(), PCPatchSetComputeOperatorInteriorFacets(), or PCPatchSetComputeOperatorExteriorFacets() to set callback");
-  if (withArtificial) {
+  if (withArtificial == PETSC_TRUE) {
     PetscCall(ISGetIndices(patch->dofsWithArtificial, &dofsArray));
   } else {
     PetscCall(ISGetIndices(patch->dofs, &dofsArray));
   }
-  if (isNonlinear) PetscCall(ISGetIndices(patch->dofsWithAll, &dofsArrayWithAll));
+  if (isNonlinear == PETSC_TRUE) PetscCall(ISGetIndices(patch->dofsWithAll, &dofsArrayWithAll));
   PetscCall(ISGetIndices(patch->cells, &cellsArray));
   PetscCall(PetscSectionGetChart(patch->cellCounts, &pStart, &pEnd));
 
@@ -2430,7 +2430,7 @@ PetscErrorCode PCPatchComputeOperator_Internal(PC pc, Vec x, Mat mat, PetscInt p
   }
   PetscCall(MatZeroEntries(mat));
   if (patch->usercomputeop) {
-    if (patch->precomputeElementTensors) {
+    if (patch->precomputeElementTensors == PETSC_TRUE) {
       PetscInt           i;
       PetscInt           ndof = patch->totalDofsPerCell;
       const PetscScalar *elementTensors;
@@ -2475,7 +2475,7 @@ PetscErrorCode PCPatchComputeOperator_Internal(PC pc, Vec x, Mat mat, PetscInt p
       /* FIXME: Pull this malloc out. */
       PetscCall(PetscMalloc1(2 * patch->totalDofsPerCell * numIntFacets, &facetDofs));
       if (dofsArrayWithAll) PetscCall(PetscMalloc1(2 * patch->totalDofsPerCell * numIntFacets, &facetDofsWithAll));
-      if (patch->precomputeElementTensors) {
+      if (patch->precomputeElementTensors == PETSC_TRUE) {
         PetscInt           nFacetDof = 2 * patch->totalDofsPerCell;
         const PetscScalar *elementTensors;
 
@@ -2568,24 +2568,24 @@ PetscErrorCode PCPatchComputeOperator_Internal(PC pc, Vec x, Mat mat, PetscInt p
   PetscCall(MatAssemblyBegin(mat, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(mat, MAT_FINAL_ASSEMBLY));
 
-  if (!(withArtificial || isNonlinear) && patch->denseinverse) {
+  if (!(withArtificial == PETSC_TRUE || isNonlinear == PETSC_TRUE) && patch->denseinverse == PETSC_TRUE) {
     MatFactorInfo info;
     PetscBool     flg;
     PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATSEQDENSE, &flg));
-    PetscCheck(flg, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Invalid Mat type for dense inverse");
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Invalid Mat type for dense inverse");
     PetscCall(MatFactorInfoInitialize(&info));
     PetscCall(MatLUFactor(mat, NULL, NULL, &info));
     PetscCall(MatSeqDenseInvertFactors_Private(mat));
   }
   PetscCall(ISDestroy(&patch->cellIS));
-  if (withArtificial) {
+  if (withArtificial == PETSC_TRUE) {
     PetscCall(ISRestoreIndices(patch->dofsWithArtificial, &dofsArray));
   } else {
     PetscCall(ISRestoreIndices(patch->dofs, &dofsArray));
   }
-  if (isNonlinear) PetscCall(ISRestoreIndices(patch->dofsWithAll, &dofsArrayWithAll));
+  if (isNonlinear == PETSC_TRUE) PetscCall(ISRestoreIndices(patch->dofsWithAll, &dofsArrayWithAll));
   PetscCall(ISRestoreIndices(patch->cells, &cellsArray));
-  if (patch->viewMatrix) {
+  if (patch->viewMatrix == PETSC_TRUE) {
     char name[PETSC_MAX_PATH_LEN];
 
     PetscCall(PetscSNPrintf(name, PETSC_MAX_PATH_LEN - 1, "Patch matrix for Point %" PetscInt_FMT, point));
@@ -2812,9 +2812,9 @@ static PetscErrorCode PCSetUp_PATCH_Linear(PC pc)
   const char *prefix;
 
   PetscFunctionBegin;
-  if (!pc->setupcalled) {
-    PetscCheck(patch->save_operators || !patch->denseinverse, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Can't have dense inverse without save operators");
-    if (!patch->denseinverse) {
+  if (pc->setupcalled == PETSC_FALSE) {
+    PetscCheck(patch->save_operators == PETSC_TRUE || patch->denseinverse == PETSC_FALSE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Can't have dense inverse without save operators");
+    if (patch->denseinverse == PETSC_FALSE) {
       PetscCall(PetscMalloc1(patch->npatch, &patch->solver));
       PetscCall(PCGetOptionsPrefix(pc, &prefix));
       for (PetscInt i = 0; i < patch->npatch; ++i) {
@@ -2833,11 +2833,11 @@ static PetscErrorCode PCSetUp_PATCH_Linear(PC pc)
       }
     }
   }
-  if (patch->save_operators) {
-    if (patch->precomputeElementTensors) PetscCall(PCPatchPrecomputePatchTensors_Private(pc));
+  if (patch->save_operators == PETSC_TRUE) {
+    if (patch->precomputeElementTensors == PETSC_TRUE) PetscCall(PCPatchPrecomputePatchTensors_Private(pc));
     for (PetscInt i = 0; i < patch->npatch; ++i) {
       PetscCall(PCPatchComputeOperator_Internal(pc, NULL, patch->mat[i], i, PETSC_FALSE));
-      if (!patch->denseinverse) {
+      if (patch->denseinverse == PETSC_FALSE) {
         PetscCall(KSPSetOperators((KSP)patch->solver[i], patch->mat[i], patch->mat[i]));
       } else if (patch->mat[i] && !patch->densesolve) {
         /* Setup matmult callback */
@@ -2867,7 +2867,7 @@ static PetscErrorCode PCSetUp_PATCH_Linear(PC pc)
 
       PetscCall(MatGetSize(matSquare, &dof, NULL));
       PetscCall(ISCreateStride(PETSC_COMM_SELF, dof, 0, 1, &rowis));
-      if (pc->setupcalled) {
+      if (pc->setupcalled == PETSC_TRUE) {
         PetscCall(MatCreateSubMatrix(matSquare, rowis, patch->dofMappingWithoutToWithArtificial[i], MAT_REUSE_MATRIX, &patch->matWithArtificial[i]));
       } else {
         PetscCall(MatCreateSubMatrix(matSquare, rowis, patch->dofMappingWithoutToWithArtificial[i], MAT_INITIAL_MATRIX, &patch->matWithArtificial[i]));
@@ -2886,7 +2886,7 @@ static PetscErrorCode PCSetUp_PATCH(PC pc)
   PetscInt  maxDof = -1, maxDofWithArtificial = -1;
 
   PetscFunctionBegin;
-  if (!pc->setupcalled) {
+  if (pc->setupcalled == PETSC_FALSE) {
     PetscInt pStart, pEnd, p;
 
     PetscCall(PetscLogEventBegin(PC_Patch_CreatePatches, pc, 0, 0, 0));
@@ -2968,7 +2968,7 @@ static PetscErrorCode PCSetUp_PATCH(PC pc)
     PetscCall(PetscSectionGetChart(patch->gtolCounts, &pStart, &pEnd));
 
     if (patch->local_composition_type == PC_COMPOSITE_MULTIPLICATIVE) PetscCall(PetscMalloc1(patch->npatch, &patch->dofMappingWithoutToWithArtificial));
-    if (isNonlinear) PetscCall(PetscMalloc1(patch->npatch, &patch->dofMappingWithoutToWithAll));
+    if (isNonlinear == PETSC_TRUE) PetscCall(PetscMalloc1(patch->npatch, &patch->dofMappingWithoutToWithAll));
     for (p = pStart; p < pEnd; ++p) {
       PetscInt dof;
 
@@ -3013,7 +3013,7 @@ static PetscErrorCode PCSetUp_PATCH(PC pc)
       }
     }
     for (p = pStart; p < pEnd; ++p) {
-      if (isNonlinear) {
+      if (isNonlinear == PETSC_TRUE) {
         const PetscInt *gtolArray, *gtolArrayWithAll = NULL;
         PetscInt        numPatchDofs, offset;
         PetscInt        numPatchDofsWithAll, offsetWithAll;
@@ -3057,14 +3057,14 @@ static PetscErrorCode PCSetUp_PATCH(PC pc)
     PetscCall(VecSetUp(patch->patchRHS));
     PetscCall(VecCreateSeq(PETSC_COMM_SELF, maxDof, &patch->patchUpdate));
     PetscCall(VecSetUp(patch->patchUpdate));
-    if (patch->save_operators) {
+    if (patch->save_operators == PETSC_TRUE) {
       PetscCall(PetscMalloc1(patch->npatch, &patch->mat));
       for (PetscInt i = 0; i < patch->npatch; ++i) PetscCall(PCPatchCreateMatrix_Private(pc, i, &patch->mat[i], PETSC_FALSE));
     }
     PetscCall(PetscLogEventEnd(PC_Patch_CreatePatches, pc, 0, 0, 0));
 
     /* If desired, calculate weights for dof multiplicity */
-    if (patch->partition_of_unity) {
+    if (patch->partition_of_unity == PETSC_TRUE) {
       PetscScalar *input  = NULL;
       PetscScalar *output = NULL;
       Vec          global;
@@ -3103,7 +3103,7 @@ static PetscErrorCode PCSetUp_PATCH(PC pc)
       PetscCall(VecRestoreArray(global, &input));
       PetscCall(VecDestroy(&global));
     }
-    if (patch->local_composition_type == PC_COMPOSITE_MULTIPLICATIVE && patch->save_operators && !patch->isNonlinear) PetscCall(PetscMalloc1(patch->npatch, &patch->matWithArtificial));
+    if (patch->local_composition_type == PC_COMPOSITE_MULTIPLICATIVE && patch->save_operators == PETSC_TRUE && patch->isNonlinear == PETSC_FALSE) PetscCall(PetscMalloc1(patch->npatch, &patch->matWithArtificial));
   }
   PetscCall((*patch->setupsolver)(pc));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -3117,12 +3117,12 @@ static PetscErrorCode PCApply_PATCH_Linear(PC pc, PetscInt i, Vec x, Vec y)
   PetscInt  m, n;
 
   PetscFunctionBegin;
-  if (patch->denseinverse) {
+  if (patch->denseinverse == PETSC_TRUE) {
     PetscCall((*patch->densesolve)(patch->mat[i], x, y));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   ksp = (KSP)patch->solver[i];
-  if (!patch->save_operators) {
+  if (patch->save_operators == PETSC_FALSE) {
     Mat mat;
 
     PetscCall(PCPatchCreateMatrix_Private(pc, i, &mat, PETSC_FALSE));
@@ -3146,7 +3146,7 @@ static PetscErrorCode PCApply_PATCH_Linear(PC pc, PetscInt i, Vec x, Vec y)
   PetscCall(KSPSolve(ksp, x, y));
   PetscCall(KSPCheckSolve(ksp, pc, y));
   PetscCall(PetscLogEventEnd(PC_Patch_Solve, pc, 0, 0, 0));
-  if (!patch->save_operators) {
+  if (patch->save_operators == PETSC_FALSE) {
     PC pc;
     PetscCall(KSPSetOperators(ksp, NULL, NULL));
     PetscCall(KSPGetPC(ksp, &pc));
@@ -3163,7 +3163,7 @@ static PetscErrorCode PCUpdateMultiplicative_PATCH_Linear(PC pc, PetscInt i, Pet
   PetscInt  n, m;
 
   PetscFunctionBegin;
-  if (patch->save_operators) {
+  if (patch->save_operators == PETSC_TRUE) {
     multMat = patch->matWithArtificial[i];
   } else {
     /*Very inefficient, hopefully we can just assemble the rectangular matrix in the first place.*/
@@ -3189,7 +3189,7 @@ static PetscErrorCode PCUpdateMultiplicative_PATCH_Linear(PC pc, PetscInt i, Pet
   PetscCall(MatMult(multMat, patch->patchUpdate, patch->patchRHSWithArtificial));
   PetscCall(VecScale(patch->patchRHSWithArtificial, -1.0));
   PetscCall(PCPatch_ScatterLocal_Private(pc, i + pStart, patch->patchRHSWithArtificial, patch->localRHS, ADD_VALUES, SCATTER_REVERSE, SCATTER_WITHARTIFICIAL));
-  if (!patch->save_operators) PetscCall(MatDestroy(&multMat));
+  if (patch->save_operators == PETSC_FALSE) PetscCall(MatDestroy(&multMat));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3200,7 +3200,7 @@ static PetscErrorCode PCApply_PATCH(PC pc, Vec x, Vec y)
   PetscScalar       *localRHS     = NULL;
   PetscScalar       *globalUpdate = NULL;
   const PetscInt    *bcNodes      = NULL;
-  PetscInt           nsweep       = patch->symmetrise_sweep ? 2 : 1;
+  PetscInt           nsweep       = patch->symmetrise_sweep == PETSC_TRUE ? 2 : 1;
   PetscInt           start[2]     = {0, 0};
   PetscInt           end[2]       = {-1, -1};
   const PetscInt     inc[2]       = {1, -1};
@@ -3214,7 +3214,7 @@ static PetscErrorCode PCApply_PATCH(PC pc, Vec x, Vec y)
   /* start, end, inc have 2 entries to manage a second backward sweep if we symmetrize */
   end[0]   = patch->npatch;
   start[1] = patch->npatch - 1;
-  if (patch->user_patches) {
+  if (patch->user_patches == PETSC_TRUE) {
     PetscCall(ISGetLocalSize(patch->iterationSet, &end[0]));
     start[1] = end[0] - 1;
     PetscCall(ISGetIndices(patch->iterationSet, &iterationSet));
@@ -3232,7 +3232,7 @@ static PetscErrorCode PCApply_PATCH(PC pc, Vec x, Vec y)
   PetscCall(PetscLogEventBegin(PC_Patch_Solve, pc, 0, 0, 0));
   for (sweep = 0; sweep < nsweep; sweep++) {
     for (j = start[sweep]; j * inc[sweep] < end[sweep] * inc[sweep]; j += inc[sweep]) {
-      PetscInt i = patch->user_patches ? iterationSet[j] : j;
+      PetscInt i = patch->user_patches == PETSC_TRUE ? iterationSet[j] : j;
       PetscInt start, len;
 
       PetscCall(PetscSectionGetDof(patch->gtolCounts, i + pStart, &len));
@@ -3247,9 +3247,9 @@ static PetscErrorCode PCApply_PATCH(PC pc, Vec x, Vec y)
     }
   }
   PetscCall(PetscLogEventEnd(PC_Patch_Solve, pc, 0, 0, 0));
-  if (patch->user_patches) PetscCall(ISRestoreIndices(patch->iterationSet, &iterationSet));
+  if (patch->user_patches == PETSC_TRUE) PetscCall(ISRestoreIndices(patch->iterationSet, &iterationSet));
   /* XXX: should we do this on the global vector? */
-  if (patch->partition_of_unity) PetscCall(VecPointwiseMult(patch->localUpdate, patch->localUpdate, patch->dof_weights));
+  if (patch->partition_of_unity == PETSC_TRUE) PetscCall(VecPointwiseMult(patch->localUpdate, patch->localUpdate, patch->dof_weights));
   /* Now patch->localUpdate contains the solution of the patch solves, so we need to combine them all. */
   PetscCall(VecSet(y, 0.0));
   PetscCall(VecGetArray(y, &globalUpdate));
@@ -3429,18 +3429,18 @@ static PetscErrorCode PCSetFromOptions_PATCH(PC pc, PetscOptionItems PetscOption
 
   PetscCall(PetscSNPrintf(option, PETSC_MAX_PATH_LEN, "-%s_patch_local_type", patch->classname));
   PetscCall(PetscOptionsEnum(option, "Type of local solver composition (additive or multiplicative)", "PCPatchSetLocalComposition", PCCompositeTypes, (PetscEnum)loctype, (PetscEnum *)&loctype, &flg));
-  if (flg) PetscCall(PCPatchSetLocalComposition(pc, loctype));
+  if (flg == PETSC_TRUE) PetscCall(PCPatchSetLocalComposition(pc, loctype));
   PetscCall(PetscSNPrintf(option, PETSC_MAX_PATH_LEN, "-%s_patch_dense_inverse", patch->classname));
   PetscCall(PetscOptionsBool(option, "Compute inverses of patch matrices and apply directly? Ignores KSP/PC settings on patch.", "PCPatchSetDenseInverse", patch->denseinverse, &patch->denseinverse, &flg));
   PetscCall(PetscSNPrintf(option, PETSC_MAX_PATH_LEN, "-%s_patch_construct_dim", patch->classname));
   PetscCall(PetscOptionsInt(option, "What dimension of mesh point to construct patches by? (0 = vertices)", "PCPATCH", patch->dim, &patch->dim, &dimflg));
   PetscCall(PetscSNPrintf(option, PETSC_MAX_PATH_LEN, "-%s_patch_construct_codim", patch->classname));
   PetscCall(PetscOptionsInt(option, "What co-dimension of mesh point to construct patches by? (0 = cells)", "PCPATCH", patch->codim, &patch->codim, &codimflg));
-  PetscCheck(!dimflg || !codimflg, comm, PETSC_ERR_ARG_WRONG, "Can only set one of dimension or co-dimension");
+  PetscCheck(dimflg == PETSC_FALSE || codimflg == PETSC_FALSE, comm, PETSC_ERR_ARG_WRONG, "Can only set one of dimension or co-dimension");
 
   PetscCall(PetscSNPrintf(option, PETSC_MAX_PATH_LEN, "-%s_patch_construct_type", patch->classname));
   PetscCall(PetscOptionsEnum(option, "How should the patches be constructed?", "PCPatchSetConstructType", PCPatchConstructTypes, (PetscEnum)patchConstructionType, (PetscEnum *)&patchConstructionType, &flg));
-  if (flg) PetscCall(PCPatchSetConstructType(pc, patchConstructionType, NULL, NULL));
+  if (flg == PETSC_TRUE) PetscCall(PCPatchSetConstructType(pc, patchConstructionType, NULL, NULL));
 
   PetscCall(PetscSNPrintf(option, PETSC_MAX_PATH_LEN, "-%s_patch_vanka_dim", patch->classname));
   PetscCall(PetscOptionsInt(option, "Topological dimension of entities for Vanka to ignore", "PCPATCH", patch->vankadim, &patch->vankadim, &flg));
@@ -3453,7 +3453,7 @@ static PetscErrorCode PCSetFromOptions_PATCH(PC pc, PetscOptionItems PetscOption
 
   PetscCall(PetscSNPrintf(option, PETSC_MAX_PATH_LEN, "-%s_patch_sub_mat_type", patch->classname));
   PetscCall(PetscOptionsFList(option, "Matrix type for patch solves", "PCPatchSetSubMatType", MatList, NULL, sub_mat_type, sizeof(sub_mat_type), &flg));
-  if (flg) PetscCall(PCPatchSetSubMatType(pc, sub_mat_type));
+  if (flg == PETSC_TRUE) PetscCall(PCPatchSetSubMatType(pc, sub_mat_type));
 
   PetscCall(PetscSNPrintf(option, PETSC_MAX_PATH_LEN, "-%s_patch_symmetrise_sweep", patch->classname));
   PetscCall(PetscOptionsBool(option, "Go start->end, end->start?", "PCPATCH", patch->symmetrise_sweep, &patch->symmetrise_sweep, &flg));
@@ -3468,8 +3468,8 @@ static PetscErrorCode PCSetFromOptions_PATCH(PC pc, PetscOptionItems PetscOption
   PetscCall(PetscMalloc1(nfields, &ifields));
   PetscCall(PetscSNPrintf(option, PETSC_MAX_PATH_LEN, "-%s_patch_exclude_subspaces", patch->classname));
   PetscCall(PetscOptionsGetIntArray(((PetscObject)pc)->options, ((PetscObject)pc)->prefix, option, ifields, &nfields, &flg));
-  PetscCheck(!flg || !(patchConstructionType == PC_PATCH_USER), comm, PETSC_ERR_ARG_INCOMP, "We cannot support excluding a subspace with user patches because we do not index patches with a mesh point");
-  if (flg) {
+  PetscCheck(flg == PETSC_FALSE || !(patchConstructionType == PC_PATCH_USER), comm, PETSC_ERR_ARG_INCOMP, "We cannot support excluding a subspace with user patches because we do not index patches with a mesh point");
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscHSetIClear(patch->subspaces_to_exclude));
     for (k = 0; k < nfields; k++) PetscCall(PetscHSetIAdd(patch->subspaces_to_exclude, ifields[k]));
   }
@@ -3500,11 +3500,11 @@ static PetscErrorCode PCSetUpOnBlocks_PATCH(PC pc)
   KSPConvergedReason reason;
 
   PetscFunctionBegin;
-  if (!patch->save_operators) {
+  if (patch->save_operators == PETSC_FALSE) {
     /* Can't do this here because the sub KSPs don't have an operator attached yet. */
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (patch->denseinverse) {
+  if (patch->denseinverse == PETSC_TRUE) {
     /* No solvers */
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -3527,7 +3527,7 @@ static PetscErrorCode PCView_PATCH(PC pc, PetscViewer viewer)
   PetscFunctionBegin;
   /* TODO Redo tabbing with set tbas in new style */
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (!isascii) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isascii == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)pc), &rank));
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(PetscViewerASCIIPrintf(viewer, "Subspace Correction preconditioner with %" PetscInt_FMT " patches\n", patch->npatch));
@@ -3536,23 +3536,23 @@ static PetscErrorCode PCView_PATCH(PC pc, PetscViewer viewer)
   } else {
     PetscCall(PetscViewerASCIIPrintf(viewer, "Schwarz type: additive\n"));
   }
-  if (patch->partition_of_unity) PetscCall(PetscViewerASCIIPrintf(viewer, "Weighting by partition of unity\n"));
+  if (patch->partition_of_unity == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "Weighting by partition of unity\n"));
   else PetscCall(PetscViewerASCIIPrintf(viewer, "Not weighting by partition of unity\n"));
-  if (patch->symmetrise_sweep) PetscCall(PetscViewerASCIIPrintf(viewer, "Symmetrising sweep (start->end, then end->start)\n"));
+  if (patch->symmetrise_sweep == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "Symmetrising sweep (start->end, then end->start)\n"));
   else PetscCall(PetscViewerASCIIPrintf(viewer, "Not symmetrising sweep\n"));
-  if (!patch->precomputeElementTensors) PetscCall(PetscViewerASCIIPrintf(viewer, "Not precomputing element tensors (overlapping cells rebuilt in every patch assembly)\n"));
+  if (patch->precomputeElementTensors == PETSC_FALSE) PetscCall(PetscViewerASCIIPrintf(viewer, "Not precomputing element tensors (overlapping cells rebuilt in every patch assembly)\n"));
   else PetscCall(PetscViewerASCIIPrintf(viewer, "Precomputing element tensors (each cell assembled only once)\n"));
-  if (!patch->save_operators) PetscCall(PetscViewerASCIIPrintf(viewer, "Not saving patch operators (rebuilt every PCApply)\n"));
+  if (patch->save_operators == PETSC_FALSE) PetscCall(PetscViewerASCIIPrintf(viewer, "Not saving patch operators (rebuilt every PCApply)\n"));
   else PetscCall(PetscViewerASCIIPrintf(viewer, "Saving patch operators (rebuilt every PCSetUp)\n"));
   if (patch->patchconstructop == PCPatchConstruct_Star) PetscCall(PetscViewerASCIIPrintf(viewer, "Patch construction operator: star\n"));
   else if (patch->patchconstructop == PCPatchConstruct_Vanka) PetscCall(PetscViewerASCIIPrintf(viewer, "Patch construction operator: Vanka\n"));
   else if (patch->patchconstructop == PCPatchConstruct_User) PetscCall(PetscViewerASCIIPrintf(viewer, "Patch construction operator: user-specified\n"));
   else PetscCall(PetscViewerASCIIPrintf(viewer, "Patch construction operator: unknown\n"));
 
-  if (patch->denseinverse) {
+  if (patch->denseinverse == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "Explicitly forming dense inverse and applying patch solver via MatMult.\n"));
   } else {
-    if (patch->isNonlinear) {
+    if (patch->isNonlinear == PETSC_TRUE) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "SNES on patches (all same):\n"));
     } else {
       PetscCall(PetscViewerASCIIPrintf(viewer, "KSP on patches (all same):\n"));

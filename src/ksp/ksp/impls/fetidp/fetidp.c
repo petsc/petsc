@@ -203,7 +203,7 @@ PetscErrorCode KSPFETIDPSetInnerBDDC(KSP ksp, PC pc)
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
   PetscValidHeaderSpecific(pc, PC_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCBDDC, &isbddc));
-  PetscCheck(isbddc, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_WRONG, "KSPFETIDPSetInnerBDDC need a PCBDDC preconditioner");
+  PetscCheck(isbddc == PETSC_TRUE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_WRONG, "KSPFETIDPSetInnerBDDC need a PCBDDC preconditioner");
   PetscTryMethod(ksp, "KSPFETIDPSetInnerBDDC_C", (KSP, PC), (ksp, pc));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -273,7 +273,7 @@ static PetscErrorCode KSPFETIDPCheckOperators(KSP ksp, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCheckSameComm(ksp, 1, viewer, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  PetscCheck(isascii, comm, PETSC_ERR_SUP, "Unsupported viewer");
+  PetscCheck(isascii == PETSC_TRUE, comm, PETSC_ERR_SUP, "Unsupported viewer");
   PetscCall(PetscViewerASCIIPrintf(viewer, "----------FETI-DP MAT  --------------\n"));
   PetscCall(PetscViewerASCIIAddTab(viewer, 2));
   PetscCall(KSPGetOperators(fetidp->innerksp, &F, NULL));
@@ -285,7 +285,7 @@ static PetscErrorCode KSPFETIDPCheckOperators(KSP ksp, PetscViewer viewer)
   PetscCall(PetscViewerASCIIPrintf(viewer, "----------FETI-DP TESTS--------------\n"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "All tests should return zero!\n"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "FETIDP MAT context in the "));
-  if (fetidp->fully_redundant) {
+  if (fetidp->fully_redundant == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "fully redundant case for lagrange multipliers.\n"));
   } else {
     PetscCall(PetscViewerASCIIPrintf(viewer, "Non-fully redundant case for lagrange multiplier.\n"));
@@ -325,7 +325,7 @@ static PetscErrorCode KSPFETIDPCheckOperators(KSP ksp, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "A: CHECK glob to loc (p): % 1.14e\n", (double)rval));
   }
 
-  if (fetidp->fully_redundant) {
+  if (fetidp->fully_redundant == PETSC_TRUE) {
     PetscCall(VecSet(fetidp_global, 0.0));
     PetscCall(VecSet(fetidpmat_ctx->lambda_local, 0.5));
     PetscCall(VecScatterBegin(fetidpmat_ctx->l2g_lambda, fetidpmat_ctx->lambda_local, fetidp_global, ADD_VALUES, SCATTER_FORWARD));
@@ -467,7 +467,7 @@ static PetscErrorCode KSPFETIDPCheckOperators(KSP ksp, PetscViewer viewer)
   PetscCall(VecNorm(pcis->vec1_global, NORM_INFINITY, &val));
   PetscCall(PetscViewerASCIIPrintf(viewer, "E: CHECK infty norm of R^T_D P_D: % 1.14e\n", (double)val));
 
-  if (!fetidp->fully_redundant) {
+  if (fetidp->fully_redundant == PETSC_FALSE) {
     /******************************************************************/
     /* TEST F: It should holds B_{delta}B^T_{D,delta}=I               */
     /* Corollary thm 14 Mandel Tezaur and Dohrmann 2005               */
@@ -534,13 +534,13 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
 
   PetscCall(KSPGetOperators(ksp, &A, &Ap));
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATIS, &ismatis));
-  PetscCheck(ismatis, PetscObjectComm((PetscObject)ksp), PETSC_ERR_USER, "Amat should be of type MATIS");
+  PetscCheck(ismatis == PETSC_TRUE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_USER, "Amat should be of type MATIS");
 
   /* Quiet return if the matrix states are unchanged.
      Needed only for the saddle point case since it uses MatZeroRows
      on a matrix that may not have changed */
   PetscCall(MatStateCompareUpdate(A, &fetidp->matstate, &same));
-  if (same) PetscFunctionReturn(PETSC_SUCCESS);
+  if (same == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   fetidp->statechanged = fetidp->saddlepoint;
 
   /* see if we have some fields attached */
@@ -566,7 +566,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
     }
   }
 
-  if (!fetidp->saddlepoint) {
+  if (fetidp->saddlepoint == PETSC_FALSE) {
     PetscCall(PCSetOperators(fetidp->innerbddc, A, A));
   } else {
     Mat          nA, lA, PPmat;
@@ -670,8 +670,8 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
 
       /* if the user requested the entire pressure,
          remove the interior pressure dofs from II (or pII) */
-      if (allp) {
-        if (ploc) {
+      if (allp == PETSC_TRUE) {
+        if (ploc == PETSC_TRUE) {
           IS nII;
           PetscCall(ISDifference(II, lPall, &nII));
           PetscCall(ISDestroy(&II));
@@ -683,7 +683,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
           pII = nII;
         }
       }
-      if (ploc) {
+      if (ploc == PETSC_TRUE) {
         PetscCall(ISDifference(lPall, II, &lP));
         PetscCall(PetscObjectCompose((PetscObject)fetidp->innerbddc, "__KSPFETIDP_lP", (PetscObject)lP));
       } else {
@@ -718,7 +718,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
       }
       PetscCall(PetscObjectCompose((PetscObject)fetidp->innerbddc, "__KSPFETIDP_aP", (PetscObject)Pall));
 
-      if (flip) {
+      if (flip == PETSC_TRUE) {
         PetscInt npl;
         PetscCall(ISGetLocalSize(Pall, &npl));
         PetscCall(ISGetIndices(Pall, &idxs));
@@ -737,7 +737,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
       /* local selected pressures in subdomain-wise and global ordering */
       PetscCall(PetscArrayzero(matis->sf_leafdata, n));
       PetscCall(PetscArrayzero(matis->sf_rootdata, nl));
-      if (!ploc) {
+      if (ploc == PETSC_FALSE) {
         PetscInt *widxs2;
 
         PetscCheck(pP, PetscObjectComm((PetscObject)ksp), PETSC_ERR_PLIB, "Missing parallel pressure IS");
@@ -781,7 +781,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
          of a Stokes harmonic for the Dirichlet preconditioner
          Need to extract the interior velocity dofs in interior dofs ordering (iV)
          and interior pressure dofs in local ordering (iP) */
-      if (!allp) {
+      if (allp == PETSC_FALSE) {
         ISLocalToGlobalMapping l2g_t;
 
         PetscCall(ISDifference(lPall, lP, &is1));
@@ -846,7 +846,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
       PetscCall(ISDestroy(&II));
 
       /* save CSR information for the pressure BDDC solver (if any) */
-      if (schp) {
+      if (schp == PETSC_TRUE) {
         PetscInt np, nt;
 
         PetscCall(MatGetSize(matis->A, &nt, NULL));
@@ -943,7 +943,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
     /* Operators for pressure preconditioner */
     if (totP) {
       /* Extract pressure block if needed */
-      if (!pisz) {
+      if (pisz == PETSC_FALSE) {
         Mat C;
         IS  nzrows = NULL;
 
@@ -956,7 +956,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
           PetscCall(ISDestroy(&nzrows));
           if (!i) pisz = PETSC_TRUE;
         }
-        if (!pisz) {
+        if (pisz == PETSC_FALSE) {
           PetscCall(MatScale(C, -1.)); /* i.e. Almost Incompressible Elasticity, Stokes discretized with Q1xQ1_stabilized, Biot... */
           PetscCall(PetscObjectCompose((PetscObject)fetidp->innerbddc, "__KSPFETIDP_C", (PetscObject)C));
         }
@@ -970,7 +970,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
         PetscBool save;
 
         PetscCall(PetscObjectQuery((PetscObject)fetidp->innerbddc, "__KSPFETIDP_aP", (PetscObject *)&P));
-        if (!pisz) {
+        if (pisz == PETSC_FALSE) {
           IS       F, V, Ps;
           PetscInt m, M;
 
@@ -1008,9 +1008,9 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
         Mat C;
 
         PetscCall(PetscObjectQuery((PetscObject)fetidp->innerbddc, "__KSPFETIDP_C", (PetscObject *)&C));
-        if (!schp && C) { /* non-zero pressure block, most likely Almost Incompressible Elasticity */
+        if (schp == PETSC_FALSE && C) { /* non-zero pressure block, most likely Almost Incompressible Elasticity */
           PetscCall(KSPFETIDPSetPressureOperator(ksp, C));
-        } else if (!pisz && schp) { /* we need the whole pressure mass matrix to define the interface BDDC */
+        } else if (pisz == PETSC_FALSE && schp == PETSC_TRUE) { /* we need the whole pressure mass matrix to define the interface BDDC */
           IS P;
 
           PetscCall(PetscObjectQuery((PetscObject)fetidp->innerbddc, "__KSPFETIDP_aP", (PetscObject *)&P));
@@ -1056,14 +1056,14 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
         PetscCheck(pam == am || pam == pl || pam == pIl, PETSC_COMM_SELF, PETSC_ERR_USER, "Invalid number of local rows %" PetscInt_FMT " for pressure matrix! Supported are %" PetscInt_FMT ", %" PetscInt_FMT " or %" PetscInt_FMT, pam, am, pl, pIl);
         PetscCheck(pan == an || pan == pl || pan == pIl, PETSC_COMM_SELF, PETSC_ERR_USER, "Invalid number of local columns %" PetscInt_FMT " for pressure matrix! Supported are %" PetscInt_FMT ", %" PetscInt_FMT " or %" PetscInt_FMT, pan, an, pl, pIl);
         if (PAM == AM) { /* monolithic ordering, restrict to pressure */
-          if (schp) {
+          if (schp == PETSC_TRUE) {
             PetscCall(MatCreateSubMatrix(PPmat, Pall, Pall, MAT_INITIAL_MATRIX, &C));
             PetscCall(MatNullSpacePropagateAny_Private(PPmat, Pall, C));
           } else {
             PetscCall(MatCreateSubMatrix(PPmat, fetidp->pP, fetidp->pP, MAT_INITIAL_MATRIX, &C));
           }
-        } else if (pAg == PAM) { /* global ordering for pressure only */
-          if (!allp && !schp) {  /* solving for interface pressure only */
+        } else if (pAg == PAM) {                            /* global ordering for pressure only */
+          if (allp == PETSC_FALSE && schp == PETSC_FALSE) { /* solving for interface pressure only */
             IS restr;
 
             PetscCall(ISRenumber(fetidp->pP, NULL, NULL, &restr));
@@ -1074,7 +1074,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
             C = PPmat;
           }
         } else if (pIg == PAM) { /* global ordering for selected pressure only */
-          PetscCheck(!schp, PetscObjectComm((PetscObject)ksp), PETSC_ERR_PLIB, "Need the entire matrix");
+          PetscCheck(schp == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_PLIB, "Need the entire matrix");
           PetscCall(PetscObjectReference((PetscObject)PPmat));
           C = PPmat;
         } else SETERRQ(PetscObjectComm((PetscObject)ksp), PETSC_ERR_USER, "Unable to use the pressure matrix");
@@ -1114,7 +1114,7 @@ static PetscErrorCode KSPSetUp_FETIDP(KSP ksp)
      needed in the saddle-point case. This should be replaced
      by a better logic when the FETI-DP matrix and preconditioner will
      have their own classes */
-  if (pcbddc->new_primal_space || fetidp->statechanged) {
+  if (pcbddc->new_primal_space == PETSC_TRUE || fetidp->statechanged == PETSC_TRUE) {
     Mat F; /* the FETI-DP matrix */
     PC  D; /* the FETI-DP preconditioner */
     PetscCall(KSPReset(fetidp->innerksp));
@@ -1127,7 +1127,7 @@ static PetscErrorCode KSPSetUp_FETIDP(KSP ksp)
     PetscCall(MatCreateVecs(F, &fetidp->innerksp->vec_rhs, &fetidp->innerksp->vec_sol));
     PetscCall(MatDestroy(&F));
     PetscCall(PCDestroy(&D));
-    if (fetidp->check) {
+    if (fetidp->check == PETSC_TRUE) {
       PetscViewer viewer;
 
       if (!pcbddc->dbg_viewer) {
@@ -1165,7 +1165,7 @@ static PetscErrorCode KSPSolve_FETIDP(KSP ksp)
 
   PetscFunctionBegin;
   PetscCall(PetscCitationsRegister(citation, &cited));
-  if (fetidp->saddlepoint) PetscCall(PetscCitationsRegister(citation2, &cited2));
+  if (fetidp->saddlepoint == PETSC_TRUE) PetscCall(PetscCitationsRegister(citation2, &cited2));
   PetscCall(KSPGetOperators(ksp, &A, NULL));
   PetscCall(KSPGetRhs(ksp, &B));
   PetscCall(KSPGetSolution(ksp, &X));
@@ -1173,7 +1173,7 @@ static PetscErrorCode KSPSolve_FETIDP(KSP ksp)
   PetscCall(KSPGetRhs(fetidp->innerksp, &Bl));
   PetscCall(KSPGetSolution(fetidp->innerksp, &Xl));
   PetscCall(PCBDDCMatFETIDPGetRHS(F, B, Bl));
-  if (ksp->transpose_solve) {
+  if (ksp->transpose_solve == PETSC_TRUE) {
     PetscCall(KSPSolveTranspose(fetidp->innerksp, Bl, Xl));
   } else {
     PetscCall(KSPSolve(fetidp->innerksp, Bl, Xl));
@@ -1251,7 +1251,7 @@ static PetscErrorCode KSPView_FETIDP(KSP ksp, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  fully redundant: %d\n", fetidp->fully_redundant));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  saddle point:    %d\n", fetidp->saddlepoint));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Inner KSP solver details\n"));
@@ -1259,7 +1259,7 @@ static PetscErrorCode KSPView_FETIDP(KSP ksp, PetscViewer viewer)
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(KSPView(fetidp->innerksp, viewer));
   PetscCall(PetscViewerASCIIPopTab(viewer));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "Inner BDDC solver details\n"));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "Inner BDDC solver details\n"));
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(PCView(fetidp->innerbddc, viewer));
   PetscCall(PetscViewerASCIIPopTab(viewer));
@@ -1274,7 +1274,7 @@ static PetscErrorCode KSPSetFromOptions_FETIDP(KSP ksp, PetscOptionItems PetscOp
   /* set options prefixes for the inner objects, since the parent prefix will be valid at this point */
   PetscCall(PetscObjectSetOptionsPrefix((PetscObject)fetidp->innerksp, ((PetscObject)ksp)->prefix));
   PetscCall(PetscObjectAppendOptionsPrefix((PetscObject)fetidp->innerksp, "fetidp_"));
-  if (!fetidp->userbddc) {
+  if (fetidp->userbddc == PETSC_FALSE) {
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)fetidp->innerbddc, ((PetscObject)ksp)->prefix));
     PetscCall(PetscObjectAppendOptionsPrefix((PetscObject)fetidp->innerbddc, "fetidp_bddc_"));
   }

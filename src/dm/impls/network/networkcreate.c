@@ -131,7 +131,7 @@ static PetscErrorCode VecView_Network_MPI(DM networkdm, Vec X, PetscViewer viewe
   /* iterate over vertices */
   for (v = vStart; v < vEnd; v++) {
     PetscCall(DMNetworkIsGhostVertex(networkdm, v, &ghostvtex));
-    if (ghostvtex) continue;
+    if (ghostvtex == PETSC_TRUE) continue;
     PetscCall(DMNetworkGetComponent(networkdm, v, ALL_COMPONENTS, NULL, NULL, &nvar));
     if (!nvar) continue;
 
@@ -204,11 +204,11 @@ static PetscErrorCode VecView_Network(Vec v, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)v, VECSEQ, &isseq));
 
   /* Use VecView_Network if the viewer is ASCII; use VecView_Seq/MPI for other viewer formats */
-  if (isascii) {
-    if (isseq) PetscCall(VecView_Network_Seq(dm, v, viewer));
+  if (isascii == PETSC_TRUE) {
+    if (isseq == PETSC_TRUE) PetscCall(VecView_Network_Seq(dm, v, viewer));
     else PetscCall(VecView_Network_MPI(dm, v, viewer));
   } else {
-    if (isseq) PetscCall(VecView_Seq(v, viewer));
+    if (isseq == PETSC_TRUE) PetscCall(VecView_Seq(v, viewer));
     else PetscCall(VecView_MPI(v, viewer));
   }
   PetscFunctionReturn(PETSC_SUCCESS);

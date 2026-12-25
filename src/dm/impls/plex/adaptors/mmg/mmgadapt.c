@@ -39,12 +39,12 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Mmg_Plex(DM dm, Vec vertexMetric, DMLa
   if (bdLabel) {
     PetscCall(PetscObjectGetName((PetscObject)bdLabel, &bdLabelName));
     PetscCall(PetscStrcmp(bdLabelName, bdName, &flg));
-    PetscCheck(!flg, comm, PETSC_ERR_ARG_WRONG, "\"%s\" cannot be used as label for boundary facets", bdLabelName);
+    PetscCheck(flg == PETSC_FALSE, comm, PETSC_ERR_ARG_WRONG, "\"%s\" cannot be used as label for boundary facets", bdLabelName);
   }
   if (rgLabel) {
     PetscCall(PetscObjectGetName((PetscObject)rgLabel, &rgLabelName));
     PetscCall(PetscStrcmp(rgLabelName, rgName, &flg));
-    PetscCheck(!flg, comm, PETSC_ERR_ARG_WRONG, "\"%s\" cannot be used as label for element tags", rgLabelName);
+    PetscCheck(flg == PETSC_FALSE, comm, PETSC_ERR_ARG_WRONG, "\"%s\" cannot be used as label for element tags", rgLabelName);
   }
 
   /* Get mesh information */
@@ -94,7 +94,7 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Mmg_Plex(DM dm, Vec vertexMetric, DMLa
     PetscInt *closure = NULL, closureSize, cl;
 
     PetscCall(DMLabelHasPoint(bdLabel, f, &hasPoint));
-    if (!hasPoint || f < fStart || f >= fEnd) continue;
+    if (hasPoint == PETSC_FALSE || f < fStart || f >= fEnd) continue;
     numFaceTags++;
 
     PetscCall(DMPlexGetTransitiveClosure(dm, f, PETSC_TRUE, &closureSize, &closure));
@@ -109,7 +109,7 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Mmg_Plex(DM dm, Vec vertexMetric, DMLa
     PetscInt *closure = NULL, closureSize, cl;
 
     PetscCall(DMLabelHasPoint(bdLabel, f, &hasPoint));
-    if (!hasPoint || f < fStart || f >= fEnd) continue;
+    if (hasPoint == PETSC_FALSE || f < fStart || f >= fEnd) continue;
 
     PetscCall(DMPlexGetTransitiveClosure(dm, f, PETSC_TRUE, &closureSize, &closure));
     for (cl = 0; cl < closureSize * 2; cl += 2) {
@@ -118,7 +118,7 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Mmg_Plex(DM dm, Vec vertexMetric, DMLa
     PetscCall(DMPlexRestoreTransitiveClosure(dm, f, PETSC_TRUE, &closureSize, &closure));
     PetscCall(DMLabelGetValue(bdLabel, f, &faceTags[numFaceTags++]));
   }
-  if (flg) PetscCall(DMLabelDestroy(&bdLabel));
+  if (flg == PETSC_TRUE) PetscCall(DMLabelDestroy(&bdLabel));
 
   /* Get cell tags */
   PetscCall(PetscCalloc2(numVertices, &verTags, numCells, &cellTags));
@@ -134,9 +134,9 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Mmg_Plex(DM dm, Vec vertexMetric, DMLa
   for (v = 0; v < (vEnd - vStart); ++v) {
     for (i = 0, k = 0; i < dim; ++i) {
       for (j = i; j < dim; ++j) {
-        if (isotropic) {
+        if (isotropic == PETSC_TRUE) {
           if (i == j) {
-            if (uniform) metric[Neq * v + k] = PetscRealPart(met[0]);
+            if (uniform == PETSC_TRUE) metric[Neq * v + k] = PetscRealPart(met[0]);
             else metric[Neq * v + k] = PetscRealPart(met[v]);
           } else metric[Neq * v + k] = 0.0;
         } else {
@@ -251,8 +251,8 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Mmg_Plex(DM dm, Vec vertexMetric, DMLa
   PetscCall(DMPlexGetDepthStratum(*dmNew, 0, &vStart, &vEnd));
 
   /* Rebuild boundary labels */
-  PetscCall(DMCreateLabel(*dmNew, flg ? bdName : bdLabelName));
-  PetscCall(DMGetLabel(*dmNew, flg ? bdName : bdLabelName, &bdLabelNew));
+  PetscCall(DMCreateLabel(*dmNew, flg == PETSC_TRUE ? bdName : bdLabelName));
+  PetscCall(DMGetLabel(*dmNew, flg == PETSC_TRUE ? bdName : bdLabelName, &bdLabelNew));
   for (i = 0; i < numFacesNew; i++) {
     PetscInt        numCoveredPoints, numFaces = 0, facePoints[3];
     const PetscInt *coveredPoints = NULL;

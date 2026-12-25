@@ -70,7 +70,7 @@ static PetscErrorCode CheckGloballyCurveSorted(MPI_Comm comm, PetscInt spaceDim,
   PetscMPIInt    size;
 
   PetscFunctionBeginUser;
-  PetscAssert(!useTags || !n || tags, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "useTags is set but tags is NULL on a process with %" PetscInt_FMT " cells", n);
+  PetscAssert(useTags == PETSC_FALSE || !n || tags, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "useTags is set but tags is NULL on a process with %" PetscInt_FMT " cells", n);
   PetscCallMPI(MPI_Comm_size(comm, &size));
   for (PetscInt d = 0; d < 3; ++d) {
     lo[d] = PETSC_MAX_REAL;
@@ -103,7 +103,7 @@ static PetscErrorCode CheckGloballyCurveSorted(MPI_Comm comm, PetscInt spaceDim,
     }
     codes[c] = (PetscInt64)((TestZEncode1(q[0]) << 2) | (TestZEncode1(q[1]) << 1) | TestZEncode1(q[2]));
   }
-  for (PetscInt c = 1; c < n; ++c) PetscCheck(codes[c - 1] < codes[c] || (codes[c - 1] == codes[c] && (!useTags || tags[c - 1] < tags[c])), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Local curve keys not ascending at %" PetscInt_FMT, c);
+  for (PetscInt c = 1; c < n; ++c) PetscCheck(codes[c - 1] < codes[c] || (codes[c - 1] == codes[c] && (useTags == PETSC_FALSE || tags[c - 1] < tags[c])), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Local curve keys not ascending at %" PetscInt_FMT, c);
 
   // Exchange each rank's key range. The counts identify empty ranks without reserving a sentinel
   // value, because PETSC_INT64_MAX is itself a valid Morton code.
@@ -117,7 +117,7 @@ static PetscErrorCode CheckGloballyCurveSorted(MPI_Comm comm, PetscInt spaceDim,
     mine[1] = n ? codes[n - 1] : 0;
     PetscCallMPI(MPI_Allgather(mine, 2, MPIU_INT64, bounds, 2, MPIU_INT64, comm));
   }
-  if (useTags) {
+  if (useTags == PETSC_TRUE) {
     PetscInt mine[2];
 
     PetscCall(PetscMalloc1(2 * size, &tagbounds));
@@ -129,10 +129,10 @@ static PetscErrorCode CheckGloballyCurveSorted(MPI_Comm comm, PetscInt spaceDim,
     PetscBool ordered;
 
     if (!counts[r]) continue;
-    ordered = prevmax < bounds[2 * r] || (prevmax == bounds[2 * r] && (!useTags || prevtag < tagbounds[2 * r]));
-    PetscCheck(ordered, comm, PETSC_ERR_PLIB, "Curve order broken across ranks before rank %d", r);
+    ordered = prevmax < bounds[2 * r] || (prevmax == bounds[2 * r] && (useTags == PETSC_FALSE || prevtag < tagbounds[2 * r]));
+    PetscCheck(ordered == PETSC_TRUE, comm, PETSC_ERR_PLIB, "Curve order broken across ranks before rank %d", r);
     prevmax = bounds[2 * r + 1];
-    if (useTags) prevtag = tagbounds[2 * r + 1];
+    if (useTags == PETSC_TRUE) prevtag = tagbounds[2 * r + 1];
   }
   PetscCall(PetscFree(tagbounds));
   PetscCall(PetscFree(counts));
@@ -158,13 +158,13 @@ static PetscErrorCode TestFromCentroids(MPI_Comm comm, PetscInt N, PetscBool all
   // The other puts every cell on rank 0, which is what reading a mesh serially and building in
   // parallel produces, and which leaves every other rank with nothing to sample.
   for (PetscInt g = 0; g < NCells; ++g)
-    if (allOnRank0 ? rank == 0 : g % size == rank) ++numCells;
+    if (allOnRank0 == PETSC_TRUE ? rank == 0 : g % size == rank) ++numCells;
   PetscCall(PetscMalloc2(PetscMax(1, numCells) * 3, &centroids, PetscMax(1, numCells), &tags));
   {
     PetscInt c = 0;
 
     for (PetscInt g = 0; g < NCells; ++g) {
-      if (allOnRank0 ? rank != 0 : g % size != rank) continue;
+      if (allOnRank0 == PETSC_TRUE ? rank != 0 : g % size != rank) continue;
       centroids[c * 3 + 0] = (PetscReal)(g % N) + 0.5;
       centroids[c * 3 + 1] = (PetscReal)((g / N) % N) + 0.5;
       centroids[c * 3 + 2] = (PetscReal)(g / (N * N)) + 0.5;
@@ -865,7 +865,7 @@ int main(int argc, char **argv)
   PetscCall(TestNoCells(comm));
   PetscCall(TestHighCoordinateDim(comm));
   PetscCall(TestNoCoordinates(comm));
-  if (overflow) PetscCall(TestSampleOverflow(comm, overflowCells));
+  if (overflow == PETSC_TRUE) PetscCall(TestSampleOverflow(comm, overflowCells));
   PetscCall(PetscFinalize());
   return 0;
 }

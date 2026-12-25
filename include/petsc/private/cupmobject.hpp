@@ -78,7 +78,7 @@ inline UseCUPMHostAllocGuard<T>::UseCUPMHostAllocGuard(bool useit) noexcept : v_
     PetscTrMalloc = [](std::size_t sz, PetscBool clear, int, const char *, const char *, void **ptr) {
       PetscFunctionBegin;
       PetscCallCUPM(cupmMallocHost(ptr, sz));
-      if (clear) std::memset(*ptr, 0, sz);
+      if (clear == PETSC_TRUE) std::memset(*ptr, 0, sz);
       PetscFunctionReturn(PETSC_SUCCESS);
     };
     PetscTrFree = [](void *ptr, int, const char *, const char *) {
@@ -402,11 +402,11 @@ inline PetscErrorCode CUPMObject<T>::CheckPointerMatchesMemType_(const void *ptr
 
     PetscCall(PetscCUPMGetMemType(ptr, &ptr_mtype, nullptr, &managed));
     if (mtype == PETSC_MEMTYPE_HOST) {
-      PetscCheck(managed || PetscMemTypeHost(ptr_mtype), PETSC_COMM_SELF, PETSC_ERR_POINTER, "Pointer %p declared as %s does not match actual memtype %s", ptr, PetscMemTypeToString(mtype), PetscMemTypeToString(ptr_mtype));
+      PetscCheck(managed == PETSC_TRUE || PetscMemTypeHost(ptr_mtype) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_POINTER, "Pointer %p declared as %s does not match actual memtype %s", ptr, PetscMemTypeToString(mtype), PetscMemTypeToString(ptr_mtype));
     } else if (mtype == PETSC_MEMTYPE_DEVICE) {
       // generic "device" memory should only care if the actual memtype is also generically
       // "device"
-      PetscCheck(managed || PetscMemTypeDevice(ptr_mtype), PETSC_COMM_SELF, PETSC_ERR_POINTER, "Pointer %p declared as %s does not match actual memtype %s", ptr, PetscMemTypeToString(mtype), PetscMemTypeToString(ptr_mtype));
+      PetscCheck(managed == PETSC_TRUE || PetscMemTypeDevice(ptr_mtype) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_POINTER, "Pointer %p declared as %s does not match actual memtype %s", ptr, PetscMemTypeToString(mtype), PetscMemTypeToString(ptr_mtype));
     } else {
       PetscCheck(mtype == ptr_mtype, PETSC_COMM_SELF, PETSC_ERR_POINTER, "Pointer %p declared as %s does not match actual memtype %s", ptr, PetscMemTypeToString(mtype), PetscMemTypeToString(ptr_mtype));
     }

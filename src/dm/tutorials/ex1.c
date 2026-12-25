@@ -57,7 +57,7 @@ int main(int argc, char **argv)
 #endif
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-star_stencil", &flg, NULL));
-  if (flg) stype = DMDA_STENCIL_STAR;
+  if (flg == PETSC_TRUE) stype = DMDA_STENCIL_STAR;
 
   /* Create distributed array and get vectors */
   PetscCall(DMDACreate2d(PETSC_COMM_WORLD, bx, by, stype, M, N, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &da));
@@ -79,7 +79,7 @@ int main(int argc, char **argv)
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-view_global", &flg, NULL));
-  if (flg) { /* view global vector in natural ordering */
+  if (flg == PETSC_TRUE) { /* view global vector in natural ordering */
     PetscCall(VecView(global, PETSC_VIEWER_STDOUT_WORLD));
   }
   PetscCall(DMView(da, viewer));

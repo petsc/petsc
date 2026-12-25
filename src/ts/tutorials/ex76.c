@@ -1486,7 +1486,7 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *user)
   PetscCall(PetscFEDestroy(&fe[PRES]));
   PetscCall(PetscFEDestroy(&fe[TEMP]));
 
-  if (user->hasNullSpace) {
+  if (user->hasNullSpace == PETSC_TRUE) {
     PetscObject  pressure;
     MatNullSpace nullspacePres;
 
@@ -1525,7 +1525,7 @@ static PetscErrorCode RemoveDiscretePressureNullspace_Private(TS ts, Vec u)
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &dm));
   PetscCall(DMGetApplicationContext(dm, &user));
-  if (!user->hasNullSpace) PetscFunctionReturn(PETSC_SUCCESS);
+  if (user->hasNullSpace == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(CreatePressureNullSpace(dm, 1, 1, &nullsp));
   PetscCall(MatNullSpaceRemove(nullsp, u));
   PetscCall(MatNullSpaceDestroy(&nullsp));
@@ -1623,7 +1623,7 @@ int main(int argc, char **argv)
 
   PetscCall(DMCreateGlobalVector(dm, &u));
   PetscCall(PetscObjectSetName((PetscObject)u, "Numerical Solution"));
-  if (user.hasNullSpace) PetscCall(DMSetNullSpaceConstructor(dm, 1, CreatePressureNullSpace));
+  if (user.hasNullSpace == PETSC_TRUE) PetscCall(DMSetNullSpaceConstructor(dm, 1, CreatePressureNullSpace));
 
   PetscCall(DMTSSetBoundaryLocal(dm, DMPlexTSComputeBoundary, &user));
   PetscCall(DMTSSetIFunctionLocal(dm, DMPlexTSComputeIFunctionFEM, &user));

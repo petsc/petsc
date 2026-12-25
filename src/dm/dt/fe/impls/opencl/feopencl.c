@@ -182,16 +182,16 @@ static PetscErrorCode PetscFEOpenCLGenerateIntegrationCode(PetscFE fem, char **s
                                   "  /* FEM data */\n"
                                   "  __local %s        u_i[%d]; //[N_t*N_bt];       // Coefficients $u_i$ of the field $u|_{\\mathcal{T}} = \\sum_i u_i \\phi_i$\n",
                                   &count, numeric_str, N_t * N_b * N_c));
-  if (useAux) {
+  if (useAux == PETSC_TRUE) {
     PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "  __local %s        a_i[%d]; //[N_t];            // Coefficients $a_i$ of the auxiliary field $a|_{\\mathcal{T}} = \\sum_i a_i \\phi^R_i$\n", &count, numeric_str, N_t));
   }
-  if (useF0) {
+  if (useF0 == PETSC_TRUE) {
     PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail,
                                     "  /* Intermediate calculations */\n"
                                     "  __local %s         f_0[%d]; //[N_t*N_sqc];      // $f_0(u(x_q), \\nabla u(x_q)) |J(x_q)| w_q$\n",
                                     &count, numeric_str, N_t * N_q));
   }
-  if (useF1) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "  __local %s%d       f_1[%d]; //[N_t*N_sqc];      // $f_1(u(x_q), \\nabla u(x_q)) |J(x_q)| w_q$\n", &count, numeric_str, dim, N_t * N_q));
+  if (useF1 == PETSC_TRUE) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "  __local %s%d       f_1[%d]; //[N_t*N_sqc];      // $f_1(u(x_q), \\nabla u(x_q)) |J(x_q)| w_q$\n", &count, numeric_str, dim, N_t * N_q));
   /* TODO: If using elasticity, put in mu/lambda coefficients */
   PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail,
                                   "  /* Output data */\n"
@@ -223,7 +223,7 @@ static PetscErrorCode PetscFEOpenCLGenerateIntegrationCode(PetscFE fem, char **s
                                   "      u_i[offset+tidx] = coefficients[(Goffset*N_bt)+batch*N_t*N_b+offset+tidx];\n"
                                   "    }\n",
                                   &count));
-  if (useAux) {
+  if (useAux == PETSC_TRUE) {
     PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail,
                                     "    /* Load coefficients a_i for this cell */\n"
                                     "    /* TODO: This should not be N_t here, it should be N_bc*N_comp_aux */\n"
@@ -239,16 +239,16 @@ static PetscErrorCode PetscFEOpenCLGenerateIntegrationCode(PetscFE fem, char **s
                                   "      const int cell          = c*N_bl*N_b + blqidx;\n"
                                   "      const int fidx          = (cell*N_q + qidx)*N_comp + cidx;\n",
                                   &count));
-  if (useField) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      %s  u[%d]; //[N_comp];     // $u(x_q)$, Value of the field at $x_q$\n", &count, numeric_str, N_c));
-  if (useFieldDer) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      %s%d   gradU[%d]; //[N_comp]; // $\\nabla u(x_q)$, Value of the field gradient at $x_q$\n", &count, numeric_str, dim, N_c));
-  if (useFieldAux) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      %s  a[%d]; //[1];     // $a(x_q)$, Value of the auxiliary fields at $x_q$\n", &count, numeric_str, 1));
-  if (useFieldDerAux) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      %s%d   gradA[%d]; //[1]; // $\\nabla a(x_q)$, Value of the auxiliary field gradient at $x_q$\n", &count, numeric_str, dim, 1));
+  if (useField == PETSC_TRUE) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      %s  u[%d]; //[N_comp];     // $u(x_q)$, Value of the field at $x_q$\n", &count, numeric_str, N_c));
+  if (useFieldDer == PETSC_TRUE) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      %s%d   gradU[%d]; //[N_comp]; // $\\nabla u(x_q)$, Value of the field gradient at $x_q$\n", &count, numeric_str, dim, N_c));
+  if (useFieldAux == PETSC_TRUE) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      %s  a[%d]; //[1];     // $a(x_q)$, Value of the auxiliary fields at $x_q$\n", &count, numeric_str, 1));
+  if (useFieldDerAux == PETSC_TRUE) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      %s%d   gradA[%d]; //[1]; // $\\nabla a(x_q)$, Value of the auxiliary field gradient at $x_q$\n", &count, numeric_str, dim, 1));
   PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail,
                                   "\n"
                                   "      for (int comp = 0; comp < N_comp; ++comp) {\n",
                                   &count));
-  if (useField) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "        u[comp] = 0.0;\n", &count));
-  if (useFieldDer) {
+  if (useField == PETSC_TRUE) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "        u[comp] = 0.0;\n", &count));
+  if (useFieldDer == PETSC_TRUE) {
     switch (dim) {
     case 1:
       PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "        gradU[comp].x = 0.0;\n", &count));
@@ -262,8 +262,8 @@ static PetscErrorCode PetscFEOpenCLGenerateIntegrationCode(PetscFE fem, char **s
     }
   }
   PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      }\n", &count));
-  if (useFieldAux) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      a[0] = 0.0;\n", &count));
-  if (useFieldDerAux) {
+  if (useFieldAux == PETSC_TRUE) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      a[0] = 0.0;\n", &count));
+  if (useFieldDerAux == PETSC_TRUE) {
     switch (dim) {
     case 1:
       PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      gradA[0].x = 0.0;\n", &count));
@@ -285,8 +285,8 @@ static PetscErrorCode PetscFEOpenCLGenerateIntegrationCode(PetscFE fem, char **s
                                   "          const int uidx = cell*N_bt + b;\n"
                                   "          %s%d   realSpaceDer;\n\n",
                                   &count, numeric_str, dim));
-  if (useField) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "          u[comp] += u_i[uidx]*phi_i[pidx];\n", &count));
-  if (useFieldDer) {
+  if (useField == PETSC_TRUE) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "          u[comp] += u_i[uidx]*phi_i[pidx];\n", &count));
+  if (useFieldDer == PETSC_TRUE) {
     switch (dim) {
     case 2:
       PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail,
@@ -312,20 +312,20 @@ static PetscErrorCode PetscFEOpenCLGenerateIntegrationCode(PetscFE fem, char **s
                                   "        }\n"
                                   "      }\n",
                                   &count));
-  if (useFieldAux) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "          a[0] += a_i[cell];\n", &count));
+  if (useFieldAux == PETSC_TRUE) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "          a[0] += a_i[cell];\n", &count));
   /* Calculate residual at quadrature points: Should be generated by an weak form engine */
   PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      /* Process values at quadrature points */\n", &count));
   switch (op) {
   case LAPLACIAN:
-    if (useF0) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      f_0[fidx] = 4.0;\n", &count));
-    if (useF1) {
-      if (useAux) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      f_1[fidx] = a[0]*gradU[cidx];\n", &count));
+    if (useF0 == PETSC_TRUE) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      f_0[fidx] = 4.0;\n", &count));
+    if (useF1 == PETSC_TRUE) {
+      if (useAux == PETSC_TRUE) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      f_1[fidx] = a[0]*gradU[cidx];\n", &count));
       else PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      f_1[fidx] = gradU[cidx];\n", &count));
     }
     break;
   case ELASTICITY:
-    if (useF0) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      f_0[fidx] = 4.0;\n", &count));
-    if (useF1) {
+    if (useF0 == PETSC_TRUE) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      f_0[fidx] = 4.0;\n", &count));
+    if (useF1 == PETSC_TRUE) {
       switch (dim) {
       case 2:
         PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail,
@@ -366,8 +366,8 @@ static PetscErrorCode PetscFEOpenCLGenerateIntegrationCode(PetscFE fem, char **s
   default:
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "PDE operator %d is not supported", op);
   }
-  if (useF0) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      f_0[fidx] *= detJ[cell]*w;\n", &count));
-  if (useF1) {
+  if (useF0 == PETSC_TRUE) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      f_0[fidx] *= detJ[cell]*w;\n", &count));
+  if (useF1 == PETSC_TRUE) {
     switch (dim) {
     case 1:
       PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "      f_1[fidx].x *= detJ[cell]*w;\n", &count));
@@ -399,8 +399,8 @@ static PetscErrorCode PetscFEOpenCLGenerateIntegrationCode(PetscFE fem, char **s
                                   "        %s%d   realSpaceDer;\n\n",
                                   &count, numeric_str, dim));
 
-  if (useF0) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "        e_i += phi_i[pidx]*f_0[fidx];\n", &count));
-  if (useF1) {
+  if (useF0 == PETSC_TRUE) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "        e_i += phi_i[pidx]*f_0[fidx];\n", &count));
+  if (useF1 == PETSC_TRUE) {
     switch (dim) {
     case 2:
       PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail,
@@ -451,7 +451,7 @@ static PetscErrorCode PetscFEOpenCLGetIntegrationKernel(PetscFE fem, PetscBool u
   PetscCall(PetscFEGetTileSizes(fem, NULL, &N_bl, NULL, NULL));
   PetscCall(PetscFEOpenCLGenerateIntegrationCode(fem, &buffer, 8192, useAux, N_bl));
   PetscCall(PetscOptionsHasName(((PetscObject)fem)->options, ((PetscObject)fem)->prefix, "-petscfe_opencl_kernel_print", &flg));
-  if (flg) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)fem), "OpenCL FE Integration Kernel:\n%s\n", buffer));
+  if (flg == PETSC_TRUE) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)fem), "OpenCL FE Integration Kernel:\n%s\n", buffer));
   PetscCall(PetscStrlen(buffer, &len));
   *ocl_prog = clCreateProgramWithSource(ocl->ctx_id, 1, (const char **)&buffer, &len, &err);
   PetscCall(err);
@@ -709,17 +709,17 @@ static PetscErrorCode PetscFEIntegrateResidual_OpenCL(PetscDS prob, PetscFormKey
   f0Flops = 0;
   switch (ocl->op) {
   case LAPLACIAN:
-    f1Flops = useAux ? dim : 0;
+    f1Flops = useAux == PETSC_TRUE ? dim : 0;
     break;
   case ELASTICITY:
     f1Flops = 2 * dim * dim;
     break;
   }
-  numFlops = Ne * (N_q * (N_b * N_comp * ((useField ? 2 : 0) + (useFieldDer ? 2 * dim * (dim + 1) : 0))
+  numFlops = Ne * (N_q * (N_b * N_comp * ((useField == PETSC_TRUE ? 2 : 0) + (useFieldDer == PETSC_TRUE ? 2 * dim * (dim + 1) : 0))
                           /*+
        N_ba*N_compa*((useFieldAux ? 2 : 0) + (useFieldDerAux ? 2*dim*(dim + 1) : 0))*/
-                          + N_comp * ((useF0 ? f0Flops + 2 : 0) + (useF1 ? f1Flops + 2 * dim : 0))) +
-                   N_b * ((useF0 ? 2 : 0) + (useF1 ? 2 * dim * (dim + 1) : 0)));
+                          + N_comp * ((useF0 == PETSC_TRUE ? f0Flops + 2 : 0) + (useF1 == PETSC_TRUE ? f1Flops + 2 * dim : 0))) +
+                   N_b * ((useF0 == PETSC_TRUE ? 2 : 0) + (useF1 == PETSC_TRUE ? 2 * dim * (dim + 1) : 0)));
   PetscCall(PetscFEOpenCLLogResidual(fem, (ns_end - ns_start) * 1.0e-9, numFlops));
   /* Cleanup */
   PetscCall(clReleaseMemObject(o_coefficients));

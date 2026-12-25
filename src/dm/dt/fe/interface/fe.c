@@ -117,9 +117,9 @@ PetscErrorCode PetscFESetType(PetscFE fem, PetscFEType name)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fem, PETSCFE_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)fem, name, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
-  if (!PetscFERegisterAllCalled) PetscCall(PetscFERegisterAll());
+  if (PetscFERegisterAllCalled == PETSC_FALSE) PetscCall(PetscFERegisterAll());
   PetscCall(PetscFunctionListFind(PetscFEList, name, &r));
   PetscCheck(r, PetscObjectComm((PetscObject)fem), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscFE type: %s", name);
 
@@ -151,7 +151,7 @@ PetscErrorCode PetscFEGetType(PetscFE fem, PetscFEType *name)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fem, PETSCFE_CLASSID, 1);
   PetscAssertPointer(name, 2);
-  if (!PetscFERegisterAllCalled) PetscCall(PetscFERegisterAll());
+  if (PetscFERegisterAllCalled == PETSC_FALSE) PetscCall(PetscFERegisterAll());
   *name = ((PetscObject)fem)->type_name;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -238,11 +238,11 @@ PetscErrorCode PetscFESetFromOptions(PetscFE fem)
   PetscValidHeaderSpecific(fem, PETSCFE_CLASSID, 1);
   if (!((PetscObject)fem)->type_name) defaultType = PETSCFEBASIC;
   else defaultType = ((PetscObject)fem)->type_name;
-  if (!PetscFERegisterAllCalled) PetscCall(PetscFERegisterAll());
+  if (PetscFERegisterAllCalled == PETSC_FALSE) PetscCall(PetscFERegisterAll());
 
   PetscObjectOptionsBegin((PetscObject)fem);
   PetscCall(PetscOptionsFList("-petscfe_type", "Finite element space", "PetscFESetType", PetscFEList, defaultType, name, sizeof(name), &flg));
-  if (flg) PetscCall(PetscFESetType(fem, name));
+  if (flg == PETSC_TRUE) PetscCall(PetscFESetType(fem, name));
   else if (!((PetscObject)fem)->type_name) PetscCall(PetscFESetType(fem, defaultType));
   PetscCall(PetscOptionsBoundedInt("-petscfe_num_blocks", "The number of cell blocks to integrate concurrently", "PetscSpaceSetTileSizes", fem->numBlocks, &fem->numBlocks, NULL, 1));
   PetscCall(PetscOptionsBoundedInt("-petscfe_num_batches", "The number of cell batches to integrate serially", "PetscSpaceSetTileSizes", fem->numBatches, &fem->numBatches, NULL, 1));
@@ -270,7 +270,7 @@ PetscErrorCode PetscFESetUp(PetscFE fem)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(fem, PETSCFE_CLASSID, 1);
-  if (fem->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (fem->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogEventBegin(PETSCFE_SetUp, fem, 0, 0, 0));
   fem->setupcalled = PETSC_TRUE;
   PetscTryTypeMethod(fem, setup);
@@ -1947,7 +1947,7 @@ PetscErrorCode PetscFECreateFromSpaces(PetscSpace P, PetscDualSpace Q, PetscQuad
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)P, PETSCSPACESUM, &p_is_uniform_sum));
-  if (p_is_uniform_sum) {
+  if (p_is_uniform_sum == PETSC_TRUE) {
     PetscSpace subsp_0 = NULL;
     PetscCall(PetscSpaceSumGetNumSubspaces(P, &p_Ns));
     PetscCall(PetscSpaceGetNumComponents(P, &p_Nc));
@@ -1965,7 +1965,7 @@ PetscErrorCode PetscFECreateFromSpaces(PetscSpace P, PetscDualSpace Q, PetscQuad
     }
   }
   PetscCall(PetscObjectTypeCompare((PetscObject)Q, PETSCDUALSPACESUM, &q_is_uniform_sum));
-  if (q_is_uniform_sum) {
+  if (q_is_uniform_sum == PETSC_TRUE) {
     PetscDualSpace subsp_0 = NULL;
     PetscCall(PetscDualSpaceSumGetNumSubspaces(Q, &q_Ns));
     PetscCall(PetscDualSpaceGetNumComponents(Q, &q_Nc));
@@ -1982,7 +1982,7 @@ PetscErrorCode PetscFECreateFromSpaces(PetscSpace P, PetscDualSpace Q, PetscQuad
       }
     }
   }
-  if (p_is_uniform_sum && q_is_uniform_sum && (p_interleave_basis == q_interleave_basis) && (p_interleave_components == q_interleave_components) && (p_Ns == q_Ns) && (p_Nc == q_Nc)) {
+  if (p_is_uniform_sum == PETSC_TRUE && q_is_uniform_sum == PETSC_TRUE && (p_interleave_basis == q_interleave_basis) && (p_interleave_components == q_interleave_components) && (p_Ns == q_Ns) && (p_Nc == q_Nc)) {
     PetscSpace     scalar_space;
     PetscDualSpace scalar_dspace;
     PetscFE        scalar_fe;
@@ -2088,7 +2088,7 @@ static PetscErrorCode PetscFECreate_Internal(MPI_Comm comm, PetscInt dim, PetscI
       }
     }
   }
-  if (setFromOptions) PetscCall(PetscSpaceSetFromOptions(P));
+  if (setFromOptions == PETSC_TRUE) PetscCall(PetscSpaceSetFromOptions(P));
   PetscCall(PetscSpaceSetUp(P));
   PetscCall(PetscSpaceGetDegree(P, &degree, NULL));
   PetscCall(PetscSpacePolynomialGetTensor(P, &tensor));
@@ -2102,12 +2102,12 @@ static PetscErrorCode PetscFECreate_Internal(MPI_Comm comm, PetscInt dim, PetscI
   PetscCall(DMDestroy(&K));
   PetscCall(PetscDualSpaceSetNumComponents(Q, Nc));
   PetscCall(PetscDualSpaceSetOrder(Q, degree));
-  PetscCall(PetscDualSpaceLagrangeSetTensor(Q, (tensor || (ct == DM_POLYTOPE_TRI_PRISM)) ? PETSC_TRUE : PETSC_FALSE));
-  if (setFromOptions) PetscCall(PetscDualSpaceSetFromOptions(Q));
+  PetscCall(PetscDualSpaceLagrangeSetTensor(Q, (tensor == PETSC_TRUE || (ct == DM_POLYTOPE_TRI_PRISM)) ? PETSC_TRUE : PETSC_FALSE));
+  if (setFromOptions == PETSC_TRUE) PetscCall(PetscDualSpaceSetFromOptions(Q));
   PetscCall(PetscDualSpaceSetUp(Q));
 
   qorder = qorder >= 0 ? qorder : degree;
-  if (setFromOptions) {
+  if (setFromOptions == PETSC_TRUE) {
     PetscObjectOptionsBegin((PetscObject)P);
     PetscCall(PetscOptionsBoundedInt("-petscfe_default_quadrature_order", "Quadrature order is one less than quadrature points per edge", "PetscFECreateDefault", qorder, &qorder, NULL, 0));
     PetscCall(PetscOptionsEnum("-petscfe_default_quadrature_type", "Simplex quadrature type", "PetscDTSimplexQuadratureType", PetscDTSimplexQuadratureTypes, (PetscEnum)qtype, (PetscEnum *)&qtype, NULL));
@@ -2116,7 +2116,7 @@ static PetscErrorCode PetscFECreate_Internal(MPI_Comm comm, PetscInt dim, PetscI
   PetscCall(PetscDTCreateQuadratureByCell(ct, qorder, qtype, &q, &fq));
   /* Create finite element */
   PetscCall(PetscFECreateFromSpaces(P, Q, q, fq, fem));
-  if (setFromOptions) PetscCall(PetscFESetFromOptions(*fem));
+  if (setFromOptions == PETSC_TRUE) PetscCall(PetscFESetFromOptions(*fem));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2286,9 +2286,9 @@ PetscErrorCode PetscFELimitDegree(PetscFE fe, PetscInt minDegree, PetscInt maxDe
   PetscCall(PetscFEGetDualSpace(fe, &Q));
   PetscCall(PetscObjectTypeCompare((PetscObject)Q, PETSCDUALSPACELAGRANGE, &islag));
   PetscCall(PetscObjectTypeCompare((PetscObject)Q, PETSCDUALSPACESUM, &issum));
-  if (islag) {
+  if (islag == PETSC_TRUE) {
     PetscCall(PetscDualSpaceGetOrder(Q, &oldk));
-  } else if (issum) {
+  } else if (issum == PETSC_TRUE) {
     PetscDualSpace subQ;
 
     PetscCall(PetscDualSpaceSumGetSubspace(Q, 0, &subQ));
@@ -2354,7 +2354,7 @@ PetscErrorCode PetscFECreateBrokenElement(PetscFE cgfe, PetscFE *dgfe)
   PetscCall(PetscFEGetDualSpace(cgfe, &Q));
   PetscCall(PetscObjectTypeCompare((PetscObject)Q, PETSCDUALSPACELAGRANGE, &is_lagrange));
   PetscCall(PetscObjectTypeCompare((PetscObject)Q, PETSCDUALSPACESUM, &is_sum));
-  PetscCheck(is_lagrange || is_sum, PETSC_COMM_SELF, PETSC_ERR_SUP, "Can only create broken elements of Lagrange elements");
+  PetscCheck(is_lagrange == PETSC_TRUE || is_sum == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Can only create broken elements of Lagrange elements");
   PetscCall(PetscDualSpaceDuplicate(Q, &dgQ));
   PetscCall(PetscDualSpaceLagrangeSetContinuity(dgQ, PETSC_FALSE));
   PetscCall(PetscDualSpaceSetUp(dgQ));
@@ -2465,9 +2465,9 @@ PetscErrorCode PetscFEEvaluateFieldJets_Hybrid_Internal(PetscDS ds, PetscInt Nf,
 
     if (!Tab[f]) continue;
     PetscCall(PetscDSGetCohesive(ds, f, &isCohesive));
-    Ns = isCohesive ? 1 : 2;
+    Ns = isCohesive == PETSC_TRUE ? 1 : 2;
     {
-      PetscTabulation T   = isCohesive ? Tab[f] : Tabf[f];
+      PetscTabulation T   = isCohesive == PETSC_TRUE ? Tab[f] : Tabf[f];
       PetscFE         fe  = (PetscFE)ds->disc[f];
       const PetscInt  dEt = T->cdim;
       const PetscInt  dE  = fegeom->dimEmbed;
@@ -2476,8 +2476,8 @@ PetscErrorCode PetscFEEvaluateFieldJets_Hybrid_Internal(PetscDS ds, PetscInt Nf,
       const PetscInt  Ncf = T->Nc;
 
       for (PetscInt s = 0; s < Ns; ++s) {
-        const PetscInt   r  = isCohesive ? rc : rf[s];
-        const PetscInt   q  = isCohesive ? qc : qf[s];
+        const PetscInt   r  = isCohesive == PETSC_TRUE ? rc : rf[s];
+        const PetscInt   q  = isCohesive == PETSC_TRUE ? qc : qf[s];
         const PetscReal *Bq = &T->T[0][(r * Nq + q) * Nbf * Ncf];
         const PetscReal *Dq = &T->T[1][(r * Nq + q) * Nbf * Ncf * dEt];
         PetscInt         b, c, d;
@@ -2494,8 +2494,8 @@ PetscErrorCode PetscFEEvaluateFieldJets_Hybrid_Internal(PetscDS ds, PetscInt Nf,
             for (d = 0; d < dEt; ++d) u_x[(fOffset + c) * dE + d] += Dq[cidx * dEt + d] * coefficients[dOffset + b];
           }
         }
-        PetscCall(PetscFEPushforward(fe, isCohesive ? fegeom : &fegeomNbr[s], 1, &u[fOffset]));
-        PetscCall(PetscFEPushforwardGradient(fe, isCohesive ? fegeom : &fegeomNbr[s], 1, &u_x[fOffset * dE]));
+        PetscCall(PetscFEPushforward(fe, isCohesive == PETSC_TRUE ? fegeom : &fegeomNbr[s], 1, &u[fOffset]));
+        PetscCall(PetscFEPushforwardGradient(fe, isCohesive == PETSC_TRUE ? fegeom : &fegeomNbr[s], 1, &u_x[fOffset * dE]));
         if (u_t) {
           for (c = 0; c < Ncf; ++c) u_t[fOffset + c] = 0.0;
           for (b = 0; b < Nbf; ++b) {
@@ -2898,8 +2898,8 @@ PetscErrorCode PetscFEUpdateElementMat_Hybrid_Internal(PetscFE feI, PetscBool is
   const PetscInt   NcJ       = TJ->Nc;
   const PetscReal *basisJ    = &TJ->T[0][(r * NqJ + q) * NbJ * NcJ];
   const PetscReal *basisDerJ = &TJ->T[1][(r * NqJ + q) * NbJ * NcJ * dE];
-  const PetscInt   so        = isHybridI ? 0 : s;
-  const PetscInt   to        = isHybridJ ? 0 : t;
+  const PetscInt   so        = isHybridI == PETSC_TRUE ? 0 : s;
+  const PetscInt   to        = isHybridJ == PETSC_TRUE ? 0 : t;
   PetscInt         f, fc, g, gc, df, dg;
 
   for (f = 0; f < NbI; ++f) {
@@ -3034,16 +3034,16 @@ PetscErrorCode PetscFEUpdateElementMat_Internal_SparseIndices(PetscTabulation TI
 
   PetscFunctionBegin;
   g0_i = g1_i = g2_i = g3_i = 0;
-  if (has_g0)
+  if (has_g0 == PETSC_TRUE)
     for (PetscInt i = 0; i < NcI * NcJ; i++)
       if (g0[i]) g0_i += NbI * NbJ;
-  if (has_g1)
+  if (has_g1 == PETSC_TRUE)
     for (PetscInt i = 0; i < NcI * NcJ * dE; i++)
       if (g1[i]) g1_i += NbI * NbJ;
-  if (has_g2)
+  if (has_g2 == PETSC_TRUE)
     for (PetscInt i = 0; i < NcI * NcJ * dE; i++)
       if (g2[i]) g2_i += NbI * NbJ;
-  if (has_g3)
+  if (has_g3 == PETSC_TRUE)
     for (PetscInt i = 0; i < NcI * NcJ * dE * dE; i++)
       if (g3[i]) g3_i += NbI * NbJ;
   if (g0_i == NbI * NbJ * NcI * NcJ) g0_i = 0;
@@ -3054,10 +3054,10 @@ PetscErrorCode PetscFEUpdateElementMat_Internal_SparseIndices(PetscTabulation TI
   has_g1 = g1_i ? PETSC_TRUE : PETSC_FALSE;
   has_g2 = g2_i ? PETSC_TRUE : PETSC_FALSE;
   has_g3 = g3_i ? PETSC_TRUE : PETSC_FALSE;
-  if (has_g0) PetscCall(PetscMalloc1(4 * g0_i, &g0_idxs));
-  if (has_g1) PetscCall(PetscMalloc1(4 * g1_i, &g1_idxs));
-  if (has_g2) PetscCall(PetscMalloc1(4 * g2_i, &g2_idxs));
-  if (has_g3) PetscCall(PetscMalloc1(4 * g3_i, &g3_idxs));
+  if (has_g0 == PETSC_TRUE) PetscCall(PetscMalloc1(4 * g0_i, &g0_idxs));
+  if (has_g1 == PETSC_TRUE) PetscCall(PetscMalloc1(4 * g1_i, &g1_idxs));
+  if (has_g2 == PETSC_TRUE) PetscCall(PetscMalloc1(4 * g2_i, &g2_idxs));
+  if (has_g3 == PETSC_TRUE) PetscCall(PetscMalloc1(4 * g3_i, &g3_idxs));
   g0_i = g1_i = g2_i = g3_i = 0;
 
   for (PetscInt f = 0; f < NbI; ++f) {
@@ -3071,7 +3071,7 @@ PetscErrorCode PetscFEUpdateElementMat_Internal_SparseIndices(PetscTabulation TI
         for (PetscInt gc = 0; gc < NcJ; ++gc) {
           const PetscInt gidx = g * NcJ + gc; /* Trial function basis index */
 
-          if (has_g0) {
+          if (has_g0 == PETSC_TRUE) {
             if (g0[fc * NcJ + gc]) {
               g0_idxs[4 * g0_i + 0] = fidx;
               g0_idxs[4 * g0_i + 1] = fc * NcJ + gc;
@@ -3082,7 +3082,7 @@ PetscErrorCode PetscFEUpdateElementMat_Internal_SparseIndices(PetscTabulation TI
           }
 
           for (PetscInt df = 0; df < dE; ++df) {
-            if (has_g1) {
+            if (has_g1 == PETSC_TRUE) {
               if (g1[(fc * NcJ + gc) * dE + df]) {
                 g1_idxs[4 * g1_i + 0] = fidx;
                 g1_idxs[4 * g1_i + 1] = (fc * NcJ + gc) * dE + df;
@@ -3091,7 +3091,7 @@ PetscErrorCode PetscFEUpdateElementMat_Internal_SparseIndices(PetscTabulation TI
                 g1_i++;
               }
             }
-            if (has_g2) {
+            if (has_g2 == PETSC_TRUE) {
               if (g2[(fc * NcJ + gc) * dE + df]) {
                 g2_idxs[4 * g2_i + 0] = fidx * dE + df;
                 g2_idxs[4 * g2_i + 1] = (fc * NcJ + gc) * dE + df;
@@ -3100,7 +3100,7 @@ PetscErrorCode PetscFEUpdateElementMat_Internal_SparseIndices(PetscTabulation TI
                 g2_i++;
               }
             }
-            if (has_g3) {
+            if (has_g3 == PETSC_TRUE) {
               for (PetscInt dg = 0; dg < dE; ++dg) {
                 if (g3[((fc * NcJ + gc) * dE + df) * dE + dg]) {
                   g3_idxs[4 * g3_i + 0] = fidx * dE + df;

@@ -50,7 +50,7 @@ int main(int argc, char **args)
 
   /* Test MatEqual() */
   PetscCall(MatEqual(B, C, &tflg));
-  PetscCheck(tflg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatEqual() failed");
+  PetscCheck(tflg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatEqual() failed");
 
   /* Test MatGetDiagonal() */
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, m, &x));
@@ -60,7 +60,7 @@ int main(int argc, char **args)
   PetscCall(MatGetDiagonal(B, y));
 
   PetscCall(VecEqual(x, y, &tflg));
-  PetscCheck(tflg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatGetDiagonal() failed");
+  PetscCheck(tflg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatGetDiagonal() failed");
 
   /* Test MatDiagonalScale() */
   PetscCall(PetscRandomCreate(PETSC_COMM_SELF, &r));

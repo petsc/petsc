@@ -123,7 +123,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFGatherObsBbox(PetscInt dim, Vec xyz[], P
 
     for (PetscInt d = 0; d < dim; ++d) coord_k[d] = PetscRealPart(obs_arr[d][k]);
     for (PetscMPIInt r = 0; r < size; ++r) {
-      if (PetscDALETKFCoordInBbox(dim, coord_k, &all_bboxes[(size_t)r * 2 * dim])) send_counts[r]++;
+      if (PetscDALETKFCoordInBbox(dim, coord_k, &all_bboxes[(size_t)r * 2 * dim]) == PETSC_TRUE) send_counts[r]++;
     }
   }
   for (PetscInt d = 0; d < dim; ++d) PetscCall(VecRestoreArrayRead(obs_vecs[d], &obs_arr[d]));
@@ -143,7 +143,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFGatherObsBbox(PetscInt dim, Vec xyz[], P
 
     for (PetscInt d = 0; d < dim; ++d) coord_k[d] = PetscRealPart(obs_arr[d][k]);
     for (PetscMPIInt r = 0; r < size; ++r) {
-      if (PetscDALETKFCoordInBbox(dim, coord_k, &all_bboxes[(size_t)r * 2 * dim])) {
+      if (PetscDALETKFCoordInBbox(dim, coord_k, &all_bboxes[(size_t)r * 2 * dim]) == PETSC_TRUE) {
         PetscInt p  = pos[r]++;
         send_idx[p] = obs_rstart + k;
         for (PetscInt d = 0; d < dim; ++d) send_crd[(size_t)p * dim + d] = coord_k[d];
@@ -287,7 +287,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFAssembleQFromCSR(Mat H, PetscInt n_vert_
   PetscCall(PetscStrcmp(mat_type, MATAIJKOKKOS, &is_aijkok));
   PetscCall(PetscStrcmp(mat_type, MATSEQAIJ, &is_seqaij));
   PetscCall(PetscStrcmp(mat_type, MATMPIAIJ, &is_mpiaij));
-  PetscCheck(is_aij || is_aijkok || is_seqaij || is_mpiaij, PetscObjectComm((PetscObject)H), PETSC_ERR_SUP, "Unsupported Q mat_type \"%s\"; expected MATAIJ or MATAIJKOKKOS", mat_type);
+  PetscCheck(is_aij == PETSC_TRUE || is_aijkok == PETSC_TRUE || is_seqaij == PETSC_TRUE || is_mpiaij == PETSC_TRUE, PetscObjectComm((PetscObject)H), PETSC_ERR_SUP, "Unsupported Q mat_type \"%s\"; expected MATAIJ or MATAIJKOKKOS", mat_type);
   PetscCall(PetscObjectGetComm((PetscObject)H, &comm));
   PetscCall(MatGetOwnershipRange(H, &cstart, &cend));
 
@@ -473,7 +473,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFCreateLocalizationMat(PetscDALETKFLocali
   PetscCheck(radius > 0, comm, PETSC_ERR_ARG_OUTOFRANGE, "Localization radius must be positive, got %g", (double)radius);
   /* xyz[] contiguity and dim>=1 are enforced by PetscDALETKFComputeObsCoords() inside the backends. */
 #if PetscDefined(HAVE_KOKKOS_KERNELS) && !PetscDefined(USE_COMPLEX)
-  if (use_kokkos) {
+  if (use_kokkos == PETSC_TRUE) {
     PetscCall(PetscDALETKFCreateLocalizationMat_Kokkos(type, radius, xyz, bd, H, Q, max_nnz_local, n_nnz_local));
     PetscFunctionReturn(PETSC_SUCCESS);
   }

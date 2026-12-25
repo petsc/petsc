@@ -909,12 +909,12 @@ int main(int argc, char *argv[])
     PetscCall(PetscPrintf(comm, "Mass difference %g\n", (double)mass_difference));
     PetscCall(PetscPrintf(comm, "Final time %g, steps %" PetscInt_FMT "\n", (double)ptime, steps));
     PetscCall(PetscPrintf(comm, "Maximum allowable stepsize according to CFL %g\n", (double)(1 / ctx.cfl_idt)));
-    if (ctx.exact) {
+    if (ctx.exact == PETSC_TRUE) {
       PetscReal nrm1 = 0;
       PetscCall(SolutionErrorNorms_2WaySplit(&ctx, da, ptime, X, &nrm1));
       PetscCall(PetscPrintf(comm, "Error ||x-x_e||_1 %g\n", (double)nrm1));
     }
-    if (ctx.simulation) {
+    if (ctx.simulation == PETSC_TRUE) {
       PetscReal          nrm1 = 0;
       PetscViewer        fd;
       char               filename[PETSC_MAX_PATH_LEN] = "binaryoutput";
@@ -922,7 +922,7 @@ int main(int argc, char *argv[])
       PetscBool          flg;
       const PetscScalar *ptr_XR;
       PetscCall(PetscOptionsGetString(NULL, NULL, "-f", filename, sizeof(filename), &flg));
-      PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
+      PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
       PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, filename, FILE_MODE_READ, &fd));
       PetscCall(VecDuplicate(X0, &XR));
       PetscCall(VecLoad(XR, fd));
@@ -954,7 +954,7 @@ int main(int argc, char *argv[])
     PetscCall(VecDestroy(&Y));
   }
 
-  if (view_final) {
+  if (view_final == PETSC_TRUE) {
     PetscViewer viewer;
     PetscCall(PetscViewerASCIIOpen(PETSC_COMM_WORLD, final_fname, &viewer));
     PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_ASCII_MATLAB));

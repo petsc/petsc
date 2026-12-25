@@ -20,7 +20,7 @@ static PetscErrorCode PetscSectionView_HDF5_SingleField(PetscSection s, PetscVie
   for (p = pStart, n = 0, m = 0; p < pEnd; ++p) {
     PetscCall(PetscSectionGetDof(s, p, &dof));
     if (dof >= 0) {
-      if (hasConstraints) {
+      if (hasConstraints == PETSC_TRUE) {
         PetscCall(PetscSectionGetConstraintDof(s, p, &cdof));
         m += cdof;
       }
@@ -29,7 +29,7 @@ static PetscErrorCode PetscSectionView_HDF5_SingleField(PetscSection s, PetscVie
   }
   PetscCall(PetscMalloc1(n, &dofs));
   PetscCall(PetscMalloc1(n, &offs));
-  if (hasConstraints) {
+  if (hasConstraints == PETSC_TRUE) {
     PetscCall(PetscMalloc1(n, &cdofs));
     PetscCall(PetscMalloc1(n, &coffs));
     PetscCall(PetscMalloc1(m, &cinds));
@@ -39,7 +39,7 @@ static PetscErrorCode PetscSectionView_HDF5_SingleField(PetscSection s, PetscVie
     if (dof >= 0) {
       dofs[n] = dof;
       PetscCall(PetscSectionGetOffset(s, p, &offs[n]));
-      if (hasConstraints) {
+      if (hasConstraints == PETSC_TRUE) {
         const PetscInt *cpinds;
 
         PetscCall(PetscSectionGetConstraintDof(s, p, &cdof));
@@ -51,7 +51,7 @@ static PetscErrorCode PetscSectionView_HDF5_SingleField(PetscSection s, PetscVie
       n++;
     }
   }
-  if (hasConstraints) {
+  if (hasConstraints == PETSC_TRUE) {
     PetscCallMPI(MPI_Scan(&m, &moff, 1, MPIU_INT, MPI_SUM, comm));
     moff -= m;
     for (p = 0; p < n; ++p) coffs[p] += moff;
@@ -67,7 +67,7 @@ static PetscErrorCode PetscSectionView_HDF5_SingleField(PetscSection s, PetscVie
   PetscCall(PetscObjectSetName((PetscObject)offIS, "atlasOff"));
   PetscCall(ISView(offIS, viewer));
   PetscCall(ISDestroy(&offIS));
-  if (hasConstraints) {
+  if (hasConstraints == PETSC_TRUE) {
     PetscCall(PetscViewerHDF5PushGroup(viewer, "bc"));
     PetscCall(ISCreateGeneral(comm, n, cdofs, PETSC_OWN_POINTER, &cdofIS));
     PetscCall(PetscObjectSetName((PetscObject)cdofIS, "atlasDof"));
@@ -214,7 +214,7 @@ static PetscErrorCode PetscSectionLoad_HDF5_SingleField(PetscSection s, PetscVie
   PetscCall(ISDestroy(&dofIS));
   PetscCall(ISDestroy(&offIS));
   PetscCall(PetscViewerHDF5ReadAttribute(viewer, NULL, "hasConstraints", PETSC_BOOL, NULL, (void *)&hasConstraints));
-  if (hasConstraints) {
+  if (hasConstraints == PETSC_TRUE) {
     PetscCall(PetscViewerHDF5PushGroup(viewer, "bc"));
     PetscCall(ISCreate(comm, &cdofIS));
     PetscCall(PetscObjectSetName((PetscObject)cdofIS, "atlasDof"));

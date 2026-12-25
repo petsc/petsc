@@ -23,7 +23,7 @@ int main(int argc, char **argv)
   PetscCall(DMSetUp(dm));
   PetscCall(DMViewFromOptions(dm, NULL, "-dm_view"));
   PetscCall(PetscViewerDestroy(&viewer));
-  if (conv) {
+  if (conv == PETSC_TRUE) {
     DM dmConv;
 
     PetscCall(DMConvert(dm, DMPLEX, &dmConv));

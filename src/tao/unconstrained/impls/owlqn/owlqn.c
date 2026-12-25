@@ -66,7 +66,7 @@ static PetscErrorCode TaoSolve_OWLQN(Tao tao)
   PetscCall(VecCopy(tao->gradient, lmP->GV));
   PetscCall(ComputePseudoGrad_OWLQN(tao->solution, lmP->GV, lmP->lambda));
   PetscCall(VecNorm(lmP->GV, NORM_2, &gnorm));
-  PetscCheck(!PetscIsInfOrNanReal(f) && !PetscIsInfOrNanReal(gnorm), PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
+  PetscCheck(PetscIsInfOrNanReal(f) == PETSC_FALSE && PetscIsInfOrNanReal(gnorm) == PETSC_FALSE, PetscObjectComm((PetscObject)tao), PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
 
   tao->reason = TAO_CONTINUE_ITERATING;
   PetscCall(TaoLogConvergenceHistory(tao, f, gnorm, 0.0, tao->ksp_its));
@@ -98,7 +98,7 @@ static PetscErrorCode TaoSolve_OWLQN(Tao tao)
 
     /* Check for success (descent direction) */
     PetscCall(VecDot(lmP->D, lmP->GV, &gdx));
-    if ((gdx <= 0.0) || PetscIsInfOrNanReal(gdx)) {
+    if ((gdx <= 0.0) || PetscIsInfOrNanReal(gdx) == PETSC_TRUE) {
       /* Step is not descent or direction produced not a number
          We can assert bfgsUpdates > 1 in this case because
          the first solve produces the scaled gradient direction,
@@ -244,7 +244,7 @@ static PetscErrorCode TaoDestroy_OWLQN(Tao tao)
   TAO_OWLQN *lmP = (TAO_OWLQN *)tao->data;
 
   PetscFunctionBegin;
-  if (tao->setupcalled) {
+  if (tao->setupcalled == PETSC_TRUE) {
     PetscCall(VecDestroy(&lmP->Xold));
     PetscCall(VecDestroy(&lmP->Gold));
     PetscCall(VecDestroy(&lmP->D));
@@ -274,7 +274,7 @@ static PetscErrorCode TaoView_OWLQN(Tao tao, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "BFGS steps: %" PetscInt_FMT "\n", lm->bfgs));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Scaled gradient steps: %" PetscInt_FMT "\n", lm->sgrad));

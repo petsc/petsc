@@ -58,7 +58,7 @@ static PetscErrorCode PetscPartitionerView_ParMETIS(PetscPartitioner part, Petsc
   PetscValidHeaderSpecific(part, PETSCPARTITIONER_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscPartitionerView_ParMETIS_ASCII(part, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscPartitionerView_ParMETIS_ASCII(part, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -107,7 +107,7 @@ static PetscErrorCode PetscPartitionerPartition_ParMETIS(PetscPartitioner part, 
   vtxdist[0] = 0;
   PetscCallMPI(MPI_Allgather(&nvtxs, 1, MPIU_INT, &vtxdist[1], 1, MPIU_INT, comm));
   for (p = 2; p <= size; ++p) {
-    hasempty = (PetscBool)(hasempty || !vtxdist[p - 1] || !vtxdist[p]);
+    hasempty = (PetscBool)(hasempty == PETSC_TRUE || !vtxdist[p - 1] || !vtxdist[p]);
     vtxdist[p] += vtxdist[p - 1];
   }
   /* null graph */
@@ -178,7 +178,7 @@ static PetscErrorCode PetscPartitionerPartition_ParMETIS(PetscPartitioner part, 
     options[1] = pm->debugFlag;
     options[2] = (pm->randomSeed == -1) ? 15 : pm->randomSeed; /* default is GLOBAL_SEED=15 from `libparmetis/defs.h` */
 
-    if (hasempty) { /* ParMETIS does not support empty graphs on some of the processes */
+    if (hasempty == PETSC_TRUE) { /* ParMETIS does not support empty graphs on some of the processes */
       PetscInt cnt;
 
       PetscCallMPI(MPI_Comm_split(pm->pcomm, !!nvtxs, rank, &pcomm));
@@ -190,7 +190,7 @@ static PetscErrorCode PetscPartitionerPartition_ParMETIS(PetscPartitioner part, 
       }
     }
     if (nvtxs) PetscCallParMETIS(ParMETIS_V3_PartKway, vtxdist, xadj, adjncy, vwgt, adjwgt, &wgtflag, &numflag, &ncon, &nparts, tpwgts, ubvec, options, &part->edgeCut, assignment, &pcomm);
-    if (hasempty) PetscCallMPI(MPI_Comm_free(&pcomm));
+    if (hasempty == PETSC_TRUE) PetscCallMPI(MPI_Comm_free(&pcomm));
   }
 
   /* Convert to PetscSection+IS */

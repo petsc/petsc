@@ -22,7 +22,7 @@ PetscErrorCode ISView_Binary(IS is, PetscViewer viewer)
   /* write IS header */
   tr[0] = IS_FILE_CLASSID;
   tr[1] = N;
-  if (!skipHeader) PetscCall(PetscViewerBinaryWrite(viewer, tr, 2, PETSC_INT));
+  if (skipHeader == PETSC_FALSE) PetscCall(PetscViewerBinaryWrite(viewer, tr, 2, PETSC_INT));
 
   /* write IS indices */
   PetscCall(ISGetIndices(is, &iarray));
@@ -59,7 +59,7 @@ static PetscErrorCode ISLoad_Binary(IS is, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)is, ISGENERAL, &isgeneral));
-  PetscCheck(isgeneral, PetscObjectComm((PetscObject)is), PETSC_ERR_ARG_INCOMP, "IS must be of type ISGENERAL to load into it");
+  PetscCheck(isgeneral == PETSC_TRUE, PetscObjectComm((PetscObject)is), PETSC_ERR_ARG_INCOMP, "IS must be of type ISGENERAL to load into it");
   PetscCall(PetscViewerSetUp(viewer));
   PetscCall(PetscViewerBinaryGetSkipHeader(viewer, &skipHeader));
 
@@ -67,7 +67,7 @@ static PetscErrorCode ISLoad_Binary(IS is, PetscViewer viewer)
   PetscCall(PetscLayoutGetSize(map, &N));
 
   /* read IS header */
-  if (!skipHeader) {
+  if (skipHeader == PETSC_FALSE) {
     PetscCall(PetscViewerBinaryRead(viewer, tr, 2, NULL, PETSC_INT));
     PetscCheck(tr[0] == IS_FILE_CLASSID, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "Not an IS next in file");
     PetscCheck(tr[1] >= 0, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "IS size (%" PetscInt_FMT ") in file is negative", tr[1]);
@@ -102,9 +102,9 @@ PetscErrorCode ISLoad_Default(IS is, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
-  if (isbinary) {
+  if (isbinary == PETSC_TRUE) {
     PetscCall(ISLoad_Binary(is, viewer));
-  } else if (ishdf5) {
+  } else if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscCall(ISLoad_HDF5(is, viewer));
 #endif

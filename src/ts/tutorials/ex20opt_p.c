@@ -420,7 +420,7 @@ int main(int argc, char **argv)
   /* Create timestepping solver context */
   PetscCall(TSCreate(PETSC_COMM_WORLD, &user.ts));
   PetscCall(TSSetEquationType(user.ts, TS_EQ_ODE_EXPLICIT)); /* less Jacobian evaluations when adjoint BEuler is used, otherwise no effect */
-  if (user.implicitform) {
+  if (user.implicitform == PETSC_TRUE) {
     PetscCall(TSSetIFunction(user.ts, NULL, IFunction, &user));
     PetscCall(TSSetIJacobian(user.ts, user.A, user.A, IJacobian, &user));
     PetscCall(TSSetType(user.ts, TSCN));
@@ -433,7 +433,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetMaxTime(user.ts, user.ftime));
   PetscCall(TSSetExactFinalTime(user.ts, TS_EXACTFINALTIME_MATCHSTEP));
 
-  if (monitor) PetscCall(TSMonitorSet(user.ts, Monitor, &user, NULL));
+  if (monitor == PETSC_TRUE) PetscCall(TSMonitorSet(user.ts, Monitor, &user, NULL));
 
   /* Set ODE initial conditions */
   PetscCall(VecGetArray(user.U, &x_ptr));
@@ -654,7 +654,7 @@ PetscErrorCode Adjoint2(Vec P, PetscScalar arr[], User ctx)
   PetscCall(VecRestoreArray(ctx->Mup2[0], &y_ptr));
   PetscCall(MatDenseRestoreColumn(tlmsen, &x_ptr));
   PetscCall(TSSetCostGradients(ts, 1, ctx->Lambda, ctx->Mup));
-  if (ctx->implicitform) {
+  if (ctx->implicitform == PETSC_TRUE) {
     PetscCall(TSSetIHessianProduct(ts, ctx->Ihp1, IHessianProductUU, ctx->Ihp2, IHessianProductUP, ctx->Ihp3, IHessianProductPU, ctx->Ihp4, IHessianProductPP, ctx));
   } else {
     PetscCall(TSSetRHSHessianProduct(ts, ctx->Ihp1, RHSHessianProductUU, ctx->Ihp2, RHSHessianProductUP, ctx->Ihp3, RHSHessianProductPU, ctx->Ihp4, RHSHessianProductPP, ctx));

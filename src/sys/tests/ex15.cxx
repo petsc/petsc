@@ -39,7 +39,7 @@ PetscErrorCode TestComplexOperators(Type x, PetscBool check, double &ans)
   (void)(z != x);
   (void)(x != z);
   res = PetscRealPartComplex(z);
-  if (check) PetscCheck(PetscAbs(ans - res) < 1e-5, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Expected %g, but get incorrect result %g", ans, res);
+  if (check == PETSC_TRUE) PetscCheck(PetscAbs(ans - res) < 1e-5, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Expected %g, but get incorrect result %g", ans, res);
   else ans = res;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

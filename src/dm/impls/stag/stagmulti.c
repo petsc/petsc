@@ -78,7 +78,7 @@ static PetscErrorCode SetInterpolationCoefficientVertex_Private(PetscInt index, 
 static PetscErrorCode SetInterpolationCoefficientCenter_Private(PetscBool belowHalf, PetscInt index, PetscInt factor, PetscScalar *a)
 {
   PetscFunctionBegin;
-  if (belowHalf) *a = 0.5 + ((index % factor) + 0.5) / (PetscScalar)factor;
+  if (belowHalf == PETSC_TRUE) *a = 0.5 + ((index % factor) + 0.5) / (PetscScalar)factor;
   else *a = ((index % factor) + 0.5) / (PetscScalar)factor - 0.5;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -566,7 +566,7 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation2d_Internal(DM dmc, DM dm
         for (count = 0; count < 4; ++count) {
           colc[count].i = i / factorx;
           colc[count].j = j / factory;
-          if (belowHalfy) colc[count].j -= 1;
+          if (belowHalfy == PETSC_TRUE) colc[count].j -= 1;
           if (count / 2 == 1) colc[count].j += 1;
           colc[count].c = d;
         }
@@ -578,8 +578,8 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation2d_Internal(DM dmc, DM dm
         PetscCall(SetInterpolationCoefficientCenter_Private(belowHalfy, j, factory, &ay));
         PetscCall(SetInterpolationWeight2d_Private(ax, ay, weight));
         /* Assume Neumann boundary condition */
-        if (j / factory == 0 && belowHalfy) PetscCall(MergeInterpolationWeightToTop2d_Private(weight));
-        else if (j / factory == Nc - 1 && !belowHalfy) PetscCall(MergeInterpolationWeightToBottom2d_Private(weight));
+        if (j / factory == 0 && belowHalfy == PETSC_TRUE) PetscCall(MergeInterpolationWeightToTop2d_Private(weight));
+        else if (j / factory == Nc - 1 && belowHalfy == PETSC_FALSE) PetscCall(MergeInterpolationWeightToBottom2d_Private(weight));
 
         PetscCall(RemoveZeroWeights_Private(4, colc, weight, &count));
         PetscCall(DMStagStencilToIndexLocal(dmf, dim, 1, &rowf, &ir));
@@ -600,7 +600,7 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation2d_Internal(DM dmc, DM dm
         for (count = 0; count < 4; ++count) {
           colc[count].i = i / factorx;
           colc[count].j = j / factory;
-          if (belowHalfx) colc[count].i -= 1;
+          if (belowHalfx == PETSC_TRUE) colc[count].i -= 1;
           if (count % 2 == 1) colc[count].i += 1;
           colc[count].c = d;
         }
@@ -612,8 +612,8 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation2d_Internal(DM dmc, DM dm
         PetscCall(SetInterpolationCoefficientVertex_Private(j, factory, &ay));
         PetscCall(SetInterpolationWeight2d_Private(ax, ay, weight));
         /* Assume Neumann boundary condition */
-        if (i / factorx == 0 && belowHalfx) PetscCall(MergeInterpolationWeightToRight2d_Private(weight));
-        else if (i / factorx == Mc - 1 && !belowHalfx) PetscCall(MergeInterpolationWeightToLeft2d_Private(weight));
+        if (i / factorx == 0 && belowHalfx == PETSC_TRUE) PetscCall(MergeInterpolationWeightToRight2d_Private(weight));
+        else if (i / factorx == Mc - 1 && belowHalfx == PETSC_FALSE) PetscCall(MergeInterpolationWeightToLeft2d_Private(weight));
 
         PetscCall(RemoveZeroWeights_Private(4, colc, weight, &count));
         PetscCall(DMStagStencilToIndexLocal(dmf, dim, 1, &rowf, &ir));
@@ -715,7 +715,7 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
             colc[count].i = i / factorx;
             colc[count].j = j / factory;
             colc[count].k = k / factorz;
-            if (belowHalfz) colc[count].k -= 1;
+            if (belowHalfz == PETSC_TRUE) colc[count].k -= 1;
             if (count / 4 == 1) colc[count].k += 1;
             colc[count].c = d;
           }
@@ -732,8 +732,8 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
           PetscCall(SetInterpolationCoefficientCenter_Private(belowHalfz, k, factorz, &az));
           PetscCall(SetInterpolationWeight3d_Private(ax, ay, az, weight));
           /* Assume Neumann boundary condition */
-          if (k / factorz == 0 && belowHalfz) PetscCall(MergeInterpolationWeightToFront3d_Private(weight));
-          else if (k / factorz == Pc - 1 && !belowHalfz) PetscCall(MergeInterpolationWeightToBack3d_Private(weight));
+          if (k / factorz == 0 && belowHalfz == PETSC_TRUE) PetscCall(MergeInterpolationWeightToFront3d_Private(weight));
+          else if (k / factorz == Pc - 1 && belowHalfz == PETSC_FALSE) PetscCall(MergeInterpolationWeightToBack3d_Private(weight));
 
           PetscCall(RemoveZeroWeights_Private(8, colc, weight, &count));
           PetscCall(DMStagStencilToIndexLocal(dmf, dim, 1, &rowf, &ir));
@@ -757,7 +757,7 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
             colc[count].i = i / factorx;
             colc[count].j = j / factory;
             colc[count].k = k / factorz;
-            if (belowHalfy) colc[count].j -= 1;
+            if (belowHalfy == PETSC_TRUE) colc[count].j -= 1;
             if ((count % 4) / 2 == 1) colc[count].j += 1;
             colc[count].c = d;
           }
@@ -774,8 +774,8 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
           PetscCall(SetInterpolationCoefficientVertex_Private(k, factorz, &az));
           PetscCall(SetInterpolationWeight3d_Private(ax, ay, az, weight));
           /* Assume Neumann boundary condition */
-          if (j / factory == 0 && belowHalfy) PetscCall(MergeInterpolationWeightToTop3d_Private(weight));
-          else if (j / factory == Nc - 1 && !belowHalfy) PetscCall(MergeInterplationWeightToBottom3d_Private(weight));
+          if (j / factory == 0 && belowHalfy == PETSC_TRUE) PetscCall(MergeInterpolationWeightToTop3d_Private(weight));
+          else if (j / factory == Nc - 1 && belowHalfy == PETSC_FALSE) PetscCall(MergeInterplationWeightToBottom3d_Private(weight));
 
           PetscCall(RemoveZeroWeights_Private(8, colc, weight, &count));
           PetscCall(DMStagStencilToIndexLocal(dmf, dim, 1, &rowf, &ir));
@@ -799,7 +799,7 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
             colc[count].i = i / factorx;
             colc[count].j = j / factory;
             colc[count].k = k / factorz;
-            if (belowHalfx) colc[count].i -= 1;
+            if (belowHalfx == PETSC_TRUE) colc[count].i -= 1;
             if (count % 2 == 1) colc[count].i += 1;
             colc[count].c = d;
           }
@@ -816,8 +816,8 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
           PetscCall(SetInterpolationCoefficientVertex_Private(k, factorz, &az));
           PetscCall(SetInterpolationWeight3d_Private(ax, ay, az, weight));
           /* Assume Neumann boundary condition */
-          if (i / factorx == 0 && belowHalfx) PetscCall(MergeInterpolationWeightToRight3d_Private(weight));
-          else if (i / factorx == Mc - 1 && !belowHalfx) PetscCall(MergeInterpolationWeightToLeft3d_Private(weight));
+          if (i / factorx == 0 && belowHalfx == PETSC_TRUE) PetscCall(MergeInterpolationWeightToRight3d_Private(weight));
+          else if (i / factorx == Mc - 1 && belowHalfx == PETSC_FALSE) PetscCall(MergeInterpolationWeightToLeft3d_Private(weight));
 
           PetscCall(RemoveZeroWeights_Private(8, colc, weight, &count));
           PetscCall(DMStagStencilToIndexLocal(dmf, dim, 1, &rowf, &ir));
@@ -842,9 +842,9 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
             colc[count].i = i / factorx;
             colc[count].j = j / factory;
             colc[count].k = k / factorz;
-            if (belowHalfy) colc[count].j -= 1;
+            if (belowHalfy == PETSC_TRUE) colc[count].j -= 1;
             if ((count % 4) / 2 == 1) colc[count].j += 1;
-            if (belowHalfz) colc[count].k -= 1;
+            if (belowHalfz == PETSC_TRUE) colc[count].k -= 1;
             if (count / 4 == 1) colc[count].k += 1;
             colc[count].c = d;
           }
@@ -861,10 +861,10 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
           PetscCall(SetInterpolationCoefficientCenter_Private(belowHalfz, k, factorz, &az));
           PetscCall(SetInterpolationWeight3d_Private(ax, ay, az, weight));
           /* Assume Neumann boundary condition */
-          if (j / factory == 0 && belowHalfy) PetscCall(MergeInterpolationWeightToTop3d_Private(weight));
-          else if (j / factory == Nc - 1 && !belowHalfy) PetscCall(MergeInterplationWeightToBottom3d_Private(weight));
-          if (k / factorz == 0 && belowHalfz) PetscCall(MergeInterpolationWeightToFront3d_Private(weight));
-          else if (k / factorz == Pc - 1 && !belowHalfz) PetscCall(MergeInterpolationWeightToBack3d_Private(weight));
+          if (j / factory == 0 && belowHalfy == PETSC_TRUE) PetscCall(MergeInterpolationWeightToTop3d_Private(weight));
+          else if (j / factory == Nc - 1 && belowHalfy == PETSC_FALSE) PetscCall(MergeInterplationWeightToBottom3d_Private(weight));
+          if (k / factorz == 0 && belowHalfz == PETSC_TRUE) PetscCall(MergeInterpolationWeightToFront3d_Private(weight));
+          else if (k / factorz == Pc - 1 && belowHalfz == PETSC_FALSE) PetscCall(MergeInterpolationWeightToBack3d_Private(weight));
 
           PetscCall(RemoveZeroWeights_Private(8, colc, weight, &count));
           PetscCall(DMStagStencilToIndexLocal(dmf, dim, 1, &rowf, &ir));
@@ -889,9 +889,9 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
             colc[count].i = i / factorx;
             colc[count].j = j / factory;
             colc[count].k = k / factorz;
-            if (belowHalfx) colc[count].i -= 1;
+            if (belowHalfx == PETSC_TRUE) colc[count].i -= 1;
             if (count % 2 == 1) colc[count].i += 1;
-            if (belowHalfz) colc[count].k -= 1;
+            if (belowHalfz == PETSC_TRUE) colc[count].k -= 1;
             if (count / 4 == 1) colc[count].k += 1;
             colc[count].c = d;
           }
@@ -908,10 +908,10 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
           PetscCall(SetInterpolationCoefficientCenter_Private(belowHalfz, k, factorz, &az));
           PetscCall(SetInterpolationWeight3d_Private(ax, ay, az, weight));
           /* Assume Neumann boundary condition */
-          if (i / factorx == 0 && belowHalfx) PetscCall(MergeInterpolationWeightToRight3d_Private(weight));
-          else if (i / factorx == Mc - 1 && !belowHalfx) PetscCall(MergeInterpolationWeightToLeft3d_Private(weight));
-          if (k / factorz == 0 && belowHalfz) PetscCall(MergeInterpolationWeightToFront3d_Private(weight));
-          else if (k / factorz == Pc - 1 && !belowHalfz) PetscCall(MergeInterpolationWeightToBack3d_Private(weight));
+          if (i / factorx == 0 && belowHalfx == PETSC_TRUE) PetscCall(MergeInterpolationWeightToRight3d_Private(weight));
+          else if (i / factorx == Mc - 1 && belowHalfx == PETSC_FALSE) PetscCall(MergeInterpolationWeightToLeft3d_Private(weight));
+          if (k / factorz == 0 && belowHalfz == PETSC_TRUE) PetscCall(MergeInterpolationWeightToFront3d_Private(weight));
+          else if (k / factorz == Pc - 1 && belowHalfz == PETSC_FALSE) PetscCall(MergeInterpolationWeightToBack3d_Private(weight));
 
           PetscCall(RemoveZeroWeights_Private(8, colc, weight, &count));
           PetscCall(DMStagStencilToIndexLocal(dmf, dim, 1, &rowf, &ir));
@@ -936,9 +936,9 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
             colc[count].i = i / factorx;
             colc[count].j = j / factory;
             colc[count].k = k / factorz;
-            if (belowHalfx) colc[count].i -= 1;
+            if (belowHalfx == PETSC_TRUE) colc[count].i -= 1;
             if (count % 2 == 1) colc[count].i += 1;
-            if (belowHalfy) colc[count].j -= 1;
+            if (belowHalfy == PETSC_TRUE) colc[count].j -= 1;
             if ((count % 4) / 2 == 1) colc[count].j += 1;
             colc[count].c = d;
           }
@@ -955,10 +955,10 @@ PETSC_INTERN PetscErrorCode DMStagPopulateInterpolation3d_Internal(DM dmc, DM dm
           PetscCall(SetInterpolationCoefficientVertex_Private(k, factorz, &az));
           PetscCall(SetInterpolationWeight3d_Private(ax, ay, az, weight));
           /* Assume Neumann boundary condition */
-          if (i / factorx == 0 && belowHalfx) PetscCall(MergeInterpolationWeightToRight3d_Private(weight));
-          else if (i / factorx == Mc - 1 && !belowHalfx) PetscCall(MergeInterpolationWeightToLeft3d_Private(weight));
-          if (j / factory == 0 && belowHalfy) PetscCall(MergeInterpolationWeightToTop3d_Private(weight));
-          else if (j / factory == Nc - 1 && !belowHalfy) PetscCall(MergeInterplationWeightToBottom3d_Private(weight));
+          if (i / factorx == 0 && belowHalfx == PETSC_TRUE) PetscCall(MergeInterpolationWeightToRight3d_Private(weight));
+          else if (i / factorx == Mc - 1 && belowHalfx == PETSC_FALSE) PetscCall(MergeInterpolationWeightToLeft3d_Private(weight));
+          if (j / factory == 0 && belowHalfy == PETSC_TRUE) PetscCall(MergeInterpolationWeightToTop3d_Private(weight));
+          else if (j / factory == Nc - 1 && belowHalfy == PETSC_FALSE) PetscCall(MergeInterplationWeightToBottom3d_Private(weight));
 
           PetscCall(RemoveZeroWeights_Private(8, colc, weight, &count));
           PetscCall(DMStagStencilToIndexLocal(dmf, dim, 1, &rowf, &ir));

@@ -114,7 +114,7 @@ int main(int argc, char **args)
   PetscCall(MatAssemblyBegin(At, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(At, MAT_FINAL_ASSEMBLY));
   PetscCall(MatEqual(A, At, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Matrices are not equal that should be equal");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Matrices are not equal that should be equal");
   PetscCall(MatDestroy(&At));
 
   /*

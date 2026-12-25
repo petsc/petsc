@@ -611,12 +611,12 @@ static PetscErrorCode AnchorsFlatten(PetscSection section, IS is, PetscSection *
   }
   PetscCall(ISRestoreIndices(is, &vals));
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &anyNew, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)secNew)));
-  if (!anyNew) {
+  if (anyNew == PETSC_FALSE) {
     PetscCall(PetscSectionDestroy(&secNew));
     *sectionNew = NULL;
     *isNew      = NULL;
   } else {
-    if (compress) {
+    if (compress == PETSC_TRUE) {
       PetscSection secComp;
       PetscInt    *valsComp = NULL;
 
@@ -934,7 +934,7 @@ static PetscErrorCode DMPlexSetTree_Internal(DM dm, PetscSection parentSection, 
     mesh->computeanchormatrix = DMPlexComputeAnchorMatrix_Tree_Direct;
   }
   PetscCall(DMPlexTreeSymmetrize(dm));
-  if (computeCanonical) {
+  if (computeCanonical == PETSC_TRUE) {
     PetscInt dim;
 
     /* add the canonical label */
@@ -966,7 +966,7 @@ static PetscErrorCode DMPlexSetTree_Internal(DM dm, PetscSection parentSection, 
       }
     }
   }
-  if (exchangeSupports) PetscCall(DMPlexTreeExchangeSupports(dm));
+  if (exchangeSupports == PETSC_TRUE) PetscCall(DMPlexTreeExchangeSupports(dm));
   mesh->createanchors = DMPlexCreateAnchors_Tree;
   /* reset anchors */
   PetscCall(DMPlexSetAnchors(dm, NULL, NULL));
@@ -1610,7 +1610,7 @@ static PetscErrorCode DMPlexComputeAnchorMatrix_Tree_FromReference(DM dm, PetscS
 
     PetscCall(PetscSectionGetChart(section, &secStart, &secEnd));
     PetscCall(MatGetRowIJ(cMat, 0, PETSC_FALSE, PETSC_FALSE, &nRows, &ia, &ja, &done));
-    PetscCheck(done, PetscObjectComm((PetscObject)cMat), PETSC_ERR_PLIB, "Could not get RowIJ of constraint matrix");
+    PetscCheck(done == PETSC_TRUE, PetscObjectComm((PetscObject)cMat), PETSC_ERR_PLIB, "Could not get RowIJ of constraint matrix");
     nnz = ia[nRows];
     /* malloc and then zero rows right before we fill them: this way valgrind
      * can tell if we are doing progressive fill in the wrong order */
@@ -1732,7 +1732,7 @@ static PetscErrorCode DMPlexComputeAnchorMatrix_Tree_FromReference(DM dm, PetscS
     }
     for (row = 0; row < nRows; row++) PetscCall(MatSetValues(cMat, 1, &row, ia[row + 1] - ia[row], &ja[ia[row]], &vals[ia[row]], INSERT_VALUES));
     PetscCall(MatRestoreRowIJ(cMat, 0, PETSC_FALSE, PETSC_FALSE, &nRows, &ia, &ja, &done));
-    PetscCheck(done, PetscObjectComm((PetscObject)cMat), PETSC_ERR_PLIB, "Could not restore RowIJ of constraint matrix");
+    PetscCheck(done == PETSC_TRUE, PetscObjectComm((PetscObject)cMat), PETSC_ERR_PLIB, "Could not restore RowIJ of constraint matrix");
     PetscCall(MatAssemblyBegin(cMat, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(cMat, MAT_FINAL_ASSEMBLY));
     PetscCall(PetscFree(vals));
@@ -4192,7 +4192,7 @@ static PetscErrorCode DMPlexTransferVecTree_Inject(DM fine, Vec vecFine, DM coar
         }
       }
     }
-    if (contribute) PetscCall(VecSetValues(vecCoarse, dof, parentIndices, parentValues, INSERT_VALUES));
+    if (contribute == PETSC_TRUE) PetscCall(VecSetValues(vecCoarse, dof, parentIndices, parentValues, INSERT_VALUES));
   }
   PetscCall(PetscSectionDestroy(&multiRootSec));
   PetscCall(PetscSectionDestroy(&rootIndicesSec));
@@ -4266,7 +4266,7 @@ PetscErrorCode DMPlexTransferVecTree(DM dmIn, Vec vecIn, DM dmOut, Vec vecOut, P
         }
       }
     }
-    if (useBCs) PetscCall(DMPlexInsertBoundaryValues(dmIn, PETSC_TRUE, vecInLocal, time, faceGeom, cellGeom, NULL));
+    if (useBCs == PETSC_TRUE) PetscCall(DMPlexInsertBoundaryValues(dmIn, PETSC_TRUE, vecInLocal, time, faceGeom, cellGeom, NULL));
     PetscCall(DMGlobalToLocalBegin(dmIn, vecIn, INSERT_VALUES, vecInLocal));
     PetscCall(DMGlobalToLocalEnd(dmIn, vecIn, INSERT_VALUES, vecInLocal));
     if (dmGrad) {

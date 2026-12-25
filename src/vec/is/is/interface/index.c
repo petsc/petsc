@@ -127,7 +127,7 @@ PetscErrorCode ISRenumber(IS subset, IS subset_mult, PetscInt *N, IS *subset_n)
   first_index = -1;
   first_found = PETSC_FALSE;
   for (i = 0; i < Nl; i++) {
-    if (!first_found && root_data[i]) {
+    if (first_found == PETSC_FALSE && root_data[i]) {
       first_found = PETSC_TRUE;
       first_index = i;
     }
@@ -160,7 +160,7 @@ PetscErrorCode ISRenumber(IS subset, IS subset_mult, PetscInt *N, IS *subset_n)
   }
 
   /* adapt root data with cumulative */
-  if (first_found) {
+  if (first_found == PETSC_TRUE) {
     PetscInt old_index;
 
     root_data[first_index] += start;
@@ -189,7 +189,7 @@ PetscErrorCode ISRenumber(IS subset, IS subset_mult, PetscInt *N, IS *subset_n)
   } else
     for (i = 0; i < n; i++) gidxs[i] = leaf_data[i] - 1;
 
-  if (isblock) {
+  if (isblock == PETSC_TRUE) {
     if (ibs > 1)
       for (i = 0; i < n_n / ibs; i++) gidxs[i] = gidxs[i * ibs] / ibs;
     PetscCall(ISCreateBlock(PetscObjectComm((PetscObject)subset), ibs, n_n / ibs, gidxs, PETSC_COPY_VALUES, subset_n));
@@ -303,9 +303,9 @@ PetscErrorCode ISClearInfoCache(IS is, PetscBool clear_permanent_local)
   PetscValidHeaderSpecific(is, IS_CLASSID, 1);
   PetscValidType(is, 1);
   for (i = 0; i < IS_INFO_MAX; i++) {
-    if (clear_permanent_local) is->info_permanent[IS_LOCAL][i] = PETSC_FALSE;
+    if (clear_permanent_local == PETSC_TRUE) is->info_permanent[IS_LOCAL][i] = PETSC_FALSE;
     for (PetscInt j = 0; j < 2; j++) {
-      if (!is->info_permanent[j][i]) is->info[j][i] = IS_INFO_UNKNOWN;
+      if (is->info_permanent[j][i] == PETSC_FALSE) is->info[j][i] = IS_INFO_UNKNOWN;
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -313,7 +313,7 @@ PetscErrorCode ISClearInfoCache(IS is, PetscBool clear_permanent_local)
 
 static PetscErrorCode ISSetInfo_Internal(IS is, ISInfo info, ISInfoType type, ISInfoBool ipermanent, PetscBool flg)
 {
-  ISInfoBool iflg          = flg ? IS_INFO_TRUE : IS_INFO_FALSE;
+  ISInfoBool iflg          = flg == PETSC_TRUE ? IS_INFO_TRUE : IS_INFO_FALSE;
   PetscInt   itype         = (type == IS_LOCAL) ? 0 : 1;
   PetscBool  permanent_set = (ipermanent == IS_INFO_UNKNOWN) ? PETSC_FALSE : PETSC_TRUE;
   PetscBool  permanent     = (ipermanent == IS_INFO_TRUE) ? PETSC_TRUE : PETSC_FALSE;
@@ -321,11 +321,11 @@ static PetscErrorCode ISSetInfo_Internal(IS is, ISInfo info, ISInfoType type, IS
   PetscFunctionBegin;
   /* set this property */
   is->info[itype][(int)info] = iflg;
-  if (permanent_set) is->info_permanent[itype][(int)info] = permanent;
+  if (permanent_set == PETSC_TRUE) is->info_permanent[itype][(int)info] = permanent;
   /* set implications */
   switch (info) {
   case IS_SORTED:
-    if (PetscDefined(USE_DEBUG) && flg) {
+    if (PetscDefined(USE_DEBUG) && flg == PETSC_TRUE) {
       PetscInt        n;
       const PetscInt *indices;
 
@@ -333,34 +333,34 @@ static PetscErrorCode ISSetInfo_Internal(IS is, ISInfo info, ISInfoType type, IS
       PetscCall(ISGetIndices(is, &indices));
       PetscCall(PetscSortedInt(n, indices, &flg));
       if (type == IS_GLOBAL) PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &flg, 1, MPI_C_BOOL, MPI_LAND, PetscObjectComm((PetscObject)is)));
-      PetscCheck(flg, type == IS_GLOBAL ? PetscObjectComm((PetscObject)is) : PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "IS is not sorted");
+      PetscCheck(flg == PETSC_TRUE, type == IS_GLOBAL ? PetscObjectComm((PetscObject)is) : PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "IS is not sorted");
       PetscCall(ISRestoreIndices(is, &indices));
     }
-    if (flg && type == IS_GLOBAL) { /* an array that is globally sorted is also locally sorted */
+    if (flg == PETSC_TRUE && type == IS_GLOBAL) { /* an array that is globally sorted is also locally sorted */
       is->info[IS_LOCAL][(int)info] = IS_INFO_TRUE;
       /* global permanence implies local permanence */
-      if (permanent_set && permanent) is->info_permanent[IS_LOCAL][(int)info] = PETSC_TRUE;
+      if (permanent_set == PETSC_TRUE && permanent == PETSC_TRUE) is->info_permanent[IS_LOCAL][(int)info] = PETSC_TRUE;
     }
-    if (!flg) { /* if an array is not sorted, it cannot be an interval or the identity */
+    if (flg == PETSC_FALSE) { /* if an array is not sorted, it cannot be an interval or the identity */
       is->info[itype][IS_INTERVAL] = IS_INFO_FALSE;
       is->info[itype][IS_IDENTITY] = IS_INFO_FALSE;
-      if (permanent_set) {
+      if (permanent_set == PETSC_TRUE) {
         is->info_permanent[itype][IS_INTERVAL] = permanent;
         is->info_permanent[itype][IS_IDENTITY] = permanent;
       }
     }
     break;
   case IS_UNIQUE:
-    if (flg && type == IS_GLOBAL) { /* an array that is globally unique is also locally unique */
+    if (flg == PETSC_TRUE && type == IS_GLOBAL) { /* an array that is globally unique is also locally unique */
       is->info[IS_LOCAL][(int)info] = IS_INFO_TRUE;
       /* global permanence implies local permanence */
-      if (permanent_set && permanent) is->info_permanent[IS_LOCAL][(int)info] = PETSC_TRUE;
+      if (permanent_set == PETSC_TRUE && permanent == PETSC_TRUE) is->info_permanent[IS_LOCAL][(int)info] = PETSC_TRUE;
     }
-    if (!flg) { /* if an array is not unique, it cannot be a permutation, and interval, or the identity */
+    if (flg == PETSC_FALSE) { /* if an array is not unique, it cannot be a permutation, and interval, or the identity */
       is->info[itype][IS_PERMUTATION] = IS_INFO_FALSE;
       is->info[itype][IS_INTERVAL]    = IS_INFO_FALSE;
       is->info[itype][IS_IDENTITY]    = IS_INFO_FALSE;
-      if (permanent_set) {
+      if (permanent_set == PETSC_TRUE) {
         is->info_permanent[itype][IS_PERMUTATION] = permanent;
         is->info_permanent[itype][IS_INTERVAL]    = permanent;
         is->info_permanent[itype][IS_IDENTITY]    = permanent;
@@ -368,25 +368,25 @@ static PetscErrorCode ISSetInfo_Internal(IS is, ISInfo info, ISInfoType type, IS
     }
     break;
   case IS_PERMUTATION:
-    if (flg) { /* an array that is a permutation is unique and is unique locally */
+    if (flg == PETSC_TRUE) { /* an array that is a permutation is unique and is unique locally */
       is->info[itype][IS_UNIQUE]    = IS_INFO_TRUE;
       is->info[IS_LOCAL][IS_UNIQUE] = IS_INFO_TRUE;
-      if (permanent_set && permanent) {
+      if (permanent_set == PETSC_TRUE && permanent == PETSC_TRUE) {
         is->info_permanent[itype][IS_UNIQUE]    = PETSC_TRUE;
         is->info_permanent[IS_LOCAL][IS_UNIQUE] = PETSC_TRUE;
       }
     } else { /* an array that is not a permutation cannot be the identity */
       is->info[itype][IS_IDENTITY] = IS_INFO_FALSE;
-      if (permanent_set) is->info_permanent[itype][IS_IDENTITY] = permanent;
+      if (permanent_set == PETSC_TRUE) is->info_permanent[itype][IS_IDENTITY] = permanent;
     }
     break;
   case IS_INTERVAL:
-    if (flg) { /* an array that is an interval is sorted and unique */
+    if (flg == PETSC_TRUE) { /* an array that is an interval is sorted and unique */
       is->info[itype][IS_SORTED]    = IS_INFO_TRUE;
       is->info[IS_LOCAL][IS_SORTED] = IS_INFO_TRUE;
       is->info[itype][IS_UNIQUE]    = IS_INFO_TRUE;
       is->info[IS_LOCAL][IS_UNIQUE] = IS_INFO_TRUE;
-      if (permanent_set && permanent) {
+      if (permanent_set == PETSC_TRUE && permanent == PETSC_TRUE) {
         is->info_permanent[itype][IS_SORTED]    = PETSC_TRUE;
         is->info_permanent[IS_LOCAL][IS_SORTED] = PETSC_TRUE;
         is->info_permanent[itype][IS_UNIQUE]    = PETSC_TRUE;
@@ -394,11 +394,11 @@ static PetscErrorCode ISSetInfo_Internal(IS is, ISInfo info, ISInfoType type, IS
       }
     } else { /* an array that is not an interval cannot be the identity */
       is->info[itype][IS_IDENTITY] = IS_INFO_FALSE;
-      if (permanent_set) is->info_permanent[itype][IS_IDENTITY] = permanent;
+      if (permanent_set == PETSC_TRUE) is->info_permanent[itype][IS_IDENTITY] = permanent;
     }
     break;
   case IS_IDENTITY:
-    if (flg) { /* an array that is the identity is sorted, unique, an interval, and a permutation */
+    if (flg == PETSC_TRUE) { /* an array that is the identity is sorted, unique, an interval, and a permutation */
       is->info[itype][IS_SORTED]      = IS_INFO_TRUE;
       is->info[IS_LOCAL][IS_SORTED]   = IS_INFO_TRUE;
       is->info[itype][IS_UNIQUE]      = IS_INFO_TRUE;
@@ -406,7 +406,7 @@ static PetscErrorCode ISSetInfo_Internal(IS is, ISInfo info, ISInfoType type, IS
       is->info[itype][IS_PERMUTATION] = IS_INFO_TRUE;
       is->info[itype][IS_INTERVAL]    = IS_INFO_TRUE;
       is->info[IS_LOCAL][IS_INTERVAL] = IS_INFO_TRUE;
-      if (permanent_set && permanent) {
+      if (permanent_set == PETSC_TRUE && permanent == PETSC_TRUE) {
         is->info_permanent[itype][IS_SORTED]      = PETSC_TRUE;
         is->info_permanent[IS_LOCAL][IS_SORTED]   = PETSC_TRUE;
         is->info_permanent[itype][IS_UNIQUE]      = PETSC_TRUE;
@@ -478,7 +478,7 @@ PetscErrorCode ISSetInfo(IS is, ISInfo info, ISInfoType type, PetscBool permanen
   PetscCallMPI(MPI_Comm_size(comm, &size));
   /* do not use global values if size == 1: it makes it easier to keep the implications straight */
   if (size == 1) type = IS_LOCAL;
-  PetscCall(ISSetInfo_Internal(is, info, type, permanent ? IS_INFO_TRUE : IS_INFO_FALSE, flg));
+  PetscCall(ISSetInfo_Internal(is, info, type, permanent == PETSC_TRUE ? IS_INFO_TRUE : IS_INFO_FALSE, flg));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -514,7 +514,7 @@ static PetscErrorCode ISGetInfo_Sorted_Private(IS is, ISInfoType type, PetscBool
 
     if (type == IS_GLOBAL && size > 1) {
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, flg, 1, MPI_C_BOOL, MPI_LAND, comm));
-      if (*flg) {
+      if (*flg == PETSC_TRUE) {
         PetscInt n, min = PETSC_INT_MAX, max = PETSC_INT_MIN;
         PetscInt maxprev;
 
@@ -568,7 +568,7 @@ static PetscErrorCode ISGetInfo_Unique_Private(IS is, ISInfoType type, PetscBool
     PetscCall(PetscFree(idx));
     if (type == IS_GLOBAL && size > 1) {
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, flg, 1, MPI_C_BOOL, MPI_LAND, comm));
-      if (*flg) {
+      if (*flg == PETSC_TRUE) {
         PetscInt min = PETSC_INT_MAX, max = PETSC_INT_MIN, maxprev;
 
         if (!idx) {
@@ -666,7 +666,7 @@ static PetscErrorCode ISGetInfo_Interval(IS is, ISInfoType type, PetscBool *flg)
 
     if (type == IS_GLOBAL && size > 1) {
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, flg, 1, MPI_C_BOOL, MPI_LAND, comm));
-      if (*flg) {
+      if (*flg == PETSC_TRUE) {
         PetscInt n, min = PETSC_INT_MAX, max = PETSC_INT_MIN;
         PetscInt maxprev;
 
@@ -695,7 +695,7 @@ static PetscErrorCode ISGetInfo_Identity(IS is, ISInfoType type, PetscBool *flg)
 
     PetscUseTypeMethod(is, intervalglobal, &isinterval);
     *flg = PETSC_FALSE;
-    if (isinterval) {
+    if (isinterval == PETSC_TRUE) {
       PetscInt min;
 
       PetscCall(ISGetMinMax(is, &min, NULL));
@@ -707,7 +707,7 @@ static PetscErrorCode ISGetInfo_Identity(IS is, ISInfoType type, PetscBool *flg)
 
     PetscUseTypeMethod(is, intervallocal, &isinterval);
     *flg = PETSC_FALSE;
-    if (isinterval) {
+    if (isinterval == PETSC_TRUE) {
       PetscInt min;
 
       PetscCall(ISGetMinMax(is, &min, NULL));
@@ -781,7 +781,7 @@ PetscErrorCode ISGetInfo(IS is, ISInfo info, ISInfoType type, PetscBool compute,
   itype   = (type == IS_LOCAL) ? 0 : 1;
   hasprop = PETSC_FALSE;
   infer   = PETSC_FALSE;
-  if (is->info_permanent[itype][(int)info]) {
+  if (is->info_permanent[itype][(int)info] == PETSC_TRUE) {
     hasprop = (is->info[itype][(int)info] == IS_INFO_TRUE) ? PETSC_TRUE : PETSC_FALSE;
     infer   = PETSC_TRUE;
   } else if (itype == IS_LOCAL && is->info[IS_LOCAL][info] != IS_INFO_UNKNOWN) {
@@ -790,7 +790,7 @@ PetscErrorCode ISGetInfo(IS is, ISInfo info, ISInfoType type, PetscBool compute,
      so we have no way of knowing when a cached value has been invalidated by changes on a different process */
     hasprop = (is->info[itype][(int)info] == IS_INFO_TRUE) ? PETSC_TRUE : PETSC_FALSE;
     infer   = PETSC_TRUE;
-  } else if (compute) {
+  } else if (compute == PETSC_TRUE) {
     switch (info) {
     case IS_SORTED:
       PetscCall(ISGetInfo_Sorted_Private(is, type, &hasprop));
@@ -813,7 +813,7 @@ PetscErrorCode ISGetInfo(IS is, ISInfo info, ISInfoType type, PetscBool compute,
     infer = PETSC_TRUE;
   }
   /* call ISSetInfo_Internal to keep all of the implications straight */
-  if (infer) PetscCall(ISSetInfo_Internal(is, info, type, IS_INFO_UNKNOWN, hasprop));
+  if (infer == PETSC_TRUE) PetscCall(ISSetInfo_Internal(is, info, type, IS_INFO_UNKNOWN, hasprop));
   *flg = hasprop;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1065,17 +1065,17 @@ PetscErrorCode ISInvertPermutation(IS is, PetscInt nlocal, IS *isout)
   PetscValidHeaderSpecific(is, IS_CLASSID, 1);
   PetscAssertPointer(isout, 3);
   PetscCall(ISGetInfo(is, IS_PERMUTATION, IS_GLOBAL, PETSC_TRUE, &isperm));
-  PetscCheck(isperm, PetscObjectComm((PetscObject)is), PETSC_ERR_ARG_WRONG, "Not a permutation");
+  PetscCheck(isperm == PETSC_TRUE, PetscObjectComm((PetscObject)is), PETSC_ERR_ARG_WRONG, "Not a permutation");
   PetscCall(ISGetInfo(is, IS_IDENTITY, IS_GLOBAL, PETSC_TRUE, &isidentity));
   issame = PETSC_FALSE;
-  if (isidentity) {
+  if (isidentity == PETSC_TRUE) {
     PetscInt n;
 
     PetscCall(ISGetLocalSize(is, &n));
     issame = (PetscBool)(n == nlocal);
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &issame, 1, MPI_C_BOOL, MPI_LAND, PetscObjectComm((PetscObject)is)));
   }
-  if (issame) PetscCall(ISDuplicate(is, isout));
+  if (issame == PETSC_TRUE) PetscCall(ISDuplicate(is, isout));
   else {
     PetscUseTypeMethod(is, invertpermutation, nlocal, isout);
     PetscCall(ISSetPermutation(*isout));
@@ -1272,7 +1272,7 @@ PetscErrorCode ISLocate(IS is, PetscInt key, PetscInt *location)
     PetscCall(ISGetLocalSize(is, &numIdx));
     PetscCall(ISGetIndices(is, &idx));
     PetscCall(ISSorted(is, &sorted));
-    if (sorted) {
+    if (sorted == PETSC_TRUE) {
       PetscCall(PetscFindInt(key, numIdx, idx, location));
     } else {
       *location = -1;
@@ -1640,7 +1640,7 @@ PetscErrorCode ISLoad(IS is, PetscViewer viewer)
   PetscCheckSameComm(is, 1, viewer, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
-  PetscCheck(isbinary || ishdf5, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid viewer; open viewer with PetscViewerBinaryOpen()");
+  PetscCheck(isbinary == PETSC_TRUE || ishdf5 == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid viewer; open viewer with PetscViewerBinaryOpen()");
   if (!((PetscObject)is)->type_name) PetscCall(ISSetType(is, ISGENERAL));
   PetscCall(PetscLogEventBegin(IS_Load, is, viewer, 0, 0));
   PetscUseTypeMethod(is, load, viewer);
@@ -1667,7 +1667,7 @@ PetscErrorCode ISSort(IS is)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(is, IS_CLASSID, 1);
   PetscCall(ISGetInfo(is, IS_SORTED, IS_LOCAL, PETSC_FALSE, &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscUseTypeMethod(is, sort);
     PetscCall(ISSetInfo(is, IS_SORTED, IS_LOCAL, is->info_permanent[IS_LOCAL][IS_SORTED], PETSC_TRUE));
   }

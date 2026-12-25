@@ -130,7 +130,7 @@ PETSC_EXTERN void petscinitializef_(char *filename, char *help, PetscErrorCode *
   PetscMPIInt f_petsc_comm_world;
 
   *ierr = PETSC_SUCCESS;
-  if (PetscInitializeCalled) return;
+  if (PetscInitializeCalled == PETSC_TRUE) return;
   i = 0;
   petscgetcommandargument_(&i, name, sizeof(name));
   /* Eliminate spaces at the end of the string */

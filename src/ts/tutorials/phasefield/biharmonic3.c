@@ -225,7 +225,7 @@ PetscErrorCode FormFunction(TS ts, PetscReal ftime, Vec X, Vec Xdot, Vec F, void
   */
   for (i = xs; i < xs + xm; i++) {
     f[i].w = x[i].w + ctx->kappa * (x[i - 1].u + x[i + 1].u - 2.0 * x[i].u) * sx;
-    if (ctx->cahnhillard) {
+    if (ctx->cahnhillard == PETSC_TRUE) {
       switch (ctx->energy) {
       case 1: /* double well */
         f[i].w += -x[i].u * x[i].u * x[i].u + x[i].u;

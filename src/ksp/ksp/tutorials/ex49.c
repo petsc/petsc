@@ -857,7 +857,7 @@ static PetscErrorCode solve_elasticity_2d(PetscInt mx, PetscInt my)
         for (p = 0; p < GAUSS_POINTS; p++) {
           coord_x = centroid_x;
           coord_y = centroid_y;
-          if (use_gp_coords) {
+          if (use_gp_coords == PETSC_TRUE) {
             coord_x = element_props[j][i].gp_coords[2 * p];
             coord_y = element_props[j][i].gp_coords[2 * p + 1];
           }
@@ -883,12 +883,12 @@ static PetscErrorCode solve_elasticity_2d(PetscInt mx, PetscInt my)
         maxnbricks = 10;
         PetscCall(PetscOptionsGetRealArray(NULL, NULL, "-brick_E", values_E, &maxnbricks, &flg));
         nbricks = maxnbricks;
-        PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_USER, "User must supply a list of E values for each brick");
+        PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "User must supply a list of E values for each brick");
 
         flg        = PETSC_FALSE;
         maxnbricks = 10;
         PetscCall(PetscOptionsGetRealArray(NULL, NULL, "-brick_nu", values_nu, &maxnbricks, &flg));
-        PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_USER, "User must supply a list of nu values for each brick");
+        PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "User must supply a list of nu values for each brick");
         PetscCheck(maxnbricks == nbricks, PETSC_COMM_SELF, PETSC_ERR_USER, "User must supply equal numbers of values for E and nu");
 
         span = 1;
@@ -950,7 +950,7 @@ static PetscErrorCode solve_elasticity_2d(PetscInt mx, PetscInt my)
   PetscCall(DMLocalToGlobalEnd(da_prop, l_properties, ADD_VALUES, properties));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-no_view", &no_view, NULL));
-  if (!no_view) {
+  if (no_view == PETSC_FALSE) {
     PetscCall(DMDAViewCoefficientsGnuplot2d(da_prop, properties, "Coefficients for elasticity eqn.", "properties"));
     PetscCall(DMDACoordViewGnuplot2d(elas_da, "mesh"));
   }
@@ -975,7 +975,7 @@ static PetscErrorCode solve_elasticity_2d(PetscInt mx, PetscInt my)
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-use_nonsymbc", &use_nonsymbc, &flg));
   /* solve */
-  if (!use_nonsymbc) {
+  if (use_nonsymbc == PETSC_FALSE) {
     Mat        AA;
     Vec        ff, XX;
     IS         is;
@@ -1010,7 +1010,7 @@ static PetscErrorCode solve_elasticity_2d(PetscInt mx, PetscInt my)
     PetscCall(KSPSolve(ksp_E, f, X));
   }
 
-  if (!no_view) PetscCall(DMDAViewGnuplot2d(elas_da, X, "Displacement solution for elasticity eqn.", "X"));
+  if (no_view == PETSC_FALSE) PetscCall(DMDAViewGnuplot2d(elas_da, X, "Displacement solution for elasticity eqn.", "X"));
   PetscCall(KSPDestroy(&ksp_E));
 
   PetscCall(VecDestroy(&X));

@@ -15,7 +15,7 @@ static PetscErrorCode TestRepeatedMDot(PetscInt n, PetscInt width)
   PetscFunctionBeginUser;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-mdot_empty_rank", &empty, NULL));
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
-  if (empty && rank) n = 0;
+  if (empty == PETSC_TRUE && rank) n = 0;
   PetscCall(PetscDeviceContextGetCurrentContext(&saved));
   for (size_t s = 0; s < PETSC_STATIC_ARRAY_LENGTH(streams); ++s) {
     Vec                x, y, ys[384];
@@ -125,7 +125,7 @@ int main(int argc, char **argv)
       }
     }
   }
-  if (test_repeated) {
+  if (test_repeated == PETSC_TRUE) {
     PetscInt m = 8 * 1024 * 1024;
 
     PetscCall(PetscOptionsGetInt(NULL, NULL, "-mdot_size", &m, NULL));

@@ -67,7 +67,7 @@ static PetscErrorCode SaveMesh(AppCtx *options, DM dm)
 
   PetscFunctionBeginUser;
   PetscCall(PetscViewerHDF5Open(PetscObjectComm((PetscObject)dm), options->outfile, FILE_MODE_WRITE, &v));
-  if (options->use_low_level_functions) {
+  if (options->use_low_level_functions == PETSC_TRUE) {
     PetscCall(DMPlexTopologyView(dm, v));
     PetscCall(DMPlexCoordinatesView(dm, v));
     PetscCall(DMPlexLabelsView(dm, v));
@@ -98,7 +98,7 @@ static PetscErrorCode LoadMeshLowLevel(AppCtx *options, PetscViewer v, PetscBool
     PetscCall(DMPlexCoordinatesLoad(dm, v, sfXC));
     PetscCall(DMPlexLabelsLoad(dm, v, sfXC));
   }
-  if (explicitDistribute) {
+  if (explicitDistribute == PETSC_TRUE) {
     DM               dmdist;
     PetscSF          sfXB = sfXC, sfBC;
     PetscPartitioner part;
@@ -134,8 +134,8 @@ static PetscErrorCode LoadMesh(AppCtx *options, DM *dmnew)
 
   PetscFunctionBeginUser;
   PetscCall(PetscViewerHDF5Open(options->comm, options->outfile, FILE_MODE_READ, &v));
-  if (options->use_low_level_functions) {
-    if (options->compare_pre_post) {
+  if (options->use_low_level_functions == PETSC_TRUE) {
+    if (options->compare_pre_post == PETSC_TRUE) {
       DM dm0;
 
       PetscCall(LoadMeshLowLevel(options, v, PETSC_TRUE, PRE_DIST, &dm0));
@@ -167,12 +167,12 @@ static PetscErrorCode CompareMeshes(AppCtx *options, DM dm0, DM dm1)
   PetscBool flg;
 
   PetscFunctionBeginUser;
-  if (options->compare) {
+  if (options->compare == PETSC_TRUE) {
     PetscCall(DMPlexEqual(dm0, dm1, &flg));
-    PetscCheck(flg, options->comm, PETSC_ERR_ARG_INCOMP, "DMs are not equal");
+    PetscCheck(flg == PETSC_TRUE, options->comm, PETSC_ERR_ARG_INCOMP, "DMs are not equal");
     PetscCall(PetscPrintf(options->comm, "DMs equal\n"));
   }
-  if (options->compare_labels) {
+  if (options->compare_labels == PETSC_TRUE) {
     PetscCall(DMCompareLabels(dm0, dm1, NULL, NULL));
     PetscCall(PetscPrintf(options->comm, "DMLabels equal\n"));
   }
@@ -188,7 +188,7 @@ static PetscErrorCode MarkBoundary(DM dm, const char name[], PetscInt value, Pet
   PetscCall(DMAddLabel(dm, l));
   PetscCall(DMPlexMarkBoundaryFaces(dm, value, l));
   PetscCall(DMPlexLabelComplete(dm, l));
-  if (verticesOnly) {
+  if (verticesOnly == PETSC_TRUE) {
     IS              points;
     const PetscInt *idx;
     PetscInt        i, n = 0;
@@ -290,7 +290,7 @@ static PetscErrorCode DMLabelCompareWithCoordinateRepresentation(DM dm, DMLabel 
 
     if (p < 0) continue;
     PetscCall(DMLabelHasPoint(label, p, &has));
-    if (!has) {
+    if (has == PETSC_FALSE) {
       if (verbose) PetscCall(PetscSynchronizedFPrintf(comm, PETSC_STDERR, "[%d] Label \"%s\" does not have point %" PetscInt_FMT "\n", rank, labelName, p));
       fail = PETSC_TRUE;
       continue;
@@ -308,7 +308,7 @@ static PetscErrorCode DMLabelCompareWithCoordinateRepresentation(DM dm, DMLabel 
   PetscCall(ISRestoreIndices(pointsIS, &points));
   PetscCall(ISDestroy(&pointsIS));
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &fail, 1, MPI_C_BOOL, MPI_LOR, comm));
-  PetscCheck(!fail, comm, PETSC_ERR_PLIB, "Label \"%s\" was not loaded correctly%s", labelName, verbose ? " - see details above" : "");
+  PetscCheck(fail == PETSC_FALSE, comm, PETSC_ERR_PLIB, "Label \"%s\" was not loaded correctly%s", labelName, verbose ? " - see details above" : "");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -340,7 +340,7 @@ static PetscErrorCode CheckNumLabels(DM dm, AppCtx *ctx)
     }
   }
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &fail, 1, MPI_C_BOOL, MPI_LOR, comm));
-  PetscCheck(!fail, comm, PETSC_ERR_PLIB, "Wrong number of labels%s", ctx->verbose ? " - see details above" : "");
+  PetscCheck(fail == PETSC_FALSE, comm, PETSC_ERR_PLIB, "Wrong number of labels%s", ctx->verbose ? " - see details above" : "");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -367,7 +367,7 @@ int main(int argc, char **argv)
   PetscCall(CreateMesh(&user, &dm));
   PetscCall(MarkBoundary(dm, BOUNDARY_NAME, BOUNDARY_VALUE, PETSC_FALSE, NULL));
   PetscCall(IncrementNumLabels(&user));
-  if (user.compare_boundary) {
+  if (user.compare_boundary == PETSC_TRUE) {
     DMLabel label;
 
     PetscCall(MarkBoundary(dm, BOUNDARY_VERTICES_NAME, BOUNDARY_VERTICES_VALUE, PETSC_TRUE, &label));
@@ -382,7 +382,7 @@ int main(int argc, char **argv)
   PetscCall(IncrementNumLabels(&user)); /* account for celltype label */
   PetscCall(CheckNumLabels(dm, &user));
   PetscCall(CompareMeshes(&user, dm, dmnew));
-  if (user.compare_boundary) {
+  if (user.compare_boundary == PETSC_TRUE) {
     DMLabel label;
 
     PetscCall(DMGetLabel(dmnew, BOUNDARY_VERTICES_NAME, &label));

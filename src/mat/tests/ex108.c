@@ -47,12 +47,12 @@ int main(int argc, char **argv)
   PetscCall(MatSeqAIJRestoreArray(A, &aa));
   PetscCall(MatRestoreRowIJ(A, 0, PETSC_FALSE, PETSC_FALSE, &n, &ai, &aj, &flg));
   PetscCall(MatMultEqual(A, B, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "MatMult(A,B) are NOT equal");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "MatMult(A,B) are NOT equal");
 
   /* Create a sbaij matrix using MatCreateSeqSBAIJWithArrays() */
   PetscCall(MatCreateSeqSBAIJWithArrays(PETSC_COMM_SELF, 1, 5, 5, asi, asj, asa, &As));
   PetscCall(MatMultEqual(A, As, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "MatMult(A,As) are NOT equal");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "MatMult(A,As) are NOT equal");
 
   /* Free spaces */
   PetscCall(PetscRandomDestroy(&rctx));

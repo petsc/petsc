@@ -79,7 +79,7 @@ int main(int argc, char *argv[])
   PetscCall(ISCreateBlock(PETSC_COMM_SELF, col_bs, ncolblocks, cidx, PETSC_COPY_VALUES, &is1));
   PetscCall(PetscFree2(ridx, cidx));
 
-  if (diag) {
+  if (diag == PETSC_TRUE) {
     PetscCall(ISDestroy(&is1));
     PetscCall(PetscObjectReference((PetscObject)is0));
     is1        = is0;
@@ -98,7 +98,7 @@ int main(int argc, char *argv[])
         irow[k] = i * row_bs + k;
       }
       for (l = 0; l < col_bs; l++) icol[l] = j * col_bs + l;
-      if (blocked) PetscCall(MatSetValuesBlockedLocal(B, 1, &i, 1, &j, vals, ADD_VALUES));
+      if (blocked == PETSC_TRUE) PetscCall(MatSetValuesBlockedLocal(B, 1, &i, 1, &j, vals, ADD_VALUES));
       else PetscCall(MatSetValuesLocal(B, row_bs, irow, col_bs, icol, vals, ADD_VALUES));
     }
   }

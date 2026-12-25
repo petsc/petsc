@@ -56,7 +56,7 @@ int main(int argc, char **args)
   PetscCall(MatAssemblyEnd(C, MAT_FINAL_ASSEMBLY));
 
   PetscCall(MatIsSymmetric(C, 0.0, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_SUP, "C is non-symmetric");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "C is non-symmetric");
   PetscCall(MatConvert(C, MATSEQSBAIJ, MAT_INITIAL_MATRIX, &sC));
 
   /* Create vectors for error checking */
@@ -78,7 +78,7 @@ int main(int argc, char **args)
   info.zeropivot     = 0.0;
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-cholesky", &CHOLESKY));
-  if (CHOLESKY) {
+  if (CHOLESKY == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Test CHOLESKY...\n"));
     PetscCall(MatGetFactor(sC, MATSOLVERPETSC, MAT_FACTOR_CHOLESKY, &sA));
     PetscCall(MatCholeskyFactorSymbolic(sA, sC, row, &info));
@@ -92,9 +92,9 @@ int main(int argc, char **args)
   PetscCall(MatCholeskyFactorNumeric(sA, sC, &info));
 
   /* test MatForwardSolve() and MatBackwardSolve() with matrix reordering on aij matrix C */
-  if (CHOLESKY) {
+  if (CHOLESKY == PETSC_TRUE) {
     PetscCall(PetscOptionsHasName(NULL, NULL, "-triangular_solve", &TRIANGULAR));
-    if (TRIANGULAR) {
+    if (TRIANGULAR == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "Test MatForwardSolve...\n"));
       PetscCall(MatForwardSolve(sA, b, ytmp));
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "Test MatBackwardSolve...\n"));

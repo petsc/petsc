@@ -434,7 +434,7 @@ PetscErrorCode AOSetFromOptions(AO ao)
 
   PetscObjectOptionsBegin((PetscObject)ao);
   PetscCall(PetscOptionsFList("-ao_type", "AO type", "AOSetType", AOList, def, type, sizeof(type), &flg));
-  if (flg) PetscCall(AOSetType(ao, type));
+  if (flg == PETSC_TRUE) PetscCall(AOSetType(ao, type));
   else if (!((PetscObject)ao)->type_name) PetscCall(AOSetType(ao, def));
   PetscOptionsEnd();
   PetscFunctionReturn(PETSC_SUCCESS);

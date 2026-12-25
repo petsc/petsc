@@ -19,7 +19,7 @@ int main(int argc, char **argv)
 
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-set_implicit", &flg, NULL));
-  if (flg) PetscCall(TSSetEquationType(ts, TS_EQ_ODE_IMPLICIT));
+  if (flg == PETSC_TRUE) PetscCall(TSSetEquationType(ts, TS_EQ_ODE_IMPLICIT));
   PetscCall(TSSetIFunction(ts, NULL, IFunction, NULL));
   PetscCall(TSSetRHSFunction(ts, NULL, RHSFunction, &usingimex));
 
@@ -43,9 +43,9 @@ int main(int argc, char **argv)
   /* Need to know if we are using an IMEX scheme to decide on the form
      of the RHS function */
   PetscCall(PetscObjectTypeCompare((PetscObject)ts, TSARKIMEX, &usingimex));
-  if (usingimex) {
+  if (usingimex == PETSC_TRUE) {
     PetscCall(TSARKIMEXGetFullyImplicit(ts, &flg));
-    if (flg) usingimex = PETSC_FALSE;
+    if (flg == PETSC_TRUE) usingimex = PETSC_FALSE;
   }
   PetscCall(TSSetStepNumber(ts, 0));
   PetscCall(TSSetTimeStep(ts, 1));
@@ -65,7 +65,7 @@ PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec x, Vec f, PetscCtx ctx)
   PetscBool usingimex = *(PetscBool *)ctx;
 
   PetscFunctionBeginUser;
-  PetscCall(VecSet(f, usingimex ? 0.5 : 1));
+  PetscCall(VecSet(f, usingimex == PETSC_TRUE ? 0.5 : 1));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

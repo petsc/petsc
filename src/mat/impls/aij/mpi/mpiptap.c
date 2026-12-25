@@ -20,7 +20,7 @@ static PetscErrorCode MatView_MPIAIJ_PtAP(Mat A, PetscViewer viewer)
   MatCheckProduct(A, 1);
   ptap = (MatProductCtx_APMPI *)A->product->data;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO || format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
       if (ptap->algType == 0) {
@@ -169,11 +169,11 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, Mat C)
   /* If was_assembled is true, then the statement aj[rowstart_diag+dnz_row] = mat_j[col] - cstart; in MatSetValues_MPIAIJ_CopyFromCSRFormat */
   /* is no longer true. Then the more complex function MatSetValues_MPIAIJ() has to be used, where the column index is looked up from */
   /* a table, and other, more complex stuff has to be done. */
-  if (C->assembled) {
+  if (C->assembled == PETSC_TRUE) {
     C->was_assembled = PETSC_TRUE;
     C->assembled     = PETSC_FALSE;
   }
-  if (C->was_assembled) {
+  if (C->was_assembled == PETSC_TRUE) {
     for (i = 0; i < cm; i++) {
       ncols = c_seq->i[i + 1] - c_seq->i[i];
       row   = rstart + i;
@@ -1935,11 +1935,11 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIAIJ(Mat A, Mat P, Mat C)
   /* If was_assembled is true, then the statement aj[rowstart_diag+dnz_row] = mat_j[col] - cstart; in MatSetValues_MPIAIJ_CopyFromCSRFormat */
   /* is no longer true. Then the more complex function MatSetValues_MPIAIJ() has to be used, where the column index is looked up from */
   /* a table, and other, more complex stuff has to be done. */
-  if (C->assembled) {
+  if (C->assembled == PETSC_TRUE) {
     C->was_assembled = PETSC_TRUE;
     C->assembled     = PETSC_FALSE;
   }
-  if (C->was_assembled) {
+  if (C->was_assembled == PETSC_TRUE) {
     for (i = 0; i < cm; i++) {
       ncols = c_seq->i[i + 1] - c_seq->i[i];
       row   = rstart + i;
@@ -1985,7 +1985,7 @@ PETSC_INTERN PetscErrorCode MatProductSymbolic_PtAP_MPIAIJ_MPIAIJ(Mat C)
   PetscFunctionBegin;
   /* scalable: do R=P^T locally, then C=R*A*P */
   PetscCall(PetscStrcmp(alg, "scalable", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatPtAPSymbolic_MPIAIJ_MPIAIJ_scalable(A, P, product->fill, C));
     C->ops->productnumeric = MatProductNumeric_PtAP;
     goto next;
@@ -1993,28 +1993,28 @@ PETSC_INTERN PetscErrorCode MatProductSymbolic_PtAP_MPIAIJ_MPIAIJ(Mat C)
 
   /* nonscalable: do R=P^T locally, then C=R*A*P */
   PetscCall(PetscStrcmp(alg, "nonscalable", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatPtAPSymbolic_MPIAIJ_MPIAIJ(A, P, fill, C));
     goto next;
   }
 
   /* allatonce */
   PetscCall(PetscStrcmp(alg, "allatonce", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatPtAPSymbolic_MPIAIJ_MPIAIJ_allatonce(A, P, fill, C));
     goto next;
   }
 
   /* allatonce_merged */
   PetscCall(PetscStrcmp(alg, "allatonce_merged", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatPtAPSymbolic_MPIAIJ_MPIAIJ_allatonce_merged(A, P, fill, C));
     goto next;
   }
 
   /* backend general code */
   PetscCall(PetscStrcmp(alg, "backend", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatProductSymbolic_MPIAIJBACKEND(C));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -2022,7 +2022,7 @@ PETSC_INTERN PetscErrorCode MatProductSymbolic_PtAP_MPIAIJ_MPIAIJ(Mat C)
   /* hypre */
 #if PetscDefined(HAVE_HYPRE)
   PetscCall(PetscStrcmp(alg, "hypre", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatPtAPSymbolic_AIJ_AIJ_wHYPRE(A, P, fill, C));
     C->ops->productnumeric = MatProductNumeric_PtAP;
     PetscFunctionReturn(PETSC_SUCCESS);

@@ -55,7 +55,7 @@ static PetscErrorCode TaoSetUpEW_Private(Tao tao)
 
   PetscFunctionBegin;
   if (!tao->ksp) PetscFunctionReturn(PETSC_SUCCESS);
-  if (tao->ksp_ewconv) {
+  if (tao->ksp_ewconv == PETSC_TRUE) {
     if (!tao->snes_ewdummy) PetscCall(SNESCreate(PetscObjectComm((PetscObject)tao), &tao->snes_ewdummy));
     tao->snes_ewdummy->ksp_ewconv = PETSC_TRUE;
 
@@ -194,7 +194,7 @@ PetscErrorCode TaoSolve(Tao tao)
 
   tao->ntotalits += tao->niter;
 
-  if (tao->printreason) {
+  if (tao->printreason == PETSC_TRUE) {
     PetscViewer viewer = PETSC_VIEWER_STDOUT_(((PetscObject)tao)->comm);
 
     PetscCall(PetscViewerASCIIAddTab(viewer, ((PetscObject)tao)->tablevel));
@@ -240,13 +240,13 @@ PetscErrorCode TaoSetUp(Tao tao)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
-  if (tao->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (tao->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(TaoSetUpEW_Private(tao));
   PetscCall(TaoTermMappingSetUp(&tao->objective_term));
   if (!tao->solution) PetscCall(TaoTermMappingCreateSolutionVec(&tao->objective_term, &tao->solution));
   PetscCheck(tao->solution, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "Must call TaoSetSolution()");
-  if (tao->uses_gradient && !tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
-  if (tao->uses_hessian_matrices) {
+  if (tao->uses_gradient == PETSC_TRUE && !tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
+  if (tao->uses_hessian_matrices == PETSC_TRUE) {
     // TaoSetHessian has been called, but as terms have been added,
     // subterms' Hessian and PtAP routines, if needed, have to be created
     // TODO Function to set TAOTERMSUM's Hessian.
@@ -255,7 +255,7 @@ PetscErrorCode TaoSetUp(Tao tao)
 
       // TAOTERMSUM's Hessian will follow layout and type of first term's Hessian
       PetscCall(TaoTermIsCreateHessianMatricesDefined(tao->objective_term.term, &is_defined));
-      if (is_defined) PetscCall(TaoTermMappingCreateHessianMatrices(&tao->objective_term, &tao->hessian, &tao->hessian_pre));
+      if (is_defined == PETSC_TRUE) PetscCall(TaoTermMappingCreateHessianMatrices(&tao->objective_term, &tao->hessian, &tao->hessian_pre));
     }
     PetscCheck(tao->hessian, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "Must call TaoSetHessian()");
   }
@@ -336,7 +336,7 @@ PetscErrorCode TaoDestroy(Tao *tao)
   PetscCall(ISDestroy(&(*tao)->design_is));
   PetscCall(VecDestroy(&(*tao)->res_weights_v));
   PetscCall(TaoMonitorCancel(*tao));
-  if ((*tao)->hist_malloc) PetscCall(PetscFree4((*tao)->hist_obj, (*tao)->hist_resid, (*tao)->hist_cnorm, (*tao)->hist_lits));
+  if ((*tao)->hist_malloc == PETSC_TRUE) PetscCall(PetscFree4((*tao)->hist_obj, (*tao)->hist_resid, (*tao)->hist_cnorm, (*tao)->hist_lits));
   if ((*tao)->res_weights_n) {
     PetscCall(PetscFree((*tao)->res_weights_rows));
     PetscCall(PetscFree((*tao)->res_weights_cols));
@@ -410,7 +410,7 @@ PetscErrorCode TaoMonitorSetFromOptions(Tao tao, const char name[], const char h
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsCreateViewer(PetscObjectComm((PetscObject)tao), ((PetscObject)tao)->options, ((PetscObject)tao)->prefix, name, &viewer, &format, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscViewerAndFormat *vf;
     char                  interval_key[1024];
 
@@ -492,7 +492,7 @@ PetscErrorCode TaoSetFromOptions(Tao tao)
   PetscObjectOptionsBegin((PetscObject)tao);
   /* Check for type from options */
   PetscCall(PetscOptionsFList("-tao_type", "Tao Solver type", "TaoSetType", TaoList, default_type, type, sizeof(type), &flg));
-  if (flg) PetscCall(TaoSetType(tao, type));
+  if (flg == PETSC_TRUE) PetscCall(TaoSetType(tao, type));
   else if (!((PetscObject)tao)->type_name) PetscCall(TaoSetType(tao, default_type));
 
   /* Tao solvers do not set the prefix, set it here if not yet done
@@ -518,15 +518,15 @@ PetscErrorCode TaoSetFromOptions(Tao tao)
   PetscCall(TaoSetTolerances(tao, gatol, grtol, gttol));
 
   PetscCall(PetscOptionsInt("-tao_max_it", "Stop if iteration number exceeds", "TaoSetMaximumIterations", tao->max_it, &tao->max_it, &flg));
-  if (flg) PetscCall(TaoSetMaximumIterations(tao, tao->max_it));
+  if (flg == PETSC_TRUE) PetscCall(TaoSetMaximumIterations(tao, tao->max_it));
 
   PetscCall(PetscOptionsInt("-tao_max_funcs", "Stop if number of function evaluations exceeds", "TaoSetMaximumFunctionEvaluations", tao->max_funcs, &tao->max_funcs, &flg));
-  if (flg) PetscCall(TaoSetMaximumFunctionEvaluations(tao, tao->max_funcs));
+  if (flg == PETSC_TRUE) PetscCall(TaoSetMaximumFunctionEvaluations(tao, tao->max_funcs));
 
   PetscCall(PetscOptionsReal("-tao_fmin", "Stop if function less than", "TaoSetFunctionLowerBound", tao->fmin, &tao->fmin, NULL));
   PetscCall(PetscOptionsBoundedReal("-tao_steptol", "Stop if step size or trust region radius less than", "", tao->steptol, &tao->steptol, NULL, 0));
   PetscCall(PetscOptionsReal("-tao_trust0", "Initial trust region radius", "TaoSetInitialTrustRegionRadius", tao->trust0, &tao->trust0, &flg));
-  if (flg) PetscCall(TaoSetInitialTrustRegionRadius(tao, tao->trust0));
+  if (flg == PETSC_TRUE) PetscCall(TaoSetInitialTrustRegionRadius(tao, tao->trust0));
 
   PetscCall(PetscOptionsDeprecated("-tao_solution_monitor", "-tao_monitor_solution", "3.21", NULL));
   PetscCall(PetscOptionsDeprecated("-tao_gradient_monitor", "-tao_monitor_gradient", "3.21", NULL));
@@ -555,11 +555,11 @@ PetscErrorCode TaoSetFromOptions(Tao tao)
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsDeprecated("-tao_cancelmonitors", "-tao_monitor_cancel", "3.21", NULL));
   PetscCall(PetscOptionsBool("-tao_monitor_cancel", "cancel all monitors and call any registered destroy routines", "TaoMonitorCancel", flg, &flg, NULL));
-  if (flg) PetscCall(TaoMonitorCancel(tao));
+  if (flg == PETSC_TRUE) PetscCall(TaoMonitorCancel(tao));
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-tao_monitor_solution_draw", "Plot solution vector at each iteration", "TaoMonitorSet", flg, &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     TaoMonitorDrawCtx drawctx;
     PetscInt          howoften = 1;
     PetscCall(PetscOptionsInt("-tao_monitor_solution_draw_interval", "Only draw every interval iterations, and the final value", "TaoMonitorSet", howoften, &howoften, NULL));
@@ -569,7 +569,7 @@ PetscErrorCode TaoSetFromOptions(Tao tao)
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-tao_monitor_step_draw", "Plots step at each iteration", "TaoMonitorSet", flg, &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     TaoMonitorDrawCtx drawctx;
     PetscInt          howoften = 1;
     PetscCall(PetscOptionsInt("-tao_monitor_step_draw_interval", "Only draw every interval iterations, and the final value", "TaoMonitorSet", howoften, &howoften, NULL));
@@ -579,7 +579,7 @@ PetscErrorCode TaoSetFromOptions(Tao tao)
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-tao_monitor_gradient_draw", "plots gradient at each iteration", "TaoMonitorSet", flg, &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     TaoMonitorDrawCtx drawctx;
     PetscInt          howoften = 1;
     PetscCall(PetscOptionsInt("-tao_monitor_gradient_draw_interval", "Only draw every interval iterations, and the final value", "TaoMonitorSet", howoften, &howoften, NULL));
@@ -589,10 +589,10 @@ PetscErrorCode TaoSetFromOptions(Tao tao)
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-tao_fd_gradient", "compute gradient using finite differences", "TaoDefaultComputeGradient", flg, &flg, NULL));
-  if (flg) PetscCall(TaoTermComputeGradientSetUseFD(tao->objective_term.term, PETSC_TRUE));
+  if (flg == PETSC_TRUE) PetscCall(TaoTermComputeGradientSetUseFD(tao->objective_term.term, PETSC_TRUE));
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-tao_fd_hessian", "compute Hessian using finite differences", "TaoDefaultComputeHessian", flg, &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Mat H;
 
     PetscCall(MatCreate(PetscObjectComm((PetscObject)tao), &H));
@@ -605,13 +605,13 @@ PetscErrorCode TaoSetFromOptions(Tao tao)
   }
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-tao_mf_hessian", "compute matrix-free Hessian using finite differences", "TaoDefaultComputeHessianMFFD", flg, &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscBool is_callback;
     Mat       H;
 
     // Check that tao has only one TaoTerm with type TAOTERMCALLBACK
     PetscCall(PetscObjectTypeCompare((PetscObject)tao->objective_term.term, TAOTERMCALLBACKS, &is_callback));
-    if (is_callback) {
+    if (is_callback == PETSC_TRUE) {
       // Create Hessian via TaoTermCreateHessianMFFD
       PetscCall(TaoTermCreateHessianMFFD(tao->objective_term.term, &H));
       PetscCall(TaoSetHessian(tao, H, H, TaoDefaultComputeHessianMFFD, NULL));
@@ -621,7 +621,7 @@ PetscErrorCode TaoSetFromOptions(Tao tao)
     }
   }
   PetscCall(PetscOptionsBool("-tao_recycle_history", "enable recycling/re-using information from the previous TaoSolve() call for some algorithms", "TaoSetRecycleHistory", flg, &flg, &found));
-  if (found) PetscCall(TaoSetRecycleHistory(tao, flg));
+  if (found == PETSC_TRUE) PetscCall(TaoSetRecycleHistory(tao, flg));
   PetscCall(PetscOptionsEnum("-tao_subset_type", "subset type", "", TaoSubsetTypes, (PetscEnum)tao->subset_type, (PetscEnum *)&tao->subset_type, NULL));
 
   if (tao->ksp) {
@@ -732,7 +732,7 @@ PetscErrorCode TaoView(Tao tao, PetscViewer viewer)
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscViewerFormat format;
 
     PetscCall(PetscViewerGetFormat(viewer, &format));
@@ -755,7 +755,7 @@ PetscErrorCode TaoView(Tao tao, PetscViewer viewer)
         PetscCall(PetscViewerASCIIPopTab(viewer));
       } else PetscCall(PetscViewerASCIIPrintf(viewer, "Map: unmapped\n"));
       PetscCall(PetscViewerASCIIPopTab(viewer));
-    } else if (tao->num_terms > 0 || tao->term_set) {
+    } else if (tao->num_terms > 0 || tao->term_set == PETSC_TRUE) {
       if (tao->objective_term.scale == 1.0 && tao->objective_term.map == NULL) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "Objective function:\n"));
         PetscCall(PetscViewerASCIIPushTab(viewer));
@@ -794,7 +794,7 @@ PetscErrorCode TaoView(Tao tao, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, " gttol=%g\n", (double)tao->gttol));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Residual in Function/Gradient:=%g\n", (double)tao->residual));
 
-    if (tao->constrained) {
+    if (tao->constrained == PETSC_TRUE) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "convergence tolerances:"));
       PetscCall(PetscViewerASCIIPrintf(viewer, " catol=%g,", (double)tao->catol));
       PetscCall(PetscViewerASCIIPrintf(viewer, " crtol=%g\n", (double)tao->crtol));
@@ -886,7 +886,7 @@ PetscErrorCode TaoView(Tao tao, PetscViewer viewer)
       }
     }
     PetscCall(PetscViewerASCIIPopTab(viewer));
-  } else if (isstring) {
+  } else if (isstring == PETSC_TRUE) {
     PetscCall(TaoGetType(tao, &type));
     PetscCall(PetscViewerStringSPrintf(viewer, " %-3.3s", type));
   }
@@ -1506,7 +1506,7 @@ PetscErrorCode TaoAddLineSearchCounts(Tao tao)
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
   if (tao->linesearch) {
     PetscCall(TaoLineSearchIsUsingTaoRoutines(tao->linesearch, &flg));
-    if (!flg) {
+    if (flg == PETSC_FALSE) {
       PetscCall(TaoLineSearchGetNumberFunctionEvaluations(tao->linesearch, &nfeval, &ngeval, &nfgeval));
       tao->objective_term.term->nobj += nfeval;
       tao->objective_term.term->ngrad += ngeval;
@@ -1575,7 +1575,7 @@ PetscErrorCode TaoResetStatistics(Tao tao)
   tao->cnorm        = 0.0;
   tao->step         = 0.0;
   tao->lsflag       = PETSC_FALSE;
-  if (tao->hist_reset) tao->hist_len = 0;
+  if (tao->hist_reset == PETSC_TRUE) tao->hist_len = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1685,7 +1685,7 @@ PetscErrorCode TaoMonitorSet(Tao tao, PetscErrorCode (*func)(Tao tao, PetscCtx c
     PetscBool identical;
 
     PetscCall(PetscMonitorCompare((PetscErrorCode (*)(void))(PetscVoidFn *)func, ctx, dest, (PetscErrorCode (*)(void))(PetscVoidFn *)tao->monitor[i], tao->monitorcontext[i], tao->monitordestroy[i], &identical));
-    if (identical) PetscFunctionReturn(PETSC_SUCCESS);
+    if (identical == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   }
   tao->monitor[tao->numbermonitors]        = func;
   tao->monitorcontext[tao->numbermonitors] = ctx;
@@ -1758,11 +1758,11 @@ PetscErrorCode TaoMonitorDefault(Tao tao, PetscViewerAndFormat *vf)
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscViewerPushFormat(viewer, vf->format));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIGetTab(viewer, &tabs));
 
     PetscCall(PetscViewerASCIISetTab(viewer, ((PetscObject)tao)->tablevel));
-    if (tao->niter == 0 && ((PetscObject)tao)->prefix && !tao->header_printed) {
+    if (tao->niter == 0 && ((PetscObject)tao)->prefix && tao->header_printed == PETSC_FALSE) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  Iteration information for %s solve.\n", ((PetscObject)tao)->prefix));
       tao->header_printed = PETSC_TRUE;
     }
@@ -1813,10 +1813,10 @@ PetscErrorCode TaoMonitorGlobalization(Tao tao, PetscViewerAndFormat *vf)
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscViewerPushFormat(viewer, vf->format));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIGetTab(viewer, &tabs));
     PetscCall(PetscViewerASCIISetTab(viewer, ((PetscObject)tao)->tablevel));
-    if (tao->niter == 0 && ((PetscObject)tao)->prefix && !tao->header_printed) {
+    if (tao->niter == 0 && ((PetscObject)tao)->prefix && tao->header_printed == PETSC_FALSE) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  Iteration information for %s solve.\n", ((PetscObject)tao)->prefix));
       tao->header_printed = PETSC_TRUE;
     }
@@ -1864,7 +1864,7 @@ PetscErrorCode TaoMonitorConstraintNorm(Tao tao, PetscViewerAndFormat *vf)
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscViewerPushFormat(viewer, vf->format));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIGetTab(viewer, &tabs));
     PetscCall(PetscViewerASCIISetTab(viewer, ((PetscObject)tao)->tablevel));
     PetscCall(PetscViewerASCIIPrintf(viewer, "iter = %" PetscInt_FMT ",", tao->niter));
@@ -2114,7 +2114,7 @@ PetscErrorCode TaoDefaultConvergenceTest(Tao tao, void *dummy)
   if (reason != TAO_CONTINUE_ITERATING) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(TaoGetCurrentFunctionEvaluations(tao, &nfuncs));
-  if (PetscIsInfOrNanReal(f)) {
+  if (PetscIsInfOrNanReal(f) == PETSC_TRUE) {
     PetscCall(PetscInfo(tao, "Failed to converged, function value is infinity or NaN\n"));
     reason = TAO_DIVERGED_NAN;
   } else if (f <= fmin && cnorm <= catol) {
@@ -2281,7 +2281,7 @@ PetscErrorCode TaoSetType(Tao tao, TaoType type)
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, type, &issame));
-  if (issame) PetscFunctionReturn(PETSC_SUCCESS);
+  if (issame == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(TaoList, type, &create_xxx));
   PetscCheck(create_xxx, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested Tao type %s", type);
@@ -3145,15 +3145,15 @@ PetscErrorCode TaoAddTerm(Tao tao, const char prefix[], PetscReal scale, TaoTerm
   // then tao->objective_term.term is empty callback, which we want to remove.
   PetscCall(PetscObjectTypeCompare((PetscObject)tao->objective_term.term, TAOTERMCALLBACKS, &is_callback));
   PetscCall(PetscObjectTypeCompare((PetscObject)term, TAOTERMSUM, &is_sum));
-  PetscCheck(!is_sum, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONG, "TaoAddTerm does not support adding TAOTERMSUM");
-  if (is_callback) {
+  PetscCheck(is_sum == PETSC_FALSE, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONG, "TaoAddTerm does not support adding TAOTERMSUM");
+  if (is_callback == PETSC_TRUE) {
     PetscBool is_obj, is_objgrad, is_grad;
 
     PetscCall(TaoTermIsObjectiveDefined(tao->objective_term.term, &is_obj));
     PetscCall(TaoTermIsObjectiveAndGradientDefined(tao->objective_term.term, &is_objgrad));
     PetscCall(TaoTermIsGradientDefined(tao->objective_term.term, &is_grad));
     // Empty callback term
-    if (!(is_obj || is_objgrad || is_grad)) {
+    if (!(is_obj == PETSC_TRUE || is_objgrad == PETSC_TRUE || is_grad == PETSC_TRUE)) {
       PetscCall(TaoTermMappingSetData(&tao->objective_term, NULL, scale, term, map));
       PetscCall(PetscObjectReference((PetscObject)params));
       PetscCall(VecDestroy(&tao->objective_parameters));
@@ -3167,7 +3167,7 @@ PetscErrorCode TaoAddTerm(Tao tao, const char prefix[], PetscReal scale, TaoTerm
   }
   PetscCall(PetscObjectTypeCompare((PetscObject)tao->objective_term.term, TAOTERMSUM, &is_sum));
   // One TaoTerm has been set. Create TAOTERMSUM to store that, and the new one
-  if (!is_sum) {
+  if (is_sum == PETSC_FALSE) {
     TaoTerm     old_sum;
     const char *tao_prefix;
     const char *term_prefix;

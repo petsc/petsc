@@ -13,9 +13,9 @@ static PetscErrorCode CheckDiagonal(Mat A, Vec diag, PetscScalar dval)
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
   // If matrix is AIJ, MatSetRandom() will have randomly chosen the locations of nonzeros,
   // which may not be on the diagonal. So a reallocation is not necessarily a bad thing here.
-  if (first_time) PetscCall(MatSetOption(A, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_FALSE));
+  if (first_time == PETSC_TRUE) PetscCall(MatSetOption(A, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_FALSE));
   for (PetscInt i = rstart; i < rend; ++i) PetscCall(MatSetValue(A, i, i, dval, INSERT_VALUES));
-  if (first_time) {
+  if (first_time == PETSC_TRUE) {
     PetscCall(MatSetOption(A, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_TRUE));
     first_time = PETSC_FALSE;
   }
@@ -33,14 +33,14 @@ static PetscErrorCode CheckDiagonal(Mat A, Vec diag, PetscScalar dval)
   for (PetscInt i = 0; i < n; ++i) {
     const PetscScalar lhs = arr[i];
 
-    if (!PetscIsCloseAtTolScalar(lhs, dval, rtol, atol)) {
+    if (PetscIsCloseAtTolScalar(lhs, dval, rtol, atol) == PETSC_FALSE) {
       const PetscReal lhs_r  = PetscRealPart(lhs);
       const PetscReal lhs_i  = PetscImaginaryPart(lhs);
       const PetscReal dval_r = PetscRealPart(dval);
       const PetscReal dval_i = PetscImaginaryPart(dval);
 
-      PetscCheck(PetscIsCloseAtTol(lhs_r, dval_r, rtol, atol), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Real component actual[%" PetscInt_FMT "] %g != expected[%" PetscInt_FMT "] %g", i, (double)lhs_r, i, (double)dval_r);
-      PetscCheck(PetscIsCloseAtTol(lhs_i, dval_i, rtol, atol), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Imaginary component actual[%" PetscInt_FMT "] %g != expected[%" PetscInt_FMT "] %g", i, (double)lhs_i, i, (double)dval_i);
+      PetscCheck(PetscIsCloseAtTol(lhs_r, dval_r, rtol, atol) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Real component actual[%" PetscInt_FMT "] %g != expected[%" PetscInt_FMT "] %g", i, (double)lhs_r, i, (double)dval_r);
+      PetscCheck(PetscIsCloseAtTol(lhs_i, dval_i, rtol, atol) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Imaginary component actual[%" PetscInt_FMT "] %g != expected[%" PetscInt_FMT "] %g", i, (double)lhs_i, i, (double)dval_i);
     }
   }
   PetscCall(VecRestoreArrayRead(diag, &arr));

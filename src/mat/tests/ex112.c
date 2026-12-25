@@ -67,18 +67,18 @@ int main(int argc, char **args)
       for (i = 0; i < N; ++i) a[i] = tanh((i - N / 2.0) * (10.0 / N));
       PetscCall(VecRestoreArray(x, &a));
     }
-    if (view) PetscCall(VecView(x, PETSC_VIEWER_DRAW_WORLD));
+    if (view == PETSC_TRUE) PetscCall(VecView(x, PETSC_VIEWER_DRAW_WORLD));
 
     /* apply FFTW_FORWARD and FFTW_BACKWARD several times on same x, y, and z */
     for (i = 0; i < 3; i++) {
       PetscCall(MatMult(A, x, y));
-      if (view && i == 0) PetscCall(VecView(y, PETSC_VIEWER_DRAW_WORLD));
+      if (view == PETSC_TRUE && i == 0) PetscCall(VecView(y, PETSC_VIEWER_DRAW_WORLD));
       PetscCall(MatMultTranspose(A, y, z));
 
       /* compare x and z. FFTW computes an unnormalized DFT, thus z = N*x */
       s = 1.0 / (PetscReal)N;
       PetscCall(VecScale(z, s));
-      if (view && i == 0) PetscCall(VecView(z, PETSC_VIEWER_DRAW_WORLD));
+      if (view == PETSC_TRUE && i == 0) PetscCall(VecView(z, PETSC_VIEWER_DRAW_WORLD));
       PetscCall(VecAXPY(z, -1.0, x));
       PetscCall(VecNorm(z, NORM_1, &enorm));
       if (enorm > tol) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Error norm of |x - z| %g\n", (double)enorm));
@@ -96,7 +96,7 @@ int main(int argc, char **args)
       /* compare x and z. FFTW computes an unnormalized DFT, thus z = N*x */
       s = 1.0 / (PetscReal)N;
       PetscCall(VecScale(z, s));
-      if (view && i == 0) PetscCall(VecView(z, PETSC_VIEWER_DRAW_WORLD));
+      if (view == PETSC_TRUE && i == 0) PetscCall(VecView(z, PETSC_VIEWER_DRAW_WORLD));
       PetscCall(VecAXPY(z, -1.0, x));
       PetscCall(VecNorm(z, NORM_1, &enorm));
       if (enorm > tol) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Error norm of new |x - z| %g\n", (double)enorm));

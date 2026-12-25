@@ -600,7 +600,7 @@ static PetscErrorCode MarkFromID_IncompatibleModes(MarkedObjectMap::mapped_type 
 
   for (const auto &dep : object_dependencies) PetscCall(PetscDeviceContextWaitForEvent_Private(dctx, dep.event()));
   // if the previous mode wrote, update the last write node with it
-  if (PetscMemoryAccessWrite(old_mode)) PetscCall(MarkFromID_IncompatibleModes_UpdateLastWrite(marked, dctx, id, mode, frame, name, update_object_dependencies));
+  if (PetscMemoryAccessWrite(old_mode) == PETSC_TRUE) PetscCall(MarkFromID_IncompatibleModes_UpdateLastWrite(marked, dctx, id, mode, frame, name, update_object_dependencies));
 
   old_mode = mode;
   // clear out the old dependencies if are about to append ourselves

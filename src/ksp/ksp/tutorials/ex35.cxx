@@ -125,7 +125,7 @@ int main(int argc, char **argv)
   PetscCall(InitializeOptions(&user));
 
   /* Create the DM object from either a mesh file or from in-memory structured grid */
-  if (user.use_extfile) {
+  if (user.use_extfile == PETSC_TRUE) {
     PetscCall(DMMoabLoadFromFile(PETSC_COMM_WORLD, user.dim, 1, user.filename, "", &dm));
   } else {
     PetscCall(DMMoabCreateBoxMesh(PETSC_COMM_WORLD, user.dim, user.usetri, user.bounds, user.n, 1, &dm));
@@ -153,7 +153,7 @@ int main(int argc, char **argv)
     /* coarsest grid = 0, finest grid = nlevels */
     dmhierarchy[0]         = dm;
     PetscBool usehierarchy = PETSC_FALSE;
-    if (usehierarchy) {
+    if (usehierarchy == PETSC_TRUE) {
       PetscCall(DMRefineHierarchy(dm, user.nlevels, &dmhierarchy[1]));
     } else {
       for (k = 1; k <= user.nlevels; k++) PetscCall(DMRefine(dmhierarchy[k - 1], MPI_COMM_NULL, &dmhierarchy[k]));
@@ -161,7 +161,7 @@ int main(int argc, char **argv)
     dmref = dmhierarchy[user.nlevels];
     PetscCall(PetscObjectReference((PetscObject)dmref));
 
-    if (user.usemg) {
+    if (user.usemg == PETSC_TRUE) {
       PetscCall(PCSetType(pc, PCMG));
       PetscCall(PCMGSetLevels(pc, user.nlevels + 1, NULL));
       PetscCall(PCMGSetType(pc, PC_MG_MULTIPLICATIVE));
@@ -191,13 +191,13 @@ int main(int argc, char **argv)
   PetscCall(KSPGetSolution(ksp, &x));
   PetscCall(KSPGetRhs(ksp, &b));
 
-  if (user.error) {
+  if (user.error == PETSC_TRUE) {
     PetscCall(VecDuplicate(b, &errv));
     PetscCall(ComputeDiscreteL2Error(ksp, errv, &user));
     PetscCall(VecDestroy(&errv));
   }
 
-  if (user.io) {
+  if (user.io == PETSC_TRUE) {
     /* Write out the solution along with the mesh */
     PetscCall(DMMoabSetGlobalFieldVector(dmref, x));
 #if defined(MOAB_HAVE_HDF5)
@@ -344,12 +344,12 @@ PetscErrorCode ComputeRHS(KSP ksp, Vec b, void *ptr)
     PetscCall(DMMoabIsEntityOnBoundary(dm, ehandle, &elem_on_boundary));
 
     /* apply dirichlet boundary conditions */
-    if (elem_on_boundary && user->bcType == DIRICHLET) {
+    if (elem_on_boundary == PETSC_TRUE && user->bcType == DIRICHLET) {
       /* get the list of nodes on boundary so that we can enforce dirichlet conditions strongly */
       PetscCall(DMMoabCheckBoundaryVertices(dm, nconn, connect, dbdry));
 
       for (i = 0; i < nconn; ++i) {
-        if (dbdry[i]) { /* dirichlet node */
+        if (dbdry[i] == PETSC_TRUE) { /* dirichlet node */
           /* think about strongly imposing dirichlet */
           localv[i] = EvaluateStrongDirichletCondition(&vpos[3 * i], user);
         }
@@ -451,12 +451,12 @@ PetscErrorCode ComputeMatrix(KSP ksp, Mat J, Mat jac, PetscCtx ctx)
     PetscCall(DMMoabIsEntityOnBoundary(dm, ehandle, &elem_on_boundary));
 
     /* apply dirichlet boundary conditions */
-    if (elem_on_boundary && user->bcType == DIRICHLET) {
+    if (elem_on_boundary == PETSC_TRUE && user->bcType == DIRICHLET) {
       /* get the list of nodes on boundary so that we can enforce dirichlet conditions strongly */
       PetscCall(DMMoabCheckBoundaryVertices(dm, nconn, connect, dbdry));
 
       for (i = 0; i < nconn; ++i) {
-        if (dbdry[i]) { /* dirichlet node */
+        if (dbdry[i] == PETSC_TRUE) { /* dirichlet node */
           /* think about strongly imposing dirichlet */
           for (j = 0; j < nconn; ++j) {
             /* TODO: symmetrize the system - need the RHS */
@@ -596,7 +596,7 @@ PetscErrorCode InitializeOptions(UserContext *user)
 
   if (user->problem < 1 || user->problem > 3) user->problem = 1;
   user->bcType = (BCType)bc;
-  user->VPERE  = (user->usetri ? 3 : 4);
+  user->VPERE  = (user->usetri == PETSC_TRUE ? 3 : 4);
   if (user->problem == 3) {
     user->bounds[0] = user->bounds[2] = -0.5;
     user->bounds[1] = user->bounds[3] = 0.5;

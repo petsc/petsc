@@ -170,18 +170,18 @@ static PetscErrorCode GNComputeHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *pt
 
   PetscFunctionBegin;
   PetscCall(TaoComputeResidualJacobian(tao, X, tao->ls_jac, tao->ls_jac_pre));
-  if (gn->mat_explicit) PetscCall(MatTransposeMatMult(tao->ls_jac, tao->ls_jac, MAT_REUSE_MATRIX, PETSC_DETERMINE, &gn->H));
+  if (gn->mat_explicit == PETSC_TRUE) PetscCall(MatTransposeMatMult(tao->ls_jac, tao->ls_jac, MAT_REUSE_MATRIX, PETSC_DETERMINE, &gn->H));
 
   switch (gn->reg_type) {
   case TAOBRGN_REGULARIZATION_USER:
     PetscCall((*gn->regularizerhessian)(tao, X, gn->Hreg, gn->reg_hess_ctx));
-    if (gn->mat_explicit) PetscCall(MatAXPY(gn->H, 1.0, gn->Hreg, DIFFERENT_NONZERO_PATTERN));
+    if (gn->mat_explicit == PETSC_TRUE) PetscCall(MatAXPY(gn->H, 1.0, gn->Hreg, DIFFERENT_NONZERO_PATTERN));
     break;
   case TAOBRGN_REGULARIZATION_L2PURE:
-    if (gn->mat_explicit) PetscCall(MatShift(gn->H, gn->lambda));
+    if (gn->mat_explicit == PETSC_TRUE) PetscCall(MatShift(gn->H, gn->lambda));
     break;
   case TAOBRGN_REGULARIZATION_L2PROX:
-    if (gn->mat_explicit) PetscCall(MatShift(gn->H, gn->lambda));
+    if (gn->mat_explicit == PETSC_TRUE) PetscCall(MatShift(gn->H, gn->lambda));
     break;
   case TAOBRGN_REGULARIZATION_L1DICT:
     /* calculate and store diagonal matrix as a vector: diag = epsilon^2 ./ sqrt(x.^2+epsilon^2).^3* --> diag = epsilon^2 ./ sqrt(y.^2+epsilon^2).^3,where y = D*x */
@@ -197,7 +197,7 @@ static PetscErrorCode GNComputeHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *pt
     PetscCall(VecPointwiseMult(gn->diag, gn->y_work, gn->diag)); /* gn->diag = sqrt(y.^2+epsilon^2).^3 */
     PetscCall(VecReciprocal(gn->diag));
     PetscCall(VecScale(gn->diag, gn->epsilon * gn->epsilon));
-    if (gn->mat_explicit) PetscCall(MatDiagonalSet(gn->H, gn->diag, ADD_VALUES));
+    if (gn->mat_explicit == PETSC_TRUE) PetscCall(MatDiagonalSet(gn->H, gn->diag, ADD_VALUES));
     break;
   case TAOBRGN_REGULARIZATION_LM:
     /* compute diagonal of J^T J */
@@ -210,7 +210,7 @@ static PetscErrorCode GNComputeHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *pt
     PetscCall(VecRestoreArray(gn->diag, &diag_ary));
     PetscCall(PetscFree(cnorms));
     PetscCall(ComputeDamping(gn));
-    if (gn->mat_explicit) PetscCall(MatDiagonalSet(gn->H, gn->damping, ADD_VALUES));
+    if (gn->mat_explicit == PETSC_TRUE) PetscCall(MatDiagonalSet(gn->H, gn->damping, ADD_VALUES));
     break;
   default:
     break;
@@ -382,7 +382,7 @@ static PetscErrorCode TaoView_BRGN(Tao tao, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Regularizer weight: %g\n", (double)gn->lambda));
     PetscCall(PetscViewerASCIIPrintf(viewer, "BRGN Regularization Type: %s\n", TaoBRGNRegularizationTypes[gn->reg_type]));
@@ -419,7 +419,7 @@ static PetscErrorCode TaoSetUp_BRGN(Tao tao)
   PetscCall(PetscObjectTypeCompare((PetscObject)gn->subsolver, TAOBNLS, &is_bnls));
   PetscCall(PetscObjectTypeCompare((PetscObject)gn->subsolver, TAOBNTR, &is_bntr));
   PetscCall(PetscObjectTypeCompare((PetscObject)gn->subsolver, TAOBNTL, &is_bntl));
-  PetscCheck((!is_bnls && !is_bntr && !is_bntl) || tao->ls_jac, PetscObjectComm((PetscObject)tao), PETSC_ERR_ORDER, "TaoSetResidualJacobianRoutine() must be called before setup!");
+  PetscCheck((is_bnls == PETSC_FALSE && is_bntr == PETSC_FALSE && is_bntl == PETSC_FALSE) || tao->ls_jac, PetscObjectComm((PetscObject)tao), PETSC_ERR_ORDER, "TaoSetResidualJacobianRoutine() must be called before setup!");
   if (!tao->gradient) PetscCall(VecDuplicate(tao->solution, &tao->gradient));
   if (!gn->x_work) PetscCall(VecDuplicate(tao->solution, &gn->x_work));
   if (!gn->r_work) PetscCall(VecDuplicate(tao->ls_res, &gn->r_work));
@@ -442,9 +442,9 @@ static PetscErrorCode TaoSetUp_BRGN(Tao tao)
     if (!gn->damping) PetscCall(MatCreateVecs(tao->ls_jac, &gn->damping, NULL));
   }
 
-  if (!tao->setupcalled) {
+  if (tao->setupcalled == PETSC_FALSE) {
     /* Hessian setup */
-    if (gn->mat_explicit) {
+    if (gn->mat_explicit == PETSC_TRUE) {
       PetscCall(TaoComputeResidualJacobian(tao, tao->solution, tao->ls_jac, tao->ls_jac_pre));
       PetscCall(MatTransposeMatMult(tao->ls_jac, tao->ls_jac, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &gn->H));
     } else {
@@ -461,7 +461,7 @@ static PetscErrorCode TaoSetUp_BRGN(Tao tao)
     /* Subsolver setup,include initial vector and dictionary D */
     PetscCall(TaoSetUpdate(gn->subsolver, GNHookFunction, gn));
     PetscCall(TaoSetSolution(gn->subsolver, tao->solution));
-    if (tao->bounded) PetscCall(TaoSetVariableBounds(gn->subsolver, tao->XL, tao->XU));
+    if (tao->bounded == PETSC_TRUE) PetscCall(TaoSetVariableBounds(gn->subsolver, tao->XL, tao->XU));
     PetscCall(TaoSetResidualRoutine(gn->subsolver, tao->ls_res, tao->ops->computeresidual, tao->user_lsresP));
     PetscCall(TaoSetJacobianResidualRoutine(gn->subsolver, tao->ls_jac, tao->ls_jac, tao->ops->computeresidualjacobian, tao->user_lsjacP));
     PetscCall(TaoSetObjectiveAndGradient(gn->subsolver, NULL, GNObjectiveGradientEval, gn));
@@ -480,7 +480,7 @@ static PetscErrorCode TaoDestroy_BRGN(Tao tao)
   TAO_BRGN *gn = (TAO_BRGN *)tao->data;
 
   PetscFunctionBegin;
-  if (tao->setupcalled) {
+  if (tao->setupcalled == PETSC_TRUE) {
     PetscCall(VecDestroy(&tao->gradient));
     PetscCall(VecDestroy(&gn->x_work));
     PetscCall(VecDestroy(&gn->r_work));

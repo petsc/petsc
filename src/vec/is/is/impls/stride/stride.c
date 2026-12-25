@@ -42,11 +42,11 @@ static PetscErrorCode ISInvertPermutation_Stride(IS is, PetscInt nlocal, IS *per
 
   PetscFunctionBegin;
   PetscCall(ISGetInfo(is, IS_IDENTITY, IS_GLOBAL, PETSC_TRUE, &isident));
-  if (isident && nlocal != PETSC_DECIDE) PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &samelocal, 1, MPI_C_BOOL, MPI_LAND, PetscObjectComm((PetscObject)is)));
-  if (isident) {
+  if (isident == PETSC_TRUE && nlocal != PETSC_DECIDE) PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &samelocal, 1, MPI_C_BOOL, MPI_LAND, PetscObjectComm((PetscObject)is)));
+  if (isident == PETSC_TRUE) {
     PetscInt start = is->map->rstart, n = is->map->n;
 
-    if (!samelocal) {
+    if (samelocal == PETSC_FALSE) {
       n     = nlocal;
       start = 0;
 
@@ -93,7 +93,7 @@ PetscErrorCode ISStrideGetInfo(IS is, PetscInt *first, PetscInt *step)
   if (first) PetscAssertPointer(first, 2);
   if (step) PetscAssertPointer(step, 3);
   PetscCall(PetscObjectTypeCompare((PetscObject)is, ISSTRIDE, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)is), PETSC_ERR_ARG_WRONG, "IS must be of type ISSTRIDE");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)is), PETSC_ERR_ARG_WRONG, "IS must be of type ISSTRIDE");
 
   sub = (IS_Stride *)is->data;
   if (first) *first = sub->first;
@@ -173,7 +173,7 @@ static PetscErrorCode ISView_Stride(IS is, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &ibinary));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscBool matl, isperm;
 
     PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)is), &rank));
@@ -181,9 +181,9 @@ static PetscErrorCode ISView_Stride(IS is, PetscViewer viewer)
     PetscCall(PetscViewerGetFormat(viewer, &fmt));
     matl = (PetscBool)(fmt == PETSC_VIEWER_ASCII_MATLAB);
     PetscCall(ISGetInfo(is, IS_PERMUTATION, IS_GLOBAL, PETSC_FALSE, &isperm));
-    if (isperm && !matl) PetscCall(PetscViewerASCIIPrintf(viewer, "Index set is permutation\n"));
+    if (isperm == PETSC_TRUE && matl == PETSC_FALSE) PetscCall(PetscViewerASCIIPrintf(viewer, "Index set is permutation\n"));
     if (size == 1) {
-      if (matl) {
+      if (matl == PETSC_TRUE) {
         const char *name;
 
         PetscCall(PetscObjectGetName((PetscObject)is, &name));
@@ -195,7 +195,7 @@ static PetscErrorCode ISView_Stride(IS is, PetscViewer viewer)
       PetscCall(PetscViewerFlush(viewer));
     } else {
       PetscCall(PetscViewerASCIIPushSynchronized(viewer));
-      if (matl) {
+      if (matl == PETSC_TRUE) {
         const char *name;
 
         PetscCall(PetscObjectGetName((PetscObject)is, &name));
@@ -207,7 +207,7 @@ static PetscErrorCode ISView_Stride(IS is, PetscViewer viewer)
       PetscCall(PetscViewerFlush(viewer));
       PetscCall(PetscViewerASCIIPopSynchronized(viewer));
     }
-  } else if (ibinary) PetscCall(ISView_Binary(is, viewer));
+  } else if (ibinary == PETSC_TRUE) PetscCall(ISView_Binary(is, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -467,7 +467,7 @@ static PetscErrorCode TaoView_BMRM(Tao tao, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPopTab(viewer));
   }
@@ -712,7 +712,7 @@ static PetscInt project(PetscInt n, PetscReal *a, PetscReal b, PetscReal *c, Pet
   /* Bracketing Phase */
   r = phi(x, n, lambda, a, b, c, l, u);
 
-  if (nonNegativeSlack) {
+  if (nonNegativeSlack == PETSC_TRUE) {
     /* inequality constraint, i.e., with \xi >= 0 constraint */
     if (r < TOL_R) return PETSC_SUCCESS;
   } else {

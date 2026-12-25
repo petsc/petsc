@@ -27,7 +27,7 @@ static PetscErrorCode KSPSolve_BiCG(KSP ksp)
 
   PetscCall(PCGetOperators(ksp->pc, &Amat, &Pmat));
 
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, Rr)); /*   r <- b - Ax       */
     PetscCall(VecAYPX(Rr, -1.0, B));
   } else {

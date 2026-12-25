@@ -25,7 +25,7 @@ static PetscErrorCode StepNorm(CheckCtx *ctx, Vec x, PetscReal *norm)
   PetscScalar dot;
 
   PetscFunctionBeginUser;
-  if (ctx->metric) {
+  if (ctx->metric == PETSC_TRUE) {
     PetscCall(VecPointwiseMult(ctx->work, ctx->diagonal, x));
     PetscCall(VecDot(x, ctx->work, &dot));
     *norm = PetscSqrtReal(PetscRealPart(dot));
@@ -57,7 +57,7 @@ static PetscErrorCode CheckIteration(KSP ksp, PetscInt it, PetscReal rnorm, void
   obj -= PetscRealPart(dot);
   PetscCall(KSPCGGetObjFcn(ksp, &reported));
   PetscCheck(PetscAbsReal(obj - reported) < 1.e-10, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect objective at iteration %" PetscInt_FMT, it);
-  PetscCheck(!it || ctx->indefinite_pc || obj <= ctx->previous + 1.e-10, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Increasing objective");
+  PetscCheck(!it || ctx->indefinite_pc == PETSC_TRUE || obj <= ctx->previous + 1.e-10, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Increasing objective");
   ctx->previous  = obj;
   ctx->monitored = it;
 
@@ -111,12 +111,12 @@ int main(int argc, char **argv)
   for (PetscInt i = start; i < end; ++i) {
     PetscInt    cols[]       = {0, 1, 2};
     PetscScalar values[3][3] = {
-      {negative ? -1.0 : 4.0, 1.0, 0.0},
-      {1.0,                   3.0, 0.5},
-      {0.0,                   0.5, 2.0}
+      {negative == PETSC_TRUE ? -1.0 : 4.0, 1.0, 0.0},
+      {1.0,                                 3.0, 0.5},
+      {0.0,                                 0.5, 2.0}
     };
 
-    if (axis) PetscCall(MatSetValue(ctx.A, i, i, values[i][i], INSERT_VALUES));
+    if (axis == PETSC_TRUE) PetscCall(MatSetValue(ctx.A, i, i, values[i][i], INSERT_VALUES));
     else PetscCall(MatSetValues(ctx.A, 1, &i, 3, cols, values[i], INSERT_VALUES));
   }
   PetscCall(MatAssemblyBegin(ctx.A, MAT_FINAL_ASSEMBLY));
@@ -126,12 +126,12 @@ int main(int argc, char **argv)
   PetscCall(VecDuplicate(x, &ctx.work));
   PetscCall(VecDuplicate(x, &ctx.residual));
   PetscCall(VecDuplicate(x, &reference));
-  for (PetscInt i = start; i < end; ++i) PetscCall(VecSetValue(ctx.diagonal, i, axis ? 4.0 : (i == 2 ? 5.0 : i + 2.0), INSERT_VALUES));
-  if (ctx.indefinite_pc && !start) PetscCall(VecSetValue(ctx.diagonal, 0, -0.5, INSERT_VALUES));
+  for (PetscInt i = start; i < end; ++i) PetscCall(VecSetValue(ctx.diagonal, i, axis == PETSC_TRUE ? 4.0 : (i == 2 ? 5.0 : i + 2.0), INSERT_VALUES));
+  if (ctx.indefinite_pc == PETSC_TRUE && !start) PetscCall(VecSetValue(ctx.diagonal, 0, -0.5, INSERT_VALUES));
   PetscCall(VecAssemblyBegin(ctx.diagonal));
   PetscCall(VecAssemblyEnd(ctx.diagonal));
-  PetscCall(VecSet(ctx.b, zero_rhs ? 0.0 : 1.0));
-  if (axis) {
+  PetscCall(VecSet(ctx.b, zero_rhs == PETSC_TRUE ? 0.0 : 1.0));
+  if (axis == PETSC_TRUE) {
     PetscCall(VecSet(ctx.b, 0.0));
     if (!start) PetscCall(VecSetValue(ctx.b, 0, 1.0, INSERT_VALUES));
     PetscCall(VecAssemblyBegin(ctx.b));
@@ -151,15 +151,15 @@ int main(int argc, char **argv)
     PetscCall(KSPSetFromOptions(ksp));
     PetscCall(KSPCGSetRadius(ksp, ctx.radius));
     PetscCall(KSPCGSetObjectiveTarget(ksp, target));
-    if (api_tr_norm_type) PetscCall(KSPCGSetTRNormType(ksp, KSP_CG_TR_NORM_PRECONDITIONED));
+    if (api_tr_norm_type == PETSC_TRUE) PetscCall(KSPCGSetTRNormType(ksp, KSP_CG_TR_NORM_PRECONDITIONED));
     PetscCall(KSPCGGetTRNormType(ksp, &dtype));
     ctx.metric = (PetscBool)(dtype == KSP_CG_TR_NORM_PRECONDITIONED);
-    PetscCall(KSPSetInitialGuessNonzero(ksp, (PetscBool)(guess != 0.0 || boundary_guess)));
+    PetscCall(KSPSetInitialGuessNonzero(ksp, (PetscBool)(guess != 0.0 || boundary_guess == PETSC_TRUE)));
     PetscCall(KSPSetResidualHistory(ksp, NULL, PETSC_DECIDE, PETSC_TRUE));
     PetscCall(KSPMonitorSet(ksp, CheckIteration, &ctx, NULL));
     for (PetscInt repeat = 0; repeat < 2; ++repeat) {
       PetscCall(VecSet(x, guess));
-      if (boundary_guess) {
+      if (boundary_guess == PETSC_TRUE) {
         if (!start) PetscCall(VecSetValue(x, 0, boundary_scale * ctx.radius, INSERT_VALUES));
         PetscCall(VecAssemblyBegin(x));
         PetscCall(VecAssemblyEnd(x));
@@ -167,7 +167,7 @@ int main(int argc, char **argv)
       PetscCall(KSPSolve(ksp, ctx.b, x));
       PetscCall(KSPGetConvergedReason(ksp, &reason));
       PetscCall(KSPGetIterationNumber(ksp, &its));
-      PetscCheck(ctx.indefinite_pc ? reason == KSP_DIVERGED_INDEFINITE_PC : reason > 0, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected reason %s", KSPConvergedReasons[reason]);
+      PetscCheck(ctx.indefinite_pc == PETSC_TRUE ? reason == KSP_DIVERGED_INDEFINITE_PC : reason > 0, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unexpected reason %s", KSPConvergedReasons[reason]);
       PetscCheck(ctx.monitored == its, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Final iterate was not monitored");
       PetscCall(KSPGetResidualNorm(ksp, &residual));
       PetscCall(CheckIteration(ksp, its, residual, &ctx));
@@ -181,7 +181,7 @@ int main(int argc, char **argv)
       PetscCall(KSPCGGetTRSolutionNorm(ksp, &reported));
       PetscCheck(PetscAbsReal(norm - reported) < 1.e-10, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect final step norm");
       if (ctx.radius && (reason == KSP_CONVERGED_STEP_LENGTH || reason == KSP_CONVERGED_NEG_CURVE)) PetscCheck(reported == ctx.radius, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Boundary norm must equal the radius for TAO radius updates");
-      if (ctx.indefinite_pc) {
+      if (ctx.indefinite_pc == PETSC_TRUE) {
         PetscReal step = PetscMin(1.0, ctx.radius / PetscSqrtReal(3.0));
 
         PetscCall(VecCopy(x, ctx.work));
@@ -189,16 +189,16 @@ int main(int argc, char **argv)
         PetscCall(VecNorm(ctx.work, NORM_2, &residual));
         PetscCheck(its == 1 && residual < 1.e-10, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect gradient fallback for an indefinite preconditioner");
       }
-      if (expect_boundary) PetscCheck(reason == KSP_CONVERGED_STEP_LENGTH && PetscAbsReal(norm - ctx.radius) < 1.e-10, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect boundary termination");
-      if (negative) PetscCheck(reason == KSP_CONVERGED_NEG_CURVE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Did not stop at negative curvature");
+      if (expect_boundary == PETSC_TRUE) PetscCheck(reason == KSP_CONVERGED_STEP_LENGTH && PetscAbsReal(norm - ctx.radius) < 1.e-10, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect boundary termination");
+      if (negative == PETSC_TRUE) PetscCheck(reason == KSP_CONVERGED_NEG_CURVE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Did not stop at negative curvature");
       if (target) PetscCheck(ctx.previous <= target, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Objective target not reached");
-      if (axis) {
+      if (axis == PETSC_TRUE) {
         PetscCall(VecCopy(x, ctx.work));
         if (!start) PetscCall(VecSetValue(ctx.work, 0, 0.0, INSERT_VALUES));
         PetscCall(VecAssemblyBegin(ctx.work));
         PetscCall(VecAssemblyEnd(ctx.work));
         PetscCall(VecNorm(ctx.work, NORM_2, &reported));
-        PetscCheck(reported < 1.e-12 && PetscAbsReal(norm - PetscMin(ctx.radius, ctx.metric ? 0.5 : 0.25)) < 1.e-12, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect solution of the scalar trust-region problem");
+        PetscCheck(reported < 1.e-12 && PetscAbsReal(norm - PetscMin(ctx.radius, ctx.metric == PETSC_TRUE ? 0.5 : 0.25)) < 1.e-12, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect solution of the scalar trust-region problem");
       }
       if (!solver && !repeat) {
         PetscCall(VecCopy(x, reference));

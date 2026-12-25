@@ -40,9 +40,9 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsHasName(NULL, NULL, "-one", &flg2));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-two", &flg2));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-three", &flg3));
-  if (flg2) {
+  if (flg2 == PETSC_TRUE) {
     PetscCall(DMDACreate2d(PETSC_COMM_WORLD, bx, by, stencil_type, M, N, m, n, dof, stencil_width, NULL, NULL, &da));
-  } else if (flg3) {
+  } else if (flg3 == PETSC_TRUE) {
     PetscCall(DMDACreate3d(PETSC_COMM_WORLD, bx, by, bz, stencil_type, M, N, P, m, n, p, dof, stencil_width, NULL, NULL, NULL, &da));
   } else {
     PetscCall(DMDACreate1d(PETSC_COMM_WORLD, bx, M, dof, stencil_width, NULL, &da));
@@ -58,22 +58,22 @@ int main(int argc, char **argv)
   PetscCall(DMCreateGlobalVector(da, &global4));
 
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "temp", FILE_MODE_WRITE, &viewer));
-  if (native) PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_NATIVE));
+  if (native == PETSC_TRUE) PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_NATIVE));
   PetscCall(VecSetRandom(global1, rdm));
   PetscCall(VecView(global1, viewer));
   PetscCall(VecSetRandom(global3, rdm));
   PetscCall(VecView(global3, viewer));
-  if (native) PetscCall(PetscViewerPopFormat(viewer));
+  if (native == PETSC_TRUE) PetscCall(PetscViewerPopFormat(viewer));
   PetscCall(PetscViewerDestroy(&viewer));
 
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "temp", FILE_MODE_READ, &viewer));
-  if (native) PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_NATIVE));
+  if (native == PETSC_TRUE) PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_NATIVE));
   PetscCall(VecLoad(global2, viewer));
   PetscCall(VecLoad(global4, viewer));
-  if (native) PetscCall(PetscViewerPopFormat(viewer));
+  if (native == PETSC_TRUE) PetscCall(PetscViewerPopFormat(viewer));
   PetscCall(PetscViewerDestroy(&viewer));
 
-  if (native) {
+  if (native == PETSC_TRUE) {
     Vec       filenative;
     PetscBool same;
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "temp", FILE_MODE_READ, &viewer));
@@ -83,7 +83,7 @@ int main(int argc, char **argv)
      * number of processors. */
     PetscCall(VecLoad(filenative, viewer));
     PetscCall(VecEqual(global2, filenative, &same));
-    if (!same) {
+    if (same == PETSC_FALSE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "ex23: global vector does not match contents of file\n"));
       PetscCall(VecView(global2, NULL));
       PetscCall(VecView(filenative, NULL));

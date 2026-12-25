@@ -466,7 +466,7 @@ static PetscErrorCode MatSolve_cuDSS(Mat F, Vec b, Vec x)
     PetscCall(VecGetArrayReadAndMemType(bcu, &barray, NULL));
   }
   PetscCall(VecGetArrayWriteAndMemType(x, &xarray, &xmtype));
-  if (!PetscMemTypeDevice(xmtype)) {
+  if (PetscMemTypeDevice(xmtype) == PETSC_FALSE) {
     PetscCall(VecRestoreArrayWriteAndMemType(x, &xarray));
     PetscCall(VecCreate(PetscObjectComm((PetscObject)x), &xcu));
     PetscCall(VecSetSizes(xcu, x->map->n, x->map->N));

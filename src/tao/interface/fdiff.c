@@ -205,7 +205,7 @@ PetscErrorCode TaoDefaultComputeHessianMFFD(Tao tao, Vec X, Mat H, Mat B, PetscC
   PetscFunctionBegin;
   PetscCheck(!B || B == H, PetscObjectComm((PetscObject)tao), PETSC_ERR_SUP, "Preconditioning Hessian matrix");
   PetscCall(MatAssembled(H, &assembled));
-  if (!assembled) {
+  if (assembled == PETSC_FALSE) {
     PetscCall(VecGetSize(X, &N));
     PetscCall(VecGetLocalSize(X, &n));
     PetscCall(MatSetSizes(H, n, n, N, N));

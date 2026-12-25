@@ -152,7 +152,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqSBAIJ_Preallocate(Mat A, PetscI
         key.j = aj[k] / bs;
         if (key.j < key.i) continue;
         PetscCall(PetscHSetIJQueryAdd(ht, key, &missing));
-        if (missing) (*nnz)[key.i]++;
+        if (missing == PETSC_TRUE) (*nnz)[key.i]++;
       }
     }
     PetscCall(PetscHSetIJDestroy(&ht));
@@ -196,7 +196,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqSBAIJ(Mat A, MatType newtype, M
     PetscCall(MatSeqSBAIJSetPreallocation(B, bs, 0, rowlengths));
   } else B = *newmat;
 
-  if (bs == 1 && !miss) {
+  if (bs == 1 && miss == PETSC_FALSE) {
     b  = (Mat_SeqSBAIJ *)B->data;
     bi = b->i;
     bj = b->j;

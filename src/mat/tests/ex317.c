@@ -53,7 +53,7 @@ static PetscErrorCode AssembleMixed(Mat A, const PetscInt bs[], const PetscInt n
   PetscCall(PetscMalloc3(mbs, &rows, mbs, &cols, mbs * mbs, &vals));
   for (fi = 0; fi < 2; fi++) {
     PetscCall(ISCreateStride(PETSC_COMM_SELF, nn[fi] * bs[fi], off[fi], 1, &is[fi]));
-    if (blocked) PetscCall(ISSetBlockSize(is[fi], bs[fi]));
+    if (blocked == PETSC_TRUE) PetscCall(ISSetBlockSize(is[fi], bs[fi]));
   }
   for (fi = 0; fi < 2; fi++) {
     for (fj = 0; fj < 2; fj++) {
@@ -69,7 +69,7 @@ static PetscErrorCode AssembleMixed(Mat A, const PetscInt bs[], const PetscInt n
         for (j = PetscMax(i - 1, 0); j <= PetscMin(fi == fj ? i + 1 : i, nn[fj] - 1); j++) {
           for (k = 0; k < bs[fi] * bs[fj]; k++) vals[k] = ElementValue(fi, i, fj, j, k);
           /* the blocked path reaches the diagonal blocks by node and the off diagonal ones by degree of freedom */
-          if (blocked && fi == fj) PetscCall(MatSetValuesBlockedLocal(sub[fi][fj], 1, &i, 1, &j, vals, ADD_VALUES));
+          if (blocked == PETSC_TRUE && fi == fj) PetscCall(MatSetValuesBlockedLocal(sub[fi][fj], 1, &i, 1, &j, vals, ADD_VALUES));
           else {
             for (k = 0; k < bs[fi]; k++) rows[k] = i * bs[fi] + k;
             for (k = 0; k < bs[fj]; k++) cols[k] = j * bs[fj] + k;

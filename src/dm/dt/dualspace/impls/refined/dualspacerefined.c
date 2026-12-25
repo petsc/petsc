@@ -25,7 +25,7 @@ PetscErrorCode PetscDualSpaceRefinedSetCellSpaces(PetscDualSpace sp, const Petsc
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCDUALSPACE_CLASSID, 1);
   PetscAssertPointer(cellSpaces, 2);
-  PetscCheck(!sp->setupcalled, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONGSTATE, "Cannot change cell spaces after setup is called");
+  PetscCheck(sp->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONGSTATE, "Cannot change cell spaces after setup is called");
   PetscTryMethod(sp, "PetscDualSpaceRefinedSetCellSpaces_C", (PetscDualSpace, const PetscDualSpace[]), (sp, cellSpaces));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -86,7 +86,7 @@ static PetscErrorCode PetscDualSpaceSetUp_Refined(PetscDualSpace sp)
       PetscBool cUniform;
 
       PetscCall(PetscDualSpaceGetUniform(sp->pointSpaces[c - pStart], &cUniform));
-      if (!cUniform) break;
+      if (cUniform == PETSC_FALSE) break;
     }
     if (c > cStart && sp->pointSpaces[c - pStart] != sp->pointSpaces[c - 1 - pStart]) break;
   }
@@ -159,7 +159,7 @@ static PetscErrorCode PetscDualSpaceView_Refined(PetscDualSpace sp, PetscViewer 
   PetscValidHeaderSpecific(sp, PETSCDUALSPACE_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscDualSpaceRefinedView_Ascii(sp, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscDualSpaceRefinedView_Ascii(sp, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

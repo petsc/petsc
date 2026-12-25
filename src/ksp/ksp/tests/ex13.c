@@ -181,9 +181,9 @@ int main(int argc, char **args)
 
   /* print info */
   PetscCall(PetscObjectTypeCompare((PetscObject)ksp, KSPMINRES, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(KSPMINRESGetUseQLP(ksp, &flg));
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Using KSPMINRES%s\n", flg ? "-QLP" : ""));
+    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Using KSPMINRES%s\n", flg == PETSC_TRUE ? "-QLP" : ""));
   } else {
     KSPType ksptype;
     PetscCall(KSPGetType(ksp, &ksptype));

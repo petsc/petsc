@@ -356,14 +356,14 @@ PetscErrorCode FormIFunctionLocal(DMDALocalInfo *info, PetscReal ptime, Field **
 
       /* U velocity */
       u         = x[j][i].u;
-      udot      = user->parabolic ? xdot[j][i].u : 0.;
+      udot      = user->parabolic == PETSC_TRUE ? xdot[j][i].u : 0.;
       uxx       = (2.0 * u - x[j][i - 1].u - x[j][i + 1].u) * hydhx;
       uyy       = (2.0 * u - x[j - 1][i].u - x[j + 1][i].u) * hxdhy;
       f[j][i].u = udot + uxx + uyy - .5 * (x[j + 1][i].omega - x[j - 1][i].omega) * hx;
 
       /* V velocity */
       u         = x[j][i].v;
-      udot      = user->parabolic ? xdot[j][i].v : 0.;
+      udot      = user->parabolic == PETSC_TRUE ? xdot[j][i].v : 0.;
       uxx       = (2.0 * u - x[j][i - 1].v - x[j][i + 1].v) * hydhx;
       uyy       = (2.0 * u - x[j - 1][i].v - x[j + 1][i].v) * hxdhy;
       f[j][i].v = udot + uxx + uyy + .5 * (x[j][i + 1].omega - x[j][i - 1].omega) * hy;

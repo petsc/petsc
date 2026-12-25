@@ -333,7 +333,7 @@ PetscErrorCode PetscDrawImageCheckFormat(const char *ext[])
   PetscAssertPointer(*ext, 1);
   for (k = 0; k < PETSC_STATIC_ARRAY_LENGTH(PetscDrawImageSaveTable); k++) {
     PetscCall(PetscStrcasecmp(*ext, PetscDrawImageSaveTable[k].extension, &match));
-    if (match && PetscDrawImageSaveTable[k].SaveImage) PetscFunctionReturn(PETSC_SUCCESS);
+    if (match == PETSC_TRUE && PetscDrawImageSaveTable[k].SaveImage) PetscFunctionReturn(PETSC_SUCCESS);
   }
   SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Image extension %s not supported, use .ppm or see PetscDrawSetSave() for what ./configure option you may need", *ext);
 }
@@ -354,7 +354,7 @@ PetscErrorCode PetscDrawImageSave(const char basename[], const char ext[], unsig
   PetscCall(PetscSNPrintf(filename, sizeof(filename), "%s%s", basename, ext));
   for (k = 0; k < PETSC_STATIC_ARRAY_LENGTH(PetscDrawImageSaveTable); k++) {
     PetscCall(PetscStrcasecmp(ext, PetscDrawImageSaveTable[k].extension, &match));
-    if (match && PetscDrawImageSaveTable[k].SaveImage) {
+    if (match == PETSC_TRUE && PetscDrawImageSaveTable[k].SaveImage) {
       PetscCall(PetscDrawImageSaveTable[k].SaveImage(filename, palette, w, h, pixels));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -389,7 +389,7 @@ PetscErrorCode PetscDrawMovieSave(const char basename[], PetscInt count, const c
 
   /* use GIFLIB to generate an intermediate GIF animation */
 #if PetscDefined(HAVE_GIFLIB)
-  if (gifinput) {
+  if (gifinput == PETSC_TRUE) {
     char gifmovie[PETSC_MAX_PATH_LEN];
     PetscCall(PetscSNPrintf(gifmovie, sizeof(gifmovie), "%s/%s_movie.gif", basename, basename));
     PetscCall(PetscDrawMovieSaveGIF(input, count, gifmovie));
@@ -404,7 +404,7 @@ PetscErrorCode PetscDrawMovieSave(const char basename[], PetscInt count, const c
     char  options[64] = "-loglevel error -y", extraopts[32] = "", framerate[24] = "";
     char  command[sizeof(options) + sizeof(extraopts) + sizeof(framerate) + PETSC_MAX_PATH_LEN * 2];
     if (fps > 0) PetscCall(PetscSNPrintf(framerate, sizeof(framerate), "-r %" PetscInt_FMT, fps));
-    if (gifinput) {
+    if (gifinput == PETSC_TRUE) {
       PetscCall(PetscStrlcat(options, " -f gif", sizeof(options)));
       PetscCall(PetscSNPrintf(extraopts, sizeof(extraopts), " -default_delay %" PetscInt_FMT, (fps > 0) ? 100 / fps : 4));
     } else {

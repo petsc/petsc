@@ -59,7 +59,7 @@ static PetscErrorCode TaoSetFromOptions_BQNLS(Tao tao, PetscOptionItems PetscOpt
   PetscCall(MatAppendOptionsPrefix(bqnk->B, "tao_bqnls_"));
   PetscCall(MatSetFromOptions(bqnk->B));
   PetscCall(MatIsSPDKnown(bqnk->B, &is_set, &is_spd));
-  PetscCheck(is_set && is_spd, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "LMVM matrix must be symmetric positive-definite");
+  PetscCheck(is_set == PETSC_TRUE && is_spd == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "LMVM matrix must be symmetric positive-definite");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

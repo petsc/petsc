@@ -42,12 +42,12 @@ static PetscErrorCode PetscBoxStartWebServer_Private(void)
 
   PetscCall(PetscStrncpy(keyfile, "sslclient.pem", sizeof(keyfile)));
   PetscCall(PetscTestFile(keyfile, 'r', &exists));
-  if (!exists) {
+  if (exists == PETSC_FALSE) {
     PetscCall(PetscGetHomeDirectory(keyfile, PETSC_MAX_PATH_LEN));
     PetscCall(PetscStrlcat(keyfile, "/", sizeof(keyfile)));
     PetscCall(PetscStrlcat(keyfile, "sslclient.pem", sizeof(keyfile)));
     PetscCall(PetscTestFile(keyfile, 'r', &exists));
-    PetscCheck(exists, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate sslclient.pem file in current directory or home directory");
+    PetscCheck(exists == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate sslclient.pem file in current directory or home directory");
   }
 
   options[2] = "ssl_certificate";
@@ -121,7 +121,7 @@ PetscErrorCode PetscBoxAuthorize(MPI_Comm comm, char access_token[], char refres
                                 "\n\n"));
     PetscCall(PetscBoxStartWebServer_Private());
     PetscCall(PetscStrbeginswith((const char *)result, "state=PETScState&code=", &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_LIB, "Did not get expected string from Box got %s", result);
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_LIB, "Did not get expected string from Box got %s", result);
     PetscCall(PetscStrncpy(buff, (const char *)result + 22, sizeof(buff)));
 
     PetscCall(PetscSSLInitializeContext(&ctx));
@@ -139,9 +139,9 @@ PetscErrorCode PetscBoxAuthorize(MPI_Comm comm, char access_token[], char refres
     close(sock);
 
     PetscCall(PetscPullJSONValue(buff, "access_token", access_token, tokensize, &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_LIB, "Box did not return access token");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_LIB, "Box did not return access token");
     PetscCall(PetscPullJSONValue(buff, "refresh_token", refresh_token, tokensize, &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_LIB, "Box did not return refresh token");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_LIB, "Box did not return refresh token");
 
     PetscCall(PetscPrintf(comm, "Here is your Box refresh token, save it in a save place, in the future you can run PETSc\n"));
     PetscCall(PetscPrintf(comm, "programs with the option -box_refresh_token %s\n", refresh_token));
@@ -188,13 +188,13 @@ PetscErrorCode PetscBoxRefresh(MPI_Comm comm, const char refresh_token[], char a
       PetscCall(PetscMalloc1(512, &refreshtoken));
       PetscCall(PetscOptionsGetString(NULL, NULL, "-box_refresh_token", refreshtoken, sizeof(refreshtoken), &set));
 #if PetscDefined(HAVE_SAWS)
-      if (!set) {
+      if (set == PETSC_FALSE) {
         PetscCall(PetscBoxAuthorize(comm, access_token, new_refresh_token, 512 * sizeof(char)));
         PetscCall(PetscFree(refreshtoken));
         PetscFunctionReturn(PETSC_SUCCESS);
       }
 #else
-      PetscCheck(set, PETSC_COMM_SELF, PETSC_ERR_LIB, "Must provide refresh token with -box_refresh_token XXX");
+      PetscCheck(set == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_LIB, "Must provide refresh token with -box_refresh_token XXX");
 #endif
     }
     PetscCall(PetscSSLInitializeContext(&ctx));
@@ -213,9 +213,9 @@ PetscErrorCode PetscBoxRefresh(MPI_Comm comm, const char refresh_token[], char a
     close(sock);
 
     PetscCall(PetscPullJSONValue(buff, "access_token", access_token, tokensize, &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_LIB, "Box did not return access token");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_LIB, "Box did not return access token");
     PetscCall(PetscPullJSONValue(buff, "refresh_token", new_refresh_token, tokensize, &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_LIB, "Box did not return refresh token");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_LIB, "Box did not return refresh token");
 
     PetscCall(PetscPrintf(comm, "Here is your new Box refresh token, save it in a save place, in the future you can run PETSc\n"));
     PetscCall(PetscPrintf(comm, "programs with the option -box_refresh_token %s\n", new_refresh_token));

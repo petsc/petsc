@@ -49,7 +49,7 @@ int main(int argc, char **argv)
     PetscCall(PetscLayoutCreateFromSizes(comm, PETSC_DECIDE, nGlobal, 1, &rootLayout));
     PetscCall(PetscSFSetGraphLayout(sf, rootLayout, nLocal, NULL, PETSC_USE_POINTER, indices));
     PetscCall(PetscSFSetFromOptions(sf));
-    PetscCall(ISLocalToGlobalMappingCreateSF(sf, auto_offset ? PETSC_DECIDE : rootLayout->rstart, &l2g1));
+    PetscCall(ISLocalToGlobalMappingCreateSF(sf, auto_offset == PETSC_TRUE ? PETSC_DECIDE : rootLayout->rstart, &l2g1));
     if (viewer) {
       PetscCall(PetscObjectSetName((PetscObject)sf, "sf1"));
       PetscCall(PetscObjectSetName((PetscObject)l2g1, "l2g1"));
@@ -64,7 +64,7 @@ int main(int argc, char **argv)
 
       PetscCall(PetscSFGetGraphLayout(sf, &lt, &nl, NULL, &ind));
       PetscCall(PetscLayoutCompare(lt, rootLayout, &flg));
-      PetscCheck(flg, comm, PETSC_ERR_PLIB, "PetscSFGetGraphLayout() gives different layout than the one passed to PetscSFSetGraphLayout()");
+      PetscCheck(flg == PETSC_TRUE, comm, PETSC_ERR_PLIB, "PetscSFGetGraphLayout() gives different layout than the one passed to PetscSFSetGraphLayout()");
       for (i = 0; i < nl; i++)
         PetscCheck(ind[i] == indices[i], PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscSFSetGraphLayout() gives global_roots[%" PetscInt_FMT "] = %" PetscInt_FMT " != %" PetscInt_FMT " = global_roots[%" PetscInt_FMT "] passed to PetscSFSetGraphLayout()", i, ind[i], indices[i], i);
       PetscCall(PetscLayoutDestroy(&lt));
@@ -90,7 +90,7 @@ int main(int argc, char **argv)
       PetscCall(ISView(output1, viewer));
     }
     PetscCall(ISEqual(output0, output1, &flg));
-    PetscCheck(flg, comm, PETSC_ERR_PLIB, "output0 != output1");
+    PetscCheck(flg == PETSC_TRUE, comm, PETSC_ERR_PLIB, "output0 != output1");
     PetscCall(ISDestroy(&input));
     PetscCall(ISDestroy(&output0));
     PetscCall(ISDestroy(&output1));

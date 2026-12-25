@@ -50,7 +50,7 @@ PetscErrorCode PetscStrToArray(const char s[], char sp, int *argc, char ***args)
     if (s[i] != sp) break;
   }
   for (; i < n + 1; i++) {
-    if ((s[i] == sp || s[i] == 0) && !flg) {
+    if ((s[i] == sp || s[i] == 0) && flg == PETSC_FALSE) {
       flg = PETSC_TRUE;
       (*argc)++;
     } else if (s[i] != sp) {
@@ -68,7 +68,7 @@ PetscErrorCode PetscStrToArray(const char s[], char sp, int *argc, char ***args)
     if (s[i] != sp) break;
   }
   for (; i < n + 1; i++) {
-    if ((s[i] == sp || s[i] == 0) && !flg) {
+    if ((s[i] == sp || s[i] == 0) && flg == PETSC_FALSE) {
       flg = PETSC_TRUE;
       (*argc)++;
     } else if (s[i] != sp) {
@@ -94,7 +94,7 @@ PetscErrorCode PetscStrToArray(const char s[], char sp, int *argc, char ***args)
     if (s[i] != sp) break;
   }
   for (; i < n + 1; i++) {
-    if ((s[i] == sp || s[i] == 0) && !flg) {
+    if ((s[i] == sp || s[i] == 0) && flg == PETSC_FALSE) {
       flg                   = PETSC_TRUE;
       (*args)[*argc][cnt++] = 0;
       (*argc)++;
@@ -336,7 +336,7 @@ PetscErrorCode PetscStrendswithwhich(const char a[], const char *const *bs, Pets
     PetscBool flg;
 
     PetscCall(PetscStrendswith(a, bs[*cnt], &flg));
-    if (flg) PetscFunctionReturn(PETSC_SUCCESS);
+    if (flg == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
     ++(*cnt);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -491,7 +491,7 @@ PetscErrorCode PetscStrInList(const char str[], const char list[], char sep, Pet
   PetscCall(PetscTokenFind(token, &item));
   while (item) {
     PetscCall(PetscStrcmp(str, item, found));
-    if (*found) break;
+    if (*found == PETSC_TRUE) break;
     PetscCall(PetscTokenFind(token, &item));
   }
   PetscCall(PetscTokenDestroy(&token));
@@ -578,7 +578,7 @@ PetscErrorCode PetscStrreplace(MPI_Comm comm, const char aa[], char b[], size_t 
 
   /* replace that are in environment */
   PetscCall(PetscOptionsGetenv(comm, "PETSC_LIB_DIR", env, sizeof(env), &flag));
-  if (flag) {
+  if (flag == PETSC_TRUE) {
     PetscCall(PetscFree(r[2]));
     PetscCall(PetscStrallocpy(env, &r[2]));
   }
@@ -587,7 +587,7 @@ PetscErrorCode PetscStrreplace(MPI_Comm comm, const char aa[], char b[], size_t 
   PetscCall(PetscStrncpy(b, a, len));
   while (s[i]) {
     PetscCall(PetscStrcmp(s[i], r[i], &flag));
-    if (flag) {
+    if (flag == PETSC_TRUE) {
       i++;
       continue;
     }
@@ -626,7 +626,7 @@ PetscErrorCode PetscStrreplace(MPI_Comm comm, const char aa[], char b[], size_t 
     *epar = 0;
     epar += 1;
     PetscCall(PetscOptionsGetenv(comm, par, env, sizeof(env), &flag));
-    PetscCheck(flag, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Substitution string ${%s} not found as environmental variable", par);
+    PetscCheck(flag == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Substitution string ${%s} not found as environmental variable", par);
     PetscCall(PetscStrlcat(work, env, len));
     PetscCall(PetscStrlcat(work, epar, len));
     PetscCall(PetscStrncpy(b, work, len));
@@ -665,7 +665,7 @@ PetscErrorCode PetscStrcmpAny(const char src[], PetscBool *match, const char cmp
   while (cmp && cmp[0]) {
     PetscBool found;
     PetscCall(PetscStrcmp(src, cmp, &found));
-    if (found) {
+    if (found == PETSC_TRUE) {
       *match = PETSC_TRUE;
       break;
     }
@@ -704,7 +704,7 @@ PetscErrorCode PetscEListFind(PetscInt n, const char *const *list, const char *s
     PetscBool matched;
 
     PetscCall(PetscStrcasecmp(str, list[i], &matched));
-    if (matched || !str[0]) {
+    if (matched == PETSC_TRUE || !str[0]) {
       if (found) *found = PETSC_TRUE;
       *value = i;
       break;
@@ -741,7 +741,7 @@ PetscErrorCode PetscEnumFind(const char *const *enumlist, const char *str, Petsc
   PetscCheck(n >= 3, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "List argument must have at least two entries: typename and type prefix");
   n -= 3; /* drop enum name, prefix, and null termination */
   PetscCall(PetscEListFind(n, enumlist, str, &evalue, &efound));
-  if (efound) {
+  if (efound == PETSC_TRUE) {
     PetscAssertPointer(value, 3);
     *value = (PetscEnum)evalue;
   }
@@ -784,7 +784,7 @@ PetscErrorCode PetscEnumFind(const char *const *enumlist, const char *str, Petsc
 @*/
 const char *PetscCIFilename(const char *file)
 {
-  if (!PetscCIEnabledPortableErrorOutput) return file;
+  if (PetscCIEnabledPortableErrorOutput == PETSC_FALSE) return file;
   return PetscBasename(file);
 }
 
@@ -805,7 +805,7 @@ const char *PetscCIFilename(const char *file)
 @*/
 int PetscCILinenumber(int linenumber)
 {
-  if (!PetscCIEnabledPortableErrorOutput) return linenumber;
+  if (PetscCIEnabledPortableErrorOutput == PETSC_FALSE) return linenumber;
   return 0;
 }
 

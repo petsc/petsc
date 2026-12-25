@@ -295,7 +295,7 @@ int main(int argc, char **argv)
   PetscCall(DMPlexIsSimplex(dm, &simplex));
   PetscCall(SetupDiscretization(dm, dim, simplex, &user));
   /* Volumetric Mesh Projection */
-  if (!user.multifield) {
+  if (user.multifield == PETSC_FALSE) {
     PetscCall(TestFunctionProjection(dm, NULL, NULL, NULL, "Volumetric Primary", &user));
     PetscCall(TestFieldProjection(dm, NULL, NULL, NULL, "Volumetric Primary", &user));
   } else {
@@ -306,7 +306,7 @@ int main(int argc, char **argv)
     PetscCall(TestFieldProjectionMultiple(dmOut, dm, NULL, NULL, NULL, "Volumetric Primary", &user));
     PetscCall(DMDestroy(&dmOut));
   }
-  if (user.auxfield) {
+  if (user.auxfield == PETSC_TRUE) {
     /* Volumetric Mesh Projection with Volumetric Data */
     PetscCall(CreateAuxiliaryVec(dm, &auxdm, &la, &user));
     PetscCall(TestFunctionProjection(dm, auxdm, NULL, la, "Volumetric Primary and Volumetric Auxiliary", &user));
@@ -319,14 +319,14 @@ int main(int argc, char **argv)
     PetscCall(DMRestoreLocalVector(dm, &la));
     PetscCall(DMDestroy(&auxdm));
   }
-  if (user.subdomain) {
+  if (user.subdomain == PETSC_TRUE) {
     DMLabel domLabel;
 
     /* Subdomain Mesh Projection */
     PetscCall(CreateSubdomainMesh(dm, &domLabel, &subdm, &user));
     PetscCall(TestFunctionProjection(subdm, NULL, NULL, NULL, "Subdomain Primary", &user));
     PetscCall(TestFieldProjection(subdm, NULL, NULL, NULL, "Subdomain Primary", &user));
-    if (user.auxfield) {
+    if (user.auxfield == PETSC_TRUE) {
       /* Subdomain Mesh Projection with Subdomain Data */
       PetscCall(CreateAuxiliaryVec(subdm, &auxdm, &la, &user));
       PetscCall(TestFunctionProjection(subdm, auxdm, NULL, la, "Subdomain Primary and Subdomain Auxiliary", &user));
@@ -349,14 +349,14 @@ int main(int argc, char **argv)
     PetscCall(DMDestroy(&subdm));
     PetscCall(DMLabelDestroy(&domLabel));
   }
-  if (user.submesh) {
+  if (user.submesh == PETSC_TRUE) {
     DMLabel bdLabel;
 
     /* Boundary Mesh Projection */
     PetscCall(CreateBoundaryMesh(dm, &bdLabel, &subdm, &user));
     PetscCall(TestFunctionProjection(subdm, NULL, NULL, NULL, "Boundary Primary", &user));
     PetscCall(TestFieldProjection(subdm, NULL, NULL, NULL, "Boundary Primary", &user));
-    if (user.auxfield) {
+    if (user.auxfield == PETSC_TRUE) {
       /* Boundary Mesh Projection with Boundary Data */
       PetscCall(CreateAuxiliaryVec(subdm, &auxdm, &la, &user));
       PetscCall(TestFunctionProjection(subdm, auxdm, NULL, la, "Boundary Primary and Boundary Auxiliary", &user));

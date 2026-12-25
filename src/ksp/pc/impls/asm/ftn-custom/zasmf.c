@@ -115,15 +115,15 @@ PETSC_EXTERN void pcasmdestroysubdomains_(PetscInt *n, F90Array1d *is, F90Array1
   }
   *ierr = F90Array1dAccess(is, MPIU_FORTRANADDR, (void **)&isa PETSC_F90_2PTR_PARAM(ptrd1));
   if (*ierr) return;
-  if (has_local) {
+  if (has_local == PETSC_TRUE) {
     *ierr = F90Array1dAccess(is_local, MPIU_FORTRANADDR, (void **)&isb PETSC_F90_2PTR_PARAM(ptrd2));
     if (*ierr) return;
   }
-  *ierr = PCASMDestroySubdomains(*n, &isa, has_local ? &isb : NULL);
+  *ierr = PCASMDestroySubdomains(*n, &isa, has_local == PETSC_TRUE ? &isb : NULL);
   if (*ierr) return;
   *ierr = F90Array1dDestroy(is, MPIU_FORTRANADDR PETSC_F90_2PTR_PARAM(ptrd1));
   if (*ierr) return;
-  if (has_local) *ierr = F90Array1dDestroy(is_local, MPIU_FORTRANADDR PETSC_F90_2PTR_PARAM(ptrd2));
+  if (has_local == PETSC_TRUE) *ierr = F90Array1dDestroy(is_local, MPIU_FORTRANADDR PETSC_F90_2PTR_PARAM(ptrd2));
 }
 
 PETSC_EXTERN void pcasmcreatesubdomains2d_(PetscInt *m, PetscInt *n, PetscInt *M, PetscInt *N, PetscInt *dof, PetscInt *overlap, PetscInt *Nsub, F90Array1d *is, F90Array1d *is_local, int *ierr PETSC_F90_2PTR_PROTO(ptrd1) PETSC_F90_2PTR_PROTO(ptrd2))

@@ -40,7 +40,7 @@ int main(int argc, char **argv)
 
   for (i = istart; i < iend; i++) {
     values[i - istart] = (rank + 1) * i * 2;
-    if (set_values_negidx) indices[i - istart] = (-1 + 2 * (i % 2)) * i;
+    if (set_values_negidx == PETSC_TRUE) indices[i - istart] = (-1 + 2 * (i % 2)) * i;
     else indices[i - istart] = i;
   }
 
@@ -63,7 +63,7 @@ int main(int argc, char **argv)
 
   for (i = 0; i < m; i++) {
     values[i] = -1.0;
-    if (get_values_negidx) indices[i] = (-1 + 2 * ((istart + i) % 2)) * (istart + i);
+    if (get_values_negidx == PETSC_TRUE) indices[i] = (-1 + 2 * ((istart + i) % 2)) * (istart + i);
     else indices[i] = istart + i;
   }
 

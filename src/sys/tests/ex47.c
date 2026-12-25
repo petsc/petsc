@@ -11,24 +11,24 @@ int main(int argc, char **argv)
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", filename, sizeof(filename), &flg));
-  if (flg) PetscCall(PetscOptionsInsertFileYAML(PETSC_COMM_WORLD, NULL, filename, PETSC_TRUE));
+  if (flg == PETSC_TRUE) PetscCall(PetscOptionsInsertFileYAML(PETSC_COMM_WORLD, NULL, filename, PETSC_TRUE));
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-yaml", filename, sizeof(filename), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscBool monitor = PETSC_FALSE;
 
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-monitor", &monitor, NULL));
-    if (monitor) PetscCall(PetscOptionsMonitorSet(PetscOptionsMonitorDefault, PETSC_VIEWER_STDOUT_WORLD, NULL));
+    if (monitor == PETSC_TRUE) PetscCall(PetscOptionsMonitorSet(PetscOptionsMonitorDefault, PETSC_VIEWER_STDOUT_WORLD, NULL));
     PetscCall(PetscOptionsClear(NULL));
     PetscCall(PetscOptionsInsertFileYAML(PETSC_COMM_WORLD, NULL, filename, PETSC_TRUE));
   }
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-yamlstr", filename, sizeof(filename), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscBool monitor = PETSC_FALSE;
 
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-monitor", &monitor, NULL));
-    if (monitor) PetscCall(PetscOptionsMonitorSet(PetscOptionsMonitorDefault, NULL, NULL));
+    if (monitor == PETSC_TRUE) PetscCall(PetscOptionsMonitorSet(PetscOptionsMonitorDefault, NULL, NULL));
     PetscCall(PetscOptionsClear(NULL));
     PetscCall(PetscOptionsInsertStringYAML(NULL, filename));
   }

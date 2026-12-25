@@ -108,7 +108,7 @@ PetscErrorCode DMTSView(DMTS kdm, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
-  if (isbinary) {
+  if (isbinary == PETSC_TRUE) {
     struct {
       TSIFunctionFn *ifunction;
     } funcstruct;

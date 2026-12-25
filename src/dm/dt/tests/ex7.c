@@ -15,7 +15,7 @@ static PetscErrorCode CheckPullback(PetscInt N, PetscInt M, const PetscReal *L, 
   k = PetscAbsInt(k);
   PetscCall(PetscDTBinomialInt(N, k, &Nk));
   PetscCall(PetscDTBinomialInt(M, k, &Mk));
-  if (negative) {
+  if (negative == PETSC_TRUE) {
     PetscCall(PetscMalloc1(Mk, &walloc));
     PetscCall(PetscDTAltVStar(M, M - k, 1, w, walloc));
     ww = walloc;
@@ -24,9 +24,9 @@ static PetscErrorCode CheckPullback(PetscInt N, PetscInt M, const PetscReal *L, 
   }
   PetscCall(PetscMalloc2(Nk, &Lstarw, M * k, &Lx));
   PetscCall(PetscMalloc2(Nk * Mk, &Lstar, Nk, &Lstarwcheck));
-  PetscCall(PetscDTAltVPullback(N, M, L, negative ? -k : k, w, Lstarw));
-  PetscCall(PetscDTAltVPullbackMatrix(N, M, L, negative ? -k : k, Lstar));
-  if (negative) {
+  PetscCall(PetscDTAltVPullback(N, M, L, negative == PETSC_TRUE ? -k : k, w, Lstarw));
+  PetscCall(PetscDTAltVPullbackMatrix(N, M, L, negative == PETSC_TRUE ? -k : k, Lstar));
+  if (negative == PETSC_TRUE) {
     PetscReal *sLsw;
 
     PetscCall(PetscMalloc1(Nk, &sLsw));
@@ -55,7 +55,7 @@ static PetscErrorCode CheckPullback(PetscInt N, PetscInt M, const PetscReal *L, 
   }
   diffMat = PetscSqrtReal(diffMat);
   normMat = PetscSqrtReal(normMat);
-  if (verbose) {
+  if (verbose == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "L:\n"));
     PetscCall(PetscViewerASCIIPushTab(viewer));
     if (M * N > 0) PetscCall(PetscRealView(M * N, L, viewer));
@@ -102,10 +102,10 @@ int main(int argc, char **argv)
   for (i = 0; i < numTests; i++) {
     PetscInt k, N = n[i];
 
-    if (verbose) PetscCall(PetscViewerASCIIPrintf(viewer, "N = %" PetscInt_FMT ":\n", N));
+    if (verbose == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "N = %" PetscInt_FMT ":\n", N));
     PetscCall(PetscViewerASCIIPushTab(viewer));
 
-    if (verbose) {
+    if (verbose == PETSC_TRUE) {
       PetscInt *perm;
       PetscInt  fac = 1;
 
@@ -121,7 +121,7 @@ int main(int argc, char **argv)
         PetscCall(PetscDTEnumPerm(N, k, perm, &isOdd));
         PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT ":", k));
         for (j = 0; j < N; j++) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " %" PetscInt_FMT, perm[j]));
-        PetscCall(PetscPrintf(PETSC_COMM_WORLD, ", %s\n", isOdd ? "odd" : "even"));
+        PetscCall(PetscPrintf(PETSC_COMM_WORLD, ", %s\n", isOdd == PETSC_TRUE ? "odd" : "even"));
         PetscCall(PetscDTPermIndex(N, perm, &kCheck, &isOddCheck));
         PetscCheck(kCheck == k && isOddCheck == isOdd, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscDTEnumPerm / PetscDTPermIndex mismatch for (%" PetscInt_FMT ", %" PetscInt_FMT ")", N, k);
       }
@@ -134,9 +134,9 @@ int main(int argc, char **argv)
       PetscInt  *subset;
 
       PetscCall(PetscDTBinomialInt(N, k, &Nk));
-      if (verbose) PetscCall(PetscViewerASCIIPrintf(viewer, "k = %" PetscInt_FMT ":\n", k));
+      if (verbose == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "k = %" PetscInt_FMT ":\n", k));
       PetscCall(PetscViewerASCIIPushTab(viewer));
-      if (verbose) PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT " choose %" PetscInt_FMT "): %" PetscInt_FMT "\n", N, k, Nk));
+      if (verbose == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT " choose %" PetscInt_FMT "): %" PetscInt_FMT "\n", N, k, Nk));
 
       /* Test subset and complement enumeration */
       PetscCall(PetscMalloc1(N, &subset));
@@ -148,12 +148,12 @@ int main(int argc, char **argv)
         PetscCall(PetscDTEnumSplit(N, k, j, subset, &isOdd));
         PetscCall(PetscDTPermIndex(N, subset, &kCheck, &isOddCheck));
         PetscCheck(isOddCheck == isOdd, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscDTEnumSplit sign does not mmatch PetscDTPermIndex sign");
-        if (verbose) {
+        if (verbose == PETSC_TRUE) {
           PetscCall(PetscViewerASCIIPrintf(viewer, "subset %" PetscInt_FMT ":", j));
           for (PetscInt l = 0; l < k; l++) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " %" PetscInt_FMT, subset[l]));
           PetscCall(PetscPrintf(PETSC_COMM_WORLD, " |"));
           for (PetscInt l = k; l < N; l++) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " %" PetscInt_FMT, subset[l]));
-          PetscCall(PetscPrintf(PETSC_COMM_WORLD, ", %s\n", isOdd ? "odd" : "even"));
+          PetscCall(PetscPrintf(PETSC_COMM_WORLD, ", %s\n", isOdd == PETSC_TRUE ? "odd" : "even"));
         }
         PetscCall(PetscDTSubsetIndex(N, k, subset, &jCheck));
         PetscCheck(jCheck == j, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "jCheck (%" PetscInt_FMT ") != j (%" PetscInt_FMT ")", jCheck, j);
@@ -170,7 +170,7 @@ int main(int argc, char **argv)
 
       PetscCall(PetscDTAltVApply(N, k, w, v, &wv));
 
-      if (verbose) {
+      if (verbose == PETSC_TRUE) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "w:\n"));
         PetscCall(PetscViewerASCIIPushTab(viewer));
         if (Nk) PetscCall(PetscRealView(Nk, w, viewer));
@@ -276,7 +276,7 @@ int main(int argc, char **argv)
         PetscReal *u, *uWw, *uWwcheck, *uWwmat, *x, *xsplit, uWwx, uWwxcheck, diff, norm;
         PetscInt  *split;
 
-        if (verbose) PetscCall(PetscViewerASCIIPrintf(viewer, "wedge j = %" PetscInt_FMT ":\n", j));
+        if (verbose == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "wedge j = %" PetscInt_FMT ":\n", j));
         PetscCall(PetscViewerASCIIPushTab(viewer));
         PetscCall(PetscDTBinomialInt(N, j, &Nj));
         PetscCall(PetscDTBinomialInt(N, j + k, &Njk));
@@ -286,7 +286,7 @@ int main(int argc, char **argv)
         for (l = 0; l < N * (j + k); l++) PetscCall(PetscRandomGetValueReal(rand, &x[l]));
         PetscCall(PetscDTAltVWedge(N, j, k, u, w, uWw));
         PetscCall(PetscDTAltVApply(N, j + k, uWw, x, &uWwx));
-        if (verbose) {
+        if (verbose == PETSC_TRUE) {
           PetscCall(PetscViewerASCIIPrintf(viewer, "u:\n"));
           PetscCall(PetscViewerASCIIPushTab(viewer));
           if (Nj) PetscCall(PetscRealView(Nj, u, viewer));
@@ -315,14 +315,14 @@ int main(int argc, char **argv)
           }
           PetscCall(PetscDTAltVApply(N, j, u, xsplit, &ux));
           PetscCall(PetscDTAltVApply(N, k, w, PetscSafePointerPlusOffset(xsplit, j * N), &wx));
-          uWwxcheck += isOdd ? -(ux * wx) : (ux * wx);
+          uWwxcheck += isOdd == PETSC_TRUE ? -(ux * wx) : (ux * wx);
         }
         diff = PetscAbsReal(uWwx - uWwxcheck);
         PetscCheck(diff <= 10. * PETSC_SMALL * (PetscAbsReal(uWwx) + PetscAbsReal(uWwxcheck)), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "wedge check: forms %" PetscInt_FMT " & %" PetscInt_FMT ", uWwxcheck (%g) != uWwx (%g)", j, k, (double)uWwxcheck, (double)uWwx);
         PetscCall(PetscFree(split));
         PetscCall(PetscMalloc2(Nk * Njk, &uWwmat, Njk, &uWwcheck));
         PetscCall(PetscDTAltVWedgeMatrix(N, j, k, u, uWwmat));
-        if (verbose) {
+        if (verbose == PETSC_TRUE) {
           PetscCall(PetscViewerASCIIPrintf(viewer, "(u wedge):\n"));
           PetscCall(PetscViewerASCIIPushTab(viewer));
           if (Nk * Njk > 0) PetscCall(PetscRealView(Nk * Njk, uWwmat, viewer));
@@ -354,13 +354,13 @@ int main(int argc, char **argv)
         for (l = 0; l < M * N; l++) PetscCall(PetscRandomGetValueReal(rand, &L[l]));
         for (l = 0; l < Mk; l++) PetscCall(PetscRandomGetValueReal(rand, &u[l]));
         for (l = 0; l < M * k; l++) PetscCall(PetscRandomGetValueReal(rand, &x[l]));
-        if (verbose) PetscCall(PetscViewerASCIIPrintf(viewer, "pullback M = %" PetscInt_FMT ":\n", M));
+        if (verbose == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "pullback M = %" PetscInt_FMT ":\n", M));
         PetscCall(PetscViewerASCIIPushTab(viewer));
         PetscCall(CheckPullback(M, N, L, k, w, x, verbose, viewer));
         if (M != N) PetscCall(CheckPullback(N, M, L, k, u, v, PETSC_FALSE, viewer));
         PetscCall(PetscViewerASCIIPopTab(viewer));
         if ((k % N) && N > 1) {
-          if (verbose) PetscCall(PetscViewerASCIIPrintf(viewer, "negative pullback M = %" PetscInt_FMT ":\n", M));
+          if (verbose == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "negative pullback M = %" PetscInt_FMT ":\n", M));
           PetscCall(PetscViewerASCIIPushTab(viewer));
           PetscCall(CheckPullback(M, N, L, -k, w, x, verbose, viewer));
           if (M != N) PetscCall(CheckPullback(N, M, L, -k, u, v, PETSC_FALSE, viewer));
@@ -379,7 +379,7 @@ int main(int argc, char **argv)
         PetscCall(PetscDTAltVInterior(N, k, w, v, wIntv0));
         PetscCall(PetscDTAltVInteriorMatrix(N, k, v, intv0mat));
         PetscCall(PetscDTAltVInteriorPattern(N, k, indices));
-        if (verbose) {
+        if (verbose == PETSC_TRUE) {
           PetscCall(PetscViewerASCIIPrintf(viewer, "interior product matrix pattern:\n"));
           PetscCall(PetscViewerASCIIPushTab(viewer));
           for (l = 0; l < Nk * k; l++) {
@@ -426,7 +426,7 @@ int main(int argc, char **argv)
         diffMat = PetscSqrtReal(diffMat);
         normMat = PetscSqrtReal(normMat);
         PetscCheck(diffMat <= PETSC_SMALL * normMat, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Interior product check: application does not match matrix");
-        if (verbose) {
+        if (verbose == PETSC_TRUE) {
           PetscCall(PetscViewerASCIIPrintf(viewer, "(w int v_0):\n"));
           PetscCall(PetscViewerASCIIPushTab(viewer));
           if (Nkm) PetscCall(PetscRealView(Nkm, wIntv0, viewer));
@@ -451,7 +451,7 @@ int main(int argc, char **argv)
         PetscCall(PetscMalloc3(Nk, &u, Nk, &starw, Nk, &starstarw));
         PetscCall(PetscDTAltVStar(N, k, 1, w, starw));
         PetscCall(PetscDTAltVStar(N, N - k, 1, starw, starstarw));
-        if (verbose) {
+        if (verbose == PETSC_TRUE) {
           PetscCall(PetscViewerASCIIPrintf(viewer, "star w:\n"));
           PetscCall(PetscViewerASCIIPushTab(viewer));
           if (Nk) PetscCall(PetscRealView(Nk, starw, viewer));
@@ -472,7 +472,7 @@ int main(int argc, char **argv)
         diff = 0.;
         norm = 0.;
         for (PetscInt l = 0; l < Nk; l++) {
-          diff += PetscSqr(w[l] - (isOdd ? -starstarw[l] : starstarw[l]));
+          diff += PetscSqr(w[l] - (isOdd == PETSC_TRUE ? -starstarw[l] : starstarw[l]));
           norm += PetscSqr(w[l]) + PetscSqr(starstarw[l]);
         }
         diff = PetscSqrtReal(diff);

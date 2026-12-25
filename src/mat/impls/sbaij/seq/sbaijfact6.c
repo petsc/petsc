@@ -26,7 +26,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_4(Mat C, Mat A, const MatFactor
   PetscCall(ISGetIndices(perm, &perm_ptr));
 
   /* check permutation */
-  if (!a->permute) {
+  if (a->permute == PETSC_FALSE) {
     ai = a->i;
     aj = a->j;
     aa = a->a;
@@ -185,9 +185,9 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_4(Mat C, Mat A, const MatFactor
     diag = ba + k * 16;
     PetscCall(PetscArraycpy(diag, dk, 16));
 
-    if (pivotinblocks) {
+    if (pivotinblocks == PETSC_TRUE) {
       PetscCall(PetscKernel_A_gets_inverse_A_4(diag, shift, allowzeropivot, &zeropivotdetected));
-      if (zeropivotdetected) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
+      if (zeropivotdetected == PETSC_TRUE) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
     } else {
       PetscCall(PetscKernel_A_gets_inverse_A_4_nopivot(diag));
     }
@@ -216,7 +216,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_4(Mat C, Mat A, const MatFactor
   PetscCall(PetscFree(rtmp));
   PetscCall(PetscFree2(il, jl));
   PetscCall(PetscFree2(dk, uik));
-  if (a->permute) PetscCall(PetscFree(aa));
+  if (a->permute == PETSC_TRUE) PetscCall(PetscFree(aa));
 
   PetscCall(ISRestoreIndices(perm, &perm_ptr));
 

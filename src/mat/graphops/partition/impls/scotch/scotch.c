@@ -213,7 +213,7 @@ static PetscErrorCode MatPartitioningView_PTScotch(MatPartitioning part, PetscVi
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     switch (scotch->strategy) {
     case SCOTCH_STRATQUALITY:
       str = "Prioritize quality over speed";
@@ -251,9 +251,9 @@ static PetscErrorCode MatPartitioningSetFromOptions_PTScotch(MatPartitioning par
   PetscCall(MatPartitioningPTScotchGetStrategy(part, &strat));
   PetscOptionsHeadBegin(PetscOptionsObject, "PTScotch partitioning options");
   PetscCall(PetscOptionsEnum("-mat_partitioning_ptscotch_strategy", "Strategy", "MatPartitioningPTScotchSetStrategy", MPPTScotchStrategyTypes, (PetscEnum)strat, (PetscEnum *)&strat, &flag));
-  if (flag) PetscCall(MatPartitioningPTScotchSetStrategy(part, strat));
+  if (flag == PETSC_TRUE) PetscCall(MatPartitioningPTScotchSetStrategy(part, strat));
   PetscCall(PetscOptionsReal("-mat_partitioning_ptscotch_imbalance", "Load imbalance ratio", "MatPartitioningPTScotchSetImbalance", scotch->imbalance, &r, &flag));
-  if (flag) PetscCall(MatPartitioningPTScotchSetImbalance(part, r));
+  if (flag == PETSC_TRUE) PetscCall(MatPartitioningPTScotchSetImbalance(part, r));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -275,7 +275,7 @@ static PetscErrorCode MatPartitioningApply_PTScotch_Private(MatPartitioning part
   /* Duplicate the communicator to be sure that PTSCOTCH attribute caching does not interfere with PETSc. */
   PetscCallMPI(MPI_Comm_dup(pcomm, &comm));
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATMPIADJ, &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     /* bs indicates if the converted matrix is "reduced" from the original and hence the
        resulting partition results need to be stretched to match the original matrix */
     nold = mat->rmap->n;
@@ -289,7 +289,7 @@ static PetscErrorCode MatPartitioningApply_PTScotch_Private(MatPartitioning part
 
   PetscCall(PetscMalloc1(mat->rmap->n + 1, &locals));
 
-  if (useND) {
+  if (useND == PETSC_TRUE) {
 #if PetscDefined(HAVE_SCOTCH_PARMETIS_V3_NODEND)
     PetscInt   *sizes, *seps, log2size, subd, *level, base = 0;
     PetscMPIInt size;
@@ -323,7 +323,7 @@ static PetscErrorCode MatPartitioningApply_PTScotch_Private(MatPartitioning part
 #endif
   } else {
     velotab = NULL;
-    if (proc_weight_flg) {
+    if (proc_weight_flg == PETSC_TRUE) {
       PetscCall(PetscMalloc1(nparts, &vwgttab));
       PetscCall(PetscMalloc1(nparts, &velotab));
       for (j = 0; j < nparts; j++) {
@@ -341,10 +341,10 @@ static PetscErrorCode MatPartitioningApply_PTScotch_Private(MatPartitioning part
     }
 
     veloloctab = part->vertex_weights;
-    edloloctab = part->use_edge_weights ? adj->values : NULL;
+    edloloctab = part->use_edge_weights == PETSC_TRUE ? adj->values : NULL;
     /* MatMPIAdjSetPreallocation_MPIAdj() already reduced whether any process supplies edge weights,
        which a process owning no edges cannot report through adj->values alone. */
-    useedgeweights = (PetscBool)(part->use_edge_weights && adj->useedgeweights);
+    useedgeweights = (PetscBool)(part->use_edge_weights == PETSC_TRUE && adj->useedgeweights == PETSC_TRUE);
     PetscCall(PetscPTSCOTCHPartitionGraph_Private(comm, mat->rmap->range, adj->i, adj->j, veloloctab, edloloctab, useedgeweights, nparts, velotab, scotch->strategy, scotch->imbalance, locals));
     PetscCall(PetscFree(velotab));
   }
@@ -361,7 +361,7 @@ static PetscErrorCode MatPartitioningApply_PTScotch_Private(MatPartitioning part
   } else {
     PetscCall(ISCreateGeneral(pcomm, mat->rmap->n, locals, PETSC_OWN_POINTER, partitioning));
   }
-  if (useND) {
+  if (useND == PETSC_TRUE) {
     IS ndis;
 
     if (bs > 1) {
@@ -374,7 +374,7 @@ static PetscErrorCode MatPartitioningApply_PTScotch_Private(MatPartitioning part
     PetscCall(ISDestroy(&ndis));
   }
 
-  if (!flg) PetscCall(MatDestroy(&mat));
+  if (flg == PETSC_FALSE) PetscCall(MatDestroy(&mat));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

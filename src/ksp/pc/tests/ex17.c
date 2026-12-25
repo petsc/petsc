@@ -32,17 +32,17 @@ static PetscErrorCode TestApply(PC pc, PC reference, Vec x, Vec y, Vec hx, Vec h
       PetscCall(VecScale(x, 2));
       PetscCallCUBLAS(cublasSetPointerMode(handle, modes[mode]));
       // A separate delay checks completion even when VecScale() honors the barrier.
-      if (barrier) PetscCall(PetscDeviceContextDelay(dctx, 0.05));
+      if (barrier == PETSC_TRUE) PetscCall(PetscDeviceContextDelay(dctx, 0.05));
       if (transpose) PetscCall(PCApplyTranspose(pc, x, y));
       else PetscCall(PCApply(pc, x, y));
       PetscCallCUBLAS(cublasGetPointerMode(handle, &actualMode));
       PetscCheck(actualMode == modes[mode], PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCApply() changed the cuBLAS pointer mode");
       PetscCallCUBLAS(cublasSetPointerMode(handle, savedMode));
-      if (barrier) {
+      if (barrier == PETSC_TRUE) {
         PetscBool idle;
 
         PetscCall(PetscDeviceContextQueryIdle(dctx, &idle));
-        PetscCheck(idle, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCApply() returned with work pending on a barrier context");
+        PetscCheck(idle == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCApply() returned with work pending on a barrier context");
       }
       PetscCall(VecScale(y, 3));
       PetscCall(PetscDeviceContextSynchronize(dctx));

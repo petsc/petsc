@@ -33,7 +33,7 @@ static PetscErrorCode LMBasisGetVec_Internal(LMBasis basis, PetscInt idx, PetscM
 {
   PetscFunctionBegin;
   PetscAssertPointer(basis, 1);
-  if (check_idx) {
+  if (check_idx == PETSC_TRUE) {
     PetscValidLogicalCollectiveInt(basis->vecs, idx, 2);
     PetscCheck(idx < basis->k, PetscObjectComm((PetscObject)basis->vecs), PETSC_ERR_ARG_OUTOFRANGE, "Asked for index %" PetscInt_FMT " >= number of inserted vecs %" PetscInt_FMT, idx, basis->k);
     PetscInt earliest = PetscMax(0, basis->k - basis->m);
@@ -307,7 +307,7 @@ PETSC_INTERN PetscErrorCode LMBasisGEMVH(LMBasis A, PetscInt oldest, PetscInt ne
 
     PetscCall(VecGetState(x, &x_state));
     PetscCall(VecStateCompare(x_state, A->cached_vec_state, &same));
-    if (same) {
+    if (same == PETSC_TRUE) {
       PetscCall(VecAXPBYCyclic(oldest, next, alpha, A->cached_product, beta, y));
       PetscFunctionReturn(PETSC_SUCCESS);
     }

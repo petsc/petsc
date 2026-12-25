@@ -50,7 +50,7 @@ PetscErrorCode DMSetBasisFunction_Internal(PetscInt Nf, PetscBool usePoly, Petsc
 
   PetscFunctionBeginUser;
   for (f = 0; f < Nf; ++f) {
-    if (usePoly) {
+    if (usePoly == PETSC_TRUE) {
       switch (dir) {
       case 0:
         funcs[f] = xfunc;
@@ -219,7 +219,7 @@ PetscErrorCode PCMGAdaptInterpolator_Internal(PC pc, PetscInt l, KSP csmooth, KS
   PetscCall(PCMGGetInterpolation(pc, l, &Interp));
   if (Interp == fspace && !cspace) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMAdaptInterpolator(cdm, dm, Interp, fsmooth, fspace, cspace, &InterpAdapt, pc));
-  if (mg->mespMonitor) PetscCall(DMCheckInterpolator(dm, InterpAdapt, cspace, fspace, 0.5 /* PETSC_SMALL */));
+  if (mg->mespMonitor == PETSC_TRUE) PetscCall(DMCheckInterpolator(dm, InterpAdapt, cspace, fspace, 0.5 /* PETSC_SMALL */));
   PetscCall(PCMGSetInterpolation(pc, l, InterpAdapt));
   PetscCall(PCMGSetRestriction(pc, l, InterpAdapt)); /* MATT: Remove????? */
   PetscCall(MatDestroy(&InterpAdapt));
@@ -257,7 +257,7 @@ PetscErrorCode PCMGRecomputeLevelOperators_Internal(PC pc, PetscInt l)
   PetscCall(PCMGGetRestriction(pc, l + 1, &Restrc));
   if (galerkin == PC_MG_GALERKIN_PMAT || galerkin == PC_MG_GALERKIN_BOTH) doB = PETSC_TRUE;
   if ((galerkin == PC_MG_GALERKIN_MAT) || ((galerkin == PC_MG_GALERKIN_BOTH) && (fA != fB))) doA = PETSC_TRUE;
-  if (doA) PetscCall(MatGalerkin(Restrc, fA, Interp, reuse, 1.0, &A));
-  if (doB) PetscCall(MatGalerkin(Restrc, fB, Interp, reuse, 1.0, &B));
+  if (doA == PETSC_TRUE) PetscCall(MatGalerkin(Restrc, fA, Interp, reuse, 1.0, &A));
+  if (doB == PETSC_TRUE) PetscCall(MatGalerkin(Restrc, fB, Interp, reuse, 1.0, &B));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

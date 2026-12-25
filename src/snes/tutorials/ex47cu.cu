@@ -33,7 +33,7 @@ int main(int argc, char **argv)
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-dm_vec_type", typeName, sizeof(typeName), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscStrstr(typeName, "cuda", &tmp));
     if (tmp) useCUDA = PETSC_TRUE;
   }
@@ -95,7 +95,7 @@ PetscErrorCode ComputeFunction(SNES, Vec x, Vec f, PetscCtx ctx)
   PetscCall(DMGlobalToLocalBegin(da, x, INSERT_VALUES, xlocal));
   PetscCall(DMGlobalToLocalEnd(da, x, INSERT_VALUES, xlocal));
 
-  if (useCUDA) {
+  if (useCUDA == PETSC_TRUE) {
     PetscCall(PetscObjectGetComm((PetscObject)da, &comm));
     PetscCallMPI(MPI_Comm_size(comm, &size));
     PetscCallMPI(MPI_Comm_rank(comm, &rank));

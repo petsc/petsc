@@ -48,12 +48,12 @@ int main(int argc, char **args)
   PetscCall(MatGetValues(E, rend - rstart - 2, rows, 6, cols, valuesE));
 
   PetscCall(PetscArraycmp(valuesA, valuesB, 6 * (rend - rstart - 2), &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error unexpected values from MatGetValues() valuesB");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error unexpected values from MatGetValues() valuesB");
   // cannot compare with C since MatGetValues() on MATSBAIJ does not return all the entries
   PetscCall(PetscArraycmp(valuesA, valuesD, 6 * (rend - rstart - 2), &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error unexpected values from MatGetValues() valuesD");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error unexpected values from MatGetValues() valuesD");
   PetscCall(PetscArraycmp(valuesA, valuesE, 6 * (rend - rstart - 2), &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error unexpected values from MatGetValues() valuesE");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error unexpected values from MatGetValues() valuesE");
 
   PetscCall(MatSetOption(A, MAT_ROW_ORIENTED, PETSC_FALSE));
   PetscCall(MatSetOption(B, MAT_ROW_ORIENTED, PETSC_FALSE));
@@ -73,12 +73,12 @@ int main(int argc, char **args)
   PetscCall(MatGetValues(E, rend - rstart - 2, rows, 6, cols, valuesE));
 
   PetscCall(PetscArraycmp(valuesA, valuesB, 6 * (rend - rstart - 2), &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error unexpected values from MatGetValues() MAT_ROW_ORIENTED false valuesB");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error unexpected values from MatGetValues() MAT_ROW_ORIENTED false valuesB");
   // cannot compare with C since MatGetValues() on MATSBAIJ does not return all the entries
   PetscCall(PetscArraycmp(valuesA, valuesD, 6 * (rend - rstart - 2), &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error unexpected values from MatGetValues() MAT_ROW_ORIENTED false valuesD");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error unexpected values from MatGetValues() MAT_ROW_ORIENTED false valuesD");
   PetscCall(PetscArraycmp(valuesA, valuesE, 6 * (rend - rstart - 2), &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error unexpected values from MatGetValues() MAT_ROW_ORIENTED false valuesE");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error unexpected values from MatGetValues() MAT_ROW_ORIENTED false valuesE");
 
   PetscCall(PetscFree2(rows, cols));
   PetscCall(PetscFree5(valuesA, valuesB, valuesC, valuesD, valuesE));

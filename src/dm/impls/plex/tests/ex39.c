@@ -466,7 +466,7 @@ int main(int argc, char **argv)
   PetscCall(VecRestoreSubVector(computed, fieldIS[2], &divErr));
   exampleSuccess = (PetscBool)(divErrNorm <= errTol);
 
-  PetscCall(PetscPrintf(PETSC_COMM_WORLD, stdFormat, divErrNorm, exampleSuccess ? "true" : "false"));
+  PetscCall(PetscPrintf(PETSC_COMM_WORLD, stdFormat, divErrNorm, exampleSuccess == PETSC_TRUE ? "true" : "false"));
 
   /* Tear down */
   PetscCall(VecDestroy(&divErr));

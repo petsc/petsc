@@ -36,7 +36,7 @@ PetscErrorCode PetscSFSynchronizeKokkos_Private(PetscSF sf, PetscBool before)
   if (*stream == PetscGetKokkosExecutionSpace().hip_stream()) PetscFunctionReturn(PETSC_SUCCESS);
 #endif
 #if (defined(KOKKOS_ENABLE_CUDA) && PetscDefined(HAVE_CUDA)) || (defined(KOKKOS_ENABLE_HIP) && PetscDefined(HAVE_HIP))
-  if (before) PetscCallCXX(PetscGetKokkosExecutionSpace().fence());
+  if (before == PETSC_TRUE) PetscCallCXX(PetscGetKokkosExecutionSpace().fence());
   else PetscCall(PetscDeviceContextSynchronize(dctx));
 #else
   (void)sf;
@@ -612,22 +612,22 @@ static PetscErrorCode PetscSFLinkMemcpy_Kokkos(PetscSFLink PETSC_UNUSED link, Pe
 
   PetscFunctionBegin;
   if (!n) PetscFunctionReturn(PETSC_SUCCESS);
-  if (PetscMemTypeHost(dstmtype) && PetscMemTypeHost(srcmtype)) { // H2H
-    PetscCallCXX(exec.fence());                                   // make sure async kernels on src are finished, in case of unified memory as on AMD MI300A.
+  if (PetscMemTypeHost(dstmtype) == PETSC_TRUE && PetscMemTypeHost(srcmtype) == PETSC_TRUE) { // H2H
+    PetscCallCXX(exec.fence());                                                               // make sure async kernels on src are finished, in case of unified memory as on AMD MI300A.
     PetscCall(PetscMemcpy(dst, src, n));
   } else {
-    if (PetscMemTypeDevice(dstmtype) && PetscMemTypeHost(srcmtype)) { // H2D
+    if (PetscMemTypeDevice(dstmtype) == PETSC_TRUE && PetscMemTypeHost(srcmtype) == PETSC_TRUE) { // H2D
       deviceBuffer_t    dbuf(static_cast<char *>(dst), n);
       HostConstBuffer_t sbuf(static_cast<const char *>(src), n);
       PetscCallCXX(Kokkos::deep_copy(exec, dbuf, sbuf));
       PetscCall(PetscLogCpuToGpu(n));
-    } else if (PetscMemTypeHost(dstmtype) && PetscMemTypeDevice(srcmtype)) { // D2H
+    } else if (PetscMemTypeHost(dstmtype) == PETSC_TRUE && PetscMemTypeDevice(srcmtype) == PETSC_TRUE) { // D2H
       HostBuffer_t        dbuf(static_cast<char *>(dst), n);
       deviceConstBuffer_t sbuf(static_cast<const char *>(src), n);
       PetscCallCXX(Kokkos::deep_copy(exec, dbuf, sbuf));
       PetscCallCXX(exec.fence()); // make sure dbuf is ready for use immediately on host
       PetscCall(PetscLogGpuToCpu(n));
-    } else if (PetscMemTypeDevice(dstmtype) && PetscMemTypeDevice(srcmtype)) { // D2D
+    } else if (PetscMemTypeDevice(dstmtype) == PETSC_TRUE && PetscMemTypeDevice(srcmtype) == PETSC_TRUE) { // D2D
       deviceBuffer_t      dbuf(static_cast<char *>(dst), n);
       deviceConstBuffer_t sbuf(static_cast<const char *>(src), n);
       PetscCallCXX(Kokkos::deep_copy(exec, dbuf, sbuf));
@@ -639,9 +639,9 @@ static PetscErrorCode PetscSFLinkMemcpy_Kokkos(PetscSFLink PETSC_UNUSED link, Pe
 PetscErrorCode PetscSFMalloc_Kokkos(PetscMemType mtype, size_t size, void **ptr)
 {
   PetscFunctionBegin;
-  if (PetscMemTypeHost(mtype)) PetscCall(PetscMalloc(size, ptr));
-  else if (PetscMemTypeDevice(mtype)) {
-    if (!PetscKokkosInitialized) PetscCall(PetscKokkosInitializeCheck());
+  if (PetscMemTypeHost(mtype) == PETSC_TRUE) PetscCall(PetscMalloc(size, ptr));
+  else if (PetscMemTypeDevice(mtype) == PETSC_TRUE) {
+    if (PetscKokkosInitialized == PETSC_FALSE) PetscCall(PetscKokkosInitializeCheck());
     PetscCallCXX(*ptr = Kokkos::kokkos_malloc<DefaultMemorySpace>(size));
   } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Wrong PetscMemType %d", (int)mtype);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -650,8 +650,8 @@ PetscErrorCode PetscSFMalloc_Kokkos(PetscMemType mtype, size_t size, void **ptr)
 PetscErrorCode PetscSFFree_Kokkos(PetscMemType mtype, void *ptr)
 {
   PetscFunctionBegin;
-  if (PetscMemTypeHost(mtype)) PetscCall(PetscFree(ptr));
-  else if (PetscMemTypeDevice(mtype)) {
+  if (PetscMemTypeHost(mtype) == PETSC_TRUE) PetscCall(PetscFree(ptr));
+  else if (PetscMemTypeDevice(mtype) == PETSC_TRUE) {
     PetscCallCXX(Kokkos::kokkos_free<DefaultMemorySpace>(ptr));
   } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Wrong PetscMemType %d", (int)mtype);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -678,7 +678,7 @@ PetscErrorCode PetscSFLinkSetUp_Kokkos(PetscSF PETSC_UNUSED sf, PetscSFLink link
 #endif
 
   PetscFunctionBegin;
-  if (link->deviceinited) PetscFunctionReturn(PETSC_SUCCESS);
+  if (link->deviceinited == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscKokkosInitializeCheck());
   PetscCall(MPIPetsc_Type_compare_contig(unit, MPI_SIGNED_CHAR, &nSignedChar));
   PetscCall(MPIPetsc_Type_compare_contig(unit, MPI_UNSIGNED_CHAR, &nUnsignedChar));
@@ -692,9 +692,9 @@ PetscErrorCode PetscSFLinkSetUp_Kokkos(PetscSF PETSC_UNUSED sf, PetscSFLink link
   PetscCall(MPIPetsc_Type_compare(unit, MPI_2INT, &is2Int));
   PetscCall(MPIPetsc_Type_compare(unit, MPIU_2INT, &is2PetscInt));
 
-  if (is2Int) {
+  if (is2Int == PETSC_TRUE) {
     PackInit_PairType<Kokkos::pair<int, int>>(link);
-  } else if (is2PetscInt) { /* TODO: when is2PetscInt and nPetscInt=2, we don't know which path to take. The two paths support different ops. */
+  } else if (is2PetscInt == PETSC_TRUE) { /* TODO: when is2PetscInt and nPetscInt=2, we don't know which path to take. The two paths support different ops. */
     PackInit_PairType<Kokkos::pair<PetscInt, PetscInt>>(link);
   } else if (nPetscReal) {
 #if !PetscDefined(HAVE_DEVICE) /* Skip the unimportant stuff to speed up SF device compilation time */

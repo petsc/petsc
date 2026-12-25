@@ -39,7 +39,7 @@ PETSC_INTERN PetscErrorCode MatConvert_MPIBAIJ_MPIBAIJLIBXSMM(Mat A, MatType typ
   PetscFunctionBegin;
   if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &B));
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATMPIBAIJLIBXSMM, &sametype));
-  if (!sametype) {
+  if (sametype == PETSC_FALSE) {
     baij = (Mat_MPIBAIJ *)B->data;
     if (baij->A) PetscCall(MatConvert(baij->A, MATSEQBAIJLIBXSMM, MAT_INPLACE_MATRIX, &baij->A));
     if (baij->B) PetscCall(MatConvert(baij->B, MATSEQBAIJLIBXSMM, MAT_INPLACE_MATRIX, &baij->B));

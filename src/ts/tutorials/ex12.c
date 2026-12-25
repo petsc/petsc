@@ -73,14 +73,14 @@ int main(int argc, char **argv)
   PetscCall(TSSetRHSFunction(ts, NULL, FormFunction, da));
 
   PetscCall(TSSetMaxTime(ts, 1.0));
-  if (usemonitor) PetscCall(TSMonitorSet(ts, MyTSMonitor, NULL, NULL));
+  if (usemonitor == PETSC_TRUE) PetscCall(TSMonitorSet(ts, MyTSMonitor, NULL, NULL));
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
      Customize nonlinear solver
    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   PetscCall(TSSetType(ts, TSBEULER));
   PetscCall(TSGetSNES(ts, &ts_snes));
-  if (usemonitor) {
+  if (usemonitor == PETSC_TRUE) {
     PetscCall(PetscViewerAndFormatCreate(PETSC_VIEWER_STDOUT_WORLD, PETSC_VIEWER_DEFAULT, &vf));
     PetscCall(SNESMonitorSet(ts_snes, (PetscErrorCode (*)(SNES, PetscInt, PetscReal, void *))MySNESMonitor, vf, (PetscCtxDestroyFn *)PetscViewerAndFormatDestroy));
   }

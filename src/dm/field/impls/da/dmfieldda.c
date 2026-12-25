@@ -27,7 +27,7 @@ static PetscErrorCode DMFieldView_DA(DMField field, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscInt i, dim;
     PetscInt nc;
     DM       dm = field->dm;
@@ -255,10 +255,10 @@ static PetscErrorCode DMFieldEvaluateFE_DA(DMField field, IS cellIS, PetscQuadra
   half = whol >> 1;
   PetscCall(ISGetLocalSize(cellIS, &nCells));
   PetscCall(PetscObjectTypeCompare((PetscObject)cellIS, ISSTRIDE, &isStride));
-  if (isStride) PetscCall(ISStrideGetInfo(cellIS, &sfirst, &stride));
+  if (isStride == PETSC_TRUE) PetscCall(ISStrideGetInfo(cellIS, &sfirst, &stride));
   else PetscCall(ISGetIndices(cellIS, &cells));
   for (c = 0; c < nCells; c++) {
-    PetscInt cell   = isStride ? (sfirst + c * stride) : cells[c];
+    PetscInt cell   = isStride == PETSC_TRUE ? (sfirst + c * stride) : cells[c];
     PetscInt rem    = cell;
     PetscInt ijk[3] = {0};
     void    *cB, *cD, *cH;
@@ -291,7 +291,7 @@ static PetscErrorCode DMFieldEvaluateFE_DA(DMField field, IS cellIS, PetscQuadra
     }
     MultilinearEvaluate(dim, cellCoordRange, nc, cellCoeffs, dafield->work, nq, qs, datatype, cB, cD, cH);
   }
-  if (!isStride) PetscCall(ISRestoreIndices(cellIS, &cells));
+  if (isStride == PETSC_FALSE) PetscCall(ISRestoreIndices(cellIS, &cells));
   PetscCall(DMRestoreWorkArray(dm, (1 << dim) * nc, MPIU_SCALAR, &cellCoeffs));
 #if PetscDefined(USE_COMPLEX)
   PetscCall(DMRestoreWorkArray(dm, nq * dim, MPIU_SCALAR, &qs));
@@ -332,10 +332,10 @@ static PetscErrorCode DMFieldEvaluateFV_DA(DMField field, IS cellIS, PetscDataTy
   PetscCall(ISGetLocalSize(cellIS, &numCells));
   PetscCall(DMGetWorkArray(dm, dim * numCells, MPIU_SCALAR, &points));
   PetscCall(PetscObjectTypeCompare((PetscObject)cellIS, ISSTRIDE, &isStride));
-  if (isStride) PetscCall(ISStrideGetInfo(cellIS, &sfirst, &stride));
+  if (isStride == PETSC_TRUE) PetscCall(ISStrideGetInfo(cellIS, &sfirst, &stride));
   else PetscCall(ISGetIndices(cellIS, &cells));
   for (c = 0; c < numCells; c++) {
-    PetscInt cell   = isStride ? (sfirst + c * stride) : cells[c];
+    PetscInt cell   = isStride == PETSC_TRUE ? (sfirst + c * stride) : cells[c];
     PetscInt rem    = cell;
     PetscInt ijk[3] = {0};
 
@@ -346,7 +346,7 @@ static PetscErrorCode DMFieldEvaluateFV_DA(DMField field, IS cellIS, PetscDataTy
       points[dim * c + i] = (ijk[i] + first[i] + 0.5) * stepPer[i];
     }
   }
-  if (!isStride) PetscCall(ISRestoreIndices(cellIS, &cells));
+  if (isStride == PETSC_FALSE) PetscCall(ISRestoreIndices(cellIS, &cells));
   MultilinearEvaluate(dim, dafield->coordRange, nc, dafield->cornerCoeffs, dafield->work, numCells, points, datatype, B, D, H);
   PetscCall(DMRestoreWorkArray(dm, dim * numCells, MPIU_SCALAR, &points));
   PetscFunctionReturn(PETSC_SUCCESS);

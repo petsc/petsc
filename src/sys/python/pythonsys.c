@@ -12,7 +12,7 @@ static PetscErrorCode PetscPythonFindExecutable(char pythonexe[], size_t len)
   /* get the path for the Python interpreter executable */
   PetscCall(PetscStrncpy(pythonexe, PETSC_PYTHON_EXE, len));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-python", pythonexe, len, &flag));
-  if (!flag || pythonexe[0] == 0) PetscCall(PetscStrncpy(pythonexe, PETSC_PYTHON_EXE, len));
+  if (flag == PETSC_FALSE || pythonexe[0] == 0) PetscCall(PetscStrncpy(pythonexe, PETSC_PYTHON_EXE, len));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -71,9 +71,9 @@ static PetscErrorCode PetscPythonFindLibrary(const char pythonexe[], char python
   for (size_t i = 0; i < PETSC_STATIC_ARRAY_LENGTH(cmdlines); i++) {
     PetscCall(PetscInfo(NULL, "Looking for Python library with \"%s %s\"\n", pythonexe, cmdlines[i]));
     PetscCall(PetscPythonFindLibraryName(pythonexe, cmdlines[i], pythonlib, pl, &found));
-    if (found) break;
+    if (found == PETSC_TRUE) break;
   }
-  PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unable to find Python dynamic library");
+  PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unable to find Python dynamic library");
   PetscCall(PetscInfo(NULL, "Python library %s found %d\n", pythonlib, found));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -165,7 +165,7 @@ static PetscBool PetscBeganPython                   = PETSC_FALSE;
 PetscErrorCode PetscPythonFinalize(void)
 {
   PetscFunctionBegin;
-  if (PetscBeganPython) {
+  if (PetscBeganPython == PETSC_TRUE) {
     if (Py_IsInitialized()) Py_Finalize();
   }
   PetscBeganPython = PETSC_FALSE;
@@ -191,7 +191,7 @@ PetscErrorCode PetscPythonInitialize(const char pyexe[], const char pylib[])
   PyObject *module = NULL;
 
   PetscFunctionBegin;
-  if (PetscBeganPython) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscBeganPython == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   /* Python executable */
   if (pyexe && pyexe[0] != 0) {
     PetscCall(PetscStrncpy(PetscPythonExe, pyexe, sizeof(PetscPythonExe)));
@@ -254,7 +254,7 @@ PetscErrorCode PetscPythonInitialize(const char pyexe[], const char pylib[])
 #endif
     }
     /* register finalizer */
-    if (!registered) {
+    if (registered == PETSC_FALSE) {
       PetscCall(PetscRegisterFinalize(PetscPythonFinalize));
       registered = PETSC_TRUE;
     }
@@ -289,7 +289,7 @@ PetscErrorCode PetscPythonPrintError(void)
   PyObject *exc = NULL, *val = NULL, *tb = NULL;
 
   PetscFunctionBegin;
-  if (!PetscBeganPython) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscBeganPython == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   if (!PyErr_Occurred()) PetscFunctionReturn(PETSC_SUCCESS);
   PyErr_Fetch(&exc, &val, &tb);
   PyErr_NormalizeException(&exc, &val, &tb);

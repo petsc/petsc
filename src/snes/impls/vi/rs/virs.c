@@ -318,7 +318,7 @@ static PetscErrorCode SNESSolve_VINEWTONRSLS(SNES snes)
   PetscFunctionBegin;
   /* SNESLINESEARCHNLEQERR solves with the KSP on the full space, but the KSP below is set up for the reduced (inactive set) space */
   PetscCall(PetscObjectTypeCompare((PetscObject)snes->linesearch, SNESLINESEARCHNLEQERR, &isnleqerr));
-  PetscCheck(!isnleqerr, PetscObjectComm((PetscObject)snes), PETSC_ERR_SUP, "SNESLINESEARCHNLEQERR cannot be used with SNESVINEWTONRSLS since the line search solves with the KSP on the full space while SNESVINEWTONRSLS uses the KSP on the reduced (inactive set) space; use another line search, for example SNESLINESEARCHBT, or use SNESVINEWTONSSLS");
+  PetscCheck(isnleqerr == PETSC_FALSE, PetscObjectComm((PetscObject)snes), PETSC_ERR_SUP, "SNESLINESEARCHNLEQERR cannot be used with SNESVINEWTONRSLS since the line search solves with the KSP on the full space while SNESVINEWTONRSLS uses the KSP on the reduced (inactive set) space; use another line search, for example SNESLINESEARCHBT, or use SNESVINEWTONSSLS");
 
   /* Multigrid must use Galerkin for coarse grids with active set/reduced space methods; cannot rediscretize on coarser grids*/
   PetscCall(SNESGetKSP(snes, &ksp));
@@ -462,7 +462,7 @@ static PetscErrorCode SNESSolve_VINEWTONRSLS(SNES snes)
     else prejac_inact_inact = jac_inact_inact;
 
     PetscCall(ISEqual(vi->IS_inact_prev, vi->IS_inact, &isequal));
-    if (!isequal) {
+    if (isequal == PETSC_FALSE) {
       PetscCall(SNESVIResetPCandKSP(snes, jac_inact_inact, prejac_inact_inact));
       PetscCall(PCFieldSplitRestrictIS(pc, vi->IS_inact));
     }
@@ -478,13 +478,13 @@ static PetscErrorCode SNESSolve_VINEWTONRSLS(SNES snes)
       PetscBool flg;
       PetscCall(KSPGetPC(snes->ksp, &pc));
       PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCFIELDSPLIT, &flg));
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         KSP *subksps;
         PetscCall(PCFieldSplitGetSubKSP(pc, NULL, &subksps));
         PetscCall(KSPGetPC(subksps[0], &pc));
         PetscCall(PetscFree(subksps));
         PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCBJACOBI, &flg));
-        if (flg) {
+        if (flg == PETSC_TRUE) {
           PetscInt        n, N = 101 * 101, j, cnts[3] = {0, 0, 0};
           const PetscInt *ii;
 
@@ -514,7 +514,7 @@ static PetscErrorCode SNESSolve_VINEWTONRSLS(SNES snes)
     PetscCall(VecScatterDestroy(&scat_act));
     PetscCall(VecScatterDestroy(&scat_inact));
     PetscCall(ISDestroy(&IS_act));
-    if (!isequal) {
+    if (isequal == PETSC_FALSE) {
       PetscCall(ISDestroy(&vi->IS_inact_prev));
       PetscCall(ISDuplicate(vi->IS_inact, &vi->IS_inact_prev));
     }
@@ -574,7 +574,7 @@ static PetscErrorCode SNESSolve_VINEWTONRSLS(SNES snes)
 
         snes->reason = SNES_DIVERGED_LINE_SEARCH;
         PetscCall(SNESVICheckLocalMin_Private(snes, snes->jacobian, F, X, gnorm, &ismin));
-        if (ismin) snes->reason = SNES_DIVERGED_LOCAL_MIN;
+        if (ismin == PETSC_TRUE) snes->reason = SNES_DIVERGED_LOCAL_MIN;
         break;
       }
     }

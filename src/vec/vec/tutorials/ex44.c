@@ -14,7 +14,7 @@ int main(int argc, char **args)
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-nx", &nx, &flg));
-  if (!flg) nx = 3;
+  if (flg == PETSC_FALSE) nx = 3;
 
   y_size = 0;
   shift  = 0;
@@ -62,7 +62,7 @@ int main(int argc, char **args)
   PetscCall(VecView(y_test, PETSC_VIEWER_STDOUT_WORLD));
   y_equal = PETSC_FALSE;
   PetscCall(VecEqual(y_test, y, &y_equal));
-  if (!y_equal) {
+  if (y_equal == PETSC_FALSE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  FAIL\n"));
   } else {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  PASS\n"));
@@ -76,7 +76,7 @@ int main(int argc, char **args)
   PetscCall(VecView(y_test, PETSC_VIEWER_STDOUT_WORLD));
   y_equal = PETSC_FALSE;
   PetscCall(VecEqual(y_test, y, &y_equal));
-  if (!y_equal) {
+  if (y_equal == PETSC_FALSE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  FAIL\n"));
   } else {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  PASS\n"));
@@ -90,7 +90,7 @@ int main(int argc, char **args)
     PetscCall(VecView(x_test, PETSC_VIEWER_STDOUT_WORLD));
     x_equal = PETSC_FALSE;
     PetscCall(VecEqual(x_test, x[i], &x_equal));
-    if (!x_equal) {
+    if (x_equal == PETSC_FALSE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  FAIL\n"));
     } else {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  PASS\n"));
@@ -110,7 +110,7 @@ int main(int argc, char **args)
     PetscCall(VecView(x_test, PETSC_VIEWER_STDOUT_WORLD));
     x_equal = PETSC_FALSE;
     PetscCall(VecEqual(x_test, x[i], &x_equal));
-    if (!x_equal) {
+    if (x_equal == PETSC_FALSE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  FAIL\n"));
     } else {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  PASS\n"));
@@ -131,7 +131,7 @@ int main(int argc, char **args)
   PetscCall(VecView(y_test, PETSC_VIEWER_STDOUT_WORLD));
   y_equal = PETSC_FALSE;
   PetscCall(VecEqual(y_test, y, &y_equal));
-  if (!y_equal) {
+  if (y_equal == PETSC_FALSE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  FAIL\n"));
   } else {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  PASS\n"));

@@ -387,7 +387,7 @@ PetscErrorCode PetscError(MPI_Comm comm, int line, const char *func, const char 
   PetscBool      ismain;
   PetscErrorCode ierr;
 
-  if (!PetscErrorHandlingInitialized) return n;
+  if (PetscErrorHandlingInitialized == PETSC_FALSE) return n;
   if (comm == MPI_COMM_NULL) comm = PETSC_COMM_SELF;
 
   /* Compose the message evaluating the print format */
@@ -412,7 +412,7 @@ PetscErrorCode PetscError(MPI_Comm comm, int line, const char *func, const char 
   */
   if (func) {
     (void)PetscStrncmp(func, "main", 4, &ismain);
-    if (ismain) PETSCABORT(comm, ierr);
+    if (ismain == PETSC_TRUE) PETSCABORT(comm, ierr);
   }
 #if PetscDefined(CLANGUAGE_CXX)
   if (p == PETSC_ERROR_IN_CXX) PetscCxxErrorThrow();

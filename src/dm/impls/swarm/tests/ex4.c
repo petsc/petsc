@@ -422,7 +422,7 @@ static PetscErrorCode ComputeError(TS ts, Vec U, Vec E)
     const PetscReal x     = DMPlex_DotRealD_Internal(dim, &u[(p * 2 + 0) * dim], &coords[p * dim]) / x0;
     const PetscReal v     = DMPlex_DotRealD_Internal(dim, &u[(p * 2 + 1) * dim], &coords[p * dim]) / x0;
 
-    if (user->error) {
+    if (user->error == PETSC_TRUE) {
       const PetscReal en   = 0.5 * (v * v + PetscSqr(omega) * x * x);
       const PetscReal exen = 0.5 * PetscSqr(omega * x0);
       PetscCall(PetscPrintf(comm, "p%" PetscInt_FMT " error [%.2f %.2f] sol [%.6lf %.6lf] exact [%.6lf %.6lf] energy/exact energy %g / %g (%.10lf%%)\n", p, (double)PetscAbsReal(x - ex), (double)PetscAbsReal(v - ev), (double)x, (double)v, (double)ex, (double)ev, (double)en, (double)exen, (double)(PetscAbsReal(exen - en) * 100. / exen)));

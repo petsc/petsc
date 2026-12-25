@@ -74,8 +74,8 @@ PETSC_INTERN PetscErrorCode DMMoab_Compute_NNZ_From_Connectivity(DM dm, PetscInt
   bs           = dmmoab->bs;
   nloc         = dmmoab->nloc;
   nfields      = dmmoab->numFields;
-  isinterlaced = (isbaij || bs == nfields ? PETSC_TRUE : PETSC_FALSE);
-  nlsiz        = (isinterlaced ? nloc : nloc * nfields);
+  isinterlaced = (isbaij == PETSC_TRUE || bs == nfields ? PETSC_TRUE : PETSC_FALSE);
+  nlsiz        = (isinterlaced == PETSC_TRUE ? nloc : nloc * nfields);
 
   /* loop over the locally owned vertices and figure out the NNZ pattern using connectivity information */
   for (moab::Range::const_iterator iter = dmmoab->vowned->begin(); iter != dmmoab->vowned->end(); iter++, ivtx++) {
@@ -109,11 +109,11 @@ PETSC_INTERN PetscErrorCode DMMoab_Compute_NNZ_From_Connectivity(DM dm, PetscInt
     }
     storage.clear();
 
-    if (isbaij) {
+    if (isbaij == PETSC_TRUE) {
       nnz[ivtx] = n_nnz;          /* leave out self to avoid repeats -> node shared by multiple elements */
       if (onz) onz[ivtx] = n_onz; /* add ghost non-owned nodes */
     } else {                      /* AIJ matrices */
-      if (!isinterlaced) {
+      if (isinterlaced == PETSC_FALSE) {
         for (f = 0; f < nfields; f++) {
           nnz[f * nloc + ivtx] = n_nnz;          /* leave out self to avoid repeats -> node shared by multiple elements */
           if (onz) onz[f * nloc + ivtx] = n_onz; /* add ghost non-owned nodes */
@@ -130,13 +130,13 @@ PETSC_INTERN PetscErrorCode DMMoab_Compute_NNZ_From_Connectivity(DM dm, PetscInt
   for (i = 0; i < nlsiz; i++) nnz[i] += 1; /* self count the node */
 
   for (ivtx = 0; ivtx < nloc; ivtx++) {
-    if (!isbaij) {
+    if (isbaij == PETSC_FALSE) {
       for (ibs = 0; ibs < nfields; ibs++) {
         if (dmmoab->dfill) { /* first address the diagonal block */
           /* just add up the ints -- easier/faster rather than branching based on "1" */
           for (jbs = 0, inbsize = 0; jbs < nfields; jbs++) inbsize += dmmoab->dfill[ibs * nfields + jbs];
         } else inbsize = nfields; /* dense coupling since user didn't specify the component fill explicitly */
-        if (isinterlaced) nnz[ivtx * nfields + ibs] *= inbsize;
+        if (isinterlaced == PETSC_TRUE) nnz[ivtx * nfields + ibs] *= inbsize;
         else nnz[ibs * nloc + ivtx] *= inbsize;
 
         if (onz) {
@@ -144,7 +144,7 @@ PETSC_INTERN PetscErrorCode DMMoab_Compute_NNZ_From_Connectivity(DM dm, PetscInt
             /* just add up the ints -- easier/faster rather than branching based on "1" */
             for (jbs = 0, iobsize = 0; jbs < nfields; jbs++) iobsize += dmmoab->dfill[ibs * nfields + jbs];
           } else iobsize = nfields; /* dense coupling since user didn't specify the component fill explicitly */
-          if (isinterlaced) onz[ivtx * nfields + ibs] *= iobsize;
+          if (isinterlaced == PETSC_TRUE) onz[ivtx * nfields + ibs] *= iobsize;
           else onz[ibs * nloc + ivtx] *= iobsize;
         }
       }

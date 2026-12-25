@@ -34,7 +34,7 @@ int main(int argc, char **args)
   PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "This is a uniprocessor example only!");
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-test_syev", &flg));
-  if (flg) TestSYEVX = PETSC_FALSE;
+  if (flg == PETSC_TRUE) TestSYEVX = PETSC_FALSE;
 
   /* Determine files from which we read the two matrices */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file[0], sizeof(file[0]), &flg));
@@ -49,11 +49,11 @@ int main(int argc, char **args)
 
   /* Check whether A is symmetric */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-check_symmetry", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Mat Trans;
     PetscCall(MatTranspose(A, MAT_INITIAL_MATRIX, &Trans));
     PetscCall(MatEqual(A, Trans, &isSymmetric));
-    PetscCheck(isSymmetric, PETSC_COMM_SELF, PETSC_ERR_USER, "A must be symmetric");
+    PetscCheck(isSymmetric == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "A must be symmetric");
     PetscCall(MatDestroy(&Trans));
   }
 
@@ -68,7 +68,7 @@ int main(int argc, char **args)
   PetscCall(PetscMalloc1(lwork, &work));
   PetscCall(MatDenseGetArray(A_dense, &arrayA));
 
-  if (!TestSYEVX) { /* test syev() */
+  if (TestSYEVX == PETSC_FALSE) { /* test syev() */
     PetscCall(PetscPrintf(PETSC_COMM_SELF, " LAPACKsyev: compute all %" PetscInt_FMT " eigensolutions...\n", m));
     PetscCallLAPACKInfo("LAPACKsyev", LAPACKsyev_("V", "U", &bn, arrayA, &bn, evals, work, &lwork, &info));
     evecs_array = arrayA;
@@ -95,7 +95,7 @@ int main(int argc, char **args)
 
   /* View eigenvalues */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-eig_view", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, " %" PetscBLASInt_FMT " evals: \n", nevs));
     for (i = 0; i < nevs; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT "  %g\n", (PetscInt)(i + il), (double)evals[i]));
   }
@@ -117,7 +117,7 @@ int main(int argc, char **args)
   PetscCall(PetscFree(evecs));
   PetscCall(MatDestroy(&A_dense));
   PetscCall(PetscFree(work));
-  if (TestSYEVX) PetscCall(PetscFree(evecs_array));
+  if (TestSYEVX == PETSC_TRUE) PetscCall(PetscFree(evecs_array));
 
   /* Compute SVD: A_dense = U*SIGMA*transpose(V),
      JOBU=JOBV='S':  the first min(m,n) columns of U and V are returned in the arrayU and arrayV; */

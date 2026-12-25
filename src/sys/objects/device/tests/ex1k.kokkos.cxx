@@ -36,7 +36,7 @@ int main(int argc, char **argv)
   PetscCall(PetscInitialize(&argc, &argv, nullptr, help));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &n, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_stream_reset", &reset, NULL));
-  if (reset) {
+  if (reset == PETSC_TRUE) {
     PetscCall(PetscDeviceContextGetCurrentContext(&saved));
     PetscCall(PetscDeviceContextDuplicate(saved, &work));
     PetscCall(PetscDeviceContextSetStreamType(work, PETSC_STREAM_NONBLOCKING));
@@ -51,7 +51,7 @@ int main(int argc, char **argv)
     Kokkos::DefaultExecutionSpace                      exec = PetscGetKokkosExecutionSpace();
     Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy(exec, 0, N);
 
-    if (reset) {
+    if (reset == PETSC_TRUE) {
 #if defined(KOKKOS_ENABLE_CUDA)
       cudaStream_t *stream;
 
@@ -84,7 +84,7 @@ int main(int argc, char **argv)
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Average synchronous device kernel launch time  = %.2f microseconds\n", time));
   }
 
-  if (reset) {
+  if (reset == PETSC_TRUE) {
     PetscCall(PetscDeviceContextSetCurrentContext(saved));
     PetscCall(PetscDeviceContextDestroy(&work));
   }

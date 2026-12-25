@@ -16,7 +16,7 @@
 static PetscErrorCode PCSetUp_NN(PC pc)
 {
   PetscFunctionBegin;
-  if (!pc->setupcalled) {
+  if (pc->setupcalled == PETSC_FALSE) {
     /* Set up all the "iterative substructuring" common block */
     PetscCall(PCISSetUp(pc, PETSC_TRUE, PETSC_TRUE));
     /* Create the coarse matrix. */
@@ -329,7 +329,7 @@ PetscErrorCode PCNNCreateCoarseMatrix(PC pc)
     PetscScalar one = 1.0;
     PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)pc), &rank));
     /* "Zero out" rows of not-purely-Neumann subdomains */
-    if (pcis->pure_neumann) { /* does NOT zero the row; create an empty index set. The reason is that MatZeroRows() is collective. */
+    if (pcis->pure_neumann == PETSC_TRUE) { /* does NOT zero the row; create an empty index set. The reason is that MatZeroRows() is collective. */
       PetscCall(MatZeroRows(pcnn->coarse_mat, 0, NULL, one, NULL, NULL));
     } else { /* here it DOES zero the row, since it's not a floating subdomain. */
       PetscInt row = rank;
@@ -365,7 +365,7 @@ PetscErrorCode PCNNCreateCoarseMatrix(PC pc)
   {
     PetscBool flg = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-pc_nn_save_coarse_matrix", &flg, NULL));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscViewer viewer;
       PetscCall(PetscViewerASCIIOpen(PETSC_COMM_WORLD, "coarse.m", &viewer));
       PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_ASCII_MATLAB));
@@ -376,7 +376,7 @@ PetscErrorCode PCNNCreateCoarseMatrix(PC pc)
   }
 
   /*  Set the variable pcnn->factor_coarse_rhs. */
-  pcnn->factor_coarse_rhs = pcis->pure_neumann ? 1.0 : 0.0;
+  pcnn->factor_coarse_rhs = pcis->pure_neumann == PETSC_TRUE ? 1.0 : 0.0;
 
   /* See historical note 02, at the bottom of this file. */
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -444,7 +444,7 @@ PetscErrorCode PCNNApplyInterfacePreconditioner(PC pc, Vec r, Vec z, PetscScalar
   {
     PetscBool flg = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-pc_nn_turn_off_first_balancing", &flg, NULL));
-    if (!flg) {
+    if (flg == PETSC_FALSE) {
       PetscCall(PCNNBalancing(pc, r, (Vec)0, z, vec1_B, vec2_B, (Vec)0, vec1_D, vec2_D, work_N));
     } else {
       PetscCall(VecCopy(r, z));
@@ -469,7 +469,7 @@ PetscErrorCode PCNNApplyInterfacePreconditioner(PC pc, Vec r, Vec z, PetscScalar
 
     PetscCall(PetscOptionsDeprecatedNoObject(PetscObjectComm((PetscObject)pc), NULL, "-pc_turn_off_second_balancing", "-pc_nn_turn_off_second_balancing", "3.27", NULL));
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-pc_nn_turn_off_second_balancing", &flg, NULL));
-    if (!flg) {
+    if (flg == PETSC_FALSE) {
       PetscCall(PCNNBalancing(pc, r, vec1_B, z, vec2_B, vec3_B, (Vec)0, vec1_D, vec2_D, work_N));
     } else {
       PetscCall(VecPointwiseMult(vec2_B, pcis->D, vec1_B));

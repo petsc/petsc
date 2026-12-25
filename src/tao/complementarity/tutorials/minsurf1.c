@@ -271,7 +271,7 @@ PetscErrorCode FormJacobian(Tao tao, Vec X, Mat H, Mat tHPre, void *ptr)
   PetscFunctionBegin;
   PetscCall(MatSetOption(H, MAT_IGNORE_OFF_PROC_ENTRIES, PETSC_TRUE));
   PetscCall(MatAssembled(H, &assembled));
-  if (assembled) PetscCall(MatZeroEntries(H));
+  if (assembled == PETSC_TRUE) PetscCall(MatZeroEntries(H));
 
   /* Get pointers to vector data */
   PetscCall(VecGetArrayRead(X, &x));
@@ -516,7 +516,7 @@ static PetscErrorCode MSA_InitialPoint(AppCtx *user, Vec X)
   PetscFunctionBegin;
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-start", &start, &flg));
 
-  if (flg && start == 0) { /* The zero vector is reasonable */
+  if (flg == PETSC_TRUE && start == 0) { /* The zero vector is reasonable */
     PetscCall(VecSet(X, zero));
   } else { /* Take an average of the boundary conditions */
     PetscInt     row;

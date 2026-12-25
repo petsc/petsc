@@ -16,7 +16,7 @@ static PetscErrorCode CheckInf(Mat A)
   PetscCall(MatDenseGetLDA(A, &lda));
   PetscCall(MatDenseGetArrayRead(A, &a));
   for (j = 0; j < N; j++) {
-    for (i = 0; i < m; i++) PetscCheck(PetscIsInfReal(PetscRealPart(a[i + j * lda])) && PetscRealPart(a[i + j * lda]) > 0.0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Entry (%" PetscInt_FMT ",%" PetscInt_FMT ") is not positive infinity", i, j);
+    for (i = 0; i < m; i++) PetscCheck(PetscIsInfReal(PetscRealPart(a[i + j * lda])) == PETSC_TRUE && PetscRealPart(a[i + j * lda]) > 0.0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Entry (%" PetscInt_FMT ",%" PetscInt_FMT ") is not positive infinity", i, j);
     for (i = m; i < lda; i++) PetscCheck(a[i + j * lda] == 0.0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Padding entry (%" PetscInt_FMT ",%" PetscInt_FMT ") was overwritten", i, j);
   }
   PetscCall(MatDenseRestoreArrayRead(A, &a));
@@ -46,14 +46,14 @@ static PetscErrorCode TestSetInf(PetscInt n, PetscInt lda, PetscBool cuda)
   PetscScalar *data = NULL;
 
   PetscFunctionBeginUser;
-  if (cuda) PetscCall(CreateDenseCUDA(n, n, &A));
+  if (cuda == PETSC_TRUE) PetscCall(CreateDenseCUDA(n, n, &A));
   else PetscCall(MatCreateDense(PETSC_COMM_WORLD, n, PETSC_DECIDE, PETSC_DETERMINE, n, NULL, &A));
   PetscCall(MatZeroEntries(A));
   PetscCall(MatFlag(A, 1));
   PetscCall(CheckInf(A));
   PetscCall(MatDestroy(&A));
 
-  if (cuda) {
+  if (cuda == PETSC_TRUE) {
     PetscCall(CreateDenseCUDA(n, lda, &A));
     /* the values are put on the device so that MatFlag() has to invalidate them, as when it is called on the block of solutions of a KSPMatSolve() which has not converged */
     PetscCall(MatZeroEntries(A));
@@ -84,10 +84,10 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-set_inf", &set_inf, NULL));
   PetscCheck(lda >= n, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "lda %" PetscInt_FMT " < n %" PetscInt_FMT, lda, n);
 
-  if (set_inf) PetscCall(TestSetInf(n, lda, cuda));
+  if (set_inf == PETSC_TRUE) PetscCall(TestSetInf(n, lda, cuda));
   else {
 #if PetscDefined(HAVE_CUDA)
-    if (cuda) PetscCall(MatCreateSeqDenseCUDA(PETSC_COMM_SELF, lda, n, NULL, &A));
+    if (cuda == PETSC_TRUE) PetscCall(MatCreateSeqDenseCUDA(PETSC_COMM_SELF, lda, n, NULL, &A));
     else
 #endif
       PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, lda, n, NULL, &A));

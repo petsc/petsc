@@ -95,15 +95,15 @@ int main(int argc, char **argv)
   PetscCall(MatMPIAIJSetPreallocation(J, 5, NULL, 5, NULL));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-ts_fd", &flg));
-  if (!flg) PetscCall(TSSetRHSJacobian(ts, J, J, RHSJacobian, &data));
+  if (flg == PETSC_FALSE) PetscCall(TSSetRHSJacobian(ts, J, J, RHSJacobian, &data));
   else {
     PetscCall(TSGetSNES(ts, &snes));
     PetscCall(PetscOptionsHasName(NULL, NULL, "-fd_color", &fd_jacobian_coloring));
-    if (fd_jacobian_coloring) { /* Use finite differences with coloring */
+    if (fd_jacobian_coloring == PETSC_TRUE) { /* Use finite differences with coloring */
       /* Get data structure of J */
       PetscBool pc_diagonal;
       PetscCall(PetscOptionsHasName(NULL, NULL, "-pc_diagonal", &pc_diagonal));
-      if (pc_diagonal) { /* the preconditioner of J is a diagonal matrix */
+      if (pc_diagonal == PETSC_TRUE) { /* the preconditioner of J is a diagonal matrix */
         PetscInt    rstart, rend, i;
         PetscScalar zero = 0.0;
         PetscCall(MatGetOwnershipRange(J, &rstart, &rend));
@@ -147,7 +147,7 @@ int main(int argc, char **argv)
 
   /* Test TSSetPostStep() */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-test_PostStep", &flg));
-  if (flg) PetscCall(TSSetPostStep(ts, PostStep));
+  if (flg == PETSC_TRUE) PetscCall(TSSetPostStep(ts, PostStep));
 
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-NOUT", &NOUT, NULL));
   for (iout = 1; iout <= NOUT; iout++) {
@@ -163,7 +163,7 @@ int main(int argc, char **argv)
   PetscCall(TSInterpolate(ts, ftime_original, global));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-matlab_view", &flg));
-  if (flg) { /* print solution into a MATLAB file */
+  if (flg == PETSC_TRUE) { /* print solution into a MATLAB file */
     PetscCall(PetscViewerASCIIOpen(PETSC_COMM_WORLD, "out.m", &viewfile));
     PetscCall(PetscViewerPushFormat(viewfile, PETSC_VIEWER_ASCII_MATLAB));
     PetscCall(VecView(global, viewfile));
@@ -176,7 +176,7 @@ int main(int argc, char **argv)
   PetscCall(VecDestroy(&global));
   PetscCall(VecDestroy(&x));
   PetscCall(MatDestroy(&J));
-  if (fd_jacobian_coloring) PetscCall(MatFDColoringDestroy(&matfdcoloring));
+  if (fd_jacobian_coloring == PETSC_TRUE) PetscCall(MatFDColoringDestroy(&matfdcoloring));
   PetscCall(PetscFinalize());
   return 0;
 }

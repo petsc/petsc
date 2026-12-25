@@ -32,7 +32,7 @@ int main(int argc, char **argv)
   PetscCall(PetscCIntCast(nn, &n));
   PetscCall(PetscCIntCast(b, &bins));
   PetscCall(PetscCIntCast(c, &color));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     xlabel   = NULL;
     ylabel   = NULL;
     toplabel = NULL;

@@ -134,7 +134,7 @@ static PetscErrorCode TSStep_Sundials(TS ts)
 
   /* We would like to TSPreStage() and TSPostStage()
    * before each stage solve but CVode does not appear to support this. */
-  if (cvode->monitorstep) flag = CVode(mem, tout, cvode->y, &t, CV_ONE_STEP);
+  if (cvode->monitorstep == PETSC_TRUE) flag = CVode(mem, tout, cvode->y, &t, CV_ONE_STEP);
   else flag = CVode(mem, tout, cvode->y, &t, CV_NORMAL);
 
   if (flag) { /* display error message */
@@ -205,7 +205,7 @@ static PetscErrorCode TSStep_Sundials(TS ts)
   ts->ptime     = t;
 
   PetscCallExternal(CVodeGetNumSteps, mem, &nsteps);
-  if (!cvode->monitorstep) ts->steps += nsteps - 1; /* TSStep() increments the step counter by one */
+  if (cvode->monitorstep == PETSC_FALSE) ts->steps += nsteps - 1; /* TSStep() increments the step counter by one */
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -223,7 +223,7 @@ static PetscErrorCode TSInterpolate_Sundials(TS ts, PetscReal t, Vec X)
   PetscCall(VecGetArray(X, &x_data));
 
   /* Initialize N_Vec y with x_data */
-  if (cvode->use_dense) {
+  if (cvode->use_dense == PETSC_TRUE) {
     PetscMPIInt size;
 
     PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
@@ -292,7 +292,7 @@ static PetscErrorCode TSSetUp_Sundials(TS ts)
   PetscCall(VecGetLocalSize(ts->vec_sol, &locsize));
 
   /* allocate the memory for N_Vec y */
-  if (cvode->use_dense) {
+  if (cvode->use_dense == PETSC_TRUE) {
     PetscMPIInt size;
 
     PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
@@ -353,14 +353,14 @@ static PetscErrorCode TSSetUp_Sundials(TS ts)
   /* Specify max num of steps to be taken by cvode in its attempt to reach the next output time */
   PetscCallExternal(CVodeSetMaxNumSteps, cvode->mem, ts->max_steps);
 
-  if (cvode->use_dense) PetscCallExternal(CVDense, cvode->mem, locsize);
+  if (cvode->use_dense == PETSC_TRUE) PetscCallExternal(CVDense, cvode->mem, locsize);
   else {
     /* call CVSpgmr to use GMRES as the linear solver.        */
     /* setup the ode integrator with the given preconditioner */
     PetscCall(TSSundialsGetPC(ts, &pc));
     PetscCall(PCGetType(pc, &pctype));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCNONE, &pcnone));
-    if (pcnone) {
+    if (pcnone == PETSC_TRUE) {
       PetscCallExternal(CVSpgmr, cvode->mem, PREC_NONE, 0);
     } else {
       PetscCallExternal(CVSpgmr, cvode->mem, PREC_LEFT, cvode->maxl);
@@ -388,9 +388,9 @@ static PetscErrorCode TSSetFromOptions_Sundials(TS ts, PetscOptionItems PetscOpt
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "SUNDIALS ODE solver options");
   PetscCall(PetscOptionsEList("-ts_sundials_type", "Scheme", "TSSundialsSetType", TSSundialsLmmTypes, 3, TSSundialsLmmTypes[cvode->cvode_type], &indx, &flag));
-  if (flag) PetscCall(TSSundialsSetType(ts, (TSSundialsLmmType)indx));
+  if (flag == PETSC_TRUE) PetscCall(TSSundialsSetType(ts, (TSSundialsLmmType)indx));
   PetscCall(PetscOptionsEList("-ts_sundials_gramschmidt_type", "Type of orthogonalization", "TSSundialsSetGramSchmidtType", TSSundialsGramSchmidtTypes, 3, TSSundialsGramSchmidtTypes[cvode->gtype], &indx, &flag));
-  if (flag) PetscCall(TSSundialsSetGramSchmidtType(ts, (TSSundialsGramSchmidtType)indx));
+  if (flag == PETSC_TRUE) PetscCall(TSSundialsSetGramSchmidtType(ts, (TSSundialsGramSchmidtType)indx));
   PetscCall(PetscOptionsReal("-ts_sundials_atol", "Absolute tolerance for convergence", "TSSundialsSetTolerance", cvode->abstol, &cvode->abstol, NULL));
   PetscCall(PetscOptionsReal("-ts_sundials_rtol", "Relative tolerance for convergence", "TSSundialsSetTolerance", cvode->reltol, &cvode->reltol, NULL));
   PetscCall(PetscOptionsReal("-ts_sundials_mindt", "Minimum step size", "TSSundialsSetMinTimeStep", cvode->mindt, &cvode->mindt, NULL));
@@ -424,12 +424,12 @@ static PetscErrorCode TSView_Sundials(TS ts, PetscViewer viewer)
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS integrator does not use SNES!\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS integrator type %s\n", type));
     PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS maxord %" PetscInt_FMT "\n", cvode->maxord));
     PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS abs tol %g rel tol %g\n", (double)cvode->abstol, (double)cvode->reltol));
-    if (cvode->use_dense) {
+    if (cvode->use_dense == PETSC_TRUE) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS integrator using a dense linear solve\n"));
     } else {
       PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS linear solver tolerance factor %g\n", (double)cvode->linear_tol));
@@ -455,7 +455,7 @@ static PetscErrorCode TSView_Sundials(TS ts, PetscViewer viewer)
     PetscCallExternal(CVodeGetNonlinSolvStats, cvode->mem, &its, &nfails);
     PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS no. of nonlinear solver iterations %ld\n", its));
     PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS no. of nonlinear convergence failure %ld\n", nfails));
-    if (!cvode->use_dense) {
+    if (cvode->use_dense == PETSC_FALSE) {
       PetscCallExternal(CVSpilsGetNumLinIters, cvode->mem, &its); /* its = no. of calls to TSPrecond_Sundials() */
       PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS no. of linear iterations %ld\n", its));
       PetscCallExternal(CVSpilsGetNumConvFails, cvode->mem, &itmp);
@@ -472,7 +472,7 @@ static PetscErrorCode TSView_Sundials(TS ts, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS no. of Jacobian-vector product evaluations %ld\n", itmp));
     PetscCallExternal(CVSpilsGetNumRhsEvals, cvode->mem, &itmp);
     PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS no. of rhs calls for finite diff. Jacobian-vector evals %ld\n", itmp));
-  } else if (isstring) {
+  } else if (isstring == PETSC_TRUE) {
     PetscCall(PetscViewerStringSPrintf(viewer, "SUNDIALS type %s", type));
   }
   PetscFunctionReturn(PETSC_SUCCESS);

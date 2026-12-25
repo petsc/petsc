@@ -67,7 +67,7 @@ PetscErrorCode PetscDSSetType(PetscDS prob, PetscDSType name)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)prob, name, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscDSRegisterAll());
   PetscCall(PetscFunctionListFind(PetscDSList, name, &r));
@@ -118,7 +118,7 @@ static PetscErrorCode PetscDSView_Ascii(PetscDS ds, PetscViewer viewer)
   PetscCall(PetscViewerASCIIPrintf(viewer, "Discrete System with %" PetscInt_FMT " fields\n", Nf));
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(PetscViewerASCIIPrintf(viewer, "  cell total dim %" PetscInt_FMT " total comp %" PetscInt_FMT "\n", ds->totDim, ds->totComp));
-  if (ds->isCohesive) PetscCall(PetscViewerASCIIPrintf(viewer, "  cohesive cell\n"));
+  if (ds->isCohesive == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  cohesive cell\n"));
   for (f = 0; f < Nf; ++f) {
     DSBoundary      b;
     PetscObject     obj;
@@ -143,7 +143,7 @@ static PetscErrorCode PetscDSView_Ascii(PetscDS ds, PetscViewer viewer)
     } else SETERRQ(PetscObjectComm((PetscObject)ds), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
     if (Nc > 1) PetscCall(PetscViewerASCIIPrintf(viewer, " %" PetscInt_FMT " components", Nc));
     else PetscCall(PetscViewerASCIIPrintf(viewer, " %" PetscInt_FMT " component ", Nc));
-    if (ds->implicit[f]) PetscCall(PetscViewerASCIIPrintf(viewer, " (implicit)"));
+    if (ds->implicit[f] == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, " (implicit)"));
     else PetscCall(PetscViewerASCIIPrintf(viewer, " (explicit)"));
     if (q) {
       PetscCall(PetscQuadratureGetData(q, NULL, &Nqc, &Nq, NULL, NULL));
@@ -268,7 +268,7 @@ PetscErrorCode PetscDSView(PetscDS prob, PetscViewer v)
   if (!v) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)prob), &v));
   else PetscValidHeaderSpecific(v, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)v, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscDSView_Ascii(prob, v));
+  if (isascii == PETSC_TRUE) PetscCall(PetscDSView_Ascii(prob, v));
   PetscTryTypeMethod(prob, view, v);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -317,7 +317,7 @@ PetscErrorCode PetscDSSetFromOptions(PetscDS prob)
     PetscCall(PetscSNPrintf(optname, sizeof(optname), "-bc_%s", b->name));
     PetscCall(PetscMemzero(ids, sizeof(ids)));
     PetscCall(PetscOptionsIntArray(optname, "List of boundary IDs", "", ids, &len, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       b->Nv = len;
       PetscCall(PetscFree(b->values));
       PetscCall(PetscMalloc1(len, &b->values));
@@ -328,7 +328,7 @@ PetscErrorCode PetscDSSetFromOptions(PetscDS prob)
     PetscCall(PetscSNPrintf(optname, sizeof(optname), "-bc_%s_comp", b->name));
     PetscCall(PetscMemzero(ids, sizeof(ids)));
     PetscCall(PetscOptionsIntArray(optname, "List of boundary field components", "", ids, &len, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       b->Nc = len;
       PetscCall(PetscFree(b->comps));
       PetscCall(PetscMalloc1(len, &b->comps));
@@ -336,7 +336,7 @@ PetscErrorCode PetscDSSetFromOptions(PetscDS prob)
     }
   }
   PetscCall(PetscOptionsFList("-petscds_type", "Discrete System", "PetscDSSetType", PetscDSList, defaultType, name, sizeof(name), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscDSSetType(prob, name));
   } else if (!((PetscObject)prob)->type_name) {
     PetscCall(PetscDSSetType(prob, defaultType));
@@ -373,7 +373,7 @@ PetscErrorCode PetscDSSetUp(PetscDS prob)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
-  if (prob->setup) PetscFunctionReturn(PETSC_SUCCESS);
+  if (prob->setup == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   /* Calculate sizes */
   PetscCall(PetscDSGetSpatialDimension(prob, &dim));
   PetscCall(PetscDSGetCoordinateDimension(prob, &dimEmbed));
@@ -382,7 +382,7 @@ PetscErrorCode PetscDSSetUp(PetscDS prob)
   PetscCall(PetscCalloc2(Nf + 1, &prob->off, Nf + 1, &prob->offDer));
   PetscCall(PetscCalloc6(Nf + 1, &prob->offCohesive[0], Nf + 1, &prob->offCohesive[1], Nf + 1, &prob->offCohesive[2], Nf + 1, &prob->offDerCohesive[0], Nf + 1, &prob->offDerCohesive[1], Nf + 1, &prob->offDerCohesive[2]));
   PetscCall(PetscMalloc2(Nf, &prob->T, Nf, &prob->Tf));
-  if (prob->forceQuad) {
+  if (prob->forceQuad == PETSC_TRUE) {
     // Note: This assumes we have one kind of cell at each dimension.
     //       We can fix this by having quadrature hold the celltype
     PetscQuadrature maxQuad[4] = {NULL, NULL, NULL, NULL};
@@ -500,12 +500,12 @@ PetscErrorCode PetscDSSetUp(PetscDS prob)
     prob->Nb[f]                    = Nb;
     prob->off[f + 1]               = Nc + prob->off[f];
     prob->offDer[f + 1]            = Nc * dim + prob->offDer[f];
-    prob->offCohesive[0][f + 1]    = (prob->cohesive[f] ? Nc : Nc * 2) + prob->offCohesive[0][f];
-    prob->offDerCohesive[0][f + 1] = (prob->cohesive[f] ? Nc : Nc * 2) * dimEmbed + prob->offDerCohesive[0][f];
-    prob->offCohesive[1][f]        = (prob->cohesive[f] ? 0 : Nc) + prob->offCohesive[0][f];
-    prob->offDerCohesive[1][f]     = (prob->cohesive[f] ? 0 : Nc) * dimEmbed + prob->offDerCohesive[0][f];
-    prob->offCohesive[2][f + 1]    = (prob->cohesive[f] ? Nc : Nc * 2) + prob->offCohesive[2][f];
-    prob->offDerCohesive[2][f + 1] = (prob->cohesive[f] ? Nc : Nc * 2) * dimEmbed + prob->offDerCohesive[2][f];
+    prob->offCohesive[0][f + 1]    = (prob->cohesive[f] == PETSC_TRUE ? Nc : Nc * 2) + prob->offCohesive[0][f];
+    prob->offDerCohesive[0][f + 1] = (prob->cohesive[f] == PETSC_TRUE ? Nc : Nc * 2) * dimEmbed + prob->offDerCohesive[0][f];
+    prob->offCohesive[1][f]        = (prob->cohesive[f] == PETSC_TRUE ? 0 : Nc) + prob->offCohesive[0][f];
+    prob->offDerCohesive[1][f]     = (prob->cohesive[f] == PETSC_TRUE ? 0 : Nc) * dimEmbed + prob->offDerCohesive[0][f];
+    prob->offCohesive[2][f + 1]    = (prob->cohesive[f] == PETSC_TRUE ? Nc : Nc * 2) + prob->offCohesive[2][f];
+    prob->offDerCohesive[2][f + 1] = (prob->cohesive[f] == PETSC_TRUE ? Nc : Nc * 2) * dimEmbed + prob->offDerCohesive[2][f];
     if (q) PetscCall(PetscQuadratureGetData(q, NULL, NULL, &Nq, NULL, NULL));
     NqMax = PetscMax(NqMax, Nq);
     NbMax = PetscMax(NbMax, Nb);
@@ -513,13 +513,13 @@ PetscErrorCode PetscDSSetUp(PetscDS prob)
     prob->totDim += Nb;
     prob->totComp += Nc;
     /* There are two faces for all fields on a cohesive cell, except for cohesive fields */
-    if (prob->isCohesive && !prob->cohesive[f]) prob->totDim += Nb;
+    if (prob->isCohesive == PETSC_TRUE && prob->cohesive[f] == PETSC_FALSE) prob->totDim += Nb;
   }
   prob->offCohesive[1][Nf]    = prob->offCohesive[0][Nf];
   prob->offDerCohesive[1][Nf] = prob->offDerCohesive[0][Nf];
   /* Allocate works space */
   NsMax = 2; /* A non-cohesive discretizations can be used on a cohesive cell, so we need this extra workspace for all DS */
-  PetscCall(PetscMalloc3(NsMax * prob->totComp, &prob->u, NsMax * prob->totComp, &prob->u_t, NsMax * prob->totComp * dimEmbed + (hasH ? NsMax * prob->totComp * dimEmbed * dimEmbed : 0), &prob->u_x));
+  PetscCall(PetscMalloc3(NsMax * prob->totComp, &prob->u, NsMax * prob->totComp, &prob->u_t, NsMax * prob->totComp * dimEmbed + (hasH == PETSC_TRUE ? NsMax * prob->totComp * dimEmbed * dimEmbed : 0), &prob->u_x));
   PetscCall(PetscMalloc5(dimEmbed, &prob->x, NbMax * NcMax, &prob->basisReal, NbMax * NcMax * dimEmbed, &prob->basisDerReal, NbMax * NcMax, &prob->testReal, NbMax * NcMax * dimEmbed, &prob->testDerReal));
   PetscCall(PetscMalloc6(NsMax * NqMax * NcMax, &prob->f0, NsMax * NqMax * NcMax * dimEmbed, &prob->f1, NsMax * NsMax * NqMax * NcMax * NcMax, &prob->g0, NsMax * NsMax * NqMax * NcMax * NcMax * dimEmbed, &prob->g1, NsMax * NsMax * NqMax * NcMax * NcMax * dimEmbed,
                          &prob->g2, NsMax * NsMax * NqMax * NcMax * NcMax * dimEmbed * dimEmbed, &prob->g3));
@@ -900,7 +900,7 @@ PetscErrorCode PetscDSGetNumCohesive(PetscDS ds, PetscInt *numCohesive)
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscAssertPointer(numCohesive, 2);
   *numCohesive = 0;
-  for (PetscInt f = 0; f < ds->Nf; ++f) *numCohesive += ds->cohesive[f] ? 1 : 0;
+  for (PetscInt f = 0; f < ds->Nf; ++f) *numCohesive += ds->cohesive[f] == PETSC_TRUE ? 1 : 0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -951,7 +951,7 @@ PetscErrorCode PetscDSSetCohesive(PetscDS ds, PetscInt f, PetscBool isCohesive)
   PetscCheck(!(f < 0) && !(f >= ds->Nf), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Field number %" PetscInt_FMT " must be in [0, %" PetscInt_FMT ")", f, ds->Nf);
   ds->cohesive[f] = isCohesive;
   ds->isCohesive  = PETSC_FALSE;
-  for (PetscInt i = 0; i < ds->Nf; ++i) ds->isCohesive = ds->isCohesive || ds->cohesive[f] ? PETSC_TRUE : PETSC_FALSE;
+  for (PetscInt i = 0; i < ds->Nf; ++i) ds->isCohesive = ds->isCohesive == PETSC_TRUE || ds->cohesive[f] == PETSC_TRUE ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1605,7 +1605,7 @@ PetscErrorCode PetscDSHasJacobianPreconditioner(PetscDS ds, PetscBool *hasJacPre
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   *hasJacPre = PETSC_FALSE;
-  if (!ds->useJacPre) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ds->useJacPre == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscWeakFormHasJacobianPreconditioner(ds->wf, hasJacPre));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2756,7 +2756,7 @@ PetscErrorCode PetscDSGetFieldOffsetCohesive(PetscDS ds, PetscInt f, PetscInt *o
 
     PetscCall(PetscDSGetCohesive(ds, g, &cohesive));
     PetscCall(PetscDSGetFieldSize(ds, g, &size));
-    *off += cohesive ? size : size * 2;
+    *off += cohesive == PETSC_TRUE ? size : size * 2;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2909,7 +2909,7 @@ PetscErrorCode PetscDSGetComponentOffsetsCohesive(PetscDS ds, PetscInt s, PetscI
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscAssertPointer(offsets, 3);
-  PetscCheck(ds->isCohesive, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Cohesive offsets are only valid for a cohesive DS");
+  PetscCheck(ds->isCohesive == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Cohesive offsets are only valid for a cohesive DS");
   PetscCheck(!(s < 0) && !(s > 2), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Cohesive side %" PetscInt_FMT " is not in [0, 2]", s);
   PetscCall(PetscDSSetUp(ds));
   *offsets = ds->offCohesive[s];
@@ -2937,7 +2937,7 @@ PetscErrorCode PetscDSGetComponentDerivativeOffsetsCohesive(PetscDS ds, PetscInt
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ds, PETSCDS_CLASSID, 1);
   PetscAssertPointer(offsets, 3);
-  PetscCheck(ds->isCohesive, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Cohesive offsets are only valid for a cohesive DS");
+  PetscCheck(ds->isCohesive == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Cohesive offsets are only valid for a cohesive DS");
   PetscCheck(!(s < 0) && !(s > 2), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Cohesive side %" PetscInt_FMT " is not in [0, 2]", s);
   PetscCall(PetscDSSetUp(ds));
   *offsets = ds->offDerCohesive[s];

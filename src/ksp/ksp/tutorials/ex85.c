@@ -21,7 +21,7 @@ int main(int argc, char **argv)
   PetscCall(PetscObjectTypeCompare((PetscObject)G, MATNEST, &isnest));
   PetscCall(MatGetOwnershipRange(G, &rStart, NULL));
   PetscCall(MatGetOwnershipRangeColumn(G, &cStart, NULL));
-  if (isnest) {
+  if (isnest == PETSC_TRUE) {
     Mat                    submat[4];
     PetscLayout            layoutA, layoutD;
     PetscInt              *locRowsA, *locColsA, *locRowsD, *locColsD, rStartA, rStartD;

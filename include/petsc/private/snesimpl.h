@@ -349,12 +349,12 @@ PETSC_SINGLE_LIBRARY_VISIBILITY_INTERNAL PetscErrorCode SNESEWSetFromOptions_Pri
 MC*/
 #define SNESCheckFunctionDomainError(snes, fnorm) \
   do { \
-    if (PetscIsInfOrNanReal(fnorm)) { \
-      PetscCheck(!(snes)->errorifnotconverged, PetscObjectComm((PetscObject)(snes)), PETSC_ERR_NOT_CONVERGED, "SNESSolve has not converged due to infinity or NaN norm"); \
+    if (PetscIsInfOrNanReal(fnorm) == PETSC_TRUE) { \
+      PetscCheck((snes)->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)(snes)), PETSC_ERR_NOT_CONVERGED, "SNESSolve has not converged due to infinity or NaN norm"); \
       { \
         PetscBool domainerror; \
         PetscCallMPI(MPIU_Allreduce(&(snes)->functiondomainerror, &domainerror, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)(snes)))); \
-        if (domainerror) (snes)->reason = SNES_DIVERGED_FUNCTION_DOMAIN; \
+        if (domainerror == PETSC_TRUE) (snes)->reason = SNES_DIVERGED_FUNCTION_DOMAIN; \
         else (snes)->reason = SNES_DIVERGED_FUNCTION_NANORINF; \
         PetscFunctionReturn(PETSC_SUCCESS); \
       } \
@@ -390,14 +390,14 @@ MC*/
 MC*/
 #define SNESCheckObjectiveDomainError(snes, fobj) \
   do { \
-    if ((snes)->errorifnotconverged) { \
-      PetscCheck(!(snes)->objectivedomainerror, PetscObjectComm((PetscObject)(snes)), PETSC_ERR_NOT_CONVERGED, "SNESSolve has not converged due objective domain error"); \
-      PetscCheck(!PetscIsInfOrNanReal(fobj), PetscObjectComm((PetscObject)(snes)), PETSC_ERR_NOT_CONVERGED, "SNESSolve has not converged due to infinity or NaN norm"); \
+    if ((snes)->errorifnotconverged == PETSC_TRUE) { \
+      PetscCheck((snes)->objectivedomainerror == PETSC_FALSE, PetscObjectComm((PetscObject)(snes)), PETSC_ERR_NOT_CONVERGED, "SNESSolve has not converged due objective domain error"); \
+      PetscCheck(PetscIsInfOrNanReal(fobj) == PETSC_FALSE, PetscObjectComm((PetscObject)(snes)), PETSC_ERR_NOT_CONVERGED, "SNESSolve has not converged due to infinity or NaN norm"); \
     } \
-    if ((snes)->objectivedomainerror) { \
+    if ((snes)->objectivedomainerror == PETSC_TRUE) { \
       (snes)->reason = SNES_DIVERGED_OBJECTIVE_DOMAIN; \
       PetscFunctionReturn(PETSC_SUCCESS); \
-    } else if (PetscIsInfOrNanReal(fobj)) { \
+    } else if (PetscIsInfOrNanReal(fobj) == PETSC_TRUE) { \
       (snes)->reason = SNES_DIVERGED_OBJECTIVE_NANORINF; \
       PetscFunctionReturn(PETSC_SUCCESS); \
     } \
@@ -427,12 +427,12 @@ MC*/
 MC*/
 #define SNESCheckJacobianDomainError(snes) \
   do { \
-    if ((snes)->checkjacdomainerror) { \
+    if ((snes)->checkjacdomainerror == PETSC_TRUE) { \
       PetscBool domainerror; \
       PetscCallMPI(MPIU_Allreduce(&(snes)->jacobiandomainerror, &domainerror, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)(snes)))); \
-      if (domainerror) { \
+      if (domainerror == PETSC_TRUE) { \
         (snes)->reason = SNES_DIVERGED_JACOBIAN_DOMAIN; \
-        PetscCheck(!(snes)->errorifnotconverged, PetscObjectComm((PetscObject)(snes)), PETSC_ERR_NOT_CONVERGED, "SNESSolve has not converged due to Jacobian domain error"); \
+        PetscCheck((snes)->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)(snes)), PETSC_ERR_NOT_CONVERGED, "SNESSolve has not converged due to Jacobian domain error"); \
         PetscFunctionReturn(PETSC_SUCCESS); \
       } \
     } \
@@ -469,27 +469,27 @@ MC*/
     PetscCall(SNESLineSearchGetReason(ls, &lsreason)); \
     if (lsreason) { \
       if (lsreason == SNES_LINESEARCH_FAILED_FUNCTION_DOMAIN) { \
-        PetscCheck(!(snes)->errorifnotconverged, PetscObjectComm((PetscObject)(snes)), PETSC_ERR_NOT_CONVERGED, "SNESLineSearchApply() has produced failure with function domain"); \
+        PetscCheck((snes)->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)(snes)), PETSC_ERR_NOT_CONVERGED, "SNESLineSearchApply() has produced failure with function domain"); \
         (snes)->reason = SNES_DIVERGED_FUNCTION_DOMAIN; \
         PetscFunctionReturn(PETSC_SUCCESS); \
       } \
       if (lsreason == SNES_LINESEARCH_FAILED_NANORINF) { \
-        PetscCheck(!(snes)->errorifnotconverged, PetscObjectComm((PetscObject)(snes)), PETSC_ERR_NOT_CONVERGED, "SNESLineSearchApply() has produced failure with infinity or NaN"); \
+        PetscCheck((snes)->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)(snes)), PETSC_ERR_NOT_CONVERGED, "SNESLineSearchApply() has produced failure with infinity or NaN"); \
         (snes)->reason = SNES_DIVERGED_FUNCTION_NANORINF; \
         PetscFunctionReturn(PETSC_SUCCESS); \
       } \
       if (lsreason == SNES_LINESEARCH_FAILED_OBJECTIVE_DOMAIN) { \
-        PetscCheck(!(snes)->errorifnotconverged, PetscObjectComm((PetscObject)(snes)), PETSC_ERR_NOT_CONVERGED, "SNESLineSearchApply() has produced failure with objective function domain"); \
+        PetscCheck((snes)->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)(snes)), PETSC_ERR_NOT_CONVERGED, "SNESLineSearchApply() has produced failure with objective function domain"); \
         (snes)->reason = SNES_DIVERGED_FUNCTION_DOMAIN; \
         PetscFunctionReturn(PETSC_SUCCESS); \
       } \
       if (lsreason == SNES_LINESEARCH_FAILED_JACOBIAN_DOMAIN) { \
-        PetscCheck(!(snes)->errorifnotconverged, PetscObjectComm((PetscObject)(snes)), PETSC_ERR_NOT_CONVERGED, "SNESLineSearchApply() has produced failure with Jacobian domain"); \
+        PetscCheck((snes)->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)(snes)), PETSC_ERR_NOT_CONVERGED, "SNESLineSearchApply() has produced failure with Jacobian domain"); \
         (snes)->reason = SNES_DIVERGED_JACOBIAN_DOMAIN; \
         PetscFunctionReturn(PETSC_SUCCESS); \
       } \
       if (++(snes)->numFailures >= (snes)->maxFailures) { \
-        PetscCheck(!(snes)->errorifnotconverged, PetscObjectComm((PetscObject)(snes)), PETSC_ERR_NOT_CONVERGED, "SNESLineSearchApply() has produced failure"); \
+        PetscCheck((snes)->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)(snes)), PETSC_ERR_NOT_CONVERGED, "SNESLineSearchApply() has produced failure"); \
         (snes)->reason = SNES_DIVERGED_LINE_SEARCH; \
         PetscFunctionReturn(PETSC_SUCCESS); \
       } \
@@ -507,7 +507,7 @@ MC*/
       if (kspreason == KSP_DIVERGED_NANORINF) { \
         PetscBool domainerror; \
         PetscCallMPI(MPIU_Allreduce(&(snes)->functiondomainerror, &domainerror, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)(snes)))); \
-        if (domainerror) { \
+        if (domainerror == PETSC_TRUE) { \
           (snes)->reason              = SNES_DIVERGED_FUNCTION_DOMAIN; \
           (snes)->functiondomainerror = PETSC_FALSE; \
         } else (snes)->reason = SNES_DIVERGED_LINEAR_SOLVE; \

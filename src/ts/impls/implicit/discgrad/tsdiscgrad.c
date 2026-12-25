@@ -223,7 +223,7 @@ static PetscErrorCode TSView_DiscGrad(TS ts, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "  Discrete Gradients\n"));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Discrete Gradients\n"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -313,7 +313,7 @@ static PetscErrorCode TSStep_DiscGrad(TS ts)
 
   PetscFunctionBegin;
   PetscCall(TSGetAdapt(ts, &adapt));
-  if (!ts->steprollback) PetscCall(VecCopy(ts->vec_sol, dg->X0));
+  if (ts->steprollback == PETSC_FALSE) PetscCall(VecCopy(ts->vec_sol, dg->X0));
 
   while (!ts->reason && status != TS_STEP_COMPLETE) {
     PetscReal shift = 1 / (0.5 * ts->time_step);
@@ -325,13 +325,13 @@ static PetscErrorCode TSStep_DiscGrad(TS ts)
     PetscCall(TSDiscGrad_SNESSolve(ts, NULL, dg->X));
     PetscCall(TSPostStage(ts, dg->stage_time, 0, &dg->X));
     PetscCall(TSAdaptCheckStage(adapt, ts, dg->stage_time, dg->X, &stageok));
-    if (!stageok) goto reject_step;
+    if (stageok == PETSC_FALSE) goto reject_step;
 
     PetscCall(VecAXPBYPCZ(dg->Xdot, -shift, shift, 0, dg->X0, dg->X));
     PetscCall(VecAXPY(ts->vec_sol, ts->time_step, dg->Xdot));
     PetscCall(TSAdaptChoose(adapt, ts, ts->time_step, NULL, &next_time_step, &accept));
-    status = accept ? TS_STEP_COMPLETE : TS_STEP_INCOMPLETE;
-    if (!accept) {
+    status = accept == PETSC_TRUE ? TS_STEP_COMPLETE : TS_STEP_INCOMPLETE;
+    if (accept == PETSC_FALSE) {
       PetscCall(VecCopy(dg->X0, ts->vec_sol));
       ts->time_step = next_time_step;
       goto reject_step;

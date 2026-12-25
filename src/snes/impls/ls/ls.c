@@ -56,7 +56,7 @@ static PetscErrorCode SNESNEWTONLSCheckLocalMin_Private(SNES snes, Mat A, Vec F,
   if (!objective) {
     PetscCall(MatHasOperation(A, MATOP_MULT_TRANSPOSE, &hastranspose));
     PetscCall(VecDuplicate(F, &W));
-    if (hastranspose) {
+    if (hastranspose == PETSC_TRUE) {
       /* Compute || J^T F|| */
       PetscCall(MatMultTranspose(A, F, W));
       PetscCall(VecNorm(W, NORM_2, &a1));
@@ -94,7 +94,7 @@ static PetscErrorCode SNESNEWTONLSCheckResidual_Private(SNES snes, Mat A, Vec F,
   PetscFunctionBegin;
   PetscCall(MatHasOperation(A, MATOP_MULT_TRANSPOSE, &hastranspose));
   PetscCall(SNESGetObjective(snes, &objective, NULL));
-  if (hastranspose && !objective) {
+  if (hastranspose == PETSC_TRUE && !objective) {
     Vec W1, W2;
 
     PetscCall(VecDuplicate(F, &W1));
@@ -165,7 +165,7 @@ static PetscErrorCode SNESSolve_NEWTONLS(SNES snes)
     PetscCall(VecNormBegin(F, NORM_2, &fnorm));
     PetscCall(VecNormEnd(F, NORM_2, &fnorm));
   } else {
-    if (!snes->vec_func_init_set) PetscCall(SNESComputeFunction(snes, X, F));
+    if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F));
     else snes->vec_func_init_set = PETSC_FALSE;
   }
 
@@ -222,7 +222,7 @@ static PetscErrorCode SNESSolve_NEWTONLS(SNES snes)
     PetscCall(KSPGetIterationNumber(snes->ksp, &lits));
     PetscCall(PetscInfo(snes, "iter=%" PetscInt_FMT ", linear solve iterations=%" PetscInt_FMT "\n", snes->iter, lits));
 
-    if (PetscLogPrintInfo) PetscCall(SNESNEWTONLSCheckResidual_Private(snes, snes->jacobian, F, Y));
+    if (PetscLogPrintInfo == PETSC_TRUE) PetscCall(SNESNEWTONLSCheckResidual_Private(snes, snes->jacobian, F, Y));
 
 #if PetscDefined(USE_INFO)
     gnorm = fnorm;
@@ -258,7 +258,7 @@ static PetscErrorCode SNESSolve_NEWTONLS(SNES snes)
 
         snes->reason = SNES_DIVERGED_LINE_SEARCH;
         PetscCall(SNESNEWTONLSCheckLocalMin_Private(snes, snes->jacobian, F, fnorm, &ismin));
-        if (ismin) snes->reason = SNES_DIVERGED_LOCAL_MIN;
+        if (ismin == PETSC_TRUE) snes->reason = SNES_DIVERGED_LOCAL_MIN;
         break;
       }
     }

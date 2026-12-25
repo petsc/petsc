@@ -22,7 +22,7 @@ static PetscErrorCode CheckVectorLocks(Vec x, int remaining)
 
       PetscCall(PetscStrcmp(file, __FILE__, &filematch));
       PetscCall(PetscStrcmp(function, PETSC_FUNCTION_NAME, &functionmatch));
-      PetscCheck(filematch && functionmatch && line > 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrect lock location");
+      PetscCheck(filematch == PETSC_TRUE && functionmatch == PETSC_TRUE && line > 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrect lock location");
     }
     if (!i && remaining) PetscCall(CheckVectorLocks(x, remaining - 1));
   }

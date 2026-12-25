@@ -129,7 +129,7 @@ PetscErrorCode PetscLayoutDestroy(PetscLayout *map)
   PetscFunctionBegin;
   if (!*map) PetscFunctionReturn(PETSC_SUCCESS);
   if (!(*map)->refcnt--) {
-    if ((*map)->range_alloc) PetscCall(PetscFree((*map)->range));
+    if ((*map)->range_alloc == PETSC_TRUE) PetscCall(PetscFree((*map)->range));
     PetscCall(ISLocalToGlobalMappingDestroy(&(*map)->mapping));
     PetscCall(PetscFree(*map));
   }
@@ -233,9 +233,9 @@ PetscErrorCode PetscLayoutSetUp(PetscLayout map)
   PetscMPIInt rank;
 
   PetscFunctionBegin;
-  PetscCheck(!map->setupcalled || !(map->n != map->oldn || map->N != map->oldN), map->comm, PETSC_ERR_ARG_WRONGSTATE, "Layout is already setup with (local=%" PetscInt_FMT ",global=%" PetscInt_FMT "), cannot call setup again with (local=%" PetscInt_FMT ",global=%" PetscInt_FMT ")",
+  PetscCheck(map->setupcalled == PETSC_FALSE || !(map->n != map->oldn || map->N != map->oldN), map->comm, PETSC_ERR_ARG_WRONGSTATE, "Layout is already setup with (local=%" PetscInt_FMT ",global=%" PetscInt_FMT "), cannot call setup again with (local=%" PetscInt_FMT ",global=%" PetscInt_FMT ")",
              map->oldn, map->oldN, map->n, map->N);
-  if (map->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (map->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCheck(map->n < 0 || map->n % map->bs == 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Local size %" PetscInt_FMT " must be divisible by blocksize %" PetscInt_FMT, map->n, map->bs);
   PetscCheck(map->N < 0 || map->N % map->bs == 0, map->comm, PETSC_ERR_PLIB, "Global size %" PetscInt_FMT " must be divisible by blocksize %" PetscInt_FMT, map->N, map->bs);

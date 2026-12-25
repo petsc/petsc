@@ -30,10 +30,10 @@ int main(int argc, char **args)
   PetscCall(MatSetUp(C));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-row_oriented", &flg));
-  if (flg) PetscCall(MatSetOption(C, MAT_ROW_ORIENTED, PETSC_TRUE));
+  if (flg == PETSC_TRUE) PetscCall(MatSetOption(C, MAT_ROW_ORIENTED, PETSC_TRUE));
   PetscCall(MatGetOwnershipIS(C, &isrows, &iscols));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-Cexp_view_ownership", &flg));
-  if (flg) { /* View ownership of explicit C */
+  if (flg == PETSC_TRUE) { /* View ownership of explicit C */
     IS tmp;
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Ownership of explicit C:\n"));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Row index set:\n"));
@@ -65,7 +65,7 @@ int main(int argc, char **args)
   PetscCall(MatAssemblyEnd(C, MAT_FINAL_ASSEMBLY));
 
   /* Test MatView() */
-  if (mats_view) PetscCall(MatView(C, PETSC_VIEWER_STDOUT_WORLD));
+  if (mats_view == PETSC_TRUE) PetscCall(MatView(C, PETSC_VIEWER_STDOUT_WORLD));
 
   /* Set unowned matrix entries - add subdiagonals and diagonals from proc[0] */
   if (rank == 0) {
@@ -86,24 +86,24 @@ int main(int argc, char **args)
   /* Test MatMult() */
   PetscCall(MatComputeOperator(C, MATAIJ, &Caij));
   PetscCall(MatMultEqual(C, Caij, 5, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "C != Caij. MatMultEqual() fails");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "C != Caij. MatMultEqual() fails");
   PetscCall(MatMultTransposeEqual(C, Caij, 5, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "C != Caij. MatMultTransposeEqual() fails");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "C != Caij. MatMultTransposeEqual() fails");
 
   /* Test MatMultAdd() and MatMultTransposeAddEqual() */
   PetscCall(MatMultAddEqual(C, Caij, 5, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "C != Caij. MatMultAddEqual() fails");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "C != Caij. MatMultAddEqual() fails");
   PetscCall(MatMultTransposeAddEqual(C, Caij, 5, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "C != Caij. MatMultTransposeAddEqual() fails");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "C != Caij. MatMultTransposeAddEqual() fails");
 
   /* Test MatMatMult() */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-test_matmatmult", &Test_MatMatMult));
-  if (Test_MatMatMult) {
+  if (Test_MatMatMult == PETSC_TRUE) {
     Mat CCelem, CCaij;
     PetscCall(MatMatMult(C, C, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &CCelem));
     PetscCall(MatMatMult(Caij, Caij, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &CCaij));
     PetscCall(MatMultEqual(CCelem, CCaij, 5, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "CCelem != CCaij. MatMatMult() fails");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "CCelem != CCaij. MatMatMult() fails");
     PetscCall(MatDestroy(&CCaij));
     PetscCall(MatDestroy(&CCelem));
   }

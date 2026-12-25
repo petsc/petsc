@@ -24,7 +24,7 @@ static PetscErrorCode SNESSolve_KSPONLY(SNES snes)
   F = snes->vec_func;
   Y = snes->vec_sol_update;
 
-  if (!snes->vec_func_init_set) PetscCall(SNESComputeFunction(snes, X, F));
+  if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F));
   else snes->vec_func_init_set = PETSC_FALSE;
 
   PetscCall(SNESGetNormSchedule(snes, &normschedule));
@@ -43,7 +43,7 @@ static PetscErrorCode SNESSolve_KSPONLY(SNES snes)
   SNESCheckJacobianDomainError(snes);
 
   PetscCall(KSPSetOperators(snes->ksp, snes->jacobian, snes->jacobian_pre));
-  if (ksponly->transpose_solve) {
+  if (ksponly->transpose_solve == PETSC_TRUE) {
     PetscCall(KSPSolveTranspose(snes->ksp, F, Y));
   } else {
     PetscCall(KSPSolve(snes->ksp, F, Y));

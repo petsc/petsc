@@ -29,8 +29,8 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
   PetscCall(PetscOptionsBool("-heterogeneous", "Test save on N / load on M", EX, options->heterogeneous, &options->heterogeneous, NULL));
   PetscCall(PetscOptionsInt("-ntimes", "How many times do the cycle", EX, options->ntimes, &options->ntimes, NULL));
   PetscOptionsEnd();
-  PetscCheck(flg, comm, PETSC_ERR_USER_INPUT, "-infile needs to be specified");
-  PetscCheck(flg, comm, PETSC_ERR_USER_INPUT, "-outfile needs to be specified");
+  PetscCheck(flg == PETSC_TRUE, comm, PETSC_ERR_USER_INPUT, "-infile needs to be specified");
+  PetscCheck(flg == PETSC_TRUE, comm, PETSC_ERR_USER_INPUT, "-outfile needs to be specified");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -246,7 +246,7 @@ PetscErrorCode VerifyDMLabels(DM dm_serial, DM dm_load, const char label_name[],
       are_values_same = PETSC_FALSE;
     }
   }
-  PetscCheck(are_values_same, comm, PETSC_ERR_PLIB, "The values in DMLabel are not the same");
+  PetscCheck(are_values_same == PETSC_TRUE, comm, PETSC_ERR_PLIB, "The values in DMLabel are not the same");
   PetscCall(PetscFree(values_serial));
 
   PetscSF  serial2loadPointSF_;
@@ -403,7 +403,7 @@ int main(int argc, char **argv)
       infilename = user.outfile;
     }
 
-    if (user.heterogeneous) {
+    if (user.heterogeneous == PETSC_TRUE) {
       mycolor = (PetscMPIInt)(grank < (gsize - i) ? 0 : 1);
     } else {
       mycolor = (PetscMPIInt)0;
@@ -439,7 +439,7 @@ int main(int argc, char **argv)
       }
       PetscCall(PetscViewerCGNSGetSolutionName(viewer, &name));
       PetscCall(PetscViewerCGNSGetSolutionTime(viewer, &time, &set));
-      PetscCheck(set, comm, PETSC_ERR_RETURN, "Time data wasn't set!");
+      PetscCheck(set == PETSC_TRUE, comm, PETSC_ERR_RETURN, "Time data wasn't set!");
       PetscCall(PetscPrintf(comm, "Solution Name: %s, and time %g\n", name, time));
       PetscCall(VecLoad(V, viewer));
       PetscCall(PetscViewerDestroy(&viewer));

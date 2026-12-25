@@ -42,7 +42,7 @@ static PetscErrorCode CreateHybridMesh(MPI_Comm comm, PetscBool interpolate, DM 
     PetscScalar vertexCoords[48]     = {-1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, -1.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, -1.0, 1.0, 1.0, 1.0, 2.0, 1.0, 0.0};
 
     PetscCall(DMPlexCreateFromDAG(*dm, 1, numPoints, coneSize, cones, coneOrientations, vertexCoords));
-    if (interpolate) {
+    if (interpolate == PETSC_TRUE) {
       DM idm;
 
       PetscCall(DMPlexInterpolate(*dm, &idm));
@@ -92,7 +92,7 @@ static PetscErrorCode CreateReverseHybridMesh(MPI_Comm comm, PetscBool interpola
                                         0.0,  1.0,  0.0, 0.0,  -1.0, 1.0, 0.0,  0.0, 1.0, 0.0,  1.0,  1.0, 1.0,  -1.0, 0.0, 1.0,  1.0, 0.0, 1.0, -1.0, 1.0, 1.0, 1.0, 1.0};
 
     PetscCall(DMPlexCreateFromDAG(*dm, 1, numPoints, coneSize, cones, coneOrientations, vertexCoords));
-    if (interpolate) {
+    if (interpolate == PETSC_TRUE) {
       DM idm;
 
       PetscCall(DMPlexInterpolate(*dm, &idm));
@@ -155,7 +155,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   if (len) {
     PetscCall(DMPlexCreateFromFile(comm, filename, "ex34_plex", PETSC_FALSE, dm));
     PetscCall(OrderHybridMesh(dm));
-    if (interpolate) {
+    if (interpolate == PETSC_TRUE) {
       DM idm;
 
       PetscCall(DMPlexInterpolate(*dm, &idm));

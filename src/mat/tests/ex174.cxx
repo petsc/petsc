@@ -33,7 +33,7 @@ int main(int argc, char **args)
   PetscCall(PetscViewerDestroy(&view));
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-fB", file[1], sizeof(file[1]), &flgB));
-  if (flgB) {
+  if (flgB == PETSC_TRUE) {
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file[1], FILE_MODE_READ, &view));
     PetscCall(MatCreate(PETSC_COMM_WORLD, &B));
     PetscCall(MatSetOptionsPrefix(B, "orig_"));
@@ -59,7 +59,7 @@ int main(int argc, char **args)
   }
 
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATELEMENTAL, &isElemental));
-  if (isElemental) {
+  if (isElemental == PETSC_TRUE) {
     Ae      = A;
     Be      = B;
     isDense = isAij = isSbaij = PETSC_FALSE;
@@ -75,11 +75,11 @@ int main(int argc, char **args)
     }
 
     if (rank == 0) {
-      if (isDense) {
+      if (isDense == PETSC_TRUE) {
         printf(" Convert DENSE matrices A and B into Elemental matrix... \n");
-      } else if (isAij) {
+      } else if (isAij == PETSC_TRUE) {
         printf(" Convert AIJ matrices A and B into Elemental matrix... \n");
-      } else if (isSbaij) {
+      } else if (isSbaij == PETSC_TRUE) {
         printf(" Convert SBAIJ matrices A and B into Elemental matrix... \n");
       } else SETERRQ(PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not supported yet");
     }
@@ -88,12 +88,12 @@ int main(int argc, char **args)
 
     /* Test accuracy */
     PetscCall(MatMultEqual(A, Ae, 5, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "A != A_elemental.");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "A != A_elemental.");
     PetscCall(MatMultEqual(B, Be, 5, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "B != B_elemental.");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "B != B_elemental.");
   }
 
-  if (!isElemental) {
+  if (isElemental == PETSC_FALSE) {
     PetscCall(MatDestroy(&Ae));
     PetscCall(MatDestroy(&Be));
 

@@ -86,7 +86,7 @@ int main(int argc, char **argv)
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   PetscCall(DMCreateMatrix(da, &J));
   PetscCall(MatNullSpaceCreate(PETSC_COMM_WORLD, PETSC_TRUE, 0, NULL, &constants));
-  if (symmetric) {
+  if (symmetric == PETSC_TRUE) {
     PetscCall(MatSetOption(J, MAT_SYMMETRIC, PETSC_TRUE));
     PetscCall(MatSetOption(J, MAT_SYMMETRY_ETERNAL, PETSC_TRUE));
   } else {
@@ -178,7 +178,7 @@ PetscErrorCode FormMatrix(Mat jac, DM da, PetscBool symmetric)
   PetscCall(MatZeroEntries(jac));
   h = 1.0 / M;
   /* because of periodic boundary conditions we can simply loop over all local nodes and access to the left and right */
-  if (symmetric) {
+  if (symmetric == PETSC_TRUE) {
     for (i = xs; i < xs + xm; i++) {
       row.i     = i;
       cols[0].i = i - 1;

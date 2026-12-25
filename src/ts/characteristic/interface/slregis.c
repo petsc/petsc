@@ -34,7 +34,7 @@ PetscErrorCode CharacteristicInitializePackage(void)
   PetscBool opt, pkg;
 
   PetscFunctionBegin;
-  if (CharacteristicPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (CharacteristicPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   CharacteristicPackageInitialized = PETSC_TRUE;
   /* Register Classes */
   PetscCall(PetscClassIdRegister("Method of Characteristics", &CHARACTERISTIC_CLASSID));
@@ -60,9 +60,9 @@ PetscErrorCode CharacteristicInitializePackage(void)
   }
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("characteristic", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(CHARACTERISTIC_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(CHARACTERISTIC_CLASSID));
   }
   /* Process package finalizer */
   PetscCall(PetscRegisterFinalize(CharacteristicFinalizePackage));

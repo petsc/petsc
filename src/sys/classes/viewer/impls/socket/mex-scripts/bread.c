@@ -97,7 +97,7 @@ PetscErrorCode PetscBinaryRead(int fd, void *p, PetscCount n, PetscInt *dummy, P
     pp += err;
   }
 
-  if (!PetscBinaryBigEndian()) {
+  if (PetscBinaryBigEndian() == PETSC_FALSE) {
     if (type == PETSC_INT) SYByteSwapInt((int *)ptmp, ntmp);
     else if (type == PETSC_SCALAR) SYByteSwapScalar((PetscScalar *)ptmp, ntmp);
     else if (type == PETSC_SHORT) SYByteSwapShort((short *)ptmp, ntmp);
@@ -132,7 +132,7 @@ PetscErrorCode PetscBinaryWrite(int fd, const void *p, PetscCount n, PetscDataTy
   else if (type == PETSC_CHAR) n *= sizeof(char);
   else PETSC_MEX_ERROR("PetscBinaryRead: Unknown type");
 
-  if (!PetscBinaryBigEndian()) {
+  if (PetscBinaryBigEndian() == PETSC_FALSE) {
     /* make sure data is in correct byte ordering before sending  */
     if (type == PETSC_INT) SYByteSwapInt((int *)ptmp, ntmp);
     else if (type == PETSC_SCALAR) SYByteSwapScalar((PetscScalar *)ptmp, ntmp);
@@ -152,7 +152,7 @@ PetscErrorCode PetscBinaryWrite(int fd, const void *p, PetscCount n, PetscDataTy
     pp += err;
   }
 
-  if (!PetscBinaryBigEndian()) {
+  if (PetscBinaryBigEndian() == PETSC_FALSE) {
     /* swap the data back if we swapped it before sending it */
     if (type == PETSC_INT) SYByteSwapInt((int *)ptmp, ntmp);
     else if (type == PETSC_SCALAR) SYByteSwapScalar((PetscScalar *)ptmp, ntmp);

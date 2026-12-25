@@ -225,7 +225,7 @@ static PetscErrorCode CreatePoints(DM dm, PetscInt *Np, PetscReal **pcoords, Pet
 static PetscErrorCode CreateDiscretization(DM dm, PetscInt Nc, AppCtx *ctx)
 {
   PetscFunctionBegin;
-  if (ctx->useFV) {
+  if (ctx->useFV == PETSC_TRUE) {
     PetscFV  fv;
     PetscInt cdim;
 

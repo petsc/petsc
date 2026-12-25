@@ -11,12 +11,12 @@ static PetscBool log_stages = PETSC_TRUE;
 
 static PetscErrorCode MaybeLogStagePush(PetscLogStage stage)
 {
-  return log_stages ? PetscLogStagePush(stage) : PETSC_SUCCESS;
+  return log_stages == PETSC_TRUE ? PetscLogStagePush(stage) : PETSC_SUCCESS;
 }
 
 static PetscErrorCode MaybeLogStagePop(void)
 {
-  return log_stages ? PetscLogStagePop() : PETSC_SUCCESS;
+  return log_stages == PETSC_TRUE ? PetscLogStagePop() : PETSC_SUCCESS;
 }
 
 PetscErrorCode elem_3d_elast_v_25(PetscScalar *);
@@ -56,7 +56,7 @@ int main(int argc, char **args)
   }
   PetscOptionsEnd();
 
-  if (log_stages) {
+  if (log_stages == PETSC_TRUE) {
     PetscCall(PetscLogStageRegister("Setup", &stage[0]));
     PetscCall(PetscLogStageRegister("Solve", &stage[1]));
     PetscCall(PetscLogStageRegister("2nd Setup", &stage[2]));
@@ -118,7 +118,7 @@ int main(int argc, char **args)
     /* create stiffness matrix */
     PetscCall(MatCreate(comm, &Amat));
     PetscCall(MatSetSizes(Amat, m, m, M, M));
-    if (!test_late_bs) PetscCall(MatSetBlockSize(Amat, 3));
+    if (test_late_bs == PETSC_FALSE) PetscCall(MatSetBlockSize(Amat, 3));
     PetscCall(MatSetType(Amat, MATAIJ));
     PetscCall(MatSetOption(Amat, MAT_SPD, PETSC_TRUE));
     PetscCall(MatSetOption(Amat, MAT_SPD_ETERNAL, PETSC_TRUE)); // this keeps CG after switch to negative
@@ -136,7 +136,7 @@ int main(int argc, char **args)
     /* generate element matrices */
     {
       PetscBool hasData = PETSC_TRUE;
-      if (!hasData) {
+      if (hasData == PETSC_FALSE) {
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\t No data is provided\n"));
         for (i = 0; i < 24; i++) {
           for (j = 0; j < 24; j++) {
@@ -152,7 +152,7 @@ int main(int argc, char **args)
       /* BC version of element */
       for (i = 0; i < 24; i++) {
         for (j = 0; j < 24; j++) {
-          if (i < 12 || (j < 12 && !test_nonzero_cols)) {
+          if (i < 12 || (j < 12 && test_nonzero_cols == PETSC_FALSE)) {
             if (i == j) DD2[i][j] = 0.1 * DD1[i][j];
             else DD2[i][j] = 0.0;
           } else DD2[i][j] = DD1[i][j];
@@ -224,7 +224,7 @@ int main(int argc, char **args)
               for (jx = 0; jx < 24; jx++) DD[ix][jx] = alpha * DD1[ix][jx];
             }
             if (k > 0) {
-              if (!test_late_bs) {
+              if (test_late_bs == PETSC_FALSE) {
                 PetscCall(MatSetValuesBlocked(Amat, 8, idx, 8, idx, (const PetscScalar *)DD, ADD_VALUES));
                 PetscCall(VecSetValuesBlocked(bb, 8, idx, (const PetscScalar *)vv, ADD_VALUES));
               } else {
@@ -241,7 +241,7 @@ int main(int argc, char **args)
               for (ix = 0; ix < 24; ix++) {
                 for (jx = 0; jx < 24; jx++) DD[ix][jx] = alpha * DD2[ix][jx];
               }
-              if (!test_late_bs) {
+              if (test_late_bs == PETSC_FALSE) {
                 PetscCall(MatSetValuesBlocked(Amat, 8, idx, 8, idx, (const PetscScalar *)DD, ADD_VALUES));
                 PetscCall(VecSetValuesBlocked(bb, 8, idx, (const PetscScalar *)v2, ADD_VALUES));
               } else {
@@ -267,7 +267,7 @@ int main(int argc, char **args)
   PetscCall(MatAssemblyEnd(Amat, MAT_FINAL_ASSEMBLY));
   PetscCall(VecAssemblyBegin(bb));
   PetscCall(VecAssemblyEnd(bb));
-  if (test_late_bs) {
+  if (test_late_bs == PETSC_TRUE) {
     PetscCall(VecSetBlockSize(xx, 3));
     PetscCall(VecSetBlockSize(bb, 3));
     PetscCall(MatSetBlockSize(Amat, 3));
@@ -284,7 +284,7 @@ int main(int argc, char **args)
 
   /* finish KSP/PC setup */
   PetscCall(KSPSetOperators(ksp, Amat, Amat));
-  if (use_nearnullspace) {
+  if (use_nearnullspace == PETSC_TRUE) {
     MatNullSpace matnull;
     Vec          vec_coords;
     PetscScalar *c;
@@ -321,7 +321,7 @@ int main(int argc, char **args)
 
   PetscCall(MaybeLogStagePop());
 
-  if (test_rap_bs) {
+  if (test_rap_bs == PETSC_TRUE) {
     PC  pc;
     Mat P, cmat;
     KSP ksp2, cksp;
@@ -356,7 +356,7 @@ int main(int argc, char **args)
   PetscCall(MaybeLogStagePush(stage[1]));
 
   /* test BCs */
-  if (test_nonzero_cols) {
+  if (test_nonzero_cols == PETSC_TRUE) {
     PetscCall(VecZeroEntries(xx));
     if (mype == 0) PetscCall(VecSetValue(xx, 0, 1.0, INSERT_VALUES));
     PetscCall(VecAssemblyBegin(xx));
@@ -370,7 +370,7 @@ int main(int argc, char **args)
   PetscCall(MaybeLogStagePop());
 
   /* 2nd solve */
-  if (two_solves) {
+  if (two_solves == PETSC_TRUE) {
     PetscReal emax, emin;
     PetscReal norm, norm2;
     Vec       res;

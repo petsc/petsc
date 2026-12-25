@@ -35,7 +35,7 @@ static PetscErrorCode PCApplyOrTranspose_PBJacobi_Kokkos(PC pc, Vec x, Vec y)
   PetscScalarKokkosView      yv;
   PetscScalarKokkosView      Av = pckok->diag_dual.view_device();
   const PetscInt             bs = jac->bs, mbs = jac->mbs, bs2 = bs * bs;
-  const char                *label = transpose ? "PCApplyTranspose_PBJacobi_Kokkos" : "PCApply_PBJacobi_Kokkos";
+  const char                *label = transpose == PETSC_TRUE ? "PCApplyTranspose_PBJacobi_Kokkos" : "PCApply_PBJacobi_Kokkos";
 
   PetscFunctionBegin;
   PetscCall(PetscLogGpuTimeBegin());
@@ -49,16 +49,16 @@ static PetscErrorCode PCApplyOrTranspose_PBJacobi_Kokkos(PC pc, Vec x, Vec y)
       PetscScalar       *yp;
       PetscInt           i, j, k;
 
-      k  = row / bs;                                /* k-th block */
-      i  = row % bs;                                /* this thread deals with i-th row of the block */
-      Ap = &Av(bs2 * k + i * (transpose ? bs : 1)); /* Ap points to the first entry of i-th row */
+      k  = row / bs;                                              /* k-th block */
+      i  = row % bs;                                              /* this thread deals with i-th row of the block */
+      Ap = &Av(bs2 * k + i * (transpose == PETSC_TRUE ? bs : 1)); /* Ap points to the first entry of i-th row */
       xp = &xv(bs * k);
       yp = &yv(bs * k);
       /* multiply i-th row (column) with x */
       yp[i] = 0.0;
       for (j = 0; j < bs; j++) {
         yp[i] += Ap[0] * xp[j];
-        Ap += (transpose ? 1 : bs); /* block is in column major order */
+        Ap += (transpose == PETSC_TRUE ? 1 : bs); /* block is in column major order */
       }
     }));
   PetscCall(VecRestoreKokkosView(x, &xv));

@@ -20,7 +20,7 @@ int main(int argc, char **args)
 
   /* Load AIJ matrix A */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file, FILE_MODE_READ, &fd));
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatLoad(A, fd));
@@ -51,13 +51,13 @@ int main(int argc, char **args)
 
   /* Test MatKAIJGetScaledIdentity() */
   PetscCall(MatKAIJGetScaledIdentity(TA, &flg));
-  PetscCheck(!flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in Test 1: MatKAIJGetScaledIdentity()");
+  PetscCheck(flg == PETSC_FALSE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in Test 1: MatKAIJGetScaledIdentity()");
   /* Test MatMult() */
   PetscCall(MatMultEqual(TA, B, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_CONV_FAILED, "Error in Test 1: MatMult() for KAIJ matrix");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_CONV_FAILED, "Error in Test 1: MatMult() for KAIJ matrix");
   /* Test MatMultAdd() */
   PetscCall(MatMultAddEqual(TA, B, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_CONV_FAILED, "Error in Test 1: MatMultAdd() for KAIJ matrix");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_CONV_FAILED, "Error in Test 1: MatMultAdd() for KAIJ matrix");
 
   PetscCall(MatDestroy(&TA));
   PetscCall(MatDestroy(&B));
@@ -73,13 +73,13 @@ int main(int argc, char **args)
 
   /* Test MatKAIJGetScaledIdentity() */
   PetscCall(MatKAIJGetScaledIdentity(TA, &flg));
-  PetscCheck(!flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in Test 2: MatKAIJGetScaledIdentity()");
+  PetscCheck(flg == PETSC_FALSE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in Test 2: MatKAIJGetScaledIdentity()");
   /* Test MatMult() */
   PetscCall(MatMultEqual(TA, B, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_CONV_FAILED, "Error in Test 2: MatMult() for KAIJ matrix");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_CONV_FAILED, "Error in Test 2: MatMult() for KAIJ matrix");
   /* Test MatMultAdd() */
   PetscCall(MatMultAddEqual(TA, B, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_CONV_FAILED, "Error in Test 2: MatMultAdd() for KAIJ matrix");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_CONV_FAILED, "Error in Test 2: MatMultAdd() for KAIJ matrix");
 
   PetscCall(MatDestroy(&TA));
   PetscCall(MatDestroy(&B));
@@ -95,13 +95,13 @@ int main(int argc, char **args)
 
   /* Test MatKAIJGetScaledIdentity() */
   PetscCall(MatKAIJGetScaledIdentity(TA, &flg));
-  PetscCheck(!flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in Test 3: MatKAIJGetScaledIdentity()");
+  PetscCheck(flg == PETSC_FALSE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in Test 3: MatKAIJGetScaledIdentity()");
   /* Test MatMult() */
   PetscCall(MatMultEqual(TA, B, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_CONV_FAILED, "Error in Test 3: MatMult() for KAIJ matrix");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_CONV_FAILED, "Error in Test 3: MatMult() for KAIJ matrix");
   /* Test MatMultAdd() */
   PetscCall(MatMultAddEqual(TA, B, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_CONV_FAILED, "Error in Test 3: MatMultAdd() for KAIJ matrix");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_CONV_FAILED, "Error in Test 3: MatMultAdd() for KAIJ matrix");
 
   PetscCall(MatDestroy(&TA));
   PetscCall(MatDestroy(&B));
@@ -125,13 +125,13 @@ int main(int argc, char **args)
 
     /* Test MatKAIJGetScaledIdentity() */
     PetscCall(MatKAIJGetScaledIdentity(TA, &flg));
-    PetscCheck(!flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in Test 4: MatKAIJGetScaledIdentity()");
+    PetscCheck(flg == PETSC_FALSE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in Test 4: MatKAIJGetScaledIdentity()");
     /* Test MatMult() */
     PetscCall(MatMultEqual(TA, B, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_CONV_FAILED, "Error in Test 4: MatMult() for KAIJ matrix");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_CONV_FAILED, "Error in Test 4: MatMult() for KAIJ matrix");
     /* Test MatMultAdd() */
     PetscCall(MatMultAddEqual(TA, B, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_CONV_FAILED, "Error in Test 4: MatMultAdd() for KAIJ matrix");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_CONV_FAILED, "Error in Test 4: MatMultAdd() for KAIJ matrix");
 
     PetscCall(MatDestroy(&TA));
     PetscCall(MatDestroy(&B));
@@ -139,7 +139,7 @@ int main(int argc, char **args)
     PetscCall(MatCreateKAIJ(A, p, q, NULL, T, &TA));
     /* Test MatKAIJGetScaledIdentity() */
     PetscCall(MatKAIJGetScaledIdentity(TA, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in Test 5: MatKAIJGetScaledIdentity()");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in Test 5: MatKAIJGetScaledIdentity()");
     PetscCall(MatDestroy(&TA));
 
     for (i = 0; i < p; i++) {
@@ -151,7 +151,7 @@ int main(int argc, char **args)
     PetscCall(MatCreateKAIJ(A, p, q, S, T, &TA));
     /* Test MatKAIJGetScaledIdentity() */
     PetscCall(MatKAIJGetScaledIdentity(TA, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in Test 6: MatKAIJGetScaledIdentity()");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Error in Test 6: MatKAIJGetScaledIdentity()");
     PetscCall(MatDestroy(&TA));
   }
 

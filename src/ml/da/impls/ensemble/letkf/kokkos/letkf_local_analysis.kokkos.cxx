@@ -1260,7 +1260,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
   /* It will be destroyed in PetscDALETKFDestroyLocalization_Kokkos */
 
   /* Copy back updated ensemble if needed */
-  if (e_is_copy) {
+  if (e_is_copy == PETSC_TRUE) {
     Kokkos::View<PetscScalar **, Kokkos::LayoutLeft, Kokkos::HostSpace, Kokkos::MemoryTraits<Kokkos::Unmanaged>> dst(e_array, lda_e, m);
     PetscCallCXX(Kokkos::deep_copy(dst, e_managed));
   }
@@ -1482,7 +1482,7 @@ PETSC_INTERN PetscErrorCode PetscDALETKFGlobalAnalysis_Kokkos(PetscDA da, PetscD
   PetscCall(VecRestoreArrayReadAndMemType(impl->mean, &mean_arr));
   PetscCall(MatDenseRestoreArrayReadAndMemType(X, &x_arr));
 
-  if (e_is_copy && n_local_ens > 0) {
+  if (e_is_copy == PETSC_TRUE && n_local_ens > 0) {
     /* Copy only the active rows [0, n_local_ens). E_managed is allocated to (e_lda, m) so the
        device-side strides line up with the host MatDense LDA, but the LDA-padding rows
        [n_local_ens, e_lda) are not touched by the analysis and must not be written back into

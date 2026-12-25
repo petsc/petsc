@@ -31,17 +31,17 @@ int main(int argc, char **args)
   /* Convert to AIJ (exercises MatGetRow/MatRestoreRow) */
   PetscCall(MatConvert(A, MATAIJ, MAT_INITIAL_MATRIX, &B));
   PetscCall(MatMultEqual(A, B, 10, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error MatMult\n"));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error MatMult\n"));
   PetscCall(MatMultAddEqual(A, B, 10, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error MatMultAdd\n"));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error MatMultAdd\n"));
   PetscCall(MatMultTransposeEqual(A, B, 10, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error MatMultTranspose\n"));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error MatMultTranspose\n"));
   PetscCall(MatMultTransposeAddEqual(A, B, 10, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error MatMultTransposeAdd\n"));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error MatMultTransposeAdd\n"));
   PetscCall(MatMultHermitianTransposeEqual(A, B, 10, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error MatMultHermitianTranspose\n"));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error MatMultHermitianTranspose\n"));
   PetscCall(MatMultHermitianTransposeAddEqual(A, B, 10, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error MatMultHermitianTransposeAdd\n"));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Error MatMultHermitianTransposeAdd\n"));
 
   PetscCall(MatGetDiagonal(A, Y));
   PetscCall(MatGetFactor(A, MATSOLVERPETSC, MAT_FACTOR_LU, &Af));
@@ -63,7 +63,7 @@ int main(int argc, char **args)
 
   PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &Adup));
   PetscCall(MatEqual(A, Adup, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatEqual after copy failure");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatEqual after copy failure");
 
   PetscCall(MatDestroy(&Adup));
   PetscCall(MatDestroy(&A));

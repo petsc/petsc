@@ -34,22 +34,22 @@ int main(int argc, char **argv)
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-xperiodic", &flg, NULL));
-  if (flg) bx = DM_BOUNDARY_PERIODIC;
+  if (flg == PETSC_TRUE) bx = DM_BOUNDARY_PERIODIC;
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-yperiodic", &flg, NULL));
-  if (flg) by = DM_BOUNDARY_PERIODIC;
+  if (flg == PETSC_TRUE) by = DM_BOUNDARY_PERIODIC;
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-xghosted", &flg, NULL));
-  if (flg) bx = DM_BOUNDARY_GHOSTED;
+  if (flg == PETSC_TRUE) bx = DM_BOUNDARY_GHOSTED;
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-yghosted", &flg, NULL));
-  if (flg) by = DM_BOUNDARY_GHOSTED;
+  if (flg == PETSC_TRUE) by = DM_BOUNDARY_GHOSTED;
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-star", &flg, NULL));
-  if (flg) st = DMDA_STENCIL_STAR;
+  if (flg == PETSC_TRUE) st = DMDA_STENCIL_STAR;
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-box", &flg, NULL));
-  if (flg) st = DMDA_STENCIL_BOX;
+  if (flg == PETSC_TRUE) st = DMDA_STENCIL_BOX;
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-testorder", &testorder, NULL));
   /*
@@ -58,7 +58,7 @@ int main(int argc, char **argv)
   */
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-distribute", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCheck(m != PETSC_DECIDE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must set -m option with -distribute option");
     PetscCall(PetscMalloc1(m, &lx));
     for (i = 0; i < m - 1; i++) lx[i] = 4;
@@ -93,7 +93,7 @@ int main(int argc, char **argv)
   PetscCall(DMLocalToGlobalBegin(da, local, INSERT_VALUES, global));
   PetscCall(DMLocalToGlobalEnd(da, local, INSERT_VALUES, global));
 
-  if (!testorder) { /* turn off printing when testing ordering mappings */
+  if (testorder == PETSC_FALSE) { /* turn off printing when testing ordering mappings */
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nGlobal Vectors:\n"));
     PetscCall(VecView(global, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n\n"));
@@ -105,7 +105,7 @@ int main(int argc, char **argv)
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-local_print", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscViewer sviewer;
 
     PetscCall(PetscViewerASCIIPushSynchronized(PETSC_VIEWER_STDOUT_WORLD));
@@ -117,7 +117,7 @@ int main(int argc, char **argv)
   }
 
   /* Tests mappings between application/PETSc orderings */
-  if (testorder) {
+  if (testorder == PETSC_TRUE) {
     ISLocalToGlobalMapping ltogm;
 
     PetscCall(DMGetLocalToGlobalMapping(da, &ltogm));

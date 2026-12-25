@@ -64,7 +64,7 @@ PetscErrorCode CreateSystem(const char filename[PETSC_MAX_PATH_LEN], RHSType rhs
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetFromOptions(A));
   PetscCall(MatLoad(A, viewer));
-  if (permute) {
+  if (permute == PETSC_TRUE) {
     Mat Aperm;
     PetscCall(MatGetOrdering(A, ordering, &rowperm, &colperm));
     PetscCall(MatPermute(A, rowperm, colperm, &Aperm));
@@ -98,7 +98,7 @@ PetscErrorCode CreateSystem(const char filename[PETSC_MAX_PATH_LEN], RHSType rhs
   same = (n1 == n2) ? PETSC_TRUE : PETSC_FALSE;
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &same, 1, MPI_C_BOOL, MPI_LAND, PETSC_COMM_WORLD));
 
-  if (!same) { /* create a new vector b by padding the old one */
+  if (same == PETSC_FALSE) { /* create a new vector b by padding the old one */
     PetscCall(VecCreate(PETSC_COMM_WORLD, &b2));
     PetscCall(VecSetSizes(b2, n1, PETSC_DECIDE));
     PetscCall(VecSetFromOptions(b2));
@@ -117,7 +117,7 @@ PetscErrorCode CreateSystem(const char filename[PETSC_MAX_PATH_LEN], RHSType rhs
   }
   PetscCall(VecDuplicate(b, &x));
 
-  if (permute) {
+  if (permute == PETSC_TRUE) {
     PetscCall(VecPermute(b, rowperm, PETSC_FALSE));
     PetscCall(ISDestroy(&rowperm));
   }
@@ -156,14 +156,14 @@ int main(int argc, char **args)
     PetscCall(PetscOptionsString("-f", "First file to load (small system)", "", file[0], file[0], sizeof(file[0]), &flg));
     PetscCall(PetscOptionsFList("-permute", "Permute matrix and vector to solve in new ordering", "", MatOrderingList, ordering, ordering, sizeof(ordering), &permute));
 
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(PetscStrncpy(file[1], file[0], sizeof(file[1])));
       preload = PETSC_FALSE;
     } else {
       PetscCall(PetscOptionsString("-f0", "First file to load (small system)", "", file[0], file[0], sizeof(file[0]), &flg));
-      PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate binary file with the -f0 or -f option");
+      PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate binary file with the -f0 or -f option");
       PetscCall(PetscOptionsString("-f1", "Second file to load (larger system)", "", file[1], file[1], sizeof(file[1]), &flg));
-      if (!flg) preload = PETSC_FALSE; /* don't bother with second system */
+      if (flg == PETSC_FALSE) preload = PETSC_FALSE; /* don't bother with second system */
     }
 
     PetscCall(PetscOptionsEnum("-rhs", "Right hand side", "", RHSTypes, (PetscEnum)rhstype, (PetscEnum *)&rhstype, NULL));
@@ -221,10 +221,10 @@ int main(int argc, char **args)
   PetscCall(KSPSetUpOnBlocks(ksp));
 
   PetscPreLoadStage("KSPSolve 0");
-  if (trans) PetscCall(KSPSolveTranspose(ksp, b, x));
+  if (trans == PETSC_TRUE) PetscCall(KSPSolveTranspose(ksp, b, x));
   else PetscCall(KSPSolve(ksp, b, x));
 
-  if (permute) PetscCall(VecPermute(x, colperm, PETSC_TRUE));
+  if (permute == PETSC_TRUE) PetscCall(VecPermute(x, colperm, PETSC_TRUE));
 
   PetscCall(CheckResult(&ksp, &A, &b, &x, &colperm));
 
@@ -251,10 +251,10 @@ int main(int argc, char **args)
   PetscCall(KSPSetUpOnBlocks(ksp));
 
   PetscPreLoadStage("KSPSolve 1");
-  if (trans) PetscCall(KSPSolveTranspose(ksp, b, x));
+  if (trans == PETSC_TRUE) PetscCall(KSPSolveTranspose(ksp, b, x));
   else PetscCall(KSPSolve(ksp, b, x));
 
-  if (permute) PetscCall(VecPermute(x, colperm, PETSC_TRUE));
+  if (permute == PETSC_TRUE) PetscCall(VecPermute(x, colperm, PETSC_TRUE));
 
   PetscCall(CheckResult(&ksp, &A, &b, &x, &colperm));
 

@@ -18,9 +18,9 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-m", &m, NULL));
   n = m;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-rectA", &flg));
-  if (flg) n += 2;
+  if (flg == PETSC_TRUE) n += 2;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-rectB", &flg));
-  if (flg) n -= 2;
+  if (flg == PETSC_TRUE) n -= 2;
 
   /* ---------- Assemble matrix and vectors ----------- */
 
@@ -126,13 +126,13 @@ int main(int argc, char **args)
 
   /* -------------------- Test () MatDiagonalScale ------------------ */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-test_diagonalscale", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatDiagonalScale(C, x, y));
     PetscCall(MatView(C, PETSC_VIEWER_STDOUT_WORLD));
   }
   /* -------------------- Test () MatZeroEntries() and MatDuplicate() ------------------ */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-test_zeroentries", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Mat D;
     PetscCall(MatDuplicate(C, MAT_COPY_VALUES, &D));
     PetscCall(MatZeroEntries(D));

@@ -163,7 +163,7 @@ M*/
 
 .seealso: `PetscLogState`, `PetscLogEvent`, `PetscLogStateStageEventIsActive()`
 M*/
-#define PetscLogStateEventCurrentlyActive(state, event) ((state) && PetscLogStateStageEventIsActive(state, (state)->current_stage, event))
+#define PetscLogStateEventCurrentlyActive(state, event) ((state) && PetscLogStateStageEventIsActive(state, (state)->current_stage, event) == PETSC_TRUE)
 
 /* PetscLogHandler with critical methods exposed for speed */
 typedef struct _n_PetscLogHandlerHot {
@@ -375,7 +375,7 @@ PETSC_EXTERN PetscErrorCode PetscLogClassIdGetName(PetscClassId, const char *[])
 @*/
 static inline PetscErrorCode PetscLogEventSync(PetscLogEvent e, MPI_Comm comm)
 {
-  if (PetscLogStateEventCurrentlyActive(petsc_log_state, e)) {
+  if (PetscLogStateEventCurrentlyActive(petsc_log_state, e) == PETSC_TRUE) {
     for (int i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
       PetscLogHandlerHot *h = &PetscLogHandlers[i];
       if (h->eventSync) {
@@ -389,7 +389,7 @@ static inline PetscErrorCode PetscLogEventSync(PetscLogEvent e, MPI_Comm comm)
 
 static inline PetscErrorCode PetscLogEventBegin_Internal(PetscLogEvent e, PetscObject o1, PetscObject o2, PetscObject o3, PetscObject o4)
 {
-  if (PetscLogStateEventCurrentlyActive(petsc_log_state, e)) {
+  if (PetscLogStateEventCurrentlyActive(petsc_log_state, e) == PETSC_TRUE) {
     for (int i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
       PetscLogHandlerHot *h = &PetscLogHandlers[i];
       if (h->eventBegin) {
@@ -428,7 +428,7 @@ M*/
 
 static inline PetscErrorCode PetscLogEventEnd_Internal(PetscLogEvent e, PetscObject o1, PetscObject o2, PetscObject o3, PetscObject o4)
 {
-  if (PetscLogStateEventCurrentlyActive(petsc_log_state, e)) {
+  if (PetscLogStateEventCurrentlyActive(petsc_log_state, e) == PETSC_TRUE) {
     for (int i = 0; i < PETSC_LOG_HANDLER_MAX; i++) {
       PetscLogHandlerHot *h = &PetscLogHandlers[i];
       if (h->eventEnd) {

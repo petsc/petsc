@@ -185,9 +185,9 @@ static PetscErrorCode KSPDGMRESCycle(PetscInt *itcount, KSP ksp)
     PetscCall((*ksp->converged)(ksp, ksp->its, ksp->rnorm, &ksp->reason, ksp->cnvP));
 
     /* Catch error in happy breakdown and signal convergence and break from loop */
-    if (hapend) {
+    if (hapend == PETSC_TRUE) {
       if (!ksp->reason) {
-        PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Reached happy break down, but convergence was not indicated. Residual norm = %g", (double)res);
+        PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "Reached happy break down, but convergence was not indicated. Residual norm = %g", (double)res);
         ksp->reason = KSP_DIVERGED_BREAKDOWN;
         break;
       }
@@ -215,7 +215,7 @@ static PetscErrorCode KSPDGMRESCycle(PetscInt *itcount, KSP ksp)
   if (!ksp->reason && ksp->its < ksp->max_it) {
     test = restart_size * PetscLogReal(ksp->rtol / res) / PetscLogReal(res / res_old);
     /* Compute data for the deflation if the residual rtol will not be reached in the remaining number of steps allowed  */
-    if ((test > dgmres->smv * (ksp->max_it - ksp->its)) || dgmres->force) PetscCall(KSPDGMRESComputeDeflationData(ksp, NULL));
+    if ((test > dgmres->smv * (ksp->max_it - ksp->its)) || dgmres->force == PETSC_TRUE) PetscCall(KSPDGMRESComputeDeflationData(ksp, NULL));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -227,7 +227,7 @@ static PetscErrorCode KSPSolve_DGMRES(KSP ksp)
   PetscBool   guess_zero = ksp->guess_zero;
 
   PetscFunctionBegin;
-  PetscCheck(!ksp->calc_sings || dgmres->Rsvd, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ORDER, "Must call KSPSetComputeSingularValues() before KSPSetUp() is called");
+  PetscCheck(ksp->calc_sings == PETSC_FALSE || dgmres->Rsvd, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ORDER, "Must call KSPSetComputeSingularValues() before KSPSetUp() is called");
 
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)ksp));
   ksp->its        = 0;
@@ -388,7 +388,7 @@ static PetscErrorCode KSPDGMRESUpdateHessenberg(KSP ksp, PetscInt it, PetscBool 
    2) the new column of the Hessenberg matrix
    thus obtaining the updated value of the residual
    */
-  if (!hapend) {
+  if (hapend == PETSC_FALSE) {
     tt = PetscSqrtScalar(PetscConj(*hh) * *hh + PetscConj(*(hh + 1)) * *(hh + 1));
     if (tt == 0.0) {
       ksp->reason = KSP_DIVERGED_NULL;
@@ -463,10 +463,10 @@ static PetscErrorCode KSPView_DGMRES(KSP ksp, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(KSPView_GMRES(ksp, viewer));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "    Adaptive strategy is used: %s\n", PetscBools[dgmres->force]));
     PetscCall(PetscOptionsHasName(((PetscObject)ksp)->options, ((PetscObject)ksp)->prefix, "-ksp_dgmres_harmonic_ritz", &isharmonic));
-    if (isharmonic) {
+    if (isharmonic == PETSC_TRUE) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "   Frequency of extracted eigenvalues = %" PetscInt_FMT " using Harmonic Ritz values \n", dgmres->neig));
     } else {
       PetscCall(PetscViewerASCIIPrintf(viewer, "   Frequency of extracted eigenvalues = %" PetscInt_FMT " using Ritz values \n", dgmres->neig));
@@ -529,9 +529,9 @@ static PetscErrorCode KSPSetFromOptions_DGMRES(KSP ksp, PetscOptionItems PetscOp
   PetscCall(KSPSetFromOptions_GMRES(ksp, PetscOptionsObject));
   PetscOptionsHeadBegin(PetscOptionsObject, "KSP DGMRES Options");
   PetscCall(PetscOptionsInt("-ksp_dgmres_eigen", "Number of smallest eigenvalues to extract at each restart", "KSPDGMRESSetEigen", dgmres->neig, &neig, &flg));
-  if (flg) PetscCall(KSPDGMRESSetEigen(ksp, neig));
+  if (flg == PETSC_TRUE) PetscCall(KSPDGMRESSetEigen(ksp, neig));
   PetscCall(PetscOptionsInt("-ksp_dgmres_max_eigen", "Maximum Number of smallest eigenvalues to extract ", "KSPDGMRESSetMaxEigen", dgmres->max_neig, &max_neig, &flg));
-  if (flg) PetscCall(KSPDGMRESSetMaxEigen(ksp, max_neig));
+  if (flg == PETSC_TRUE) PetscCall(KSPDGMRESSetMaxEigen(ksp, max_neig));
   PetscCall(PetscOptionsReal("-ksp_dgmres_ratio", "Relaxation parameter for the smaller number of matrix-vectors product allowed", "KSPDGMRESSetRatio", dgmres->smv, &dgmres->smv, NULL));
   PetscCall(PetscOptionsBool("-ksp_dgmres_improve", "Improve the computation of eigenvalues by solving a new generalized eigenvalue problem (experimental - not stable at this time)", NULL, dgmres->improve, &dgmres->improve, NULL));
   PetscCall(PetscOptionsBool("-ksp_dgmres_force", "Sets DGMRES always at restart active, i.e do not use the adaptive strategy", "KSPDGMRESForce", dgmres->force, &dgmres->force, NULL));
@@ -554,7 +554,7 @@ static PetscErrorCode KSPDGMRESComputeDeflationData_DGMRES(KSP ksp, PetscInt *Ex
 
   PetscFunctionBegin;
   PetscCall(PetscLogEventBegin(KSP_DGMRESComputeDeflationData, ksp, 0, 0, 0));
-  if (dgmres->neig == 0 || (max_neig < (r + neig1) && !dgmres->improve)) {
+  if (dgmres->neig == 0 || (max_neig < (r + neig1) && dgmres->improve == PETSC_FALSE)) {
     PetscCall(PetscLogEventEnd(KSP_DGMRESComputeDeflationData, ksp, 0, 0, 0));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -582,7 +582,7 @@ static PetscErrorCode KSPDGMRESComputeDeflationData_DGMRES(KSP ksp, PetscInt *Ex
   for (j = 0; j < neig; j++) PetscCall(KSP_PCApplyBAorAB(ksp, XX[j], MX[j], VEC_TEMP_MATOP));
   dgmres->matvecs += neig;
 
-  if ((r + neig1) > max_neig && dgmres->improve) { /* Improve the approximate eigenvectors in X by solving a new generalized eigenvalue -- expensive to do this */
+  if ((r + neig1) > max_neig && dgmres->improve == PETSC_TRUE) { /* Improve the approximate eigenvectors in X by solving a new generalized eigenvalue -- expensive to do this */
     PetscCall(KSPDGMRESImproveEig(ksp, neig));
     PetscCall(PetscLogEventEnd(KSP_DGMRESComputeDeflationData, ksp, 0, 0, 0));
     PetscFunctionReturn(PETSC_SUCCESS); /* We return here since data for M have been improved in KSPDGMRESImproveEig()*/
@@ -686,7 +686,7 @@ static PetscErrorCode KSPDGMRESComputeSchurForm_DGMRES(KSP ksp, PetscInt *neig)
   /* copy the Hessenberg matrix to work space */
   PetscCall(PetscArraycpy(A, dgmres->hes_origin, ldA * ldA));
   PetscCall(PetscOptionsHasName(((PetscObject)ksp)->options, ((PetscObject)ksp)->prefix, "-ksp_dgmres_harmonic_ritz", &flag));
-  if (flag) {
+  if (flag == PETSC_TRUE) {
     /* Compute the matrix H + H^{-T}*h^2_{m+1,m}e_m*e_m^T */
     /* Transpose the Hessenberg matrix */
     PetscCall(PetscMalloc1(bn * bn, &Ht));

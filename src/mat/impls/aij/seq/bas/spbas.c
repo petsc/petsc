@@ -40,13 +40,13 @@ size_t spbas_memory_requirement(spbas_matrix matrix)
   if (matrix.col_idx_type == SPBAS_OFFSET_ARRAY) memreq += matrix.nrows * sizeof(PetscInt);
 
   /* icols[*][*] */
-  if (matrix.block_data) memreq += matrix.n_alloc_icol * sizeof(PetscInt);
+  if (matrix.block_data == PETSC_TRUE) memreq += matrix.n_alloc_icol * sizeof(PetscInt);
   else memreq += matrix.nnz * sizeof(PetscInt);
 
   if (matrix.values) {
     memreq += matrix.nrows * sizeof(PetscScalar *); /* values[*] */
     /* values[*][*] */
-    if (matrix.block_data) memreq += matrix.n_alloc_val * sizeof(PetscScalar);
+    if (matrix.block_data == PETSC_TRUE) memreq += matrix.n_alloc_val * sizeof(PetscScalar);
     else memreq += matrix.nnz * sizeof(PetscScalar);
   }
   return memreq;
@@ -74,7 +74,7 @@ static PetscErrorCode spbas_allocate_pattern(spbas_matrix *result, PetscBool do_
   }
 
   /* If values are given, allocate values array */
-  if (do_values) {
+  if (do_values == PETSC_TRUE) {
     PetscCall(PetscMalloc1(nrows, &result->values));
   } else {
     result->values = NULL;
@@ -100,7 +100,7 @@ static PetscErrorCode spbas_allocate_data(spbas_matrix *result)
   PetscBool block_data = result->block_data;
 
   PetscFunctionBegin;
-  if (block_data) {
+  if (block_data == PETSC_TRUE) {
     /* Allocate the column number array and point to it */
     result->n_alloc_icol = nnz;
 
@@ -110,7 +110,7 @@ static PetscErrorCode spbas_allocate_data(spbas_matrix *result)
     for (i = 1; i < nrows; i++) result->icols[i] = result->icols[i - 1] + result->row_nnz[i - 1];
 
     /* Allocate the value array and point to it */
-    if (do_values) {
+    if (do_values == PETSC_TRUE) {
       result->n_alloc_val = nnz;
 
       PetscCall(PetscMalloc1(nnz, &result->alloc_val));
@@ -123,7 +123,7 @@ static PetscErrorCode spbas_allocate_data(spbas_matrix *result)
       r_nnz = result->row_nnz[i];
       PetscCall(PetscMalloc1(r_nnz, &result->icols[i]));
     }
-    if (do_values) {
+    if (do_values == PETSC_TRUE) {
       for (i = 0; i < nrows; i++) {
         r_nnz = result->row_nnz[i];
         PetscCall(PetscMalloc1(r_nnz, &result->values[i]));
@@ -300,14 +300,14 @@ PetscErrorCode spbas_compress_pattern(PetscInt *irow_in, PetscInt *icol_in, Pets
   /* Calculate needed memory */
   B->n_alloc_icol = 0;
   for (i = 0; i < nrows; i++) {
-    if (used[i]) B->n_alloc_icol += B->row_nnz[i];
+    if (used[i] == PETSC_TRUE) B->n_alloc_icol += B->row_nnz[i];
   }
   PetscCall(PetscMalloc1(B->n_alloc_icol, &B->alloc_icol));
 
   /* Fill in the diagonal offsets for the rows which store their own data */
   ptr = 0;
   for (i = 0; i < B->nrows; i++) {
-    if (used[i]) {
+    if (used[i] == PETSC_TRUE) {
       B->icols[i] = &B->alloc_icol[ptr];
       icols       = &icol_in[irow_in[i]];
       row_nnz     = B->row_nnz[i];
@@ -350,7 +350,7 @@ PetscErrorCode spbas_delete(spbas_matrix matrix)
   PetscInt i;
 
   PetscFunctionBegin;
-  if (matrix.block_data) {
+  if (matrix.block_data == PETSC_TRUE) {
     PetscCall(PetscFree(matrix.alloc_icol));
     if (matrix.values) PetscCall(PetscFree(matrix.alloc_val));
   } else {
@@ -390,7 +390,7 @@ PetscErrorCode spbas_matrix_to_crs(spbas_matrix matrix_A, MatScalar **val_out, P
   PetscCall(PetscMalloc1(nnz, &icol));
   *icol_out = icol;
   *irow_out = irow;
-  if (do_values) {
+  if (do_values == PETSC_TRUE) {
     PetscCall(PetscMalloc1(nnz, &val));
     *val_out  = val;
     *icol_out = icol;
@@ -404,7 +404,7 @@ PetscErrorCode spbas_matrix_to_crs(spbas_matrix matrix_A, MatScalar **val_out, P
     irow[i + 1] = i0 + r_nnz;
     icol_A      = matrix_A.icols[i];
 
-    if (do_values) {
+    if (do_values == PETSC_TRUE) {
       val_A = matrix_A.values[i];
       for (j = 0; j < r_nnz; j++) {
         icol[i0 + j] = icol_A[j];
@@ -636,23 +636,23 @@ static PetscErrorCode spbas_apply_reordering_rows(spbas_matrix *matrix_A, const 
   PetscFunctionBegin;
   PetscCheck(matrix_A->col_idx_type == SPBAS_DIAGONAL_OFFSETS, PETSC_COMM_SELF, PETSC_ERR_SUP_SYS, "must have diagonal offsets in pattern");
 
-  if (do_values) PetscCall(PetscMalloc1(nrows, &vals));
+  if (do_values == PETSC_TRUE) PetscCall(PetscMalloc1(nrows, &vals));
   PetscCall(PetscMalloc1(nrows, &row_nnz));
   PetscCall(PetscMalloc1(nrows, &icols));
 
   for (i = 0; i < nrows; i++) {
     ip = permutation[i];
-    if (do_values) vals[i] = matrix_A->values[ip];
+    if (do_values == PETSC_TRUE) vals[i] = matrix_A->values[ip];
     icols[i]   = matrix_A->icols[ip];
     row_nnz[i] = matrix_A->row_nnz[ip];
     for (j = 0; j < row_nnz[i]; j++) icols[i][j] += ip - i;
   }
 
-  if (do_values) PetscCall(PetscFree(matrix_A->values));
+  if (do_values == PETSC_TRUE) PetscCall(PetscFree(matrix_A->values));
   PetscCall(PetscFree(matrix_A->icols));
   PetscCall(PetscFree(matrix_A->row_nnz));
 
-  if (do_values) matrix_A->values = vals;
+  if (do_values == PETSC_TRUE) matrix_A->values = vals;
   matrix_A->icols   = icols;
   matrix_A->row_nnz = row_nnz;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -677,7 +677,7 @@ static PetscErrorCode spbas_apply_reordering_cols(spbas_matrix *matrix_A, const 
   for (i = 0; i < nrows; i++) {
     icols   = matrix_A->icols[i];
     row_nnz = matrix_A->row_nnz[i];
-    if (do_values) vals = matrix_A->values[i];
+    if (do_values == PETSC_TRUE) vals = matrix_A->values[i];
 
     for (j = 0; j < row_nnz; j++) icols[j] = permutation[i + icols[j]] - i;
     PetscCall(spbas_mergesort(row_nnz, icols, vals));
@@ -844,7 +844,7 @@ PetscErrorCode spbas_keep_upper(spbas_matrix *inout_matrix)
   PetscInt jstart;
 
   PetscFunctionBegin;
-  PetscCheck(!inout_matrix->block_data, PETSC_COMM_SELF, PETSC_ERR_SUP_SYS, "Not yet for block data matrices");
+  PetscCheck(inout_matrix->block_data == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_SUP_SYS, "Not yet for block data matrices");
   for (PetscInt i = 0; i < inout_matrix->nrows; i++) {
     for (jstart = 0; (jstart < inout_matrix->row_nnz[i]) && (inout_matrix->icols[i][jstart] < 0); jstart++) { }
     if (jstart > 0) {

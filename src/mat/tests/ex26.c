@@ -12,7 +12,7 @@ PetscErrorCode DumpCSR(Mat A, PetscInt shift, PetscBool symmetric, PetscBool com
   PetscFunctionBeginUser;
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQBAIJ, &isseqbaij));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQSBAIJ, &isseqsbaij));
-  if (isseqbaij || isseqsbaij) PetscCall(MatGetBlockSize(A, &bs));
+  if (isseqbaij == PETSC_TRUE || isseqsbaij == PETSC_TRUE) PetscCall(MatGetBlockSize(A, &bs));
   PetscCall(MatGetType(A, &type));
   PetscCall(MatGetRowIJ(A, shift, symmetric, compressed, &nr, &ia, &ja, &done));
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "===========================================================\n"));

@@ -186,7 +186,7 @@ int main(int argc, char **argv)
       /* Loewner checks */
       PetscBool ge1 = LoewnerGE(Mread, M1mat, 1e-10);
       PetscBool ge2 = LoewnerGE(Mread, M2mat, 1e-10);
-      PetscCheck(ge1 && ge2, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Intersection not >= inputs in Loewner order");
+      PetscCheck(ge1 == PETSC_TRUE && ge2 == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Intersection not >= inputs in Loewner order");
 
       /* Exact match for aligned eigenbasis */
       PetscScalar maxdiff = 0.0;
@@ -224,7 +224,7 @@ int main(int argc, char **argv)
 
         PetscBool ge1 = LoewnerGE(Mread, M1mat, 1e-10);
         PetscBool ge2 = LoewnerGE(Mread, M2mat, 1e-10);
-        PetscCheck(ge1 && ge2, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Intersection not >= inputs (misaligned)");
+        PetscCheck(ge1 == PETSC_TRUE && ge2 == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Intersection not >= inputs (misaligned)");
       }
     }
     PetscCall(VecRestoreArrayRead(mcap, &ar2));

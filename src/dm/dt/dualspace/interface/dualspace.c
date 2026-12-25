@@ -134,9 +134,9 @@ PetscErrorCode PetscDualSpaceSetType(PetscDualSpace sp, PetscDualSpaceType name)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCDUALSPACE_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)sp, name, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
-  if (!PetscDualSpaceRegisterAllCalled) PetscCall(PetscDualSpaceRegisterAll());
+  if (PetscDualSpaceRegisterAllCalled == PETSC_FALSE) PetscCall(PetscDualSpaceRegisterAll());
   PetscCall(PetscFunctionListFind(PetscDualSpaceList, name, &r));
   PetscCheck(r, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscDualSpace type: %s", name);
 
@@ -168,7 +168,7 @@ PetscErrorCode PetscDualSpaceGetType(PetscDualSpace sp, PetscDualSpaceType *name
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCDUALSPACE_CLASSID, 1);
   PetscAssertPointer(name, 2);
-  if (!PetscDualSpaceRegisterAllCalled) PetscCall(PetscDualSpaceRegisterAll());
+  if (PetscDualSpaceRegisterAllCalled == PETSC_FALSE) PetscCall(PetscDualSpaceRegisterAll());
   *name = ((PetscObject)sp)->type_name;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -254,7 +254,7 @@ PetscErrorCode PetscDualSpaceView(PetscDualSpace sp, PetscViewer v)
   if (v) PetscValidHeaderSpecific(v, PETSC_VIEWER_CLASSID, 2);
   if (!v) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)sp), &v));
   PetscCall(PetscObjectTypeCompare((PetscObject)v, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscDualSpaceView_ASCII(sp, v));
+  if (isascii == PETSC_TRUE) PetscCall(PetscDualSpaceView_ASCII(sp, v));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -295,18 +295,18 @@ PetscErrorCode PetscDualSpaceSetFromOptions(PetscDualSpace sp)
   PetscValidHeaderSpecific(sp, PETSCDUALSPACE_CLASSID, 1);
   if (!((PetscObject)sp)->type_name) defaultType = PETSCDUALSPACELAGRANGE;
   else defaultType = ((PetscObject)sp)->type_name;
-  if (!PetscSpaceRegisterAllCalled) PetscCall(PetscSpaceRegisterAll());
+  if (PetscSpaceRegisterAllCalled == PETSC_FALSE) PetscCall(PetscSpaceRegisterAll());
 
   PetscObjectOptionsBegin((PetscObject)sp);
   PetscCall(PetscOptionsFList("-petscdualspace_type", "Dual space", "PetscDualSpaceSetType", PetscDualSpaceList, defaultType, name, sizeof(name), &flg));
-  if (flg) PetscCall(PetscDualSpaceSetType(sp, name));
+  if (flg == PETSC_TRUE) PetscCall(PetscDualSpaceSetType(sp, name));
   else if (!((PetscObject)sp)->type_name) PetscCall(PetscDualSpaceSetType(sp, defaultType));
   PetscCall(PetscOptionsBoundedInt("-petscdualspace_order", "The approximation order", "PetscDualSpaceSetOrder", sp->order, &sp->order, NULL, 0));
   PetscCall(PetscOptionsInt("-petscdualspace_form_degree", "The form degree of the dofs", "PetscDualSpaceSetFormDegree", sp->k, &sp->k, NULL));
   PetscCall(PetscOptionsBoundedInt("-petscdualspace_components", "The number of components", "PetscDualSpaceSetNumComponents", sp->Nc, &sp->Nc, NULL, 1));
   PetscTryTypeMethod(sp, setfromoptions, PetscOptionsObject);
   PetscCall(PetscOptionsEnum("-petscdualspace_refcell", "Reference cell shape", "PetscDualSpaceSetReferenceCell", DMPolytopeTypes, (PetscEnum)refCell, (PetscEnum *)&refCell, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     DM K;
 
     PetscCall(DMPlexCreateReferenceCell(PETSC_COMM_SELF, refCell, &K));
@@ -337,12 +337,12 @@ PetscErrorCode PetscDualSpaceSetUp(PetscDualSpace sp)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCDUALSPACE_CLASSID, 1);
-  if (sp->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (sp->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogEventBegin(PETSCDUALSPACE_SetUp, sp, 0, 0, 0));
   sp->setupcalled = PETSC_TRUE;
   PetscTryTypeMethod(sp, setup);
   PetscCall(PetscLogEventEnd(PETSCDUALSPACE_SetUp, sp, 0, 0, 0));
-  if (sp->setfromoptionscalled) PetscCall(PetscDualSpaceViewFromOptions(sp, NULL, "-petscdualspace_view"));
+  if (sp->setfromoptionscalled == PETSC_TRUE) PetscCall(PetscDualSpaceViewFromOptions(sp, NULL, "-petscdualspace_view"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -537,7 +537,7 @@ PetscErrorCode PetscDualSpaceSetDM(PetscDualSpace sp, DM dm)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCDUALSPACE_CLASSID, 1);
   PetscValidHeaderSpecific(dm, DM_CLASSID, 2);
-  PetscCheck(!sp->setupcalled, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONGSTATE, "Cannot change DM after dualspace is set up");
+  PetscCheck(sp->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONGSTATE, "Cannot change DM after dualspace is set up");
   PetscCall(PetscObjectReference((PetscObject)dm));
   if (sp->dm && sp->dm != dm) PetscCall(PetscDualSpaceClearDMData_Internal(sp, sp->dm));
   PetscCall(DMDestroy(&sp->dm));
@@ -586,7 +586,7 @@ PetscErrorCode PetscDualSpaceSetOrder(PetscDualSpace sp, PetscInt order)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCDUALSPACE_CLASSID, 1);
-  PetscCheck(!sp->setupcalled, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONGSTATE, "Cannot change order after dualspace is set up");
+  PetscCheck(sp->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONGSTATE, "Cannot change order after dualspace is set up");
   sp->order = order;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -631,7 +631,7 @@ PetscErrorCode PetscDualSpaceSetNumComponents(PetscDualSpace sp, PetscInt Nc)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCDUALSPACE_CLASSID, 1);
-  PetscCheck(!sp->setupcalled, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONGSTATE, "Cannot change number of components after dualspace is set up");
+  PetscCheck(sp->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONGSTATE, "Cannot change number of components after dualspace is set up");
   sp->Nc = Nc;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -779,7 +779,7 @@ PetscErrorCode PetscDualSpaceGetNumDof(PetscDualSpace sp, const PetscInt *numDof
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCDUALSPACE_CLASSID, 1);
   PetscAssertPointer(numDof, 2);
-  PetscCheck(sp->uniform, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "A non-uniform space does not have a fixed number of dofs for each height");
+  PetscCheck(sp->uniform == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "A non-uniform space does not have a fixed number of dofs for each height");
   if (!sp->numDof) {
     DM           dm;
     PetscInt     depth;
@@ -1151,7 +1151,7 @@ PetscErrorCode PetscDualSpaceApplyDefault(PetscDualSpace sp, PetscInt f, PetscRe
   isAffine = cgeom->isAffine;
   dE       = cgeom->dimEmbed;
   for (q = 0; q < Nq; ++q) {
-    if (isAffine) {
+    if (isAffine == PETSC_TRUE) {
       CoordinatesRefToReal(dE, cgeom->dim, cgeom->xi, cgeom->v, cgeom->J, &points[q * dim], x);
       PetscCall((*func)(dE, time, x, Nc, val, ctx));
     } else {
@@ -1614,7 +1614,7 @@ PetscErrorCode PetscDualSpaceGetHeightSubspace(PetscDualSpace sp, PetscInt heigh
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCDUALSPACE_CLASSID, 1);
   PetscAssertPointer(subsp, 3);
-  PetscCheck(sp->uniform, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "A non-uniform dual space does not have a single dual space at each height");
+  PetscCheck(sp->uniform == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "A non-uniform dual space does not have a single dual space at each height");
   *subsp = NULL;
   dm     = sp->dm;
   PetscCall(DMPlexGetDepth(dm, &depth));
@@ -1807,7 +1807,7 @@ PetscErrorCode PetscDualSpaceSetFormDegree(PetscDualSpace dsp, PetscInt k)
 
   PetscFunctionBeginHot;
   PetscValidHeaderSpecific(dsp, PETSCDUALSPACE_CLASSID, 1);
-  PetscCheck(!dsp->setupcalled, PetscObjectComm((PetscObject)dsp), PETSC_ERR_ARG_WRONGSTATE, "Cannot change number of components after dualspace is set up");
+  PetscCheck(dsp->setupcalled == PETSC_FALSE, PetscObjectComm((PetscObject)dsp), PETSC_ERR_ARG_WRONGSTATE, "Cannot change number of components after dualspace is set up");
   dim = dsp->dm->dim;
   PetscCheck((k >= -dim && k <= dim) || k == PETSC_FORM_DEGREE_UNDEFINED, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unsupported %" PetscInt_FMT "-form on %" PetscInt_FMT "-dimensional reference cell", PetscAbsInt(k), dim);
   dsp->k = k;
@@ -1888,7 +1888,7 @@ PetscErrorCode PetscDualSpaceTransform(PetscDualSpace dsp, PetscDualSpaceTransfo
   if (!dsp->k) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscDTBinomialInt(dim, PetscAbsInt(dsp->k), &Nk));
   /* TODO: use fegeom->isAffine */
-  PetscCall(PetscDTAltVPullbackMatrix(dim, dim, isInverse ? fegeom->J : fegeom->invJ, dsp->k, Jstar));
+  PetscCall(PetscDTAltVPullbackMatrix(dim, dim, isInverse == PETSC_TRUE ? fegeom->J : fegeom->invJ, dsp->k, Jstar));
   for (v = 0; v < Nv; ++v) {
     switch (Nk) {
     case 1:
@@ -1969,7 +1969,7 @@ PetscErrorCode PetscDualSpaceTransformGradient(PetscDualSpace dsp, PetscDualSpac
   case IDENTITY_TRANSFORM:
     break;
   case COVARIANT_PIOLA_TRANSFORM: /* Covariant Piola mapping $\sigma^*(F) = J^{-T} F \circ \phi^{-1)$ */
-    if (isInverse) {
+    if (isInverse == PETSC_TRUE) {
       for (v = 0; v < Nv; ++v) {
         for (d = 0; d < dim; ++d) {
           switch (dim) {
@@ -2002,7 +2002,7 @@ PetscErrorCode PetscDualSpaceTransformGradient(PetscDualSpace dsp, PetscDualSpac
     }
     break;
   case CONTRAVARIANT_PIOLA_TRANSFORM: /* Contravariant Piola mapping $\sigma^*(F) = \frac{1}{|\det J|} J F \circ \phi^{-1}$ */
-    if (isInverse) {
+    if (isInverse == PETSC_TRUE) {
       for (v = 0; v < Nv; ++v) {
         for (d = 0; d < dim; ++d) {
           switch (dim) {

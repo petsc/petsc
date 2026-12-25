@@ -309,7 +309,7 @@ int main(int argc, char **argv)
     PetscCall(DMDAVecRestoreKokkosOffsetViewWrite(ctx.da, U, &UU));
   }
 
-  if (viewinitial) {
+  if (viewinitial == PETSC_TRUE) {
     PetscCall(VecView(U, NULL));
     PetscCall(VecView(F, NULL));
   }

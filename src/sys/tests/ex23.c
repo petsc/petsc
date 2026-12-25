@@ -21,7 +21,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-foo_max_steps", &foo_max_steps, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-snes_max_it", &snes_max_it, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-bar_max_it", &bar_max_it, NULL));
-  PetscCall(PetscPrintf(PETSC_COMM_WORLD, "-ts_view = %s\n-ts_max_time = %f\n-ts_max_steps = %" PetscInt_FMT "\n-snes_max_it = %" PetscInt_FMT "\n", ts_view ? "true" : "false", (double)ts_max_time, ts_max_steps, snes_max_it));
+  PetscCall(PetscPrintf(PETSC_COMM_WORLD, "-ts_view = %s\n-ts_max_time = %f\n-ts_max_steps = %" PetscInt_FMT "\n-snes_max_it = %" PetscInt_FMT "\n", ts_view == PETSC_TRUE ? "true" : "false", (double)ts_max_time, ts_max_steps, snes_max_it));
   PetscCall(PetscFinalize());
   return 0;
 }

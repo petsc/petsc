@@ -99,7 +99,7 @@
       for (int i = 0; i < a->num_entries; i++) { \
         PetscBool is_equal; \
         PetscCall((*equal)(&a->array[i], key, &is_equal)); \
-        if (is_equal) { \
+        if (is_equal == PETSC_TRUE) { \
           *idx_p = i; \
           break; \
         } \

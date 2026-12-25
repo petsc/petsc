@@ -34,10 +34,10 @@ PetscErrorCode MatDenseGetLocalMatrix(Mat A, Mat *B)
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
   PetscAssertPointer(B, 2);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIDENSE, &flg));
-  if (flg) *B = mat->A;
+  if (flg == PETSC_TRUE) *B = mat->A;
   else {
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQDENSE, &flg));
-    PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not for matrix type %s", ((PetscObject)A)->type_name);
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not for matrix type %s", ((PetscObject)A)->type_name);
     *B = A;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -111,15 +111,15 @@ static PetscErrorCode MatGetDiagonalBlock_MPIDense(Mat A, Mat *a)
 
   PetscFunctionBegin;
   PetscCall(MatHasCongruentLayouts(A, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only square matrices supported.");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only square matrices supported.");
   PetscCall(PetscObjectQuery((PetscObject)A, "DiagonalBlock", (PetscObject *)&B));
   if (!B) { /* This should use MatDenseGetSubMatrix (not create), but we would need a call like MatRestoreDiagonalBlock */
 #if PetscDefined(HAVE_CUDA)
     PetscCall(PetscObjectTypeCompare((PetscObject)mdn->A, MATSEQDENSECUDA, &flg));
-    PetscCheck(!flg, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not coded for %s. Send an email to petsc-dev@mcs.anl.gov to request this feature", MATSEQDENSECUDA);
+    PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not coded for %s. Send an email to petsc-dev@mcs.anl.gov to request this feature", MATSEQDENSECUDA);
 #elif PetscDefined(HAVE_HIP)
     PetscCall(PetscObjectTypeCompare((PetscObject)mdn->A, MATSEQDENSEHIP, &flg));
-    PetscCheck(!flg, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not coded for %s. Send an email to petsc-dev@mcs.anl.gov to request this feature", MATSEQDENSEHIP);
+    PetscCheck(flg == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not coded for %s. Send an email to petsc-dev@mcs.anl.gov to request this feature", MATSEQDENSEHIP);
 #endif
     PetscCall(PetscObjectGetComm((PetscObject)mdn->A, &comm));
     PetscCall(MatCreate(comm, &B));
@@ -147,7 +147,7 @@ static PetscErrorCode MatSetValues_MPIDense(Mat mat, PetscInt m, const PetscInt 
     PetscCheck(idxm[i] < mat->rmap->N, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Row too large");
     if (idxm[i] >= rstart && idxm[i] < rend) {
       row = idxm[i] - rstart;
-      if (roworiented) {
+      if (roworiented == PETSC_TRUE) {
         PetscCall(MatSetValues(A->A, 1, &row, n, idxn, PetscSafePointerPlusOffset(v, i * n), addv));
       } else {
         for (j = 0; j < n; j++) {
@@ -156,9 +156,9 @@ static PetscErrorCode MatSetValues_MPIDense(Mat mat, PetscInt m, const PetscInt 
           PetscCall(MatSetValues(A->A, 1, &row, 1, &idxn[j], PetscSafePointerPlusOffset(v, i + j * m), addv));
         }
       }
-    } else if (!A->donotstash) {
+    } else if (A->donotstash == PETSC_FALSE) {
       mat->assembled = PETSC_FALSE;
-      if (roworiented) {
+      if (roworiented == PETSC_TRUE) {
         PetscCall(MatStashValuesRow_Private(&mat->stash, idxm[i], n, idxn, PetscSafePointerPlusOffset(v, i * n), PETSC_FALSE));
       } else {
         PetscCall(MatStashValuesCol_Private(&mat->stash, idxm[i], n, idxn, PetscSafePointerPlusOffset(v, i), m, PETSC_FALSE));
@@ -184,7 +184,7 @@ static PetscErrorCode MatGetValues_MPIDense(Mat mat, PetscInt m, const PetscInt 
     for (j = 0; j < n; j++) {
       if (idxn[j] < 0) continue; /* negative column */
       PetscCheck(idxn[j] < mat->cmap->N, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Column too large");
-      value = roworiented ? &v[j + i * n] : &v[i + j * m];
+      value = roworiented == PETSC_TRUE ? &v[j + i * n] : &v[i + j * m];
       PetscCall(MatGetValues(mdn->A, 1, &row, 1, &idxn[j], value));
     }
   }
@@ -215,11 +215,11 @@ static PetscErrorCode MatDenseSetLDA_MPIDense(Mat A, PetscInt lda)
 #if PetscDefined(HAVE_CUDA)
     PetscBool iscuda;
     PetscCall(PetscObjectTypeCompare((PetscObject)A, MATMPIDENSECUDA, &iscuda));
-    if (iscuda) mtype = MATSEQDENSECUDA;
+    if (iscuda == PETSC_TRUE) mtype = MATSEQDENSECUDA;
 #elif PetscDefined(HAVE_HIP)
     PetscBool iship;
     PetscCall(PetscObjectTypeCompare((PetscObject)A, MATMPIDENSEHIP, &iship));
-    if (iship) mtype = MATSEQDENSEHIP;
+    if (iship == PETSC_TRUE) mtype = MATSEQDENSEHIP;
 #endif
     PetscCall(MatSetType(a->A, mtype));
   }
@@ -385,7 +385,7 @@ static PetscErrorCode MatAssemblyBegin_MPIDense(Mat mat, MatAssemblyType mode)
   PetscInt      nstash, reallocs;
 
   PetscFunctionBegin;
-  if (mdn->donotstash || mat->nooffprocentries) PetscFunctionReturn(PETSC_SUCCESS);
+  if (mdn->donotstash == PETSC_TRUE || mat->nooffprocentries == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(MatStashScatterBegin_Private(mat, &mat->stash, mat->rmap->range));
   PetscCall(MatStashGetInfo_Private(&mat->stash, &nstash, &reallocs));
@@ -401,7 +401,7 @@ static PetscErrorCode MatAssemblyEnd_MPIDense(Mat mat, MatAssemblyType mode)
   PetscScalar  *val;
 
   PetscFunctionBegin;
-  if (!mdn->donotstash && !mat->nooffprocentries) {
+  if (mdn->donotstash == PETSC_FALSE && mat->nooffprocentries == PETSC_FALSE) {
     /*  wait on receives */
     while (1) {
       PetscCall(MatStashScatterGetMesg_Private(&mat->stash, &n, &row, &col, &val, &flg));
@@ -584,7 +584,7 @@ static PetscErrorCode MatMultHermitianTransposeColumnRange_MPIDense(Mat A, Vec x
   c_end_local   = PetscMin(c_end, r_end);
   PetscCall(VecGetArrayAndMemType(yy, &ay, &aymtype));
   if (c_end_local > c_start_local) {
-    if (PetscMemTypeHost(aymtype)) {
+    if (PetscMemTypeHost(aymtype) == PETSC_TRUE) {
       PetscCall(PetscArrayzero(&ay[c_start_local], (size_t)(c_end_local - c_start_local)));
     } else {
       PetscDeviceContext dctx;
@@ -613,7 +613,7 @@ static PetscErrorCode MatMultTransposeKernel_MPIDense(Mat A, Vec xx, Vec yy, Pet
   PetscFunctionBegin;
   if (!a->Mvctx) PetscCall(MatSetUpMultiply_MPIDense(A));
   PetscCall(VecSet(yy, 0.0));
-  if (herm) PetscUseTypeMethod(a->A, multhermitiantranspose, xx, a->lvec);
+  if (herm == PETSC_TRUE) PetscUseTypeMethod(a->A, multhermitiantranspose, xx, a->lvec);
   else PetscUseTypeMethod(a->A, multtranspose, xx, a->lvec);
   PetscCall(VecGetArrayReadAndMemType(a->lvec, &ax, &axmtype));
   PetscCall(VecGetArrayAndMemType(yy, &ay, &aymtype));
@@ -655,7 +655,7 @@ static PetscErrorCode MatMultTransposeAddKernel_MPIDense(Mat A, Vec xx, Vec yy, 
   PetscFunctionBegin;
   if (!a->Mvctx) PetscCall(MatSetUpMultiply_MPIDense(A));
   PetscCall(VecCopy(yy, zz));
-  if (herm) PetscUseTypeMethod(a->A, multhermitiantranspose, xx, a->lvec);
+  if (herm == PETSC_TRUE) PetscUseTypeMethod(a->A, multhermitiantranspose, xx, a->lvec);
   else PetscUseTypeMethod(a->A, multtranspose, xx, a->lvec);
   PetscCall(VecGetArrayReadAndMemType(a->lvec, &ax, &axmtype));
   PetscCall(VecGetArrayAndMemType(zz, &ay, &aymtype));
@@ -832,7 +832,7 @@ static PetscErrorCode MatView_MPIDense_ASCIIorDraworSocket(Mat mat, PetscViewer 
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)mat), &rank));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerGetType(viewer, &vtype));
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
@@ -848,13 +848,13 @@ static PetscErrorCode MatView_MPIDense_ASCIIorDraworSocket(Mat mat, PetscViewer 
     } else if (format == PETSC_VIEWER_ASCII_INFO) {
       PetscFunctionReturn(PETSC_SUCCESS);
     }
-  } else if (isdraw) {
+  } else if (isdraw == PETSC_TRUE) {
     PetscDraw draw;
     PetscBool isnull;
 
     PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
     PetscCall(PetscDrawIsNull(draw, &isnull));
-    if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+    if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   {
@@ -910,8 +910,8 @@ static PetscErrorCode MatView_MPIDense(Mat mat, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSOCKET, &issocket));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
 
-  if (isascii || issocket || isdraw) PetscCall(MatView_MPIDense_ASCIIorDraworSocket(mat, viewer));
-  else if (isbinary) PetscCall(MatView_Dense_Binary(mat, viewer));
+  if (isascii == PETSC_TRUE || issocket == PETSC_TRUE || isdraw == PETSC_TRUE) PetscCall(MatView_MPIDense_ASCIIorDraworSocket(mat, viewer));
+  else if (isbinary == PETSC_TRUE) PetscCall(MatView_Dense_Binary(mat, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1112,7 +1112,7 @@ static PetscErrorCode MatSetUp_MPIDense(Mat A)
   PetscFunctionBegin;
   PetscCall(PetscLayoutSetUp(A->rmap));
   PetscCall(PetscLayoutSetUp(A->cmap));
-  if (!A->preallocated) PetscCall(MatMPIDenseSetPreallocation(A, NULL));
+  if (A->preallocated == PETSC_FALSE) PetscCall(MatMPIDenseSetPreallocation(A, NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1381,12 +1381,12 @@ static PetscErrorCode MatMPIDenseSetPreallocation_MPIDense(Mat mat, PetscScalar 
 #if PetscDefined(HAVE_CUDA)
   PetscBool iscuda;
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATMPIDENSECUDA, &iscuda));
-  if (iscuda) mtype = MATSEQDENSECUDA;
+  if (iscuda == PETSC_TRUE) mtype = MATSEQDENSECUDA;
 #endif
 #if PetscDefined(HAVE_HIP)
   PetscBool iship;
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATMPIDENSEHIP, &iship));
-  if (iship) mtype = MATSEQDENSEHIP;
+  if (iship == PETSC_TRUE) mtype = MATSEQDENSEHIP;
 #endif
   PetscCall(MatSetType(a->A, mtype));
   PetscCall(MatSeqDenseSetPreallocation(a->A, data));
@@ -2035,10 +2035,10 @@ static PetscErrorCode MatLoad_MPIDense(Mat newMat, PetscViewer viewer)
 #if PetscDefined(HAVE_HDF5)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
 #endif
-  if (isbinary) {
+  if (isbinary == PETSC_TRUE) {
     PetscCall(MatLoad_Dense_Binary(newMat, viewer));
 #if PetscDefined(HAVE_HDF5)
-  } else if (ishdf5) {
+  } else if (ishdf5 == PETSC_TRUE) {
     PetscCall(MatLoad_Dense_HDF5(newMat, viewer));
 #endif
   } else SETERRQ(PetscObjectComm((PetscObject)newMat), PETSC_ERR_SUP, "Viewer type %s not yet supported for reading %s matrices", ((PetscObject)viewer)->type_name, ((PetscObject)newMat)->type_name);
@@ -2564,7 +2564,7 @@ static PetscErrorCode MatMatMultSymbolic_MPIDense_MPIDense(Mat A, Mat B, PetscRe
              A->rmap->rstart, A->rmap->rend, B->rmap->rstart, B->rmap->rend);
 
   PetscCall(PetscStrcmp(product->alg, "petsc", &flg));
-  alg = flg ? 0 : 1;
+  alg = flg == PETSC_TRUE ? 0 : 1;
 
   /* the local product workspace uses the VecType of the output Mat */
   PetscCall(PetscObjectObjectTypeCompare((PetscObject)A, (PetscObject)C, &flg));
@@ -2623,13 +2623,13 @@ static PetscErrorCode MatProductSetFromOptions_MPIDense_AB(Mat C)
   /* Set default algorithm */
   alg = 0; /* default is PETSc */
   PetscCall(PetscStrcmp(product->alg, "default", &flg));
-  if (flg) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
+  if (flg == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
   /* Get runtime option */
   PetscOptionsBegin(PetscObjectComm((PetscObject)C), ((PetscObject)C)->prefix, "MatProduct_AB", "Mat");
   PetscCall(PetscOptionsEList("-mat_product_algorithm", "Algorithmic approach", "MatProduct_AB", algTypes, nalg, algTypes[alg], &alg, &flg));
   PetscOptionsEnd();
-  if (flg) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
+  if (flg == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
   C->ops->matmultsymbolic = MatMatMultSymbolic_MPIDense_MPIDense;
   C->ops->productsymbolic = MatProductSymbolic_AB;
@@ -2667,10 +2667,10 @@ static PetscErrorCode MatProductSetFromOptions_MPIDense_ABt(Mat C)
   /* Set default algorithm */
   alg = 0; /* default is allgatherv */
   PetscCall(PetscStrcmp(product->alg, "default", &flg));
-  if (flg) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
+  if (flg == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
   /* Get runtime option */
-  if (product->api_user) {
+  if (product->api_user == PETSC_TRUE) {
     PetscOptionsBegin(PetscObjectComm((PetscObject)C), ((PetscObject)C)->prefix, "MatMatTransposeMult", "Mat");
     PetscCall(PetscOptionsEList("-matmattransmult_mpidense_mpidense_via", "Algorithmic approach", "MatMatTransposeMult", algTypes, nalg, algTypes[alg], &alg, &flg));
     PetscOptionsEnd();
@@ -2679,7 +2679,7 @@ static PetscErrorCode MatProductSetFromOptions_MPIDense_ABt(Mat C)
     PetscCall(PetscOptionsEList("-mat_product_algorithm", "Algorithmic approach", "MatProduct_ABt", algTypes, nalg, algTypes[alg], &alg, &flg));
     PetscOptionsEnd();
   }
-  if (flg) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
+  if (flg == PETSC_TRUE) PetscCall(MatProductSetAlgorithm(C, algTypes[alg]));
 
   C->ops->mattransposemultsymbolic = MatMatTransposeMultSymbolic_MPIDense_MPIDense;
   C->ops->productsymbolic          = MatProductSymbolic_ABt;

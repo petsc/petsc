@@ -75,7 +75,7 @@ PetscErrorCode MatTranspose_SeqAIJ(Mat A, MatReuse reuse, Mat *B)
 
   PetscCall(MatSeqAIJGetArrayRead(A, &av));
   aa = av;
-  if (reuse == MAT_INITIAL_MATRIX || reuse == MAT_INPLACE_MATRIX || nonzerochange) {
+  if (reuse == MAT_INITIAL_MATRIX || reuse == MAT_INPLACE_MATRIX || nonzerochange == PETSC_TRUE) {
     /* Allocate space for symbolic transpose info and work array */
     PetscCall(PetscCalloc1(an + 1, &ati));
     PetscCall(PetscMalloc1(ai[am], &atj));
@@ -120,7 +120,7 @@ PetscErrorCode MatTranspose_SeqAIJ(Mat A, MatReuse reuse, Mat *B)
   PetscCall(MatSeqAIJRestoreArrayRead(A, &av));
   if (reuse == MAT_REUSE_MATRIX) PetscCall(PetscObjectStateIncrease((PetscObject)*B));
 
-  if (reuse == MAT_INITIAL_MATRIX || reuse == MAT_INPLACE_MATRIX || nonzerochange) {
+  if (reuse == MAT_INITIAL_MATRIX || reuse == MAT_INPLACE_MATRIX || nonzerochange == PETSC_TRUE) {
     PetscCall(MatCreateSeqAIJWithArrays(PetscObjectComm((PetscObject)A), an, am, ati, atj, ata, &At));
     PetscCall(MatSetBlockSizes(At, A->cmap->bs, A->rmap->bs));
     PetscCall(MatSetType(At, ((PetscObject)A)->type_name));
@@ -131,9 +131,9 @@ PetscErrorCode MatTranspose_SeqAIJ(Mat A, MatReuse reuse, Mat *B)
     at->maxnz   = ati[an];
   }
 
-  if (reuse == MAT_INITIAL_MATRIX || (reuse == MAT_REUSE_MATRIX && !nonzerochange)) {
+  if (reuse == MAT_INITIAL_MATRIX || (reuse == MAT_REUSE_MATRIX && nonzerochange == PETSC_FALSE)) {
     *B = At;
-  } else if (nonzerochange) {
+  } else if (nonzerochange == PETSC_TRUE) {
     PetscCall(MatHeaderMerge(*B, &At));
     PetscCall(MatTransposeSetPrecursor(A, *B));
   } else if (reuse == MAT_INPLACE_MATRIX) {

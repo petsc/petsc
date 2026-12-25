@@ -53,7 +53,7 @@ static PetscErrorCode PetscRandomGetValue_Rander48(PetscRandom r, PetscScalar *v
 
   PetscFunctionBegin;
 #if PetscDefined(USE_COMPLEX)
-  if (r->iset) {
+  if (r->iset == PETSC_TRUE) {
     *val = PetscRealPart(r->low) + PetscImaginaryPart(r->low) * PETSC_i;
     if (PetscRealPart(r->width)) *val += PetscRealPart(r->width) * _dorander48(r48);
     if (PetscImaginaryPart(r->width)) *val += PetscImaginaryPart(r->width) * _dorander48(r48) * PETSC_i;
@@ -61,7 +61,7 @@ static PetscErrorCode PetscRandomGetValue_Rander48(PetscRandom r, PetscScalar *v
     *val = _dorander48(r48) + _dorander48(r48) * PETSC_i;
   }
 #else
-  if (r->iset) *val = r->width * _dorander48(r48) + r->low;
+  if (r->iset == PETSC_TRUE) *val = r->width * _dorander48(r48) + r->low;
   else *val = _dorander48(r48);
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -73,10 +73,10 @@ static PetscErrorCode PetscRandomGetValueReal_Rander48(PetscRandom r, PetscReal 
 
   PetscFunctionBegin;
 #if PetscDefined(USE_COMPLEX)
-  if (r->iset) *val = PetscRealPart(r->width) * _dorander48(r48) + PetscRealPart(r->low);
+  if (r->iset == PETSC_TRUE) *val = PetscRealPart(r->width) * _dorander48(r48) + PetscRealPart(r->low);
   else *val = _dorander48(r48);
 #else
-  if (r->iset) *val = r->width * _dorander48(r48) + r->low;
+  if (r->iset == PETSC_TRUE) *val = r->width * _dorander48(r48) + r->low;
   else *val = _dorander48(r48);
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);

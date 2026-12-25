@@ -22,7 +22,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-dof", &dof, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-periodic", (PetscBool *)&pt, NULL));
 
-  if (pt) {
+  if (pt == PETSC_TRUE) {
     if (dim > 0) bx = DM_BOUNDARY_PERIODIC;
     if (dim > 1) by = DM_BOUNDARY_PERIODIC;
     if (dim > 2) bz = DM_BOUNDARY_PERIODIC;

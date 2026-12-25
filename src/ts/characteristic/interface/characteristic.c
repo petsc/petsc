@@ -28,7 +28,7 @@ static PetscErrorCode CharacteristicView(Characteristic c, PetscViewer viewer)
   PetscCheckSameComm(c, 1, viewer, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (!isascii) PetscTryTypeMethod(c, view, viewer);
+  if (isascii == PETSC_FALSE) PetscTryTypeMethod(c, view, viewer);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -162,7 +162,7 @@ PetscErrorCode CharacteristicSetType(Characteristic c, CharacteristicType type)
   PetscAssertPointer(type, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)c, type, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   if (c->data) {
     /* destroy the old private Characteristic context */
@@ -199,10 +199,10 @@ PetscErrorCode CharacteristicSetUp(Characteristic c)
 
   if (!((PetscObject)c)->type_name) PetscCall(CharacteristicSetType(c, CHARACTERISTICDA));
 
-  if (c->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (c->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscLogEventBegin(CHARACTERISTIC_SetUp, c, NULL, NULL, NULL));
-  if (!c->setupcalled) PetscUseTypeMethod(c, setup);
+  if (c->setupcalled == PETSC_FALSE) PetscUseTypeMethod(c, setup);
   PetscCall(PetscLogEventEnd(CHARACTERISTIC_SetUp, c, NULL, NULL, NULL));
   c->setupcalled = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -796,7 +796,7 @@ static PetscErrorCode CharacteristicSiftDown(Characteristic c, Queue queue, Pets
   CharacteristicPointDA2D temp;
 
   PetscFunctionBegin;
-  while ((root * 2 <= bottom) && (!done)) {
+  while ((root * 2 <= bottom) && (done == PETSC_FALSE)) {
     if (root * 2 == bottom) maxChild = root * 2;
     else if (queue[root * 2].proc > queue[root * 2 + 1].proc) maxChild = root * 2;
     else maxChild = root * 2 + 1;
@@ -859,12 +859,12 @@ static PetscErrorCode DMDAGetNeighborsRank(DM da, PetscMPIInt neighbors[])
   neighbors[7] = procs[pjm][pi];
   neighbors[8] = procs[pjm][pim];
 
-  if (!IPeriodic) {
+  if (IPeriodic == PETSC_FALSE) {
     if (pi == 0) neighbors[1] = neighbors[2] = neighbors[8] = neighbors[0];
     if (pi == PI - 1) neighbors[4] = neighbors[5] = neighbors[6] = neighbors[0];
   }
 
-  if (!JPeriodic) {
+  if (JPeriodic == PETSC_FALSE) {
     if (pj == 0) neighbors[6] = neighbors[7] = neighbors[8] = neighbors[0];
     if (pj == PJ - 1) neighbors[2] = neighbors[3] = neighbors[4] = neighbors[0];
   }

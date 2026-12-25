@@ -234,7 +234,7 @@ static PetscErrorCode SNESLineSearchApply_NLEQERR(SNESLineSearch linesearch)
 
   /* postcheck */
   PetscCall(SNESLineSearchPostCheck(linesearch, X, Y, G, &changed_y, &changed_w));
-  if (changed_y || changed_w) {
+  if (changed_y == PETSC_TRUE || changed_w == PETSC_TRUE) {
     PetscCall(SNESLineSearchSetReason(linesearch, SNES_LINESEARCH_FAILED_USER));
     PetscCall(PetscInfo(snes, "Changing the search direction here doesn't make sense.\n"));
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -263,7 +263,7 @@ static PetscErrorCode SNESLineSearchView_NLEQERR(SNESLineSearch linesearch, Pets
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   nleqerr = (SNESLineSearch_NLEQERR *)linesearch->data;
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  NLEQ-ERR affine-covariant linesearch"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  current local Lipschitz estimate omega=%e\n", (double)nleqerr->mu_curr));
   }

@@ -52,9 +52,9 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsHasName(NULL, NULL, "-hdf5", &ishdf5));
 #endif
   PetscCall(PetscOptionsHasName(NULL, NULL, "-mpiio", &mpiio));
-  if (flg2) {
+  if (flg2 == PETSC_TRUE) {
     PetscCall(DMDACreate2d(PETSC_COMM_WORLD, bx, by, stencil_type, M, N, PETSC_DECIDE, PETSC_DECIDE, dof, stencil_width, 0, 0, &da));
-  } else if (flg3) {
+  } else if (flg3 == PETSC_TRUE) {
     PetscCall(DMDACreate3d(PETSC_COMM_WORLD, bx, by, bz, stencil_type, M, N, P, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, dof, stencil_width, 0, 0, 0, &da));
   } else {
     PetscCall(DMDACreate1d(PETSC_COMM_WORLD, bx, M, dof, stencil_width, NULL, &da));
@@ -67,11 +67,11 @@ int main(int argc, char **argv)
   PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rdm));
   PetscCall(PetscRandomSetFromOptions(rdm));
   PetscCall(VecSetRandom(global1, rdm));
-  if (isbinary) {
-    if (mpiio) PetscCall(PetscOptionsSetValue(NULL, "-viewer_binary_mpiio", ""));
+  if (isbinary == PETSC_TRUE) {
+    if (mpiio == PETSC_TRUE) PetscCall(PetscOptionsSetValue(NULL, "-viewer_binary_mpiio", ""));
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "temp", FILE_MODE_WRITE, &viewer));
 #if PetscDefined(HAVE_HDF5)
-  } else if (ishdf5) {
+  } else if (ishdf5 == PETSC_TRUE) {
     PetscCall(PetscViewerHDF5Open(PETSC_COMM_WORLD, "temp", FILE_MODE_WRITE, &viewer));
 #endif
   } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Invalid Viewer : Run with -binary or -hdf5 option");
@@ -81,9 +81,9 @@ int main(int argc, char **argv)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Global vector written to temp file is \n"));
   PetscCall(VecView(global1, PETSC_VIEWER_STDOUT_WORLD));
 
-  if (flg2) {
+  if (flg2 == PETSC_TRUE) {
     PetscCall(DMDACreate2d(PETSC_COMM_WORLD, bx, by, stencil_type, M, N, PETSC_DECIDE, PETSC_DECIDE, dof, stencil_width, 0, 0, &da2));
-  } else if (flg3) {
+  } else if (flg3 == PETSC_TRUE) {
     PetscCall(DMDACreate3d(PETSC_COMM_WORLD, bx, by, bz, stencil_type, M, N, P, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, dof, stencil_width, 0, 0, 0, &da2));
   } else {
     PetscCall(DMDACreate1d(PETSC_COMM_WORLD, bx, M, dof, stencil_width, NULL, &da2));
@@ -91,10 +91,10 @@ int main(int argc, char **argv)
   PetscCall(DMSetFromOptions(da2));
   PetscCall(DMSetUp(da2));
 
-  if (isbinary) {
+  if (isbinary == PETSC_TRUE) {
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "temp", FILE_MODE_READ, &viewer));
 #if PetscDefined(HAVE_HDF5)
-  } else if (ishdf5) {
+  } else if (ishdf5 == PETSC_TRUE) {
     PetscCall(PetscViewerHDF5Open(PETSC_COMM_WORLD, "temp", FILE_MODE_READ, &viewer));
 #endif
   } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Invalid Viewer : Run with -binary or -hdf5 option");

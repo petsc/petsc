@@ -71,9 +71,9 @@ static PetscErrorCode TaoLineSearchView_OWArmijo(TaoLineSearch ls, PetscViewer p
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)pv, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(pv, "  OWArmijo linesearch"));
-    if (armP->nondescending) PetscCall(PetscViewerASCIIPrintf(pv, " (nondescending)"));
+    if (armP->nondescending == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(pv, " (nondescending)"));
     PetscCall(PetscViewerASCIIPrintf(pv, ": alpha=%g beta=%g ", (double)armP->alpha, (double)armP->beta));
     PetscCall(PetscViewerASCIIPrintf(pv, "sigma=%g ", (double)armP->sigma));
     PetscCall(PetscViewerASCIIPrintf(pv, "memsize=%" PetscInt_FMT "\n", armP->memorySize));
@@ -161,7 +161,7 @@ static PetscErrorCode TaoLineSearchApply_OWArmijo(TaoLineSearch ls, Vec x, Petsc
   } else if (armP->replacementPolicy != REPLACE_FIFO && armP->replacementPolicy != REPLACE_MRU) {
     PetscCall(PetscInfo(ls, "OWArmijo line search error: replacement_policy invalid\n"));
     ls->reason = TAOLINESEARCH_FAILED_BADPARAMETER;
-  } else if (PetscIsInfOrNanReal(*f)) {
+  } else if (PetscIsInfOrNanReal(*f) == PETSC_TRUE) {
     PetscCall(PetscInfo(ls, "OWArmijo line search error: initial function inf or nan\n"));
     ls->reason = TAOLINESEARCH_FAILED_BADPARAMETER;
   }
@@ -173,7 +173,7 @@ static PetscErrorCode TaoLineSearchApply_OWArmijo(TaoLineSearch ls, Vec x, Petsc
      values. */
   if (!armP->memory) PetscCall(PetscMalloc1(armP->memorySize, &armP->memory));
 
-  if (!armP->memorySetup) {
+  if (armP->memorySetup == PETSC_FALSE) {
     for (i = 0; i < armP->memorySize; i++) armP->memory[i] = armP->alpha * (*f);
     armP->current       = 0;
     armP->lastReference = armP->memory[0];
@@ -200,7 +200,7 @@ static PetscErrorCode TaoLineSearchApply_OWArmijo(TaoLineSearch ls, Vec x, Petsc
     ref = PetscMin(ref, 0.5 * (armP->lastReference + armP->memory[armP->current]));
   }
 
-  if (armP->nondescending) fact = armP->sigma;
+  if (armP->nondescending == PETSC_TRUE) fact = armP->sigma;
 
   PetscCall(VecDuplicate(g, &g_old));
   PetscCall(VecCopy(g, g_old));
@@ -216,7 +216,7 @@ static PetscErrorCode TaoLineSearchApply_OWArmijo(TaoLineSearch ls, Vec x, Petsc
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &gdx, 1, MPIU_REAL, MPIU_SUM, comm));
 
     /* Check the condition of gdx */
-    if (PetscIsInfOrNanReal(gdx)) {
+    if (PetscIsInfOrNanReal(gdx) == PETSC_TRUE) {
       PetscCall(PetscInfo(ls, "Initial Line Search step * g is infinity or NaN (%g)\n", (double)gdx));
       ls->reason = TAOLINESEARCH_FAILED_INFORNAN;
       PetscFunctionReturn(PETSC_SUCCESS);
@@ -237,19 +237,19 @@ static PetscErrorCode TaoLineSearchApply_OWArmijo(TaoLineSearch ls, Vec x, Petsc
 
     if (ls->step == ls->initstep) ls->f_fullstep = *f;
 
-    if (PetscIsInfOrNanReal(*f)) {
+    if (PetscIsInfOrNanReal(*f) == PETSC_TRUE) {
       ls->step *= armP->beta_inf;
     } else {
       /* Check descent condition */
-      if (armP->nondescending && *f <= ref - ls->step * fact * ref) break;
-      if (!armP->nondescending && *f <= ref + armP->sigma * gdx) break;
+      if (armP->nondescending == PETSC_TRUE && *f <= ref - ls->step * fact * ref) break;
+      if (armP->nondescending == PETSC_FALSE && *f <= ref + armP->sigma * gdx) break;
       ls->step *= armP->beta;
     }
   }
   PetscCall(VecDestroy(&g_old));
 
   /* Check termination */
-  if (PetscIsInfOrNanReal(*f)) {
+  if (PetscIsInfOrNanReal(*f) == PETSC_TRUE) {
     PetscCall(PetscInfo(ls, "Function is inf or nan.\n"));
     ls->reason = TAOLINESEARCH_FAILED_BADPARAMETER;
   } else if (ls->step < owlqn_minstep) {
@@ -274,7 +274,7 @@ static PetscErrorCode TaoLineSearchApply_OWArmijo(TaoLineSearch ls, Vec x, Petsc
 
   /* Update iterate and compute gradient */
   PetscCall(VecCopy(armP->work, x));
-  if (!g_computed) PetscCall(TaoLineSearchComputeGradient(ls, x, g));
+  if (g_computed == PETSC_FALSE) PetscCall(TaoLineSearchComputeGradient(ls, x, g));
   PetscCall(PetscInfo(ls, "%" PetscInt_FMT " function evals in line search, step = %10.4f\n", ls->nfeval, (double)ls->step));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

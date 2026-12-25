@@ -27,7 +27,7 @@ int main(int argc, char **argv)
   PetscCall(VecSetFromOptions(x));
   PetscCall(VecDuplicate(x, &y));
 
-  if (subset) PetscCall(VecSetOption(x, VEC_SUBSET_OFF_PROC_ENTRIES, PETSC_TRUE));
+  if (subset == PETSC_TRUE) PetscCall(VecSetOption(x, VEC_SUBSET_OFF_PROC_ENTRIES, PETSC_TRUE));
 
   for (r = 0; r < repeat; r++) {
     /* Assemble the full vector on the first and last iteration, otherwise don't set any values */
@@ -42,12 +42,12 @@ int main(int argc, char **argv)
 
   PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
   PetscCall(VecEqual(x, y, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Vectors from repeat assembly do not match."));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Vectors from repeat assembly do not match."));
 
   /* Create a new vector because the old stash is a subset. */
   PetscCall(VecDestroy(&x));
   PetscCall(VecDuplicate(y, &x));
-  if (subset) PetscCall(VecSetOption(x, VEC_SUBSET_OFF_PROC_ENTRIES, PETSC_TRUE));
+  if (subset == PETSC_TRUE) PetscCall(VecSetOption(x, VEC_SUBSET_OFF_PROC_ENTRIES, PETSC_TRUE));
 
   /* Now do the blocksetvalues */
   PetscCall(VecSet(x, zero));
@@ -56,7 +56,7 @@ int main(int argc, char **argv)
     PetscInt up = n * (!r || !(repeat - 1 - r));
     /* Assemble the full vector on the first and last iteration, otherwise don't set any values */
     for (i = 0; i < up; i++) {
-      PetscInt ii = inv ? up - i - 1 : i;
+      PetscInt ii = inv == PETSC_TRUE ? up - i - 1 : i;
       for (j = 0; j < bs; j++) vals[j] = (ii * bs + j) * 1.0;
       PetscCall(VecSetValuesBlocked(x, 1, &ii, vals, INSERT_VALUES));
     }
@@ -67,7 +67,7 @@ int main(int argc, char **argv)
 
   PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
   PetscCall(VecEqual(x, y, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Vectors from repeat block assembly do not match."));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Vectors from repeat block assembly do not match."));
 
   PetscCall(VecDestroy(&x));
   PetscCall(VecDestroy(&y));

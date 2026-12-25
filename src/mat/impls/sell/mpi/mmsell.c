@@ -57,7 +57,7 @@ PetscErrorCode MatDisAssemble_MPISELL(Mat A)
   for (i = 0; i < totalslices; i++) { /* loop over slices */
     for (j = Bsell->sliidx[i], row = 0; j < Bsell->sliidx[i + 1]; j++, row = (row + 1) % Bsell->sliceheight) {
       isnonzero = (PetscBool)((j - Bsell->sliidx[i]) / Bsell->sliceheight < Bsell->rlen[Bsell->sliceheight * i + row]);
-      if (isnonzero) PetscCall(MatSetValue(Bnew, Bsell->sliceheight * i + row, sell->garray[Bsell->colidx[j]], Bsell->val[j], B->insertmode));
+      if (isnonzero == PETSC_TRUE) PetscCall(MatSetValue(Bnew, Bsell->sliceheight * i + row, sell->garray[Bsell->colidx[j]], Bsell->val[j], B->insertmode));
     }
   }
 
@@ -96,7 +96,7 @@ PetscErrorCode MatSetUpMultiply_MPISELL(Mat mat)
   for (i = 0; i < totalslices; i++) { /* loop over slices */
     for (j = B->sliidx[i]; j < B->sliidx[i + 1]; j++) {
       isnonzero = (PetscBool)((j - B->sliidx[i]) / B->sliceheight < B->rlen[i * B->sliceheight + j % B->sliceheight]);
-      if (isnonzero) { /* check the mask bit */
+      if (isnonzero == PETSC_TRUE) { /* check the mask bit */
         PetscInt data, gid1 = bcolidx[j] + 1;
 
         PetscCall(PetscHMapIGetWithDefault(gid1_lid1, gid1, 0, &data));
@@ -125,7 +125,7 @@ PetscErrorCode MatSetUpMultiply_MPISELL(Mat mat)
   for (i = 0; i < totalslices; i++) { /* loop over slices */
     for (j = B->sliidx[i]; j < B->sliidx[i + 1]; j++) {
       isnonzero = (PetscBool)((j - B->sliidx[i]) / B->sliceheight < B->rlen[i * B->sliceheight + j % B->sliceheight]);
-      if (isnonzero) {
+      if (isnonzero == PETSC_TRUE) {
         PetscInt gid1 = bcolidx[j] + 1;
         PetscCall(PetscHMapIGetWithDefault(gid1_lid1, gid1, 0, &lid));
         lid--;
@@ -143,7 +143,7 @@ PetscErrorCode MatSetUpMultiply_MPISELL(Mat mat)
   for (i = 0; i < totalslices; i++) { /* loop over slices */
     for (j = B->sliidx[i]; j < B->sliidx[i + 1]; j++) {
       isnonzero = (PetscBool)((j - B->sliidx[i]) / B->sliceheight < B->rlen[i * B->sliceheight + j % B->sliceheight]);
-      if (isnonzero) {
+      if (isnonzero == PETSC_TRUE) {
         if (!indices[bcolidx[j]]) ec++;
         indices[bcolidx[j]] = 1;
       }
@@ -164,7 +164,7 @@ PetscErrorCode MatSetUpMultiply_MPISELL(Mat mat)
   for (i = 0; i < totalslices; i++) { /* loop over slices */
     for (j = B->sliidx[i]; j < B->sliidx[i + 1]; j++) {
       isnonzero = (PetscBool)((j - B->sliidx[i]) / B->sliceheight < B->rlen[i * B->sliceheight + j % B->sliceheight]);
-      if (isnonzero) bcolidx[j] = indices[bcolidx[j]];
+      if (isnonzero == PETSC_TRUE) bcolidx[j] = indices[bcolidx[j]];
     }
   }
   PetscCall(PetscLayoutDestroy(&sell->B->cmap));

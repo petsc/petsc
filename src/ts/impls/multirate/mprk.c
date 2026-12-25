@@ -226,7 +226,7 @@ M*/
 PetscErrorCode TSMPRKRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (TSMPRKRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (TSMPRKRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   TSMPRKRegisterAllCalled = PETSC_TRUE;
 
 #define RC PetscRealConstant
@@ -408,7 +408,7 @@ PetscErrorCode TSMPRKRegisterDestroy(void)
 PetscErrorCode TSMPRKInitializePackage(void)
 {
   PetscFunctionBegin;
-  if (TSMPRKPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (TSMPRKPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   TSMPRKPackageInitialized = PETSC_TRUE;
   PetscCall(TSMPRKRegisterAll());
   PetscCall(PetscRegisterFinalize(TSMPRKFinalizePackage));
@@ -910,7 +910,7 @@ static PetscErrorCode TSMPRKTableauReset(TS ts)
   PetscCall(PetscFree(mprk->work_medium));
   PetscCall(PetscFree(mprk->work_mediumbuffer));
   PetscCall(VecDestroyVecs(tab->s, &mprk->Y));
-  if (ts->use_splitrhsfunction) {
+  if (ts->use_splitrhsfunction == PETSC_TRUE) {
     PetscCall(VecDestroyVecs(tab->s, &mprk->YdotRHS_fast));
     PetscCall(VecDestroyVecs(tab->s, &mprk->YdotRHS_slow));
     PetscCall(VecDestroyVecs(tab->s, &mprk->YdotRHS_slowbuffer));
@@ -976,7 +976,7 @@ static PetscErrorCode TSMPRKTableauSetUp(TS ts)
   }
   PetscCall(PetscMalloc1(tab->s, &mprk->work_fast));
 
-  if (ts->use_splitrhsfunction) {
+  if (ts->use_splitrhsfunction == PETSC_TRUE) {
     if (mprk->is_slow) {
       PetscCall(VecGetSubVector(ts->vec_sol, mprk->is_slow, &YdotRHS_slow));
       PetscCall(VecDuplicateVecs(YdotRHS_slow, tab->s, &mprk->YdotRHS_slow));
@@ -1043,7 +1043,7 @@ static PetscErrorCode TSSetUp_MPRK(TS ts)
   PetscCall(TSGetDM(ts, &dm));
   PetscCall(DMCoarsenHookAdd(dm, DMCoarsenHook_TSMPRK, DMRestrictHook_TSMPRK, ts));
   PetscCall(DMSubDomainHookAdd(dm, DMSubDomainHook_TSMPRK, DMSubDomainRestrictHook_TSMPRK, ts));
-  if (ts->use_splitrhsfunction) {
+  if (ts->use_splitrhsfunction == PETSC_TRUE) {
     ts->ops->step         = TSStep_MPRKSPLIT;
     ts->ops->evaluatestep = TSEvaluateStep_MPRKSPLIT;
     PetscCall(TSMPRKSetSplits(ts));
@@ -1069,7 +1069,7 @@ static PetscErrorCode TSSetFromOptions_MPRK(TS ts, PetscOptionItems PetscOptions
     PetscCall(PetscMalloc1(count, (char ***)&namelist));
     for (link = MPRKTableauList, count = 0; link; link = link->next, count++) namelist[count] = link->tab.name;
     PetscCall(PetscOptionsEList("-ts_mprk_type", "Family of MPRK method", "TSMPRKSetType", (const char *const *)namelist, count, mprk->tableau->name, &choice, &flg));
-    if (flg) PetscCall(TSMPRKSetType(ts, namelist[choice]));
+    if (flg == PETSC_TRUE) PetscCall(TSMPRKSetType(ts, namelist[choice]));
     PetscCall(PetscFree(namelist));
   }
   PetscOptionsHeadEnd();
@@ -1083,7 +1083,7 @@ static PetscErrorCode TSView_MPRK(TS ts, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     MPRKTableau tab = mprk->tableau;
     TSMPRKType  mprktype;
     char        fbuf[512];
@@ -1204,14 +1204,14 @@ static PetscErrorCode TSMPRKSetType_MPRK(TS ts, TSMPRKType mprktype)
   PetscFunctionBegin;
   if (mprk->tableau) {
     PetscCall(PetscStrcmp(mprk->tableau->name, mprktype, &match));
-    if (match) PetscFunctionReturn(PETSC_SUCCESS);
+    if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   }
   for (link = MPRKTableauList; link; link = link->next) {
     PetscCall(PetscStrcmp(link->tab.name, mprktype, &match));
-    if (match) {
-      if (ts->setupcalled) PetscCall(TSMPRKTableauReset(ts));
+    if (match == PETSC_TRUE) {
+      if (ts->setupcalled == PETSC_TRUE) PetscCall(TSMPRKTableauReset(ts));
       mprk->tableau = &link->tab;
-      if (ts->setupcalled) PetscCall(TSMPRKTableauSetUp(ts));
+      if (ts->setupcalled == PETSC_TRUE) PetscCall(TSMPRKTableauSetUp(ts));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
   }

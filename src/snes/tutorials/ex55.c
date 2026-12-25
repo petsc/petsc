@@ -607,7 +607,7 @@ int main(int argc, char **argv)
      Create distributed array (DMDA) to manage parallel grid and vectors
   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, 4, 4, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &da));
-  if (useKokkos) {
+  if (useKokkos == PETSC_TRUE) {
     PetscCall(DMSetVecType(da, VECKOKKOS));
     PetscCall(DMSetMatType(da, MATAIJKOKKOS));
   }
@@ -650,7 +650,7 @@ int main(int argc, char **argv)
     SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_USER, "Unknown MMS type %" PetscInt_FMT, MMS);
   }
 
-  if (useKokkos) {
+  if (useKokkos == PETSC_TRUE) {
     PetscCheck(MMS == 1, PETSC_COMM_WORLD, PETSC_ERR_USER, "FormFunctionLocalVec_Kokkos only works with MMS 1");
     PetscCall(DMDASNESSetFunctionLocalVec(da, INSERT_VALUES, (DMDASNESFunctionVecFn *)FormFunctionLocalVec, &user));
   } else {
@@ -659,22 +659,22 @@ int main(int argc, char **argv)
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-fd", &flg, NULL));
-  if (!flg) {
-    if (useKokkos) PetscCall(DMDASNESSetJacobianLocalVec(da, (DMDASNESJacobianVecFn *)FormJacobianLocalVec, &user));
+  if (flg == PETSC_FALSE) {
+    if (useKokkos == PETSC_TRUE) PetscCall(DMDASNESSetJacobianLocalVec(da, (DMDASNESJacobianVecFn *)FormJacobianLocalVec, &user));
     else PetscCall(DMDASNESSetJacobianLocal(da, (DMDASNESJacobianFn *)FormJacobianLocal, &user));
   }
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-obj", &flg, NULL));
-  if (flg) {
-    if (useKokkos) PetscCall(DMDASNESSetObjectiveLocalVec(da, (DMDASNESObjectiveVecFn *)FormObjectiveLocalVec, &user));
+  if (flg == PETSC_TRUE) {
+    if (useKokkos == PETSC_TRUE) PetscCall(DMDASNESSetObjectiveLocalVec(da, (DMDASNESObjectiveVecFn *)FormObjectiveLocalVec, &user));
     else PetscCall(DMDASNESSetObjectiveLocal(da, (DMDASNESObjectiveFn *)FormObjectiveLocal, &user));
   }
 
   if (PetscDefined(HAVE_MATLAB)) {
     PetscBool matlab_function = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-matlab_function", &matlab_function, NULL));
-    if (matlab_function) {
+    if (matlab_function == PETSC_TRUE) {
       PetscCall(VecDuplicate(x, &r));
       PetscCall(SNESSetFunction(snes, r, FormFunctionMatlab, &user));
     }
@@ -703,7 +703,7 @@ int main(int argc, char **argv)
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
      If using MMS, check the l_2 error
    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-  if (setMMS) {
+  if (setMMS == PETSC_TRUE) {
     Vec       e;
     PetscReal errorl2, errorinf;
     PetscInt  N;

@@ -53,7 +53,7 @@ static PetscErrorCode PetscLogHandlerDestroy_Perfstubs(PetscLogHandler h)
   }
   PetscCall(PetscLogPSArrayDestroy(&ps->stages));
 
-  if (ps->started_perfstubs) PetscCallExternalVoid("ps_finalize_", ps_finalize_());
+  if (ps->started_perfstubs == PETSC_TRUE) PetscCallExternalVoid("ps_finalize_", ps_finalize_());
   PetscCall(PetscFree(ps));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

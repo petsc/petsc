@@ -146,13 +146,13 @@ int main(int argc, char **args)
      to set the subdomains for the GASM preconditioner.
   */
 
-  if (user_set_subdomains) { /* user-control version */
+  if (user_set_subdomains == PETSC_TRUE) { /* user-control version */
     PetscCall(PCGASMCreateSubdomains2D(pc, m, n, M, N, 1, overlap, &Nsub, &inneris, &outeris));
     PetscCall(PCGASMSetSubdomains(pc, Nsub, inneris, outeris));
     PetscCall(PCGASMDestroySubdomains(Nsub, &inneris, &outeris));
     flg = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-subdomain_view", &flg, NULL));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "Nmesh points: %" PetscInt_FMT " x %" PetscInt_FMT "; subdomain partition: %" PetscInt_FMT " x %" PetscInt_FMT "; overlap: %" PetscInt_FMT "; Nsub: %" PetscInt_FMT "\n", m, n, M, N, overlap, Nsub));
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "Outer IS:\n"));
       for (PetscInt i = 0; i < Nsub; i++) {
@@ -199,7 +199,7 @@ int main(int argc, char **args)
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-user_set_subdomain_solvers", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     KSP      *subksp;           /* array of KSP contexts for local subblocks */
     PetscInt  i, nlocal, first; /* number of local subblocks, first local subblock */
     PC        subpc;            /* PC context for subblock */
@@ -216,7 +216,7 @@ int main(int argc, char **args)
        Flag an error if PCTYPE is changed from the runtime options
      */
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCGASM, &isasm));
-    PetscCheck(isasm, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Cannot Change the PCTYPE when manually changing the subdomain solver settings");
+    PetscCheck(isasm == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Cannot Change the PCTYPE when manually changing the subdomain solver settings");
 
     /*
        Call KSPSetUp() to set the block Jacobi data structures (including
@@ -269,7 +269,7 @@ int main(int argc, char **args)
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-print_error", &flg, NULL));
-  if (flg) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Infinity norm of the error: %g\n", (double)e));
+  if (flg == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Infinity norm of the error: %g\n", (double)e));
 
   /*
      Free work space.  All PETSc objects should be destroyed when they

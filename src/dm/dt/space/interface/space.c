@@ -69,7 +69,7 @@ PetscErrorCode PetscSpaceSetType(PetscSpace sp, PetscSpaceType name)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCSPACE_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)sp, name, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscSpaceRegisterAll());
   PetscCall(PetscFunctionListFind(PetscSpaceList, name, &r));
@@ -104,7 +104,7 @@ PetscErrorCode PetscSpaceGetType(PetscSpace sp, PetscSpaceType *name)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sp, PETSCSPACE_CLASSID, 1);
   PetscAssertPointer(name, 2);
-  if (!PetscSpaceRegisterAllCalled) PetscCall(PetscSpaceRegisterAll());
+  if (PetscSpaceRegisterAllCalled == PETSC_FALSE) PetscCall(PetscSpaceRegisterAll());
   *name = ((PetscObject)sp)->type_name;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -164,7 +164,7 @@ PetscErrorCode PetscSpaceView(PetscSpace sp, PetscViewer v)
   PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)sp, v));
   PetscCall(PetscObjectTypeCompare((PetscObject)v, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscViewerASCIIPushTab(v));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(v, "Space in %" PetscInt_FMT " variables with %" PetscInt_FMT " components, size %" PetscInt_FMT "\n", sp->Nv, sp->Nc, pdim));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(v, "Space in %" PetscInt_FMT " variables with %" PetscInt_FMT " components, size %" PetscInt_FMT "\n", sp->Nv, sp->Nc, pdim));
   PetscTryTypeMethod(sp, view, v);
   PetscCall(PetscViewerASCIIPopTab(v));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -197,11 +197,11 @@ PetscErrorCode PetscSpaceSetFromOptions(PetscSpace sp)
   PetscValidHeaderSpecific(sp, PETSCSPACE_CLASSID, 1);
   if (!((PetscObject)sp)->type_name) defaultType = PETSCSPACEPOLYNOMIAL;
   else defaultType = ((PetscObject)sp)->type_name;
-  if (!PetscSpaceRegisterAllCalled) PetscCall(PetscSpaceRegisterAll());
+  if (PetscSpaceRegisterAllCalled == PETSC_FALSE) PetscCall(PetscSpaceRegisterAll());
 
   PetscObjectOptionsBegin((PetscObject)sp);
   PetscCall(PetscOptionsFList("-petscspace_type", "Linear space", "PetscSpaceSetType", PetscSpaceList, defaultType, name, sizeof(name), &flg));
-  if (flg) PetscCall(PetscSpaceSetType(sp, name));
+  if (flg == PETSC_TRUE) PetscCall(PetscSpaceSetType(sp, name));
   else if (!((PetscObject)sp)->type_name) PetscCall(PetscSpaceSetType(sp, defaultType));
   {
     PetscCall(PetscOptionsDeprecated("-petscspace_order", "-petscspace_degree", "3.11", NULL));

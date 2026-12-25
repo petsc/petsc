@@ -16,15 +16,15 @@ static PetscErrorCode TestEqual(MPI_Comm comm, ISLocalToGlobalMapping m1, ISLoca
   PetscCall(ISLocalToGlobalMappingGetBlockSize(m2, &b2));
   PetscCall(ISLocalToGlobalMappingGetIndices(m2, &idx2));
   flg = (PetscBool)(b1 == b2);
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%s: different block sizes %" PetscInt_FMT " %" PetscInt_FMT "\n", tname, b1, b2));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%s: different block sizes %" PetscInt_FMT " %" PetscInt_FMT "\n", tname, b1, b2));
   flg = (PetscBool)(n1 == n2);
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%s: different sizes %" PetscInt_FMT " %" PetscInt_FMT "\n", tname, n1, n2));
-  if (flg) {
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%s: different sizes %" PetscInt_FMT " %" PetscInt_FMT "\n", tname, n1, n2));
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscArraycmp(idx1, idx2, n1, &flg));
-    if (!flg) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%s: different indices\n", tname));
+    if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%s: different indices\n", tname));
   }
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &flg, 1, MPI_C_BOOL, MPI_LAND, comm));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(ISLocalToGlobalMappingView(m1, PETSC_VIEWER_STDOUT_(comm)));
     PetscCall(ISLocalToGlobalMappingView(m2, PETSC_VIEWER_STDOUT_(comm)));
   }

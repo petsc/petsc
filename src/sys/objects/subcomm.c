@@ -30,7 +30,7 @@ PetscErrorCode PetscSubcommSetFromOptions(PetscSubcomm psubcomm)
 
   PetscOptionsBegin(psubcomm->parent, psubcomm->subcommprefix, "Options for PetscSubcomm", NULL);
   PetscCall(PetscOptionsEnum("-psubcomm_type", NULL, NULL, PetscSubcommTypes, (PetscEnum)psubcomm->type, (PetscEnum *)&type, &flg));
-  if (flg && psubcomm->type != type) {
+  if (flg == PETSC_TRUE && psubcomm->type != type) {
     /* free old structures */
     PetscCall(PetscCommDestroy(&(psubcomm)->dupparent));
     PetscCall(PetscCommDestroy(&(psubcomm)->child));
@@ -50,7 +50,7 @@ PetscErrorCode PetscSubcommSetFromOptions(PetscSubcomm psubcomm)
   }
 
   PetscCall(PetscOptionsName("-psubcomm_view", "Triggers display of PetscSubcomm context", "PetscSubcommView", &flg));
-  if (flg) PetscCall(PetscSubcommView(psubcomm, PETSC_VIEWER_STDOUT_(psubcomm->parent)));
+  if (flg == PETSC_TRUE) PetscCall(PetscSubcommView(psubcomm, PETSC_VIEWER_STDOUT_(psubcomm->parent)));
   PetscOptionsEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -101,7 +101,7 @@ PetscErrorCode PetscSubcommView(PetscSubcomm psubcomm, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  PetscCheck(isascii, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not supported yet");
+  PetscCheck(isascii == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not supported yet");
   PetscCall(PetscViewerGetFormat(viewer, &format));
   if (format == PETSC_VIEWER_DEFAULT) {
     MPI_Comm    comm = psubcomm->parent;
@@ -538,7 +538,7 @@ PetscErrorCode PetscCommCreateNonempty(MPI_Comm comm, const PetscInt ranges[], M
       break;
     }
   }
-  if (!hasempty) {
+  if (hasempty == PETSC_FALSE) {
     *subcomm = comm;
     PetscFunctionReturn(PETSC_SUCCESS);
   }

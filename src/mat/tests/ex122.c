@@ -43,7 +43,7 @@ int main(int argc, char **argv)
   PetscCall(MatMatMult(B, A, MAT_INITIAL_MATRIX, fill, &C));
   PetscCall(MatMatMult(B, A, MAT_REUSE_MATRIX, fill, &C));
   PetscCall(MatMatMultEqual(B, A, C, 10, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "C != B*A");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "C != B*A");
 
   PetscCall(MatDestroy(&C));
   PetscCall(MatDestroy(&B));

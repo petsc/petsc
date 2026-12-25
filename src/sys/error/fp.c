@@ -240,7 +240,7 @@ void PetscDefaultFPTrap(int sig)
       code &= ~node->code; /* Unset this flag since it has been processed */
     }
   }
-  if (!matched || code) { /* If any remaining flags are set, or we didn't process any flags */
+  if (matched == PETSC_FALSE || code) { /* If any remaining flags are set, or we didn't process any flags */
     (void)(*PetscErrorPrintf)("*** unknown floating point error occurred ***\n");
     (void)(*PetscErrorPrintf)("The specific exception can be determined by running in a debugger.  When the\n");
     (void)(*PetscErrorPrintf)("debugger traps the signal, the exception can be found with fetestexcept(0x%x)\n", FE_ALL_EXCEPT);

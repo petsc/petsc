@@ -33,7 +33,7 @@ PetscErrorCode PetscPartitionerSetType(PetscPartitioner part, PetscPartitionerTy
   PetscFunctionBegin;
   PetscValidHeaderSpecific(part, PETSCPARTITIONER_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)part, name, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscPartitionerRegisterAll());
   PetscCall(PetscFunctionListFind(PetscPartitionerList, name, &r));
@@ -122,7 +122,7 @@ PetscErrorCode PetscPartitionerView(PetscPartitioner part, PetscViewer v)
   PetscValidHeaderSpecific(part, PETSCPARTITIONER_CLASSID, 1);
   if (!v) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)part), &v));
   PetscCall(PetscObjectTypeCompare((PetscObject)v, PETSCVIEWERASCII, &isascii));
-  if (isascii && part->printHeader) {
+  if (isascii == PETSC_TRUE && part->printHeader == PETSC_TRUE) {
     PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)part), &size));
     PetscCall(PetscViewerASCIIPrintf(v, "Graph Partitioner: %d MPI Process%s\n", size, size > 1 ? "es" : ""));
     PetscCall(PetscViewerASCIIPrintf(v, "  type: %s\n", ((PetscObject)part)->type_name));
@@ -185,7 +185,7 @@ PetscErrorCode PetscPartitionerSetFromOptions(PetscPartitioner part)
   PetscObjectOptionsBegin((PetscObject)part);
   PetscCall(PetscPartitionerGetType(part, &currentType));
   PetscCall(PetscOptionsFList("-petscpartitioner_type", "Graph partitioner", "PetscPartitionerSetType", PetscPartitionerList, currentType, name, sizeof(name), &flg));
-  if (flg) PetscCall(PetscPartitionerSetType(part, name));
+  if (flg == PETSC_TRUE) PetscCall(PetscPartitionerSetType(part, name));
   PetscCall(PetscOptionsBool("-petscpartitioner_use_vertex_weights", "Use vertex weights", "", part->usevwgt, &part->usevwgt, NULL));
   PetscCall(PetscOptionsBool("-petscpartitioner_use_edge_weights", "Use edge weights", "", part->useewgt, &part->useewgt, NULL));
   PetscTryTypeMethod(part, setfromoptions, PetscOptionsObject);
@@ -313,7 +313,7 @@ PetscErrorCode PetscPartitionerPartition(PetscPartitioner part, PetscInt nparts,
   PetscValidLogicalCollectiveInt(part, nparts, 2);
   PetscCheck(nparts > 0, PetscObjectComm((PetscObject)part), PETSC_ERR_ARG_OUTOFRANGE, "Number of parts must be positive");
   PetscCheck(numVertices >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of vertices must be non-negative");
-  if (numVertices && !part->noGraph) {
+  if (numVertices && part->noGraph == PETSC_FALSE) {
     PetscAssertPointer(start, 4);
     PetscAssertPointer(start + numVertices, 4);
     if (start[numVertices]) PetscAssertPointer(adjacency, 5);
@@ -353,7 +353,7 @@ PetscErrorCode PetscPartitionerPartition(PetscPartitioner part, PetscInt nparts,
     PetscBool isascii;
 
     PetscCall(PetscObjectTypeCompare((PetscObject)part->viewerGraph, PETSCVIEWERASCII, &isascii));
-    if (isascii) PetscCall(PetscIntCSRView(numVertices, start, adjacency, part->viewerGraph));
+    if (isascii == PETSC_TRUE) PetscCall(PetscIntCSRView(numVertices, start, adjacency, part->viewerGraph));
   }
   if (part->viewer) {
     PetscCall(PetscViewerPushFormat(part->viewer, part->viewerFmt));

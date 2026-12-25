@@ -43,5 +43,5 @@ PETSC_SINGLE_LIBRARY_INTERN PetscErrorCode MatMultiShiftBuildShiftedMatrix_Inter
     PetscCheck(mscontainer, PetscObjectComm((PetscObject)(A)), PETSC_ERR_ARG_WRONG, "The Mat is not a multi-shift matrix"); \
     PetscCall(PetscContainerGetPointer(mscontainer, (void **)(ctx))); \
     PetscCall(MatStateCompareUpdate((A), &(*(ctx))->state, &mssame)); \
-    PetscCheck(mssame, PetscObjectComm((PetscObject)(A)), PETSC_ERR_ARG_WRONGSTATE, "The multi-shift Mat has been modified after creation"); \
+    PetscCheck(mssame == PETSC_TRUE, PetscObjectComm((PetscObject)(A)), PETSC_ERR_ARG_WRONGSTATE, "The multi-shift Mat has been modified after creation"); \
   } while (0)

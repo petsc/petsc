@@ -112,19 +112,19 @@ PetscErrorCode DMDASelectFields(DM da, PetscInt *outfields, PetscInt **fields)
   ndisplayfields = step;
   PetscCall(PetscOptionsGetIntArray(NULL, NULL, "-draw_fields", displayfields, &ndisplayfields, &flg));
   if (!ndisplayfields) ndisplayfields = step;
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     char      **fields;
     const char *fieldname;
     PetscInt    nfields = step;
     PetscCall(PetscMalloc1(step, &fields));
     PetscCall(PetscOptionsGetStringArray(NULL, NULL, "-draw_fields_by_name", fields, &nfields, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       ndisplayfields = 0;
       for (k = 0; k < nfields; k++) {
         for (j = 0; j < step; j++) {
           PetscCall(DMDAGetFieldName(da, j, &fieldname));
           PetscCall(PetscStrcmp(fieldname, fields[k], &flg));
-          if (flg) goto found;
+          if (flg == PETSC_TRUE) goto found;
         }
         SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_USER, "Unknown fieldname %s", fields[k]);
       found:
@@ -170,7 +170,7 @@ PetscErrorCode VecView_MPI_Draw_DA1d(Vec xin, PetscViewer v)
   PetscFunctionBegin;
   PetscCall(PetscViewerDrawGetDraw(v, 0, &draw));
   PetscCall(PetscDrawIsNull(draw, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscViewerDrawGetBounds(v, &nbounds, &bounds));
 
   PetscCall(VecGetDM(xin, &da));
@@ -206,7 +206,7 @@ PetscErrorCode VecView_MPI_Draw_DA1d(Vec xin, PetscViewer v)
   PetscCall(PetscViewerGetFormat(v, &format));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-draw_ports", &useports, NULL));
   if (format == PETSC_VIEWER_DRAW_PORTS) useports = PETSC_TRUE;
-  if (useports) {
+  if (useports == PETSC_TRUE) {
     PetscCall(PetscViewerDrawGetDraw(v, 0, &draw));
     PetscCall(PetscViewerDrawGetDrawAxis(v, 0, &axis));
     PetscCall(PetscDrawCheckResizedWindow(draw));
@@ -230,7 +230,7 @@ PetscErrorCode VecView_MPI_Draw_DA1d(Vec xin, PetscViewer v)
       max += 1.e-5;
     }
 
-    if (useports) {
+    if (useports == PETSC_TRUE) {
       PetscCall(PetscDrawViewPortsSet(ports, k));
       PetscCall(DMDAGetFieldName(da, j, &tlabel));
     } else {
@@ -241,7 +241,7 @@ PetscErrorCode VecView_MPI_Draw_DA1d(Vec xin, PetscViewer v)
       PetscCall(DMDAGetFieldName(da, j, &title));
       if (title) PetscCall(PetscDrawSetTitle(draw, title));
       PetscCall(PetscDrawCheckResizedWindow(draw));
-      if (!hold) PetscCall(PetscDrawClear(draw));
+      if (hold == PETSC_FALSE) PetscCall(PetscDrawClear(draw));
     }
     PetscCall(PetscDrawAxisSetLabels(axis, tlabel, xlabel, NULL));
     PetscCall(PetscDrawAxisSetLimits(axis, xmin, xmax, min, max));
@@ -260,21 +260,21 @@ PetscErrorCode VecView_MPI_Draw_DA1d(Vec xin, PetscViewer v)
     PetscDrawCollectiveBegin(draw);
     if (rank) {
       PetscCall(PetscDrawLine(draw, xgtmp, tmp, PetscRealPart(xg[0]), PetscRealPart(array[j]), PETSC_DRAW_RED));
-      if (showmarkers) PetscCall(PetscDrawPoint(draw, xgtmp, tmp, PETSC_DRAW_BLACK));
+      if (showmarkers == PETSC_TRUE) PetscCall(PetscDrawPoint(draw, xgtmp, tmp, PETSC_DRAW_BLACK));
     }
     for (i = 1; i < n; i++) {
       PetscCall(PetscDrawLine(draw, PetscRealPart(xg[i - 1]), PetscRealPart(array[j + dof * (i - 1)]), PetscRealPart(xg[i]), PetscRealPart(array[j + dof * i]), PETSC_DRAW_RED));
-      if (showmarkers) PetscCall(PetscDrawMarker(draw, PetscRealPart(xg[i - 1]), PetscRealPart(array[j + dof * (i - 1)]), PETSC_DRAW_BLACK));
+      if (showmarkers == PETSC_TRUE) PetscCall(PetscDrawMarker(draw, PetscRealPart(xg[i - 1]), PetscRealPart(array[j + dof * (i - 1)]), PETSC_DRAW_BLACK));
     }
     if (rank == size - 1) {
-      if (showmarkers) PetscCall(PetscDrawMarker(draw, PetscRealPart(xg[n - 1]), PetscRealPart(array[j + dof * (n - 1)]), PETSC_DRAW_BLACK));
+      if (showmarkers == PETSC_TRUE) PetscCall(PetscDrawMarker(draw, PetscRealPart(xg[n - 1]), PetscRealPart(array[j + dof * (n - 1)]), PETSC_DRAW_BLACK));
     }
     PetscDrawCollectiveEnd(draw);
     PetscCall(PetscDrawFlush(draw));
     PetscCall(PetscDrawPause(draw));
-    if (!useports) PetscCall(PetscDrawSave(draw));
+    if (useports == PETSC_FALSE) PetscCall(PetscDrawSave(draw));
   }
-  if (useports) {
+  if (useports == PETSC_TRUE) {
     PetscCall(PetscViewerDrawGetDraw(v, 0, &draw));
     PetscCall(PetscDrawSave(draw));
   }

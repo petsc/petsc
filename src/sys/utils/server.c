@@ -212,7 +212,7 @@ PetscErrorCode PetscShmgetUnmapAddresses(PetscInt n, void **addres) PeNS
         previous = next;
         next     = next->next;
       }
-      PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unable to find address %p to unmap, see PCMPIServerBegin()", addres[i]);
+      PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unable to find address %p to unmap, see PCMPIServerBegin()", addres[i]);
     }
   }
 #endif
@@ -294,7 +294,7 @@ PetscErrorCode PetscShmgetUnmapAddresses(PetscInt n, void **addres) PeNS
 PetscErrorCode PetscShmgetAllocateArray(size_t sz, size_t asz, void *addr[])
 {
   PetscFunctionBegin;
-  if (!PCMPIServerUseShmget || !PCMPIServerActive || PCMPIServerInSolve) PetscCall(PetscMalloc(sz * asz, addr));
+  if (PCMPIServerUseShmget == PETSC_FALSE || PCMPIServerActive == PETSC_FALSE || PCMPIServerInSolve == PETSC_TRUE) PetscCall(PetscMalloc(sz * asz, addr));
 #if PetscDefined(HAVE_SHMGET)
   else {
     PetscShmgetAllocation allocation;
@@ -346,7 +346,7 @@ PetscErrorCode PetscShmgetDeallocateArray(void *addr[])
 {
   PetscFunctionBegin;
   if (!*addr) PetscFunctionReturn(PETSC_SUCCESS);
-  if (!PCMPIServerUseShmget || !PCMPIServerActive || PCMPIServerInSolve) PetscCall(PetscFree(*addr));
+  if (PCMPIServerUseShmget == PETSC_FALSE || PCMPIServerActive == PETSC_FALSE || PCMPIServerInSolve == PETSC_TRUE) PetscCall(PetscFree(*addr));
 #if PetscDefined(HAVE_SHMGET)
   else {
     PetscShmgetAllocation next = allocations, previous = NULL;

@@ -46,7 +46,7 @@ static PetscErrorCode TestCentroidLocation(DM dm, AppCtx *user)
   PetscInt           cStart, cEnd, c;
 
   PetscFunctionBeginUser;
-  if (!user->centroids) PetscFunctionReturn(PETSC_SUCCESS);
+  if (user->centroids == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMGetCoordinateDim(dm, &cdim));
   PetscCall(DMGetCoordinatesLocalSetUp(dm));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
@@ -88,7 +88,7 @@ static PetscErrorCode TestCustomLocation(DM dm, AppCtx *user)
   MPI_Comm           comm;
 
   PetscFunctionBeginUser;
-  if (!user->custom) PetscFunctionReturn(PETSC_SUCCESS);
+  if (user->custom == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMGetCoordinateDim(dm, &cdim));
 
   // Locate serially on each process

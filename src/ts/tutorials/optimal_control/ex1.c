@@ -309,7 +309,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetRHSJacobianP(aircraft.quadts, aircraft.DRDP, (TSRHSJacobianPFn *)DRDPJacobianTranspose, &aircraft));
   PetscCall(MatCreateVecs(aircraft.A, &aircraft.Lambda[0], NULL));
   PetscCall(MatCreateVecs(aircraft.Jacp, &aircraft.Mup[0], NULL));
-  if (aircraft.eh) {
+  if (aircraft.eh == PETSC_TRUE) {
     PetscCall(MatCreateVecs(aircraft.A, &aircraft.rhshp1[0], NULL));
     PetscCall(MatCreateVecs(aircraft.A, &aircraft.rhshp2[0], NULL));
     PetscCall(MatCreateVecs(aircraft.Jacp, &aircraft.rhshp3[0], NULL));
@@ -356,8 +356,8 @@ int main(int argc, char **argv)
   /* Set routine for function and gradient evaluation */
   PetscCall(TaoSetObjectiveAndGradient(tao, NULL, FormObjFunctionGradient, (void *)&aircraft));
 
-  if (aircraft.eh) {
-    if (aircraft.mf) {
+  if (aircraft.eh == PETSC_TRUE) {
+    if (aircraft.mf == PETSC_TRUE) {
       PetscCall(MatCreateShell(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, 2 * aircraft.nsteps, 2 * aircraft.nsteps, (void *)&aircraft, &aircraft.H));
       PetscCall(MatShellSetOperation(aircraft.H, MATOP_MULT, (PetscErrorCodeFn *)MyMatMult));
       PetscCall(MatSetOption(aircraft.H, MAT_SYMMETRIC, PETSC_TRUE));
@@ -401,7 +401,7 @@ int main(int argc, char **argv)
   PetscCall(VecDestroy(&aircraft.Lambda[0]));
   PetscCall(VecDestroy(&aircraft.Mup[0]));
   PetscCall(VecDestroy(&P));
-  if (aircraft.eh) {
+  if (aircraft.eh == PETSC_TRUE) {
     PetscCall(VecDestroy(&aircraft.Lambda2[0]));
     PetscCall(VecDestroy(&aircraft.Mup2[0]));
     PetscCall(VecDestroy(&aircraft.Dir));

@@ -32,20 +32,20 @@ static PetscErrorCode MatSetValues_MPI_Hash(Mat A, PetscInt m, const PetscInt *r
   const PetscInt bs = A->rmap->bs;
 #endif
   const PetscBool structure_only    = a->A->structure_only;
-  const PetscBool ignorezeroentries = (PetscBool)(!structure_only && ((Mat_SeqAIJ *)a->A->data)->ignorezeroentries);
+  const PetscBool ignorezeroentries = (PetscBool)(structure_only == PETSC_FALSE && ((Mat_SeqAIJ *)a->A->data)->ignorezeroentries == PETSC_TRUE);
 
   PetscFunctionBegin;
   for (PetscInt r = 0; r < m; ++r) {
     PetscScalar value;
     if (rows[r] < 0) continue;
     if (rows[r] < rStart || rows[r] >= rEnd) {
-      PetscCheck(!A->nooffprocentries, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Setting off process row %" PetscInt_FMT " even though MatSetOption(,MAT_NO_OFF_PROC_ENTRIES,PETSC_TRUE) was set", rows[r]);
-      if (!a->donotstash) {
+      PetscCheck(A->nooffprocentries == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Setting off process row %" PetscInt_FMT " even though MatSetOption(,MAT_NO_OFF_PROC_ENTRIES,PETSC_TRUE) was set", rows[r]);
+      if (a->donotstash == PETSC_FALSE) {
         A->assembled = PETSC_FALSE;
-        if (a->roworiented) {
-          PetscCall(MatStashValuesRow_Private(&A->stash, rows[r], n, cols, PetscSafePointerPlusOffset(values, r * n), (PetscBool)(ignorezeroentries && addv == ADD_VALUES)));
+        if (a->roworiented == PETSC_TRUE) {
+          PetscCall(MatStashValuesRow_Private(&A->stash, rows[r], n, cols, PetscSafePointerPlusOffset(values, r * n), (PetscBool)(ignorezeroentries == PETSC_TRUE && addv == ADD_VALUES)));
         } else {
-          PetscCall(MatStashValuesCol_Private(&A->stash, rows[r], n, cols, PetscSafePointerPlusOffset(values, r), m, (PetscBool)(ignorezeroentries && addv == ADD_VALUES)));
+          PetscCall(MatStashValuesCol_Private(&A->stash, rows[r], n, cols, PetscSafePointerPlusOffset(values, r), m, (PetscBool)(ignorezeroentries == PETSC_TRUE && addv == ADD_VALUES)));
         }
       }
     } else {
@@ -55,11 +55,11 @@ static PetscErrorCode MatSetValues_MPI_Hash(Mat A, PetscInt m, const PetscInt *r
 #else
         if (cols[c] < 0) continue;
 #endif
-        value = values && !structure_only ? (a->roworiented ? values[r * n + c] : values[r + m * c]) : 0;
-        if (ignorezeroentries && value == 0.0 && addv == ADD_VALUES && rows[r] != cols[c]) continue;
+        value = values && structure_only == PETSC_FALSE ? (a->roworiented == PETSC_TRUE ? values[r * n + c] : values[r + m * c]) : 0;
+        if (ignorezeroentries == PETSC_TRUE && value == 0.0 && addv == ADD_VALUES && rows[r] != cols[c]) continue;
         if (cols[c] >= cStart && cols[c] < cEnd) {
           PetscCall(MatSetValue(a->A, rows[r] - rStart, cols[c] - cStart, value, addv));
-        } else if (!ignorezeroentries || value != 0.0) {
+        } else if (ignorezeroentries == PETSC_FALSE || value != 0.0) {
           /* MPIAIJ never inserts in B if it is 0 */
           PetscCall(MatSetValue(a->B, rows[r] - rStart, cols[c], value, addv));
         }
@@ -75,7 +75,7 @@ static PetscErrorCode MatAssemblyBegin_MPI_Hash(Mat A, PETSC_UNUSED MatAssemblyT
   PetscInt nstash, reallocs;
 
   PetscFunctionBegin;
-  if (a->donotstash || A->nooffprocentries) PetscFunctionReturn(PETSC_SUCCESS);
+  if (a->donotstash == PETSC_TRUE || A->nooffprocentries == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(MatStashScatterBegin_Private(A, &A->stash, A->rmap->range));
   PetscCall(MatStashGetInfo_Private(&A->stash, &nstash, &reallocs));
   PetscCall(PetscInfo(A, "Stash has %" PetscInt_FMT " entries, uses %" PetscInt_FMT " mallocs.\n", nstash, reallocs));
@@ -91,7 +91,7 @@ static PetscErrorCode MatFinishScatterAndSetValues_MPI_Hash(Mat A)
   PetscInt     j, ncols, flg, rstart;
 
   PetscFunctionBegin;
-  if (!a->donotstash && !A->nooffprocentries) {
+  if (a->donotstash == PETSC_FALSE && A->nooffprocentries == PETSC_FALSE) {
     while (1) {
       PetscCall(MatStashScatterGetMesg_Private(&A->stash, &n, &row, &col, &val, &flg));
       if (!flg) break;

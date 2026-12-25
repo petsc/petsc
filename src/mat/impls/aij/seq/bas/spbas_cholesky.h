@@ -352,7 +352,7 @@ PetscErrorCode spbas_incomplete_cholesky(Mat A, const PetscInt *rip, const Petsc
     /* If necessary, allocate arrays */
     if (r_nnz == 0) {
       PetscBool success = spbas_cholesky_row_alloc(retval, i, 1, &n_alloc_used);
-      PetscCheck(success, PETSC_COMM_SELF, PETSC_ERR_MEM, "spbas_cholesky_row_alloc() failed");
+      PetscCheck(success == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_MEM, "spbas_cholesky_row_alloc() failed");
       r_icol = retval.icols[i];
       r_val  = retval.values[i];
     }
@@ -378,10 +378,10 @@ PetscErrorCode spbas_incomplete_cholesky(Mat A, const PetscInt *rip, const Petsc
         /* If necessary, allocate arrays */
         if (!retval.row_nnz[k]) {
           PetscBool flag, success = spbas_cholesky_row_alloc(retval, k, max_row_nnz[k], &n_alloc_used);
-          if (!success) {
+          if (success == PETSC_FALSE) {
             PetscCall(spbas_cholesky_garbage_collect(&retval, i, &n_row_alloc_ok, &n_alloc_used, max_row_nnz));
             flag = spbas_cholesky_row_alloc(retval, k, max_row_nnz[k], &n_alloc_used);
-            PetscCheck(flag, PETSC_COMM_SELF, PETSC_ERR_MEM, "Allocation in spbas_cholesky_row_alloc() failed");
+            PetscCheck(flag == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_MEM, "Allocation in spbas_cholesky_row_alloc() failed");
             r_icol = retval.icols[i];
           }
         }

@@ -282,7 +282,7 @@ PetscErrorCode KSPOrthogonalizationClassicalGramSchmidt(KSP ksp, Vec V[], PetscI
     }
   }
 
-  if (refine) {
+  if (refine == PETSC_TRUE) {
     PetscCall(VecMDot(z, n, V, lhh)); /* <v,z> */
     for (j = 0; j < n; j++) {
       KSPCheckDot(ksp, lhh[j]);

@@ -23,7 +23,7 @@ int main(int argc, char **args)
   PetscCall(MatSetFromOptions(C));
   PetscCall(MatSetUp(C));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-symmetric", &flg));
-  if (flg) { /* Treat matrix as symmetric only if we set this flag */
+  if (flg == PETSC_TRUE) { /* Treat matrix as symmetric only if we set this flag */
     PetscCall(MatSetOption(C, MAT_SYMMETRIC, PETSC_TRUE));
     PetscCall(MatSetOption(C, MAT_SYMMETRY_ETERNAL, PETSC_TRUE));
   }

@@ -96,7 +96,7 @@ static PetscErrorCode SNESTSFormFunction_Mimex(SNES snes, Vec x, Vec y, TS ts)
       PetscBool implicit;
 
       PetscCall(PetscDSGetImplicit(prob, f, &implicit));
-      if (!implicit) continue;
+      if (implicit == PETSC_FALSE) continue;
       for (p = pStart; p < pEnd; ++p) {
         PetscScalar *a, *axs;
         PetscInt     fdof, fcdof, d;
@@ -168,7 +168,7 @@ static PetscErrorCode TSStep_Mimex_Split(TS ts)
     PetscBool implicit;
 
     PetscCall(PetscDSGetImplicit(prob, f, &implicit));
-    if (!implicit) continue;
+    if (implicit == PETSC_FALSE) continue;
     for (p = pStart; p < pEnd; ++p) {
       PetscScalar *au, *as;
       PetscInt     fdof, fcdof, d;
@@ -190,7 +190,7 @@ static PetscErrorCode TSStep_Mimex_Split(TS ts)
     PetscBool implicit;
 
     PetscCall(PetscDSGetImplicit(prob, f, &implicit));
-    if (implicit) continue;
+    if (implicit == PETSC_TRUE) continue;
     for (p = pStart; p < pEnd; ++p) {
       PetscScalar *au, *as;
       PetscInt     fdof, fcdof, d;
@@ -294,7 +294,7 @@ static PetscErrorCode TSView_Mimex(TS ts, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "  Version = %" PetscInt_FMT "\n", mimex->version));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Version = %" PetscInt_FMT "\n", mimex->version));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -27,8 +27,8 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
   PetscCall(PetscOptionsBool("-heterogeneous", "Test save on N / load on M", EX, options->heterogeneous, &options->heterogeneous, NULL));
   PetscCall(PetscOptionsInt("-ntimes", "How many times do the cycle", EX, options->ntimes, &options->ntimes, NULL));
   PetscOptionsEnd();
-  PetscCheck(flg, comm, PETSC_ERR_USER_INPUT, "-infile needs to be specified");
-  PetscCheck(flg, comm, PETSC_ERR_USER_INPUT, "-outfile needs to be specified");
+  PetscCheck(flg == PETSC_TRUE, comm, PETSC_ERR_USER_INPUT, "-infile needs to be specified");
+  PetscCheck(flg == PETSC_TRUE, comm, PETSC_ERR_USER_INPUT, "-outfile needs to be specified");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -207,7 +207,7 @@ int main(int argc, char **argv)
       infilename = user.outfile;
     }
 
-    if (user.heterogeneous) {
+    if (user.heterogeneous == PETSC_TRUE) {
       mycolor = (PetscMPIInt)(grank > user.ntimes - i);
     } else {
       mycolor = (PetscMPIInt)0;
@@ -243,7 +243,7 @@ int main(int argc, char **argv)
       }
       PetscCall(PetscViewerCGNSGetSolutionName(viewer, &name));
       PetscCall(PetscViewerCGNSGetSolutionTime(viewer, &time, &set));
-      PetscCheck(set, comm, PETSC_ERR_RETURN, "Time data wasn't set!");
+      PetscCheck(set == PETSC_TRUE, comm, PETSC_ERR_RETURN, "Time data wasn't set!");
       PetscCall(PetscPrintf(comm, "Solution Name: %s, and time %g\n", name, time));
       PetscCall(VecLoad(V, viewer));
       PetscCall(PetscViewerDestroy(&viewer));

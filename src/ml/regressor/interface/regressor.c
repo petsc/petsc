@@ -120,14 +120,14 @@ PetscErrorCode PetscRegressorView(PetscRegressor regressor, PetscViewer viewer)
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)regressor, viewer));
 
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscTryTypeMethod(regressor, view, viewer);
     if (regressor->tao) PetscCall(TaoView(regressor->tao, viewer));
     PetscCall(PetscViewerASCIIPopTab(viewer));
-  } else if (isstring) {
+  } else if (isstring == PETSC_TRUE) {
     PetscCall(PetscRegressorGetType(regressor, &type));
     PetscCall(PetscViewerStringSPrintf(viewer, " PetscRegressorType: %-7.7s", type));
   }
@@ -194,13 +194,13 @@ PetscErrorCode PetscRegressorSetFromOptions(PetscRegressor regressor)
   PetscObjectOptionsBegin((PetscObject)regressor);
   /* Check for type from options */
   PetscCall(PetscOptionsFList("-regressor_type", "PetscRegressor type", "PetscRegressorSetType", PetscRegressorList, default_type, type, sizeof(type), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscRegressorSetType(regressor, type));
   } else if (!((PetscObject)regressor)->type_name) {
     PetscCall(PetscRegressorSetType(regressor, default_type));
   }
   PetscCall(PetscOptionsReal("-regressor_regularizer_weight", "Weight for the regularizer", "PetscRegressorSetRegularizerWeight", regressor->regularizer_weight, &regressor->regularizer_weight, &flg));
-  if (flg) PetscCall(PetscRegressorSetRegularizerWeight(regressor, regressor->regularizer_weight));
+  if (flg == PETSC_TRUE) PetscCall(PetscRegressorSetRegularizerWeight(regressor, regressor->regularizer_weight));
   // The above is a little superfluous, because we have already set regressor->regularizer_weight above, but we also need to set the flag indicating that the user has set the weight!
   PetscTryTypeMethod(regressor, setfromoptions, PetscOptionsObject);
   PetscOptionsEnd();
@@ -231,7 +231,7 @@ PetscErrorCode PetscRegressorSetUp(PetscRegressor regressor)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(regressor, PETSCREGRESSOR_CLASSID, 1);
-  if (regressor->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (regressor->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogEventBegin(PetscRegressor_SetUp, regressor, 0, 0, 0));
   //TODO is there some mat vec etc that must be set, like TaoSolution?
   PetscTryTypeMethod(regressor, setup);
@@ -404,7 +404,7 @@ PetscErrorCode PetscRegressorSetType(PetscRegressor regressor, PetscRegressorTyp
   PetscAssertPointer(type, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)regressor, type, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(PetscRegressorList, type, &r));
   PetscCheck(r, PetscObjectComm((PetscObject)regressor), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested PetscRegressor type %s", type);

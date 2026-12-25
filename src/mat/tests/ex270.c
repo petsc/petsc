@@ -15,13 +15,13 @@ static PetscErrorCode CheckBandedMatrix(MPI_Comm comm, PetscInt N, PetscInt bw, 
 
   PetscCall(MatCreate(comm, &A));
   PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, N, N));
-  PetscCall(MatSetType(A, isconvert ? MATAIJ : MATHYPRE));
+  PetscCall(MatSetType(A, isconvert == PETSC_TRUE ? MATAIJ : MATHYPRE));
   PetscCall(MatSeqAIJSetPreallocation(A, 2 * bw + 1, NULL));
   PetscCall(MatMPIAIJSetPreallocation(A, 2 * bw + 1, NULL, 2 * bw + 1, NULL));
   PetscCall(MatSetUp(A));
   PetscCall(MatGetOwnershipRange(A, &rstart, &rend));
 
-  if (iscoo) {
+  if (iscoo == PETSC_TRUE) {
     PetscCount   ncoo = 0;
     PetscInt    *coo_i, *coo_j;
     PetscInt     nmax = (rend - rstart) * (2 * bw + 1); /* an upper bound; rows at the ends hold fewer */
@@ -50,7 +50,7 @@ static PetscErrorCode CheckBandedMatrix(MPI_Comm comm, PetscInt N, PetscInt bw, 
     PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
   }
 
-  if (isconvert) {
+  if (isconvert == PETSC_TRUE) {
     Mat H;
 
     PetscCall(MatConvert(A, MATHYPRE, MAT_INITIAL_MATRIX, &H));
@@ -60,7 +60,7 @@ static PetscErrorCode CheckBandedMatrix(MPI_Comm comm, PetscInt N, PetscInt bw, 
     PetscCall(MatBindToCPU(A, PETSC_FALSE));
   }
 
-  for (PetscInt i = rstart; i < rend && ok; i++) {
+  for (PetscInt i = rstart; i < rend && ok == PETSC_TRUE; i++) {
     const PetscInt    *cols;
     const PetscScalar *rowvals;
     PetscInt           ncols;
@@ -83,7 +83,7 @@ static PetscErrorCode CheckBandedMatrix(MPI_Comm comm, PetscInt N, PetscInt bw, 
   }
 
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &ok, 1, MPI_C_BOOL, MPI_LAND, comm));
-  PetscCall(PetscPrintf(comm, "Banded matrix check (%s fill): %s\n", fill, ok ? "OK" : "FAILED"));
+  PetscCall(PetscPrintf(comm, "Banded matrix check (%s fill): %s\n", fill, ok == PETSC_TRUE ? "OK" : "FAILED"));
 
   PetscCall(MatDestroy(&A));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -192,11 +192,11 @@ int main(int argc, char **argv)
     rowdone:
       PetscCall(MatRestoreRow(M, i, &ncols, &cols, &getrowvals));
       PetscCall(PetscFree(getvals));
-      if (!ok) break;
+      if (ok == PETSC_FALSE) break;
     }
 
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &ok, 1, MPI_C_BOOL, MPI_LAND, PETSC_COMM_WORLD));
-    if (ok) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Mass matrix check: OK\n"));
+    if (ok == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Mass matrix check: OK\n"));
     else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Mass matrix check: FAILED\n"));
   }
   // --------------------------------------------------------------------------
@@ -210,7 +210,7 @@ int main(int argc, char **argv)
 
     PetscCall(PetscOptionsGetInt(NULL, NULL, "-bw", &bw, NULL));
     PetscCall(PetscOptionsGetString(NULL, NULL, "-fill", fill, sizeof(fill), &flg));
-    if (!flg) PetscCall(PetscStrncpy(fill, "setvalues", sizeof(fill)));
+    if (flg == PETSC_FALSE) PetscCall(PetscStrncpy(fill, "setvalues", sizeof(fill)));
     PetscCall(CheckBandedMatrix(PETSC_COMM_WORLD, N, bw, fill));
   }
 

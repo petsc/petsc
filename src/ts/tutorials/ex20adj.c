@@ -77,7 +77,7 @@ static PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec U, Vec F, PetscCtx ctx
   PetscCall(VecGetArrayRead(U, &u));
   PetscCall(VecGetArray(F, &f));
   f[0] = u[1];
-  if (user->imex) {
+  if (user->imex == PETSC_TRUE) {
     f[1] = 0.0;
   } else {
     f[1] = user->mu * ((1. - u[0] * u[0]) * u[1] - u[0]);
@@ -99,7 +99,7 @@ static PetscErrorCode RHSJacobian(TS ts, PetscReal t, Vec U, Mat A, Mat B, Petsc
   PetscCall(VecGetArrayRead(U, &u));
   J[0][0] = 0;
   J[0][1] = 1.0;
-  if (user->imex) {
+  if (user->imex == PETSC_TRUE) {
     J[1][0] = 0.0;
     J[1][1] = 0.0;
   } else {
@@ -129,7 +129,7 @@ static PetscErrorCode IFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, Pets
   PetscCall(VecGetArrayRead(U, &u));
   PetscCall(VecGetArrayRead(Udot, &udot));
   PetscCall(VecGetArray(F, &f));
-  if (user->imex) {
+  if (user->imex == PETSC_TRUE) {
     f[0] = udot[0];
   } else {
     f[0] = udot[0] - u[1];
@@ -151,7 +151,7 @@ static PetscErrorCode IJacobian(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a
   PetscFunctionBeginUser;
   PetscCall(VecGetArrayRead(U, &u));
 
-  if (user->imex) {
+  if (user->imex == PETSC_TRUE) {
     J[0][0] = a;
     J[0][1] = 0.0;
   } else {
@@ -195,7 +195,7 @@ static PetscErrorCode RHSJacobianP(TS ts, PetscReal t, Vec U, Mat A, PetscCtx ct
   User user = (User)ctx;
 
   PetscFunctionBeginUser;
-  if (!user->imex) {
+  if (user->imex == PETSC_FALSE) {
     PetscInt           row[] = {0, 1}, col[] = {0};
     PetscScalar        J[2][1];
     const PetscScalar *u;
@@ -284,7 +284,7 @@ int main(int argc, char **argv)
    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
   PetscCall(TSSetEquationType(ts, TS_EQ_ODE_EXPLICIT)); /* less Jacobian evaluations when adjoint BEuler is used, otherwise no effect */
-  if (user.imex) {
+  if (user.imex == PETSC_TRUE) {
     PetscCall(TSSetIFunction(ts, NULL, IFunction, &user));
     PetscCall(TSSetIJacobian(ts, user.A, user.A, IJacobian, &user));
     PetscCall(TSSetIJacobianP(ts, user.Jacp, IJacobianP, &user));
@@ -293,7 +293,7 @@ int main(int argc, char **argv)
     PetscCall(TSSetRHSJacobianP(ts, user.Jacprhs, NULL, &user));
     PetscCall(TSSetType(ts, TSARKIMEX));
   } else {
-    if (implicitform) {
+    if (implicitform == PETSC_TRUE) {
       PetscCall(TSSetIFunction(ts, NULL, IFunction, &user));
       PetscCall(TSSetIJacobian(ts, user.A, user.A, IJacobian, &user));
       PetscCall(TSSetIJacobianP(ts, user.Jacp, IJacobianP, &user));
@@ -308,7 +308,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetMaxTime(ts, user.ftime));
   PetscCall(TSSetTimeStep(ts, 0.001));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_MATCHSTEP));
-  if (monitor) PetscCall(TSMonitorSet(ts, Monitor, &user, NULL));
+  if (monitor == PETSC_TRUE) PetscCall(TSMonitorSet(ts, Monitor, &user, NULL));
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
      Set initial conditions

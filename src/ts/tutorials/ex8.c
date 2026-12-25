@@ -384,7 +384,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
   PetscCall(TSSetMaxStepRejections(ts, 10));
   PetscCall(TSSetMaxSNESFailures(ts, -1)); /* unlimited */
-  if (use_monitor) PetscCall(TSMonitorSet(ts, &MonitorError, &mon, NULL));
+  if (use_monitor == PETSC_TRUE) PetscCall(TSMonitorSet(ts, &MonitorError, &mon, NULL));
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
      Set initial conditions
@@ -408,7 +408,7 @@ int main(int argc, char **argv)
   PetscCall(TSGetStepRejections(ts, &rejects));
   PetscCall(TSGetSNESIterations(ts, &nonlinits));
   PetscCall(TSGetKSPIterations(ts, &linits));
-  if (use_result) {
+  if (use_result == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "steps %" PetscInt_FMT " (%" PetscInt_FMT " rejected, %" PetscInt_FMT " SNES fails), ftime %g, nonlinits %" PetscInt_FMT ", linits %" PetscInt_FMT "\n", steps, rejects, snesfails, (double)ftime, nonlinits, linits));
   }
 

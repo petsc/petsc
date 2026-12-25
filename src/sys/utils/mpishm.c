@@ -155,7 +155,7 @@ PetscErrorCode PetscShmCommGlobalToLocal(PetscShmComm pshmcomm, PetscMPIInt gran
   if (grank < pshmcomm->globranks[0]) PetscFunctionReturn(PETSC_SUCCESS);
   if (grank > pshmcomm->globranks[pshmcomm->shmsize - 1]) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-noshared", &flg, NULL));
-  if (flg) PetscFunctionReturn(PETSC_SUCCESS);
+  if (flg == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   low  = 0;
   high = pshmcomm->shmsize;
   while (high - low > 5) {

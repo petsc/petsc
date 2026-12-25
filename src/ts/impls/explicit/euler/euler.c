@@ -20,18 +20,18 @@ static PetscErrorCode TSStep_Euler(TS ts)
   PetscCall(VecAYPX(update, ts->time_step, solution));
   PetscCall(TSPostStage(ts, ts->ptime, 0, &solution));
   PetscCall(TSAdaptCheckStage(ts->adapt, ts, ts->ptime, solution, &stageok));
-  if (!stageok) {
+  if (stageok == PETSC_FALSE) {
     ts->reason = TS_DIVERGED_STEP_REJECTED;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(TSFunctionDomainError(ts, ts->ptime + ts->time_step, update, &stageok));
-  if (!stageok) {
+  if (stageok == PETSC_FALSE) {
     ts->reason = TS_DIVERGED_STEP_REJECTED;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   PetscCall(TSAdaptChoose(ts->adapt, ts, ts->time_step, NULL, &next_time_step, &accept));
-  if (!accept) {
+  if (accept == PETSC_FALSE) {
     ts->reason = TS_DIVERGED_STEP_REJECTED;
     PetscFunctionReturn(PETSC_SUCCESS);
   }

@@ -416,7 +416,7 @@ PetscErrorCode VecWhichInactive(Vec VecLow, Vec V, Vec D, Vec VecHigh, PetscBool
 
     PetscCall(PetscMalloc1(n, &vm));
 
-    if (Strong) {
+    if (Strong == PETSC_TRUE) {
       for (i = 0; i < n; ++i) {
         if (PetscRealPart(v1[i]) < PetscRealPart(v[i]) && PetscRealPart(v[i]) < PetscRealPart(v2[i])) {
           vm[n_vm] = low + i;
@@ -492,7 +492,7 @@ PetscErrorCode VecISAXPY(Vec vfull, IS is, PetscScalar alpha, Vec vreduced)
   PetscCall(VecGetSize(vfull, &nfull));
   PetscCall(VecGetSize(vreduced, &nreduced));
   if (nfull == nreduced) PetscCall(ISGetInfo(is, IS_SORTED, IS_GLOBAL, PETSC_TRUE, &sorted));
-  if (sorted) PetscCall(VecAXPY(vfull, alpha, vreduced));
+  if (sorted == PETSC_TRUE) PetscCall(VecAXPY(vfull, alpha, vreduced));
   else {
     PetscScalar       *y;
     const PetscScalar *x;
@@ -562,7 +562,7 @@ PetscErrorCode VecISCopy(Vec vfull, IS is, ScatterMode mode, Vec vreduced)
   PetscCall(VecGetSize(vfull, &nfull));
   PetscCall(VecGetSize(vreduced, &nreduced));
   if (nfull == nreduced) PetscCall(ISGetInfo(is, IS_SORTED, IS_GLOBAL, PETSC_TRUE, &sorted));
-  if (sorted) {
+  if (sorted == PETSC_TRUE) {
     if (mode == SCATTER_FORWARD) {
       PetscCall(VecCopy(vreduced, vfull));
     } else {
@@ -1005,7 +1005,7 @@ PetscErrorCode VecPow(Vec v, PetscScalar p)
     for (i = 0; i < n; ++i) {
       /*  Not-a-number left alone
           Infinity set to one  */
-      if (!PetscIsNanScalar(v1[i])) v1[i] = 1.0;
+      if (PetscIsNanScalar(v1[i]) == PETSC_FALSE) v1[i] = 1.0;
     }
   } else if (0.5 == p) {
     for (i = 0; i < n; ++i) v1[i] = PetscSqrtScalar(v1[i]);

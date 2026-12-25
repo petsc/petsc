@@ -64,7 +64,7 @@ static PetscErrorCode MatSetValues_Preallocator(Mat A, PetscInt m, const PetscIn
         key.j = cols[c] / bs;
         if (key.j < 0) continue;
         PetscCall(PetscHSetIJQueryAdd(p->ht, key, &missing));
-        if (missing) {
+        if (missing == PETSC_TRUE) {
           if (key.j >= cStart / bs && key.j < cEnd / bs) {
             ++p->dnz[key.i - rStart / bs];
             if (key.j >= key.i) ++p->dnzu[key.i - rStart / bs];
@@ -124,14 +124,14 @@ static PetscErrorCode MatPreallocatorPreallocate_Preallocator(Mat mat, PetscBool
   PetscInt          bs;
 
   PetscFunctionBegin;
-  PetscCheck(!p->used, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "MatPreallocatorPreallocate() can only be used once for a give MatPreallocator object. Consider using MatDuplicate() after preallocation.");
+  PetscCheck(p->used == PETSC_FALSE, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "MatPreallocatorPreallocate() can only be used once for a give MatPreallocator object. Consider using MatDuplicate() after preallocation.");
   p->used = PETSC_TRUE;
-  if (!fill) PetscCall(PetscHSetIJDestroy(&p->ht));
+  if (fill == PETSC_FALSE) PetscCall(PetscHSetIJDestroy(&p->ht));
   PetscCall(MatGetBlockSize(mat, &bs));
   PetscCall(MatXAIJSetPreallocation(A, bs, p->dnz, p->onz, p->dnzu, p->onzu));
   PetscCall(MatSetUp(A));
   PetscCall(MatSetOption(A, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_TRUE));
-  if (fill) {
+  if (fill == PETSC_TRUE) {
     PetscHashIter   hi;
     PetscHashIJKey  key;
     PetscScalar    *zeros = NULL;
@@ -161,7 +161,7 @@ static PetscErrorCode MatPreallocatorPreallocate_Preallocator(Mat mat, PetscBool
     }
     PetscCall(PetscHSetIJDestroy(&p->ht));
 
-    if (!A->structure_only) PetscCall(PetscCalloc1(maxrow * bs * bs, &zeros));
+    if (A->structure_only == PETSC_FALSE) PetscCall(PetscCalloc1(maxrow * bs * bs, &zeros));
     for (PetscInt i = 0; i < rEnd - rStart; i++) {
       PetscInt grow = rStart + i;
       PetscInt end = rowstarts[i], start = end - p->dnz[i] - p->onz[i];

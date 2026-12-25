@@ -36,7 +36,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsBool("-test_tree_points", "Test querying tree points against itself", "", test_tree_points, &test_tree_points, NULL));
   PetscCall(PetscOptionsBool("-test_rand_points", "Test querying random points via brute force", "", test_rand_points, &test_rand_points, NULL));
   PetscCall(PetscOptionsBool("-query_rand_points", "Query querying random points", "", query_rand_points, &query_rand_points, NULL));
-  if (test_rand_points || query_rand_points) PetscCall(PetscOptionsInt("-num_rand_points", "Number of random points to test with", "", num_rand_points, &num_rand_points, NULL));
+  if (test_rand_points == PETSC_TRUE || query_rand_points == PETSC_TRUE) PetscCall(PetscOptionsInt("-num_rand_points", "Number of random points to test with", "", num_rand_points, &num_rand_points, NULL));
   PetscOptionsEnd();
 
   coords_size = num_coords * dim;
@@ -48,9 +48,9 @@ int main(int argc, char **argv)
 
     PetscCall(PetscKDTreeCreate(num_coords, dim, coords, copy_mode, bucket_size, &tree));
     num_trees_built++;
-    if (view_tree) PetscCall(PetscKDTreeView(tree, NULL));
+    if (view_tree == PETSC_TRUE) PetscCall(PetscKDTreeView(tree, NULL));
 
-    if (test_tree_points) { // Test querying the current coordinates
+    if (test_tree_points == PETSC_TRUE) { // Test querying the current coordinates
       PetscCount *indices;
       PetscReal  *distances;
       num_points_queried += num_coords;
@@ -74,7 +74,7 @@ int main(int argc, char **argv)
       PetscCall(PetscRandomGetValuesReal(random, rand_queries_size, rand_points));
       PetscCall(PetscKDTreeQueryPointsNearestNeighbor(tree, num_rand_points, rand_points, 0., indices, distances));
 
-      if (test_rand_points) {
+      if (test_rand_points == PETSC_TRUE) {
         for (PetscInt i = 0; i < num_rand_points; i++) {
           PetscReal *rand_point = &rand_points[dim * i], nearest_distance = PETSC_MAX_REAL;
           PetscInt   index = -1;
@@ -93,7 +93,7 @@ int main(int argc, char **argv)
     }
   }
 
-  if (view_performance) {
+  if (view_performance == PETSC_TRUE) {
     PetscLogEvent      kdtree_build_log, kdtree_query_log;
     PetscEventPerfInfo build_perf_info, query_perf_info;
 

@@ -31,7 +31,7 @@ static PetscErrorCode DMPlexCreateSectionFields(DM dm, const PetscInt numComp[],
     if (numComp) {
       for (f = 0; f < Nf; ++f) {
         PetscCall(PetscSectionSetFieldComponents(*section, f, numComp[f]));
-        if (isFE[f]) {
+        if (isFE[f] == PETSC_TRUE) {
           PetscFE              fe;
           PetscDualSpace       dspace;
           const PetscInt    ***perms;
@@ -106,7 +106,7 @@ static PetscErrorCode DMPlexCreateSectionDof(DM dm, DMLabel label[], const Petsc
 
     PetscCall(DMGetRegionNumDS(dm, n, NULL, NULL, &ds, NULL));
     PetscCall(PetscDSIsCohesive(ds, &isCohesive));
-    if (isCohesive) {
+    if (isCohesive == PETSC_TRUE) {
       hasCohesive = PETSC_TRUE;
       break;
     }
@@ -127,7 +127,7 @@ static PetscErrorCode DMPlexCreateSectionDof(DM dm, DMLabel label[], const Petsc
     PetscBool avoidTensor;
 
     PetscCall(DMGetFieldAvoidTensor(dm, f, &avoidTensor));
-    avoidTensor = (avoidTensor || hasCohesive) ? PETSC_TRUE : PETSC_FALSE;
+    avoidTensor = (avoidTensor == PETSC_TRUE || hasCohesive == PETSC_TRUE) ? PETSC_TRUE : PETSC_FALSE;
     if (label && label[f]) {
       IS              pointIS;
       const PetscInt *points;
@@ -149,7 +149,7 @@ static PetscErrorCode DMPlexCreateSectionDof(DM dm, DMLabel label[], const Petsc
         case DM_POLYTOPE_SEG_PRISM_TENSOR:
         case DM_POLYTOPE_TRI_PRISM_TENSOR:
         case DM_POLYTOPE_QUAD_PRISM_TENSOR:
-          if (hasCohesive) --d;
+          if (hasCohesive == PETSC_TRUE) --d;
           break;
         default:
           break;
@@ -174,7 +174,7 @@ static PetscErrorCode DMPlexCreateSectionDof(DM dm, DMLabel label[], const Petsc
           case DM_POLYTOPE_SEG_PRISM_TENSOR:
           case DM_POLYTOPE_TRI_PRISM_TENSOR:
           case DM_POLYTOPE_QUAD_PRISM_TENSOR:
-            if (avoidTensor && isFE[f]) continue;
+            if (avoidTensor == PETSC_TRUE && isFE[f] == PETSC_TRUE) continue;
           default:
             break;
           }
@@ -485,19 +485,19 @@ PetscErrorCode DMCreateLocalSection_Plex(DM dm)
       DMLabel                 label;
 
       PetscCall(PetscDSGetBoundary(dsBC, bd, NULL, &type, NULL, &label, NULL, NULL, &field, NULL, NULL, NULL, NULL, NULL));
-      if (label && isFE[field] && (type & DM_BC_ESSENTIAL)) ++numBC;
+      if (label && isFE[field] == PETSC_TRUE && (type & DM_BC_ESSENTIAL)) ++numBC;
     }
   }
   /* Add ghost cell boundaries for FVM */
   PetscCall(DMPlexGetCellTypeStratum(dm, DM_POLYTOPE_FV_GHOST, &cEndInterior, NULL));
   for (f = 0; f < Nf; ++f)
-    if (!isFE[f] && cEndInterior >= 0) ++numBC;
+    if (isFE[f] == PETSC_FALSE && cEndInterior >= 0) ++numBC;
   PetscCall(PetscCalloc3(numBC, &bcFields, numBC, &bcPoints, numBC, &bcComps));
   /* Constrain ghost cells for FV */
   for (f = 0; f < Nf; ++f) {
     PetscInt *newidx, c;
 
-    if (isFE[f] || cEndInterior < 0) continue;
+    if (isFE[f] == PETSC_TRUE || cEndInterior < 0) continue;
     PetscCall(PetscMalloc1(cEnd - cEndInterior, &newidx));
     for (c = cEndInterior; c < cEnd; ++c) newidx[c - cEndInterior] = c;
     bcFields[bc] = f;
@@ -522,14 +522,14 @@ PetscErrorCode DMCreateLocalSection_Plex(DM dm)
       PetscBool               duplicate = PETSC_FALSE;
 
       PetscCall(PetscDSGetBoundary(dsBC, bd, NULL, &type, NULL, &label, &numValues, &values, &field, &numComps, &comps, NULL, NULL, NULL));
-      if (!isFE[field] || !label) continue;
+      if (isFE[field] == PETSC_FALSE || !label) continue;
       /* Only want to modify label once */
       for (bd2 = 0; bd2 < bd; ++bd2) {
         DMLabel l;
 
         PetscCall(PetscDSGetBoundary(dsBC, bd2, NULL, NULL, NULL, &l, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
         duplicate = l == label ? PETSC_TRUE : PETSC_FALSE;
-        if (duplicate) break;
+        if (duplicate == PETSC_TRUE) break;
       }
       /* Filter out cells, if you actually want to constrain cells you need to do things by hand right now */
       if (type & DM_BC_ESSENTIAL) {
@@ -546,7 +546,7 @@ PetscErrorCode DMCreateLocalSection_Plex(DM dm)
           if (!tmp) continue;
           PetscCall(ISGetLocalSize(tmp, &n));
           PetscCall(ISGetIndices(tmp, &idx));
-          if (isFE[field]) {
+          if (isFE[field] == PETSC_TRUE) {
             for (p = 0; p < n; ++p)
               if (idx[p] < cStart || idx[p] >= cEnd) ++newn;
           } else {
@@ -566,7 +566,7 @@ PetscErrorCode DMCreateLocalSection_Plex(DM dm)
           if (!tmp) continue;
           PetscCall(ISGetLocalSize(tmp, &n));
           PetscCall(ISGetIndices(tmp, &idx));
-          if (isFE[field]) {
+          if (isFE[field] == PETSC_TRUE) {
             for (p = 0; p < n; ++p)
               if (idx[p] < cStart || idx[p] >= cEnd) newidx[newn++] = idx[p];
           } else {
@@ -584,7 +584,7 @@ PetscErrorCode DMCreateLocalSection_Plex(DM dm)
   PetscCall(PetscCalloc3(Nf, &labels, Nf, &numComp, Nf * (dim + 1), &numDof));
   for (f = 0; f < Nf; ++f) {
     labels[f] = dm->fields[f].label;
-    if (isFE[f]) {
+    if (isFE[f] == PETSC_TRUE) {
       PetscFE         fe = (PetscFE)dm->fields[f].disc;
       const PetscInt *numFieldDof;
       PetscInt        fedim;
@@ -631,7 +631,7 @@ PetscErrorCode DMCreateLocalSection_Plex(DM dm)
     PetscBool useCeed;
 
     PetscCall(DMPlexGetUseCeed(dm, &useCeed));
-    if (useCeed) {
+    if (useCeed == PETSC_TRUE) {
       PetscCall(DMPlexSetUseMatClosurePermutation(dm, PETSC_FALSE));
       PetscCall(DMUseTensorOrder(dm, PETSC_TRUE));
     }

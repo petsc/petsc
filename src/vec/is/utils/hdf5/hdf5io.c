@@ -44,7 +44,7 @@ static PetscErrorCode PetscViewerHDF5ReadInitialize_Private(PetscViewer viewer, 
   PetscCallHDF5Return(h->dataset, H5Dopen2, h->group, name, H5P_DEFAULT);
   PetscCallHDF5Return(h->dataspace, H5Dget_space, h->dataset);
   PetscCall(PetscViewerHDF5ReadAttribute(viewer, name, "complex", PETSC_BOOL, &h->complexVal, &h->complexVal));
-  if (!hdf5->horizontal) {
+  if (hdf5->horizontal == PETSC_FALSE) {
     /* MATLAB stores column vectors horizontally */
     PetscCall(PetscViewerHDF5HasAttribute(viewer, name, "MATLAB_class", &hdf5->horizontal));
   }
@@ -84,7 +84,7 @@ static PetscErrorCode PetscViewerHDF5ReadSizes_Private(PetscViewer viewer, HDF5R
   map = *map_;
 
   PetscCall(PetscViewerHDF5HasAttribute(viewer, ctx->name, "compressed", &compressed));
-  if (compressed && uncompress) {
+  if (compressed == PETSC_TRUE && uncompress == PETSC_TRUE) {
     hid_t           inttype;
     PetscLayout     cmap;
     PetscInt       *lcind, N = 0;
@@ -141,10 +141,10 @@ static PetscErrorCode PetscViewerHDF5ReadSizes_Private(PetscViewer viewer, HDF5R
 
   /* Get entries dimension index */
   ctx->lenInd = 0;
-  if (hdf5->timestepping) ++ctx->lenInd;
+  if (hdf5->timestepping == PETSC_TRUE) ++ctx->lenInd;
 
   /* Get block dimension index */
-  if (ctx->complexVal) {
+  if (ctx->complexVal == PETSC_TRUE) {
     ctx->bsInd      = ctx->rdim - 2;
     ctx->complexInd = ctx->rdim - 1;
   } else {
@@ -153,9 +153,9 @@ static PetscErrorCode PetscViewerHDF5ReadSizes_Private(PetscViewer viewer, HDF5R
   }
   PetscCheck(ctx->lenInd <= ctx->bsInd, PetscObjectComm((PetscObject)viewer), PETSC_ERR_PLIB, "Calculated block dimension index = %d < %d = length dimension index.", ctx->bsInd, ctx->lenInd);
   PetscCheck(ctx->bsInd <= ctx->rdim - 1, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "Calculated block dimension index = %d > %d = total number of dimensions - 1.", ctx->bsInd, ctx->rdim - 1);
-  PetscCheck(!ctx->complexVal || ctx->dims[ctx->complexInd] == 2, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Complex numbers must have exactly 2 parts (%" PRIuHSIZE ")", ctx->dims[ctx->complexInd]);
+  PetscCheck(ctx->complexVal == PETSC_FALSE || ctx->dims[ctx->complexInd] == 2, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Complex numbers must have exactly 2 parts (%" PRIuHSIZE ")", ctx->dims[ctx->complexInd]);
 
-  if (hdf5->horizontal) {
+  if (hdf5->horizontal == PETSC_TRUE) {
     /* support horizontal 1D arrays (MATLAB vectors) - swap meaning of blocks and entries */
     int t       = ctx->lenInd;
     ctx->lenInd = ctx->bsInd;
@@ -179,7 +179,7 @@ layout:
   PetscCall(PetscLayoutSetBlockSize(map, bs));
   if (map->N < 0) PetscCall(PetscLayoutSetSize(map, N));
   else PetscCheck(map->N == N, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "Global size of array %s in file is %" PetscInt_FMT ", not %" PetscInt_FMT " as expected", ctx->name, N, map->N);
-  if (setup) PetscCall(PetscLayoutSetUp(map));
+  if (setup == PETSC_TRUE) PetscCall(PetscLayoutSetUp(map));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -204,7 +204,7 @@ static PetscErrorCode PetscViewerHDF5ReadSelectHyperslab_Private(PetscViewer vie
     offset[i] = 0;
     count[i]  = ctx->dims[i];
   }
-  if (hdf5->timestepping) {
+  if (hdf5->timestepping == PETSC_TRUE) {
     count[0]  = 1;
     offset[0] = hdf5->timestep;
   }
@@ -239,21 +239,21 @@ static PetscErrorCode PetscViewerHDF5Load_Internal(PetscViewer viewer, const cha
   PetscFunctionBegin;
   PetscCall(PetscViewerHDF5GetGroup(viewer, NULL, &group));
   PetscCall(PetscViewerHDF5HasDataset(viewer, name, &has));
-  PetscCheck(has, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "Object (dataset) \"%s\" not stored in group %s", name, group);
+  PetscCheck(has == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "Object (dataset) \"%s\" not stored in group %s", name, group);
   PetscCall(PetscViewerHDF5ReadInitialize_Private(viewer, name, &h));
 #if PetscDefined(USE_COMPLEX)
-  if (!h->complexVal) {
+  if (h->complexVal == PETSC_FALSE) {
     H5T_class_t clazz = H5Tget_class(datatype);
     PetscCheck(clazz != H5T_FLOAT, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Dataset %s/%s is marked as real but PETSc is configured for complex scalars. The conversion is not yet implemented. Configure with --with-scalar-type=real to read this dataset", group ? group : "", name);
   }
 #else
-  PetscCheck(!h->complexVal, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Dataset %s/%s is marked as complex but PETSc is configured for real scalars. Configure with --with-scalar-type=complex to read this dataset", group, name);
+  PetscCheck(h->complexVal == PETSC_FALSE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Dataset %s/%s is marked as complex but PETSc is configured for real scalars. Configure with --with-scalar-type=complex to read this dataset", group, name);
 #endif
 
   PetscCall(PetscViewerHDF5ReadSizes_Private(viewer, h, uncompress, PETSC_TRUE, &map));
   PetscCall(PetscViewerHDF5ReadSelectHyperslab_Private(viewer, h, map, &memspace));
 
-  if (h->runs && uncompress) {
+  if (h->runs && uncompress == PETSC_TRUE) {
     PetscInt *ind;
 
     PetscCall(PetscInfo(viewer, "Read compressed object with name %s of size %" PetscInt_FMT ":%" PetscInt_FMT "\n", name, map->n, map->N));
@@ -273,7 +273,7 @@ static PetscErrorCode PetscViewerHDF5Load_Internal(PetscViewer viewer, const cha
   }
 
   unitsize = H5Tget_size(datatype);
-  if (h->complexVal) unitsize *= 2;
+  if (h->complexVal == PETSC_TRUE) unitsize *= 2;
   /* unitsize is size_t i.e. always unsigned, so the negative check is pointless? */
   PetscCheck(unitsize > 0 && unitsize <= PetscMax(sizeof(PetscInt), sizeof(PetscScalar)), PETSC_COMM_SELF, PETSC_ERR_LIB, "Sanity check failed: HDF5 function H5Tget_size(datatype) returned suspicious value %zu", unitsize);
   PetscCall(PetscMalloc(map->n * unitsize, &arr));

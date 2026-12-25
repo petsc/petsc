@@ -52,7 +52,7 @@ static PetscErrorCode DMSwarmSortSetup(DMSwarmSort ctx, DM dm, PetscInt ncells)
 
   PetscFunctionBegin;
   if (!ctx) PetscFunctionReturn(PETSC_SUCCESS);
-  if (ctx->isvalid) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ctx->isvalid == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscLogEventBegin(DMSWARM_Sort, 0, 0, 0, 0));
   /* check the number of cells */
@@ -150,12 +150,12 @@ PetscErrorCode DMSwarmSortView(DMSwarmSort sort, PetscViewer viewer)
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(sort, 1, viewer, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &iascii));
-  if (iascii) {
+  if (iascii == PETSC_TRUE) {
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)sort, viewer));
     PetscCall(PetscViewerASCIIPushTab(viewer));
   }
   PetscTryTypeMethod(sort, view, viewer);
-  if (iascii) PetscCall(PetscViewerASCIIPopTab(viewer));
+  if (iascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPopTab(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -187,7 +187,7 @@ PetscErrorCode DMSwarmSortGetNumberOfPointsPerCell(DM sw, PetscInt cell, PetscIn
   PetscCall(DMSwarmGetCellDMActive(sw, &celldm));
   PetscCall(DMSwarmCellDMGetSort(celldm, &ctx));
   PetscCheck(ctx, PetscObjectComm((PetscObject)sw), PETSC_ERR_USER, "The DMSwarmSort context has not been created. Must call DMSwarmSortGetAccess() first");
-  PetscCheck(ctx->isvalid, PETSC_COMM_SELF, PETSC_ERR_USER, "SwarmPointSort container is not valid. Must call DMSwarmSortGetAccess() first");
+  PetscCheck(ctx->isvalid == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "SwarmPointSort container is not valid. Must call DMSwarmSortGetAccess() first");
   PetscCheck(cell < ctx->ncells, PETSC_COMM_SELF, PETSC_ERR_USER, "Cell index (%" PetscInt_FMT ") is greater than max number of local cells (%" PetscInt_FMT ")", cell, ctx->ncells);
   PetscCheck(cell >= 0, PETSC_COMM_SELF, PETSC_ERR_USER, "Cell index (%" PetscInt_FMT ") cannot be negative", cell);
   *npoints = ctx->pcell_offsets[cell + 1] - ctx->pcell_offsets[cell];
@@ -319,19 +319,19 @@ PetscErrorCode DMSwarmSortGetAccess(DM sw)
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMDA, &isda));
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMPLEX, &isplex));
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  if (isda) {
+  if (isda == PETSC_TRUE) {
     const PetscInt *element;
     PetscInt        nel, npe;
 
     PetscCall(DMDAGetElements(dm, &nel, &npe, &element));
     ncells = nel;
     PetscCall(DMDARestoreElements(dm, &nel, &npe, &element));
-  } else if (isplex) {
+  } else if (isplex == PETSC_TRUE) {
     PetscInt ps, pe;
 
     PetscCall(DMPlexGetHeightStratum(dm, 0, &ps, &pe));
     ncells = pe - ps;
-  } else if (isshell) {
+  } else if (isshell == PETSC_TRUE) {
     PetscErrorCode (*method_DMShellGetNumberOfCells)(DM, PetscInt *);
 
     PetscCall(PetscObjectQueryFunction((PetscObject)dm, "DMGetNumberOfCells_C", &method_DMShellGetNumberOfCells));
@@ -370,7 +370,7 @@ PetscErrorCode DMSwarmSortRestoreAccess(DM sw)
   PetscCall(DMSwarmGetCellDMActive(sw, &celldm));
   PetscCall(DMSwarmCellDMGetSort(celldm, &ctx));
   if (!ctx) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCheck(ctx->isvalid, PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "You must call DMSwarmSortGetAccess() before calling DMSwarmSortRestoreAccess()");
+  PetscCheck(ctx->isvalid == PETSC_TRUE, PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "You must call DMSwarmSortGetAccess() before calling DMSwarmSortRestoreAccess()");
   ctx->isvalid = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

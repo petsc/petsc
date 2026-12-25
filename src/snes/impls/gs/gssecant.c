@@ -35,7 +35,7 @@ PETSC_EXTERN PetscErrorCode SNESComputeNGSDefaultSecant(SNES snes, Vec X, Vec B,
   if (!coloring) {
     /* create the coloring */
     PetscCall(DMHasColoring(dm, &flg));
-    if (flg && !mat) {
+    if (flg == PETSC_TRUE && mat == PETSC_FALSE) {
       PetscCall(DMCreateColoring(dm, IS_COLORING_GLOBAL, &coloring));
     } else {
       if (!snes->jacobian) PetscCall(SNESSetUpMatrices(snes));
@@ -49,7 +49,7 @@ PETSC_EXTERN PetscErrorCode SNESComputeNGSDefaultSecant(SNES snes, Vec X, Vec B,
   }
   PetscCall(ISColoringGetIS(coloring, PETSC_USE_POINTER, &ncolors, &coloris));
   PetscCall(VecEqual(X, snes->vec_sol, &equal));
-  if (equal && snes->normschedule == SNES_NORM_ALWAYS) {
+  if (equal == PETSC_TRUE && snes->normschedule == SNES_NORM_ALWAYS) {
     /* assume that the function is already computed */
     PetscCall(VecCopy(snes->vec_func, F));
   } else {
@@ -105,7 +105,7 @@ PETSC_EXTERN PetscErrorCode SNESComputeNGSDefaultSecant(SNES snes, Vec X, Vec B,
         if (PetscSqrtReal(ft) < atol) alldone = PETSC_TRUE;
         if (rtol * ft1 > PetscSqrtReal(ft)) alldone = PETSC_TRUE;
         PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &alldone, 1, MPI_C_BOOL, MPI_LAND, PetscObjectComm((PetscObject)snes)));
-        if (alldone) break;
+        if (alldone == PETSC_TRUE) break;
       }
       if (i < ncolors - 1 || k < its - 1) {
         PetscCall(PetscLogEventBegin(SNES_NGSFuncEval, snes, X, B, 0));

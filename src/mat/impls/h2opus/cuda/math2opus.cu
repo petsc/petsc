@@ -25,7 +25,7 @@ PETSC_INTERN PetscErrorCode MatDenseGetH2OpusStridedSF(Mat, PetscSF, PetscSF *);
     #define PETSC_H2OPUS_USE_GPU
   #endif
   #if PetscDefined(H2OPUS_USE_GPU)
-    #define MatH2OpusUpdateIfNeeded(A, B) MatBindToCPU(A, (PetscBool)((A)->boundtocpu || (B)))
+    #define MatH2OpusUpdateIfNeeded(A, B) MatBindToCPU(A, (PetscBool)((A)->boundtocpu == PETSC_TRUE || (B)))
   #else
     #define MatH2OpusUpdateIfNeeded(A, B) PETSC_SUCCESS
   #endif
@@ -254,9 +254,9 @@ PetscErrorCode MatH2OpusSetNativeMult(Mat A, PetscBool nm)
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
   PetscValidLogicalCollectiveBool(A, nm, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATH2OPUS, &ish2opus));
-  if (ish2opus) {
+  if (ish2opus == PETSC_TRUE) {
     if (a->h2opus_rmap) { /* need to swap layouts for vector creation */
-      if ((!a->nativemult && nm) || (a->nativemult && !nm)) {
+      if ((a->nativemult == PETSC_FALSE && nm == PETSC_TRUE) || (a->nativemult == PETSC_TRUE && nm == PETSC_FALSE)) {
         PetscLayout t;
         t              = A->rmap;
         A->rmap        = a->h2opus_rmap;
@@ -295,7 +295,7 @@ PetscErrorCode MatH2OpusGetNativeMult(Mat A, PetscBool *nm)
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
   PetscAssertPointer(nm, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATH2OPUS, &ish2opus));
-  PetscCheck(ish2opus, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not for type %s", ((PetscObject)A)->type_name);
+  PetscCheck(ish2opus == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not for type %s", ((PetscObject)A)->type_name);
   *nm = a->nativemult;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -309,7 +309,7 @@ PETSC_EXTERN PetscErrorCode MatNorm_H2OPUS(Mat A, NormType normtype, PetscReal *
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATH2OPUS, &ish2opus));
-  if (ish2opus) { /* set userdefine number of samples and fastpath for mult (norms are order independent) */
+  if (ish2opus == PETSC_TRUE) { /* set userdefine number of samples and fastpath for mult (norms are order independent) */
     a = (Mat_H2OPUS *)A->data;
 
     nmax = a->norm_max_samples;
@@ -334,7 +334,7 @@ static PetscErrorCode MatH2OpusResizeBuffers_Private(Mat A, PetscInt xN, PetscIn
   boundtocpu = A->boundtocpu;
   #endif
   PetscCall(PetscSFGetGraph(h2opus->sf, NULL, &n, NULL, NULL));
-  if (boundtocpu) {
+  if (boundtocpu == PETSC_TRUE) {
     if (h2opus->xxs < xN) {
       h2opus->xx->resize(n * xN);
       h2opus->xxs = xN;
@@ -345,7 +345,7 @@ static PetscErrorCode MatH2OpusResizeBuffers_Private(Mat A, PetscInt xN, PetscIn
     }
   }
   #if PetscDefined(H2OPUS_USE_GPU)
-  if (!boundtocpu) {
+  if (boundtocpu == PETSC_FALSE) {
     if (h2opus->xxs_gpu < xN) {
       h2opus->xx_gpu->resize(n * xN);
       h2opus->xxs_gpu = xN;
@@ -372,7 +372,7 @@ static PetscErrorCode MatMultNKernel_H2OPUS(Mat A, PetscBool transA, Mat B, Mat 
   PetscInt     blda, clda;
   PetscMPIInt  size;
   PetscSF      bsf, csf;
-  PetscBool    usesf = (PetscBool)(h2opus->sf && !h2opus->nativemult);
+  PetscBool    usesf = (PetscBool)(h2opus->sf && h2opus->nativemult == PETSC_FALSE);
 
   PetscFunctionBegin;
   HLibProfile::clear();
@@ -381,7 +381,7 @@ static PetscErrorCode MatMultNKernel_H2OPUS(Mat A, PetscBool transA, Mat B, Mat 
   #endif
   PetscCall(MatDenseGetLDA(B, &blda));
   PetscCall(MatDenseGetLDA(C, &clda));
-  if (usesf) {
+  if (usesf == PETSC_TRUE) {
     PetscInt n;
 
     PetscCall(MatDenseGetH2OpusStridedSF(B, h2opus->sf, &bsf));
@@ -393,10 +393,10 @@ static PetscErrorCode MatMultNKernel_H2OPUS(Mat A, PetscBool transA, Mat B, Mat 
     clda = n;
   }
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)A), &size));
-  if (boundtocpu) {
+  if (boundtocpu == PETSC_TRUE) {
     PetscCall(MatDenseGetArrayRead(B, (const PetscScalar **)&xx));
     PetscCall(MatDenseGetArrayWrite(C, &yy));
-    if (usesf) {
+    if (usesf == PETSC_TRUE) {
       uxx = MatH2OpusGetThrustPointer(*h2opus->xx);
       uyy = MatH2OpusGetThrustPointer(*h2opus->yy);
       PetscCall(PetscSFBcastBegin(bsf, MPIU_SCALAR, xx, uxx, MPI_REPLACE));
@@ -407,16 +407,16 @@ static PetscErrorCode MatMultNKernel_H2OPUS(Mat A, PetscBool transA, Mat B, Mat 
     }
     if (size > 1) {
       PetscCheck(h2opus->dist_hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing distributed CPU matrix");
-      PetscCheck(!transA || A->symmetric, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "MatMultTranspose not yet coded in parallel");
+      PetscCheck(transA == PETSC_FALSE || A->symmetric, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "MatMultTranspose not yet coded in parallel");
   #if defined(H2OPUS_USE_MPI)
       distributed_hgemv(/* transA ? H2Opus_Trans : H2Opus_NoTrans, */ h2opus->s, *h2opus->dist_hmatrix, uxx, blda, 0.0, uyy, clda, B->cmap->N, h2opus->handle);
   #endif
     } else {
       PetscCheck(h2opus->hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
-      hgemv(transA ? H2Opus_Trans : H2Opus_NoTrans, h2opus->s, *h2opus->hmatrix, uxx, blda, 0.0, uyy, clda, B->cmap->N, handle);
+      hgemv(transA == PETSC_TRUE ? H2Opus_Trans : H2Opus_NoTrans, h2opus->s, *h2opus->hmatrix, uxx, blda, 0.0, uyy, clda, B->cmap->N, handle);
     }
     PetscCall(MatDenseRestoreArrayRead(B, (const PetscScalar **)&xx));
-    if (usesf) {
+    if (usesf == PETSC_TRUE) {
       PetscCall(PetscSFReduceBegin(csf, MPIU_SCALAR, uyy, yy, MPI_REPLACE));
       PetscCall(PetscSFReduceEnd(csf, MPIU_SCALAR, uyy, yy, MPI_REPLACE));
     }
@@ -427,15 +427,15 @@ static PetscErrorCode MatMultNKernel_H2OPUS(Mat A, PetscBool transA, Mat B, Mat 
 
     /* If not of type seqdensecuda, convert on the fly (i.e. allocate GPU memory) */
     PetscCall(PetscObjectTypeCompareAny((PetscObject)B, &biscuda, MATSEQDENSECUDA, MATMPIDENSECUDA, ""));
-    if (!biscuda) PetscCall(MatConvert(B, MATDENSECUDA, MAT_INPLACE_MATRIX, &B));
+    if (biscuda == PETSC_FALSE) PetscCall(MatConvert(B, MATDENSECUDA, MAT_INPLACE_MATRIX, &B));
     PetscCall(PetscObjectTypeCompareAny((PetscObject)C, &ciscuda, MATSEQDENSECUDA, MATMPIDENSECUDA, ""));
-    if (!ciscuda) {
+    if (ciscuda == PETSC_FALSE) {
       C->assembled = PETSC_TRUE;
       PetscCall(MatConvert(C, MATDENSECUDA, MAT_INPLACE_MATRIX, &C));
     }
     PetscCall(MatDenseCUDAGetArrayRead(B, (const PetscScalar **)&xx));
     PetscCall(MatDenseCUDAGetArrayWrite(C, &yy));
-    if (usesf) {
+    if (usesf == PETSC_TRUE) {
       uxx = MatH2OpusGetThrustPointer(*h2opus->xx_gpu);
       uyy = MatH2OpusGetThrustPointer(*h2opus->yy_gpu);
       PetscCall(PetscSFBcastBegin(bsf, MPIU_SCALAR, xx, uxx, MPI_REPLACE));
@@ -447,30 +447,30 @@ static PetscErrorCode MatMultNKernel_H2OPUS(Mat A, PetscBool transA, Mat B, Mat 
     PetscCall(PetscLogGpuTimeBegin());
     if (size > 1) {
       PetscCheck(h2opus->dist_hmatrix_gpu, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing distributed GPU matrix");
-      PetscCheck(!transA || A->symmetric, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "MatMultTranspose not yet coded in parallel");
+      PetscCheck(transA == PETSC_FALSE || A->symmetric, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "MatMultTranspose not yet coded in parallel");
     #if defined(H2OPUS_USE_MPI)
       distributed_hgemv(/* transA ? H2Opus_Trans : H2Opus_NoTrans, */ h2opus->s, *h2opus->dist_hmatrix_gpu, uxx, blda, 0.0, uyy, clda, B->cmap->N, h2opus->handle);
     #endif
     } else {
       PetscCheck(h2opus->hmatrix_gpu, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing GPU matrix");
-      hgemv(transA ? H2Opus_Trans : H2Opus_NoTrans, h2opus->s, *h2opus->hmatrix_gpu, uxx, blda, 0.0, uyy, clda, B->cmap->N, handle);
+      hgemv(transA == PETSC_TRUE ? H2Opus_Trans : H2Opus_NoTrans, h2opus->s, *h2opus->hmatrix_gpu, uxx, blda, 0.0, uyy, clda, B->cmap->N, handle);
     }
     PetscCall(PetscLogGpuTimeEnd());
     PetscCall(MatDenseCUDARestoreArrayRead(B, (const PetscScalar **)&xx));
-    if (usesf) {
+    if (usesf == PETSC_TRUE) {
       PetscCall(PetscSFReduceBegin(csf, MPIU_SCALAR, uyy, yy, MPI_REPLACE));
       PetscCall(PetscSFReduceEnd(csf, MPIU_SCALAR, uyy, yy, MPI_REPLACE));
     }
     PetscCall(MatDenseCUDARestoreArrayWrite(C, &yy));
-    if (!biscuda) PetscCall(MatConvert(B, MATDENSE, MAT_INPLACE_MATRIX, &B));
-    if (!ciscuda) PetscCall(MatConvert(C, MATDENSE, MAT_INPLACE_MATRIX, &C));
+    if (biscuda == PETSC_FALSE) PetscCall(MatConvert(B, MATDENSE, MAT_INPLACE_MATRIX, &B));
+    if (ciscuda == PETSC_FALSE) PetscCall(MatConvert(C, MATDENSE, MAT_INPLACE_MATRIX, &C));
   #endif
   }
   { /* log flops */
     double gops, time, perf, dev;
     HLibProfile::getHgemvPerf(gops, time, perf, dev);
   #if PetscDefined(H2OPUS_USE_GPU)
-    if (boundtocpu) PetscCall(PetscLogFlops(1e9 * gops));
+    if (boundtocpu == PETSC_TRUE) PetscCall(PetscLogFlops(1e9 * gops));
     else PetscCall(PetscLogGpuFlops(1e9 * gops));
   #else
     PetscCall(PetscLogFlops(1e9 * gops));
@@ -513,7 +513,7 @@ static PetscErrorCode MatProductSymbolic_H2OPUS(Mat C)
     PetscCall(MatSetSizes(C, A->rmap->n, B->cmap->n, A->rmap->N, B->cmap->N));
     PetscCall(MatSetBlockSizesFromMats(C, product->A, product->B));
     PetscCall(PetscObjectTypeCompareAny((PetscObject)C, &cisdense, MATSEQDENSE, MATMPIDENSE, MATSEQDENSECUDA, MATMPIDENSECUDA, ""));
-    if (!cisdense) {
+    if (cisdense == PETSC_FALSE) {
       PetscCall(MatSetType(C, ((PetscObject)product->B)->type_name));
       PetscCall(MatSetVecType(C, product->B->defaultvectype));
     }
@@ -523,7 +523,7 @@ static PetscErrorCode MatProductSymbolic_H2OPUS(Mat C)
     PetscCall(MatSetSizes(C, A->cmap->n, B->cmap->n, A->cmap->N, B->cmap->N));
     PetscCall(MatSetBlockSizesFromMats(C, product->A, product->B));
     PetscCall(PetscObjectTypeCompareAny((PetscObject)C, &cisdense, MATSEQDENSE, MATMPIDENSE, MATSEQDENSECUDA, MATMPIDENSECUDA, ""));
-    if (!cisdense) {
+    if (cisdense == PETSC_FALSE) {
       PetscCall(MatSetType(C, ((PetscObject)product->B)->type_name));
       PetscCall(MatSetVecType(C, product->B->defaultvectype));
     }
@@ -557,7 +557,7 @@ static PetscErrorCode MatMultKernel_H2OPUS(Mat A, Vec x, PetscScalar sy, Vec y, 
   PetscInt     n;
   PetscScalar *xx, *yy, *uxx, *uyy;
   PetscMPIInt  size;
-  PetscBool    usesf = (PetscBool)(h2opus->sf && !h2opus->nativemult);
+  PetscBool    usesf = (PetscBool)(h2opus->sf && h2opus->nativemult == PETSC_FALSE);
 
   PetscFunctionBegin;
   HLibProfile::clear();
@@ -565,16 +565,16 @@ static PetscErrorCode MatMultKernel_H2OPUS(Mat A, Vec x, PetscScalar sy, Vec y, 
   #if PetscDefined(H2OPUS_USE_GPU)
   boundtocpu = A->boundtocpu;
   #endif
-  if (usesf) PetscCall(PetscSFGetGraph(h2opus->sf, NULL, &n, NULL, NULL));
+  if (usesf == PETSC_TRUE) PetscCall(PetscSFGetGraph(h2opus->sf, NULL, &n, NULL, NULL));
   else n = A->rmap->n;
-  if (boundtocpu) {
+  if (boundtocpu == PETSC_TRUE) {
     PetscCall(VecGetArrayRead(x, (const PetscScalar **)&xx));
     if (sy == 0.0) {
       PetscCall(VecGetArrayWrite(y, &yy));
     } else {
       PetscCall(VecGetArray(y, &yy));
     }
-    if (usesf) {
+    if (usesf == PETSC_TRUE) {
       uxx = MatH2OpusGetThrustPointer(*h2opus->xx);
       uyy = MatH2OpusGetThrustPointer(*h2opus->yy);
 
@@ -590,16 +590,16 @@ static PetscErrorCode MatMultKernel_H2OPUS(Mat A, Vec x, PetscScalar sy, Vec y, 
     }
     if (size > 1) {
       PetscCheck(h2opus->dist_hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing distributed CPU matrix");
-      PetscCheck(!trans || A->symmetric, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "MatMultTranspose not yet coded in parallel");
+      PetscCheck(trans == PETSC_FALSE || A->symmetric, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "MatMultTranspose not yet coded in parallel");
   #if defined(H2OPUS_USE_MPI)
       distributed_hgemv(/*trans ? H2Opus_Trans : H2Opus_NoTrans, */ h2opus->s, *h2opus->dist_hmatrix, uxx, n, sy, uyy, n, 1, h2opus->handle);
   #endif
     } else {
       PetscCheck(h2opus->hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
-      hgemv(trans ? H2Opus_Trans : H2Opus_NoTrans, h2opus->s, *h2opus->hmatrix, uxx, n, sy, uyy, n, 1, handle);
+      hgemv(trans == PETSC_TRUE ? H2Opus_Trans : H2Opus_NoTrans, h2opus->s, *h2opus->hmatrix, uxx, n, sy, uyy, n, 1, handle);
     }
     PetscCall(VecRestoreArrayRead(x, (const PetscScalar **)&xx));
-    if (usesf) {
+    if (usesf == PETSC_TRUE) {
       PetscCall(PetscSFReduceBegin(h2opus->sf, MPIU_SCALAR, uyy, yy, MPI_REPLACE));
       PetscCall(PetscSFReduceEnd(h2opus->sf, MPIU_SCALAR, uyy, yy, MPI_REPLACE));
     }
@@ -616,7 +616,7 @@ static PetscErrorCode MatMultKernel_H2OPUS(Mat A, Vec x, PetscScalar sy, Vec y, 
     } else {
       PetscCall(VecCUDAGetArray(y, &yy));
     }
-    if (usesf) {
+    if (usesf == PETSC_TRUE) {
       uxx = MatH2OpusGetThrustPointer(*h2opus->xx_gpu);
       uyy = MatH2OpusGetThrustPointer(*h2opus->yy_gpu);
 
@@ -633,17 +633,17 @@ static PetscErrorCode MatMultKernel_H2OPUS(Mat A, Vec x, PetscScalar sy, Vec y, 
     PetscCall(PetscLogGpuTimeBegin());
     if (size > 1) {
       PetscCheck(h2opus->dist_hmatrix_gpu, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing distributed GPU matrix");
-      PetscCheck(!trans || A->symmetric, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "MatMultTranspose not yet coded in parallel");
+      PetscCheck(trans == PETSC_FALSE || A->symmetric, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "MatMultTranspose not yet coded in parallel");
     #if defined(H2OPUS_USE_MPI)
       distributed_hgemv(/*trans ? H2Opus_Trans : H2Opus_NoTrans, */ h2opus->s, *h2opus->dist_hmatrix_gpu, uxx, n, sy, uyy, n, 1, h2opus->handle);
     #endif
     } else {
       PetscCheck(h2opus->hmatrix_gpu, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing GPU matrix");
-      hgemv(trans ? H2Opus_Trans : H2Opus_NoTrans, h2opus->s, *h2opus->hmatrix_gpu, uxx, n, sy, uyy, n, 1, handle);
+      hgemv(trans == PETSC_TRUE ? H2Opus_Trans : H2Opus_NoTrans, h2opus->s, *h2opus->hmatrix_gpu, uxx, n, sy, uyy, n, 1, handle);
     }
     PetscCall(PetscLogGpuTimeEnd());
     PetscCall(VecCUDARestoreArrayRead(x, (const PetscScalar **)&xx));
-    if (usesf) {
+    if (usesf == PETSC_TRUE) {
       PetscCall(PetscSFReduceBegin(h2opus->sf, MPIU_SCALAR, uyy, yy, MPI_REPLACE));
       PetscCall(PetscSFReduceEnd(h2opus->sf, MPIU_SCALAR, uyy, yy, MPI_REPLACE));
     }
@@ -658,7 +658,7 @@ static PetscErrorCode MatMultKernel_H2OPUS(Mat A, Vec x, PetscScalar sy, Vec y, 
     double gops, time, perf, dev;
     HLibProfile::getHgemvPerf(gops, time, perf, dev);
   #if PetscDefined(H2OPUS_USE_GPU)
-    if (boundtocpu) PetscCall(PetscLogFlops(1e9 * gops));
+    if (boundtocpu == PETSC_TRUE) PetscCall(PetscLogFlops(1e9 * gops));
     else PetscCall(PetscLogGpuFlops(1e9 * gops));
   #else
     PetscCall(PetscLogFlops(1e9 * gops));
@@ -674,7 +674,7 @@ static PetscErrorCode MatMultTranspose_H2OPUS(Mat A, Vec x, Vec y)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompareAny((PetscObject)x, &xiscuda, VECSEQCUDA, VECMPICUDA, ""));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)y, &yiscuda, VECSEQCUDA, VECMPICUDA, ""));
-  PetscCall(MatH2OpusUpdateIfNeeded(A, !xiscuda || !yiscuda));
+  PetscCall(MatH2OpusUpdateIfNeeded(A, xiscuda == PETSC_FALSE || yiscuda == PETSC_FALSE));
   PetscCall(MatMultKernel_H2OPUS(A, x, 0.0, y, PETSC_TRUE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -686,7 +686,7 @@ static PetscErrorCode MatMult_H2OPUS(Mat A, Vec x, Vec y)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompareAny((PetscObject)x, &xiscuda, VECSEQCUDA, VECMPICUDA, ""));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)y, &yiscuda, VECSEQCUDA, VECMPICUDA, ""));
-  PetscCall(MatH2OpusUpdateIfNeeded(A, !xiscuda || !yiscuda));
+  PetscCall(MatH2OpusUpdateIfNeeded(A, xiscuda == PETSC_FALSE || yiscuda == PETSC_FALSE));
   PetscCall(MatMultKernel_H2OPUS(A, x, 0.0, y, PETSC_FALSE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -699,7 +699,7 @@ static PetscErrorCode MatMultTransposeAdd_H2OPUS(Mat A, Vec x, Vec y, Vec z)
   PetscCall(VecCopy(y, z));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)x, &xiscuda, VECSEQCUDA, VECMPICUDA, ""));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)z, &ziscuda, VECSEQCUDA, VECMPICUDA, ""));
-  PetscCall(MatH2OpusUpdateIfNeeded(A, !xiscuda || !ziscuda));
+  PetscCall(MatH2OpusUpdateIfNeeded(A, xiscuda == PETSC_FALSE || ziscuda == PETSC_FALSE));
   PetscCall(MatMultKernel_H2OPUS(A, x, 1.0, z, PETSC_TRUE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -712,7 +712,7 @@ static PetscErrorCode MatMultAdd_H2OPUS(Mat A, Vec x, Vec y, Vec z)
   PetscCall(VecCopy(y, z));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)x, &xiscuda, VECSEQCUDA, VECMPICUDA, ""));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)z, &ziscuda, VECSEQCUDA, VECMPICUDA, ""));
-  PetscCall(MatH2OpusUpdateIfNeeded(A, !xiscuda || !ziscuda));
+  PetscCall(MatH2OpusUpdateIfNeeded(A, xiscuda == PETSC_FALSE || ziscuda == PETSC_FALSE));
   PetscCall(MatMultKernel_H2OPUS(A, x, 1.0, z, PETSC_FALSE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -785,7 +785,7 @@ static PetscErrorCode MatSetUpMultiply_H2OPUS(Mat A)
   PetscBool     rid;
 
   PetscFunctionBegin;
-  if (a->multsetup) PetscFunctionReturn(PETSC_SUCCESS);
+  if (a->multsetup == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   if (a->sf) { /* MatDuplicate_H2OPUS takes reference to the SF */
     PetscCall(PetscSFGetGraph(a->sf, NULL, &n, NULL, NULL));
   #if PetscDefined(H2OPUS_USE_GPU)
@@ -833,8 +833,8 @@ static PetscErrorCode MatSetUpMultiply_H2OPUS(Mat A)
     PetscCall(ISGetIndices(a->h2opus_indexmap, (const PetscInt **)&idx));
     rid = (PetscBool)(n == A->rmap->n);
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &rid, 1, MPI_C_BOOL, MPI_LAND, comm));
-    if (rid) PetscCall(ISIdentity(a->h2opus_indexmap, &rid));
-    if (!rid) {
+    if (rid == PETSC_TRUE) PetscCall(ISIdentity(a->h2opus_indexmap, &rid));
+    if (rid == PETSC_FALSE) {
       if (size > 1) { /* Parallel distribution may be different, save it here for fast path in MatMult (see MatH2OpusSetNativeMult) */
         PetscCall(PetscLayoutCreate(comm, &a->h2opus_rmap));
         PetscCall(PetscLayoutSetLocalSize(a->h2opus_rmap, n));
@@ -926,7 +926,7 @@ static PetscErrorCode MatAssemblyEnd_H2OPUS(Mat A, MatAssemblyType assemblytype)
 
   #if PetscDefined(H2OPUS_USE_GPU)
   boundtocpu = A->boundtocpu;
-  if (!boundtocpu) {
+  if (boundtocpu == PETSC_FALSE) {
     if (size > 1) {
       PetscCheck(a->dist_hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing distributed CPU matrix");
     #if defined(H2OPUS_USE_MPI)
@@ -938,17 +938,17 @@ static PetscErrorCode MatAssemblyEnd_H2OPUS(Mat A, MatAssemblyType assemblytype)
   }
   #endif
   if (size == 1) {
-    if (!kernel && a->sampler && a->sampler->GetSamplingMat()) {
+    if (kernel == PETSC_FALSE && a->sampler && a->sampler->GetSamplingMat()) {
       PetscReal Anorm;
       bool      verbose;
 
       PetscCall(PetscOptionsGetBool(((PetscObject)A)->options, ((PetscObject)A)->prefix, "-mat_h2opus_hara_verbose", &a->hara_verbose, NULL));
       verbose = a->hara_verbose;
       PetscCall(MatNormApproximate(a->sampler->GetSamplingMat(), NORM_2, a->norm_max_samples, &Anorm));
-      if (a->hara_verbose) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Sampling uses max rank %d, tol %g (%g*%g), %s samples %d\n", a->max_rank, a->rtol * Anorm, a->rtol, Anorm, boundtocpu ? "CPU" : "GPU", a->bs));
-      if (a->sf && !a->nativemult) a->sampler->SetIndexMap(a->hmatrix->u_basis_tree.index_map.size(), a->hmatrix->u_basis_tree.index_map.data());
+      if (a->hara_verbose == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Sampling uses max rank %d, tol %g (%g*%g), %s samples %d\n", a->max_rank, a->rtol * Anorm, a->rtol, Anorm, boundtocpu == PETSC_TRUE ? "CPU" : "GPU", a->bs));
+      if (a->sf && a->nativemult == PETSC_FALSE) a->sampler->SetIndexMap(a->hmatrix->u_basis_tree.index_map.size(), a->hmatrix->u_basis_tree.index_map.data());
       a->sampler->SetStream(handle->getMainStream());
-      if (boundtocpu) {
+      if (boundtocpu == PETSC_TRUE) {
         a->sampler->SetGPUSampling(false);
         hara(a->sampler, *a->hmatrix, a->max_rank, 10 /* TODO */, a->rtol * Anorm, a->bs, handle, verbose);
   #if PetscDefined(H2OPUS_USE_GPU)
@@ -961,26 +961,26 @@ static PetscErrorCode MatAssemblyEnd_H2OPUS(Mat A, MatAssemblyType assemblytype)
     }
   }
   #if PetscDefined(H2OPUS_USE_GPU)
-  if (!boundtocpu) {
+  if (boundtocpu == PETSC_FALSE) {
     delete a->hmatrix;
     delete a->dist_hmatrix;
     a->hmatrix      = NULL;
     a->dist_hmatrix = NULL;
   }
-  A->offloadmask = boundtocpu ? PETSC_OFFLOAD_CPU : PETSC_OFFLOAD_GPU;
+  A->offloadmask = boundtocpu == PETSC_TRUE ? PETSC_OFFLOAD_CPU : PETSC_OFFLOAD_GPU;
   #endif
   PetscCall(PetscLogEventEnd(MAT_H2Opus_Build, A, 0, 0, 0));
 
   if (!a->s) a->s = 1.0;
   A->assembled = PETSC_TRUE;
 
-  if (samplingdone) {
+  if (samplingdone == PETSC_TRUE) {
     PetscBool check  = a->check_construction;
     PetscBool checke = PETSC_FALSE;
 
     PetscCall(PetscOptionsGetBool(((PetscObject)A)->options, ((PetscObject)A)->prefix, "-mat_h2opus_check", &check, NULL));
     PetscCall(PetscOptionsGetBool(((PetscObject)A)->options, ((PetscObject)A)->prefix, "-mat_h2opus_check_explicit", &checke, NULL));
-    if (check) {
+    if (check == PETSC_TRUE) {
       Mat               E, Ae;
       PetscReal         n1, ni, n2;
       PetscReal         n1A, niA, n2A;
@@ -993,7 +993,7 @@ static PetscErrorCode MatAssemblyEnd_H2OPUS(Mat A, MatAssemblyType assemblytype)
       PetscCall(MatNorm(E, NORM_1, &n1));
       PetscCall(MatNorm(E, NORM_INFINITY, &ni));
       PetscCall(MatNorm(E, NORM_2, &n2));
-      if (checke) {
+      if (checke == PETSC_TRUE) {
         Mat eA, eE, eAe;
 
         PetscCall(MatComputeOperator(A, MATAIJ, &eA));
@@ -1126,7 +1126,7 @@ static PetscErrorCode MatView_H2OPUS(Mat A, PetscViewer view)
   PetscCall(PetscObjectTypeCompare((PetscObject)view, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscViewerGetFormat(view, &format));
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)A), &size));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     if (format == PETSC_VIEWER_ASCII_MATLAB) {
       if (size == 1) {
         FILE *fp;
@@ -1180,7 +1180,7 @@ static PetscErrorCode MatView_H2OPUS(Mat A, PetscViewer view)
   }
   vieweps = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(((PetscObject)A)->options, ((PetscObject)A)->prefix, "-mat_h2opus_vieweps", &vieweps, NULL));
-  if (vieweps) {
+  if (vieweps == PETSC_TRUE) {
     char        filename[256];
     const char *name;
 
@@ -1206,10 +1206,10 @@ static PetscErrorCode MatH2OpusSetCoords_H2OPUS(Mat A, PetscInt spacedim, const 
   PetscCall(PetscLayoutSetUp(A->cmap));
   PetscCall(PetscObjectGetComm((PetscObject)A, &comm));
   PetscCall(MatHasCongruentLayouts(A, &cong));
-  PetscCheck(cong, comm, PETSC_ERR_SUP, "Only for square matrices with congruent layouts");
+  PetscCheck(cong == PETSC_TRUE, comm, PETSC_ERR_SUP, "Only for square matrices with congruent layouts");
   N = A->rmap->N;
   PetscCallMPI(MPI_Comm_size(comm, &size));
-  if (spacedim > 0 && size > 1 && cdist) {
+  if (spacedim > 0 && size > 1 && cdist == PETSC_TRUE) {
     PetscSF      sf;
     MPI_Datatype dtype;
 
@@ -1242,7 +1242,7 @@ static PetscErrorCode MatBindToCPU_H2OPUS(Mat A, PetscBool flg)
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)A), &size));
-  if (flg && A->offloadmask == PETSC_OFFLOAD_GPU) {
+  if (flg == PETSC_TRUE && A->offloadmask == PETSC_OFFLOAD_GPU) {
     if (size > 1) {
       PetscCheck(a->dist_hmatrix_gpu, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing GPU matrix");
     #if defined(H2OPUS_USE_MPI)
@@ -1259,7 +1259,7 @@ static PetscErrorCode MatBindToCPU_H2OPUS(Mat A, PetscBool flg)
     a->hmatrix_gpu      = NULL;
     a->dist_hmatrix_gpu = NULL;
     A->offloadmask      = PETSC_OFFLOAD_CPU;
-  } else if (!flg && A->offloadmask == PETSC_OFFLOAD_CPU) {
+  } else if (flg == PETSC_FALSE && A->offloadmask == PETSC_OFFLOAD_CPU) {
     if (size > 1) {
       PetscCheck(a->dist_hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
     #if defined(H2OPUS_USE_MPI)
@@ -1278,7 +1278,7 @@ static PetscErrorCode MatBindToCPU_H2OPUS(Mat A, PetscBool flg)
     A->offloadmask  = PETSC_OFFLOAD_GPU;
   }
   PetscCall(PetscFree(A->defaultvectype));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(PetscStrallocpy(VECCUDA, &A->defaultvectype));
   } else {
     PetscCall(PetscStrallocpy(VECSTANDARD, &A->defaultvectype));
@@ -1382,8 +1382,8 @@ PetscErrorCode MatH2OpusOrthogonalize(Mat A)
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
   PetscValidType(A, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATH2OPUS, &ish2opus));
-  if (!ish2opus) PetscFunctionReturn(PETSC_SUCCESS);
-  if (a->orthogonal) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ish2opus == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
+  if (a->orthogonal == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   HLibProfile::clear();
   PetscCall(PetscLogEventBegin(MAT_H2Opus_Orthog, A, 0, 0, 0));
   #if PetscDefined(H2OPUS_USE_GPU)
@@ -1391,7 +1391,7 @@ PetscErrorCode MatH2OpusOrthogonalize(Mat A)
   #endif
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)A), &size));
   if (size > 1) {
-    if (boundtocpu) {
+    if (boundtocpu == PETSC_TRUE) {
       PetscCheck(a->dist_hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
   #if defined(H2OPUS_USE_MPI)
       distributed_horthog(*a->dist_hmatrix, a->handle);
@@ -1413,7 +1413,7 @@ PetscErrorCode MatH2OpusOrthogonalize(Mat A)
   #else
     h2opusHandle_t handle = a->handle;
   #endif
-    if (boundtocpu) {
+    if (boundtocpu == PETSC_TRUE) {
       PetscCheck(a->hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
       horthog(*a->hmatrix, handle);
   #if PetscDefined(H2OPUS_USE_GPU)
@@ -1431,7 +1431,7 @@ PetscErrorCode MatH2OpusOrthogonalize(Mat A)
     double gops, time, perf, dev;
     HLibProfile::getHorthogPerf(gops, time, perf, dev);
   #if PetscDefined(H2OPUS_USE_GPU)
-    if (boundtocpu) PetscCall(PetscLogFlops(1e9 * gops));
+    if (boundtocpu == PETSC_TRUE) PetscCall(PetscLogFlops(1e9 * gops));
     else PetscCall(PetscLogGpuFlops(1e9 * gops));
   #else
     PetscCall(PetscLogFlops(1e9 * gops));
@@ -1464,7 +1464,7 @@ PetscErrorCode MatH2OpusCompress(Mat A, PetscReal tol)
   PetscValidType(A, 1);
   PetscValidLogicalCollectiveReal(A, tol, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATH2OPUS, &ish2opus));
-  if (!ish2opus || tol <= 0.0) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ish2opus == PETSC_FALSE || tol <= 0.0) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(MatH2OpusOrthogonalize(A));
   HLibProfile::clear();
   PetscCall(PetscLogEventBegin(MAT_H2Opus_Compress, A, 0, 0, 0));
@@ -1473,11 +1473,11 @@ PetscErrorCode MatH2OpusCompress(Mat A, PetscReal tol)
   #endif
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)A), &size));
   if (size > 1) {
-    if (boundtocpu) {
+    if (boundtocpu == PETSC_TRUE) {
       PetscCheck(a->dist_hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
   #if defined(H2OPUS_USE_MPI)
       distributed_hcompress(*a->dist_hmatrix, tol, a->handle);
-      if (a->resize) {
+      if (a->resize == PETSC_TRUE) {
         DistributedHMatrix *dist_hmatrix = new DistributedHMatrix(*a->dist_hmatrix);
         delete a->dist_hmatrix;
         a->dist_hmatrix = dist_hmatrix;
@@ -1491,7 +1491,7 @@ PetscErrorCode MatH2OpusCompress(Mat A, PetscReal tol)
     #if defined(H2OPUS_USE_MPI)
       distributed_hcompress(*a->dist_hmatrix_gpu, tol, a->handle);
 
-      if (a->resize) {
+      if (a->resize == PETSC_TRUE) {
         DistributedHMatrix_GPU *dist_hmatrix_gpu = new DistributedHMatrix_GPU(*a->dist_hmatrix_gpu);
         delete a->dist_hmatrix_gpu;
         a->dist_hmatrix_gpu = dist_hmatrix_gpu;
@@ -1506,11 +1506,11 @@ PetscErrorCode MatH2OpusCompress(Mat A, PetscReal tol)
   #else
     h2opusHandle_t handle = a->handle;
   #endif
-    if (boundtocpu) {
+    if (boundtocpu == PETSC_TRUE) {
       PetscCheck(a->hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
       hcompress(*a->hmatrix, tol, handle);
 
-      if (a->resize) {
+      if (a->resize == PETSC_TRUE) {
         HMatrix *hmatrix = new HMatrix(*a->hmatrix);
         delete a->hmatrix;
         a->hmatrix = hmatrix;
@@ -1523,7 +1523,7 @@ PetscErrorCode MatH2OpusCompress(Mat A, PetscReal tol)
       hcompress(*a->hmatrix_gpu, tol, handle);
       PetscCall(PetscLogGpuTimeEnd());
 
-      if (a->resize) {
+      if (a->resize == PETSC_TRUE) {
         HMatrix_GPU *hmatrix_gpu = new HMatrix_GPU(*a->hmatrix_gpu);
         delete a->hmatrix_gpu;
         a->hmatrix_gpu = hmatrix_gpu;
@@ -1535,7 +1535,7 @@ PetscErrorCode MatH2OpusCompress(Mat A, PetscReal tol)
     double gops, time, perf, dev;
     HLibProfile::getHcompressPerf(gops, time, perf, dev);
   #if PetscDefined(H2OPUS_USE_GPU)
-    if (boundtocpu) PetscCall(PetscLogFlops(1e9 * gops));
+    if (boundtocpu == PETSC_TRUE) PetscCall(PetscLogFlops(1e9 * gops));
     else PetscCall(PetscLogGpuFlops(1e9 * gops));
   #else
     PetscCall(PetscLogFlops(1e9 * gops));
@@ -1572,7 +1572,7 @@ PetscErrorCode MatH2OpusSetSamplingMat(Mat A, Mat B, PetscInt bs, PetscReal tol)
   PetscValidLogicalCollectiveInt(A, bs, 3);
   PetscValidLogicalCollectiveReal(A, tol, 4);
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATH2OPUS, &ish2opus));
-  if (ish2opus) {
+  if (ish2opus == PETSC_TRUE) {
     Mat_H2OPUS *a = (Mat_H2OPUS *)A->data;
 
     if (!a->sampler) a->sampler = new PetscMatrixSampler();
@@ -1707,9 +1707,9 @@ PetscErrorCode MatCreateH2OpusFromMat(Mat B, PetscInt spacedim, const PetscReal 
     PetscCall(PetscStrcmpAny(vtype, &isstd, VECSTANDARD, VECSEQ, VECMPI, ""));
     PetscCall(PetscStrcmpAny(vtype, &iscuda, VECCUDA, VECSEQCUDA, VECMPICUDA, ""));
     PetscCall(PetscStrcmpAny(vtype, &iskok, VECKOKKOS, VECSEQKOKKOS, VECMPIKOKKOS, ""));
-    PetscCheck(isstd || iscuda || iskok, comm, PETSC_ERR_SUP, "Not for type %s", vtype);
-    if (iscuda && !B->boundtocpu) boundtocpu = PETSC_FALSE;
-    if (iskok && PetscDefined(HAVE_MACRO_KOKKOS_ENABLE_CUDA)) boundtocpu = PETSC_FALSE;
+    PetscCheck(isstd == PETSC_TRUE || iscuda == PETSC_TRUE || iskok == PETSC_TRUE, comm, PETSC_ERR_SUP, "Not for type %s", vtype);
+    if (iscuda == PETSC_TRUE && B->boundtocpu == PETSC_FALSE) boundtocpu = PETSC_FALSE;
+    if (iskok == PETSC_TRUE && PetscDefined(HAVE_MACRO_KOKKOS_ENABLE_CUDA)) boundtocpu = PETSC_FALSE;
   }
   #endif
   PetscCall(MatSetType(A, MATH2OPUS));
@@ -1752,9 +1752,9 @@ PetscErrorCode MatH2OpusGetIndexMap(Mat A, IS *indexmap)
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
   PetscValidType(A, 1);
   PetscAssertPointer(indexmap, 2);
-  PetscCheck(A->assembled, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
+  PetscCheck(A->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATH2OPUS, &ish2opus));
-  PetscCheck(ish2opus, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not for type %s", ((PetscObject)A)->type_name);
+  PetscCheck(ish2opus == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not for type %s", ((PetscObject)A)->type_name);
   *indexmap = a->h2opus_indexmap;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1787,11 +1787,11 @@ PetscErrorCode MatH2OpusMapVec(Mat A, PetscBool nativetopetsc, Vec in, Vec *out)
   PetscValidLogicalCollectiveBool(A, nativetopetsc, 2);
   PetscValidHeaderSpecific(in, VEC_CLASSID, 3);
   PetscAssertPointer(out, 4);
-  PetscCheck(A->assembled, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
+  PetscCheck(A->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATH2OPUS, &ish2opus));
-  PetscCheck(ish2opus, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not for type %s", ((PetscObject)A)->type_name);
+  PetscCheck(ish2opus == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not for type %s", ((PetscObject)A)->type_name);
   nm = a->nativemult;
-  PetscCall(MatH2OpusSetNativeMult(A, (PetscBool)!nativetopetsc));
+  PetscCall(MatH2OpusSetNativeMult(A, (PetscBool)(nativetopetsc == PETSC_FALSE)));
   PetscCall(MatCreateVecs(A, out, NULL));
   PetscCall(MatH2OpusSetNativeMult(A, nm));
   if (!a->sf) { /* same ordering */
@@ -1800,7 +1800,7 @@ PetscErrorCode MatH2OpusMapVec(Mat A, PetscBool nativetopetsc, Vec in, Vec *out)
   }
   PetscCall(VecGetArrayRead(in, (const PetscScalar **)&xin));
   PetscCall(VecGetArrayWrite(*out, &xout));
-  if (nativetopetsc) {
+  if (nativetopetsc == PETSC_TRUE) {
     PetscCall(PetscSFReduceBegin(a->sf, MPIU_SCALAR, xin, xout, MPI_REPLACE));
     PetscCall(PetscSFReduceEnd(a->sf, MPIU_SCALAR, xin, xout, MPI_REPLACE));
   } else {
@@ -1835,7 +1835,7 @@ PetscErrorCode MatH2OpusLowRankUpdate(Mat A, Mat U, Mat V, PetscScalar s)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
   PetscValidType(A, 1);
-  PetscCheck(A->assembled, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
+  PetscCheck(A->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscValidHeaderSpecific(U, MAT_CLASSID, 2);
   PetscCheckSameComm(A, 1, U, 2);
   if (V) {
@@ -1848,11 +1848,11 @@ PetscErrorCode MatH2OpusLowRankUpdate(Mat A, Mat U, Mat V, PetscScalar s)
   PetscCheck(U->cmap->N == V->cmap->N, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Non matching rank update %" PetscInt_FMT " != %" PetscInt_FMT, U->cmap->N, V->cmap->N);
   if (!U->cmap->N) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLayoutCompare(U->rmap, A->rmap, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "A and U must have the same row layout");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "A and U must have the same row layout");
   PetscCall(PetscLayoutCompare(V->rmap, A->cmap, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "A column layout must match V row column layout");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "A column layout must match V row column layout");
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATH2OPUS, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Mat_H2OPUS        *a = (Mat_H2OPUS *)A->data;
     const PetscScalar *u, *v, *uu, *vv;
     PetscInt           ldu, ldv;
@@ -1862,20 +1862,20 @@ PetscErrorCode MatH2OpusLowRankUpdate(Mat A, Mat U, Mat V, PetscScalar s)
   #else
     h2opusHandle_t handle = a->handle;
   #endif
-    PetscBool usesf = (PetscBool)(a->sf && !a->nativemult);
+    PetscBool usesf = (PetscBool)(a->sf && a->nativemult == PETSC_FALSE);
     PetscSF   usf, vsf;
 
     PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)A), &size));
     PetscCheck(size <= 1, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not yet implemented in parallel");
     PetscCall(PetscLogEventBegin(MAT_H2Opus_LR, A, 0, 0, 0));
     PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)U, &flg, MATSEQDENSE, MATMPIDENSE, ""));
-    PetscCheck(flg, PetscObjectComm((PetscObject)U), PETSC_ERR_SUP, "Not for U of type %s", ((PetscObject)U)->type_name);
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)U), PETSC_ERR_SUP, "Not for U of type %s", ((PetscObject)U)->type_name);
     PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)V, &flg, MATSEQDENSE, MATMPIDENSE, ""));
-    PetscCheck(flg, PetscObjectComm((PetscObject)V), PETSC_ERR_SUP, "Not for V of type %s", ((PetscObject)V)->type_name);
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)V), PETSC_ERR_SUP, "Not for V of type %s", ((PetscObject)V)->type_name);
     PetscCall(MatDenseGetLDA(U, &ldu));
     PetscCall(MatDenseGetLDA(V, &ldv));
     PetscCall(MatBoundToCPU(A, &flg));
-    if (usesf) {
+    if (usesf == PETSC_TRUE) {
       PetscInt n;
 
       PetscCall(MatDenseGetH2OpusStridedSF(U, a->sf, &usf));
@@ -1885,11 +1885,11 @@ PetscErrorCode MatH2OpusLowRankUpdate(Mat A, Mat U, Mat V, PetscScalar s)
       ldu = n;
       ldv = n;
     }
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCheck(a->hmatrix, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing CPU matrix");
       PetscCall(MatDenseGetArrayRead(U, &u));
       PetscCall(MatDenseGetArrayRead(V, &v));
-      if (usesf) {
+      if (usesf == PETSC_TRUE) {
         vv = MatH2OpusGetThrustPointer(*a->yy);
         PetscCall(PetscSFBcastBegin(vsf, MPIU_SCALAR, v, (PetscScalar *)vv, MPI_REPLACE));
         PetscCall(PetscSFBcastEnd(vsf, MPIU_SCALAR, v, (PetscScalar *)vv, MPI_REPLACE));
@@ -1911,12 +1911,12 @@ PetscErrorCode MatH2OpusLowRankUpdate(Mat A, Mat U, Mat V, PetscScalar s)
 
       PetscCheck(a->hmatrix_gpu, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Missing GPU matrix");
       PetscCall(PetscObjectTypeCompareAny((PetscObject)U, &flgU, MATSEQDENSE, MATMPIDENSE, ""));
-      if (flgU) PetscCall(MatConvert(U, MATDENSECUDA, MAT_INPLACE_MATRIX, &U));
+      if (flgU == PETSC_TRUE) PetscCall(MatConvert(U, MATDENSECUDA, MAT_INPLACE_MATRIX, &U));
       PetscCall(PetscObjectTypeCompareAny((PetscObject)V, &flgV, MATSEQDENSE, MATMPIDENSE, ""));
-      if (flgV) PetscCall(MatConvert(V, MATDENSECUDA, MAT_INPLACE_MATRIX, &V));
+      if (flgV == PETSC_TRUE) PetscCall(MatConvert(V, MATDENSECUDA, MAT_INPLACE_MATRIX, &V));
       PetscCall(MatDenseCUDAGetArrayRead(U, &u));
       PetscCall(MatDenseCUDAGetArrayRead(V, &v));
-      if (usesf) {
+      if (usesf == PETSC_TRUE) {
         vv = MatH2OpusGetThrustPointer(*a->yy_gpu);
         PetscCall(PetscSFBcastBegin(vsf, MPIU_SCALAR, v, (PetscScalar *)vv, MPI_REPLACE));
         PetscCall(PetscSFBcastEnd(vsf, MPIU_SCALAR, v, (PetscScalar *)vv, MPI_REPLACE));
@@ -1936,8 +1936,8 @@ PetscErrorCode MatH2OpusLowRankUpdate(Mat A, Mat U, Mat V, PetscScalar s)
   #if PetscDefined(H2OPUS_USE_GPU)
       PetscCall(MatDenseCUDARestoreArrayRead(U, &u));
       PetscCall(MatDenseCUDARestoreArrayRead(V, &v));
-      if (flgU) PetscCall(MatConvert(U, MATDENSE, MAT_INPLACE_MATRIX, &U));
-      if (flgV) PetscCall(MatConvert(V, MATDENSE, MAT_INPLACE_MATRIX, &V));
+      if (flgU == PETSC_TRUE) PetscCall(MatConvert(U, MATDENSE, MAT_INPLACE_MATRIX, &U));
+      if (flgV == PETSC_TRUE) PetscCall(MatConvert(V, MATDENSE, MAT_INPLACE_MATRIX, &V));
   #endif
     }
     PetscCall(PetscLogEventEnd(MAT_H2Opus_LR, A, 0, 0, 0));

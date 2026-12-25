@@ -902,11 +902,11 @@ static PetscErrorCode DMDestroy_Moab(DM dm)
     if (dmmoab->nhlevels) {
       PetscCall(PetscFree(dmmoab->hsets));
       dmmoab->nhlevels = 0;
-      if (!dmmoab->hlevel && dmmoab->icreatedinstance) delete dmmoab->hierarchy;
+      if (!dmmoab->hlevel && dmmoab->icreatedinstance == PETSC_TRUE) delete dmmoab->hierarchy;
       dmmoab->hierarchy = NULL;
     }
 
-    if (dmmoab->icreatedinstance) {
+    if (dmmoab->icreatedinstance == PETSC_TRUE) {
       delete dmmoab->pcomm;
       PetscCallMOAB(dmmoab->mbiface->delete_mesh());
       delete dmmoab->mbiface;
@@ -1374,9 +1374,9 @@ static PetscErrorCode DMView_Moab(DM dm, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERVTK, &isvtk));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(DMMoabView_Ascii(dm, viewer));
-  } else if (ishdf5) {
+  } else if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5) && defined(MOAB_HAVE_HDF5)
     PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_HDF5_VIZ));
     PetscCall(DMMoabView_HDF5(dm, viewer));
@@ -1384,7 +1384,7 @@ static PetscErrorCode DMView_Moab(DM dm, PetscViewer viewer)
 #else
     SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "HDF5 not supported in this build.\nPlease reconfigure using --download-hdf5");
 #endif
-  } else if (isvtk) PetscCall(DMMoabView_VTK(dm, viewer));
+  } else if (isvtk == PETSC_TRUE) PetscCall(DMMoabView_VTK(dm, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

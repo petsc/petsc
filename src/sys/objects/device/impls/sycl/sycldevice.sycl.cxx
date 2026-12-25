@@ -50,7 +50,7 @@ public:
   {
     PetscFunctionBegin;
     if (initialized()) PetscFunctionReturn(PETSC_SUCCESS);
-    if (syclDevice_.is_gpu() && use_gpu_aware_mpi) {
+    if (syclDevice_.is_gpu() && use_gpu_aware_mpi == PETSC_TRUE) {
       if (!isMPISyclAware_()) {
         PetscCall((*PetscErrorPrintf)("PETSc is configured with sycl support, but your MPI is not aware of sycl GPU devices. For better performance, please use a sycl GPU-aware MPI.\n"));
         PetscCall((*PetscErrorPrintf)("If you do not care, add option -use_gpu_aware_mpi 0. To not see the message again, add the option to your .petscrc, OR add it to the env var PETSC_OPTIONS.\n"));
@@ -71,7 +71,7 @@ public:
     PetscCheck(initialized(), PETSC_COMM_SELF, PETSC_ERR_COR, "Device %d being viewed before it was initialized or configured", id());
     PetscCall(PetscObjectTypeCompare(reinterpret_cast<PetscObject>(viewer), PETSCVIEWERASCII, &isascii));
     PetscCall(PetscObjectGetComm(reinterpret_cast<PetscObject>(viewer), &comm));
-    if (isascii) {
+    if (isascii == PETSC_TRUE) {
       PetscViewer sviewer;
 
       PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -169,7 +169,7 @@ PetscErrorCode Device::initialize(MPI_Comm comm, PetscInt *defaultDeviceId, Pets
         id = rank % ngpus;
       } else id = PETSC_SYCL_DEVICE_HOST;
     }
-    if (view) initType = PETSC_DEVICE_INIT_EAGER;
+    if (view == PETSC_TRUE) initType = PETSC_DEVICE_INIT_EAGER;
   }
 
   if (id == -2) id = PETSC_SYCL_DEVICE_HOST; // user passed in '-device_select_sycl -2'. We transform it into canonical form

@@ -40,7 +40,7 @@ int main(int argc, char *argv[])
     PetscCall(ISCreateStride(PETSC_COMM_SELF, 3, 6, 1, &isl1));
   }
 
-  if (usenest) {
+  if (usenest == PETSC_TRUE) {
     ISLocalToGlobalMapping l2g;
     PetscInt               l2gind[3];
     Mat                    B[9];
@@ -50,7 +50,7 @@ int main(int argc, char *argv[])
     l2gind[2] = (rank + 1) % size;
     PetscCall(ISLocalToGlobalMappingCreate(PETSC_COMM_WORLD, 1, 3, l2gind, PETSC_COPY_VALUES, &l2g));
     for (i = 0; i < 9; i++) {
-      if (test_mat_is) {
+      if (test_mat_is == PETSC_TRUE) {
         PetscCall(MatCreateIS(PETSC_COMM_WORLD, 1, 1, 1, PETSC_DECIDE, PETSC_DECIDE, l2g, l2g, &B[i]));
       } else {
         PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, 1, 1, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, NULL, PETSC_DECIDE, NULL, &B[i]));
@@ -106,7 +106,7 @@ int main(int argc, char *argv[])
     for (i = 0; i < 3; i++)
       for (PetscInt j = 0; j < 3; j++) l2gind[3 * i + j] = ((rank - 1 + j + size) % size) * 3 + i;
     PetscCall(ISLocalToGlobalMappingCreate(PETSC_COMM_WORLD, 1, 9, l2gind, PETSC_COPY_VALUES, &l2g));
-    if (test_mat_is) {
+    if (test_mat_is == PETSC_TRUE) {
       PetscCall(MatCreateIS(PETSC_COMM_WORLD, 1, 3, 3, PETSC_DECIDE, PETSC_DECIDE, l2g, l2g, &A));
     } else {
       PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, 3, 3, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, NULL, PETSC_DECIDE, NULL, &A));

@@ -17,14 +17,14 @@ PetscErrorCode MatFDColoringCreate_SeqXAIJ(Mat mat, ISColoring iscoloring, MatFD
   PetscCall(MatGetBlockSize(mat, &bs));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)mat, MATSEQBAIJ, &isBAIJ));
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATSEQSELL, &isSELL));
-  if (isBAIJ) {
+  if (isBAIJ == PETSC_TRUE) {
     c->brows = m;
     c->bcols = 1;
   } else { /* seqaij matrix */
     /* bcols is chosen s.t. dy-array takes 50% of memory space as mat */
     PetscReal mem;
     PetscInt  nz, brows, bcols;
-    if (isSELL) {
+    if (isSELL == PETSC_TRUE) {
       Mat_SeqSELL *spA = (Mat_SeqSELL *)mat->data;
       nz               = spA->nz;
     } else {
@@ -189,12 +189,12 @@ PetscErrorCode MatFDColoringSetUp_SeqXAIJ(Mat mat, ISColoring iscoloring, MatFDC
   PetscCall(MatGetBlockSize(mat, &bs));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)mat, MATSEQBAIJ, &isBAIJ));
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATSEQSELL, &isSELL));
-  if (isBAIJ) {
+  if (isBAIJ == PETSC_TRUE) {
     Mat_SeqBAIJ *spA = (Mat_SeqBAIJ *)mat->data;
 
     A_val = spA->a;
     nz    = spA->nz;
-  } else if (isSELL) {
+  } else if (isSELL == PETSC_TRUE) {
     Mat_SeqSELL *spA = (Mat_SeqSELL *)mat->data;
 
     A_val = spA->val;
@@ -218,9 +218,9 @@ PetscErrorCode MatFDColoringSetUp_SeqXAIJ(Mat mat, ISColoring iscoloring, MatFDC
     c->matentry2 = Jentry2;
   } else SETERRQ(PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "htype is not supported");
 
-  if (isBAIJ) {
+  if (isBAIJ == PETSC_TRUE) {
     PetscCall(MatGetColumnIJ_SeqBAIJ_Color(mat, 0, PETSC_FALSE, PETSC_FALSE, &ncols, &ci, &cj, &spidx, NULL));
-  } else if (isSELL) {
+  } else if (isSELL == PETSC_TRUE) {
     PetscCall(MatGetColumnIJ_SeqSELL_Color(mat, 0, PETSC_FALSE, PETSC_FALSE, &ncols, &ci, &cj, &spidx, NULL));
   } else {
     PetscCall(MatGetColumnIJ_SeqAIJ_Color(mat, 0, PETSC_FALSE, PETSC_FALSE, &ncols, &ci, &cj, &spidx, NULL));
@@ -282,10 +282,10 @@ PetscErrorCode MatFDColoringSetUp_SeqXAIJ(Mat mat, ISColoring iscoloring, MatFDC
     PetscCall(MatFDColoringSetUpBlocked_AIJ_Private(mat, c, nz));
   }
 
-  if (isBAIJ) {
+  if (isBAIJ == PETSC_TRUE) {
     PetscCall(MatRestoreColumnIJ_SeqBAIJ_Color(mat, 0, PETSC_FALSE, PETSC_FALSE, &ncols, &ci, &cj, &spidx, NULL));
     PetscCall(PetscMalloc1(bs * mat->rmap->n, &c->dy));
-  } else if (isSELL) {
+  } else if (isSELL == PETSC_TRUE) {
     PetscCall(MatRestoreColumnIJ_SeqSELL_Color(mat, 0, PETSC_FALSE, PETSC_FALSE, &ncols, &ci, &cj, &spidx, NULL));
   } else {
     PetscCall(MatRestoreColumnIJ_SeqAIJ_Color(mat, 0, PETSC_FALSE, PETSC_FALSE, &ncols, &ci, &cj, &spidx, NULL));

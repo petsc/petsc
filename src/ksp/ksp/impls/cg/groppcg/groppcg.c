@@ -41,7 +41,7 @@ static PetscErrorCode KSPSolve_GROPPCG(KSP ksp)
   PetscCall(PCGetOperators(ksp->pc, &Amat, &Pmat));
 
   ksp->its = 0;
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, x, r)); /*     r <- b - Ax     */
     PetscCall(VecAYPX(r, -1.0, b));
   } else {

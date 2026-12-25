@@ -58,7 +58,7 @@ int main(int argc, char **argv)
 
   PetscCall(MatTranspose(A, MAT_REUSE_MATRIX, &B));
   PetscCall(MatEqual(A, B, &equal));
-  if (!equal) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatTranspose with MAT_REUSE_MATRIX failed"));
+  if (equal == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatTranspose with MAT_REUSE_MATRIX failed"));
 
   /* Free data structures */
   PetscCall(MatDestroy(&A));

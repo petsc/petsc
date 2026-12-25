@@ -641,7 +641,7 @@ PetscErrorCode PetscQuadratureView(PetscQuadrature quad, PetscViewer viewer)
   if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)quad), &viewer));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscViewerASCIIPushTab(viewer));
-  if (isascii) PetscCall(PetscQuadratureView_Ascii(quad, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscQuadratureView_Ascii(quad, viewer));
   PetscCall(PetscViewerASCIIPopTab(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1333,8 +1333,8 @@ static PetscErrorCode PetscDTPTrimmedEvalJet_Internal(PetscInt dim, PetscInt npo
           PetscInt  v     = pattern[nz][2]; // coordinate component
           PetscReal scale = v < 0 ? -1. : 1.;
 
-          i     = formNegative ? (Nf - 1 - i) : i;
-          scale = (formNegative && (i & 1)) ? -scale : scale;
+          i     = formNegative == PETSC_TRUE ? (Nf - 1 - i) : i;
+          scale = (formNegative == PETSC_TRUE && (i & 1)) ? -scale : scale;
           v     = v < 0 ? -(v + 1) : v;
           if (j != f_ind) continue;
           PetscReal *p_i = &p_f[i * Nk * npoints];
@@ -1666,7 +1666,7 @@ static PetscErrorCode PetscDTGaussJacobiQuadrature_GolubWelsch_Internal(PetscInt
     PetscBool sorted;
 
     PetscCall(PetscSortedReal(npoints, x, &sorted));
-    if (!sorted) {
+    if (sorted == PETSC_FALSE) {
       PetscInt  *order, i;
       PetscReal *tmp;
 
@@ -1691,7 +1691,7 @@ static PetscErrorCode PetscDTGaussJacobiQuadrature_Internal(PetscInt npoints, Pe
   PetscCheck(alpha > -1., PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "alpha must be > -1.");
   PetscCheck(beta > -1., PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "beta must be > -1.");
 
-  if (newton) PetscCall(PetscDTGaussJacobiQuadrature_Newton_Internal(npoints, alpha, beta, x, w));
+  if (newton == PETSC_TRUE) PetscCall(PetscDTGaussJacobiQuadrature_Newton_Internal(npoints, alpha, beta, x, w));
   else PetscCall(PetscDTGaussJacobiQuadrature_GolubWelsch_Internal(npoints, alpha, beta, x, w));
   if (alpha == beta) { /* symmetrize */
     PetscInt i;
@@ -2881,7 +2881,7 @@ static PetscErrorCode PetscDTLegendreIntegrate(PetscInt ninterval, const PetscRe
   /* Integral over each interval: \int_a^b L_p' = L_p(b)-L_p(a) */
   for (i = 0; i < ninterval; i++) {
     for (j = 0; j < ndegree; j++) {
-      if (Transpose) B[i + ninterval * j] = Bv[(i + 1) * ndegree + j] - Bv[i * ndegree + j];
+      if (Transpose == PETSC_TRUE) B[i + ninterval * j] = Bv[(i + 1) * ndegree + j] - Bv[i * ndegree + j];
       else B[i * ndegree + j] = Bv[(i + 1) * ndegree + j] - Bv[i * ndegree + j];
     }
   }
@@ -3475,7 +3475,7 @@ PetscErrorCode PetscQuadratureComputePermutations(PetscQuadrature quad, PeOp Pet
     PetscCall(DMDestroy(&refdm));
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, Nq, idx, PETSC_OWN_POINTER, &(*perm)[o + Na]));
     PetscCall(ISGetInfo((*perm)[o + Na], IS_PERMUTATION, IS_LOCAL, PETSC_TRUE, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Ordering for orientation %" PetscInt_FMT " was not a permutation", o);
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Ordering for orientation %" PetscInt_FMT " was not a permutation", o);
     PetscCall(ISSetPermutation((*perm)[o + Na]));
   }
   if (!Na) (*perm)[0] = NULL;

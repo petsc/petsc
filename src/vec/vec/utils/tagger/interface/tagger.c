@@ -82,7 +82,7 @@ PetscErrorCode VecTaggerSetType(VecTagger tagger, VecTaggerType type)
   PetscAssertPointer(type, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)tagger, type, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(VecTaggerList, type, &r));
   PetscCheck(r, PetscObjectComm((PetscObject)tagger), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested VecTagger type %s", type);
@@ -161,7 +161,7 @@ PetscErrorCode VecTaggerDestroy(VecTagger *tagger)
 PetscErrorCode VecTaggerSetUp(VecTagger tagger)
 {
   PetscFunctionBegin;
-  if (tagger->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (tagger->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   if (!((PetscObject)tagger)->type_name) PetscCall(VecTaggerSetType(tagger, VECTAGGERABSOLUTE));
   PetscTryTypeMethod(tagger, setup);
   tagger->setupcalled = PETSC_TRUE;
@@ -196,7 +196,7 @@ PetscErrorCode VecTaggerSetFromOptions(VecTagger tagger)
   PetscObjectOptionsBegin((PetscObject)tagger);
   deft = ((PetscObject)tagger)->type_name ? ((PetscObject)tagger)->type_name : VECTAGGERABSOLUTE;
   PetscCall(PetscOptionsFList("-vec_tagger_type", "VecTagger implementation type", "VecTaggerSetType", VecTaggerList, deft, type, sizeof(type), &flg));
-  PetscCall(VecTaggerSetType(tagger, flg ? type : deft));
+  PetscCall(VecTaggerSetType(tagger, flg == PETSC_TRUE ? type : deft));
   PetscCall(PetscOptionsInt("-vec_tagger_block_size", "block size of the vectors the tagger operates on", "VecTaggerSetBlockSize", tagger->blocksize, &tagger->blocksize, NULL));
   PetscCall(PetscOptionsBool("-vec_tagger_invert", "invert the set of indices returned by VecTaggerComputeIS()", "VecTaggerSetInvert", tagger->invert, &tagger->invert, NULL));
   PetscTryTypeMethod(tagger, setfromoptions, PetscOptionsObject);
@@ -331,12 +331,12 @@ PetscErrorCode VecTaggerView(VecTagger tagger, PetscViewer viewer)
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCheckSameComm(tagger, 1, viewer, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)tagger, viewer));
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Block size: %" PetscInt_FMT "\n", tagger->blocksize));
     PetscTryTypeMethod(tagger, view, viewer);
-    if (tagger->invert) PetscCall(PetscViewerASCIIPrintf(viewer, "Inverting ISs.\n"));
+    if (tagger->invert == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "Inverting ISs.\n"));
     PetscCall(PetscViewerASCIIPopTab(viewer));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -431,7 +431,7 @@ PetscErrorCode VecTaggerComputeIS_FromBoxes(VecTagger tagger, Vec vec, IS *is, P
   PetscFunctionBegin;
   PetscCall(VecTaggerGetBlockSize(tagger, &bs));
   PetscCall(VecTaggerComputeBoxes(tagger, vec, &numBoxes, &boxes, &boxlisted));
-  if (!boxlisted) {
+  if (boxlisted == PETSC_FALSE) {
     if (listed) *listed = PETSC_FALSE;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -459,7 +459,7 @@ PetscErrorCode VecTaggerComputeIS_FromBoxes(VecTagger tagger, Vec vec, IS *is, P
 #else
           in = (PetscBool)((PetscRealPart(box.min) <= PetscRealPart(val)) && (PetscImaginaryPart(box.min) <= PetscImaginaryPart(val)) && (PetscRealPart(val) <= PetscRealPart(box.max)) && (PetscImaginaryPart(val) <= PetscImaginaryPart(box.max)));
 #endif
-          if (!in) break;
+          if (in == PETSC_FALSE) break;
         }
         if (b == bs) break;
       }

@@ -80,7 +80,7 @@ PetscErrorCode PetscDrawLGSPDraw(PetscDrawLG lg, PetscDrawSP spin)
   PetscValidHeaderSpecific(lg, PETSC_DRAWLG_CLASSID, 1);
   PetscValidHeaderSpecific(sp, PETSC_DRAWLG_CLASSID, 2);
   PetscCall(PetscDrawIsNull(lg->win, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)lg), &rank));
 
   draw = lg->win;
@@ -102,7 +102,7 @@ PetscErrorCode PetscDrawLGSPDraw(PetscDrawLG lg, PetscDrawSP spin)
     for (i = 0; i < dim; i++) {
       for (j = 1; j < nopts; j++) {
         PetscCall(PetscDrawLine(draw, lg->x[(j - 1) * dim + i], lg->y[(j - 1) * dim + i], lg->x[j * dim + i], lg->y[j * dim + i], PETSC_DRAW_BLACK + i));
-        if (lg->use_markers) PetscCall(PetscDrawMarker(draw, lg->x[j * dim + i], lg->y[j * dim + i], PETSC_DRAW_RED));
+        if (lg->use_markers == PETSC_TRUE) PetscCall(PetscDrawMarker(draw, lg->x[j * dim + i], lg->y[j * dim + i], PETSC_DRAW_RED));
       }
     }
     dim   = sp->dim;
@@ -473,7 +473,7 @@ PetscErrorCode PetscDrawLGDraw(PetscDrawLG lg)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(lg, PETSC_DRAWLG_CLASSID, 1);
   PetscCall(PetscDrawIsNull(lg->win, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)lg), &rank));
 
   draw = lg->win;
@@ -499,7 +499,7 @@ PetscErrorCode PetscDrawLGDraw(PetscDrawLG lg)
       for (j = 1; j < nopts; j++) {
         cl = lg->colors ? lg->colors[i] : ((PETSC_DRAW_BLACK + i) % PETSC_DRAW_MAXCOLOR);
         PetscCall(PetscDrawLine(draw, lg->x[(j - 1) * dim + i], lg->y[(j - 1) * dim + i], lg->x[j * dim + i], lg->y[j * dim + i], cl));
-        if (lg->use_markers) PetscCall(PetscDrawMarker(draw, lg->x[j * dim + i], lg->y[j * dim + i], cl));
+        if (lg->use_markers == PETSC_TRUE) PetscCall(PetscDrawMarker(draw, lg->x[j * dim + i], lg->y[j * dim + i], cl));
       }
     }
   }
@@ -515,7 +515,7 @@ PetscErrorCode PetscDrawLGDraw(PetscDrawLG lg)
       PetscCall(PetscStrlen(lg->legend[i], &slen));
       len = PetscMax(len, slen);
     }
-    if (right) {
+    if (right == PETSC_TRUE) {
       xr = xr - 1.5 * tw;
       xl = xr - ((PetscReal)len + 7) * tw;
     } else {
@@ -641,12 +641,12 @@ PetscErrorCode PetscDrawLGSetFromOptions(PetscDrawLG lg)
 
   PetscCall(PetscDrawGetMarkerType(lg->win, &markertype));
   PetscCall(PetscOptionsGetEnum(((PetscObject)lg)->options, ((PetscObject)lg)->prefix, "-lg_marker_type", PetscDrawMarkerTypes, (PetscEnum *)&markertype, &set));
-  if (set) {
+  if (set == PETSC_TRUE) {
     PetscCall(PetscDrawLGSetUseMarkers(lg, PETSC_TRUE));
     PetscCall(PetscDrawSetMarkerType(lg->win, markertype));
   }
   usemarkers = lg->use_markers;
   PetscCall(PetscOptionsGetBool(((PetscObject)lg)->options, ((PetscObject)lg)->prefix, "-lg_use_markers", &usemarkers, &set));
-  if (set) PetscCall(PetscDrawLGSetUseMarkers(lg, usemarkers));
+  if (set == PETSC_TRUE) PetscCall(PetscDrawLGSetUseMarkers(lg, usemarkers));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

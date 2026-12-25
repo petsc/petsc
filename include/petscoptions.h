@@ -163,7 +163,7 @@ M*/
       struct _n_PetscOptionItems PetscOptionsObjectBase; \
       PetscOptionItems           PetscOptionsObject = &PetscOptionsObjectBase; \
       PetscCall(PetscMemzero(PetscOptionsObject, sizeof(*PetscOptionsObject))); \
-      for (PetscOptionsObject->count = (PetscOptionsPublish ? -1 : 1); PetscOptionsObject->count < 2; PetscOptionsObject->count++) { \
+      for (PetscOptionsObject->count = (PetscOptionsPublish == PETSC_TRUE ? -1 : 1); PetscOptionsObject->count < 2; PetscOptionsObject->count++) { \
         PetscCall(PetscOptionsBegin_Private(PetscOptionsObject, comm, prefix, mess, sec))
 
   /*MC
@@ -201,7 +201,7 @@ M*/
       struct _n_PetscOptionItems PetscOptionsObjectBase; \
       PetscOptionItems           PetscOptionsObject = &PetscOptionsObjectBase; \
       PetscOptionsObject->options                   = ((PetscObject)(obj))->options; \
-      for (PetscOptionsObject->count = (PetscOptionsPublish ? -1 : 1); PetscOptionsObject->count < 2; PetscOptionsObject->count++) { \
+      for (PetscOptionsObject->count = (PetscOptionsPublish == PETSC_TRUE ? -1 : 1); PetscOptionsObject->count < 2; PetscOptionsObject->count++) { \
         PetscCall(PetscObjectOptionsBegin_Private(obj, PetscOptionsObject))
 
   /*MC
@@ -333,7 +333,7 @@ PetscErrorCode PetscOptionsDeprecatedNoObject(T...);
 M*/
   #define PetscOptionsHeadBegin(PetscOptionsObject, head) \
     do { \
-      if ((PetscOptionsObject)->printhelp && (PetscOptionsObject)->count == 1 && !(PetscOptionsObject)->alreadyprinted) PetscCall((*PetscHelpPrintf)((PetscOptionsObject)->comm, "  %s\n", head)); \
+      if ((PetscOptionsObject)->printhelp == PETSC_TRUE && (PetscOptionsObject)->count == 1 && (PetscOptionsObject)->alreadyprinted == PETSC_FALSE) PetscCall((*PetscHelpPrintf)((PetscOptionsObject)->comm, "  %s\n", head)); \
     } while (0)
 
   #define PetscOptionsHead(...) PETSC_DEPRECATED_MACRO(3, 18, 0, "PetscOptionsHeadBegin()", ) PetscOptionsHeadBegin(__VA_ARGS__)

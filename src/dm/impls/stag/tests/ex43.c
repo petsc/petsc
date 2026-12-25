@@ -153,7 +153,7 @@ int main(int argc, char **argv)
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PCGetType(pc, &pc_type));
     PetscCall(PetscStrcmp(pc_type, PCFIELDSPLIT, &is_fieldsplit));
-    if (is_fieldsplit) {
+    if (is_fieldsplit == PETSC_TRUE) {
       PC pc_not_element, pc_not_vertex_first_three, pc_face_and_edge;
 
       {

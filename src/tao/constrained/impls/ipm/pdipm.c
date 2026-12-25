@@ -291,7 +291,7 @@ static PetscErrorCode TaoSNESJacobian_PDIPM(SNES snes, Vec X, Mat J, Mat Jpre, P
   PetscCall(VecGetArrayRead(X, &Xarr));
 
   /* (1) insert Z and Ci to the 4th block of Jpre -- overwrite existing values */
-  if (pdipm->solve_symmetric_kkt) { /* 1 for eq 17 revised pdipm doc 0 for eq 18 (symmetric KKT) */
+  if (pdipm->solve_symmetric_kkt == PETSC_TRUE) { /* 1 for eq 17 revised pdipm doc 0 for eq 18 (symmetric KKT) */
     vals[0] = 1.0;
     for (i = 0; i < pdipm->nci; i++) {
       row     = Jrstart + pdipm->off_z + i;
@@ -325,7 +325,7 @@ static PetscErrorCode TaoSNESJacobian_PDIPM(SNES snes, Vec X, Mat J, Mat Jpre, P
         PetscCall(MatSetValue(Jpre, row, cols[0], aa[j], INSERT_VALUES));
       }
       PetscCall(MatRestoreRow(tao->jacobian_equality, i + rjstart, &nc, &aj, &aa));
-      if (pdipm->kkt_pd) {
+      if (pdipm->kkt_pd == PETSC_TRUE) {
         /* add shift \delta_c */
         PetscCall(MatSetValue(Jpre, row, row, -pdipm->deltac, INSERT_VALUES));
       }
@@ -345,7 +345,7 @@ static PetscErrorCode TaoSNESJacobian_PDIPM(SNES snes, Vec X, Mat J, Mat Jpre, P
         PetscCall(MatSetValue(Jpre, row, cols[0], -aa[j], INSERT_VALUES));
       }
       PetscCall(MatRestoreRow(tao->jacobian_inequality, i + rjstart, &nc, &aj, &aa));
-      if (pdipm->kkt_pd) {
+      if (pdipm->kkt_pd == PETSC_TRUE) {
         /* add shift \delta_c */
         PetscCall(MatSetValue(Jpre, row, row, -pdipm->deltac, INSERT_VALUES));
       }
@@ -374,7 +374,7 @@ static PetscErrorCode TaoSNESJacobian_PDIPM(SNES snes, Vec X, Mat J, Mat Jpre, P
     for (j = 0; j < nc; j++) {
       while (aj[j] >= cranges[proc + 1]) proc++;
       cols[0] = aj[j] - cranges[proc] + Jranges[proc];
-      if (row == cols[0] && pdipm->kkt_pd) {
+      if (row == cols[0] && pdipm->kkt_pd == PETSC_TRUE) {
         /* add shift deltaw to Wxx component */
         PetscCall(MatSetValue(Jpre, row, cols[0], aa[j] + pdipm->deltaw, INSERT_VALUES));
       } else {
@@ -508,7 +508,7 @@ static PetscErrorCode TaoSNESFunction_PDIPM(SNES snes, Vec X, Vec F, PetscCtx ct
   }
 
   if (pdipm->Nci) {
-    if (pdipm->solve_symmetric_kkt) {
+    if (pdipm->solve_symmetric_kkt == PETSC_TRUE) {
       /* (3) L3 = z - ci(x);
          (4) L4 = Lambdai * e - mu/z *e  */
       PetscCall(VecGetArrayRead(pdipm->ci, &carr));
@@ -565,7 +565,7 @@ static PetscErrorCode TaoSNESFunction_PDIPM_residual(SNES snes, Vec X, Vec F, Pe
 
   /* compute res[1] = norm2(F_z), cnorm[1] = norm2(F_ci) */
   if (pdipm->z) {
-    if (pdipm->solve_symmetric_kkt) {
+    if (pdipm->solve_symmetric_kkt == PETSC_TRUE) {
       PetscCall(VecPlaceArray(pdipm->z, Farr + pdipm->off_z));
       if (pdipm->Nci) {
         PetscCall(VecGetArrayWrite(pdipm->z, &tmparr));
@@ -637,7 +637,7 @@ static PetscErrorCode PCPostSetUp_PDIPM(PC pc)
   PetscCall(SNESGetKSP(snes, &ksp));
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCCHOLESKY, &isCHOL));
-  if (!isCHOL) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isCHOL == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PCFactorGetMatrix(pc, &Factor));
   PetscCall(MatGetInertia(Factor, &nneg, &nzero, &npos));
@@ -817,7 +817,7 @@ static PetscErrorCode TaoSolve_PDIPM(Tao tao)
     if (reason < 0) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)pdipm->snes), "SNES solve did not converged due to reason %s\n", SNESConvergedReasons[reason]));
 
     /* Check TAO convergence */
-    PetscCheck(!PetscIsInfOrNanReal(pdipm->obj), PETSC_COMM_SELF, PETSC_ERR_SUP, "User-provided compute function generated infinity or NaN");
+    PetscCheck(PetscIsInfOrNanReal(pdipm->obj) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_SUP, "User-provided compute function generated infinity or NaN");
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -830,7 +830,7 @@ static PetscErrorCode TaoView_PDIPM(Tao tao, PetscViewer viewer)
   tao->constrained = PETSC_TRUE;
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(PetscViewerASCIIPrintf(viewer, "Number of prime=%" PetscInt_FMT ", Number of dual=%" PetscInt_FMT "\n", pdipm->Nx + pdipm->Nci, pdipm->Nce + pdipm->Nci));
-  if (pdipm->kkt_pd) PetscCall(PetscViewerASCIIPrintf(viewer, "KKT shifts deltaw=%g, deltac=%g\n", (double)pdipm->deltaw, (double)pdipm->deltac));
+  if (pdipm->kkt_pd == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "KKT shifts deltaw=%g, deltac=%g\n", (double)pdipm->deltaw, (double)pdipm->deltac));
   PetscCall(PetscViewerASCIIPopTab(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1018,7 +1018,7 @@ static PetscErrorCode TaoSetup_PDIPM(Tao tao)
   /* PetscCall(MatView(pdipm->Jci_xb,PETSC_VIEWER_STDOUT_WORLD)); */
 
   /* (6) Set up ISs for PC Fieldsplit */
-  if (pdipm->solve_reduced_kkt) {
+  if (pdipm->solve_reduced_kkt == PETSC_TRUE) {
     PetscCall(PetscMalloc2(pdipm->nx + pdipm->nce, &xa, 2 * pdipm->nci, &xb));
     for (i = 0; i < pdipm->nx + pdipm->nce; i++) xa[i] = i;
     for (i = 0; i < 2 * pdipm->nci; i++) xb[i] = pdipm->off_lambdai + i;
@@ -1239,7 +1239,7 @@ static PetscErrorCode TaoSetup_PDIPM(Tao tao)
   PetscCall(MatGetOwnershipRange(J, &rstart, &rend));
   for (i = rstart; i < rend; i++) PetscCall(MatSetValue(J, i, i, 0.0, INSERT_VALUES));
   /* In case Wxx has no diagonal entries preset set diagonal to deltaw given */
-  if (pdipm->kkt_pd) {
+  if (pdipm->kkt_pd == PETSC_TRUE) {
     for (i = 0; i < pdipm->nh; i++) {
       row = rstart + i;
       PetscCall(MatSetValue(J, row, row, pdipm->deltaw, INSERT_VALUES));
@@ -1304,7 +1304,7 @@ static PetscErrorCode TaoSetup_PDIPM(Tao tao)
   PetscCall(SNESSetFunction(pdipm->snes, NULL, TaoSNESFunction_PDIPM, (void *)tao));
   PetscCall(SNESSetJacobian(pdipm->snes, J, J, TaoSNESJacobian_PDIPM, (void *)tao));
 
-  if (pdipm->solve_reduced_kkt) {
+  if (pdipm->solve_reduced_kkt == PETSC_TRUE) {
     PC pc;
     PetscCall(KSPGetPC(tao->ksp, &pc));
     PetscCall(PCSetType(pc, PCFIELDSPLIT));
@@ -1315,7 +1315,7 @@ static PetscErrorCode TaoSetup_PDIPM(Tao tao)
   PetscCall(SNESSetFromOptions(pdipm->snes));
 
   /* (10) Setup PCPostSetUp() for pdipm->solve_symmetric_kkt */
-  if (pdipm->solve_symmetric_kkt) {
+  if (pdipm->solve_symmetric_kkt == PETSC_TRUE) {
     KSP       ksp;
     PC        pc;
     PetscBool isCHOL;
@@ -1325,7 +1325,7 @@ static PetscErrorCode TaoSetup_PDIPM(Tao tao)
     PetscCall(PCSetPostSetUp(pc, PCPostSetUp_PDIPM));
 
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCCHOLESKY, &isCHOL));
-    if (isCHOL) {
+    if (isCHOL == PETSC_TRUE) {
       Mat Factor;
 
       PetscCheck(PetscDefined(HAVE_MUMPS), PetscObjectComm((PetscObject)tao), PETSC_ERR_SUP, "Requires external package MUMPS");
@@ -1373,7 +1373,7 @@ static PetscErrorCode TaoDestroy_PDIPM(Tao tao)
 
   if (pdipm->Nxfree) PetscCall(ISDestroy(&pdipm->isxfree)); /* Free variables        -inf <= x <= inf */
 
-  if (pdipm->solve_reduced_kkt) {
+  if (pdipm->solve_reduced_kkt == PETSC_TRUE) {
     PetscCall(ISDestroy(&pdipm->is1));
     PetscCall(ISDestroy(&pdipm->is2));
   }

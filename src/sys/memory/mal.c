@@ -39,26 +39,26 @@ PETSC_EXTERN PetscErrorCode PetscMallocAlign(size_t mem, PetscBool clear, int li
     PetscCheck(err != EINVAL, PETSC_COMM_SELF, PETSC_ERR_MEM, "Memkind: invalid 3rd or 4th argument of memkind_posix_memalign()");
     if (err == ENOMEM) PetscInfo(NULL, "Memkind: fail to request HBW memory %.0f, falling back to normal memory\n", (PetscLogDouble)mem);
     PetscCheck(*result, PETSC_COMM_SELF, PETSC_ERR_MEM, "Memory requested %.0f", (PetscLogDouble)mem);
-    if (clear) PetscCall(PetscMemzero(*result, mem));
+    if (clear == PETSC_TRUE) PetscCall(PetscMemzero(*result, mem));
   }
 #else /* PetscDefined(HAVE_MEMKIND) */
   #if PetscDefined(HAVE_DOUBLE_ALIGN_MALLOC) && (PETSC_MEMALIGN == 8)
-  if (clear) *result = calloc(1 + mem / sizeof(int), sizeof(int));
+  if (clear == PETSC_TRUE) *result = calloc(1 + mem / sizeof(int), sizeof(int));
   else *result = malloc(mem);
 
   PetscCheck(*result, PETSC_COMM_SELF, PETSC_ERR_MEM, "Memory requested %.0f", (PetscLogDouble)mem);
-  if (PetscLogMemory) PetscCall(PetscMemzero(*result, mem));
+  if (PetscLogMemory == PETSC_TRUE) PetscCall(PetscMemzero(*result, mem));
   #elif PetscDefined(HAVE_POSIX_MEMALIGN)
   int ret = posix_memalign(result, PETSC_MEMALIGN, mem);
   PetscCheck(ret == 0, PETSC_COMM_SELF, PETSC_ERR_MEM, "Memory requested %.0f", (PetscLogDouble)mem);
-  if (clear || PetscLogMemory) PetscCall(PetscMemzero(*result, mem));
+  if (clear == PETSC_TRUE || PetscLogMemory == PETSC_TRUE) PetscCall(PetscMemzero(*result, mem));
   #else  /* PetscDefined(HAVE_DOUBLE_ALIGN_MALLOC) || PetscDefined(HAVE_POSIX_MEMALIGN) */
   {
     int *ptr, shift;
     /*
       malloc space for two extra chunks and shift ptr 1 + enough to get it PetscScalar aligned
     */
-    if (clear) {
+    if (clear == PETSC_TRUE) {
       ptr = (int *)calloc(1 + (mem + 2 * PETSC_MEMALIGN) / sizeof(int), sizeof(int));
     } else {
       ptr = (int *)malloc(mem + 2 * PETSC_MEMALIGN);
@@ -69,7 +69,7 @@ PETSC_EXTERN PetscErrorCode PetscMallocAlign(size_t mem, PetscBool clear, int li
     ptr[shift - 1] = shift + SHIFT_CLASSID;
     ptr += shift;
     *result = (void *)ptr;
-    if (PetscLogMemory) PetscCall(PetscMemzero(*result, mem));
+    if (PetscLogMemory == PETSC_TRUE) PetscCall(PetscMemzero(*result, mem));
   }
   #endif /* PetscDefined(HAVE_DOUBLE_ALIGN_MALLOC) || PetscDefined(HAVE_POSIX_MEMALIGN) */
 #endif   /* PetscDefined(HAVE_MEMKIND) */
@@ -213,7 +213,7 @@ PetscBool              petscsetmallocvisited = PETSC_FALSE;
 PetscErrorCode PetscMallocSet(PetscErrorCode (*imalloc)(size_t, PetscBool, int, const char[], const char[], void **), PetscErrorCode (*ifree)(void *, int, const char[], const char[]), PetscErrorCode (*iralloc)(size_t, int, const char[], const char[], void **))
 {
   PetscFunctionBegin;
-  PetscCheck(!petscsetmallocvisited || !(imalloc != PetscTrMalloc || ifree != PetscTrFree), PETSC_COMM_SELF, PETSC_ERR_SUP, "cannot call multiple times");
+  PetscCheck(petscsetmallocvisited == PETSC_FALSE || !(imalloc != PetscTrMalloc || ifree != PetscTrFree), PETSC_COMM_SELF, PETSC_ERR_SUP, "cannot call multiple times");
   PetscTrMalloc         = imalloc;
   PetscTrFree           = ifree;
   PetscTrRealloc        = iralloc;
@@ -417,7 +417,7 @@ PetscErrorCode PetscMallocA(int n, PetscBool clear, int lineno, const char *func
     sumbytes += (bytes[i] + PETSC_MEMALIGN - 1) & ~(PETSC_MEMALIGN - 1);
   }
   va_end(Argp);
-  if (petscmalloccoalesce) {
+  if (petscmalloccoalesce == PETSC_TRUE) {
     char *p;
     PetscCall((*PetscTrMalloc)(sumbytes, clear, lineno, function, filename, (void **)&p));
     if (p == NULL) {
@@ -469,7 +469,7 @@ PetscErrorCode PetscFreeA(int n, int lineno, const char *function, const char *f
   va_start(Argp, ptr0);
   for (i = 1; i < n; i++) ptr[i] = va_arg(Argp, void **);
   va_end(Argp);
-  if (petscmalloccoalesce) {
+  if (petscmalloccoalesce == PETSC_TRUE) {
     for (i = 0; i < n; i++) { /* Find first nonempty allocation */
       if (*ptr[i]) break;
     }

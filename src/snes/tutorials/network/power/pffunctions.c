@@ -15,9 +15,9 @@ PetscErrorCode GetListofEdges_Power(PFDATA *pfdata, PetscInt *edgelist)
     tbus                = branch[i].internal_j;
     edgelist[2 * i]     = fbus;
     edgelist[2 * i + 1] = tbus;
-    if (netview) PetscCall(PetscPrintf(PETSC_COMM_SELF, "branch %" PetscInt_FMT ", bus[%" PetscInt_FMT "] -> bus[%" PetscInt_FMT "]\n", i, fbus, tbus));
+    if (netview == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "branch %" PetscInt_FMT ", bus[%" PetscInt_FMT "] -> bus[%" PetscInt_FMT "]\n", i, fbus, tbus));
   }
-  if (netview) {
+  if (netview == PETSC_TRUE) {
     for (i = 0; i < pfdata->nbus; i++) {
       if (pfdata->bus[i].ngen) {
         PetscCall(PetscPrintf(PETSC_COMM_SELF, " bus %" PetscInt_FMT ": gen\n", i));
@@ -60,7 +60,7 @@ PetscErrorCode FormJacobian_Power_private(DM networkdm, Vec localX, Mat J, Petsc
         const PetscInt *connedges;
 
         bus = (VERTEX_Power)component;
-        if (!ghostvtex) {
+        if (ghostvtex == PETSC_FALSE) {
           /* Handle reference bus constrained dofs */
           if (bus->ide == REF_BUS || bus->ide == ISOLATED_BUS) {
             row[0]    = goffset;
@@ -196,11 +196,11 @@ PetscErrorCode FormJacobian_Power_private(DM networkdm, Vec localX, Mat J, Petsc
             }
           }
         }
-        if (!ghostvtex && bus->ide == PV_BUS) {
+        if (ghostvtex == PETSC_FALSE && bus->ide == PV_BUS) {
           row[0]    = goffset + 1;
           col[0]    = goffset + 1;
           values[0] = 1.0;
-          if (user_power->jac_error) values[0] = 50.0;
+          if (user_power->jac_error == PETSC_TRUE) values[0] = 50.0;
           PetscCall(MatSetValues(J, 1, row, 1, col, values, ADD_VALUES));
         }
       }
@@ -275,7 +275,7 @@ PetscErrorCode FormFunction_Power(DM networkdm, Vec localX, Vec localF, PetscInt
           break;
         }
 
-        if (!ghostvtex) {
+        if (ghostvtex == PETSC_FALSE) {
           Vm = xarr[offset + 1];
 
           /* Shunt injections */
@@ -326,14 +326,14 @@ PetscErrorCode FormFunction_Power(DM networkdm, Vec localX, Vec localF, PetscInt
           }
         }
       } else if (key == User->compkey_gen) {
-        if (!ghostvtex) {
+        if (ghostvtex == PETSC_FALSE) {
           gen = (GEN)component;
           if (!gen->status) continue;
           farr[offset] += -gen->pg / Sbase;
           farr[offset + 1] += -gen->qg / Sbase;
         }
       } else if (key == User->compkey_load) {
-        if (!ghostvtex) {
+        if (ghostvtex == PETSC_FALSE) {
           load = (LOAD)component;
           farr[offset] += load->pl / Sbase;
           farr[offset + 1] += load->ql / Sbase;
@@ -366,7 +366,7 @@ PetscErrorCode SetInitialGuess_Power(DM networkdm, Vec localX, PetscInt nv, Pets
   for (PetscInt i = 0; i < nv; i++) {
     PetscCall(DMNetworkIsGhostVertex(networkdm, vtx[i], &ghostvtex));
     PetscCall(DMNetworkIsSharedVertex(networkdm, vtx[i], &sharedv));
-    if (ghostvtex || sharedv) continue;
+    if (ghostvtex == PETSC_TRUE || sharedv == PETSC_TRUE) continue;
 
     PetscCall(DMNetworkGetLocalVecOffset(networkdm, vtx[i], ALL_COMPONENTS, &offset));
     PetscCall(DMNetworkGetNumComponents(networkdm, vtx[i], &numComps));

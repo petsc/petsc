@@ -17,7 +17,7 @@ PETSC_EXTERN PetscErrorCode MatCoarsenCreate_MISK(MatCoarsen);
 PetscErrorCode MatCoarsenRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (MatCoarsenRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (MatCoarsenRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   MatCoarsenRegisterAllCalled = PETSC_TRUE;
 
   PetscCall(MatCoarsenRegister(MATCOARSENMIS, MatCoarsenCreate_MIS));

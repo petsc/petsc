@@ -18,7 +18,7 @@ PETSC_INTERN PetscErrorCode MatGetOrdering_Natural(Mat mat, MatOrderingType type
   PetscCall(PetscObjectGetComm((PetscObject)mat, &comm));
   PetscCall(MatGetRowIJ(mat, 0, PETSC_FALSE, PETSC_TRUE, &n, NULL, NULL, &done));
   PetscCall(MatRestoreRowIJ(mat, 0, PETSC_FALSE, PETSC_TRUE, NULL, NULL, NULL, &done));
-  if (done) { /* matrix may be "compressed" in symbolic factorization, due to i-nodes or block storage */
+  if (done == PETSC_TRUE) { /* matrix may be "compressed" in symbolic factorization, due to i-nodes or block storage */
     /*
       We actually create general index sets because this avoids mallocs to
       to obtain the indices in the MatSolve() routines.
@@ -54,7 +54,7 @@ PETSC_INTERN PetscErrorCode MatGetOrdering_RowLength(Mat mat, MatOrderingType ty
 
   PetscFunctionBegin;
   PetscCall(MatGetRowIJ(mat, 0, PETSC_FALSE, PETSC_TRUE, &n, &ia, &ja, &done));
-  PetscCheck(done, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Cannot get rows for matrix");
+  PetscCheck(done == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Cannot get rows for matrix");
 
   PetscCall(PetscMalloc2(n, &lens, n, &permr));
   for (i = 0; i < n; i++) {
@@ -154,12 +154,12 @@ PetscErrorCode MatGetOrdering(Mat mat, MatOrderingType type, IS *rperm, IS *cper
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   PetscAssertPointer(rperm, 3);
   PetscAssertPointer(cperm, 4);
-  PetscCheck(mat->assembled, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
+  PetscCheck(mat->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!mat->factortype, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
   PetscCheck(type, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Ordering type cannot be null");
 
   PetscCall(PetscStrcmp(type, MATORDERINGEXTERNAL, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     *rperm = NULL;
     *cperm = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -194,7 +194,7 @@ PetscErrorCode MatGetOrdering(Mat mat, MatOrderingType type, IS *rperm, IS *cper
     PetscCall(PetscLogEventEnd(MAT_GetOrdering, mat, 0, 0, 0));
 
     PetscCall(PetscOptionsHasName(((PetscObject)mat)->options, ((PetscObject)mat)->prefix, "-mat_view_ordering", &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       Mat tmat;
       PetscCall(MatPermute(mat, *rperm, *cperm, &tmat));
       PetscCall(MatViewFromOptions(tmat, (PetscObject)mat, "-mat_view_ordering"));

@@ -89,7 +89,7 @@ static PetscErrorCode assembled_system(void)
   PetscCall(MatSetUp(J));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-hard", &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     /*
     Set function evaluation routine and vector.
     */
@@ -130,7 +130,7 @@ static PetscErrorCode assembled_system(void)
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
   Evaluate initial guess; then solve nonlinear system
   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-  if (!flg) PetscCall(VecSet(x, pfive));
+  if (flg == PETSC_FALSE) PetscCall(VecSet(x, pfive));
   else {
     PetscCall(VecGetArray(x, &xx));
     xx[0] = 2.0;
@@ -146,7 +146,7 @@ static PetscErrorCode assembled_system(void)
 
   PetscCall(SNESSolve(snes, NULL, x));
   PetscCall(SNESGetIterationNumber(snes, &its));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Vec f;
     PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(SNESGetFunction(snes, &f, NULL, NULL));
@@ -418,7 +418,7 @@ static PetscErrorCode block_system(void)
   PetscCall(MatAssemblyEnd(J, MAT_FINAL_ASSEMBLY));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-hard", &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     /*
     Set function evaluation routine and vector.
     */
@@ -459,7 +459,7 @@ static PetscErrorCode block_system(void)
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
   Evaluate initial guess; then solve nonlinear system
   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-  if (!flg) PetscCall(VecSet(x, pfive));
+  if (flg == PETSC_FALSE) PetscCall(VecSet(x, pfive));
   else {
     Vec *vecs;
     PetscCall(VecNestGetSubVecs(x, NULL, &vecs));
@@ -483,7 +483,7 @@ static PetscErrorCode block_system(void)
   */
   PetscCall(SNESSolve(snes, NULL, x));
   PetscCall(SNESGetIterationNumber(snes, &its));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Vec f;
     PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(SNESGetFunction(snes, &f, NULL, NULL));

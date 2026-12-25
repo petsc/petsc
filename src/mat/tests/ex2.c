@@ -92,12 +92,12 @@ int main(int argc, char **argv)
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   n = m;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-rectA", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     n += 2;
     rect = 1;
   }
   PetscCall(PetscOptionsHasName(NULL, NULL, "-rectB", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     n -= 2;
     rect = 1;
   }
@@ -136,10 +136,10 @@ int main(int argc, char **argv)
     for (PetscInt t = 0; t < 3; t++) {
       PetscCall(MatNorm(C, types[t], &nc));
       PetscCall(MatNorm(D, types[t], &nd));
-      PetscCheck(PetscIsCloseAtTol(nd, nc, PETSC_SMALL, 0.0), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "NORM_%s of -A is %g, but %g for a MATAIJ copy of A", NormTypes[types[t]], (double)nd, (double)nc);
+      PetscCheck(PetscIsCloseAtTol(nd, nc, PETSC_SMALL, 0.0) == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "NORM_%s of -A is %g, but %g for a MATAIJ copy of A", NormTypes[types[t]], (double)nd, (double)nc);
     }
     PetscCall(MatHasOperation(D, MATOP_GET_ROW_SUM_ABS, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       Vec vc, vd;
 
       PetscCall(MatCreateVecs(C, NULL, &vc));
@@ -156,7 +156,7 @@ int main(int argc, char **argv)
     PetscCall(MatDestroy(&C));
   }
   PetscCall(PetscOptionsHasName(NULL, NULL, "-test_comm_self", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     /* Each rank builds its own matrix of the requested type on PETSC_COMM_SELF, so a parallel type has a single-rank
        communicator even when PETSC_COMM_WORLD has several. The entries are negative so that the row sums only match
        if absolute values are taken, and they depend on the rank to keep the matrices distinct */
@@ -192,7 +192,7 @@ int main(int argc, char **argv)
 
   /* --------------- Test MatTranspose()  -------------- */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-in_place", &flg));
-  if (!rect && flg) {
+  if (!rect && flg == PETSC_TRUE) {
     PetscCall(MatTranspose(mat, MAT_REUSE_MATRIX, &mat)); /* in-place transpose */
     tmat = mat;
     mat  = NULL;
@@ -229,7 +229,7 @@ int main(int argc, char **argv)
       PetscCall(MatAYPX(A, 2.0, A, SAME_NONZERO_PATTERN));
       PetscCall(MatScale(B, 3.0));
       PetscCall(MatEqual(A, B, &equal));
-      PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatAYPX() failed when Y == X");
+      PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatAYPX() failed when Y == X");
       PetscCall(MatDestroy(&A));
       PetscCall(MatDestroy(&B));
     }

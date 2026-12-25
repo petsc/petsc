@@ -16,7 +16,7 @@ static PetscErrorCode PetscSFLinkInitMPIRequests_Persistent_Basic(PetscSF sf, Pe
   const PetscInt     rootdirect_mpi = link->rootdirect_mpi, leafdirect_mpi = link->leafdirect_mpi;
 
   PetscFunctionBegin;
-  if (bas->rootbuflen[PETSCSF_REMOTE] && !link->rootreqsinited[direction][rootmtype_mpi][rootdirect_mpi]) {
+  if (bas->rootbuflen[PETSCSF_REMOTE] && link->rootreqsinited[direction][rootmtype_mpi][rootdirect_mpi] == PETSC_FALSE) {
     PetscCall(PetscSFGetRootInfo_Basic(sf, &nrootranks, &ndrootranks, NULL, &rootoffset, NULL));
     if (direction == PETSCSF_LEAF2ROOT) {
       for (PetscMPIInt i = ndrootranks, j = 0; i < nrootranks; i++, j++) {
@@ -34,7 +34,7 @@ static PetscErrorCode PetscSFLinkInitMPIRequests_Persistent_Basic(PetscSF sf, Pe
     link->rootreqsinited[direction][rootmtype_mpi][rootdirect_mpi] = PETSC_TRUE;
   }
 
-  if (sf->leafbuflen[PETSCSF_REMOTE] && !link->leafreqsinited[direction][leafmtype_mpi][leafdirect_mpi]) {
+  if (sf->leafbuflen[PETSCSF_REMOTE] && link->leafreqsinited[direction][leafmtype_mpi][leafdirect_mpi] == PETSC_FALSE) {
     PetscCall(PetscSFGetLeafInfo_Basic(sf, &nleafranks, &ndleafranks, NULL, &leafoffset, NULL, NULL));
     if (direction == PETSCSF_LEAF2ROOT) {
       for (PetscMPIInt i = ndleafranks, j = 0; i < nleafranks; i++, j++) {
@@ -165,7 +165,7 @@ static PetscErrorCode PetscSFSetCommunicationOps_Basic(PetscSF sf, PetscSFLink l
   link->StartCommunication = PetscSFLinkStartCommunication_Persistent_Basic;
 #if PetscDefined(HAVE_MPIX_STREAM)
   const PetscMemType rootmtype_mpi = link->rootmtype_mpi, leafmtype_mpi = link->leafmtype_mpi;
-  if (sf->use_stream_aware_mpi && (PetscMemTypeDevice(rootmtype_mpi) || PetscMemTypeDevice(leafmtype_mpi))) {
+  if (sf->use_stream_aware_mpi == PETSC_TRUE && (PetscMemTypeDevice(rootmtype_mpi) == PETSC_TRUE || PetscMemTypeDevice(leafmtype_mpi) == PETSC_TRUE)) {
     link->StartCommunication  = PetscSFLinkStartCommunication_MPIX_Stream;
     link->FinishCommunication = PetscSFLinkFinishCommunication_MPIX_Stream;
   }
@@ -337,13 +337,13 @@ PETSC_INTERN PetscErrorCode PetscSFView_Basic(PetscSF sf, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii && viewer->format != PETSC_VIEWER_ASCII_MATLAB) PetscCall(PetscViewerASCIIPrintf(viewer, "  MultiSF sort=%s\n", sf->rankorder ? "rank-order" : "unordered"));
+  if (isascii == PETSC_TRUE && viewer->format != PETSC_VIEWER_ASCII_MATLAB) PetscCall(PetscViewerASCIIPrintf(viewer, "  MultiSF sort=%s\n", sf->rankorder == PETSC_TRUE ? "rank-order" : "unordered"));
 #if PetscDefined(USE_SINGLE_LIBRARY)
   else {
     PetscBool isdraw, isbinary;
     PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
     PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
-    if ((isascii && viewer->format == PETSC_VIEWER_ASCII_MATLAB) || isdraw || isbinary) PetscCall(PetscSFView_Basic_PatternAndSizes(sf, viewer));
+    if ((isascii == PETSC_TRUE && viewer->format == PETSC_VIEWER_ASCII_MATLAB) || isdraw == PETSC_TRUE || isbinary == PETSC_TRUE) PetscCall(PetscSFView_Basic_PatternAndSizes(sf, viewer));
   }
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -501,7 +501,7 @@ PETSC_INTERN PetscErrorCode PetscSFCreateEmbeddedRootSF_Basic(PetscSF sf, PetscI
         connected = PETSC_TRUE;
       }
     }
-    if (connected) {
+    if (connected == PETSC_TRUE) {
       esf_nranks++;
       if (i < ndranks) esf_ndranks++;
     }
@@ -526,7 +526,7 @@ PETSC_INTERN PetscErrorCode PetscSFCreateEmbeddedRootSF_Basic(PetscSF sf, PetscI
         q++;
       }
     }
-    if (connected) {
+    if (connected == PETSC_TRUE) {
       esf_ranks[p]       = ranks[i];
       esf_roffset[p + 1] = q;
       p++;
@@ -562,7 +562,7 @@ PETSC_INTERN PetscErrorCode PetscSFCreateEmbeddedRootSF_Basic(PetscSF sf, PetscI
         connected          = PETSC_TRUE;
       }
     }
-    if (connected) {
+    if (connected == PETSC_TRUE) {
       bas->niranks++;
       if (i < ndiranks) bas->ndiranks++; /* Note that order of ranks (including distinguished ranks) is kept */
       bas->iranks[p]      = iranks[i];

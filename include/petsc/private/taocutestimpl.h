@@ -129,7 +129,7 @@ static PetscErrorCode CUTEstFormHessian(Tao tao, Vec X, Mat H, Mat Hpre, PetscCt
 static PetscErrorCode CUTEstCreateHessian(Vec X, PetscBool shell, CUTEstCtx *user, Mat *H)
 {
   PetscFunctionBeginUser;
-  if (shell) {
+  if (shell == PETSC_TRUE) {
     PetscCall(VecDuplicate(X, &user->hessian_x));
     PetscCall(MatCreateShell(PETSC_COMM_SELF, user->n, user->n, user->n, user->n, user, H));
     PetscCall(MatShellSetOperation(*H, MATOP_MULT, (PetscErrorCodeFn *)CUTEstHessianMult));

@@ -22,7 +22,7 @@ static PetscBool PetscDAPackageInitialized = PETSC_FALSE;
 PetscErrorCode PetscDAInitializePackage(void)
 {
   PetscFunctionBegin;
-  if (PetscDAPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscDAPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscDAPackageInitialized = PETSC_TRUE;
   PetscCall(PetscClassIdRegister("Data Assimilation", &PETSCDA_CLASSID));
@@ -88,7 +88,7 @@ PETSC_INTERN PetscErrorCode PetscDACreate_LETKF(PetscDA);
 PetscErrorCode PetscDARegisterAll(void)
 {
   PetscFunctionBegin;
-  if (PetscDARegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscDARegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscDARegisterAllCalled = PETSC_TRUE;
   PetscCall(PetscDARegister(PETSCDALETKF, PetscDACreate_LETKF));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -246,7 +246,7 @@ PetscErrorCode PetscDASetType(PetscDA da, PetscDAType type)
   PetscAssertPointer(type, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)da, type, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscDARegisterAll());
   PetscCall(PetscFunctionListFind(PetscDAList, type, &r));
@@ -309,7 +309,7 @@ PetscErrorCode PetscDASetFromOptions(PetscDA da)
 
   PetscObjectOptionsBegin((PetscObject)da);
   PetscCall(PetscOptionsFList("-petscda_type", "Data assimilation method", "PetscDASetType", PetscDAList, ((PetscObject)da)->type_name, type_name, sizeof(type_name), &type_set));
-  if (type_set) PetscCall(PetscDASetType(da, type_name));
+  if (type_set == PETSC_TRUE) PetscCall(PetscDASetType(da, type_name));
   PetscTryTypeMethod(da, setfromoptions, &PetscOptionsObject);
   PetscOptionsEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -413,7 +413,7 @@ PetscErrorCode PetscDAView(PetscDA da, PetscViewer viewer)
   PetscCheckSameComm(da, 1, viewer, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &iascii));
-  if (iascii) {
+  if (iascii == PETSC_TRUE) {
     PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)da), &size));
     PetscCall(PetscViewerASCIIPrintf(viewer, "PetscDA Object: %" PetscInt_FMT " MPI process%s\n", (PetscInt)size, size > 1 ? "es" : ""));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  type: %s\n", ((PetscObject)da)->type_name ? ((PetscObject)da)->type_name : "not set"));

@@ -27,7 +27,7 @@ PetscBool PetscDrawRegisterAllCalled = PETSC_FALSE;
 PetscErrorCode PetscDrawRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (PetscDrawRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscDrawRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscDrawRegisterAllCalled = PETSC_TRUE;
 
   PetscCall(PetscDrawRegister(PETSC_DRAW_IMAGE, PetscDrawCreate_Image));

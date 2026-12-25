@@ -226,9 +226,9 @@ PetscErrorCode DMCreateColoring_DA(DM da, ISColoringType ctype, ISColoring *colo
   /* Tell the DMDA it has 1 degree of freedom per grid point so that the coloring for BAIJ
      matrices is for the blocks, not the individual matrix elements  */
   PetscCall(PetscStrbeginswith(da->mattype, MATBAIJ, &isBAIJ));
-  if (!isBAIJ) PetscCall(PetscStrbeginswith(da->mattype, MATMPIBAIJ, &isBAIJ));
-  if (!isBAIJ) PetscCall(PetscStrbeginswith(da->mattype, MATSEQBAIJ, &isBAIJ));
-  if (isBAIJ) {
+  if (isBAIJ == PETSC_FALSE) PetscCall(PetscStrbeginswith(da->mattype, MATMPIBAIJ, &isBAIJ));
+  if (isBAIJ == PETSC_FALSE) PetscCall(PetscStrbeginswith(da->mattype, MATSEQBAIJ, &isBAIJ));
+  if (isBAIJ == PETSC_TRUE) {
     dd->w  = 1;
     dd->xs = dd->xs / nc;
     dd->xe = dd->xe / nc;
@@ -245,7 +245,7 @@ PetscErrorCode DMCreateColoring_DA(DM da, ISColoringType ctype, ISColoring *colo
   else if (dim == 2) PetscCall(DMCreateColoring_DA_2d_MPIAIJ(da, ctype, coloring));
   else if (dim == 3) PetscCall(DMCreateColoring_DA_3d_MPIAIJ(da, ctype, coloring));
   else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Not done for %" PetscInt_FMT " dimension, send us mail petsc-maint@mcs.anl.gov for code", dim);
-  if (isBAIJ) {
+  if (isBAIJ == PETSC_TRUE) {
     dd->w  = nc;
     dd->xs = dd->xs * nc;
     dd->xe = dd->xe * nc;
@@ -549,7 +549,7 @@ static PetscErrorCode MatView_MPI_DA(Mat A, PetscViewer viewer)
 
   /* call viewer on natural ordering */
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPISELL, &flag));
-  if (flag) {
+  if (flag == PETSC_TRUE) {
     PetscCall(MatConvert(A, MATAIJ, MAT_INITIAL_MATRIX, &AA));
     A = AA;
   }
@@ -562,7 +562,7 @@ static PetscErrorCode MatView_MPI_DA(Mat A, PetscViewer viewer)
   PetscCall(MatView(Anatural, viewer));
   ((PetscObject)Anatural)->donotPetscObjectPrintClassNamePrefixType = PETSC_FALSE;
   PetscCall(MatDestroy(&Anatural));
-  if (flag) PetscCall(MatDestroy(&AA));
+  if (flag == PETSC_TRUE) PetscCall(MatDestroy(&AA));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -657,7 +657,7 @@ PetscErrorCode DMCreateMatrix_DA(DM da, Mat *J)
     PetscCall(MatBindToCPU(A, PETSC_TRUE));
   }
   PetscCall(MatSetDM(A, da));
-  if (da->structure_only) PetscCall(MatSetOption(A, MAT_STRUCTURE_ONLY, PETSC_TRUE));
+  if (da->structure_only == PETSC_TRUE) PetscCall(MatSetOption(A, MAT_STRUCTURE_ONLY, PETSC_TRUE));
   PetscCall(MatGetType(A, &Atype));
   /*
      We do not provide a getmatrix function in the DMDA operations because
@@ -669,24 +669,24 @@ PetscErrorCode DMCreateMatrix_DA(DM da, Mat *J)
    specialized setting routines depend only on the particular preallocation
    details of the matrix, not the type itself.
   */
-  if (!da->prealloc_skip) { // Flag is likely set when user intends to use MatSetPreallocationCOO()
+  if (da->prealloc_skip == PETSC_FALSE) { // Flag is likely set when user intends to use MatSetPreallocationCOO()
     PetscCall(PetscObjectHasFunction((PetscObject)A, "MatMPIAIJSetPreallocation_C", &aij));
-    if (!aij) PetscCall(PetscObjectHasFunction((PetscObject)A, "MatSeqAIJSetPreallocation_C", &aij));
-    if (!aij) {
+    if (aij == PETSC_FALSE) PetscCall(PetscObjectHasFunction((PetscObject)A, "MatSeqAIJSetPreallocation_C", &aij));
+    if (aij == PETSC_FALSE) {
       PetscCall(PetscObjectHasFunction((PetscObject)A, "MatMPIBAIJSetPreallocation_C", &baij));
-      if (!baij) PetscCall(PetscObjectHasFunction((PetscObject)A, "MatSeqBAIJSetPreallocation_C", &baij));
-      if (!baij) {
+      if (baij == PETSC_FALSE) PetscCall(PetscObjectHasFunction((PetscObject)A, "MatSeqBAIJSetPreallocation_C", &baij));
+      if (baij == PETSC_FALSE) {
         PetscCall(PetscObjectHasFunction((PetscObject)A, "MatMPISBAIJSetPreallocation_C", &sbaij));
-        if (!sbaij) PetscCall(PetscObjectHasFunction((PetscObject)A, "MatSeqSBAIJSetPreallocation_C", &sbaij));
-        if (!sbaij) {
+        if (sbaij == PETSC_FALSE) PetscCall(PetscObjectHasFunction((PetscObject)A, "MatSeqSBAIJSetPreallocation_C", &sbaij));
+        if (sbaij == PETSC_FALSE) {
           PetscCall(PetscObjectHasFunction((PetscObject)A, "MatMPISELLSetPreallocation_C", &sell));
-          if (!sell) PetscCall(PetscObjectHasFunction((PetscObject)A, "MatSeqSELLSetPreallocation_C", &sell));
+          if (sell == PETSC_FALSE) PetscCall(PetscObjectHasFunction((PetscObject)A, "MatSeqSELLSetPreallocation_C", &sell));
         }
-        if (!sell) PetscCall(PetscObjectHasFunction((PetscObject)A, "MatISSetPreallocation_C", &is));
+        if (sell == PETSC_FALSE) PetscCall(PetscObjectHasFunction((PetscObject)A, "MatISSetPreallocation_C", &is));
       }
     }
   }
-  if (aij) {
+  if (aij == PETSC_TRUE) {
     if (dim == 1) {
       if (dd->ofill) {
         PetscCall(DMCreateMatrix_DA_1d_MPIAIJ_Fill(da, A));
@@ -714,25 +714,25 @@ PetscErrorCode DMCreateMatrix_DA(DM da, Mat *J)
         PetscCall(DMCreateMatrix_DA_3d_MPIAIJ(da, A));
       }
     }
-  } else if (baij) {
+  } else if (baij == PETSC_TRUE) {
     if (dim == 2) {
       PetscCall(DMCreateMatrix_DA_2d_MPIBAIJ(da, A));
     } else if (dim == 3) {
       PetscCall(DMCreateMatrix_DA_3d_MPIBAIJ(da, A));
     } else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Not implemented for %" PetscInt_FMT " dimension and Matrix Type: %s in %" PetscInt_FMT " dimension! Send mail to petsc-maint@mcs.anl.gov for code", dim, Atype, dim);
-  } else if (sbaij) {
+  } else if (sbaij == PETSC_TRUE) {
     if (dim == 2) {
       PetscCall(DMCreateMatrix_DA_2d_MPISBAIJ(da, A));
     } else if (dim == 3) {
       PetscCall(DMCreateMatrix_DA_3d_MPISBAIJ(da, A));
     } else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Not implemented for %" PetscInt_FMT " dimension and Matrix Type: %s in %" PetscInt_FMT " dimension! Send mail to petsc-maint@mcs.anl.gov for code", dim, Atype, dim);
-  } else if (sell) {
+  } else if (sell == PETSC_TRUE) {
     if (dim == 2) {
       PetscCall(DMCreateMatrix_DA_2d_MPISELL(da, A));
     } else if (dim == 3) {
       PetscCall(DMCreateMatrix_DA_3d_MPISELL(da, A));
     } else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Not implemented for %" PetscInt_FMT " dimension and Matrix Type: %s in %" PetscInt_FMT " dimension! Send mail to petsc-maint@mcs.anl.gov for code", dim, Atype, dim);
-  } else if (is) {
+  } else if (is == PETSC_TRUE) {
     PetscCall(DMCreateMatrix_DA_IS(da, A));
   } else { // unknown type or da->prealloc_skip so structural information may be needed, but no prealloc
     ISLocalToGlobalMapping ltog;
@@ -793,7 +793,7 @@ PetscErrorCode DMCreateMatrix_DA_IS(DM dm, Mat J)
   PetscCall(ISDestroy(&is));
 
   /* Preallocation */
-  if (dm->prealloc_skip) {
+  if (dm->prealloc_skip == PETSC_TRUE) {
     PetscCall(MatSetUp(J));
   } else {
     PetscCall(MatISGetLocalMat(J, &lJ));
@@ -807,7 +807,7 @@ PetscErrorCode DMCreateMatrix_DA_IS(DM dm, Mat J)
     PetscCall(MatSetBlockSize(P, dof));
     PetscCall(MatSetUp(P));
     for (i = 0; i < nel; i++) PetscCall(MatSetValuesBlockedLocal(P, nen, e_loc + i * nen, nen, e_loc + i * nen, NULL, INSERT_VALUES));
-    PetscCall(MatPreallocatorPreallocate(P, (PetscBool)!da->prealloc_only, lJ));
+    PetscCall(MatPreallocatorPreallocate(P, (PetscBool)(da->prealloc_only == PETSC_FALSE), lJ));
     PetscCall(MatISRestoreLocalMat(J, &lJ));
     PetscCall(DMDARestoreElements(dm, &nel, &nen, &e_loc));
     PetscCall(MatDestroy(&P));
@@ -881,7 +881,7 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPISELL(DM da, Mat J)
     that includes the ghost points) then MatSetValuesLocal() maps those indices to the global
     PETSc ordering.
   */
-  if (!da->prealloc_only) {
+  if (da->prealloc_only == PETSC_FALSE) {
     PetscCall(PetscCalloc1(col * col * nc * nc, &values));
     for (i = xs; i < xs + nx; i++) {
       pstart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
@@ -987,7 +987,7 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPISELL(DM da, Mat J)
     that includes the ghost points) then MatSetValuesLocal() maps those indices to the global
     PETSc ordering.
   */
-  if (!da->prealloc_only) {
+  if (da->prealloc_only == PETSC_FALSE) {
     PetscCall(PetscCalloc1(col * col * col * nc * nc * nc, &values));
     for (i = xs; i < xs + nx; i++) {
       istart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
@@ -1085,7 +1085,7 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPIAIJ(DM da, Mat J)
         }
         rows[k] = k + nc * slot;
       }
-      if (removedups) PetscCall(MatPreallocateSetLocalRemoveDups(ltog, nc, rows, ltog, cnt, cols, dnz, onz));
+      if (removedups == PETSC_TRUE) PetscCall(MatPreallocateSetLocalRemoveDups(ltog, nc, rows, ltog, cnt, cols, dnz, onz));
       else PetscCall(MatPreallocateSetLocal(ltog, nc, rows, ltog, cnt, cols, dnz, onz));
     }
   }
@@ -1101,7 +1101,7 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPIAIJ(DM da, Mat J)
     that includes the ghost points) then MatSetValuesLocal() maps those indices to the global
     PETSc ordering.
   */
-  if (!da->prealloc_only) {
+  if (da->prealloc_only == PETSC_FALSE) {
     for (i = xs; i < xs + nx; i++) {
       pstart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
       pend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
@@ -1133,7 +1133,7 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPIAIJ(DM da, Mat J)
     PetscCall(MatBindToCPU(J, PETSC_TRUE));
     PetscCall(MatAssemblyBegin(J, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(J, MAT_FINAL_ASSEMBLY));
-    if (!alreadyboundtocpu) PetscCall(MatBindToCPU(J, PETSC_FALSE));
+    if (alreadyboundtocpu == PETSC_FALSE) PetscCall(MatBindToCPU(J, PETSC_FALSE));
     PetscCall(MatSetOption(J, MAT_NEW_NONZERO_LOCATION_ERR, PETSC_TRUE));
     if (bx == DM_BOUNDARY_NONE && by == DM_BOUNDARY_NONE) PetscCall(MatSetOption(J, MAT_SORTED_FULL, PETSC_FALSE));
   }
@@ -1206,7 +1206,7 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPIAIJ_Fill(DM da, Mat J)
         }
         row    = k + nc * slot;
         maxcnt = PetscMax(maxcnt, cnt);
-        if (removedups) PetscCall(MatPreallocateSetLocalRemoveDups(ltog, 1, &row, ltog, cnt, cols, dnz, onz));
+        if (removedups == PETSC_TRUE) PetscCall(MatPreallocateSetLocalRemoveDups(ltog, 1, &row, ltog, cnt, cols, dnz, onz));
         else PetscCall(MatPreallocateSetLocal(ltog, 1, &row, ltog, cnt, cols, dnz, onz));
       }
     }
@@ -1221,7 +1221,7 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPIAIJ_Fill(DM da, Mat J)
     that includes the ghost points) then MatSetValuesLocal() maps those indices to the global
     PETSc ordering.
   */
-  if (!da->prealloc_only) {
+  if (da->prealloc_only == PETSC_FALSE) {
     for (i = xs; i < xs + nx; i++) {
       pstart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
       pend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
@@ -1328,7 +1328,7 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPIAIJ(DM da, Mat J)
           }
           rows[l] = l + nc * slot;
         }
-        if (removedups) PetscCall(MatPreallocateSetLocalRemoveDups(ltog, nc, rows, ltog, cnt, cols, dnz, onz));
+        if (removedups == PETSC_TRUE) PetscCall(MatPreallocateSetLocalRemoveDups(ltog, nc, rows, ltog, cnt, cols, dnz, onz));
         else PetscCall(MatPreallocateSetLocal(ltog, nc, rows, ltog, cnt, cols, dnz, onz));
       }
     }
@@ -1345,7 +1345,7 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPIAIJ(DM da, Mat J)
     that includes the ghost points) then MatSetValuesLocal() maps those indices to the global
     PETSc ordering.
   */
-  if (!da->prealloc_only) {
+  if (da->prealloc_only == PETSC_FALSE) {
     for (i = xs; i < xs + nx; i++) {
       istart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
       iend   = (bx == DM_BOUNDARY_PERIODIC) ? s : (PetscMin(s, m - i - 1));
@@ -1466,7 +1466,7 @@ PetscErrorCode DMCreateMatrix_DA_1d_MPIAIJ_Fill(DM da, Mat J)
     that includes the ghost points) then MatSetValuesLocal() maps those indices to the global
     PETSc ordering.
   */
-  if (!da->prealloc_only) {
+  if (da->prealloc_only == PETSC_FALSE) {
     PetscCall(PetscMalloc1(maxcnt, &cols));
     row = xs * nc;
     /* coupling with process to the left */
@@ -1583,7 +1583,7 @@ PetscErrorCode DMCreateMatrix_DA_1d_MPIAIJ(DM da, Mat J)
     that includes the ghost points) then MatSetValuesLocal() maps those indices to the global
     PETSc ordering.
   */
-  if (!da->prealloc_only) {
+  if (da->prealloc_only == PETSC_FALSE) {
     PetscCall(PetscMalloc2(nc, &rows, col * nc * nc, &cols));
     for (i = xs; i < xs + nx; i++) {
       istart = PetscMax(-s, gxs - i);
@@ -1645,7 +1645,7 @@ PetscErrorCode DMCreateMatrix_DA_1d_SeqAIJ_NoPreallocation(DM da, Mat J)
     that includes the ghost points) then MatSetValuesLocal() maps those indices to the global
     PETSc ordering.
   */
-  if (!da->prealloc_only) {
+  if (da->prealloc_only == PETSC_FALSE) {
     PetscCall(PetscMalloc2(nc, &rows, col * nc * nc, &cols));
     for (i = xs; i < xs + nx; i++) {
       istart = PetscMax(-s, gxs - i);
@@ -1737,7 +1737,7 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPIBAIJ(DM da, Mat J)
     that includes the ghost points) then MatSetValuesLocal() maps those indices to the global
     PETSc ordering.
   */
-  if (!da->prealloc_only) {
+  if (da->prealloc_only == PETSC_FALSE) {
     PetscCall(PetscCalloc1(col * col * nc * nc, &values));
     for (i = xs; i < xs + nx; i++) {
       istart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
@@ -1836,7 +1836,7 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPIBAIJ(DM da, Mat J)
     that includes the ghost points) then MatSetValuesLocal() maps those indices to the global
     PETSc ordering.
   */
-  if (!da->prealloc_only) {
+  if (da->prealloc_only == PETSC_FALSE) {
     PetscCall(PetscCalloc1(col * col * col * nc * nc, &values));
     for (i = xs; i < xs + nx; i++) {
       istart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
@@ -1953,7 +1953,7 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPISBAIJ(DM da, Mat J)
     that includes the ghost points) then MatSetValuesLocal() maps those indices to the global
     PETSc ordering.
   */
-  if (!da->prealloc_only) {
+  if (da->prealloc_only == PETSC_FALSE) {
     PetscCall(PetscCalloc1(col * col * nc * nc, &values));
     for (i = xs; i < xs + nx; i++) {
       istart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
@@ -2053,7 +2053,7 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPISBAIJ(DM da, Mat J)
     that includes the ghost points) then MatSetValuesLocal() maps those indices to the global
     PETSc ordering.
   */
-  if (!da->prealloc_only) {
+  if (da->prealloc_only == PETSC_FALSE) {
     PetscCall(PetscCalloc1(col * col * col * nc * nc, &values));
     for (i = xs; i < xs + nx; i++) {
       istart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));
@@ -2166,7 +2166,7 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPIAIJ_Fill(DM da, Mat J)
           }
           row    = l + nc * slot;
           maxcnt = PetscMax(maxcnt, cnt);
-          if (removedups) PetscCall(MatPreallocateSetLocalRemoveDups(ltog, 1, &row, ltog, cnt, cols, dnz, onz));
+          if (removedups == PETSC_TRUE) PetscCall(MatPreallocateSetLocalRemoveDups(ltog, 1, &row, ltog, cnt, cols, dnz, onz));
           else PetscCall(MatPreallocateSetLocal(ltog, 1, &row, ltog, cnt, cols, dnz, onz));
         }
       }
@@ -2182,7 +2182,7 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPIAIJ_Fill(DM da, Mat J)
     that includes the ghost points) then MatSetValuesLocal() maps those indices to the global
     PETSc ordering.
   */
-  if (!da->prealloc_only) {
+  if (da->prealloc_only == PETSC_FALSE) {
     PetscCall(PetscCalloc1(maxcnt, &values));
     for (i = xs; i < xs + nx; i++) {
       istart = (bx == DM_BOUNDARY_PERIODIC) ? -s : (PetscMax(-s, -i));

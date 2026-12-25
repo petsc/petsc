@@ -26,9 +26,9 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
   options->ntimes        = 2;
   PetscOptionsBegin(comm, "", "Meshing Problem Options", "DMPLEX");
   PetscCall(PetscOptionsString("-infile", "The input mesh file", EX, options->infile, options->infile, sizeof(options->infile), &flg));
-  PetscCheck(flg, comm, PETSC_ERR_USER_INPUT, "-infile needs to be specified");
+  PetscCheck(flg == PETSC_TRUE, comm, PETSC_ERR_USER_INPUT, "-infile needs to be specified");
   PetscCall(PetscOptionsString("-outfile", "The output mesh file (by default it's the same as infile)", EX, options->outfile, options->outfile, sizeof(options->outfile), &flg));
-  PetscCheck(flg, comm, PETSC_ERR_USER_INPUT, "-outfile needs to be specified");
+  PetscCheck(flg == PETSC_TRUE, comm, PETSC_ERR_USER_INPUT, "-outfile needs to be specified");
   PetscCall(PetscOptionsEnum("-informat", "Input mesh format", EX, PetscViewerFormats, (PetscEnum)options->informat, (PetscEnum *)&options->informat, NULL));
   PetscCall(PetscOptionsEnum("-outformat", "Dump/reload mesh format", EX, PetscViewerFormats, (PetscEnum)options->outformat, (PetscEnum *)&options->outformat, NULL));
   PetscCall(PetscOptionsBool("-heterogeneous", "Test save on N / load on M", EX, options->heterogeneous, &options->heterogeneous, NULL));
@@ -65,7 +65,7 @@ int main(int argc, char **argv)
       informat   = user.outformat;
     }
 
-    if (user.heterogeneous) {
+    if (user.heterogeneous == PETSC_TRUE) {
       mycolor = (PetscMPIInt)(grank > user.ntimes - i);
     } else {
       mycolor = (PetscMPIInt)0;

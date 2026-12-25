@@ -27,7 +27,7 @@ PETSC_INTERN PetscErrorCode TaoTermCreateHessianMatricesDefault_H_Internal(TaoTe
 
   PetscFunctionBegin;
   PetscCall(PetscStrcmp(H_mattype, MATMFFD, &is_mffd));
-  if (is_mffd) {
+  if (is_mffd == PETSC_TRUE) {
     PetscCall(TaoTermCreateHessianMFFD(term, &Htemp));
   } else {
     PetscLayout sol_layout;
@@ -47,7 +47,7 @@ PETSC_INTERN PetscErrorCode TaoTermCreateHessianMatricesDefault_H_Internal(TaoTe
     PetscCall(PetscObjectReference((PetscObject)Htemp));
     *H = Htemp;
   }
-  if (Hpre && Hpre_is_H) {
+  if (Hpre && Hpre_is_H == PETSC_TRUE) {
     PetscCall(PetscObjectReference((PetscObject)Htemp));
     *Hpre = Htemp;
   }
@@ -62,7 +62,7 @@ PETSC_INTERN PetscErrorCode TaoTermCreateHessianMatricesDefault_Hpre_Internal(Ta
 
   PetscFunctionBegin;
   PetscCall(PetscStrcmp(Hpre_mattype, MATMFFD, &is_mffd));
-  if (is_mffd) {
+  if (is_mffd == PETSC_TRUE) {
     PetscCall(TaoTermCreateHessianMFFD(term, &Hpretemp));
   } else {
     PetscLayout sol_layout;

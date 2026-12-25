@@ -448,7 +448,7 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
   PetscCall(MatDuplicate(a_Gmat, MAT_COPY_VALUES, &cMat));
   PetscCall(MatConvert(cMat, MATAIJ, MAT_INPLACE_MATRIX, &cMat));
   isMPI = (PetscBool)(size > 1);
-  if (isMPI) {
+  if (isMPI == PETSC_TRUE) {
     /* list of deleted ghosts, should compress this */
     PetscCall(PetscCDCreate(size, &ghost_deleted_list));
     PetscCall(PetscCDSetChunkSize(ghost_deleted_list, 100));
@@ -464,11 +464,11 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
 
     /* get submatrices of cMat */
     for (PetscInt kk = 0; kk < nloc; kk++) lid_cprowID[kk] = -1;
-    if (isMPI) {
+    if (isMPI == PETSC_TRUE) {
       mpimat = (Mat_MPIAIJ *)cMat->data;
       matA   = (Mat_SeqAIJ *)mpimat->A->data;
       matB   = (Mat_SeqAIJ *)mpimat->B->data;
-      if (!matB->compressedrow.use) {
+      if (matB->compressedrow.use == PETSC_FALSE) {
         /* force construction of compressed row data structure since code below requires it */
         PetscCall(MatCheckCompressedRow(mpimat->B, matB->nonzerorowcnt, &matB->compressedrow, matB->i, mpimat->B->rmap->n, -1.0));
       }
@@ -490,7 +490,7 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
     PetscCall(MatCreateVecs(cMat, &locMaxEdge, NULL));
     PetscCall(MatCreateVecs(cMat, &locMaxPE, NULL));
     /* get 'lghost_pe' & 'lghost_gid' & init. 'lghost_matched' using 'mpimat->lvec' */
-    if (isMPI) {
+    if (isMPI == PETSC_TRUE) {
       Vec                vec;
       PetscScalar        vval;
       const PetscScalar *buf;
@@ -499,7 +499,7 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
       PetscCall(VecGetLocalSize(mpimat->lvec, &num_ghosts));
       /* lghost_matched */
       for (PetscInt kk = 0, gid = Istart; kk < nloc; kk++, gid++) {
-        PetscScalar vval = lid_matched[kk] ? 1.0 : 0.0;
+        PetscScalar vval = lid_matched[kk] == PETSC_TRUE ? 1.0 : 0.0;
 
         PetscCall(VecSetValues(vec, 1, &gid, &vval, INSERT_VALUES));
       }
@@ -587,7 +587,7 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
     PetscCall(VecAssemblyBegin(locMaxPE));
     PetscCall(VecAssemblyEnd(locMaxPE));
     /* make 'ghostMaxEdge_max_ew', 'lghost_max_pe' */
-    if (isMPI) {
+    if (isMPI == PETSC_TRUE) {
       const PetscScalar *buf;
 
       PetscCall(VecDuplicate(mpimat->lvec, &ghostMaxEdge));
@@ -666,7 +666,7 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
       PetscMPIInt tag1, tag2;
 
       PetscCall(VecGetArrayRead(locMaxEdge, &lid_max_ew));
-      if (isMPI) {
+      if (isMPI == PETSC_TRUE) {
         PetscCall(VecGetArrayRead(ghostMaxEdge, &lghost_max_ew));
         PetscCall(PetscCommGetNewTag(comm, &tag1));
         PetscCall(PetscCommGetNewTag(comm, &tag2));
@@ -676,17 +676,17 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
         const PetscInt lid0 = e->lid0, gid1 = e->gid1, ghost1_idx = e->ghost1_idx, gid0 = lid0 + Istart, lid1 = gid1 - Istart;
         PetscBool      isOK = PETSC_TRUE, print = PETSC_FALSE;
 
-        if (print)
-          PetscCall(PetscSynchronizedPrintf(comm, "\t[%d] edge (%" PetscInt_FMT " %" PetscInt_FMT "), %s %s %s\n", rank, gid0, gid1, lid_matched[lid0] ? "true" : "false", (ghost1_idx != -1 && lghost_matched[ghost1_idx]) ? "true" : "false", (ghost1_idx == -1 && lid_matched[lid1]) ? "true" : "false"));
+        if (print == PETSC_TRUE)
+          PetscCall(PetscSynchronizedPrintf(comm, "\t[%d] edge (%" PetscInt_FMT " %" PetscInt_FMT "), %s %s %s\n", rank, gid0, gid1, lid_matched[lid0] == PETSC_TRUE ? "true" : "false", (ghost1_idx != -1 && lghost_matched[ghost1_idx] == PETSC_TRUE) ? "true" : "false", (ghost1_idx == -1 && lid_matched[lid1] == PETSC_TRUE) ? "true" : "false"));
         /* skip if either vertex is matched already */
-        if (lid_matched[lid0] || (ghost1_idx != -1 && lghost_matched[ghost1_idx]) || (ghost1_idx == -1 && lid_matched[lid1])) continue;
+        if (lid_matched[lid0] == PETSC_TRUE || (ghost1_idx != -1 && lghost_matched[ghost1_idx] == PETSC_TRUE) || (ghost1_idx == -1 && lid_matched[lid1] == PETSC_TRUE)) continue;
 
         nactive_edges++;
         PetscCheck(PetscRealPart(lid_max_ew[lid0]) >= e->weight - MY_MEPS, PETSC_COMM_SELF, PETSC_ERR_SUP, "edge weight %e > max %e", (double)e->weight, (double)PetscRealPart(lid_max_ew[lid0]));
-        if (print) PetscCall(PetscSynchronizedPrintf(comm, "\t[%d] active edge (%" PetscInt_FMT " %" PetscInt_FMT "), diff0 = %10.4e\n", rank, gid0, gid1, (double)(PetscRealPart(lid_max_ew[lid0]) - e->weight)));
+        if (print == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(comm, "\t[%d] active edge (%" PetscInt_FMT " %" PetscInt_FMT "), diff0 = %10.4e\n", rank, gid0, gid1, (double)(PetscRealPart(lid_max_ew[lid0]) - e->weight)));
         // smaller edge, lid_max_ew get updated - e0
         if (PetscRealPart(lid_max_ew[lid0]) > e->weight + MY_MEPS) {
-          if (print)
+          if (print == PETSC_TRUE)
             PetscCall(PetscSynchronizedPrintf(comm, "\t\t[%d] 1) e0 SKIPPING small edge %20.14e edge (%" PetscInt_FMT " %" PetscInt_FMT "), diff = %10.4e to proc %d. max = %20.14e, w = %20.14e\n", rank, (double)e->weight, gid0, gid1, (double)(PetscRealPart(lid_max_ew[lid0]) - e->weight), ghost1_idx != -1 ? lghost_pe[ghost1_idx] : rank, (double)PetscRealPart(lid_max_ew[lid0]),
                                               (double)e->weight));
           continue; // we are basically filter edges here
@@ -694,7 +694,7 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
         // e1 - local
         if (ghost1_idx == -1) {
           if (PetscRealPart(lid_max_ew[lid1]) > e->weight + MY_MEPS) {
-            if (print)
+            if (print == PETSC_TRUE)
               PetscCall(PetscSynchronizedPrintf(comm, "\t\t%c[%d] 2) e1 SKIPPING small local edge %20.14e edge (%" PetscInt_FMT " %" PetscInt_FMT "), diff = %10.4e\n", ghost1_idx != -1 ? '\t' : ' ', rank, (double)e->weight, gid0, gid1, (double)(PetscRealPart(lid_max_ew[lid1]) - e->weight)));
             continue; // we are basically filter edges here
           }
@@ -702,7 +702,7 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
           /* see if edge might get matched on other proc */
           PetscReal g_max_e1 = PetscRealPart(lghost_max_ew[ghost1_idx]);
 
-          if (print)
+          if (print == PETSC_TRUE)
             PetscCall(PetscSynchronizedPrintf(comm, "\t\t\t[%d] CHECK GHOST e1, edge (%" PetscInt_FMT " %" PetscInt_FMT "), E0 MAX EDGE WEIGHT = %10.4e, EDGE WEIGHT = %10.4e, diff1 = %10.4e, ghost proc %d with max pe %d on e0 and %d on e1\n", rank, gid0, gid1, (double)PetscRealPart(lid_max_ew[lid0]),
                                               (double)e->weight, (double)(PetscRealPart(lghost_max_ew[ghost1_idx]) - e->weight), lghost_pe[ghost1_idx], lid_max_pe[lid0], lghost_max_pe[ghost1_idx]));
           if (g_max_e1 > e->weight + MY_MEPS) {
@@ -710,7 +710,7 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
             continue;
           } else if (g_max_e1 >= e->weight - MY_MEPS && lghost_pe[ghost1_idx] > rank) { // is 'lghost_max_pe[ghost1_idx] > rank' needed?
             /* check for max_ea == to this edge and larger processor that will deal with this */
-            if (print)
+            if (print == PETSC_TRUE)
               PetscCall(PetscSynchronizedPrintf(comm, "\t\t\t[%d] ghost e1 SKIPPING EQUAL (%" PetscInt_FMT " %" PetscInt_FMT "), diff = %10.4e from larger proc %d with max pe %d. max = %20.14e, w = %20.14e\n", rank, gid0, gid1, (double)(PetscRealPart(lid_max_ew[lid0]) - e->weight), lghost_pe[ghost1_idx], lghost_max_pe[ghost1_idx], (double)g_max_e1,
                                                 (double)e->weight));
             continue;
@@ -719,7 +719,7 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
           }
         }
         /* check ghost for v0 */
-        if (isOK) {
+        if (isOK == PETSC_TRUE) {
           PetscReal max_e, ew;
 
           if ((ix = lid_cprowID[lid0]) != -1) { /* if I have any ghost neighbors */
@@ -729,10 +729,10 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
             n  = ii[ix + 1] - ii[ix];
             ap = matB->a + ii[ix];
             aj = matB->j + ii[ix];
-            for (PetscInt jj = 0; jj < n && isOK; jj++) {
+            for (PetscInt jj = 0; jj < n && isOK == PETSC_TRUE; jj++) {
               PetscInt lidj = aj[jj];
 
-              if (lghost_matched[lidj]) continue;
+              if (lghost_matched[lidj] == PETSC_TRUE) continue;
               ew = PetscRealPart(ap[jj]);
               if (ew <= threshold) continue;
               max_e = PetscRealPart(lghost_max_ew[lidj]);
@@ -740,10 +740,10 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
               /* check for max_e == to this edge and larger processor that will deal with this */
               if (ew >= PetscRealPart(lid_max_ew[lid0]) - MY_MEPS && lghost_max_pe[lidj] > rank) isOK = PETSC_FALSE;
               PetscCheck(ew <= max_e + MY_MEPS, PETSC_COMM_SELF, PETSC_ERR_SUP, "edge weight %e > max %e. ncols = %" PetscInt_FMT ", gid0 = %" PetscInt_FMT ", gid1 = %" PetscInt_FMT, (double)PetscRealPart(ew), (double)PetscRealPart(max_e), n, lid0 + Istart, lghost_gid[lidj]);
-              if (print)
+              if (print == PETSC_TRUE)
                 PetscCall(PetscSynchronizedPrintf(comm, "\t\t\t\t[%d] e0: looked at ghost adj (%" PetscInt_FMT " %" PetscInt_FMT "), diff = %10.4e, ghost on proc %d (max %d). isOK = %d, %d %d %d; ew = %e, lid0 max ew = %e, diff = %e, eps = %e\n", rank, gid0, lghost_gid[lidj], (double)(max_e - ew), lghost_pe[lidj], lghost_max_pe[lidj], isOK, (double)ew >= (double)(max_e - MY_MEPS), ew >= PetscRealPart(lid_max_ew[lid0]) - MY_MEPS, lghost_pe[lidj] > rank, (double)ew, (double)PetscRealPart(lid_max_ew[lid0]), (double)(ew - PetscRealPart(lid_max_ew[lid0])), (double)MY_MEPS));
             }
-            if (!isOK && print) PetscCall(PetscSynchronizedPrintf(comm, "\t\t[%d] skip edge (%" PetscInt_FMT " %" PetscInt_FMT ") from ghost inspection\n", rank, gid0, gid1));
+            if (isOK == PETSC_FALSE && print == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(comm, "\t\t[%d] skip edge (%" PetscInt_FMT " %" PetscInt_FMT ") from ghost inspection\n", rank, gid0, gid1));
           }
           /* check local v1 */
           if (ghost1_idx == -1) {
@@ -754,36 +754,36 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
               n  = ii[ix + 1] - ii[ix];
               ap = matB->a + ii[ix];
               aj = matB->j + ii[ix];
-              for (PetscInt jj = 0; jj < n && isOK; jj++) {
+              for (PetscInt jj = 0; jj < n && isOK == PETSC_TRUE; jj++) {
                 PetscInt lidj = aj[jj];
 
-                if (lghost_matched[lidj]) continue;
+                if (lghost_matched[lidj] == PETSC_TRUE) continue;
                 ew = PetscRealPart(ap[jj]);
                 if (ew <= threshold) continue;
                 max_e = PetscRealPart(lghost_max_ew[lidj]);
                 /* check for max_e == to this edge and larger processor that will deal with this */
                 if (ew >= PetscRealPart(lid_max_ew[lid1]) - MY_MEPS && lghost_max_pe[lidj] > rank) isOK = PETSC_FALSE;
                 PetscCheck(ew <= max_e + MY_MEPS, PETSC_COMM_SELF, PETSC_ERR_SUP, "edge weight %e > max %e", (double)PetscRealPart(ew), (double)PetscRealPart(max_e));
-                if (print)
+                if (print == PETSC_TRUE)
                   PetscCall(PetscSynchronizedPrintf(comm, "\t\t\t\t\t[%d] e1: looked at ghost adj (%" PetscInt_FMT " %" PetscInt_FMT "), diff = %10.4e, ghost on proc %d (max %d)\n", rank, gid0, lghost_gid[lidj], (double)(max_e - ew), lghost_pe[lidj], lghost_max_pe[lidj]));
               }
             }
-            if (!isOK && print) PetscCall(PetscSynchronizedPrintf(comm, "\t\t[%d] skip edge (%" PetscInt_FMT " %" PetscInt_FMT ") from ghost inspection\n", rank, gid0, gid1));
+            if (isOK == PETSC_FALSE && print == PETSC_TRUE) PetscCall(PetscSynchronizedPrintf(comm, "\t\t[%d] skip edge (%" PetscInt_FMT " %" PetscInt_FMT ") from ghost inspection\n", rank, gid0, gid1));
           }
         }
         PetscReal e1_max_w = (ghost1_idx == -1 ? PetscRealPart(lid_max_ew[lid0]) : PetscRealPart(lghost_max_ew[ghost1_idx]));
-        if (print)
+        if (print == PETSC_TRUE)
           PetscCall(PetscSynchronizedPrintf(comm, "\t[%d] MATCHING (%" PetscInt_FMT " %" PetscInt_FMT ") e1 max weight = %e, e1 weight diff %e, %s. isOK = %d\n", rank, gid0, gid1, (double)e1_max_w, (double)(e1_max_w - e->weight), ghost1_idx == -1 ? "local" : "ghost", isOK));
         /* do it */
-        if (isOK) {
+        if (isOK == PETSC_TRUE) {
           if (ghost1_idx == -1) {
-            PetscCheck(!lid_matched[lid1], PETSC_COMM_SELF, PETSC_ERR_SUP, "local %" PetscInt_FMT " is matched", gid1);
+            PetscCheck(lid_matched[lid1] == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_SUP, "local %" PetscInt_FMT " is matched", gid1);
             lid_matched[lid1] = PETSC_TRUE;                       /* keep track of what we've done this round */
             PetscCall(PetscCDMoveAppend(agg_llists, lid0, lid1)); // takes lid1's list and appends to lid0's
           } else {
             /* add gid1 to list of ghost deleted by me -- I need their children */
             PetscMPIInt proc = lghost_pe[ghost1_idx];
-            PetscCheck(!lghost_matched[ghost1_idx], PETSC_COMM_SELF, PETSC_ERR_SUP, "ghost %" PetscInt_FMT " is matched", lghost_gid[ghost1_idx]);
+            PetscCheck(lghost_matched[ghost1_idx] == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_SUP, "ghost %" PetscInt_FMT " is matched", lghost_gid[ghost1_idx]);
             lghost_matched[ghost1_idx] = PETSC_TRUE;
             PetscCall(PetscCDAppendID(ghost_deleted_list, proc, ghost1_idx)); /* cache to send messages */
             PetscCall(PetscCDAppendID(ghost_deleted_list, proc, lid0));
@@ -796,7 +796,7 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
         } /* matched */
       } /* edge loop */
       PetscCall(PetscSynchronizedFlush(comm, PETSC_STDOUT));
-      if (isMPI) PetscCall(VecRestoreArrayRead(ghostMaxEdge, &lghost_max_ew));
+      if (isMPI == PETSC_TRUE) PetscCall(VecRestoreArrayRead(ghostMaxEdge, &lghost_max_ew));
       PetscCall(VecRestoreArrayRead(locMaxEdge, &lid_max_ew));
       // count active for test, latter, update deleted ghosts
       gn_act_n[0] = nactive_edges;
@@ -806,7 +806,7 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, gn_act_n, 3, MPIU_INT, MPI_SUM, comm));
       PetscCall(PetscInfo(info_is, "[%d] %" PetscInt_FMT ".%" PetscInt_FMT ") nactive edges=%" PetscInt_FMT ", ncomm_procs=%d, nEdges=%" PetscInt_FMT ", %" PetscInt_FMT " deleted ghosts, N=%" PetscInt_FMT "\n", rank, iter, sub_it, gn_act_n[0], ncomm_procs, nEdges, gn_act_n[2], gn_act_n[1]));
       /* deal with deleted ghost */
-      if (isMPI) {
+      if (isMPI == PETSC_TRUE) {
         PetscCDIntNd *pos;
         PetscInt     *sbuffs1[REQ_BF_SIZE], ndel;
         PetscInt     *sbuffs2[REQ_BF_SIZE];
@@ -874,7 +874,7 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
               PetscInt gh_gid0 = *pt++; // gid on other proc (not used here to count)
 
               PetscCheck(lid1 >= 0 && lid1 < nloc, PETSC_COMM_SELF, PETSC_ERR_SUP, "received ghost deleted %" PetscInt_FMT, gid1);
-              PetscCheck(!lid_matched[lid1], PETSC_COMM_SELF, PETSC_ERR_PLIB, "%" PetscInt_FMT ") received matched local gid %" PetscInt_FMT ",%" PetscInt_FMT ", with ghost (lid) %" PetscInt_FMT " from proc %d", sub_it, gid1, gh_gid0, tmp, proc);
+              PetscCheck(lid_matched[lid1] == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "%" PetscInt_FMT ") received matched local gid %" PetscInt_FMT ",%" PetscInt_FMT ", with ghost (lid) %" PetscInt_FMT " from proc %d", sub_it, gid1, gh_gid0, tmp, proc);
               lid_matched[lid1] = PETSC_TRUE;                    /* keep track of what we've done this round */
               PetscCall(PetscCDCountAt(agg_llists, lid1, &tmp)); // n
               scount += tmp + 2;                                 // lid0, n, n*[gid]
@@ -956,11 +956,11 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
         }
       } /* MPI */
       /* set 'lghost_matched' - use locMaxEdge, ghostMaxEdge (recomputed next) */
-      if (isMPI) {
+      if (isMPI == PETSC_TRUE) {
         const PetscScalar *sbuff;
 
         for (PetscInt kk = 0, gid = Istart; kk < nloc; kk++, gid++) {
-          PetscScalar vval = lid_matched[kk] ? 1.0 : 0.0;
+          PetscScalar vval = lid_matched[kk] == PETSC_TRUE ? 1.0 : 0.0;
 
           PetscCall(VecSetValues(locMaxEdge, 1, &gid, &vval, INSERT_VALUES)); /* set with GID */
         }
@@ -986,7 +986,7 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
         for (PetscMPIInt jj = 0; jj < n; jj++) {
           PetscInt lidj = aj[jj];
 
-          if (lid_matched[lidj]) continue; /* this is new - can change local max */
+          if (lid_matched[lidj] == PETSC_TRUE) continue; /* this is new - can change local max */
           if (lidj != lid && PetscRealPart(ap[jj]) > max_e) max_e = PetscRealPart(ap[jj]);
         }
         if (lid_cprowID && (ix = lid_cprowID[lid]) != -1) { /* if I have any ghost neighbors */
@@ -997,7 +997,7 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
           for (PetscMPIInt jj = 0; jj < n; jj++) {
             PetscInt lidj = aj[jj];
 
-            if (lghost_matched[lidj]) continue;
+            if (lghost_matched[lidj] == PETSC_TRUE) continue;
             if ((tt = PetscRealPart(ap[jj])) > max_e) max_e = tt;
           }
         }
@@ -1012,7 +1012,7 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
           for (PetscInt jj = 0; jj < n; jj++) {
             PetscInt lidj = aj[jj];
 
-            if (lghost_matched[lidj]) continue;
+            if (lghost_matched[lidj] == PETSC_TRUE) continue;
             if ((pe = lghost_pe[aj[jj]]) > max_pe && PetscRealPart(ap[jj]) >= max_e - MY_MEPS) max_pe = pe;
           }
         }
@@ -1024,7 +1024,7 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
       PetscCall(VecAssemblyBegin(locMaxPE));
       PetscCall(VecAssemblyEnd(locMaxPE));
       /* compute 'lghost_max_ew' and 'lghost_max_pe' to get ready for next iteration*/
-      if (isMPI) {
+      if (isMPI == PETSC_TRUE) {
         const PetscScalar *buf;
 
         PetscCall(VecScatterBegin(mpimat->Mvctx, locMaxEdge, ghostMaxEdge, INSERT_VALUES, SCATTER_FORWARD));
@@ -1045,7 +1045,7 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
     } /* sub_it loop */
     /* clean up iteration */
     PetscCall(PetscFree(Edges));
-    if (isMPI) { // can be hoisted
+    if (isMPI == PETSC_TRUE) { // can be hoisted
       PetscCall(VecRestoreArrayRead(ghostMaxEdge, &lghost_max_ew));
       PetscCall(VecDestroy(&ghostMaxEdge));
       PetscCall(VecDestroy(&ghostMaxPE));
@@ -1059,7 +1059,7 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
 
       /* add identity for unmatched vertices so they stay alive */
       for (PetscInt kk = 0, gid1, gid = Istart; kk < nloc; kk++, gid++) {
-        if (!lid_matched[kk]) {
+        if (lid_matched[kk] == PETSC_FALSE) {
           const PetscInt lid = kk;
           PetscCDIntNd  *pos;
 
@@ -1168,7 +1168,7 @@ static PetscErrorCode MatCoarsenView_HEM(MatCoarsen coarse, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)coarse), &rank));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCDIntNd     *pos, *pos2;
     PetscViewerFormat format;
 

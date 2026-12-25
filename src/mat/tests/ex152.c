@@ -41,7 +41,7 @@ int main(int argc, char *argv[])
 
   PetscOptionsBegin(PETSC_COMM_WORLD, NULL, "ParMETIS test options", "");
   PetscCall(PetscOptionsString("-prefix", "Path and prefix of test file", "", prefix, prefix, sizeof(prefix), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must specify -prefix");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must specify -prefix");
   PetscOptionsEnd();
 
   PetscCall(PetscMalloc1(size + 1, &vtxdist));

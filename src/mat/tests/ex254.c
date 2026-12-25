@@ -108,7 +108,7 @@ static PetscErrorCode TestCOOStreams(Mat ref, Mat A, PetscInt n, const PetscScal
         PetscCall(MatSetValuesCOO(A, memory == 2 ? gpu : (memory == 1 ? pinned : host), add ? ADD_VALUES : INSERT_VALUES));
         if (streams[k] == PETSC_STREAM_NONBLOCKING_WITH_BARRIER) {
           PetscCall(PetscDeviceContextQueryIdle(current, &idle));
-          PetscCheck(idle, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatSetValuesCOO() returned with work pending on a barrier context");
+          PetscCheck(idle == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatSetValuesCOO() returned with work pending on a barrier context");
         }
         // Host inputs must be reusable on return, even if device work is pending.
         if (memory != 2)
@@ -116,7 +116,7 @@ static PetscErrorCode TestCOOStreams(Mat ref, Mat A, PetscInt n, const PetscScal
         PetscCall(PetscDeviceContextSynchronize(current));
         PetscCall(PetscDeviceContextSetCurrentContext(saved));
         PetscCall(MatMultEqual(add ? twice : ref, A, 10, &equal));
-        PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect COO values (stream %s, memory %" PetscInt_FMT ", add %" PetscInt_FMT ")", PetscStreamTypes[streams[k]], memory, add);
+        PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Incorrect COO values (stream %s, memory %" PetscInt_FMT ", add %" PetscInt_FMT ")", PetscStreamTypes[streams[k]], memory, add);
         PetscCall(PetscDeviceContextSetCurrentContext(current));
       }
     }
@@ -240,7 +240,7 @@ int main(int argc, char **args)
     PetscCall(PetscLayoutDestroy(&map));
   } else if (ncoos == 1 && PetscGlobalRank < 3) mycoo = coos[PetscGlobalRank];
 
-  if (missing_diagonal && PetscGlobalRank == 0) mycoo = coos[1];
+  if (missing_diagonal == PETSC_TRUE && PetscGlobalRank == 0) mycoo = coos[1];
 
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, M, N));
@@ -265,26 +265,26 @@ int main(int argc, char **args)
   PetscCall(MatSetFromOptions(B));
   PetscCall(MatSetOption(B, MAT_IGNORE_OFF_PROC_ENTRIES, flg));
 #if PetscDefined(HAVE_CUDA) || PetscDefined(HAVE_HIP)
-  if (device_indices) PetscCall(PreallocateDeviceCOO(B, mycoo.n, mycoo.n ? mycoo.i : NULL, mycoo.n ? mycoo.j : NULL));
+  if (device_indices == PETSC_TRUE) PetscCall(PreallocateDeviceCOO(B, mycoo.n, mycoo.n ? mycoo.i : NULL, mycoo.n ? mycoo.j : NULL));
   else
 #endif
     PetscCall(MatSetPreallocationCOO(B, mycoo.n, mycoo.i, mycoo.j));
 
 #if PetscDefined(HAVE_CUDA) || PetscDefined(HAVE_HIP)
-  if (coo_streams) PetscCall(TestCOOStreams(A, B, mycoo.n, vals));
+  if (coo_streams == PETSC_TRUE) PetscCall(TestCOOStreams(A, B, mycoo.n, vals));
 #endif
 
   /* Test with ADD_VALUES on a zeroed matrix */
   PetscCall(MatSetValuesCOO(B, vals, ADD_VALUES));
   PetscCall(MatMultEqual(A, B, 10, &equal));
-  if (!equal) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatSetValuesCOO() failed\n"));
+  if (equal == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatSetValuesCOO() failed\n"));
   PetscCall(MatViewFromOptions(B, NULL, "-b_view"));
 
   /* Test with MatDuplicate on a zeroed matrix */
   PetscCall(MatDuplicate(B, MAT_DO_NOT_COPY_VALUES, &C));
   PetscCall(MatSetValuesCOO(C, vals, ADD_VALUES));
   PetscCall(MatMultEqual(A, C, 10, &equal));
-  if (!equal) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatSetValuesCOO() on duplicated matrix failed\n"));
+  if (equal == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatSetValuesCOO() on duplicated matrix failed\n"));
   PetscCall(MatViewFromOptions(C, NULL, "-c_view"));
 
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATHYPRE, &isHypre));
@@ -295,7 +295,7 @@ int main(int argc, char **args)
      MATHYPRE is left out because this sequence trips a separate defect in hypre's device IJ
      assemble, which reads the off-diagonal column map without mirroring it to the device
      (hypre-space/hypre#1625). */
-  if (!isHypre) {
+  if (isHypre == PETSC_FALSE) {
     Mat          D;
     PetscInt     rstart, rend, remote_col, ncoo;
     PetscInt    *coo_i, *coo_j;
@@ -351,7 +351,7 @@ int main(int argc, char **args)
        and so MatSetValuesCOO(), intact. Device implementations of MatAXPY(), such as that of MATAIJKOKKOS, replace the matrix,
        so only the host types MATSEQAIJ and MATMPIAIJ are tested. */
     PetscCall(PetscObjectTypeCompareAny((PetscObject)D, &isHostAIJ, MATSEQAIJ, MATMPIAIJ, ""));
-    if (isHostAIJ) {
+    if (isHostAIJ == PETSC_TRUE) {
       Mat Diag;
 
       PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, rend - rstart, rend - rstart, M, N, 1, NULL, 0, NULL, &Diag));
@@ -369,11 +369,11 @@ int main(int argc, char **args)
   }
 
   /* Test that aij->diag is set up correctly on COO matrices */
-  if (!isHypre) { // TODO: MATHYPRE currently does not support MatSetValues
+  if (isHypre == PETSC_FALSE) { // TODO: MATHYPRE currently does not support MatSetValues
     PetscCall(MatShift(A, 2.0));
     PetscCall(MatShift(B, 2.0));
     PetscCall(MatMultEqual(A, B, 10, &equal));
-    if (!equal) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatShift() on a duplicated COO matrix failed\n"));
+    if (equal == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatShift() on a duplicated COO matrix failed\n"));
 
     /* A square matrix whose last process owns no rows, which on one process is a 0 x 0 matrix */
     PetscCall(TestShiftCOO(PetscGlobalRank == size - 1 ? 0 : 3, PetscGlobalRank == size - 1 ? 0 : 3));
@@ -382,7 +382,7 @@ int main(int argc, char **args)
   }
 
   PetscCall(PetscFree(vals));
-  if (freecoo) PetscCall(PetscFree2(mycoo.i, mycoo.j));
+  if (freecoo == PETSC_TRUE) PetscCall(PetscFree2(mycoo.i, mycoo.j));
   PetscCall(MatDestroy(&A));
   PetscCall(MatDestroy(&B));
   PetscCall(MatDestroy(&C));

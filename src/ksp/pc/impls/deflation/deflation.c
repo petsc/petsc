@@ -202,7 +202,7 @@ static PetscErrorCode PCDeflationSetSpace_Deflation(PC pc, Mat W, PetscBool tran
   PetscFunctionBegin;
   /* possibly allows W' = Wt (which is valid but not tested) */
   PetscCall(PetscObjectReference((PetscObject)W));
-  if (transpose) {
+  if (transpose == PETSC_TRUE) {
     PetscCall(MatDestroy(&def->Wt));
     def->Wt = W;
   } else {
@@ -395,7 +395,7 @@ static PetscErrorCode PCPreSolve_Deflation(PC pc, KSP ksp, Vec b, Vec x)
 
   PetscCall(KSPGetInitialGuessNonzero(ksp, &nonzero));
   PetscCall(KSPSetInitialGuessNonzero(ksp, PETSC_TRUE));
-  if (nonzero) {
+  if (nonzero == PETSC_TRUE) {
     PetscCall(MatMult(A, x, r)); /*    r  <- b - Ax              */
     PetscCall(VecAYPX(r, -1.0, b));
   } else {
@@ -433,9 +433,9 @@ static PetscErrorCode PCApply_Deflation(PC pc, Vec r, Vec z)
   PetscCall(PCGetOperators(pc, NULL, &A));
 
   PetscCall(PCApply(def->pc, r, z)); /*    z <- M^{-1}*r             */
-  if (!def->init) {
+  if (def->init == PETSC_FALSE) {
     PetscCall(MatMult(def->WtA, z, w1)); /*    w1 <- W'*A*z              */
-    if (def->correct) {
+    if (def->correct == PETSC_TRUE) {
       if (def->Wt) {
         PetscCall(MatMult(def->Wt, r, w2)); /*    w2 <- W'*r                */
       } else {
@@ -465,7 +465,7 @@ static PetscErrorCode PCSetUp_Deflation(PC pc)
   char             prefix[128] = "";
 
   PetscFunctionBegin;
-  if (pc->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (pc->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectGetComm((PetscObject)pc, &comm));
   PetscCall(PCGetOperators(pc, NULL, &Amat));
   if (!def->lvl && !def->prefix) PetscCall(PCGetOptionsPrefix(pc, &def->prefix));
@@ -481,21 +481,21 @@ static PetscErrorCode PCSetUp_Deflation(PC pc)
   /* nested deflation */
   if (def->W) {
     PetscCall(PetscObjectTypeCompare((PetscObject)def->W, MATCOMPOSITE, &match));
-    if (match) {
+    if (match == PETSC_TRUE) {
       PetscCall(MatCompositeGetType(def->W, &ctype));
       PetscCall(MatCompositeGetNumberMat(def->W, &size));
     }
   } else {
     PetscCall(MatCreateHermitianTranspose(def->Wt, &def->W));
     PetscCall(PetscObjectTypeCompare((PetscObject)def->Wt, MATCOMPOSITE, &match));
-    if (match) {
+    if (match == PETSC_TRUE) {
       PetscCall(MatCompositeGetType(def->Wt, &ctype));
       PetscCall(MatCompositeGetNumberMat(def->Wt, &size));
     }
     transp = PETSC_TRUE;
   }
-  if (match && ctype == MAT_COMPOSITE_MULTIPLICATIVE) {
-    if (!transp) {
+  if (match == PETSC_TRUE && ctype == MAT_COMPOSITE_MULTIPLICATIVE) {
+    if (transp == PETSC_FALSE) {
       if (def->lvl < def->maxlvl) {
         PetscCall(PetscMalloc1(size, &mats));
         for (i = 0; i < size; i++) PetscCall(MatCompositeGetMat(def->W, i, &mats[i]));
@@ -539,7 +539,7 @@ static PetscErrorCode PCSetUp_Deflation(PC pc)
     }
   }
 
-  if (transp) {
+  if (transp == PETSC_TRUE) {
     PetscCall(MatDestroy(&def->W));
     PetscCall(MatHermitianTranspose(def->Wt, MAT_INITIAL_MATRIX, &def->W));
   }
@@ -561,7 +561,7 @@ static PetscErrorCode PCSetUp_Deflation(PC pc)
       PetscCall(MatMatMult(def->WtA, def->W, MAT_INITIAL_MATRIX, PETSC_CURRENT, &def->WtAW));
       /* TODO create MatInheritOption(Mat,MatOption) */
       PetscCall(MatIsSPDKnown(Amat, &isset, &flgspd));
-      if (isset) PetscCall(MatSetOption(def->WtAW, MAT_SPD, flgspd));
+      if (isset == PETSC_TRUE) PetscCall(MatSetOption(def->WtAW, MAT_SPD, flgspd));
       if (PetscDefined(USE_DEBUG)) {
         /* Check columns of W are not in kernel of A */
         PetscReal *norms;
@@ -584,7 +584,7 @@ static PetscErrorCode PCSetUp_Deflation(PC pc)
       /* set default KSPtype */
       if (!def->ksptype) {
         def->ksptype = KSPFGMRES;
-        if (isset && flgspd) { /* SPD system */
+        if (isset == PETSC_TRUE && flgspd == PETSC_TRUE) { /* SPD system */
           def->ksptype = KSPFCG;
         }
       }
@@ -608,14 +608,14 @@ static PetscErrorCode PCSetUp_Deflation(PC pc)
       PetscCall(KSPAppendOptionsPrefix(def->WtAWinv, "deflation_tel_"));
       PetscCall(PCSetFromOptions(pcinner));
       PetscCall(PetscObjectTypeCompare((PetscObject)pcinner, PCTELESCOPE, &match));
-      PetscCheck(match, comm, PETSC_ERR_SUP, "User can not overwrite PCTELESCOPE on bottom level, use reduction factor = 1 instead.");
+      PetscCheck(match == PETSC_TRUE, comm, PETSC_ERR_SUP, "User can not overwrite PCTELESCOPE on bottom level, use reduction factor = 1 instead.");
       /* Reduction factor choice */
       red = def->reductionfact;
       if (red < 0) {
         PetscCallMPI(MPI_Comm_size(comm, &commsize));
         red = PetscCeilInt(commsize, PetscCeilInt(m, commsize));
         PetscCall(PetscObjectTypeCompareAny((PetscObject)def->WtAW, &match, MATSEQDENSE, MATMPIDENSE, MATDENSE, ""));
-        if (match) red = commsize;
+        if (match == PETSC_TRUE) red = commsize;
         PetscCall(PetscInfo(pc, "Auto choosing reduction factor %" PetscInt_FMT "\n", red));
       }
       PetscCall(PCTelescopeSetReductionFactor(pcinner, red));
@@ -626,11 +626,11 @@ static PetscErrorCode PCSetUp_Deflation(PC pc)
         PetscCall(PCSetType(pcinner, PCLU));
 #if PetscDefined(HAVE_SUPERLU)
         PetscCall(MatGetFactorAvailable(def->WtAW, MATSOLVERSUPERLU, MAT_FACTOR_LU, &match));
-        if (match) PetscCall(PCFactorSetMatSolverType(pcinner, MATSOLVERSUPERLU));
+        if (match == PETSC_TRUE) PetscCall(PCFactorSetMatSolverType(pcinner, MATSOLVERSUPERLU));
 #endif
 #if PetscDefined(HAVE_SUPERLU_DIST)
         PetscCall(MatGetFactorAvailable(def->WtAW, MATSOLVERSUPERLU_DIST, MAT_FACTOR_LU, &match));
-        if (match) PetscCall(PCFactorSetMatSolverType(pcinner, MATSOLVERSUPERLU_DIST));
+        if (match == PETSC_TRUE) PetscCall(PCFactorSetMatSolverType(pcinner, MATSOLVERSUPERLU_DIST));
 #endif
       }
     }
@@ -712,10 +712,10 @@ static PetscErrorCode PCView_Deflation(PC pc, PetscViewer viewer)
   PetscBool     isascii;
 
   PetscFunctionBegin;
-  if (!pc->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (pc->setupcalled == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
-    if (def->correct) PetscCall(PetscViewerASCIIPrintf(viewer, "using CP correction, factor = %g+%gi\n", (double)PetscRealPart(def->correctfact), (double)PetscImaginaryPart(def->correctfact)));
+  if (isascii == PETSC_TRUE) {
+    if (def->correct == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "using CP correction, factor = %g+%gi\n", (double)PetscRealPart(def->correctfact), (double)PetscImaginaryPart(def->correctfact)));
     if (!def->lvl) PetscCall(PetscViewerASCIIPrintf(viewer, "deflation space type: %s\n", PCDeflationSpaceTypes[def->spacetype]));
 
     PetscCall(PetscViewerASCIIPrintf(viewer, "--- Additional PC:\n"));

@@ -45,7 +45,7 @@ PetscErrorCode MatToSymmetricIJ_SeqAIJ(PetscInt m, PetscInt *ai, PetscInt *aj, P
     j  = PetscSafePointerPlusOffset(aj, ai[row] + shiftin);
     while (nz--) {
       col = *j++ + shiftin;
-      if (lower_triangular) {
+      if (lower_triangular == PETSC_TRUE) {
         if (col > row) break;
       } else {
         if (col < row) break;
@@ -73,7 +73,7 @@ PetscErrorCode MatToSymmetricIJ_SeqAIJ(PetscInt m, PetscInt *ai, PetscInt *aj, P
     j  = PetscSafePointerPlusOffset(aj, ai[row] + shiftin);
     while (nz--) {
       col = *j++ + shiftin;
-      if (lower_triangular) {
+      if (lower_triangular == PETSC_TRUE) {
         if (col > row) break;
       } else {
         if (col < row) break;

@@ -44,7 +44,7 @@ static PetscErrorCode MatColoringApply_SL(MatColoring mc, ISColoring *iscoloring
   /* this is ugly way to get blocksize but cannot call MatGetBlockSize() because AIJ can have bs > 1 */
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)mat, MATSEQBAIJ, &flg1));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)mat, MATMPIBAIJ, &flg2));
-  if (flg1 || flg2) PetscCall(MatGetBlockSize(mat, &bs));
+  if (flg1 == PETSC_TRUE || flg2 == PETSC_TRUE) PetscCall(MatGetBlockSize(mat, &bs));
 
   PetscCall(PetscObjectGetComm((PetscObject)mat, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
@@ -55,7 +55,7 @@ static PetscErrorCode MatColoringApply_SL(MatColoring mc, ISColoring *iscoloring
 
   PetscCall(MatGetRowIJ(mat_seq, 1, PETSC_FALSE, PETSC_TRUE, &n, &ria, &rja, &done));
   PetscCall(MatGetColumnIJ(mat_seq, 1, PETSC_FALSE, PETSC_TRUE, &n, &cia, &cja, &done));
-  PetscCheck(done, PETSC_COMM_SELF, PETSC_ERR_SUP, "Ordering requires IJ");
+  PetscCheck(done == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Ordering requires IJ");
 
   PetscCall(MatFDColoringDegreeSequence_Minpack(n, cja, cia, rja, ria, &seq));
 
@@ -141,7 +141,7 @@ static PetscErrorCode MatColoringApply_LF(MatColoring mc, ISColoring *iscoloring
   /* this is ugly way to get blocksize but cannot call MatGetBlockSize() because AIJ can have bs > 1 */
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)mat, MATSEQBAIJ, &flg1));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)mat, MATMPIBAIJ, &flg2));
-  if (flg1 || flg2) PetscCall(MatGetBlockSize(mat, &bs));
+  if (flg1 == PETSC_TRUE || flg2 == PETSC_TRUE) PetscCall(MatGetBlockSize(mat, &bs));
 
   PetscCall(PetscObjectGetComm((PetscObject)mat, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
@@ -152,7 +152,7 @@ static PetscErrorCode MatColoringApply_LF(MatColoring mc, ISColoring *iscoloring
 
   PetscCall(MatGetRowIJ(mat_seq, 1, PETSC_FALSE, PETSC_TRUE, &n, &ria, &rja, &done));
   PetscCall(MatGetColumnIJ(mat_seq, 1, PETSC_FALSE, PETSC_TRUE, &n, &cia, &cja, &done));
-  PetscCheck(done, PETSC_COMM_SELF, PETSC_ERR_SUP, "Ordering requires IJ");
+  PetscCheck(done == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Ordering requires IJ");
 
   PetscCall(MatFDColoringDegreeSequence_Minpack(n, cja, cia, rja, ria, &seq));
 
@@ -241,7 +241,7 @@ static PetscErrorCode MatColoringApply_ID(MatColoring mc, ISColoring *iscoloring
   /* this is ugly way to get blocksize but cannot call MatGetBlockSize() because AIJ can have bs > 1 */
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)mat, MATSEQBAIJ, &flg1));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)mat, MATMPIBAIJ, &flg2));
-  if (flg1 || flg2) PetscCall(MatGetBlockSize(mat, &bs));
+  if (flg1 == PETSC_TRUE || flg2 == PETSC_TRUE) PetscCall(MatGetBlockSize(mat, &bs));
 
   PetscCall(PetscObjectGetComm((PetscObject)mat, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
@@ -252,7 +252,7 @@ static PetscErrorCode MatColoringApply_ID(MatColoring mc, ISColoring *iscoloring
 
   PetscCall(MatGetRowIJ(mat_seq, 1, PETSC_FALSE, PETSC_TRUE, &n, &ria, &rja, &done));
   PetscCall(MatGetColumnIJ(mat_seq, 1, PETSC_FALSE, PETSC_TRUE, &n, &cia, &cja, &done));
-  PetscCheck(done, PETSC_COMM_SELF, PETSC_ERR_SUP, "Ordering requires IJ");
+  PetscCheck(done == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Ordering requires IJ");
 
   PetscCall(MatFDColoringDegreeSequence_Minpack(n, cja, cia, rja, ria, &seq));
 

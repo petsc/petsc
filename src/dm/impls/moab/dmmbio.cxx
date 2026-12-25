@@ -63,7 +63,7 @@ PetscErrorCode DMMoabOutput(DM dm, const char *filename, const char *usrwriteopt
   PetscCall(PetscStrendswith(filename, "h5m", &isftype));
 
   /* add mesh loading options specific to the DM */
-  if (isftype) {
+  if (isftype == PETSC_TRUE) {
 #if defined(MOAB_HAVE_MPI)
     PetscCall(DMMoab_GetWriteOptions_Private(dmmoab->pcomm->get_id(), dmmoab->pcomm->size(), dmmoab->dim, dmmoab->write_mode, dmmoab->rw_dbglevel, dmmoab->extra_write_options, usrwriteopts, &writeopts));
 #else

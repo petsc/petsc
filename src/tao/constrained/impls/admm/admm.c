@@ -99,11 +99,11 @@ static PetscErrorCode AdaptiveADMMPenaltyUpdate(Tao tao)
     b_k   = (b_mg / b_sd) > 0.5 ? b_mg : b_sd - 0.5 * b_mg;
   }
   am->muold = am->mu;
-  if (gflag && hflag) {
+  if (gflag == PETSC_TRUE && hflag == PETSC_TRUE) {
     am->mu = PetscSqrtReal(a_k * b_k);
-  } else if (hflag) {
+  } else if (hflag == PETSC_TRUE) {
     am->mu = a_k;
-  } else if (gflag) {
+  } else if (gflag == PETSC_TRUE) {
     am->mu = b_k;
   }
   if (am->mu > am->muold) am->mu = am->muold;
@@ -252,7 +252,7 @@ static PetscErrorCode ADMMInternalHessianUpdate(Mat H, Mat Constraint, PetscBool
   case TAO_ADMM_UPDATE_ADAPTIVE:
   case TAO_ADMM_UPDATE_ADAPTIVE_RELAXED:
     if (H && (am->muold != am->mu)) {
-      if (!Identity) {
+      if (Identity == PETSC_FALSE) {
         PetscCall(MatAXPY(H, am->mu - am->muold, Constraint, DIFFERENT_NONZERO_PATTERN));
       } else {
         PetscCall(MatShift(H, am->mu - am->muold));
@@ -276,11 +276,11 @@ static PetscErrorCode SubHessianUpdate(Tao tao, Vec x, Mat H, Mat Hpre, void *pt
   TAO_ADMM *am     = (TAO_ADMM *)parent->data;
 
   PetscFunctionBegin;
-  if (am->Hxchange) {
+  if (am->Hxchange == PETSC_TRUE) {
     /* Case where Hessian gets updated with respect to x vector input. */
     PetscCall((*am->ops->misfithess)(am->subsolverX, x, H, Hpre, am->misfithessP));
     PetscCall(ADMMInternalHessianUpdate(am->subsolverX->hessian, am->ATA, am->xJI, am));
-  } else if (am->Hxbool) {
+  } else if (am->Hxbool == PETSC_TRUE) {
     /* Hessian doesn't get updated. H(x) = c */
     /* Update Lagrangian only once per TAO call */
     PetscCall(ADMMInternalHessianUpdate(am->subsolverX->hessian, am->ATA, am->xJI, am));
@@ -296,11 +296,11 @@ static PetscErrorCode RegHessianUpdate(Tao tao, Vec z, Mat H, Mat Hpre, void *pt
   TAO_ADMM *am     = (TAO_ADMM *)parent->data;
 
   PetscFunctionBegin;
-  if (am->Hzchange) {
+  if (am->Hzchange == PETSC_TRUE) {
     /* Case where Hessian gets updated with respect to x vector input. */
     PetscCall((*am->ops->reghess)(am->subsolverZ, z, H, Hpre, am->reghessP));
     PetscCall(ADMMInternalHessianUpdate(am->subsolverZ->hessian, am->BTB, am->zJI, am));
-  } else if (am->Hzbool) {
+  } else if (am->Hzbool == PETSC_TRUE) {
     /* Hessian doesn't get updated. H(x) = c */
     /* Update Lagrangian only once per TAO call */
     PetscCall(ADMMInternalHessianUpdate(am->subsolverZ->hessian, am->BTB, am->zJI, am));
@@ -352,11 +352,11 @@ static PetscErrorCode TaoSolve_ADMM(Tao tao)
 
   if (am->Hx && am->ops->misfithess) PetscCall(TaoSetHessian(am->subsolverX, am->Hx, am->Hx, SubHessianUpdate, tao));
 
-  if (!am->zJI) {
+  if (am->zJI == PETSC_FALSE) {
     /* Currently, B is assumed to be a linear system, i.e., not getting updated*/
     PetscCall(MatTransposeMatMult(am->JB, am->JB, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &am->BTB));
   }
-  if (!am->xJI) {
+  if (am->xJI == PETSC_FALSE) {
     /* Currently, A is assumed to be a linear system, i.e., not getting updated*/
     PetscCall(MatTransposeMatMult(am->subsolverX->jacobian_equality, am->subsolverX->jacobian_equality, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &am->ATA));
   }
@@ -365,7 +365,7 @@ static PetscErrorCode TaoSolve_ADMM(Tao tao)
 
   PetscCall(PetscObjectTypeCompare((PetscObject)am->subsolverZ, TAOSHELL, &is_reg_shell));
 
-  if (!is_reg_shell) {
+  if (is_reg_shell == PETSC_FALSE) {
     switch (am->regswitch) {
     case TAO_ADMM_REGULARIZER_USER:
       break;
@@ -382,14 +382,14 @@ static PetscErrorCode TaoSolve_ADMM(Tao tao)
     if (am->subsolverX->hessian) {
       /* In basic case, Hessian does not get updated w.r.t. to spectral penalty
        * Here, when A is set, i.e., am->xJI, add mu*ATA to Hessian*/
-      if (!am->xJI) {
+      if (am->xJI == PETSC_FALSE) {
         PetscCall(MatAXPY(am->subsolverX->hessian, am->mu, am->ATA, DIFFERENT_NONZERO_PATTERN));
       } else {
         PetscCall(MatShift(am->subsolverX->hessian, am->mu));
       }
     }
     if (am->subsolverZ->hessian && am->regswitch == TAO_ADMM_REGULARIZER_USER) {
-      if (am->regswitch == TAO_ADMM_REGULARIZER_USER && !am->zJI) {
+      if (am->regswitch == TAO_ADMM_REGULARIZER_USER && am->zJI == PETSC_FALSE) {
         PetscCall(MatAXPY(am->subsolverZ->hessian, am->mu, am->BTB, DIFFERENT_NONZERO_PATTERN));
       } else {
         PetscCall(MatShift(am->subsolverZ->hessian, am->mu));
@@ -472,7 +472,7 @@ static PetscErrorCode TaoSolve_ADMM(Tao tao)
     /* Calculate original function values. misfit part was done in TaoADMMToleranceUpdate*/
     switch (am->regswitch) {
     case TAO_ADMM_REGULARIZER_USER:
-      if (is_reg_shell) {
+      if (is_reg_shell == PETSC_TRUE) {
         PetscCall(ADMML1EpsilonNorm(tao, am->subsolverZ->solution, am->l1epsilon, &reg_func));
       } else {
         PetscCall((*am->ops->regobjgrad)(am->subsolverZ, am->subsolverX->solution, &reg_func, tempL, am->regobjgradP));
@@ -616,8 +616,8 @@ static PetscErrorCode TaoDestroy_ADMM(Tao tao)
 
   PetscCall(MatDestroy(&am->JA));
   PetscCall(MatDestroy(&am->JB));
-  if (!am->xJI) PetscCall(MatDestroy(&am->JApre));
-  if (!am->zJI) PetscCall(MatDestroy(&am->JBpre));
+  if (am->xJI == PETSC_FALSE) PetscCall(MatDestroy(&am->JApre));
+  if (am->zJI == PETSC_FALSE) PetscCall(MatDestroy(&am->JBpre));
   if (am->Hx) {
     PetscCall(MatDestroy(&am->Hx));
     PetscCall(MatDestroy(&am->Hxpre));

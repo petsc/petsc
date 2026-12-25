@@ -88,13 +88,13 @@ static PetscErrorCode KSPSetFromOptions_PIPELCG(KSP ksp, PetscOptionItems PetscO
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "KSP PIPELCG options");
   PetscCall(PetscOptionsInt("-ksp_pipelcg_pipel", "Pipeline length", "", plcg->l, &plcg->l, &flag));
-  if (!flag) plcg->l = 1;
+  if (flag == PETSC_FALSE) plcg->l = 1;
   PetscCall(PetscOptionsReal("-ksp_pipelcg_lmin", "Estimate for smallest eigenvalue", "", plcg->lmin, &plcg->lmin, &flag));
-  if (!flag) plcg->lmin = 0.0;
+  if (flag == PETSC_FALSE) plcg->lmin = 0.0;
   PetscCall(PetscOptionsReal("-ksp_pipelcg_lmax", "Estimate for largest eigenvalue", "", plcg->lmax, &plcg->lmax, &flag));
-  if (!flag) plcg->lmax = 0.0;
+  if (flag == PETSC_FALSE) plcg->lmax = 0.0;
   PetscCall(PetscOptionsBool("-ksp_pipelcg_monitor", "Output information on restarts when they occur? (default: 0)", "", plcg->show_rstrt, &plcg->show_rstrt, &flag));
-  if (!flag) plcg->show_rstrt = PETSC_FALSE;
+  if (flag == PETSC_FALSE) plcg->show_rstrt = PETSC_FALSE;
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -119,11 +119,11 @@ static PetscErrorCode KSPView_PIPELCG(KSP ksp, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Pipeline depth: %" PetscInt_FMT "\n", plcg->l));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Minimal eigenvalue estimate %g\n", (double)plcg->lmin));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Maximal eigenvalue estimate %g\n", (double)plcg->lmax));
-  } else if (isstring) {
+  } else if (isstring == PETSC_TRUE) {
     PetscCall(PetscViewerStringSPrintf(viewer, "  Pipeline depth: %" PetscInt_FMT "\n", plcg->l));
     PetscCall(PetscViewerStringSPrintf(viewer, "  Minimal eigenvalue estimate %g\n", (double)plcg->lmin));
     PetscCall(PetscViewerStringSPrintf(viewer, "  Maximal eigenvalue estimate %g\n", (double)plcg->lmax));
@@ -210,7 +210,7 @@ static PetscErrorCode KSPSolve_InnerLoop_PIPELCG(KSP ksp)
       tmp = PetscRealPart(G(it - l + 1, it - l + 1) - sum_dummy);
       /* Breakdown check */
       if (tmp < 0) {
-        if (plcg->show_rstrt) PetscCall(PetscPrintf(comm, "Sqrt breakdown in iteration %" PetscInt_FMT ": sqrt argument is %e. Iteration was restarted.\n", ksp->its + 1, (double)tmp));
+        if (plcg->show_rstrt == PETSC_TRUE) PetscCall(PetscPrintf(comm, "Sqrt breakdown in iteration %" PetscInt_FMT ": sqrt argument is %e. Iteration was restarted.\n", ksp->its + 1, (double)tmp));
         /* End hanging dot-products in the pipeline before exiting for-loop */
         start = it - l + 2;
         end   = PetscMin(it + 1, max_it + 1); /* !warning! 'it' can actually be greater than 'max_it' */
@@ -382,7 +382,7 @@ static PetscErrorCode KSPSolve_PIPELCG(KSP ksp)
 
   ksp->its        = 0;
   outer_it        = 0;
-  curr_guess_zero = !!ksp->guess_zero;
+  curr_guess_zero = ksp->guess_zero == PETSC_TRUE;
 
   while (ksp->its < max_it) { /* OUTER LOOP (gmres-like restart to handle breakdowns) */
     /* RESTART LOOP */

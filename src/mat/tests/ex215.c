@@ -30,9 +30,9 @@ int main(int argc, char **args)
   /* Determine file from which we read the matrix A */
   ftyp = MAT_FACTOR_LU;
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), &data_provided));
-  if (!data_provided) { /* get matrices from PETSc distribution */
+  if (data_provided == PETSC_FALSE) { /* get matrices from PETSc distribution */
     PetscCall(PetscStrncpy(file, "${PETSC_DIR}/share/petsc/datafiles/matrices/", sizeof(file)));
-    if (hpd) {
+    if (hpd == PETSC_TRUE) {
       if (PetscDefined(USE_COMPLEX)) PetscCall(PetscStrlcat(file, "hpd-complex-", sizeof(file)));
       else PetscCall(PetscStrlcat(file, "spd-real-", sizeof(file)));
       ftyp = MAT_FACTOR_CHOLESKY;
@@ -79,7 +79,7 @@ int main(int argc, char **args)
   PetscCall(VecDuplicate(x, &u)); /* save the true solution */
 
   /* make a symmetric matrix */
-  if (symm) {
+  if (symm == PETSC_TRUE) {
     Mat AT;
 
     PetscCall(MatTranspose(A, MAT_INITIAL_MATRIX, &AT));
@@ -88,7 +88,7 @@ int main(int argc, char **args)
     ftyp = MAT_FACTOR_CHOLESKY;
   }
   /* make an hermitian matrix */
-  if (herm) {
+  if (herm == PETSC_TRUE) {
     Mat AH;
 
     PetscCall(MatHermitianTranspose(A, MAT_INITIAL_MATRIX, &AH));
@@ -102,7 +102,7 @@ int main(int argc, char **args)
   PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &F));
   PetscCall(MatSetOption(F, MAT_SYMMETRIC, symm));
   /* it seems that the SPD concept in PETSc extends naturally to Hermitian Positive definitess */
-  PetscCall(MatSetOption(F, MAT_HERMITIAN, (PetscBool)(hpd || herm)));
+  PetscCall(MatSetOption(F, MAT_HERMITIAN, (PetscBool)(hpd == PETSC_TRUE || herm == PETSC_TRUE)));
   PetscCall(MatSetOption(F, MAT_SPD, hpd));
   {
     PetscInt iftyp = ftyp;

@@ -103,14 +103,14 @@ int main(int argc, char **argv)
   PetscCall(DMCreateMatrix(user.dm, &user.H));
   PetscCall(MatSetOption(user.H, MAT_SYMMETRIC, PETSC_TRUE));
 
-  if (fdcoloring) {
+  if (fdcoloring == PETSC_TRUE) {
     PetscCall(DMCreateColoring(user.dm, IS_COLORING_GLOBAL, &iscoloring));
     PetscCall(MatFDColoringCreate(user.H, iscoloring, &matfdcoloring));
     PetscCall(ISColoringDestroy(&iscoloring));
     PetscCall(MatFDColoringSetFunction(matfdcoloring, (MatFDColoringFn *)FormGradient, (void *)&user));
     PetscCall(MatFDColoringSetFromOptions(matfdcoloring));
     PetscCall(TaoSetHessian(tao, user.H, user.H, TaoDefaultComputeHessianColor, (void *)matfdcoloring));
-  } else if (fddefault) {
+  } else if (fddefault == PETSC_TRUE) {
     PetscCall(TaoSetHessian(tao, user.H, user.H, TaoDefaultComputeHessian, (void *)NULL));
   } else {
     PetscCall(TaoSetHessian(tao, user.H, user.H, FormHessian, (void *)&user));
@@ -121,7 +121,7 @@ int main(int argc, char **argv)
      monitoring function
   */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-my_monitor", &viewmat));
-  if (viewmat) PetscCall(TaoMonitorSet(tao, My_Monitor, NULL, NULL));
+  if (viewmat == PETSC_TRUE) PetscCall(TaoMonitorSet(tao, My_Monitor, NULL, NULL));
 
   /* Check for any tao command line options */
   PetscCall(TaoSetFromOptions(tao));
@@ -137,7 +137,7 @@ int main(int argc, char **argv)
   /* Free PETSc data structures */
   PetscCall(VecDestroy(&x));
   PetscCall(MatDestroy(&user.H));
-  if (fdcoloring) PetscCall(MatFDColoringDestroy(&matfdcoloring));
+  if (fdcoloring == PETSC_TRUE) PetscCall(MatFDColoringDestroy(&matfdcoloring));
   PetscCall(PetscFree(user.bottom));
   PetscCall(PetscFree(user.top));
   PetscCall(PetscFree(user.left));
@@ -529,7 +529,7 @@ PetscErrorCode QuadraticH(AppCtx *user, Vec X, Mat Hessian)
 
   /* Initialize matrix entries to zero */
   PetscCall(MatAssembled(Hessian, &assembled));
-  if (assembled) PetscCall(MatZeroEntries(Hessian));
+  if (assembled == PETSC_TRUE) PetscCall(MatZeroEntries(Hessian));
 
   /* Set various matrix options */
   PetscCall(MatSetOption(Hessian, MAT_IGNORE_OFF_PROC_ENTRIES, PETSC_TRUE));
@@ -770,22 +770,22 @@ static PetscErrorCode MSA_BoundaryConditions(AppCtx *user)
     PetscReal scl = 1.0;
 
     PetscCall(PetscOptionsGetReal(NULL, NULL, "-bottom", &scl, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       for (i = 0; i < bsize; i++) user->bottom[i] *= scl;
     }
 
     PetscCall(PetscOptionsGetReal(NULL, NULL, "-top", &scl, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       for (i = 0; i < tsize; i++) user->top[i] *= scl;
     }
 
     PetscCall(PetscOptionsGetReal(NULL, NULL, "-right", &scl, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       for (i = 0; i < rsize; i++) user->right[i] *= scl;
     }
 
     PetscCall(PetscOptionsGetReal(NULL, NULL, "-left", &scl, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       for (i = 0; i < lsize; i++) user->left[i] *= scl;
     }
   }
@@ -813,9 +813,9 @@ static PetscErrorCode MSA_InitialPoint(AppCtx *user, Vec X)
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-start", &start1, &flg1));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-random", &start2, &flg2));
 
-  if (flg1) { /* The zero vector is reasonable */
+  if (flg1 == PETSC_TRUE) { /* The zero vector is reasonable */
     PetscCall(VecSet(X, start1));
-  } else if (flg2 && start2 > 0) { /* Try a random start between -0.5 and 0.5 */
+  } else if (flg2 == PETSC_TRUE && start2 > 0) { /* Try a random start between -0.5 and 0.5 */
     PetscRandom rctx;
     PetscReal   np5 = -0.5;
 

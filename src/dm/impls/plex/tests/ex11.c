@@ -34,7 +34,7 @@ static PetscErrorCode TestValueISGlobal(MPI_Comm comm)
     PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Empty Label", &label));
     PetscCall(CheckValueISGlobal(comm, label, modes[m], 0, NULL));
     PetscCall(DMLabelAddStratum(label, empty_stratum[0]));
-    PetscCall(CheckValueISGlobal(comm, label, modes[m], modes[m] ? 0 : 1, empty_stratum));
+    PetscCall(CheckValueISGlobal(comm, label, modes[m], modes[m] == PETSC_TRUE ? 0 : 1, empty_stratum));
     PetscCall(DMLabelDestroy(&label));
   }
   if (!rank) {
@@ -249,7 +249,7 @@ static PetscErrorCode TestDistribution(MPI_Comm comm)
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-filename", filename, sizeof(filename), &flg));
-  if (!flg) PetscFunctionReturn(PETSC_SUCCESS);
+  if (flg == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-overlap", &overlap, NULL));
   PetscCall(DMPlexCreateFromFile(comm, filename, "ex11_plex", PETSC_TRUE, &dm));
   PetscCall(DMSetBasicAdjacency(dm, PETSC_TRUE, PETSC_FALSE));
@@ -283,13 +283,13 @@ static PetscErrorCode TestUniversalLabel(MPI_Comm comm)
 
   PetscFunctionBeginUser;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-universal", &run, NULL));
-  if (!run) PetscFunctionReturn(PETSC_SUCCESS);
+  if (run == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
 
   char      filename[PETSC_MAX_PATH_LEN];
   PetscBool flg;
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-filename", filename, sizeof(filename), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(DMPlexCreateFromFile(comm, filename, "ex11_plex", PETSC_TRUE, &dm1));
   } else {
     PetscCall(DMCreate(comm, &dm1));
@@ -297,7 +297,7 @@ static PetscErrorCode TestUniversalLabel(MPI_Comm comm)
     PetscCall(DMSetFromOptions(dm1));
   }
   PetscCall(DMHasLabel(dm1, "marker", &notFile));
-  if (notFile) {
+  if (notFile == PETSC_TRUE) {
     PetscCall(DMCreateLabel(dm1, "Boundary Faces"));
     PetscCall(DMGetLabel(dm1, "Boundary Faces", &bd1));
     PetscCall(DMPlexMarkBoundaryFaces(dm1, 13, bd1));
@@ -313,7 +313,7 @@ static PetscErrorCode TestUniversalLabel(MPI_Comm comm)
   PetscCall(DMUniversalLabelGetLabel(universal, &ulabel));
   PetscCall(PetscObjectViewFromOptions((PetscObject)ulabel, NULL, "-universal_view"));
 
-  if (!notFile) {
+  if (notFile == PETSC_FALSE) {
     PetscInt Nl;
 
     PetscCall(DMClone(dm1, &dm2));
@@ -325,7 +325,7 @@ static PetscErrorCode TestUniversalLabel(MPI_Comm comm)
       PetscCall(DMGetLabelName(dm2, l, &name));
       PetscCall(PetscStrncmp(name, "depth", 6, &isdepth));
       PetscCall(PetscStrncmp(name, "celltype", 9, &iscelltype));
-      if (!isdepth && !iscelltype) PetscCall(DMRemoveLabel(dm2, name, NULL));
+      if (isdepth == PETSC_FALSE && iscelltype == PETSC_FALSE) PetscCall(DMRemoveLabel(dm2, name, NULL));
     }
   } else {
     PetscCall(DMCreate(comm, &dm2));

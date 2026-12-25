@@ -84,7 +84,7 @@ int main(int argc, char **argv)
   mats[2] = D2;
   mats[3] = T2;
   PetscCall(MatCreateNest(PETSC_COMM_WORLD, 2, NULL, 2, NULL, mats, &A));
-  if (test_fwd) PetscCall(MatSetOperation(A, MATOP_MULT_TRANSPOSE, NULL));
+  if (test_fwd == PETSC_TRUE) PetscCall(MatSetOperation(A, MATOP_MULT_TRANSPOSE, NULL));
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
         Estimate the norm

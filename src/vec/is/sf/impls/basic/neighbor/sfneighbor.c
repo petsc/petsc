@@ -59,7 +59,7 @@ static PetscErrorCode PetscSFGetDistComm_Neighbor(PetscSF sf, PetscSFDirection d
   PetscSF_Neighbor *dat = (PetscSF_Neighbor *)sf->data;
 
   PetscFunctionBegin;
-  if (!dat->initialized[direction]) {
+  if (dat->initialized[direction] == PETSC_FALSE) {
     PetscMPIInt        nrootranks, ndrootranks, nleafranks, ndleafranks;
     PetscMPIInt        indegree, outdegree;
     const PetscMPIInt *rootranks, *leafranks, *sources, *destinations;
@@ -128,7 +128,7 @@ static PetscErrorCode PetscSFLinkInitMPIRequests_Persistent_Neighbor(PetscSF sf,
   PetscFunctionBegin;
   PetscCall(PetscSFGetDistComm_Neighbor(sf, direction, &distcomm));
   if (dat->rootdegree || dat->leafdegree) {
-    if (!link->rootreqsinited[direction][rootmtype_mpi][rootdirect_mpi]) {
+    if (link->rootreqsinited[direction][rootmtype_mpi][rootdirect_mpi] == PETSC_FALSE) {
       PetscCallMPI(MPI_Info_create(&info)); // currently, we don't use info
       if (direction == PETSCSF_ROOT2LEAF) {
         PetscCallMPI(MPIU_Neighbor_alltoallv_init(rootbuf, dat->rootcounts, dat->rootdispls, link->unit, leafbuf, dat->leafcounts, dat->leafdispls, link->unit, distcomm, info, req));
@@ -173,7 +173,7 @@ static PetscErrorCode PetscSFSetCommunicationOps_Neighbor(PetscSF sf, PetscSFLin
 {
   PetscFunctionBegin;
 #if PetscDefined(HAVE_MPI_PERSISTENT_NEIGHBORHOOD_COLLECTIVES)
-  if (sf->persistent) {
+  if (sf->persistent == PETSC_TRUE) {
     link->InitMPIRequests    = PetscSFLinkInitMPIRequests_Persistent_Neighbor;
     link->StartCommunication = PetscSFLinkStartCommunication_Persistent_Neighbor;
   } else
@@ -256,7 +256,7 @@ static PetscErrorCode PetscSFReset_Neighbor(PetscSF sf)
   PetscCheck(!dat->inuse, PetscObjectComm((PetscObject)sf), PETSC_ERR_ARG_WRONGSTATE, "Outstanding operation has not been completed");
   PetscCall(PetscFree6(dat->rootdispls, dat->rootcounts, dat->rootweights, dat->leafdispls, dat->leafcounts, dat->leafweights));
   for (int i = 0; i < 2; i++) {
-    if (dat->initialized[i]) {
+    if (dat->initialized[i] == PETSC_TRUE) {
       PetscCallMPI(MPI_Comm_free(&dat->comms[i]));
       dat->initialized[i] = PETSC_FALSE;
     }

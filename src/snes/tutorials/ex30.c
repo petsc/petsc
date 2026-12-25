@@ -227,7 +227,7 @@ PetscErrorCode UpdateSolution(SNES snes, AppCtx *user, PetscInt *nits)
   *nits = 0;
 
   /* Isoviscous solve */
-  if (param->ivisc == VISC_CONST && !param->stop_solve) {
+  if (param->ivisc == VISC_CONST && param->stop_solve == PETSC_FALSE) {
     param->ivisc = VISC_CONST;
 
     PetscCall(SNESSolve(snes, NULL, user->x));
@@ -235,16 +235,16 @@ PetscErrorCode UpdateSolution(SNES snes, AppCtx *user, PetscInt *nits)
     PetscCall(SNESGetIterationNumber(snes, &its));
     *nits += its;
     PetscCall(VecCopy(user->x, user->Xguess));
-    if (param->stop_solve) goto done;
+    if (param->stop_solve == PETSC_TRUE) goto done;
   }
 
   /* Olivine diffusion creep */
-  if (param->ivisc >= VISC_DIFN && !param->stop_solve) {
-    if (!q) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Computing Variable Viscosity Solution\n"));
+  if (param->ivisc >= VISC_DIFN && param->stop_solve == PETSC_FALSE) {
+    if (q == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Computing Variable Viscosity Solution\n"));
 
     /* continuation method on viscosity cutoff */
     for (param->continuation = 0.0;; param->continuation += cont_incr) {
-      if (!q) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " Continuation parameter = %g\n", (double)param->continuation));
+      if (q == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " Continuation parameter = %g\n", (double)param->continuation));
 
       /* solve the non-linear system */
       PetscCall(VecCopy(user->Xguess, user->x));
@@ -252,8 +252,8 @@ PetscErrorCode UpdateSolution(SNES snes, AppCtx *user, PetscInt *nits)
       PetscCall(SNESGetConvergedReason(snes, &reason));
       PetscCall(SNESGetIterationNumber(snes, &its));
       *nits += its;
-      if (!q) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " SNES iterations: %" PetscInt_FMT ", Cumulative: %" PetscInt_FMT "\n", its, *nits));
-      if (param->stop_solve) goto done;
+      if (q == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " SNES iterations: %" PetscInt_FMT ", Cumulative: %" PetscInt_FMT "\n", its, *nits));
+      if (param->stop_solve == PETSC_TRUE) goto done;
 
       if (reason < 0) {
         /* NOT converged */
@@ -273,8 +273,8 @@ PetscErrorCode UpdateSolution(SNES snes, AppCtx *user, PetscInt *nits)
     }
   }
 done:
-  if (param->stop_solve && !q) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "USER SIGNAL: stopping solve.\n"));
-  if (reason < 0 && !q) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "FAILED TO CONVERGE: stopping solve.\n"));
+  if (param->stop_solve == PETSC_TRUE && q == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "USER SIGNAL: stopping solve.\n"));
+  if (reason < 0 && q == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "FAILED TO CONVERGE: stopping solve.\n"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -896,7 +896,7 @@ PetscErrorCode ReportParams(Parameter *param, GridInfo *grid)
   PetscFunctionBeginUser;
   PetscCall(PetscGetDate(date, 30));
 
-  if (!param->quiet) {
+  if (param->quiet == PETSC_FALSE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "---------------------BEGIN ex30 PARAM REPORT-------------------\n"));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Domain: \n"));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Width = %g km,         Depth = %g km\n", (double)param->width, (double)param->depth));
@@ -911,7 +911,7 @@ PetscErrorCode ReportParams(Parameter *param, GridInfo *grid)
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nRheology:"));
     if (param->ivisc == VISC_CONST) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "                 Isoviscous \n"));
-      if (param->pv_analytic) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "                          Pressure and Velocity prescribed! \n"));
+      if (param->pv_analytic == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "                          Pressure and Velocity prescribed! \n"));
     } else if (param->ivisc == VISC_DIFN) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "                 Diffusion Creep (T-Dependent Newtonian) \n"));
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "                          Viscosity range: %g--%g Pa-sec \n", (double)param->eta0, (double)(param->visc_cutoff * param->eta0)));
@@ -938,7 +938,7 @@ PetscErrorCode ReportParams(Parameter *param, GridInfo *grid)
       PetscFunctionReturn(PETSC_ERR_ARG_WRONG);
     }
 
-    if (param->output_to_file) {
+    if (param->output_to_file == PETSC_TRUE) {
 #if PetscDefined(HAVE_MATLAB)
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Output Destination:       Mat file \"%s\"\n", param->filename));
 #else
@@ -949,7 +949,7 @@ PetscErrorCode ReportParams(Parameter *param, GridInfo *grid)
 
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "---------------------END ex30 PARAM REPORT---------------------\n"));
   }
-  if (param->param_test) PetscCall(PetscEnd());
+  if (param->param_test == PETSC_TRUE) PetscCall(PetscEnd());
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1028,7 +1028,7 @@ PetscErrorCode DoOutput(SNES snes, PetscInt its)
   PetscCall(PetscObjectGetComm((PetscObject)snes, &comm));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
 
-  if (param->output_to_file) { /* send output to binary file */
+  if (param->output_to_file == PETSC_TRUE) { /* send output to binary file */
     PetscCall(VecCreate(comm, &pars));
     if (rank == 0) { /* on processor 0 */
       PetscCall(VecSetSizes(pars, 20, PETSC_DETERMINE));
@@ -1234,17 +1234,17 @@ PetscErrorCode SNESConverged_Interactive(SNES snes, PetscInt it, PetscReal xnorm
   KSP        ksp;
 
   PetscFunctionBeginUser;
-  if (param->interrupted) {
+  if (param->interrupted == PETSC_TRUE) {
     param->interrupted = PETSC_FALSE;
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "USER SIGNAL: exiting SNES solve. \n"));
     *reason = SNES_CONVERGED_FNORM_ABS;
     PetscFunctionReturn(PETSC_SUCCESS);
-  } else if (param->toggle_kspmon) {
+  } else if (param->toggle_kspmon == PETSC_TRUE) {
     param->toggle_kspmon = PETSC_FALSE;
 
     PetscCall(SNESGetKSP(snes, &ksp));
 
-    if (param->kspmon) {
+    if (param->kspmon == PETSC_TRUE) {
       PetscCall(KSPMonitorCancel(ksp));
 
       param->kspmon = PETSC_FALSE;

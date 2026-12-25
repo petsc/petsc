@@ -34,7 +34,7 @@ PetscErrorCode PetscRandomInitializePackage(void)
   PetscBool opt, pkg;
 
   PetscFunctionBegin;
-  if (PetscRandomPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscRandomPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscRandomPackageInitialized = PETSC_TRUE;
   /* Register Class */
   PetscCall(PetscClassIdRegister("PetscRandom", &PETSC_RANDOM_CLASSID));
@@ -49,9 +49,9 @@ PetscErrorCode PetscRandomInitializePackage(void)
   }
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("random", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(PETSC_RANDOM_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(PETSC_RANDOM_CLASSID));
   }
   /* Register package finalizer */
   PetscCall(PetscRegisterFinalize(PetscRandomFinalizePackage));

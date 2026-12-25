@@ -174,7 +174,7 @@ int main(int argc, char **args)
      for solving this particular problem.
   */
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCBJACOBI, &isbjacobi));
-  if (isbjacobi) {
+  if (isbjacobi == PETSC_TRUE) {
     /*
        Call KSPSetUp() to set the block Jacobi data structures (including
        creation of an internal KSP context for each block).

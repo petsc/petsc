@@ -111,7 +111,7 @@ static PetscErrorCode PCSetUp_KSP(PC pc)
     PetscCall(PCKSPCreateKSP_KSP(pc));
     PetscCall(KSPSetFromOptions(jac->ksp));
   }
-  if (pc->useAmat) mat = pc->mat;
+  if (pc->useAmat == PETSC_TRUE) mat = pc->mat;
   else mat = pc->pmat;
   PetscCall(KSPSetOperators(jac->ksp, mat, pc->pmat));
   PetscCall(KSPSetUp(jac->ksp));
@@ -148,15 +148,15 @@ static PetscErrorCode PCView_KSP(PC pc, PetscViewer viewer)
   PetscFunctionBegin;
   if (!jac->ksp) PetscCall(PCKSPCreateKSP_KSP(pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
-    if (pc->useAmat) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using Amat (not Pmat) as operator on inner solve\n"));
+  if (isascii == PETSC_TRUE) {
+    if (pc->useAmat == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using Amat (not Pmat) as operator on inner solve\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  KSP and PC on KSP preconditioner follow\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  ---------------------------------\n"));
   }
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(KSPView(jac->ksp, viewer));
   PetscCall(PetscViewerASCIIPopTab(viewer));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "  ---------------------------------\n"));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  ---------------------------------\n"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

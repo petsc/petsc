@@ -38,7 +38,7 @@ static PetscErrorCode MatView_LMVMDQN(Mat B, PetscViewer pv)
   PetscCall(PetscObjectTypeCompare((PetscObject)pv, PETSCVIEWERASCII, &isascii));
   PetscCall(MatView_LMVM(B, pv));
   PetscCall(SymBroydenRescaleView(lqn->rescale, pv));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(pv, "Counts: S x : %" PetscInt_FMT ", S^T x : %" PetscInt_FMT ", Y x : %" PetscInt_FMT ",  Y^T x: %" PetscInt_FMT "\n", lqn->S_count, lqn->St_count, lqn->Y_count, lqn->Yt_count));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(pv, "Counts: S x : %" PetscInt_FMT ", S^T x : %" PetscInt_FMT ", Y x : %" PetscInt_FMT ",  Y^T x: %" PetscInt_FMT "\n", lqn->S_count, lqn->St_count, lqn->Y_count, lqn->Yt_count));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -136,7 +136,7 @@ static PetscErrorCode MatAllocate_LMVMDQN_Internal(Mat B)
   Mat_DQN  *lqn  = (Mat_DQN *)lmvm->ctx;
 
   PetscFunctionBegin;
-  if (!lqn->allocated) {
+  if (lqn->allocated == PETSC_FALSE) {
     if (lmvm->m > 0) {
       PetscMPIInt rank;
       PetscInt    n, N, m, M;
@@ -159,17 +159,17 @@ static PetscErrorCode MatAllocate_LMVMDQN_Internal(Mat B)
        * For DDFP : Create data needed for MatMult() eagerly; data needed for MatSolve() will be created on demand
        * For DQN  : Create all data eagerly */
       PetscCall(VecGetType(lmvm->Xprev, &vec_type));
-      if (is_dqn) {
+      if (is_dqn == PETSC_TRUE) {
         PetscCall(MatCreateDenseFromVecType(comm, vec_type, m, m, M, M, -1, NULL, &lqn->StY_triu));
         PetscCall(MatCreateDenseFromVecType(comm, vec_type, m, m, M, M, -1, NULL, &lqn->YtS_triu));
         PetscCall(MatCreateVecs(lqn->StY_triu, &lqn->diag_vec, &lqn->rwork1));
         PetscCall(MatCreateVecs(lqn->StY_triu, &lqn->rwork2, &lqn->rwork3));
-      } else if (is_ddfp) {
+      } else if (is_ddfp == PETSC_TRUE) {
         PetscCall(MatCreateDenseFromVecType(comm, vec_type, m, m, M, M, -1, NULL, &lqn->YtS_triu));
         PetscCall(MatDuplicate(Sfull, MAT_SHARE_NONZERO_PATTERN, &lqn->HY));
         PetscCall(MatCreateVecs(lqn->YtS_triu, &lqn->diag_vec, &lqn->rwork1));
         PetscCall(MatCreateVecs(lqn->YtS_triu, &lqn->rwork2, &lqn->rwork3));
-      } else if (is_dbfgs) {
+      } else if (is_dbfgs == PETSC_TRUE) {
         PetscCall(MatCreateDenseFromVecType(comm, vec_type, m, m, M, M, -1, NULL, &lqn->StY_triu));
         PetscCall(MatDuplicate(Sfull, MAT_SHARE_NONZERO_PATTERN, &lqn->BS));
         PetscCall(MatCreateVecs(lqn->StY_triu, &lqn->diag_vec, &lqn->rwork1));
@@ -186,12 +186,12 @@ static PetscErrorCode MatAllocate_LMVMDQN_Internal(Mat B)
         PetscCall(MatZeroEntries(lqn->YtS_triu));
         PetscCall(MatShift(lqn->YtS_triu, 1.0));
       }
-      if (lqn->use_recursive && (is_dbfgs || is_ddfp)) {
+      if (lqn->use_recursive == PETSC_TRUE && (is_dbfgs == PETSC_TRUE || is_ddfp == PETSC_TRUE)) {
         PetscCall(VecDuplicateVecs(lmvm->Xprev, lmvm->m, &lqn->PQ));
         PetscCall(VecDuplicate(lmvm->Xprev, &lqn->column_work2));
         PetscCall(PetscMalloc1(lmvm->m, &lqn->yts));
-        if (is_dbfgs) PetscCall(PetscMalloc1(lmvm->m, &lqn->stp));
-        else if (is_ddfp) PetscCall(PetscMalloc1(lmvm->m, &lqn->ytq));
+        if (is_dbfgs == PETSC_TRUE) PetscCall(PetscMalloc1(lmvm->m, &lqn->stp));
+        else if (is_ddfp == PETSC_TRUE) PetscCall(PetscMalloc1(lmvm->m, &lqn->ytq));
       }
       PetscCall(VecDuplicate(lqn->rwork2, &lqn->cyclic_work_vec));
       PetscCall(VecZeroEntries(lqn->rwork1));
@@ -229,12 +229,12 @@ static PetscErrorCode MatSetFromOptions_LMVMDQN(Mat B, PetscOptionItems PetscOpt
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATLMVMDQN, &is_dqn));
   PetscCall(MatSetFromOptions_LMVM(B, PetscOptionsObject));
   PetscOptionsHeadBegin(PetscOptionsObject, "Dense symmetric Broyden method for approximating SPD Jacobian actions");
-  if (is_dqn) {
+  if (is_dqn == PETSC_TRUE) {
     PetscCall(PetscOptionsEnum("-mat_lqn_type", "Implementation options for L-QN", "MatLMVMDenseType", MatLMVMDenseTypes, (PetscEnum)lqn->strategy, (PetscEnum *)&lqn->strategy, NULL));
-  } else if (is_dbfgs) {
+  } else if (is_dbfgs == PETSC_TRUE) {
     PetscCall(PetscOptionsBool("-mat_lbfgs_recursive", "Use recursive formulation for MatMult_LMVMDBFGS, instead of Cholesky", "", lqn->use_recursive, &lqn->use_recursive, NULL));
     PetscCall(PetscOptionsEnum("-mat_lbfgs_type", "Implementation options for L-BFGS", "MatLMVMDenseType", MatLMVMDenseTypes, (PetscEnum)lqn->strategy, (PetscEnum *)&lqn->strategy, NULL));
-  } else if (is_ddfp) {
+  } else if (is_ddfp == PETSC_TRUE) {
     PetscCall(PetscOptionsBool("-mat_ldfp_recursive", "Use recursive formulation for MatSolve_LMVMDDFP, instead of Cholesky", "", lqn->use_recursive, &lqn->use_recursive, NULL));
     PetscCall(PetscOptionsEnum("-mat_ldfp_type", "Implementation options for L-DFP", "MatLMVMDenseType", MatLMVMDenseTypes, (PetscEnum)lqn->strategy, (PetscEnum *)&lqn->strategy, NULL));
   } else {
@@ -276,7 +276,7 @@ static PetscErrorCode MatUpdate_LMVMDQN(Mat B, Vec X, Vec F)
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATLMVMDDFP, &is_ddfp));
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATLMVMDQN, &is_dqn));
   PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
-  if (lmvm->prev_set) {
+  if (lmvm->prev_set == PETSC_TRUE) {
     Vec         FX[2];
     PetscScalar dotFX[2];
     PetscScalar stFprev;
@@ -312,21 +312,21 @@ static PetscErrorCode MatUpdate_LMVMDQN(Mat B, Vec X, Vec F)
       lqn->needPQ   = PETSC_TRUE;
 
       if (h_old == m && lqn->strategy == MAT_LMVM_DENSE_REORDER) {
-        if (is_dqn) {
+        if (is_dqn == PETSC_TRUE) {
           PetscCall(MatMove_LR3(B, lqn->StY_triu, m - 1));
           PetscCall(MatMove_LR3(B, lqn->YtS_triu, m - 1));
-        } else if (is_dbfgs) {
+        } else if (is_dbfgs == PETSC_TRUE) {
           PetscCall(MatMove_LR3(B, lqn->StY_triu, m - 1));
-        } else if (is_ddfp) {
+        } else if (is_ddfp == PETSC_TRUE) {
           PetscCall(MatMove_LR3(B, lqn->YtS_triu, m - 1));
         } else {
           SETERRQ(PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_INCOMP, "MatUpdate_LMVMDQN is only available for dense derived types. (DBFGS, DDFP, DQN");
         }
       }
 
-      if (lqn->use_recursive && (is_dbfgs || is_ddfp)) lqn->yts[idx] = PetscRealPart(curvature);
+      if (lqn->use_recursive == PETSC_TRUE && (is_dbfgs == PETSC_TRUE || is_ddfp == PETSC_TRUE)) lqn->yts[idx] = PetscRealPart(curvature);
 
-      if (is_dqn || is_dbfgs) { /* implement the scheme of Byrd, Nocedal, and Schnabel to save a MatMultTranspose call in the common case the       *
+      if (is_dqn == PETSC_TRUE || is_dbfgs == PETSC_TRUE) { /* implement the scheme of Byrd, Nocedal, and Schnabel to save a MatMultTranspose call in the common case the       *
          * H_k is immediately applied to F after begin updated.   The S^T y computation can be split up as S^T (F - F_prev) */
         PetscInt     local_n;
         PetscScalar *StFprev;
@@ -338,7 +338,7 @@ static PetscErrorCode MatUpdate_LMVMDQN(Mat B, Vec X, Vec F)
         PetscCall(VecGetLocalSize(lqn->StFprev, &local_n));
         PetscCall(VecGetArrayAndMemType(lqn->StFprev, &StFprev, &memtype));
         if (local_n) {
-          if (PetscMemTypeHost(memtype)) {
+          if (PetscMemTypeHost(memtype) == PETSC_TRUE) {
             StFprev[idx] = stFprev;
           } else {
             PetscCall(PetscDeviceRegisterMemory(&stFprev, PETSC_MEMTYPE_HOST, 1 * sizeof(stFprev)));
@@ -367,7 +367,7 @@ static PetscErrorCode MatUpdate_LMVMDQN(Mat B, Vec X, Vec F)
         }
       }
 
-      if (is_ddfp || is_dqn) {
+      if (is_ddfp == PETSC_TRUE || is_dqn == PETSC_TRUE) {
         PetscInt YtSidx;
 
         YtSidx = (lqn->strategy == MAT_LMVM_DENSE_REORDER) ? history_index(m, lqn->num_updates, k) : idx;
@@ -384,9 +384,9 @@ static PetscErrorCode MatUpdate_LMVMDQN(Mat B, Vec X, Vec F)
         }
       }
 
-      if (is_dbfgs || is_dqn) {
+      if (is_dbfgs == PETSC_TRUE || is_dqn == PETSC_TRUE) {
         PetscCall(MatGetDiagonal(lqn->StY_triu, lqn->diag_vec));
-      } else if (is_ddfp) {
+      } else if (is_ddfp == PETSC_TRUE) {
         PetscCall(MatGetDiagonal(lqn->YtS_triu, lqn->diag_vec));
       } else {
         SETERRQ(PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_INCOMP, "MatUpdate_LMVMDQN is only available for dense derived types. (DBFGS, DDFP, DQN");
@@ -473,7 +473,7 @@ static PetscErrorCode MatCopy_LMVMDQN(Mat B, Mat M, MatStructure str)
   mlqn->max_seq_rejects  = blqn->max_seq_rejects;
   mlqn->use_recursive    = blqn->use_recursive;
   mlqn->needPQ           = blqn->needPQ;
-  if (blqn->allocated) {
+  if (blqn->allocated == PETSC_TRUE) {
     PetscCall(MatAllocate_LMVMDQN_Internal(M));
     PetscCall(PetscObjectTypeCompare((PetscObject)B, MATLMVMDBFGS, &is_dbfgs));
     PetscCall(PetscObjectTypeCompare((PetscObject)B, MATLMVMDDFP, &is_ddfp));
@@ -490,13 +490,13 @@ static PetscErrorCode MatCopy_LMVMDQN(Mat B, Mat M, MatStructure str)
     PetscCall(VecDestroyThenCopy(blqn->diag_vec, &mlqn->diag_vec));
     PetscCall(VecDestroyThenCopy(blqn->diag_vec_recycle_order, &mlqn->diag_vec_recycle_order));
     PetscCall(VecDestroyThenCopy(blqn->inv_diag_vec, &mlqn->inv_diag_vec));
-    if (blqn->use_recursive && (is_dbfgs || is_ddfp)) {
+    if (blqn->use_recursive == PETSC_TRUE && (is_dbfgs == PETSC_TRUE || is_ddfp == PETSC_TRUE)) {
       for (PetscInt i = 0; i < bdata->m; i++) {
         PetscCall(VecDestroyThenCopy(blqn->PQ[i], &mlqn->PQ[i]));
         mlqn->yts[i] = blqn->yts[i];
-        if (is_dbfgs) {
+        if (is_dbfgs == PETSC_TRUE) {
           mlqn->stp[i] = blqn->stp[i];
-        } else if (is_ddfp) {
+        } else if (is_ddfp == PETSC_TRUE) {
           mlqn->ytq[i] = blqn->ytq[i];
         }
       }
@@ -857,7 +857,7 @@ static PetscErrorCode MatMult_LMVMDBFGS(Mat B, Vec X, Vec Z)
   PetscCall(MatDQNApplyJ0Fwd(B, X, Z));
   if (!lbfgs->num_updates) PetscFunctionReturn(PETSC_SUCCESS); /* No updates stored yet */
 
-  if (lbfgs->use_recursive) {
+  if (lbfgs->use_recursive == PETSC_TRUE) {
     PetscDeviceContext dctx;
     PetscMemType       memtype;
     PetscScalar        stz, ytx, stp, sjtpi, yjtsi, *workscalar;
@@ -870,7 +870,7 @@ static PetscErrorCode MatMult_LMVMDBFGS(Mat B, Vec X, Vec Z)
 
     PetscCall(VecGetLocalSize(lbfgs->rwork1, &local_n));
 
-    if (lbfgs->needPQ) {
+    if (lbfgs->needPQ == PETSC_TRUE) {
       PetscInt oldest = oldest_update(m, k);
       for (i = oldest; i < k; ++i) {
         idx = recycle_index(m, i);
@@ -883,7 +883,7 @@ static PetscErrorCode MatMult_LMVMDBFGS(Mat B, Vec X, Vec Z)
           PetscInt idx_j = recycle_index(m, j);
           /* Copy yjtsi in device-aware manner */
           if (local_n) {
-            if (PetscMemTypeHost(memtype)) {
+            if (PetscMemTypeHost(memtype) == PETSC_TRUE) {
               yjtsi = workscalar[idx_j];
             } else {
               PetscCall(PetscDeviceRegisterMemory(&yjtsi, PETSC_MEMTYPE_HOST, sizeof(yjtsi)));
@@ -913,7 +913,7 @@ static PetscErrorCode MatMult_LMVMDBFGS(Mat B, Vec X, Vec Z)
       idx = recycle_index(m, i);
       /* Copy stz[i], ytx[i] in device-aware manner */
       if (local_n) {
-        if (PetscMemTypeHost(memtype)) {
+        if (PetscMemTypeHost(memtype) == PETSC_TRUE) {
           ytx = workscalar[idx];
         } else {
           PetscCall(PetscDeviceRegisterMemory(&ytx, PETSC_MEMTYPE_HOST, 1 * sizeof(ytx)));
@@ -1224,7 +1224,7 @@ static PetscErrorCode MatSolve_LMVMDDFP(Mat H, Vec F, Vec dX)
   PetscCall(MatDQNApplyJ0Inv(H, F, dX));
   if (!ldfp->num_updates) PetscFunctionReturn(PETSC_SUCCESS); /* No updates stored yet */
 
-  if (ldfp->use_recursive) {
+  if (ldfp->use_recursive == PETSC_TRUE) {
     PetscDeviceContext dctx;
     PetscMemType       memtype;
     PetscScalar        stf, ytx, ytq, yjtqi, sjtyi, *workscalar;
@@ -1238,7 +1238,7 @@ static PetscErrorCode MatSolve_LMVMDDFP(Mat H, Vec F, Vec dX)
 
     PetscInt oldest = oldest_update(m, k);
 
-    if (ldfp->needPQ) {
+    if (ldfp->needPQ == PETSC_TRUE) {
       PetscInt oldest = oldest_update(m, k);
       for (i = oldest; i < k; ++i) {
         idx = recycle_index(m, i);
@@ -1251,7 +1251,7 @@ static PetscErrorCode MatSolve_LMVMDDFP(Mat H, Vec F, Vec dX)
           PetscInt idx_j = recycle_index(m, j);
           /* Copy sjtyi in device-aware manner */
           if (local_n) {
-            if (PetscMemTypeHost(memtype)) {
+            if (PetscMemTypeHost(memtype) == PETSC_TRUE) {
               sjtyi = workscalar[idx_j];
             } else {
               PetscCall(PetscDeviceRegisterMemory(&sjtyi, PETSC_MEMTYPE_HOST, 1 * sizeof(sjtyi)));
@@ -1281,7 +1281,7 @@ static PetscErrorCode MatSolve_LMVMDDFP(Mat H, Vec F, Vec dX)
       idx = recycle_index(m, i);
       /* Copy stz[i], ytx[i] in device-aware manner */
       if (local_n) {
-        if (PetscMemTypeHost(memtype)) {
+        if (PetscMemTypeHost(memtype) == PETSC_TRUE) {
           stf = workscalar[idx];
         } else {
           PetscCall(PetscDeviceRegisterMemory(&stf, PETSC_MEMTYPE_HOST, sizeof(stf)));

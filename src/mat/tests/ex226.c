@@ -37,7 +37,7 @@ int main(int argc, char **argv)
 
   /************ 2D stencils ***************/
   PetscCall(PetscStrcmp(stencil, "2d5point", &equal));
-  if (equal) { /* 5-point stencil, 2D */
+  if (equal == PETSC_TRUE) { /* 5-point stencil, 2D */
     PetscCall(MatMPIAIJSetPreallocation(A, 5, NULL, 5, NULL));
     PetscCall(MatSeqAIJSetPreallocation(A, 5, NULL));
     PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
@@ -67,7 +67,7 @@ int main(int argc, char **argv)
     }
   }
   PetscCall(PetscStrcmp(stencil, "2d9point", &equal));
-  if (equal) { /* 9-point stencil, 2D */
+  if (equal == PETSC_TRUE) { /* 9-point stencil, 2D */
     PetscCall(MatMPIAIJSetPreallocation(A, 9, NULL, 9, NULL));
     PetscCall(MatSeqAIJSetPreallocation(A, 9, NULL));
     PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
@@ -113,7 +113,7 @@ int main(int argc, char **argv)
     }
   }
   PetscCall(PetscStrcmp(stencil, "2d9point2", &equal));
-  if (equal) { /* 9-point Cartesian stencil (width 2 per coordinate), 2D */
+  if (equal == PETSC_TRUE) { /* 9-point Cartesian stencil (width 2 per coordinate), 2D */
     PetscCall(MatMPIAIJSetPreallocation(A, 9, NULL, 9, NULL));
     PetscCall(MatSeqAIJSetPreallocation(A, 9, NULL));
     PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
@@ -159,7 +159,7 @@ int main(int argc, char **argv)
     }
   }
   PetscCall(PetscStrcmp(stencil, "2d13point", &equal));
-  if (equal) { /* 13-point Cartesian stencil (width 3 per coordinate), 2D */
+  if (equal == PETSC_TRUE) { /* 13-point Cartesian stencil (width 3 per coordinate), 2D */
     PetscCall(MatMPIAIJSetPreallocation(A, 13, NULL, 13, NULL));
     PetscCall(MatSeqAIJSetPreallocation(A, 13, NULL));
     PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
@@ -222,7 +222,7 @@ int main(int argc, char **argv)
   }
   /************ 3D stencils ***************/
   PetscCall(PetscStrcmp(stencil, "3d7point", &equal));
-  if (equal) { /* 7-point stencil, 3D */
+  if (equal == PETSC_TRUE) { /* 7-point stencil, 3D */
     PetscCall(MatMPIAIJSetPreallocation(A, 7, NULL, 7, NULL));
     PetscCall(MatSeqAIJSetPreallocation(A, 7, NULL));
     PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
@@ -260,7 +260,7 @@ int main(int argc, char **argv)
     }
   }
   PetscCall(PetscStrcmp(stencil, "3d13point", &equal));
-  if (equal) { /* 13-point stencil, 3D */
+  if (equal == PETSC_TRUE) { /* 13-point stencil, 3D */
     PetscCall(MatMPIAIJSetPreallocation(A, 13, NULL, 13, NULL));
     PetscCall(MatSeqAIJSetPreallocation(A, 13, NULL));
     PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
@@ -322,7 +322,7 @@ int main(int argc, char **argv)
     }
   }
   PetscCall(PetscStrcmp(stencil, "3d19point", &equal));
-  if (equal) { /* 19-point stencil, 3D */
+  if (equal == PETSC_TRUE) { /* 19-point stencil, 3D */
     PetscCall(MatMPIAIJSetPreallocation(A, 19, NULL, 19, NULL));
     PetscCall(MatSeqAIJSetPreallocation(A, 19, NULL));
     PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));
@@ -410,7 +410,7 @@ int main(int argc, char **argv)
     }
   }
   PetscCall(PetscStrcmp(stencil, "3d27point", &equal));
-  if (equal) { /* 27-point stencil, 3D */
+  if (equal == PETSC_TRUE) { /* 27-point stencil, 3D */
     PetscCall(MatMPIAIJSetPreallocation(A, 27, NULL, 27, NULL));
     PetscCall(MatSeqAIJSetPreallocation(A, 27, NULL));
     PetscCall(MatGetOwnershipRange(A, &Istart, &Iend));

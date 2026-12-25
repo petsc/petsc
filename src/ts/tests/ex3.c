@@ -130,7 +130,7 @@ int main(int argc, char **argv)
   /* set the right-hand side of U_t = RHSfunction(U,t) */
   PetscCall(TSSetRHSFunction(ts, NULL, (PetscErrorCode (*)(TS, PetscScalar, Vec, Vec, void *))RHSfunction, &appctx));
 
-  if (appctx.useAlhs) {
+  if (appctx.useAlhs == PETSC_TRUE) {
     /* set the left hand side matrix of Amat*U_t = rhs(U,t) */
 
     /* Note: this approach is incompatible with the finite differenced Jacobian set below because we can't restore the
@@ -154,7 +154,7 @@ int main(int argc, char **argv)
     PetscBool sundialstype = PETSC_FALSE;
     PetscCall(TSGetType(ts, &type));
     PetscCall(PetscObjectTypeCompare((PetscObject)ts, TSSUNDIALS, &sundialstype));
-    PetscCheck(!sundialstype || !appctx.useAlhs, PETSC_COMM_SELF, PETSC_ERR_SUP, "Cannot use Alhs formulation for TSSUNDIALS type");
+    PetscCheck(sundialstype == PETSC_FALSE || appctx.useAlhs == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Cannot use Alhs formulation for TSSUNDIALS type");
   }
 #endif
   /* Sets the initial solution */
@@ -236,7 +236,7 @@ PetscErrorCode Monitor(TS ts, PetscInt step, PetscReal time, Vec u, PetscCtx ctx
   PetscCall(VecRestoreArrayWrite(appctx->solution, &u_exact));
 
   /* Print debugging information if desired */
-  if (appctx->debug) {
+  if (appctx->debug == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Computed solution vector at time %g\n", (double)time));
     PetscCall(VecView(u, PETSC_VIEWER_STDOUT_SELF));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Exact solution vector\n"));
@@ -254,7 +254,7 @@ PetscErrorCode Monitor(TS ts, PetscInt step, PetscReal time, Vec u, PetscCtx ctx
   /*
      Print debugging information if desired
   */
-  if (appctx->debug) {
+  if (appctx->debug == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Error vector\n"));
     PetscCall(VecView(appctx->solution, PETSC_VIEWER_STDOUT_SELF));
   }
@@ -562,7 +562,7 @@ PetscErrorCode RHSfunction(TS ts, PetscReal t, Vec globalin, Vec globalout, Pets
   PetscCall(rhs(obj, soln, nz, obj->z, time)); /* setup of the By+g rhs */
 
   /* do a ksp solve to get the rhs for the ts problem */
-  if (obj->useAlhs) {
+  if (obj->useAlhs == PETSC_TRUE) {
     /* ksp_sol = ksp_rhs */
     PetscCall(VecCopy(obj->ksp_rhs, globalout));
   } else {

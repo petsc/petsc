@@ -18,7 +18,7 @@ int main(int argc, char **argv)
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-dim", &dim, &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Supply -dim option\n"));
     return 1;
   }
@@ -95,7 +95,7 @@ PetscErrorCode CreateSystem1d(DM dm, Mat *A, Vec *b)
       PetscScalar   val[3];
       PetscInt      idxLoc;
 
-      if (isFirstRank && e == start) {
+      if (isFirstRank == PETSC_TRUE && e == start) {
         /* Fix first pressure node to eliminate nullspace */
         idxLoc          = 0;
         pos[idxLoc].i   = e;
@@ -112,7 +112,7 @@ PetscErrorCode CreateSystem1d(DM dm, Mat *A, Vec *b)
         ++idxLoc;
       }
 
-      if (isFirstRank && e == start) {
+      if (isFirstRank == PETSC_TRUE && e == start) {
         pos[idxLoc].i   = e;
         pos[idxLoc].loc = DMSTAG_LEFT;
         pos[idxLoc].c   = 0;
@@ -125,7 +125,7 @@ PetscErrorCode CreateSystem1d(DM dm, Mat *A, Vec *b)
         val[idxLoc]     = 1.0; /* constant forcing */
         ++idxLoc;
       }
-      if (isLastRank && e == start + n - 1) {
+      if (isLastRank == PETSC_TRUE && e == start + n - 1) {
         /* Special case on right boundary (in addition to usual case) */
         pos[idxLoc].i   = e; /* This element in the 1d ordering */
         pos[idxLoc].loc = DMSTAG_RIGHT;
@@ -137,7 +137,7 @@ PetscErrorCode CreateSystem1d(DM dm, Mat *A, Vec *b)
     }
 
     for (e = start; e < start + n; ++e) {
-      if (isFirstRank && e == start) {
+      if (isFirstRank == PETSC_TRUE && e == start) {
         DMStagStencil row;
         PetscScalar   val;
 
@@ -184,7 +184,7 @@ PetscErrorCode CreateSystem1d(DM dm, Mat *A, Vec *b)
       }
 
       /* Additional velocity point (BC) on the right */
-      if (isLastRank && e == start + n - 1) {
+      if (isLastRank == PETSC_TRUE && e == start + n - 1) {
         DMStagStencil row;
         PetscScalar   val;
 
@@ -196,7 +196,7 @@ PetscErrorCode CreateSystem1d(DM dm, Mat *A, Vec *b)
       }
 
       /* Equation on pressure (element) variables */
-      if (isFirstRank && e == 0) {
+      if (isFirstRank == PETSC_TRUE && e == 0) {
         /* Fix first pressure node to eliminate nullspace */
         DMStagStencil row;
         PetscScalar   val;

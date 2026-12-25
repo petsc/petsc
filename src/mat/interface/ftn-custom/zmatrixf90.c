@@ -361,7 +361,7 @@ PETSC_EXTERN void matgetrowij_(Mat *mat, PetscInt *shift, PetscBool *sym, PetscB
   const PetscInt *IA, *JA;
   *ierr = MatGetRowIJ(*mat, *shift, *sym, *blockcompressed, n, &IA, &JA, done);
   if (*ierr) return;
-  if (!*done) return;
+  if (*done == PETSC_FALSE) return;
   *ierr = F90Array1dCreate((PetscInt *)IA, MPIU_INT, 1, *n + 1, ia PETSC_F90_2PTR_PARAM(iad));
   *ierr = F90Array1dCreate((PetscInt *)JA, MPIU_INT, 1, IA[*n], ja PETSC_F90_2PTR_PARAM(jad));
 }

@@ -148,7 +148,7 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, PetscScal
         uxx     = (2.0 * u - x[j][i - 1] - x[j][i + 1]) * hydhx;
         uyy     = (2.0 * u - x[j - 1][i] - x[j + 1][i]) * hxdhy;
         f[j][i] = D * (uxx + uyy) - (K * funcA(x[j][i], user) * PetscSqrtScalar(ux * ux + uy * uy) + funcU(&coords[j][i])) * hx * hy;
-        PetscCheck(!PetscIsInfOrNanScalar(f[j][i]), PETSC_COMM_SELF, PETSC_ERR_FP, "Invalid residual: %g", (double)PetscRealPart(f[j][i]));
+        PetscCheck(PetscIsInfOrNanScalar(f[j][i]) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_FP, "Invalid residual: %g", (double)PetscRealPart(f[j][i]));
       }
     }
   }
@@ -217,7 +217,7 @@ PetscErrorCode FormJacobianLocal(DMDALocalInfo *info, PetscScalar **x, Mat jac, 
         v[4]     = -D * hxdhy + K * A * hx * hy / (2.0 * normGradZ);
         col[4].j = j + 1;
         col[4].i = i;
-        for (k = 0; k < 5; ++k) PetscCheck(!PetscIsInfOrNanScalar(v[k]), PETSC_COMM_SELF, PETSC_ERR_FP, "Invalid residual: %g", (double)PetscRealPart(v[k]));
+        for (k = 0; k < 5; ++k) PetscCheck(PetscIsInfOrNanScalar(v[k]) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_FP, "Invalid residual: %g", (double)PetscRealPart(v[k]));
         PetscCall(MatSetValuesStencil(jac, 1, &row, 5, col, v, INSERT_VALUES));
       }
     }

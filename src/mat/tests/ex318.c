@@ -13,11 +13,11 @@ static PetscErrorCode CheckProductVecType(Mat C, Mat A, const char *what)
   PetscCall(MatGetType(A, &amtype));
   PetscCall(MatGetType(C, &cmtype));
   PetscCall(PetscStrcmp(amtype, cmtype, &same));
-  if (!same) PetscFunctionReturn(PETSC_SUCCESS);
+  if (same == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(MatGetVecType(A, &avtype));
   PetscCall(MatGetVecType(C, &cvtype));
   PetscCall(PetscStrcmp(avtype, cvtype, &same));
-  PetscCheck(same, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "%s has VecType %s, expected %s", what, cvtype, avtype);
+  PetscCheck(same == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "%s has VecType %s, expected %s", what, cvtype, avtype);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -162,7 +162,7 @@ int main(int argc, char **argv)
   PetscCall(MatDenseGetSubMatrix(C, PETSC_DECIDE, PETSC_DECIDE, 1, N, &P));
   PetscCall(MatGetVecType(P, &pvtype));
   PetscCall(PetscStrcmp(avtype, pvtype, &same));
-  PetscCheck(same, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "The submatrix has VecType %s, expected %s", pvtype, avtype);
+  PetscCheck(same == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "The submatrix has VecType %s, expected %s", pvtype, avtype);
 
   /* The columns of C are zero after the loop above, so adding back a column of A recovers it */
   for (j = 0; j < N - 1; j++) {
@@ -224,7 +224,7 @@ int main(int argc, char **argv)
     PetscCall(MatMatTransposeMult(A, A, MAT_REUSE_MATRIX, PETSC_DETERMINE, &C4));
     PetscCall(MatGetVecType(C4, &pvtype));
     PetscCall(PetscStrcmp(pvtype, VECSEQ, &same));
-    PetscCheck(same, PETSC_COMM_SELF, PETSC_ERR_PLIB, "The supplied dense result has VecType %s, expected %s", pvtype, VECSEQ);
+    PetscCheck(same == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "The supplied dense result has VecType %s, expected %s", pvtype, VECSEQ);
   }
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIDENSE, &same));
   if (same == PETSC_TRUE) {

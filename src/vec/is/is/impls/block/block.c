@@ -15,7 +15,7 @@ static PetscErrorCode ISDestroy_Block(IS is)
   IS_Block *sub = (IS_Block *)is->data;
 
   PetscFunctionBegin;
-  if (sub->allocated) PetscCall(PetscFree(sub->idx));
+  if (sub->allocated == PETSC_TRUE) PetscCall(PetscFree(sub->idx));
   PetscCall(PetscObjectComposeFunction((PetscObject)is, "ISBlockSetIndices_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)is, "ISBlockGetIndices_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)is, "ISBlockRestoreIndices_C", NULL));
@@ -43,7 +43,7 @@ static PetscErrorCode ISLocate_Block(IS is, PetscInt key, PetscInt *location)
     mkey += bs;
   }
   PetscCall(ISGetInfo(is, IS_SORTED, IS_LOCAL, PETSC_TRUE, &sorted));
-  if (sorted) {
+  if (sorted == PETSC_TRUE) {
     PetscCall(PetscFindInt(bkey, numIdx, sub->idx, location));
   } else {
     const PetscInt *idx = sub->idx;
@@ -133,7 +133,7 @@ static PetscErrorCode ISView_Block(IS is, PetscViewer viewer)
   n /= bs;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &ibinary));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscViewerFormat fmt;
 
     PetscCall(PetscViewerGetFormat(viewer, &fmt));
@@ -155,7 +155,7 @@ static PetscErrorCode ISView_Block(IS is, PetscViewer viewer)
       PetscBool isperm;
 
       PetscCall(ISGetInfo(is, IS_PERMUTATION, IS_GLOBAL, PETSC_FALSE, &isperm));
-      if (isperm) PetscCall(PetscViewerASCIIPrintf(viewer, "Block Index set is permutation\n"));
+      if (isperm == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "Block Index set is permutation\n"));
       PetscCall(PetscViewerASCIIPushSynchronized(viewer));
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "Block size %" PetscInt_FMT "\n", bs));
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "Number of block indices in set %" PetscInt_FMT "\n", n));
@@ -164,7 +164,7 @@ static PetscErrorCode ISView_Block(IS is, PetscViewer viewer)
       PetscCall(PetscViewerFlush(viewer));
       PetscCall(PetscViewerASCIIPopSynchronized(viewer));
     }
-  } else if (ibinary) PetscCall(ISView_Binary(is, viewer));
+  } else if (ibinary == PETSC_TRUE) PetscCall(ISView_Binary(is, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -191,7 +191,7 @@ static PetscErrorCode ISSortRemoveDups_Block(IS is)
   PetscCall(PetscLayoutGetLocalSize(is->map, &n));
   nb = n / bs;
   PetscCall(ISGetInfo(is, IS_SORTED, IS_LOCAL, PETSC_TRUE, &sorted));
-  if (sorted) {
+  if (sorted == PETSC_TRUE) {
     PetscCall(PetscSortedRemoveDupsInt(&nb, sub->idx));
   } else {
     PetscCall(PetscSortRemoveDupsInt(&nb, sub->idx));
@@ -237,7 +237,7 @@ static PetscErrorCode ISUniqueLocal_Block(IS is, PetscBool *flg)
   n /= bs;
   idx = sub->idx;
   PetscCall(ISGetInfo(is, IS_SORTED, IS_LOCAL, PETSC_TRUE, &sortedLocal));
-  if (!sortedLocal) {
+  if (sortedLocal == PETSC_FALSE) {
     PetscCall(PetscMalloc1(n, &idxcopy));
     PetscCall(PetscArraycpy(idxcopy, idx, n));
     PetscCall(PetscIntSortSemiOrdered(n, idxcopy));
@@ -263,7 +263,7 @@ static PetscErrorCode ISPermutationLocal_Block(IS is, PetscBool *flg)
   n /= bs;
   idx = sub->idx;
   PetscCall(ISGetInfo(is, IS_SORTED, IS_LOCAL, PETSC_TRUE, &sortedLocal));
-  if (!sortedLocal) {
+  if (sortedLocal == PETSC_FALSE) {
     PetscCall(PetscMalloc1(n, &idxcopy));
     PetscCall(PetscArraycpy(idxcopy, idx, n));
     PetscCall(PetscIntSortSemiOrdered(n, idxcopy));
@@ -365,7 +365,7 @@ static PetscErrorCode ISToGeneral_Block(IS inis)
   PetscCall(ISGetLocalSize(inis, &n));
   PetscCall(ISGetIndices(inis, &idx));
   if (bs == 1) {
-    PetscCopyMode mode = sub->allocated ? PETSC_OWN_POINTER : PETSC_USE_POINTER;
+    PetscCopyMode mode = sub->allocated == PETSC_TRUE ? PETSC_OWN_POINTER : PETSC_USE_POINTER;
     sub->allocated     = PETSC_FALSE; /* prevent deallocation when changing the subtype*/
     PetscCall(ISSetType(inis, ISGENERAL));
     PetscCall(ISGeneralSetIndices(inis, n, idx, mode));
@@ -460,7 +460,7 @@ static PetscErrorCode ISBlockSetIndices_Block(IS is, PetscInt bs, PetscInt n, co
   PetscCall(PetscLayoutDestroy(&is->map));
   is->map = map;
 
-  if (sub->allocated) PetscCall(PetscFree(sub->idx));
+  if (sub->allocated == PETSC_TRUE) PetscCall(PetscFree(sub->idx));
   if (mode == PETSC_COPY_VALUES) {
     PetscCall(PetscMalloc1(n, &sub->idx));
     PetscCall(PetscArraycpy(sub->idx, idx, n));

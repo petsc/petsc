@@ -140,7 +140,7 @@ PetscErrorCode DMMoabVecGetArray(DM dm, Vec vec, void *array)
   /* Get the real scalar array handle */
   varray = reinterpret_cast<PetscScalar **>(array);
 
-  if (vmoab->is_native_vec) {
+  if (vmoab->is_native_vec == PETSC_TRUE) {
     /* get the local representation of the arrays from Vectors */
     PetscCall(DMGetLocalVector(dm, &vmoab->local));
     PetscCall(DMGlobalToLocalBegin(dm, vec, INSERT_VALUES, vmoab->local));
@@ -217,7 +217,7 @@ PetscErrorCode DMMoabVecRestoreArray(DM dm, Vec vec, void *array)
   /* Get the real scalar array handle */
   varray = reinterpret_cast<PetscScalar **>(array);
 
-  if (vmoab->is_native_vec) {
+  if (vmoab->is_native_vec == PETSC_TRUE) {
     /* Get the Vec_MOAB struct for the original vector */
     PetscCall(PetscObjectQuery((PetscObject)vmoab->local, "MOABData", (PetscObject *)&moabdata));
     PetscCall(PetscContainerGetPointer(moabdata, &xmoab));
@@ -295,7 +295,7 @@ PetscErrorCode DMMoabVecGetArrayRead(DM dm, Vec vec, void *array)
   /* Get the real scalar array handle */
   varray = reinterpret_cast<PetscScalar **>(array);
 
-  if (vmoab->is_native_vec) {
+  if (vmoab->is_native_vec == PETSC_TRUE) {
     /* get the local representation of the arrays from Vectors */
     PetscCall(DMGetLocalVector(dm, &vmoab->local));
     PetscCall(DMGlobalToLocalBegin(dm, vec, INSERT_VALUES, vmoab->local));
@@ -365,7 +365,7 @@ PetscErrorCode DMMoabVecRestoreArrayRead(DM dm, Vec vec, void *array)
   /* Get the real scalar array handle */
   varray = reinterpret_cast<PetscScalar **>(array);
 
-  if (vmoab->is_native_vec) {
+  if (vmoab->is_native_vec == PETSC_TRUE) {
     /* Get the Vec_MOAB struct for the original vector */
     PetscCall(PetscObjectQuery((PetscObject)vmoab->local, "MOABData", (PetscObject *)&moabdata));
     PetscCall(PetscContainerGetPointer(moabdata, &xmoab));
@@ -421,7 +421,7 @@ static PetscErrorCode DMCreateVector_Moab_Private(DM dm, moab::Tag tag, const mo
   PetscCall(PetscNew(&vmoab));
   vmoab->is_native_vec = (gnative_vec > 0 ? PETSC_TRUE : PETSC_FALSE);
 
-  if (!vmoab->is_native_vec) {
+  if (vmoab->is_native_vec == PETSC_FALSE) {
     merr = moab::MB_SUCCESS;
     if (tag != 0) merr = mbiface->tag_get_name(tag, ttname);
     if (!ttname.length() || merr != moab::MB_SUCCESS) {
@@ -459,9 +459,9 @@ static PetscErrorCode DMCreateVector_Moab_Private(DM dm, moab::Tag tag, const mo
   vmoab->is_global_vec = is_global_vec;
   vmoab->tag_size      = dmmoab->bs;
 
-  if (vmoab->is_native_vec) {
+  if (vmoab->is_native_vec == PETSC_TRUE) {
     /* Create the PETSc Vector directly and attach our functions accordingly */
-    if (!is_global_vec) {
+    if (is_global_vec == PETSC_FALSE) {
       /* This is an MPI Vector with ghosted padding */
       PetscCall(VecCreateGhostBlock(((PetscObject)dm)->comm, dmmoab->bs, dmmoab->numFields * dmmoab->nloc, dmmoab->numFields * dmmoab->n, dmmoab->nghost, &dmmoab->gsindices[dmmoab->nloc], vec));
     } else {
@@ -484,7 +484,7 @@ static PetscErrorCode DMCreateVector_Moab_Private(DM dm, moab::Tag tag, const mo
       Query MOAB mesh to check if there are any ghosted entities
         -> if we do, create a ghosted vector to map correctly to the same layout
         -> else, create a non-ghosted parallel vector */
-    if (!is_global_vec) {
+    if (is_global_vec == PETSC_FALSE) {
       /* This is an MPI Vector with ghosted padding */
       PetscCall(VecCreateGhostBlockWithArray(((PetscObject)dm)->comm, dmmoab->bs, dmmoab->numFields * dmmoab->nloc, dmmoab->numFields * dmmoab->n, dmmoab->nghost, &dmmoab->gsindices[dmmoab->nloc], data_ptr, vec));
     } else {
@@ -604,7 +604,7 @@ static PetscErrorCode DMVecCtxDestroy_Moab(PetscCtxRt ctx)
 
   PetscFunctionBegin;
   /* Tag was created via a call to VecDuplicate, delete the underlying tag in MOAB */
-  if (vmoab->new_tag && vmoab->tag) PetscCallMOAB(vmoab->mbiface->tag_delete(vmoab->tag));
+  if (vmoab->new_tag == PETSC_TRUE && vmoab->tag) PetscCallMOAB(vmoab->mbiface->tag_delete(vmoab->tag));
   delete vmoab->tag_range;
   vmoab->tag     = NULL;
   vmoab->mbiface = NULL;

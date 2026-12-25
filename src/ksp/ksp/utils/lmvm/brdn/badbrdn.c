@@ -261,7 +261,7 @@ static PetscErrorCode BadBroydenCompactProductsUpdate(Mat B, MatLMVMMode mode)
     PetscCall(MatLMVMGetUpdatedProducts(B, Y_t, Y_t, LMBLOCK_STRICT_UPPER_TRIANGLE, &YtY));
     PetscCall(LMProductsGetLocalMatrix(YtB0S, &ytbs_local, NULL, NULL));
     PetscCall(LMProductsGetLocalMatrix(YtY, &yty_local, NULL, NULL));
-    if (local_is_nonempty) {
+    if (local_is_nonempty == PETSC_TRUE) {
       PetscCall(MatSetUnfactored(ytbsmyty_local));
       PetscCall(MatCopy(yty_local, ytbsmyty_local, SAME_NONZERO_PATTERN));
       PetscCall(MatTranspose(ytbsmyty_local, MAT_INPLACE_MATRIX, &ytbsmyty_local));

@@ -86,7 +86,7 @@ int main(int argc, char **argv)
   PetscCall(VecTaggerGetBlockSize(tagger, &bs));
 
   PetscCall(VecTaggerComputeBoxes(tagger, vec, &nint, &boxes, &listed));
-  if (listed) {
+  if (listed == PETSC_TRUE) {
     PetscViewer viewer = NULL;
 
     PetscCall(PetscOptionsCreateViewer(comm, NULL, NULL, "-vec_tagger_boxes_view", &viewer, NULL, NULL));
@@ -94,7 +94,7 @@ int main(int argc, char **argv)
       PetscBool isascii;
 
       PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-      if (isascii) {
+      if (isascii == PETSC_TRUE) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "Num boxes: %" PetscInt_FMT "\n", nint));
         PetscCall(PetscViewerASCIIPushTab(viewer));
         for (i = 0, k = 0; i < nint; i++) {

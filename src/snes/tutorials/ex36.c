@@ -230,7 +230,7 @@ static PetscErrorCode CompareView(Vec u)
   PetscCall(PetscObjectGetOptions((PetscObject)dm, &options));
   PetscCall(PetscObjectGetOptionsPrefix((PetscObject)dm, &prefix));
   PetscCall(PetscOptionsCreateViewer(PetscObjectComm((PetscObject)dm), options, prefix, "-compare_view", &viewer, &format, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(DMGetGlobalVector(dm, &exact));
     PetscCall(DMComputeExactSolution(dm, 0.0, exact, NULL));
     v[0] = u;

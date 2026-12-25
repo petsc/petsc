@@ -11,7 +11,7 @@ static PetscErrorCode MatMPIAIJSetPreallocation_MPIAIJViennaCL(Mat B, PetscInt d
   PetscFunctionBegin;
   PetscCall(PetscLayoutSetUp(B->rmap));
   PetscCall(PetscLayoutSetUp(B->cmap));
-  if (!B->preallocated) {
+  if (B->preallocated == PETSC_FALSE) {
     /* Explicitly create the two MATSEQAIJVIENNACL matrices. */
     PetscCall(MatCreate(PETSC_COMM_SELF, &b->A));
     PetscCall(MatSetSizes(b->A, B->rmap->n, B->cmap->n, B->rmap->n, B->cmap->n));
@@ -34,7 +34,7 @@ static PetscErrorCode MatAssemblyEnd_MPIAIJViennaCL(Mat A, MatAssemblyType mode)
   PetscFunctionBegin;
   PetscCall(MatAssemblyEnd_MPIAIJ(A, mode));
   PetscCall(PetscObjectTypeCompare((PetscObject)b->lvec, VECSEQVIENNACL, &v));
-  if (!v) {
+  if (v == PETSC_FALSE) {
     PetscInt m;
     PetscCall(VecGetSize(b->lvec, &m));
     PetscCall(VecDestroy(&b->lvec));

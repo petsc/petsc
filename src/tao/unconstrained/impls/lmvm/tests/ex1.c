@@ -35,7 +35,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-cuda", &cuda, &flg));
   PetscOptionsEnd();
 
-  if (cuda) {
+  if (cuda == PETSC_TRUE) {
     VecType vec_type;
     PetscCall(VecCreateSeqCUDA(PETSC_COMM_WORLD, N, &ctx.b));
     PetscCall(VecGetType(ctx.b, &vec_type));

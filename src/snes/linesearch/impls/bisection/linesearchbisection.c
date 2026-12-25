@@ -55,7 +55,7 @@ static PetscErrorCode SNESLineSearchApply_Bisection(SNESLineSearch linesearch)
     PetscCall(VecDot(G, Y, &fty));
   }
   /* check whether sign changes in interval */
-  if (!PetscIsInfOrNanScalar(fty) && (PetscRealPart(fty_left * fty) > 0.0)) {
+  if (PetscIsInfOrNanScalar(fty) == PETSC_FALSE && (PetscRealPart(fty_left * fty) > 0.0)) {
     /* no change of sign: accept full step */
     if (monitor) {
       PetscCall(PetscViewerASCIIAddTab(monitor, ((PetscObject)linesearch)->tablevel));
@@ -69,14 +69,14 @@ static PetscErrorCode SNESLineSearchApply_Bisection(SNESLineSearch linesearch)
 
     while (PETSC_TRUE) {
       /* check for infinity or NaN */
-      if (PetscIsInfOrNanScalar(fty)) {
+      if (PetscIsInfOrNanScalar(fty) == PETSC_TRUE) {
         if (monitor) {
           PetscCall(PetscViewerASCIIAddTab(monitor, ((PetscObject)linesearch)->tablevel));
           PetscCall(PetscViewerASCIIPrintf(monitor, "      Line search fty is infinity or NaN!\n"));
           PetscCall(PetscViewerASCIISubtractTab(monitor, ((PetscObject)linesearch)->tablevel));
         }
-        PetscCheck(!snes->errorifnotconverged, PetscObjectComm((PetscObject)snes), PETSC_ERR_CONV_FAILED, "infinity or NaN in function evaluation");
-        if (snes->functiondomainerror) {
+        PetscCheck(snes->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)snes), PETSC_ERR_CONV_FAILED, "infinity or NaN in function evaluation");
+        if (snes->functiondomainerror == PETSC_TRUE) {
           PetscCall(SNESLineSearchSetReason(linesearch, SNES_LINESEARCH_FAILED_FUNCTION_DOMAIN));
           snes->functiondomainerror = PETSC_FALSE;
         } else PetscCall(SNESLineSearchSetReason(linesearch, SNES_LINESEARCH_FAILED_NANORINF));
@@ -171,8 +171,8 @@ static PetscErrorCode SNESLineSearchApply_Bisection(SNESLineSearch linesearch)
   /* post-check */
   PetscCall(SNESLineSearchSetLambda(linesearch, lambda));
   PetscCall(SNESLineSearchPostCheck(linesearch, X, Y, W, &changed_y, &changed_w));
-  if (changed_y) {
-    if (!changed_w) PetscCall(VecWAXPY(W, -lambda, Y, X));
+  if (changed_y == PETSC_TRUE) {
+    if (changed_w == PETSC_FALSE) PetscCall(VecWAXPY(W, -lambda, Y, X));
     if (linesearch->ops->viproject) PetscCall((*linesearch->ops->viproject)(snes, W));
   }
 

@@ -169,7 +169,7 @@ PetscErrorCode ini_bou(Vec X, AppCtx *user)
      in the y-direction. We only modify mux here
   */
   mux = user->mux = coors[0][M / 2 + 10].x; /* For -pi < x < pi, this should be some angle between 0 and pi/2 */
-  if (user->nonoiseinitial) {
+  if (user->nonoiseinitial == PETSC_TRUE) {
     for (i = xs; i < xs + xm; i++) {
       for (j = ys; j < ys + ym; j++) {
         xi = coors[j][i].x;

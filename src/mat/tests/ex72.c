@@ -44,9 +44,9 @@ int main(int argc, char **argv)
   PetscOptionsBegin(PETSC_COMM_WORLD, NULL, "Matrix Market example options", "");
   {
     PetscCall(PetscOptionsString("-fin", "Input Matrix Market file", "", filein, filein, sizeof(filein), &flag));
-    PetscCheck(flag, PETSC_COMM_SELF, PETSC_ERR_USER_INPUT, "Please use -fin <filename> to specify the input file name!");
+    PetscCheck(flag == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER_INPUT, "Please use -fin <filename> to specify the input file name!");
     PetscCall(PetscOptionsString("-fout", "Output file in PETSc sparse binary format", "", fileout, fileout, sizeof(fileout), &flag));
-    PetscCheck(flag, PETSC_COMM_SELF, PETSC_ERR_USER_INPUT, "Please use -fout <filename> to specify the output file name!");
+    PetscCheck(flag == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER_INPUT, "Please use -fout <filename> to specify the output file name!");
     PetscCall(PetscOptionsBool("-aij_only", "Use MATAIJ for all cases", "", aijonly, &aijonly, NULL));
     PetscCall(PetscOptionsFList("-permute", "Permute matrix and vector to solving in new ordering", "", MatOrderingList, ordering, ordering, sizeof(ordering), &permute));
   }
@@ -69,7 +69,7 @@ int main(int argc, char **argv)
   PetscCall(PetscFClose(PETSC_COMM_SELF, file));
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "M: %" PetscInt_FMT ", N: %" PetscInt_FMT ", nnz: %" PetscInt_FMT "\n", M, N, nz));
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "Reading matrix completes.\n"));
-  if (permute) {
+  if (permute == PETSC_TRUE) {
     Mat Aperm;
     PetscCall(MatGetOrdering(A, ordering, &rowperm, &colperm));
     PetscCall(MatPermute(A, rowperm, colperm, &Aperm));
@@ -78,17 +78,17 @@ int main(int argc, char **argv)
   }
 
   /* Write out matrix */
-  PetscCall(PetscPrintf(PETSC_COMM_SELF, "Writing matrix to binary file %s using PETSc %s format ...\n", fileout, (symmetric && !aijonly) ? "SBAIJ" : "AIJ"));
+  PetscCall(PetscPrintf(PETSC_COMM_SELF, "Writing matrix to binary file %s using PETSc %s format ...\n", fileout, (symmetric == PETSC_TRUE && aijonly == PETSC_FALSE) ? "SBAIJ" : "AIJ"));
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_SELF, fileout, FILE_MODE_WRITE, &view));
   PetscCall(MatView(A, view));
   PetscCall(PetscViewerDestroy(&view));
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "Writing matrix completes.\n"));
   PetscCall(MatGetInfo(A, MAT_GLOBAL_SUM, &info));
-  if (symmetric && aijonly) {
+  if (symmetric == PETSC_TRUE && aijonly == PETSC_TRUE) {
     /* -aij_only expands a symmetric MM matrix to the full matrix; A does not carry the symmetric flag, so MatIsSymmetric() forms its transpose and compares, confirming both triangles were stored rather than only the lower one */
     PetscCall(MatIsSymmetric(A, 0.0, &flag));
-    PetscCheck(flag, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Symmetric MM matrix was not read as a full symmetric AIJ Mat");
-  } else PetscCheck(info.nz_used == (!skew ? nz : 2 * nz), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Different number of nonzeros in MM matrix and PETSc Mat, %" PetscInt_FMT " != %g", nz, (double)info.nz_used);
+    PetscCheck(flag == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Symmetric MM matrix was not read as a full symmetric AIJ Mat");
+  } else PetscCheck(info.nz_used == (skew == PETSC_FALSE ? nz : 2 * nz), PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Different number of nonzeros in MM matrix and PETSc Mat, %" PetscInt_FMT " != %g", nz, (double)info.nz_used);
   PetscCall(MatDestroy(&A));
   PetscCall(ISDestroy(&rowperm));
   PetscCall(ISDestroy(&colperm));

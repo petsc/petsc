@@ -91,7 +91,7 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
     options->func = x2_x4;
     break;
   default:
-    PetscCheck(flg, comm, PETSC_ERR_ARG_WRONG, "Cannot handle function \"%s\"", FunctionTypes[func]);
+    PetscCheck(flg == PETSC_TRUE, comm, PETSC_ERR_ARG_WRONG, "Cannot handle function \"%s\"", FunctionTypes[func]);
   }
   PetscOptionsEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -118,7 +118,7 @@ static PetscErrorCode CreateDiscretization(DM dm, AppCtx *user)
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, NULL));
   PetscCall(DMPlexGetCellType(dm, cStart, &ct));
-  if (user->fv) {
+  if (user->fv == PETSC_TRUE) {
     PetscCall(PetscFVCreate(PETSC_COMM_SELF, &fv));
     PetscCall(PetscObjectSetName((PetscObject)fv, "fv"));
     PetscCall(PetscFVSetNumComponents(fv, 1));
@@ -146,7 +146,7 @@ static PetscErrorCode CreateDiscretization(DM dm, AppCtx *user)
     PetscCall(PetscFEDestroy(&fe));
   }
   PetscCall(DMCreateDS(dm));
-  if (user->fv) {
+  if (user->fv == PETSC_TRUE) {
     DMLabel  label;
     PetscInt values[1] = {1};
 
@@ -318,7 +318,7 @@ static PetscErrorCode TestParticlesToField(DM sw, DM dm, Vec fhat, AppCtx *user)
   PetscCall(VecViewFromOptions(fhat, NULL, "-fhat_view"));
   PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "L2 projection mass: %20.10e, x-momentum: %20.10e, energy: %20.10e.\n", fmoments[0], fmoments[1], fmoments[2]));
   for (PetscInt m = 0; m < user->Nm; ++m) {
-    if (user->pass) {
+    if (user->pass == PETSC_TRUE) {
       if (PetscAbsReal((fmoments[m] - pmoments[m]) / fmoments[m]) > user->mtol) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "p  projection mass: %20.10e, x-momentum: %20.10e, energy: %20.10e.\n", pmoments[0], pmoments[1], pmoments[2]));
     } else {
       PetscCheck(PetscAbsReal((fmoments[m] - pmoments[m]) / fmoments[m]) <= user->mtol, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Moment %" PetscInt_FMT " error too large %g > %g", m, PetscAbsReal((fmoments[m] - pmoments[m]) / fmoments[m]),
@@ -344,7 +344,7 @@ static PetscErrorCode TestFieldToParticles(DM sw, DM dm, Vec fhat, AppCtx *user)
   PetscCall(computeFieldMoments(dm, fhat, fmoments, user));
   PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "L2 projection mass: %20.10e, x-momentum: %20.10e, energy: %20.10e.\n", fmoments[0], fmoments[1], fmoments[2]));
   for (PetscInt m = 0; m < user->Nm; ++m) {
-    if (user->pass) {
+    if (user->pass == PETSC_TRUE) {
       if (PetscAbsReal((fmoments[m] - pmoments[m]) / fmoments[m]) > user->mtol) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "p  projection mass: %20.10e, x-momentum: %20.10e, energy: %20.10e.\n", pmoments[0], pmoments[1], pmoments[2]));
     } else {
       PetscCheck(PetscAbsReal((fmoments[m] - pmoments[m]) / fmoments[m]) <= user->mtol, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Moment %" PetscInt_FMT " error too large %g > %g", m, PetscAbsReal((fmoments[m] - pmoments[m]) / fmoments[m]),
@@ -395,7 +395,7 @@ int main(int argc, char *argv[])
   PetscCall(TestFieldToParticles(sw, subdm, fhat, &user));
   PetscCall(DMRestoreGlobalVector(subdm, &fhat));
 
-  if (user.grad) {
+  if (user.grad == PETSC_TRUE) {
     DM dmGrad, gsubdm;
     IS gsubis;
 

@@ -345,7 +345,7 @@ inline PetscErrorCode VecMPI_CUPM<T>::SetValuesCOO(Vec x, const PetscScalar v[],
     const auto xv        = imode == INSERT_VALUES ? DeviceArrayWrite(dctx, x).data() : DeviceArrayReadWrite(dctx, x).data();
     auto       vv        = const_cast<PetscScalar *>(v);
 
-    if (PetscMemTypeHost(v_memtype)) {
+    if (PetscMemTypeHost(v_memtype) == PETSC_TRUE) {
       const auto size = vmpi->coo_n;
 
       /* If user gave v[] in host, we might need to copy it to device if any */
@@ -371,7 +371,7 @@ inline PetscErrorCode VecMPI_CUPM<T>::SetValuesCOO(Vec x, const PetscScalar v[],
     /* Add received remote entries */
     if (const auto nnz2 = vmpi->nnz2) PetscCall(PetscCUPMLaunchKernel1D(nnz2, 0, stream, kernels::add_remote_coo_values, recvbuf_d, nnz2, vcu->imap2_d, vcu->jmap2_d, vcu->perm2_d, xv));
 
-    if (PetscMemTypeHost(v_memtype)) PetscCall(PetscDeviceFree(dctx, vv));
+    if (PetscMemTypeHost(v_memtype) == PETSC_TRUE) PetscCall(PetscDeviceFree(dctx, vv));
     PetscCall(PetscDeviceContextSynchronize(dctx));
   }
   PetscFunctionReturn(PETSC_SUCCESS);

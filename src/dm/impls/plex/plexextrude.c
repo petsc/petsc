@@ -85,7 +85,7 @@ PetscErrorCode DMPlexExtrude(DM dm, PetscInt layers, PetscReal thickness, PetscB
   // Handle periodic viewing
   PetscCall(PetscOptionsGetBool(options, ((PetscObject)dm)->prefix, "-dm_plex_periodic_cut", &cutMarker, NULL));
   PetscCall(DMPlexTransformExtrudeGetPeriodic(tr, &periodic));
-  if (periodic && cutMarker) {
+  if (periodic == PETSC_TRUE && cutMarker == PETSC_TRUE) {
     DMLabel  cutLabel;
     PetscInt dim, pStart, pEnd;
 

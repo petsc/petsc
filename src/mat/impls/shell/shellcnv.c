@@ -203,7 +203,7 @@ static PetscErrorCode MatProductSetFromOptions_CF(Mat D)
   A = D->product->A;
   B = D->product->B;
   PetscCall(MatIsShell(A, &flg));
-  if (!flg) PetscFunctionReturn(PETSC_SUCCESS);
+  if (flg == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectQueryFunction((PetscObject)A, "MatProductSetFromOptions_anytype_C", &Af));
   if (Af == MatProductSetFromOptions_CF) PetscCall(MatShellGetContext(A, &Ain));
   else PetscFunctionReturn(PETSC_SUCCESS);
@@ -224,7 +224,7 @@ PetscErrorCode MatConvertFrom_Shell(Mat A, MatType newtype, MatReuse reuse, Mat 
 
   PetscFunctionBegin;
   PetscCall(PetscStrcmp(newtype, MATSHELL, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only conversion to MATSHELL");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only conversion to MATSHELL");
   if (reuse == MAT_INITIAL_MATRIX) {
     PetscCall(PetscObjectReference((PetscObject)A));
     PetscCall(MatCreateShell(PetscObjectComm((PetscObject)A), A->rmap->n, A->cmap->n, A->rmap->N, A->cmap->N, A, &M));

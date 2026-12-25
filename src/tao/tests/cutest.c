@@ -14,10 +14,10 @@ static PetscErrorCode CheckHessian(Mat H, Mat reference, PetscBool mult, PetscIn
 
   PetscFunctionBeginUser;
   for (PetscInt transpose = 0; transpose < 2; ++transpose) {
-    if (mult) {
+    if (mult == PETSC_TRUE) {
       if (transpose) PetscCall(MatMultTransposeEqual(reference, H, nvec, &match));
       else PetscCall(MatMultEqual(reference, H, nvec, &match));
-      PetscCheck(match, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Hessian%s mismatch at point %" PetscInt_FMT " (%s); rerun with -cutest_check_type matrix to display the matrices", transpose ? " transpose" : "", point, stage);
+      PetscCheck(match == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Hessian%s mismatch at point %" PetscInt_FMT " (%s); rerun with -cutest_check_type matrix to display the matrices", transpose ? " transpose" : "", point, stage);
       continue;
     }
     if (transpose) PetscCall(MatComputeOperatorTranspose(H, MATDENSE, &computed));
@@ -26,8 +26,8 @@ static PetscErrorCode CheckHessian(Mat H, Mat reference, PetscBool mult, PetscIn
     PetscCall(MatNorm(computed, NORM_FROBENIUS, &norm));
     PetscCall(MatAXPY(difference, -1.0, reference, DIFFERENT_NONZERO_PATTERN));
     PetscCall(MatNorm(difference, NORM_FROBENIUS, &error));
-    match = (PetscBool)(!PetscIsInfOrNanReal(norm) && !PetscIsInfOrNanReal(error) && error <= 100.0 * PETSC_MACHINE_EPSILON * PetscMax(norm, 1.0));
-    if (!match) {
+    match = (PetscBool)(PetscIsInfOrNanReal(norm) == PETSC_FALSE && PetscIsInfOrNanReal(error) == PETSC_FALSE && error <= 100.0 * PETSC_MACHINE_EPSILON * PetscMax(norm, 1.0));
+    if (match == PETSC_FALSE) {
       PetscViewer viewer = PETSC_VIEWER_STDOUT_SELF;
 
       PetscCall(PetscViewerASCIIPrintf(viewer, "Hessian%s mismatch at point %" PetscInt_FMT " (%s)\nComputed Hessian:\n", transpose ? " transpose" : "", point, stage));
@@ -38,7 +38,7 @@ static PetscErrorCode CheckHessian(Mat H, Mat reference, PetscBool mult, PetscIn
       PetscCall(MatView(difference, viewer));
       PetscCall(PetscViewerFlush(viewer));
     }
-    PetscCheck(match, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Hessian%s mismatch at point %" PetscInt_FMT " (%s): error %g, computed norm %g", transpose ? " transpose" : "", point, stage, (double)error, (double)norm);
+    PetscCheck(match == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Hessian%s mismatch at point %" PetscInt_FMT " (%s): error %g, computed norm %g", transpose ? " transpose" : "", point, stage, (double)error, (double)norm);
     PetscCall(PetscInfo(H, "Point %" PetscInt_FMT " (%s): relative Hessian%s difference %g\n", point, stage, transpose ? " transpose" : "", (double)(error / PetscMax(norm, 1.0))));
     PetscCall(MatDestroy(&computed));
     PetscCall(MatDestroy(&difference));

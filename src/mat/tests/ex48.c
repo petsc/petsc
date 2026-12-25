@@ -100,7 +100,7 @@ int main(int argc, char **args)
     PetscCall(MatGetValues(A, 2, rows, 2, cols, vals1));
     PetscCall(MatGetValues(B, 2, rows, 2, cols, vals2));
     PetscCall(PetscArraycmp(vals1, vals2, 4, &flg));
-    if (!flg) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Error: MatGetValues bs = %" PetscInt_FMT "\n", bs));
+    if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Error: MatGetValues bs = %" PetscInt_FMT "\n", bs));
   }
 
   /* Test MatMult(), MatMultAdd() */
@@ -117,31 +117,31 @@ int main(int argc, char **args)
 
   /* Test MatMult() */
   PetscCall(MatMultEqual(A, B, 10, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Error: MatMult()\n"));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Error: MatMult()\n"));
 
   /* Test MatMultAdd() */
   PetscCall(MatMultAddEqual(A, B, 10, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Error: MatMultAdd()\n"));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Error: MatMultAdd()\n"));
 
   /* Test MatMultTranspose() */
   PetscCall(MatMultTransposeEqual(A, B, 10, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Error: MatMultTranspose()\n"));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Error: MatMultTranspose()\n"));
 
   /* Test MatMultTransposeAdd() */
   PetscCall(MatMultTransposeAddEqual(A, B, 10, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Error: MatMultTransposeAdd()\n"));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Error: MatMultTransposeAdd()\n"));
 
   /* Test MatMatMult() */
   PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, M, 40, NULL, &C));
   PetscCall(MatSetRandom(C, rdm));
   PetscCall(MatMatMult(A, C, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &D));
   PetscCall(MatMatMultEqual(A, C, D, 40, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Error: MatMatMult()\n"));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Error: MatMatMult()\n"));
   PetscCall(MatDestroy(&D));
   PetscCall(MatCreateSeqDense(PETSC_COMM_SELF, M, 40, NULL, &D));
   PetscCall(MatMatMult(A, C, MAT_REUSE_MATRIX, PETSC_DETERMINE, &D));
   PetscCall(MatMatMultEqual(A, C, D, 40, &flg));
-  if (!flg) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Error: MatMatMult()\n"));
+  if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Error: MatMatMult()\n"));
 
   /* Do LUFactor() on both the matrices */
   PetscCall(PetscMalloc1(M, &idx));

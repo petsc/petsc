@@ -48,11 +48,11 @@ int main(int argc, char **args)
     PetscCall(MatViewFromOptions(B, NULL, "-output_baij"));
     PetscCall(MatViewFromOptions(C, NULL, "-output_sbaij"));
     PetscCall(MatMultEqual(D, A, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "A != D");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "A != D");
     PetscCall(MatMultEqual(D, B, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "B != D");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "B != D");
     PetscCall(MatMultEqual(D, C, 10, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "C != D");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "C != D");
     PetscCall(MatDestroy(&C));
     PetscCall(MatDestroy(&B));
     PetscCall(MatDestroy(&A));

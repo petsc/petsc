@@ -131,7 +131,7 @@ PetscErrorCode PetscGlobusAuthorize(MPI_Comm comm, char access_token[], size_t t
     close(sock);
 
     PetscCall(PetscPullJSONValue(buff, "access_token", access_token, tokensize, &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_LIB, "Globus did not return access token");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_LIB, "Globus did not return access token");
 
     PetscCall(PetscPrintf(comm, "Here is your Globus access token, save it in a save place, in the future you can run PETSc\n"));
     PetscCall(PetscPrintf(comm, "programs with the option -globus_access_token %s\n", access_token));
@@ -176,7 +176,7 @@ PetscErrorCode PetscGlobusGetTransfers(MPI_Comm comm, const char access_token[],
       PetscBool set;
       char      accesstoken[4096];
       PetscCall(PetscOptionsGetString(NULL, NULL, "-globus_access_token", accesstoken, sizeof(accesstoken), &set));
-      PetscCheck(set, PETSC_COMM_SELF, PETSC_ERR_USER, "Pass in Globus accesstoken or use -globus_access_token XXX");
+      PetscCheck(set == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "Pass in Globus accesstoken or use -globus_access_token XXX");
       PetscCall(PetscStrlcat(head, accesstoken, sizeof(head)));
     }
     PetscCall(PetscStrlcat(head, "\r\n", sizeof(head)));
@@ -220,7 +220,7 @@ PetscErrorCode PetscGlobusUpload(MPI_Comm comm, const char access_token[], const
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   if (rank == 0) {
     PetscCall(PetscTestFile(filename, 'r', &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to find file: %s", filename);
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to find file: %s", filename);
 
     PetscCall(PetscStrncpy(head, "Authorization : Globus-Goauthtoken ", sizeof(head)));
     if (access_token) {
@@ -229,7 +229,7 @@ PetscErrorCode PetscGlobusUpload(MPI_Comm comm, const char access_token[], const
       PetscBool set;
       char      accesstoken[4096];
       PetscCall(PetscOptionsGetString(NULL, NULL, "-globus_access_token", accesstoken, sizeof(accesstoken), &set));
-      PetscCheck(set, PETSC_COMM_SELF, PETSC_ERR_USER, "Pass in Globus accesstoken or use -globus_access_token XXX");
+      PetscCheck(set == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "Pass in Globus accesstoken or use -globus_access_token XXX");
       PetscCall(PetscStrlcat(head, accesstoken, sizeof(head)));
     }
     PetscCall(PetscStrlcat(head, "\r\n", sizeof(head)));
@@ -241,7 +241,7 @@ PetscErrorCode PetscGlobusUpload(MPI_Comm comm, const char access_token[], const
     PetscCall(PetscSSLDestroyContext(ctx));
     close(sock);
     PetscCall(PetscPullJSONValue(buff, "value", submission_id, sizeof(submission_id), &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_LIB, "Globus did not return submission id");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_LIB, "Globus did not return submission id");
 
     /* build JSON body of transfer request */
     PetscCall(PetscStrncpy(body, "{", sizeof(body)));
@@ -278,9 +278,9 @@ PetscErrorCode PetscGlobusUpload(MPI_Comm comm, const char access_token[], const
     PetscCall(PetscSSLDestroyContext(ctx));
     close(sock);
     PetscCall(PetscPullJSONValue(buff, "code", submission_id, sizeof(submission_id), &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_LIB, "Globus did not return code on transfer");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_LIB, "Globus did not return code on transfer");
     PetscCall(PetscStrcmp(submission_id, "Accepted", &found));
-    PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_LIB, "Globus did not accept transfer");
+    PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_LIB, "Globus did not accept transfer");
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

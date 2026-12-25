@@ -150,7 +150,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetUp(A));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-time_dependent_rhs", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     /*
        For linear problems with a time-dependent f(u,t) in the equation
        u_t = f(u,t), the user provides the discretized right-hand side
@@ -280,7 +280,7 @@ PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
   /*
      Print debugging information if desired
   */
-  if (appctx->debug) {
+  if (appctx->debug == PETSC_TRUE) {
     printf("initial guess vector\n");
     PetscCall(VecView(u, PETSC_VIEWER_STDOUT_SELF));
   }
@@ -361,7 +361,7 @@ PetscErrorCode Monitor(TS ts, PetscInt step, PetscReal time, Vec u, PetscCtx ctx
   /*
      Print debugging information if desired
   */
-  if (appctx->debug) {
+  if (appctx->debug == PETSC_TRUE) {
     printf("Computed solution vector\n");
     PetscCall(VecView(u, PETSC_VIEWER_STDOUT_SELF));
     printf("Exact solution vector\n");
@@ -390,7 +390,7 @@ PetscErrorCode Monitor(TS ts, PetscInt step, PetscReal time, Vec u, PetscCtx ctx
   /*
      Print debugging information if desired
   */
-  if (appctx->debug) {
+  if (appctx->debug == PETSC_TRUE) {
     printf("Error vector\n");
     PetscCall(VecView(appctx->solution, PETSC_VIEWER_STDOUT_SELF));
   }

@@ -208,7 +208,7 @@ PetscErrorCode PetscVSNPrintf(char str[], size_t len, const char format[], size_
           for (; cnt < leng - 1; cnt++) {
             if (str[cnt] == '|' && str[cnt + 1] == ']') {
               cnt++;
-              if (!foundedot) str[ncnt++] = '.';
+              if (foundedot == PETSC_FALSE) str[ncnt++] = '.';
               ncnt--;
               break;
             } else {
@@ -426,9 +426,9 @@ static inline PetscErrorCode PetscVFPrintf_Private(FILE *fd, const char format[]
 
   PetscFunctionBegin;
   // must do this before we possibly consume Argp
-  if (tee) va_copy(cpy, Argp);
+  if (tee == PETSC_TRUE) va_copy(cpy, Argp);
   PetscCall((*PetscVFPrintf)(fd, format, Argp));
-  if (tee) {
+  if (tee == PETSC_TRUE) {
     PetscCall((*PetscVFPrintf)(petsc_history, format, cpy));
     va_end(cpy);
   }

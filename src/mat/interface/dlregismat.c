@@ -151,7 +151,7 @@ PetscErrorCode MatInitializePackage(void)
   PetscBool opt, pkg;
 
   PetscFunctionBegin;
-  if (MatPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (MatPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   MatPackageInitialized = PETSC_TRUE;
   /* Initialize subpackage */
   PetscCall(MatMFFDInitializePackage());
@@ -312,15 +312,15 @@ PetscErrorCode MatInitializePackage(void)
 
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("mat", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(MAT_CLASSID));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(MAT_FDCOLORING_CLASSID));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(MAT_COLORING_CLASSID));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(MAT_TRANSPOSECOLORING_CLASSID));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(MAT_PARTITIONING_CLASSID));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(MAT_COARSEN_CLASSID));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(MAT_NULLSPACE_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(MAT_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(MAT_FDCOLORING_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(MAT_COLORING_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(MAT_TRANSPOSECOLORING_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(MAT_PARTITIONING_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(MAT_COARSEN_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(MAT_NULLSPACE_CLASSID));
   }
 
   /* Register the PETSc built in factorization based solvers */

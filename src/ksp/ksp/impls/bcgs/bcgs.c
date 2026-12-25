@@ -37,7 +37,7 @@ PetscErrorCode KSPSolve_BCGS(KSP ksp)
   PetscCall(KSPInitialResidual(ksp, X, V, T, R, B));
 
   /* with right preconditioning need to save initial guess to add to final solution */
-  if (ksp->pc_side == PC_RIGHT && !ksp->guess_zero) {
+  if (ksp->pc_side == PC_RIGHT && ksp->guess_zero == PETSC_FALSE) {
     if (!bcgs->guess) PetscCall(VecDuplicate(X, &bcgs->guess));
     PetscCall(VecCopy(X, bcgs->guess));
     PetscCall(VecSet(X, 0.0));
@@ -78,7 +78,7 @@ PetscErrorCode KSPSolve_BCGS(KSP ksp)
     PetscCall(VecDot(V, RP, &d1));
     KSPCheckDot(ksp, d1);
     if (d1 == 0.0) {
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve breakdown due to zero inner product");
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve breakdown due to zero inner product");
       ksp->reason = KSP_DIVERGED_BREAKDOWN;
       PetscCall(PetscInfo(ksp, "Breakdown due to zero inner product\n"));
       break;
@@ -92,7 +92,7 @@ PetscErrorCode KSPSolve_BCGS(KSP ksp)
          may be our solution.  Give it a try? */
       PetscCall(VecDot(S, S, &d1));
       if (d1 != 0.0) {
-        PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has failed due to singular preconditioned operator");
+        PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has failed due to singular preconditioned operator");
         ksp->reason = KSP_DIVERGED_BREAKDOWN;
         PetscCall(PetscInfo(ksp, "Failed due to singular preconditioned operator\n"));
         break;
@@ -127,7 +127,7 @@ PetscErrorCode KSPSolve_BCGS(KSP ksp)
     PetscCall((*ksp->converged)(ksp, i + 1, dp, &ksp->reason, ksp->cnvP));
     if (ksp->reason) break;
     if (rho == 0.0) {
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve breakdown due to zero inner product");
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve breakdown due to zero inner product");
       ksp->reason = KSP_DIVERGED_BREAKDOWN;
       PetscCall(PetscInfo(ksp, "Breakdown due to zero rho inner product\n"));
       break;

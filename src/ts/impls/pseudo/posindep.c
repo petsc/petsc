@@ -158,15 +158,15 @@ static PetscErrorCode TSStep_Pseudo(TS ts)
     PetscCall(TSPostStage(ts, ts->ptime + ts->time_step, 0, &pseudo->update));
     PetscCall(TSGetAdapt(ts, &adapt));
     PetscCall(TSAdaptCheckStage(adapt, ts, ts->ptime + ts->time_step, pseudo->update, &accept));
-    if (!accept) goto reject_step;
+    if (accept == PETSC_FALSE) goto reject_step;
 
     pseudo->status = TS_STEP_PENDING;
     PetscCall(VecCopy(pseudo->update, ts->vec_sol));
     // Copy residual info in case TSPseudoComputeFunction() was called in TSAdaptCheckStage()
     PetscCall(TSPseudoCopyResidualInfo(pseudo->update, ts->vec_sol));
     PetscCall(TSAdaptChoose(adapt, ts, ts->time_step, NULL, &next_time_step, &accept));
-    pseudo->status = accept ? TS_STEP_COMPLETE : TS_STEP_INCOMPLETE;
-    if (!accept) {
+    pseudo->status = accept == PETSC_TRUE ? TS_STEP_COMPLETE : TS_STEP_INCOMPLETE;
+    if (accept == PETSC_FALSE) {
       ts->time_step = next_time_step;
       goto reject_step;
     }
@@ -342,7 +342,7 @@ static PetscErrorCode TSSetFromOptions_Pseudo(TS ts, PetscOptionItems PetscOptio
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "Pseudo-timestepping options");
   PetscCall(PetscOptionsBool("-ts_monitor_pseudo", "Monitor convergence", "", flg, &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIOpen(PetscObjectComm((PetscObject)ts), "stdout", &viewer));
     PetscCall(TSMonitorSet(ts, TSPseudoMonitorDefault, viewer, (PetscCtxDestroyFn *)PetscViewerDestroy));
   }
@@ -363,7 +363,7 @@ static PetscErrorCode TSView_Pseudo(TS ts, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     TS_Pseudo *pseudo = (TS_Pseudo *)ts->data;
     PetscCall(PetscViewerASCIIPrintf(viewer, "  frtol - relative tolerance in function value %g\n", (double)pseudo->frtol));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  fatol - absolute tolerance in function value %g\n", (double)pseudo->fatol));
@@ -403,7 +403,7 @@ PetscErrorCode TSPseudoTimeStepDefault(TS ts, PetscReal *newdt, void *dtctx)
     pseudo->fnorm_previous = fnorm;
   }
   if (fnorm == 0.0) *newdt = 1.e12 * inc * ts->time_step;
-  else if (pseudo->increment_dt_from_initial_dt) *newdt = inc * pseudo->dt_initial * pseudo->fnorm_initial / fnorm;
+  else if (pseudo->increment_dt_from_initial_dt == PETSC_TRUE) *newdt = inc * pseudo->dt_initial * pseudo->fnorm_initial / fnorm;
   else *newdt = inc * ts->time_step * pseudo->fnorm_previous / fnorm;
   if (pseudo->dt_max > 0) *newdt = PetscMin(*newdt, pseudo->dt_max);
   pseudo->fnorm_previous = fnorm;

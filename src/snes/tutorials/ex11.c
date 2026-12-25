@@ -215,7 +215,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   PetscCall(DMSetFromOptions(*dm));
 
   /* If requested convert to a format suitable for non-conforming adaptive mesh refinement */
-  if (user->p4est) {
+  if (user->p4est == PETSC_TRUE) {
     PetscInt dim;
     DM       dmConv;
 

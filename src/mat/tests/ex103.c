@@ -67,18 +67,18 @@ int main(int argc, char **argv)
     PetscCall(PetscObjectTypeCompare((PetscObject)A, MATMPIAIJ, &isAIJ));
   }
 
-  if (isDense || isAIJ) {
+  if (isDense == PETSC_TRUE || isAIJ == PETSC_TRUE) {
     Mat Aexplicit;
     PetscCall(MatConvert(A, MATELEMENTAL, MAT_INITIAL_MATRIX, &A_elemental));
-    PetscCall(MatComputeOperator(A_elemental, isAIJ ? MATAIJ : MATDENSE, &Aexplicit));
+    PetscCall(MatComputeOperator(A_elemental, isAIJ == PETSC_TRUE ? MATAIJ : MATDENSE, &Aexplicit));
     PetscCall(MatMultEqual(Aexplicit, A_elemental, 5, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Aexplicit != A_elemental.");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Aexplicit != A_elemental.");
     PetscCall(MatDestroy(&Aexplicit));
 
     /* Test MAT_REUSE_MATRIX which is only supported for inplace conversion */
     PetscCall(MatConvert(A, MATELEMENTAL, MAT_INPLACE_MATRIX, &A));
     PetscCall(MatMultEqual(A_elemental, A, 5, &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "A_elemental != A.");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "A_elemental != A.");
     PetscCall(MatDestroy(&A_elemental));
   }
 

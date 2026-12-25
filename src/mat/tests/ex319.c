@@ -27,7 +27,7 @@ static PetscErrorCode CheckProduct(Mat C, Mat Ch, const char *label)
 static PetscErrorCode Product(Mat A, Mat B, MatReuse reuse, PetscBool transpose, Mat *C)
 {
   PetscFunctionBeginUser;
-  if (transpose) PetscCall(MatTransposeMatMult(A, B, reuse, PETSC_DETERMINE, C));
+  if (transpose == PETSC_TRUE) PetscCall(MatTransposeMatMult(A, B, reuse, PETSC_DETERMINE, C));
   else PetscCall(MatMatMult(A, B, reuse, PETSC_DETERMINE, C));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -39,7 +39,7 @@ static PetscErrorCode CheckTransposeReference(Mat Ah, Mat Bh, Mat Ch, const char
 
   PetscFunctionBeginUser;
   PetscCall(MatTransposeMatMultEqual(Ah, Bh, Ch, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "%s: wrong host reference", label);
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "%s: wrong host reference", label);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -105,11 +105,11 @@ int main(int argc, char **args)
   PetscOptionsEnd();
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   /* PetscSF stages device buffers through the host when GPU-aware MPI is disabled. */
-  if (check_copies && size > 1 && !use_gpu_aware_mpi) {
+  if (check_copies == PETSC_TRUE && size > 1 && use_gpu_aware_mpi == PETSC_FALSE) {
     PetscCall(PetscInfo(NULL, "Skipping copy checks because GPU-aware MPI is disabled; numerical checks remain enabled\n"));
     check_copies = PETSC_FALSE;
   }
-  if (check_copies) PetscCall(PetscLogDefaultBegin());
+  if (check_copies == PETSC_TRUE) PetscCall(PetscLogDefaultBegin());
   PetscCall(PetscLogEventRegister("ProductCheck", MAT_CLASSID, &event));
 
   /* host reference matrices, deliberately not calling MatSetFromOptions() so they keep their host types */
@@ -120,7 +120,7 @@ int main(int argc, char **args)
   PetscCall(MatMPIAIJSetPreallocation(Ah, 4, NULL, 4, NULL));
   PetscCall(MatGetOwnershipRange(Ah, &rstart, &rend));
   for (PetscInt i = rstart; i < rend; i++) {
-    if (tridiagonal) {
+    if (tridiagonal == PETSC_TRUE) {
       ncols = 0;
       if (i > 0) {
         cols[ncols] = i - 1;
@@ -145,7 +145,7 @@ int main(int argc, char **args)
     }
     /* duplicate columns accumulate with ADD_VALUES */
     for (PetscInt k = 0; k < ncols; k++) {
-      if (block_diagonal && (cols[k] < rstart || cols[k] >= rend)) continue;
+      if (block_diagonal == PETSC_TRUE && (cols[k] < rstart || cols[k] >= rend)) continue;
       PetscCall(MatSetValue(Ah, i, cols[k], vals[k], ADD_VALUES));
     }
   }
@@ -169,7 +169,7 @@ int main(int argc, char **args)
   PetscCall(Product(A, B, MAT_INITIAL_MATRIX, transpose, &C));
   PetscCall(Product(Ah, Bh, MAT_INITIAL_MATRIX, transpose, &Ch));
   PetscCall(CheckProduct(C, Ch, "MAT_INITIAL_MATRIX"));
-  if (transpose) PetscCall(CheckTransposeReference(Ah, Bh, Ch, "MAT_INITIAL_MATRIX"));
+  if (transpose == PETSC_TRUE) PetscCall(CheckTransposeReference(Ah, Bh, Ch, "MAT_INITIAL_MATRIX"));
 
   /* change the values of both pairs identically and reuse the products */
   PetscCall(MatScale(A, 2.0));
@@ -182,8 +182,8 @@ int main(int argc, char **args)
   PetscCall(Product(A, B, MAT_REUSE_MATRIX, transpose, &C));
   PetscCall(Product(Ah, Bh, MAT_REUSE_MATRIX, transpose, &Ch));
   PetscCall(CheckProduct(C, Ch, "MAT_REUSE_MATRIX"));
-  if (transpose) PetscCall(CheckTransposeReference(Ah, Bh, Ch, "MAT_REUSE_MATRIX"));
-  if (change_lda) PetscCall(CheckChangedLDA(Ah, Bh, Ch));
+  if (transpose == PETSC_TRUE) PetscCall(CheckTransposeReference(Ah, Bh, Ch, "MAT_REUSE_MATRIX"));
+  if (change_lda == PETSC_TRUE) PetscCall(CheckChangedLDA(Ah, Bh, Ch));
 
   /* the reuse above brings the modified values to the device (MatShift() may run on the host), so any copy logged
      in a further reuse is made by the product itself */
@@ -203,7 +203,7 @@ int main(int argc, char **args)
 
 #if PetscDefined(HAVE_DEVICE)
   /* a product of device matrices must run entirely on the device, in either direction and with any number of processes */
-  if (check_copies) {
+  if (check_copies == PETSC_TRUE) {
     PetscEventPerfInfo info;
 
     PetscCall(PetscLogEventGetPerfInfo(PETSC_DETERMINE, event, &info));

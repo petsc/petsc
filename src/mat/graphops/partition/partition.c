@@ -257,7 +257,7 @@ PetscErrorCode MatMeshToCellGraph(Mat mesh, PetscInt ncommonnodes, Mat *dual)
   if (PetscDefined(HAVE_PARMETIS)) def = MATMESHTOCELLGRAPHPARMETIS;
   else if (PetscDefined(HAVE_METIS)) def = MATMESHTOCELLGRAPHMETIS;
   PetscCall(PetscOptionsGetString(NULL, NULL, "-mat_mesh_to_cell_graph_type", type, sizeof(type), &found));
-  if (!found) {
+  if (found == PETSC_FALSE) {
     PetscCheck(def, PetscObjectComm((PetscObject)mesh), PETSC_ERR_SUP, "No MatMeshToCellGraph implementations registered. Configure with METIS or ParMETIS");
     PetscCall(PetscStrncpy(type, def, sizeof(type)));
   }
@@ -340,7 +340,7 @@ PetscErrorCode MatPartitioningApplyND(MatPartitioning matp, IS *partitioning)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(matp, MAT_PARTITIONING_CLASSID, 1);
   PetscAssertPointer(partitioning, 2);
-  PetscCheck(matp->adj->assembled, PetscObjectComm((PetscObject)matp), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
+  PetscCheck(matp->adj->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)matp), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!matp->adj->factortype, PetscObjectComm((PetscObject)matp), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
   PetscCall(PetscLogEventBegin(MAT_PartitioningND, matp, 0, 0, 0));
   PetscUseTypeMethod(matp, applynd, partitioning);
@@ -381,7 +381,7 @@ PetscErrorCode MatPartitioningApply(MatPartitioning matp, IS *partitioning)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(matp, MAT_PARTITIONING_CLASSID, 1);
   PetscAssertPointer(partitioning, 2);
-  PetscCheck(matp->adj->assembled, PetscObjectComm((PetscObject)matp), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
+  PetscCheck(matp->adj->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)matp), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!matp->adj->factortype, PetscObjectComm((PetscObject)matp), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
   PetscCall(PetscLogEventBegin(MAT_Partitioning, matp, 0, 0, 0));
   PetscUseTypeMethod(matp, apply, partitioning);
@@ -397,9 +397,9 @@ PetscErrorCode MatPartitioningApply(MatPartitioning matp, IS *partitioning)
   PetscCall(PetscOptionsBool("-mat_partitioning_improve", "Improve the quality of a partition", NULL, PETSC_FALSE, &improve, NULL));
   PetscOptionsEnd();
 
-  if (improve) PetscCall(MatPartitioningImprove(matp, partitioning));
+  if (improve == PETSC_TRUE) PetscCall(MatPartitioningImprove(matp, partitioning));
 
-  if (viewbalance) PetscCall(MatPartitioningViewImbalance(matp, *partitioning));
+  if (viewbalance == PETSC_TRUE) PetscCall(MatPartitioningViewImbalance(matp, *partitioning));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -427,7 +427,7 @@ PetscErrorCode MatPartitioningImprove(MatPartitioning matp, IS *partitioning)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(matp, MAT_PARTITIONING_CLASSID, 1);
   PetscAssertPointer(partitioning, 2);
-  PetscCheck(matp->adj->assembled, PetscObjectComm((PetscObject)matp), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
+  PetscCheck(matp->adj->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)matp), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!matp->adj->factortype, PetscObjectComm((PetscObject)matp), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
   PetscCall(PetscLogEventBegin(MAT_Partitioning, matp, 0, 0, 0));
   PetscTryTypeMethod(matp, improve, partitioning);
@@ -753,7 +753,7 @@ PetscErrorCode MatPartitioningView(MatPartitioning part, PetscViewer viewer)
   PetscCheckSameComm(part, 1, viewer, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)part, viewer));
     if (part->vertex_weights) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using vertex weights\n"));
   }
@@ -789,7 +789,7 @@ PetscErrorCode MatPartitioningSetType(MatPartitioning part, MatPartitioningType 
   PetscAssertPointer(type, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)part, type, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscTryTypeMethod(part, destroy);
 
@@ -851,7 +851,7 @@ PetscErrorCode MatPartitioningSetFromOptions(MatPartitioning part)
     def = ((PetscObject)part)->type_name;
   }
   PetscCall(PetscOptionsFList("-mat_partitioning_type", "Type of partitioner", "MatPartitioningSetType", MatPartitioningList, def, type, sizeof(type), &flag));
-  if (flag) PetscCall(MatPartitioningSetType(part, type));
+  if (flag == PETSC_TRUE) PetscCall(MatPartitioningSetType(part, type));
 
   PetscCall(PetscOptionsInt("-mat_partitioning_nparts", "number of fine parts", NULL, part->n, &part->n, &flag));
 

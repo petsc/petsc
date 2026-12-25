@@ -100,7 +100,7 @@ int main(int argc, char **args)
        parameters could alternatively be specified at runtime via
        KSPSetFromOptions();
   */
-  if (TEST_PROCEDURAL) {
+  if (TEST_PROCEDURAL == PETSC_TRUE) {
     /* Example of runtime options: '-pc_redundant_number 3 -redundant_ksp_type gmres -redundant_pc_type bjacobi' */
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PCSetType(pc, PCREDUNDANT));
@@ -110,13 +110,13 @@ int main(int argc, char **args)
     PetscCall(PCRedundantSetNumber(pc, size - 2));
   }
   PetscCall(KSPSetFromOptions(ksp));
-  if (TEST_PROCEDURAL) {
+  if (TEST_PROCEDURAL == PETSC_TRUE) {
     PetscBool flg;
 
     PetscCall(KSPSetUp(ksp));
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCREDUNDANT, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       KSP innerksp;
       PC  innerpc;
 
@@ -124,14 +124,14 @@ int main(int argc, char **args)
       PetscCall(KSPSetFromOptions(innerksp));
       PetscCall(KSPGetPC(innerksp, &innerpc));
       PetscCall(PetscObjectTypeCompare((PetscObject)innerpc, PCILU, &flg));
-      if (flg) PetscCall(PCFactorSetLevels(innerpc, 1));
+      if (flg == PETSC_TRUE) PetscCall(PCFactorSetLevels(innerpc, 1));
     }
   }
 
   /*  Solve linear system */
   PetscCall(KSPSolve(ksp, b, x));
 
-  if (TEST_PROCEDURAL) {
+  if (TEST_PROCEDURAL == PETSC_TRUE) {
     Mat      A_redundant;
     KSP      innerksp;
     PC       innerpc;

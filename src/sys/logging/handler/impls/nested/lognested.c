@@ -25,7 +25,7 @@ static PetscErrorCode PetscLogEventGetNestedEvent(PetscLogHandler h, PetscLogEve
   PetscCall(PetscIntStackTop(nested->nested_stack, &key.root));
   key.leaf = NestedIdFromEvent(e);
   PetscCall(PetscNestedHashPut(nested->pair_map, key, &iter, &missing));
-  if (missing) {
+  if (missing == PETSC_TRUE) {
     // register a new nested event
     char              name[BUFSIZ];
     PetscLogEventInfo event_info;
@@ -56,7 +56,7 @@ static PetscErrorCode PetscLogStageGetNestedEvent(PetscLogHandler h, PetscLogSta
   PetscCall(PetscIntStackTop(nested->nested_stack, &key.root));
   key.leaf = NestedIdFromStage(stage);
   PetscCall(PetscNestedHashPut(nested->pair_map, key, &iter, &missing));
-  if (missing) {
+  if (missing == PETSC_TRUE) {
     PetscLogStageInfo stage_info;
     char              name[BUFSIZ];
     PetscBool         collective = PETSC_TRUE;

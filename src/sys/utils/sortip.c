@@ -171,7 +171,7 @@ static PetscErrorCode PetscSortStrWithPermutation_Private(const char *v[], Petsc
   if (right <= 1) {
     if (right == 1) {
       PetscCall(PetscStrgrt(v[vdx[0]], v[vdx[1]], &gt));
-      if (gt) SWAP(vdx[0], vdx[1], tmp);
+      if (gt == PETSC_TRUE) SWAP(vdx[0], vdx[1], tmp);
     }
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -180,7 +180,7 @@ static PetscErrorCode PetscSortStrWithPermutation_Private(const char *v[], Petsc
   last = 0;
   for (i = 1; i <= right; i++) {
     PetscCall(PetscStrgrt(vl, v[vdx[i]], &gt));
-    if (gt) {
+    if (gt == PETSC_TRUE) {
       last++;
       SWAP(vdx[last], vdx[i], tmp);
     }
@@ -226,7 +226,7 @@ PetscErrorCode PetscSortStrWithPermutation(PetscInt n, const char *i[], PetscInt
       ik = i[idx[k]];
       for (j = k + 1; j < n; j++) {
         PetscCall(PetscStrgrt(ik, i[idx[j]], &gt));
-        if (gt) {
+        if (gt == PETSC_TRUE) {
           SWAP(idx[k], idx[j], tmp);
           ik = i[idx[k]];
         }

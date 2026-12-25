@@ -72,7 +72,7 @@ static PetscErrorCode private_CreateDataFileNameXDMF(const char filename[], char
 
   PetscFunctionBegin;
   PetscCall(PetscStrendswith(filename, dot_xmf, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_SUP, "File extension must be %s", dot_xmf);
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "File extension must be %s", dot_xmf);
   PetscCall(PetscStrncpy(viewername_minus_ext, filename, sizeof(viewername_minus_ext)));
   PetscCall(PetscStrlen(filename, &len));
   len -= sizeof(dot_xmf) - 1;
@@ -101,7 +101,7 @@ static PetscErrorCode private_DMSwarmView_XDMF(DM dm, PetscViewer viewer)
   PetscCall(PetscContainerGetPointer(container, &bytes));
 
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSWARM, &isswarm));
-  PetscCheck(isswarm, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Only valid for DMSwarm");
+  PetscCheck(isswarm == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Only valid for DMSwarm");
 
   PetscCall(PetscObjectCompose((PetscObject)viewer, "DMSwarm", (PetscObject)dm));
 

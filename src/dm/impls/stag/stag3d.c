@@ -347,14 +347,14 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_3d(DM dm)
   {
     PetscInt  entriesPerEdge, entriesPerFace, entriesPerCorner, entriesPerElementRow, entriesPerElementLayer;
     PetscBool dummyEnd[3];
-    for (d = 0; d < 3; ++d) dummyEnd[d] = (PetscBool)(stag->lastRank[d] && stag->boundaryType[d] != DM_BOUNDARY_PERIODIC);
+    for (d = 0; d < 3; ++d) dummyEnd[d] = (PetscBool)(stag->lastRank[d] == PETSC_TRUE && stag->boundaryType[d] != DM_BOUNDARY_PERIODIC);
     stag->entriesPerElement = stag->dof[0] + 3 * stag->dof[1] + 3 * stag->dof[2] + stag->dof[3];
     entriesPerFace          = stag->dof[0] + 2 * stag->dof[1] + stag->dof[2];
     entriesPerEdge          = stag->dof[0] + stag->dof[1];
     entriesPerCorner        = stag->dof[0];
-    entriesPerElementRow    = stag->n[0] * stag->entriesPerElement + (dummyEnd[0] ? entriesPerFace : 0);
-    entriesPerElementLayer  = stag->n[1] * entriesPerElementRow + (dummyEnd[1] ? stag->n[0] * entriesPerFace : 0) + (dummyEnd[1] && dummyEnd[0] ? entriesPerEdge : 0);
-    stag->entries = stag->n[2] * entriesPerElementLayer + (dummyEnd[2] ? stag->n[0] * stag->n[1] * entriesPerFace : 0) + (dummyEnd[2] && dummyEnd[0] ? stag->n[1] * entriesPerEdge : 0) + (dummyEnd[2] && dummyEnd[1] ? stag->n[0] * entriesPerEdge : 0) + (dummyEnd[2] && dummyEnd[1] && dummyEnd[0] ? entriesPerCorner : 0);
+    entriesPerElementRow    = stag->n[0] * stag->entriesPerElement + (dummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);
+    entriesPerElementLayer  = stag->n[1] * entriesPerElementRow + (dummyEnd[1] == PETSC_TRUE ? stag->n[0] * entriesPerFace : 0) + (dummyEnd[1] == PETSC_TRUE && dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0);
+    stag->entries = stag->n[2] * entriesPerElementLayer + (dummyEnd[2] == PETSC_TRUE ? stag->n[0] * stag->n[1] * entriesPerFace : 0) + (dummyEnd[2] == PETSC_TRUE && dummyEnd[0] == PETSC_TRUE ? stag->n[1] * entriesPerEdge : 0) + (dummyEnd[2] == PETSC_TRUE && dummyEnd[1] == PETSC_TRUE ? stag->n[0] * entriesPerEdge : 0) + (dummyEnd[2] == PETSC_TRUE && dummyEnd[1] == PETSC_TRUE && dummyEnd[0] == PETSC_TRUE ? entriesPerCorner : 0);
   }
 
   /* Check that we will not overflow 32-bit indices (slightly overconservative) */
@@ -382,17 +382,17 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_3d(DM dm)
       case DMSTAG_STENCIL_NONE: /* only the extra one on the right/top edges */
         stag->nGhost[d]     = stag->n[d];
         stag->startGhost[d] = stag->start[d];
-        if (stag->lastRank[d]) stag->nGhost[d] += 1;
+        if (stag->lastRank[d] == PETSC_TRUE) stag->nGhost[d] += 1;
         break;
       case DMSTAG_STENCIL_STAR: /* allocate the corners but don't use them */
       case DMSTAG_STENCIL_BOX:
         stag->nGhost[d]     = stag->n[d];
         stag->startGhost[d] = stag->start[d];
-        if (!stag->firstRank[d]) {
+        if (stag->firstRank[d] == PETSC_FALSE) {
           stag->nGhost[d] += stag->stencilWidth; /* add interior ghost elements */
           stag->startGhost[d] -= stag->stencilWidth;
         }
-        if (!stag->lastRank[d]) {
+        if (stag->lastRank[d] == PETSC_FALSE) {
           stag->nGhost[d] += stag->stencilWidth; /* add interior ghost elements */
         } else {
           stag->nGhost[d] += 1; /* one element on the boundary to complete blocking */
@@ -406,12 +406,12 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_3d(DM dm)
       switch (stag->stencilType) {
       case DMSTAG_STENCIL_NONE:
         stag->startGhost[d] = stag->start[d];
-        stag->nGhost[d]     = stag->n[d] + (stag->lastRank[d] ? 1 : 0);
+        stag->nGhost[d]     = stag->n[d] + (stag->lastRank[d] == PETSC_TRUE ? 1 : 0);
         break;
       case DMSTAG_STENCIL_STAR:
       case DMSTAG_STENCIL_BOX:
         stag->startGhost[d] = stag->start[d] - stag->stencilWidth; /* This value may be negative */
-        stag->nGhost[d]     = stag->n[d] + 2 * stag->stencilWidth + (stag->lastRank[d] && stag->stencilWidth == 0 ? 1 : 0);
+        stag->nGhost[d]     = stag->n[d] + 2 * stag->stencilWidth + (stag->lastRank[d] == PETSC_TRUE && stag->stencilWidth == 0 ? 1 : 0);
         break;
       default:
         SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unrecognized ghost stencil type %d", stag->stencilType);
@@ -614,55 +614,55 @@ static PetscErrorCode DMStagSetUpBuildNeighbors_3d(DM dm)
 
   /* First, compute the position in the rank grid for all neighbors */
 
-  neighborRank[0][0] = first[0] ? (per[0] ? n[0] - 1 : -1) : r[0] - 1; /* left  down back  */
-  neighborRank[0][1] = first[1] ? (per[1] ? n[1] - 1 : -1) : r[1] - 1;
-  neighborRank[0][2] = first[2] ? (per[2] ? n[2] - 1 : -1) : r[2] - 1;
+  neighborRank[0][0] = first[0] == PETSC_TRUE ? (per[0] == PETSC_TRUE ? n[0] - 1 : -1) : r[0] - 1; /* left  down back  */
+  neighborRank[0][1] = first[1] == PETSC_TRUE ? (per[1] == PETSC_TRUE ? n[1] - 1 : -1) : r[1] - 1;
+  neighborRank[0][2] = first[2] == PETSC_TRUE ? (per[2] == PETSC_TRUE ? n[2] - 1 : -1) : r[2] - 1;
 
   neighborRank[1][0] = r[0]; /*       down back  */
-  neighborRank[1][1] = first[1] ? (per[1] ? n[1] - 1 : -1) : r[1] - 1;
-  neighborRank[1][2] = first[2] ? (per[2] ? n[2] - 1 : -1) : r[2] - 1;
+  neighborRank[1][1] = first[1] == PETSC_TRUE ? (per[1] == PETSC_TRUE ? n[1] - 1 : -1) : r[1] - 1;
+  neighborRank[1][2] = first[2] == PETSC_TRUE ? (per[2] == PETSC_TRUE ? n[2] - 1 : -1) : r[2] - 1;
 
-  neighborRank[2][0] = last[0] ? (per[0] ? 0 : -1) : r[0] + 1; /* right down back  */
-  neighborRank[2][1] = first[1] ? (per[1] ? n[1] - 1 : -1) : r[1] - 1;
-  neighborRank[2][2] = first[2] ? (per[2] ? n[2] - 1 : -1) : r[2] - 1;
+  neighborRank[2][0] = last[0] == PETSC_TRUE ? (per[0] == PETSC_TRUE ? 0 : -1) : r[0] + 1; /* right down back  */
+  neighborRank[2][1] = first[1] == PETSC_TRUE ? (per[1] == PETSC_TRUE ? n[1] - 1 : -1) : r[1] - 1;
+  neighborRank[2][2] = first[2] == PETSC_TRUE ? (per[2] == PETSC_TRUE ? n[2] - 1 : -1) : r[2] - 1;
 
-  neighborRank[3][0] = first[0] ? (per[0] ? n[0] - 1 : -1) : r[0] - 1; /* left       back  */
+  neighborRank[3][0] = first[0] == PETSC_TRUE ? (per[0] == PETSC_TRUE ? n[0] - 1 : -1) : r[0] - 1; /* left       back  */
   neighborRank[3][1] = r[1];
-  neighborRank[3][2] = first[2] ? (per[2] ? n[2] - 1 : -1) : r[2] - 1;
+  neighborRank[3][2] = first[2] == PETSC_TRUE ? (per[2] == PETSC_TRUE ? n[2] - 1 : -1) : r[2] - 1;
 
   neighborRank[4][0] = r[0]; /*            back  */
   neighborRank[4][1] = r[1];
-  neighborRank[4][2] = first[2] ? (per[2] ? n[2] - 1 : -1) : r[2] - 1;
+  neighborRank[4][2] = first[2] == PETSC_TRUE ? (per[2] == PETSC_TRUE ? n[2] - 1 : -1) : r[2] - 1;
 
-  neighborRank[5][0] = last[0] ? (per[0] ? 0 : -1) : r[0] + 1; /* right      back  */
+  neighborRank[5][0] = last[0] == PETSC_TRUE ? (per[0] == PETSC_TRUE ? 0 : -1) : r[0] + 1; /* right      back  */
   neighborRank[5][1] = r[1];
-  neighborRank[5][2] = first[2] ? (per[2] ? n[2] - 1 : -1) : r[2] - 1;
+  neighborRank[5][2] = first[2] == PETSC_TRUE ? (per[2] == PETSC_TRUE ? n[2] - 1 : -1) : r[2] - 1;
 
-  neighborRank[6][0] = first[0] ? (per[0] ? n[0] - 1 : -1) : r[0] - 1; /* left  up   back  */
-  neighborRank[6][1] = last[1] ? (per[1] ? 0 : -1) : r[1] + 1;
-  neighborRank[6][2] = first[2] ? (per[2] ? n[2] - 1 : -1) : r[2] - 1;
+  neighborRank[6][0] = first[0] == PETSC_TRUE ? (per[0] == PETSC_TRUE ? n[0] - 1 : -1) : r[0] - 1; /* left  up   back  */
+  neighborRank[6][1] = last[1] == PETSC_TRUE ? (per[1] == PETSC_TRUE ? 0 : -1) : r[1] + 1;
+  neighborRank[6][2] = first[2] == PETSC_TRUE ? (per[2] == PETSC_TRUE ? n[2] - 1 : -1) : r[2] - 1;
 
   neighborRank[7][0] = r[0]; /*       up   back  */
-  neighborRank[7][1] = last[1] ? (per[1] ? 0 : -1) : r[1] + 1;
-  neighborRank[7][2] = first[2] ? (per[2] ? n[2] - 1 : -1) : r[2] - 1;
+  neighborRank[7][1] = last[1] == PETSC_TRUE ? (per[1] == PETSC_TRUE ? 0 : -1) : r[1] + 1;
+  neighborRank[7][2] = first[2] == PETSC_TRUE ? (per[2] == PETSC_TRUE ? n[2] - 1 : -1) : r[2] - 1;
 
-  neighborRank[8][0] = last[0] ? (per[0] ? 0 : -1) : r[0] + 1; /* right up   back  */
-  neighborRank[8][1] = last[1] ? (per[1] ? 0 : -1) : r[1] + 1;
-  neighborRank[8][2] = first[2] ? (per[2] ? n[2] - 1 : -1) : r[2] - 1;
+  neighborRank[8][0] = last[0] == PETSC_TRUE ? (per[0] == PETSC_TRUE ? 0 : -1) : r[0] + 1; /* right up   back  */
+  neighborRank[8][1] = last[1] == PETSC_TRUE ? (per[1] == PETSC_TRUE ? 0 : -1) : r[1] + 1;
+  neighborRank[8][2] = first[2] == PETSC_TRUE ? (per[2] == PETSC_TRUE ? n[2] - 1 : -1) : r[2] - 1;
 
-  neighborRank[9][0] = first[0] ? (per[0] ? n[0] - 1 : -1) : r[0] - 1; /* left  down       */
-  neighborRank[9][1] = first[1] ? (per[1] ? n[1] - 1 : -1) : r[1] - 1;
+  neighborRank[9][0] = first[0] == PETSC_TRUE ? (per[0] == PETSC_TRUE ? n[0] - 1 : -1) : r[0] - 1; /* left  down       */
+  neighborRank[9][1] = first[1] == PETSC_TRUE ? (per[1] == PETSC_TRUE ? n[1] - 1 : -1) : r[1] - 1;
   neighborRank[9][2] = r[2];
 
   neighborRank[10][0] = r[0]; /*       down       */
-  neighborRank[10][1] = first[1] ? (per[1] ? n[1] - 1 : -1) : r[1] - 1;
+  neighborRank[10][1] = first[1] == PETSC_TRUE ? (per[1] == PETSC_TRUE ? n[1] - 1 : -1) : r[1] - 1;
   neighborRank[10][2] = r[2];
 
-  neighborRank[11][0] = last[0] ? (per[0] ? 0 : -1) : r[0] + 1; /* right down       */
-  neighborRank[11][1] = first[1] ? (per[1] ? n[1] - 1 : -1) : r[1] - 1;
+  neighborRank[11][0] = last[0] == PETSC_TRUE ? (per[0] == PETSC_TRUE ? 0 : -1) : r[0] + 1; /* right down       */
+  neighborRank[11][1] = first[1] == PETSC_TRUE ? (per[1] == PETSC_TRUE ? n[1] - 1 : -1) : r[1] - 1;
   neighborRank[11][2] = r[2];
 
-  neighborRank[12][0] = first[0] ? (per[0] ? n[0] - 1 : -1) : r[0] - 1; /* left             */
+  neighborRank[12][0] = first[0] == PETSC_TRUE ? (per[0] == PETSC_TRUE ? n[0] - 1 : -1) : r[0] - 1; /* left             */
   neighborRank[12][1] = r[1];
   neighborRank[12][2] = r[2];
 
@@ -670,57 +670,57 @@ static PetscErrorCode DMStagSetUpBuildNeighbors_3d(DM dm)
   neighborRank[13][1] = r[1];
   neighborRank[13][2] = r[2];
 
-  neighborRank[14][0] = last[0] ? (per[0] ? 0 : -1) : r[0] + 1; /* right            */
+  neighborRank[14][0] = last[0] == PETSC_TRUE ? (per[0] == PETSC_TRUE ? 0 : -1) : r[0] + 1; /* right            */
   neighborRank[14][1] = r[1];
   neighborRank[14][2] = r[2];
 
-  neighborRank[15][0] = first[0] ? (per[0] ? n[0] - 1 : -1) : r[0] - 1; /* left  up         */
-  neighborRank[15][1] = last[1] ? (per[1] ? 0 : -1) : r[1] + 1;
+  neighborRank[15][0] = first[0] == PETSC_TRUE ? (per[0] == PETSC_TRUE ? n[0] - 1 : -1) : r[0] - 1; /* left  up         */
+  neighborRank[15][1] = last[1] == PETSC_TRUE ? (per[1] == PETSC_TRUE ? 0 : -1) : r[1] + 1;
   neighborRank[15][2] = r[2];
 
   neighborRank[16][0] = r[0]; /*       up         */
-  neighborRank[16][1] = last[1] ? (per[1] ? 0 : -1) : r[1] + 1;
+  neighborRank[16][1] = last[1] == PETSC_TRUE ? (per[1] == PETSC_TRUE ? 0 : -1) : r[1] + 1;
   neighborRank[16][2] = r[2];
 
-  neighborRank[17][0] = last[0] ? (per[0] ? 0 : -1) : r[0] + 1; /* right up         */
-  neighborRank[17][1] = last[1] ? (per[1] ? 0 : -1) : r[1] + 1;
+  neighborRank[17][0] = last[0] == PETSC_TRUE ? (per[0] == PETSC_TRUE ? 0 : -1) : r[0] + 1; /* right up         */
+  neighborRank[17][1] = last[1] == PETSC_TRUE ? (per[1] == PETSC_TRUE ? 0 : -1) : r[1] + 1;
   neighborRank[17][2] = r[2];
 
-  neighborRank[18][0] = first[0] ? (per[0] ? n[0] - 1 : -1) : r[0] - 1; /* left  down front */
-  neighborRank[18][1] = first[1] ? (per[1] ? n[1] - 1 : -1) : r[1] - 1;
-  neighborRank[18][2] = last[2] ? (per[2] ? 0 : -1) : r[2] + 1;
+  neighborRank[18][0] = first[0] == PETSC_TRUE ? (per[0] == PETSC_TRUE ? n[0] - 1 : -1) : r[0] - 1; /* left  down front */
+  neighborRank[18][1] = first[1] == PETSC_TRUE ? (per[1] == PETSC_TRUE ? n[1] - 1 : -1) : r[1] - 1;
+  neighborRank[18][2] = last[2] == PETSC_TRUE ? (per[2] == PETSC_TRUE ? 0 : -1) : r[2] + 1;
 
   neighborRank[19][0] = r[0]; /*       down front */
-  neighborRank[19][1] = first[1] ? (per[1] ? n[1] - 1 : -1) : r[1] - 1;
-  neighborRank[19][2] = last[2] ? (per[2] ? 0 : -1) : r[2] + 1;
+  neighborRank[19][1] = first[1] == PETSC_TRUE ? (per[1] == PETSC_TRUE ? n[1] - 1 : -1) : r[1] - 1;
+  neighborRank[19][2] = last[2] == PETSC_TRUE ? (per[2] == PETSC_TRUE ? 0 : -1) : r[2] + 1;
 
-  neighborRank[20][0] = last[0] ? (per[0] ? 0 : -1) : r[0] + 1; /* right down front */
-  neighborRank[20][1] = first[1] ? (per[1] ? n[1] - 1 : -1) : r[1] - 1;
-  neighborRank[20][2] = last[2] ? (per[2] ? 0 : -1) : r[2] + 1;
+  neighborRank[20][0] = last[0] == PETSC_TRUE ? (per[0] == PETSC_TRUE ? 0 : -1) : r[0] + 1; /* right down front */
+  neighborRank[20][1] = first[1] == PETSC_TRUE ? (per[1] == PETSC_TRUE ? n[1] - 1 : -1) : r[1] - 1;
+  neighborRank[20][2] = last[2] == PETSC_TRUE ? (per[2] == PETSC_TRUE ? 0 : -1) : r[2] + 1;
 
-  neighborRank[21][0] = first[0] ? (per[0] ? n[0] - 1 : -1) : r[0] - 1; /* left       front */
+  neighborRank[21][0] = first[0] == PETSC_TRUE ? (per[0] == PETSC_TRUE ? n[0] - 1 : -1) : r[0] - 1; /* left       front */
   neighborRank[21][1] = r[1];
-  neighborRank[21][2] = last[2] ? (per[2] ? 0 : -1) : r[2] + 1;
+  neighborRank[21][2] = last[2] == PETSC_TRUE ? (per[2] == PETSC_TRUE ? 0 : -1) : r[2] + 1;
 
   neighborRank[22][0] = r[0]; /*            front */
   neighborRank[22][1] = r[1];
-  neighborRank[22][2] = last[2] ? (per[2] ? 0 : -1) : r[2] + 1;
+  neighborRank[22][2] = last[2] == PETSC_TRUE ? (per[2] == PETSC_TRUE ? 0 : -1) : r[2] + 1;
 
-  neighborRank[23][0] = last[0] ? (per[0] ? 0 : -1) : r[0] + 1; /* right      front */
+  neighborRank[23][0] = last[0] == PETSC_TRUE ? (per[0] == PETSC_TRUE ? 0 : -1) : r[0] + 1; /* right      front */
   neighborRank[23][1] = r[1];
-  neighborRank[23][2] = last[2] ? (per[2] ? 0 : -1) : r[2] + 1;
+  neighborRank[23][2] = last[2] == PETSC_TRUE ? (per[2] == PETSC_TRUE ? 0 : -1) : r[2] + 1;
 
-  neighborRank[24][0] = first[0] ? (per[0] ? n[0] - 1 : -1) : r[0] - 1; /* left  up   front */
-  neighborRank[24][1] = last[1] ? (per[1] ? 0 : -1) : r[1] + 1;
-  neighborRank[24][2] = last[2] ? (per[2] ? 0 : -1) : r[2] + 1;
+  neighborRank[24][0] = first[0] == PETSC_TRUE ? (per[0] == PETSC_TRUE ? n[0] - 1 : -1) : r[0] - 1; /* left  up   front */
+  neighborRank[24][1] = last[1] == PETSC_TRUE ? (per[1] == PETSC_TRUE ? 0 : -1) : r[1] + 1;
+  neighborRank[24][2] = last[2] == PETSC_TRUE ? (per[2] == PETSC_TRUE ? 0 : -1) : r[2] + 1;
 
   neighborRank[25][0] = r[0]; /*       up   front */
-  neighborRank[25][1] = last[1] ? (per[1] ? 0 : -1) : r[1] + 1;
-  neighborRank[25][2] = last[2] ? (per[2] ? 0 : -1) : r[2] + 1;
+  neighborRank[25][1] = last[1] == PETSC_TRUE ? (per[1] == PETSC_TRUE ? 0 : -1) : r[1] + 1;
+  neighborRank[25][2] = last[2] == PETSC_TRUE ? (per[2] == PETSC_TRUE ? 0 : -1) : r[2] + 1;
 
-  neighborRank[26][0] = last[0] ? (per[0] ? 0 : -1) : r[0] + 1; /* right up   front */
-  neighborRank[26][1] = last[1] ? (per[1] ? 0 : -1) : r[1] + 1;
-  neighborRank[26][2] = last[2] ? (per[2] ? 0 : -1) : r[2] + 1;
+  neighborRank[26][0] = last[0] == PETSC_TRUE ? (per[0] == PETSC_TRUE ? 0 : -1) : r[0] + 1; /* right up   front */
+  neighborRank[26][1] = last[1] == PETSC_TRUE ? (per[1] == PETSC_TRUE ? 0 : -1) : r[1] + 1;
+  neighborRank[26][2] = last[2] == PETSC_TRUE ? (per[2] == PETSC_TRUE ? 0 : -1) : r[2] + 1;
 
   /* Then, compute the rank of each in the linear ordering */
   PetscCall(PetscMalloc1(27, &stag->neighbors));
@@ -765,7 +765,7 @@ static PetscErrorCode DMStagSetUpBuildGlobalOffsets_3d(DM dm, PetscInt **pGlobal
         /* Right boundary - extra faces */
         /* i = stag->nRanks[0]-1; */
         const PetscInt nni   = stag->l[0][i];
-        globalOffsets[count] = globalOffsets[count - 1] + nnj * nni * nnk * stag->entriesPerElement + (extra[0] ? nnj * nnk * entriesPerFace : 0);
+        globalOffsets[count] = globalOffsets[count - 1] + nnj * nni * nnk * stag->entriesPerElement + (extra[0] == PETSC_TRUE ? nnj * nnk * entriesPerFace : 0);
         ++count;
       }
     }
@@ -775,14 +775,14 @@ static PetscErrorCode DMStagSetUpBuildGlobalOffsets_3d(DM dm, PetscInt **pGlobal
       for (i = 0; i < stag->nRanks[0] - 1; ++i) {
         const PetscInt nni = stag->l[0][i];
         /* Up boundary - extra faces */
-        globalOffsets[count] = globalOffsets[count - 1] + nnj * nni * nnk * stag->entriesPerElement + (extra[1] ? nni * nnk * entriesPerFace : 0);
+        globalOffsets[count] = globalOffsets[count - 1] + nnj * nni * nnk * stag->entriesPerElement + (extra[1] == PETSC_TRUE ? nni * nnk * entriesPerFace : 0);
         ++count;
       }
       {
         /* i = stag->nRanks[0]-1; */
         const PetscInt nni = stag->l[0][i];
         /* Up right boundary - 2x extra faces and extra edges */
-        globalOffsets[count] = globalOffsets[count - 1] + nnj * nni * nnk * stag->entriesPerElement + (extra[0] ? nnj * nnk * entriesPerFace : 0) + (extra[1] ? nni * nnk * entriesPerFace : 0) + (extra[0] && extra[1] ? nnk * entriesPerEdge : 0);
+        globalOffsets[count] = globalOffsets[count - 1] + nnj * nni * nnk * stag->entriesPerElement + (extra[0] == PETSC_TRUE ? nnj * nnk * entriesPerFace : 0) + (extra[1] == PETSC_TRUE ? nni * nnk * entriesPerFace : 0) + (extra[0] == PETSC_TRUE && extra[1] == PETSC_TRUE ? nnk * entriesPerEdge : 0);
         ++count;
       }
     }
@@ -795,14 +795,14 @@ static PetscErrorCode DMStagSetUpBuildGlobalOffsets_3d(DM dm, PetscInt **pGlobal
       for (i = 0; i < stag->nRanks[0] - 1; ++i) {
         const PetscInt nni = stag->l[0][i];
         /* Front boundary - extra faces */
-        globalOffsets[count] = globalOffsets[count - 1] + nnj * nni * nnk * stag->entriesPerElement + (extra[2] ? nni * nnj * entriesPerFace : 0);
+        globalOffsets[count] = globalOffsets[count - 1] + nnj * nni * nnk * stag->entriesPerElement + (extra[2] == PETSC_TRUE ? nni * nnj * entriesPerFace : 0);
         ++count;
       }
       {
         /* i = stag->nRanks[0]-1; */
         const PetscInt nni = stag->l[0][i];
         /* Front right boundary - 2x extra faces and extra edges */
-        globalOffsets[count] = globalOffsets[count - 1] + nnj * nni * nnk * stag->entriesPerElement + (extra[0] ? nnk * nnj * entriesPerFace : 0) + (extra[2] ? nni * nnj * entriesPerFace : 0) + (extra[0] && extra[2] ? nnj * entriesPerEdge : 0);
+        globalOffsets[count] = globalOffsets[count - 1] + nnj * nni * nnk * stag->entriesPerElement + (extra[0] == PETSC_TRUE ? nnk * nnj * entriesPerFace : 0) + (extra[2] == PETSC_TRUE ? nni * nnj * entriesPerFace : 0) + (extra[0] == PETSC_TRUE && extra[2] == PETSC_TRUE ? nnj * entriesPerEdge : 0);
         ++count;
       }
     }
@@ -812,7 +812,7 @@ static PetscErrorCode DMStagSetUpBuildGlobalOffsets_3d(DM dm, PetscInt **pGlobal
       for (i = 0; i < stag->nRanks[0] - 1; ++i) {
         const PetscInt nni = stag->l[0][i];
         /* Front up boundary - 2x extra faces and extra edges */
-        globalOffsets[count] = globalOffsets[count - 1] + nnj * nni * nnk * stag->entriesPerElement + (extra[1] ? nnk * nni * entriesPerFace : 0) + (extra[2] ? nnj * nni * entriesPerFace : 0) + (extra[1] && extra[2] ? nni * entriesPerEdge : 0);
+        globalOffsets[count] = globalOffsets[count - 1] + nnj * nni * nnk * stag->entriesPerElement + (extra[1] == PETSC_TRUE ? nnk * nni * entriesPerFace : 0) + (extra[2] == PETSC_TRUE ? nnj * nni * entriesPerFace : 0) + (extra[1] == PETSC_TRUE && extra[2] == PETSC_TRUE ? nni * entriesPerEdge : 0);
         ++count;
       }
       /* Don't need to compute entries in last element */
@@ -844,7 +844,7 @@ static PetscErrorCode DMStagSetUpBuildScatterPopulateIdx_3d(DM_Stag *stag, Petsc
           idxLocal[c]  = kg * eplGhost + jg * eprGhost + ig * stag->entriesPerElement + d;
         }
       }
-      if (extrax) {
+      if (extrax == PETSC_TRUE) {
         PetscInt       dLocal;
         const PetscInt i = endGhostx - startGhostx + startx;
         ig               = endGhostx;
@@ -870,7 +870,7 @@ static PetscErrorCode DMStagSetUpBuildScatterPopulateIdx_3d(DM_Stag *stag, Petsc
         /* Skip element */
       }
     }
-    if (extray) {
+    if (extray == PETSC_TRUE) {
       const PetscInt j = endGhosty - startGhosty + starty;
       jg               = endGhosty;
       for (ig = startGhostx; ig < endGhostx; ++ig) {
@@ -890,7 +890,7 @@ static PetscErrorCode DMStagSetUpBuildScatterPopulateIdx_3d(DM_Stag *stag, Petsc
         }
         /* Skip left face and element */
       }
-      if (extrax) {
+      if (extrax == PETSC_TRUE) {
         PetscInt       dLocal;
         const PetscInt i = endGhostx - startGhostx + startx;
         ig               = endGhostx;
@@ -907,7 +907,7 @@ static PetscErrorCode DMStagSetUpBuildScatterPopulateIdx_3d(DM_Stag *stag, Petsc
       }
     }
   }
-  if (extraz) {
+  if (extraz == PETSC_TRUE) {
     const PetscInt k = endGhostz - startGhostz + startz;
     kg               = endGhostz;
     for (jg = startGhosty; jg < endGhosty; ++jg) {
@@ -919,7 +919,7 @@ static PetscErrorCode DMStagSetUpBuildScatterPopulateIdx_3d(DM_Stag *stag, Petsc
           idxLocal[c]  = kg * eplGhost + jg * eprGhost + ig * stag->entriesPerElement + d;
         }
       }
-      if (extrax) {
+      if (extrax == PETSC_TRUE) {
         PetscInt       dLocal;
         const PetscInt i = endGhostx - startGhostx + startx;
         ig               = endGhostx;
@@ -935,7 +935,7 @@ static PetscErrorCode DMStagSetUpBuildScatterPopulateIdx_3d(DM_Stag *stag, Petsc
         /* Skip the rest */
       }
     }
-    if (extray) {
+    if (extray == PETSC_TRUE) {
       const PetscInt j = endGhosty - startGhosty + starty;
       jg               = endGhosty;
       for (ig = startGhostx; ig < endGhostx; ++ig) {
@@ -945,7 +945,7 @@ static PetscErrorCode DMStagSetUpBuildScatterPopulateIdx_3d(DM_Stag *stag, Petsc
           idxLocal[c]  = kg * eplGhost + jg * eprGhost + ig * stag->entriesPerElement + d;
         }
       }
-      if (extrax) {
+      if (extrax == PETSC_TRUE) {
         const PetscInt i = endGhostx - startGhostx + startx;
         ig               = endGhostx;
         for (d = 0; d < stag->dof[0]; ++d, ++c) {                                                 /* Vertex (only) */
@@ -1007,8 +1007,8 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
        ghostOffsetEnd[d] ghost elements
      Note that this computation should be updated if any boundary types besides
      NONE, GHOSTED, and PERIODIC are supported.  */
-  for (d = 0; d < 3; ++d) dummyStart[d] = (PetscBool)(stag->firstRank[d] && stag->boundaryType[d] != DM_BOUNDARY_PERIODIC);
-  for (d = 0; d < 3; ++d) dummyEnd[d] = (PetscBool)(stag->lastRank[d] && stag->boundaryType[d] != DM_BOUNDARY_PERIODIC);
+  for (d = 0; d < 3; ++d) dummyStart[d] = (PetscBool)(stag->firstRank[d] == PETSC_TRUE && stag->boundaryType[d] != DM_BOUNDARY_PERIODIC);
+  for (d = 0; d < 3; ++d) dummyEnd[d] = (PetscBool)(stag->lastRank[d] == PETSC_TRUE && stag->boundaryType[d] != DM_BOUNDARY_PERIODIC);
 
   /* Convenience variables */
   entriesPerFace   = stag->dof[0] + 2 * stag->dof[1] + stag->dof[2];
@@ -1021,14 +1021,14 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   /* Compute the number of local entries which correspond to any global entry */
   {
     PetscInt nNonDummyGhost[3];
-    for (d = 0; d < 3; ++d) nNonDummyGhost[d] = stag->nGhost[d] - (dummyStart[d] ? ghostOffsetStart[d] : 0) - (dummyEnd[d] ? ghostOffsetEnd[d] : 0);
-    if (star) {
+    for (d = 0; d < 3; ++d) nNonDummyGhost[d] = stag->nGhost[d] - (dummyStart[d] == PETSC_TRUE ? ghostOffsetStart[d] : 0) - (dummyEnd[d] == PETSC_TRUE ? ghostOffsetEnd[d] : 0);
+    if (star == PETSC_TRUE) {
       entriesToTransferTotal = (nNonDummyGhost[0] * stag->n[1] * stag->n[2] + stag->n[0] * nNonDummyGhost[1] * stag->n[2] + stag->n[0] * stag->n[1] * nNonDummyGhost[2] - 2 * (stag->n[0] * stag->n[1] * stag->n[2])) * stag->entriesPerElement +
-                               (dummyEnd[0] ? (nNonDummyGhost[1] * stag->n[2] + stag->n[1] * nNonDummyGhost[2] - stag->n[1] * stag->n[2]) * entriesPerFace : 0) +
-                               (dummyEnd[1] ? (nNonDummyGhost[0] * stag->n[2] + stag->n[0] * nNonDummyGhost[2] - stag->n[0] * stag->n[2]) * entriesPerFace : 0) +
-                               (dummyEnd[2] ? (nNonDummyGhost[0] * stag->n[1] + stag->n[0] * nNonDummyGhost[1] - stag->n[0] * stag->n[1]) * entriesPerFace : 0) + (dummyEnd[0] && dummyEnd[1] ? nNonDummyGhost[2] * entriesPerEdge : 0) + (dummyEnd[2] && dummyEnd[0] ? nNonDummyGhost[1] * entriesPerEdge : 0) + (dummyEnd[1] && dummyEnd[2] ? nNonDummyGhost[0] * entriesPerEdge : 0) + (dummyEnd[0] && dummyEnd[1] && dummyEnd[2] ? entriesPerCorner : 0);
+                               (dummyEnd[0] == PETSC_TRUE ? (nNonDummyGhost[1] * stag->n[2] + stag->n[1] * nNonDummyGhost[2] - stag->n[1] * stag->n[2]) * entriesPerFace : 0) +
+                               (dummyEnd[1] == PETSC_TRUE ? (nNonDummyGhost[0] * stag->n[2] + stag->n[0] * nNonDummyGhost[2] - stag->n[0] * stag->n[2]) * entriesPerFace : 0) +
+                               (dummyEnd[2] == PETSC_TRUE ? (nNonDummyGhost[0] * stag->n[1] + stag->n[0] * nNonDummyGhost[1] - stag->n[0] * stag->n[1]) * entriesPerFace : 0) + (dummyEnd[0] == PETSC_TRUE && dummyEnd[1] == PETSC_TRUE ? nNonDummyGhost[2] * entriesPerEdge : 0) + (dummyEnd[2] == PETSC_TRUE && dummyEnd[0] == PETSC_TRUE ? nNonDummyGhost[1] * entriesPerEdge : 0) + (dummyEnd[1] == PETSC_TRUE && dummyEnd[2] == PETSC_TRUE ? nNonDummyGhost[0] * entriesPerEdge : 0) + (dummyEnd[0] == PETSC_TRUE && dummyEnd[1] == PETSC_TRUE && dummyEnd[2] == PETSC_TRUE ? entriesPerCorner : 0);
     } else {
-      entriesToTransferTotal = nNonDummyGhost[0] * nNonDummyGhost[1] * nNonDummyGhost[2] * stag->entriesPerElement + (dummyEnd[0] ? nNonDummyGhost[1] * nNonDummyGhost[2] * entriesPerFace : 0) + (dummyEnd[1] ? nNonDummyGhost[2] * nNonDummyGhost[0] * entriesPerFace : 0) + (dummyEnd[2] ? nNonDummyGhost[0] * nNonDummyGhost[1] * entriesPerFace : 0) + (dummyEnd[0] && dummyEnd[1] ? nNonDummyGhost[2] * entriesPerEdge : 0) + (dummyEnd[2] && dummyEnd[0] ? nNonDummyGhost[1] * entriesPerEdge : 0) + (dummyEnd[1] && dummyEnd[2] ? nNonDummyGhost[0] * entriesPerEdge : 0) + (dummyEnd[0] && dummyEnd[1] && dummyEnd[2] ? entriesPerCorner : 0);
+      entriesToTransferTotal = nNonDummyGhost[0] * nNonDummyGhost[1] * nNonDummyGhost[2] * stag->entriesPerElement + (dummyEnd[0] == PETSC_TRUE ? nNonDummyGhost[1] * nNonDummyGhost[2] * entriesPerFace : 0) + (dummyEnd[1] == PETSC_TRUE ? nNonDummyGhost[2] * nNonDummyGhost[0] * entriesPerFace : 0) + (dummyEnd[2] == PETSC_TRUE ? nNonDummyGhost[0] * nNonDummyGhost[1] * entriesPerFace : 0) + (dummyEnd[0] == PETSC_TRUE && dummyEnd[1] == PETSC_TRUE ? nNonDummyGhost[2] * entriesPerEdge : 0) + (dummyEnd[2] == PETSC_TRUE && dummyEnd[0] == PETSC_TRUE ? nNonDummyGhost[1] * entriesPerEdge : 0) + (dummyEnd[1] == PETSC_TRUE && dummyEnd[2] == PETSC_TRUE ? nNonDummyGhost[0] * entriesPerEdge : 0) + (dummyEnd[0] == PETSC_TRUE && dummyEnd[1] == PETSC_TRUE && dummyEnd[2] == PETSC_TRUE ? entriesPerCorner : 0);
     }
   }
 
@@ -1058,7 +1058,7 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
       the Local-to-global map, which iterates over points in local order, and does include dummy points. */
 
   /* LEFT DOWN BACK */
-  if (!star && !dummyStart[0] && !dummyStart[1] && !dummyStart[2]) {
+  if (star == PETSC_FALSE && dummyStart[0] == PETSC_FALSE && dummyStart[1] == PETSC_FALSE && dummyStart[2] == PETSC_FALSE) {
     const PetscInt  neighbor    = 0;
     const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0];
     const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1];
@@ -1079,9 +1079,9 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* DOWN BACK */
-  if (!star && !dummyStart[1] && !dummyStart[2]) {
+  if (star == PETSC_FALSE && dummyStart[1] == PETSC_FALSE && dummyStart[2] == PETSC_FALSE) {
     const PetscInt  neighbor    = 1;
-    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (dummyEnd[0] ? entriesPerFace : 0); /* We+neighbor may be a right boundary */
+    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0); /* We+neighbor may be a right boundary */
     const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1];
     const PetscInt  epFaceRow   = -1;
     const PetscInt  start0      = 0;
@@ -1100,9 +1100,9 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* RIGHT DOWN BACK */
-  if (!star && !dummyEnd[0] && !dummyStart[1] && !dummyStart[2]) {
+  if (star == PETSC_FALSE && dummyEnd[0] == PETSC_FALSE && dummyStart[1] == PETSC_FALSE && dummyStart[2] == PETSC_FALSE) {
     const PetscInt  neighbor    = 2;
-    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (nextToDummyEnd[0] ? entriesPerFace : 0); /* Neighbor may be a right boundary */
+    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0); /* Neighbor may be a right boundary */
     const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1];
     const PetscInt  epFaceRow   = -1;
     const PetscInt  start0      = 0;
@@ -1121,10 +1121,10 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* LEFT BACK */
-  if (!star && !dummyStart[0] && !dummyStart[2]) {
+  if (star == PETSC_FALSE && dummyStart[0] == PETSC_FALSE && dummyStart[2] == PETSC_FALSE) {
     const PetscInt  neighbor    = 3;
     const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0];
-    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (dummyEnd[1] ? nNeighbors[neighbor][0] * entriesPerFace : 0); /* May be a top boundary */
+    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (dummyEnd[1] == PETSC_TRUE ? nNeighbors[neighbor][0] * entriesPerFace : 0); /* May be a top boundary */
     const PetscInt  epFaceRow   = -1;
     const PetscInt  start0      = nNeighbors[neighbor][0] - ghostOffsetStart[0];
     const PetscInt  start1      = 0;
@@ -1142,10 +1142,10 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* BACK */
-  if (!dummyStart[2]) {
+  if (dummyStart[2] == PETSC_FALSE) {
     const PetscInt  neighbor    = 4;
-    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (dummyEnd[0] ? entriesPerFace : 0);                                                    /* We+neighbor may  be a right boundary */
-    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (dummyEnd[1] ? nNeighbors[neighbor][0] * entriesPerFace + (dummyEnd[0] ? entriesPerEdge : 0) : 0); /* We+neighbor may be a top boundary */
+    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);                                                                  /* We+neighbor may  be a right boundary */
+    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (dummyEnd[1] == PETSC_TRUE ? nNeighbors[neighbor][0] * entriesPerFace + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* We+neighbor may be a top boundary */
     const PetscInt  epFaceRow   = -1;
     const PetscInt  start0      = 0;
     const PetscInt  start1      = 0;
@@ -1163,10 +1163,10 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* RIGHT BACK */
-  if (!star && !dummyEnd[0] && !dummyStart[2]) {
+  if (star == PETSC_FALSE && dummyEnd[0] == PETSC_FALSE && dummyStart[2] == PETSC_FALSE) {
     const PetscInt  neighbor    = 5;
-    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (nextToDummyEnd[0] ? entriesPerFace : 0);                                                    /* Neighbor may be a right boundary */
-    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (dummyEnd[1] ? nNeighbors[neighbor][0] * entriesPerFace + (nextToDummyEnd[0] ? entriesPerEdge : 0) : 0); /* We and neighbor may be a top boundary */
+    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);                                                                  /* Neighbor may be a right boundary */
+    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (dummyEnd[1] == PETSC_TRUE ? nNeighbors[neighbor][0] * entriesPerFace + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* We and neighbor may be a top boundary */
     const PetscInt  epFaceRow   = -1;
     const PetscInt  start0      = 0;
     const PetscInt  start1      = 0;
@@ -1184,10 +1184,10 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* LEFT UP BACK */
-  if (!star && !dummyStart[0] && !dummyEnd[1] && !dummyStart[2]) {
+  if (star == PETSC_FALSE && dummyStart[0] == PETSC_FALSE && dummyEnd[1] == PETSC_FALSE && dummyStart[2] == PETSC_FALSE) {
     const PetscInt  neighbor    = 6;
     const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0];
-    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (nextToDummyEnd[1] ? nNeighbors[neighbor][0] * entriesPerFace : 0); /* Neighbor may be a top boundary */
+    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (nextToDummyEnd[1] == PETSC_TRUE ? nNeighbors[neighbor][0] * entriesPerFace : 0); /* Neighbor may be a top boundary */
     const PetscInt  epFaceRow   = -1;
     const PetscInt  start0      = nNeighbors[neighbor][0] - ghostOffsetStart[0];
     const PetscInt  start1      = 0;
@@ -1205,10 +1205,10 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* UP BACK */
-  if (!star && !dummyEnd[1] && !dummyStart[2]) {
+  if (star == PETSC_FALSE && dummyEnd[1] == PETSC_FALSE && dummyStart[2] == PETSC_FALSE) {
     const PetscInt  neighbor    = 7;
-    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (dummyEnd[0] ? entriesPerFace : 0);                                                          /* We+neighbor may be a right boundary */
-    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (nextToDummyEnd[1] ? nNeighbors[neighbor][0] * entriesPerFace + (dummyEnd[0] ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
+    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);                                                                        /* We+neighbor may be a right boundary */
+    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (nextToDummyEnd[1] == PETSC_TRUE ? nNeighbors[neighbor][0] * entriesPerFace + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
     const PetscInt  epFaceRow   = -1;
     const PetscInt  start0      = 0;
     const PetscInt  start1      = 0;
@@ -1226,10 +1226,10 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* RIGHT UP BACK */
-  if (!star && !dummyEnd[0] && !dummyEnd[1] && !dummyStart[2]) {
+  if (star == PETSC_FALSE && dummyEnd[0] == PETSC_FALSE && dummyEnd[1] == PETSC_FALSE && dummyStart[2] == PETSC_FALSE) {
     const PetscInt  neighbor    = 8;
-    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (nextToDummyEnd[0] ? entriesPerFace : 0);                                                          /* Neighbor may be a right boundary */
-    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (nextToDummyEnd[1] ? nNeighbors[neighbor][0] * entriesPerFace + (nextToDummyEnd[0] ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
+    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0); /* Neighbor may be a right boundary */
+    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (nextToDummyEnd[1] == PETSC_TRUE ? nNeighbors[neighbor][0] * entriesPerFace + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
     const PetscInt  epFaceRow   = -1;
     const PetscInt  start0      = 0;
     const PetscInt  start1      = 0;
@@ -1247,7 +1247,7 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* LEFT DOWN */
-  if (!star && !dummyStart[0] && !dummyStart[1]) {
+  if (star == PETSC_FALSE && dummyStart[0] == PETSC_FALSE && dummyStart[1] == PETSC_FALSE) {
     const PetscInt  neighbor    = 9;
     const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0];
     const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1];
@@ -1268,11 +1268,11 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* DOWN */
-  if (!dummyStart[1]) {
+  if (dummyStart[1] == PETSC_FALSE) {
     const PetscInt  neighbor    = 10;
-    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (dummyEnd[0] ? entriesPerFace : 0); /* We+neighbor may be a right boundary */
+    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0); /* We+neighbor may be a right boundary */
     const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1];
-    const PetscInt  epFaceRow   = entriesPerFace * nNeighbors[neighbor][0] + (dummyEnd[0] ? entriesPerEdge : 0); /* We+neighbor may be a right boundary */
+    const PetscInt  epFaceRow   = entriesPerFace * nNeighbors[neighbor][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0); /* We+neighbor may be a right boundary */
     const PetscInt  start0      = 0;
     const PetscInt  start1      = nNeighbors[neighbor][1] - ghostOffsetStart[1];
     const PetscInt  start2      = 0;
@@ -1289,11 +1289,11 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* RIGHT DOWN */
-  if (!star && !dummyEnd[0] && !dummyStart[1]) {
+  if (star == PETSC_FALSE && dummyEnd[0] == PETSC_FALSE && dummyStart[1] == PETSC_FALSE) {
     const PetscInt  neighbor    = 11;
-    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (nextToDummyEnd[0] ? entriesPerFace : 0); /* Neighbor may be a right boundary */
+    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0); /* Neighbor may be a right boundary */
     const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1];
-    const PetscInt  epFaceRow   = entriesPerFace * nNeighbors[neighbor][0] + (nextToDummyEnd[0] ? entriesPerEdge : 0); /* Neighbor may be a right boundary */
+    const PetscInt  epFaceRow   = entriesPerFace * nNeighbors[neighbor][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0); /* Neighbor may be a right boundary */
     const PetscInt  start0      = 0;
     const PetscInt  start1      = nNeighbors[neighbor][1] - ghostOffsetStart[1];
     const PetscInt  start2      = 0;
@@ -1310,10 +1310,10 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* LEFT */
-  if (!dummyStart[0]) {
+  if (dummyStart[0] == PETSC_FALSE) {
     const PetscInt  neighbor    = 12;
     const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0];
-    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (dummyEnd[1] ? nNeighbors[neighbor][0] * entriesPerFace : 0); /* We+neighbor may be a top boundary */
+    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (dummyEnd[1] == PETSC_TRUE ? nNeighbors[neighbor][0] * entriesPerFace : 0); /* We+neighbor may be a top boundary */
     const PetscInt  epFaceRow   = entriesPerFace * nNeighbors[neighbor][0];
     const PetscInt  start0      = nNeighbors[neighbor][0] - ghostOffsetStart[0];
     const PetscInt  start1      = 0;
@@ -1333,9 +1333,9 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   /* (HERE) */
   {
     const PetscInt  neighbor    = 13;
-    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (dummyEnd[0] ? entriesPerFace : 0);                                                    /* We may be a right boundary */
-    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (dummyEnd[1] ? nNeighbors[neighbor][0] * entriesPerFace + (dummyEnd[0] ? entriesPerEdge : 0) : 0); /* We may be a top boundary */
-    const PetscInt  epFaceRow   = entriesPerFace * nNeighbors[neighbor][0] + (dummyEnd[0] ? entriesPerEdge : 0);                                                             /* We may be a right boundary */
+    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);                                                                  /* We may be a right boundary */
+    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (dummyEnd[1] == PETSC_TRUE ? nNeighbors[neighbor][0] * entriesPerFace + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* We may be a top boundary */
+    const PetscInt  epFaceRow   = entriesPerFace * nNeighbors[neighbor][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0);                                                                           /* We may be a right boundary */
     const PetscInt  start0      = 0;
     const PetscInt  start1      = 0;
     const PetscInt  start2      = 0;
@@ -1352,11 +1352,11 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* RIGHT */
-  if (!dummyEnd[0]) {
+  if (dummyEnd[0] == PETSC_FALSE) {
     const PetscInt  neighbor    = 14;
-    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (nextToDummyEnd[0] ? entriesPerFace : 0);                                                    /* Neighbor may be a right boundary */
-    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (dummyEnd[1] ? nNeighbors[neighbor][0] * entriesPerFace + (nextToDummyEnd[0] ? entriesPerEdge : 0) : 0); /* We and neighbor may be a top boundary */
-    const PetscInt  epFaceRow   = entriesPerFace * nNeighbors[neighbor][0] + (nextToDummyEnd[0] ? entriesPerEdge : 0);                                                             /* Neighbor may be a right boundary */
+    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);                                                                  /* Neighbor may be a right boundary */
+    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (dummyEnd[1] == PETSC_TRUE ? nNeighbors[neighbor][0] * entriesPerFace + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* We and neighbor may be a top boundary */
+    const PetscInt  epFaceRow   = entriesPerFace * nNeighbors[neighbor][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0);                                                                           /* Neighbor may be a right boundary */
     const PetscInt  start0      = 0;
     const PetscInt  start1      = 0;
     const PetscInt  start2      = 0;
@@ -1373,10 +1373,10 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* LEFT UP */
-  if (!star && !dummyStart[0] && !dummyEnd[1]) {
+  if (star == PETSC_FALSE && dummyStart[0] == PETSC_FALSE && dummyEnd[1] == PETSC_FALSE) {
     const PetscInt  neighbor    = 15;
     const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0];
-    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (nextToDummyEnd[1] ? nNeighbors[neighbor][0] * entriesPerFace : 0); /* Neighbor may be a top boundary */
+    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (nextToDummyEnd[1] == PETSC_TRUE ? nNeighbors[neighbor][0] * entriesPerFace : 0); /* Neighbor may be a top boundary */
     const PetscInt  epFaceRow   = entriesPerFace * nNeighbors[neighbor][0];
     const PetscInt  start0      = nNeighbors[neighbor][0] - ghostOffsetStart[0];
     const PetscInt  start1      = 0;
@@ -1394,11 +1394,11 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* UP */
-  if (!dummyEnd[1]) {
+  if (dummyEnd[1] == PETSC_FALSE) {
     const PetscInt  neighbor    = 16;
-    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (dummyEnd[0] ? entriesPerFace : 0);                                                          /* We+neighbor may be a right boundary */
-    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (nextToDummyEnd[1] ? nNeighbors[neighbor][0] * entriesPerFace + (dummyEnd[0] ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
-    const PetscInt  epFaceRow   = entriesPerFace * nNeighbors[neighbor][0] + (dummyEnd[0] ? entriesPerEdge : 0);                                                                   /* We+neighbor may be a right boundary */
+    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);                                                                        /* We+neighbor may be a right boundary */
+    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (nextToDummyEnd[1] == PETSC_TRUE ? nNeighbors[neighbor][0] * entriesPerFace + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
+    const PetscInt  epFaceRow   = entriesPerFace * nNeighbors[neighbor][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0);                                                                                 /* We+neighbor may be a right boundary */
     const PetscInt  start0      = 0;
     const PetscInt  start1      = 0;
     const PetscInt  start2      = 0;
@@ -1415,11 +1415,11 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* RIGHT UP */
-  if (!star && !dummyEnd[0] && !dummyEnd[1]) {
+  if (star == PETSC_FALSE && dummyEnd[0] == PETSC_FALSE && dummyEnd[1] == PETSC_FALSE) {
     const PetscInt  neighbor    = 17;
-    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (nextToDummyEnd[0] ? entriesPerFace : 0);                                                          /* Neighbor may be a right boundary */
-    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (nextToDummyEnd[1] ? nNeighbors[neighbor][0] * entriesPerFace + (nextToDummyEnd[0] ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
-    const PetscInt  epFaceRow   = entriesPerFace * nNeighbors[neighbor][0] + (nextToDummyEnd[0] ? entriesPerEdge : 0);                                                                   /* Neighbor may be a right boundary */
+    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0); /* Neighbor may be a right boundary */
+    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (nextToDummyEnd[1] == PETSC_TRUE ? nNeighbors[neighbor][0] * entriesPerFace + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
+    const PetscInt  epFaceRow   = entriesPerFace * nNeighbors[neighbor][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0); /* Neighbor may be a right boundary */
     const PetscInt  start0      = 0;
     const PetscInt  start1      = 0;
     const PetscInt  start2      = 0;
@@ -1436,7 +1436,7 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* LEFT DOWN FRONT */
-  if (!star && !dummyStart[0] && !dummyStart[1] && !dummyEnd[2]) {
+  if (star == PETSC_FALSE && dummyStart[0] == PETSC_FALSE && dummyStart[1] == PETSC_FALSE && dummyEnd[2] == PETSC_FALSE) {
     const PetscInt  neighbor    = 18;
     const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0];
     const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1];
@@ -1457,9 +1457,9 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* DOWN FRONT */
-  if (!star && !dummyStart[1] && !dummyEnd[2]) {
+  if (star == PETSC_FALSE && dummyStart[1] == PETSC_FALSE && dummyEnd[2] == PETSC_FALSE) {
     const PetscInt  neighbor    = 19;
-    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (dummyEnd[0] ? entriesPerFace : 0); /* We+neighbor may be a right boundary */
+    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0); /* We+neighbor may be a right boundary */
     const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1];
     const PetscInt  epFaceRow   = -1;
     const PetscInt  start0      = 0;
@@ -1478,9 +1478,9 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* RIGHT DOWN FRONT */
-  if (!star && !dummyEnd[0] && !dummyStart[1] && !dummyEnd[2]) {
+  if (star == PETSC_FALSE && dummyEnd[0] == PETSC_FALSE && dummyStart[1] == PETSC_FALSE && dummyEnd[2] == PETSC_FALSE) {
     const PetscInt  neighbor    = 20;
-    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (nextToDummyEnd[0] ? entriesPerFace : 0); /* Neighbor may be a right boundary */
+    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0); /* Neighbor may be a right boundary */
     const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1];
     const PetscInt  epFaceRow   = -1;
     const PetscInt  start0      = 0;
@@ -1499,10 +1499,10 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* LEFT FRONT */
-  if (!star && !dummyStart[0] && !dummyEnd[2]) {
+  if (star == PETSC_FALSE && dummyStart[0] == PETSC_FALSE && dummyEnd[2] == PETSC_FALSE) {
     const PetscInt  neighbor    = 21;
     const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0];
-    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (dummyEnd[1] ? nNeighbors[neighbor][0] * entriesPerFace : 0); /* We+neighbor may be a top boundary */
+    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (dummyEnd[1] == PETSC_TRUE ? nNeighbors[neighbor][0] * entriesPerFace : 0); /* We+neighbor may be a top boundary */
     const PetscInt  epFaceRow   = -1;
     const PetscInt  start0      = nNeighbors[neighbor][0] - ghostOffsetStart[0];
     const PetscInt  start1      = 0;
@@ -1520,10 +1520,10 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* FRONT */
-  if (!dummyEnd[2]) {
+  if (dummyEnd[2] == PETSC_FALSE) {
     const PetscInt  neighbor    = 22;
-    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (dummyEnd[0] ? entriesPerFace : 0);                                                    /* neighbor is a right boundary if we are*/
-    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (dummyEnd[1] ? nNeighbors[neighbor][0] * entriesPerFace + (dummyEnd[0] ? entriesPerEdge : 0) : 0); /* May be a top boundary */
+    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);                                                                  /* neighbor is a right boundary if we are*/
+    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (dummyEnd[1] == PETSC_TRUE ? nNeighbors[neighbor][0] * entriesPerFace + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* May be a top boundary */
     const PetscInt  epFaceRow   = -1;
     const PetscInt  start0      = 0;
     const PetscInt  start1      = 0;
@@ -1541,10 +1541,10 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* RIGHT FRONT */
-  if (!star && !dummyEnd[0] && !dummyEnd[2]) {
+  if (star == PETSC_FALSE && dummyEnd[0] == PETSC_FALSE && dummyEnd[2] == PETSC_FALSE) {
     const PetscInt  neighbor    = 23;
-    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (nextToDummyEnd[0] ? entriesPerFace : 0);                                                    /* Neighbor may be a right boundary */
-    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (dummyEnd[1] ? nNeighbors[neighbor][0] * entriesPerFace + (nextToDummyEnd[0] ? entriesPerEdge : 0) : 0); /* We and neighbor may be a top boundary */
+    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);                                                                  /* Neighbor may be a right boundary */
+    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (dummyEnd[1] == PETSC_TRUE ? nNeighbors[neighbor][0] * entriesPerFace + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* We and neighbor may be a top boundary */
     const PetscInt  epFaceRow   = -1;
     const PetscInt  start0      = 0;
     const PetscInt  start1      = 0;
@@ -1562,10 +1562,10 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* LEFT UP FRONT */
-  if (!star && !dummyStart[0] && !dummyEnd[1] && !dummyEnd[2]) {
+  if (star == PETSC_FALSE && dummyStart[0] == PETSC_FALSE && dummyEnd[1] == PETSC_FALSE && dummyEnd[2] == PETSC_FALSE) {
     const PetscInt  neighbor    = 24;
     const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0];
-    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (nextToDummyEnd[1] ? nNeighbors[neighbor][0] * entriesPerFace : 0); /* Neighbor may be a top boundary */
+    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (nextToDummyEnd[1] == PETSC_TRUE ? nNeighbors[neighbor][0] * entriesPerFace : 0); /* Neighbor may be a top boundary */
     const PetscInt  epFaceRow   = -1;
     const PetscInt  start0      = nNeighbors[neighbor][0] - ghostOffsetStart[0];
     const PetscInt  start1      = 0;
@@ -1583,10 +1583,10 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* UP FRONT */
-  if (!star && !dummyEnd[1] && !dummyEnd[2]) {
+  if (star == PETSC_FALSE && dummyEnd[1] == PETSC_FALSE && dummyEnd[2] == PETSC_FALSE) {
     const PetscInt  neighbor    = 25;
-    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (dummyEnd[0] ? entriesPerFace : 0);                                                          /* We+neighbor may be a right boundary */
-    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (nextToDummyEnd[1] ? nNeighbors[neighbor][0] * entriesPerFace + (dummyEnd[0] ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
+    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);                                                                        /* We+neighbor may be a right boundary */
+    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (nextToDummyEnd[1] == PETSC_TRUE ? nNeighbors[neighbor][0] * entriesPerFace + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
     const PetscInt  epFaceRow   = -1;
     const PetscInt  start0      = 0;
     const PetscInt  start1      = 0;
@@ -1604,10 +1604,10 @@ static PetscErrorCode DMStagSetUpBuildScatter_3d(DM dm, const PetscInt *globalOf
   }
 
   /* RIGHT UP FRONT */
-  if (!star && !dummyEnd[0] && !dummyEnd[1] && !dummyEnd[2]) {
+  if (star == PETSC_FALSE && dummyEnd[0] == PETSC_FALSE && dummyEnd[1] == PETSC_FALSE && dummyEnd[2] == PETSC_FALSE) {
     const PetscInt  neighbor    = 26;
-    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (nextToDummyEnd[0] ? entriesPerFace : 0);                                                          /* Neighbor may be a right boundary */
-    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (nextToDummyEnd[1] ? nNeighbors[neighbor][0] * entriesPerFace + (nextToDummyEnd[0] ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
+    const PetscInt  eprNeighbor = stag->entriesPerElement * nNeighbors[neighbor][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0); /* Neighbor may be a right boundary */
+    const PetscInt  eplNeighbor = eprNeighbor * nNeighbors[neighbor][1] + (nextToDummyEnd[1] == PETSC_TRUE ? nNeighbors[neighbor][0] * entriesPerFace + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
     const PetscInt  epFaceRow   = -1;
     const PetscInt  start0      = 0;
     const PetscInt  start1      = 0;
@@ -1668,8 +1668,8 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
   for (d = 0; d < 3; ++d) ghostOffsetEnd[d] = stag->startGhost[d] + stag->nGhost[d] - (stag->start[d] + stag->n[d]);
 
   /* Whether the ghost region includes dummies. Currently equivalent to being a non-periodic boundary. */
-  for (d = 0; d < 3; ++d) dummyStart[d] = (PetscBool)(stag->firstRank[d] && stag->boundaryType[d] != DM_BOUNDARY_PERIODIC);
-  for (d = 0; d < 3; ++d) dummyEnd[d] = (PetscBool)(stag->lastRank[d] && stag->boundaryType[d] != DM_BOUNDARY_PERIODIC);
+  for (d = 0; d < 3; ++d) dummyStart[d] = (PetscBool)(stag->firstRank[d] == PETSC_TRUE && stag->boundaryType[d] != DM_BOUNDARY_PERIODIC);
+  for (d = 0; d < 3; ++d) dummyEnd[d] = (PetscBool)(stag->lastRank[d] == PETSC_TRUE && stag->boundaryType[d] != DM_BOUNDARY_PERIODIC);
 
   /* Compute numbers of elements on each neighbor  and offset*/
   {
@@ -1693,108 +1693,108 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
     eplNeighbor[0] = eprNeighbor[0] * nNeighbors[0][1];
   }
   if (stag->neighbors[1] >= 0) {
-    eprNeighbor[1] = stag->entriesPerElement * nNeighbors[1][0] + (dummyEnd[0] ? entriesPerFace : 0); /* We+neighbor may be a right boundary */
+    eprNeighbor[1] = stag->entriesPerElement * nNeighbors[1][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0); /* We+neighbor may be a right boundary */
     eplNeighbor[1] = eprNeighbor[1] * nNeighbors[1][1];
   }
   if (stag->neighbors[2] >= 0) {
-    eprNeighbor[2] = stag->entriesPerElement * nNeighbors[2][0] + (nextToDummyEnd[0] ? entriesPerFace : 0); /* Neighbor may be a right boundary */
+    eprNeighbor[2] = stag->entriesPerElement * nNeighbors[2][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0); /* Neighbor may be a right boundary */
     eplNeighbor[2] = eprNeighbor[2] * nNeighbors[2][1];
   }
   if (stag->neighbors[3] >= 0) {
     eprNeighbor[3] = stag->entriesPerElement * nNeighbors[3][0];
-    eplNeighbor[3] = eprNeighbor[3] * nNeighbors[3][1] + (dummyEnd[1] ? nNeighbors[3][0] * entriesPerFace : 0); /* May be a top boundary */
+    eplNeighbor[3] = eprNeighbor[3] * nNeighbors[3][1] + (dummyEnd[1] == PETSC_TRUE ? nNeighbors[3][0] * entriesPerFace : 0); /* May be a top boundary */
   }
   if (stag->neighbors[4] >= 0) {
-    eprNeighbor[4] = stag->entriesPerElement * nNeighbors[4][0] + (dummyEnd[0] ? entriesPerFace : 0);                                                /* We+neighbor may  be a right boundary */
-    eplNeighbor[4] = eprNeighbor[4] * nNeighbors[4][1] + (dummyEnd[1] ? nNeighbors[4][0] * entriesPerFace + (dummyEnd[0] ? entriesPerEdge : 0) : 0); /* We+neighbor may be a top boundary */
+    eprNeighbor[4] = stag->entriesPerElement * nNeighbors[4][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);                                                              /* We+neighbor may  be a right boundary */
+    eplNeighbor[4] = eprNeighbor[4] * nNeighbors[4][1] + (dummyEnd[1] == PETSC_TRUE ? nNeighbors[4][0] * entriesPerFace + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* We+neighbor may be a top boundary */
   }
   if (stag->neighbors[5] >= 0) {
-    eprNeighbor[5] = stag->entriesPerElement * nNeighbors[5][0] + (nextToDummyEnd[0] ? entriesPerFace : 0);                                                /* Neighbor may be a right boundary */
-    eplNeighbor[5] = eprNeighbor[5] * nNeighbors[5][1] + (dummyEnd[1] ? nNeighbors[5][0] * entriesPerFace + (nextToDummyEnd[0] ? entriesPerEdge : 0) : 0); /* We and neighbor may be a top boundary */
+    eprNeighbor[5] = stag->entriesPerElement * nNeighbors[5][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);                                                              /* Neighbor may be a right boundary */
+    eplNeighbor[5] = eprNeighbor[5] * nNeighbors[5][1] + (dummyEnd[1] == PETSC_TRUE ? nNeighbors[5][0] * entriesPerFace + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* We and neighbor may be a top boundary */
   }
   if (stag->neighbors[6] >= 0) {
     eprNeighbor[6] = stag->entriesPerElement * nNeighbors[6][0];
-    eplNeighbor[6] = eprNeighbor[6] * nNeighbors[6][1] + (nextToDummyEnd[1] ? nNeighbors[6][0] * entriesPerFace : 0); /* Neighbor may be a top boundary */
+    eplNeighbor[6] = eprNeighbor[6] * nNeighbors[6][1] + (nextToDummyEnd[1] == PETSC_TRUE ? nNeighbors[6][0] * entriesPerFace : 0); /* Neighbor may be a top boundary */
   }
   if (stag->neighbors[7] >= 0) {
-    eprNeighbor[7] = stag->entriesPerElement * nNeighbors[7][0] + (dummyEnd[0] ? entriesPerFace : 0);                                                      /* We+neighbor may be a right boundary */
-    eplNeighbor[7] = eprNeighbor[7] * nNeighbors[7][1] + (nextToDummyEnd[1] ? nNeighbors[7][0] * entriesPerFace + (dummyEnd[0] ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
+    eprNeighbor[7] = stag->entriesPerElement * nNeighbors[7][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);                                                                    /* We+neighbor may be a right boundary */
+    eplNeighbor[7] = eprNeighbor[7] * nNeighbors[7][1] + (nextToDummyEnd[1] == PETSC_TRUE ? nNeighbors[7][0] * entriesPerFace + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
   }
   if (stag->neighbors[8] >= 0) {
-    eprNeighbor[8] = stag->entriesPerElement * nNeighbors[8][0] + (nextToDummyEnd[0] ? entriesPerFace : 0);                                                      /* Neighbor may be a right boundary */
-    eplNeighbor[8] = eprNeighbor[8] * nNeighbors[8][1] + (nextToDummyEnd[1] ? nNeighbors[8][0] * entriesPerFace + (nextToDummyEnd[0] ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
+    eprNeighbor[8] = stag->entriesPerElement * nNeighbors[8][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);                                                                    /* Neighbor may be a right boundary */
+    eplNeighbor[8] = eprNeighbor[8] * nNeighbors[8][1] + (nextToDummyEnd[1] == PETSC_TRUE ? nNeighbors[8][0] * entriesPerFace + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
   }
   if (stag->neighbors[9] >= 0) {
     eprNeighbor[9] = stag->entriesPerElement * nNeighbors[9][0];
     eplNeighbor[9] = eprNeighbor[9] * nNeighbors[9][1];
   }
   if (stag->neighbors[10] >= 0) {
-    eprNeighbor[10] = stag->entriesPerElement * nNeighbors[10][0] + (dummyEnd[0] ? entriesPerFace : 0); /* We+neighbor may be a right boundary */
+    eprNeighbor[10] = stag->entriesPerElement * nNeighbors[10][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0); /* We+neighbor may be a right boundary */
     eplNeighbor[10] = eprNeighbor[10] * nNeighbors[10][1];
   }
   if (stag->neighbors[11] >= 0) {
-    eprNeighbor[11] = stag->entriesPerElement * nNeighbors[11][0] + (nextToDummyEnd[0] ? entriesPerFace : 0); /* Neighbor may be a right boundary */
+    eprNeighbor[11] = stag->entriesPerElement * nNeighbors[11][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0); /* Neighbor may be a right boundary */
     eplNeighbor[11] = eprNeighbor[11] * nNeighbors[11][1];
   }
   if (stag->neighbors[12] >= 0) {
     eprNeighbor[12] = stag->entriesPerElement * nNeighbors[12][0];
-    eplNeighbor[12] = eprNeighbor[12] * nNeighbors[12][1] + (dummyEnd[1] ? nNeighbors[12][0] * entriesPerFace : 0); /* We+neighbor may be a top boundary */
+    eplNeighbor[12] = eprNeighbor[12] * nNeighbors[12][1] + (dummyEnd[1] == PETSC_TRUE ? nNeighbors[12][0] * entriesPerFace : 0); /* We+neighbor may be a top boundary */
   }
   if (stag->neighbors[13] >= 0) {
-    eprNeighbor[13] = stag->entriesPerElement * nNeighbors[13][0] + (dummyEnd[0] ? entriesPerFace : 0);                                                  /* We may be a right boundary */
-    eplNeighbor[13] = eprNeighbor[13] * nNeighbors[13][1] + (dummyEnd[1] ? nNeighbors[13][0] * entriesPerFace + (dummyEnd[0] ? entriesPerEdge : 0) : 0); /* We may be a top boundary */
+    eprNeighbor[13] = stag->entriesPerElement * nNeighbors[13][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);                                                                /* We may be a right boundary */
+    eplNeighbor[13] = eprNeighbor[13] * nNeighbors[13][1] + (dummyEnd[1] == PETSC_TRUE ? nNeighbors[13][0] * entriesPerFace + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* We may be a top boundary */
   }
   if (stag->neighbors[14] >= 0) {
-    eprNeighbor[14] = stag->entriesPerElement * nNeighbors[14][0] + (nextToDummyEnd[0] ? entriesPerFace : 0);                                                  /* Neighbor may be a right boundary */
-    eplNeighbor[14] = eprNeighbor[14] * nNeighbors[14][1] + (dummyEnd[1] ? nNeighbors[14][0] * entriesPerFace + (nextToDummyEnd[0] ? entriesPerEdge : 0) : 0); /* We and neighbor may be a top boundary */
+    eprNeighbor[14] = stag->entriesPerElement * nNeighbors[14][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);                                                                /* Neighbor may be a right boundary */
+    eplNeighbor[14] = eprNeighbor[14] * nNeighbors[14][1] + (dummyEnd[1] == PETSC_TRUE ? nNeighbors[14][0] * entriesPerFace + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* We and neighbor may be a top boundary */
   }
   if (stag->neighbors[15] >= 0) {
     eprNeighbor[15] = stag->entriesPerElement * nNeighbors[15][0];
-    eplNeighbor[15] = eprNeighbor[15] * nNeighbors[15][1] + (nextToDummyEnd[1] ? nNeighbors[15][0] * entriesPerFace : 0); /* Neighbor may be a top boundary */
+    eplNeighbor[15] = eprNeighbor[15] * nNeighbors[15][1] + (nextToDummyEnd[1] == PETSC_TRUE ? nNeighbors[15][0] * entriesPerFace : 0); /* Neighbor may be a top boundary */
   }
   if (stag->neighbors[16] >= 0) {
-    eprNeighbor[16] = stag->entriesPerElement * nNeighbors[16][0] + (dummyEnd[0] ? entriesPerFace : 0);                                                        /* We+neighbor may be a right boundary */
-    eplNeighbor[16] = eprNeighbor[16] * nNeighbors[16][1] + (nextToDummyEnd[1] ? nNeighbors[16][0] * entriesPerFace + (dummyEnd[0] ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
+    eprNeighbor[16] = stag->entriesPerElement * nNeighbors[16][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);                                                                      /* We+neighbor may be a right boundary */
+    eplNeighbor[16] = eprNeighbor[16] * nNeighbors[16][1] + (nextToDummyEnd[1] == PETSC_TRUE ? nNeighbors[16][0] * entriesPerFace + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
   }
   if (stag->neighbors[17] >= 0) {
-    eprNeighbor[17] = stag->entriesPerElement * nNeighbors[17][0] + (nextToDummyEnd[0] ? entriesPerFace : 0);                                                        /* Neighbor may be a right boundary */
-    eplNeighbor[17] = eprNeighbor[17] * nNeighbors[17][1] + (nextToDummyEnd[1] ? nNeighbors[17][0] * entriesPerFace + (nextToDummyEnd[0] ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
+    eprNeighbor[17] = stag->entriesPerElement * nNeighbors[17][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);                                                                      /* Neighbor may be a right boundary */
+    eplNeighbor[17] = eprNeighbor[17] * nNeighbors[17][1] + (nextToDummyEnd[1] == PETSC_TRUE ? nNeighbors[17][0] * entriesPerFace + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
   }
   if (stag->neighbors[18] >= 0) {
     eprNeighbor[18] = stag->entriesPerElement * nNeighbors[18][0];
     eplNeighbor[18] = eprNeighbor[18] * nNeighbors[18][1];
   }
   if (stag->neighbors[19] >= 0) {
-    eprNeighbor[19] = stag->entriesPerElement * nNeighbors[19][0] + (dummyEnd[0] ? entriesPerFace : 0); /* We+neighbor may be a right boundary */
+    eprNeighbor[19] = stag->entriesPerElement * nNeighbors[19][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0); /* We+neighbor may be a right boundary */
     eplNeighbor[19] = eprNeighbor[19] * nNeighbors[19][1];
   }
   if (stag->neighbors[20] >= 0) {
-    eprNeighbor[20] = stag->entriesPerElement * nNeighbors[20][0] + (nextToDummyEnd[0] ? entriesPerFace : 0); /* Neighbor may be a right boundary */
+    eprNeighbor[20] = stag->entriesPerElement * nNeighbors[20][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0); /* Neighbor may be a right boundary */
     eplNeighbor[20] = eprNeighbor[20] * nNeighbors[20][1];
   }
   if (stag->neighbors[21] >= 0) {
     eprNeighbor[21] = stag->entriesPerElement * nNeighbors[21][0];
-    eplNeighbor[21] = eprNeighbor[21] * nNeighbors[21][1] + (dummyEnd[1] ? nNeighbors[21][0] * entriesPerFace : 0); /* We+neighbor may be a top boundary */
+    eplNeighbor[21] = eprNeighbor[21] * nNeighbors[21][1] + (dummyEnd[1] == PETSC_TRUE ? nNeighbors[21][0] * entriesPerFace : 0); /* We+neighbor may be a top boundary */
   }
   if (stag->neighbors[22] >= 0) {
-    eprNeighbor[22] = stag->entriesPerElement * nNeighbors[22][0] + (dummyEnd[0] ? entriesPerFace : 0);                                                  /* neighbor is a right boundary if we are*/
-    eplNeighbor[22] = eprNeighbor[22] * nNeighbors[22][1] + (dummyEnd[1] ? nNeighbors[22][0] * entriesPerFace + (dummyEnd[0] ? entriesPerEdge : 0) : 0); /* May be a top boundary */
+    eprNeighbor[22] = stag->entriesPerElement * nNeighbors[22][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);                                                                /* neighbor is a right boundary if we are*/
+    eplNeighbor[22] = eprNeighbor[22] * nNeighbors[22][1] + (dummyEnd[1] == PETSC_TRUE ? nNeighbors[22][0] * entriesPerFace + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* May be a top boundary */
   }
   if (stag->neighbors[23] >= 0) {
-    eprNeighbor[23] = stag->entriesPerElement * nNeighbors[23][0] + (nextToDummyEnd[0] ? entriesPerFace : 0);                                                  /* Neighbor may be a right boundary */
-    eplNeighbor[23] = eprNeighbor[23] * nNeighbors[23][1] + (dummyEnd[1] ? nNeighbors[23][0] * entriesPerFace + (nextToDummyEnd[0] ? entriesPerEdge : 0) : 0); /* We and neighbor may be a top boundary */
+    eprNeighbor[23] = stag->entriesPerElement * nNeighbors[23][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);                                                                /* Neighbor may be a right boundary */
+    eplNeighbor[23] = eprNeighbor[23] * nNeighbors[23][1] + (dummyEnd[1] == PETSC_TRUE ? nNeighbors[23][0] * entriesPerFace + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* We and neighbor may be a top boundary */
   }
   if (stag->neighbors[24] >= 0) {
     eprNeighbor[24] = stag->entriesPerElement * nNeighbors[24][0];
-    eplNeighbor[24] = eprNeighbor[24] * nNeighbors[24][1] + (nextToDummyEnd[1] ? nNeighbors[24][0] * entriesPerFace : 0); /* Neighbor may be a top boundary */
+    eplNeighbor[24] = eprNeighbor[24] * nNeighbors[24][1] + (nextToDummyEnd[1] == PETSC_TRUE ? nNeighbors[24][0] * entriesPerFace : 0); /* Neighbor may be a top boundary */
   }
   if (stag->neighbors[25] >= 0) {
-    eprNeighbor[25] = stag->entriesPerElement * nNeighbors[25][0] + (dummyEnd[0] ? entriesPerFace : 0);                                                        /* We+neighbor may be a right boundary */
-    eplNeighbor[25] = eprNeighbor[25] * nNeighbors[25][1] + (nextToDummyEnd[1] ? nNeighbors[25][0] * entriesPerFace + (dummyEnd[0] ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
+    eprNeighbor[25] = stag->entriesPerElement * nNeighbors[25][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);                                                                      /* We+neighbor may be a right boundary */
+    eplNeighbor[25] = eprNeighbor[25] * nNeighbors[25][1] + (nextToDummyEnd[1] == PETSC_TRUE ? nNeighbors[25][0] * entriesPerFace + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
   }
   if (stag->neighbors[26] >= 0) {
-    eprNeighbor[26] = stag->entriesPerElement * nNeighbors[26][0] + (nextToDummyEnd[0] ? entriesPerFace : 0);                                                        /* Neighbor may be a right boundary */
-    eplNeighbor[26] = eprNeighbor[26] * nNeighbors[26][1] + (nextToDummyEnd[1] ? nNeighbors[26][0] * entriesPerFace + (nextToDummyEnd[0] ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
+    eprNeighbor[26] = stag->entriesPerElement * nNeighbors[26][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);                                                                      /* Neighbor may be a right boundary */
+    eplNeighbor[26] = eprNeighbor[26] * nNeighbors[26][1] + (nextToDummyEnd[1] == PETSC_TRUE ? nNeighbors[26][0] * entriesPerFace + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* Neighbor may be a top boundary */
   }
 
   /* Populate idxGlobalAll */
@@ -1802,17 +1802,17 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
   count = 0;
 
   /* Loop over layers 1/3 : Back */
-  if (!dummyStart[2]) {
+  if (dummyStart[2] == PETSC_FALSE) {
     for (kghost = 0; kghost < ghostOffsetStart[2]; ++kghost) {
       const PetscInt k = nNeighbors[4][2] - ghostOffsetStart[2] + kghost; /* Note: this is the same value for all neighbors in this layer (use neighbor 4 which will always exist if we're lookng at this layer) */
 
       /* Loop over rows 1/3: Down Back*/
-      if (!star && !dummyStart[1]) {
+      if (star == PETSC_FALSE && dummyStart[1] == PETSC_FALSE) {
         for (jghost = 0; jghost < ghostOffsetStart[1]; ++jghost) {
           const PetscInt j = nNeighbors[1][1] - ghostOffsetStart[1] + jghost; /* Note: this is the same value for all neighbors in this row (use neighbor 1, down back)*/
 
           /* Loop over columns 1/3: Left Back Down*/
-          if (!dummyStart[0]) {
+          if (dummyStart[0] == PETSC_FALSE) {
             const PetscInt neighbor = 0;
             for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
               const PetscInt i = nNeighbors[neighbor][0] - ghostOffsetStart[0] + ighost;
@@ -1834,7 +1834,7 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
           }
 
           /* Loop over columns 3/3: Right Down Back */
-          if (!dummyEnd[0]) {
+          if (dummyEnd[0] == PETSC_FALSE) {
             const PetscInt neighbor = 2;
             PetscInt       i;
             for (i = 0; i < ghostOffsetEnd[0]; ++i) {
@@ -1889,7 +1889,7 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
           const PetscInt j = jghost - ghostOffsetStart[1];
 
           /* Loop over columns 1/3: Left (Middle) Back */
-          if (!star && !dummyStart[0]) {
+          if (star == PETSC_FALSE && dummyStart[0] == PETSC_FALSE) {
             const PetscInt neighbor = 3;
             for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
               const PetscInt i = nNeighbors[neighbor][0] - ghostOffsetStart[0] + ighost;
@@ -1911,13 +1911,13 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
           }
 
           /* Loop over columns 3/3: Right (Middle) Back */
-          if (!star && !dummyEnd[0]) {
+          if (star == PETSC_FALSE && dummyEnd[0] == PETSC_FALSE) {
             const PetscInt neighbor = 5;
             PetscInt       i;
             for (i = 0; i < ghostOffsetEnd[0]; ++i) {
               for (d = 0; d < stag->entriesPerElement; ++d, ++count) idxGlobalAll[count] = globalOffsetNeighbor[neighbor] + k * eplNeighbor[neighbor] + j * eprNeighbor[neighbor] + i * stag->entriesPerElement + d;
             }
-          } else if (dummyEnd[0]) {
+          } else if (dummyEnd[0] == PETSC_TRUE) {
             /* Partial dummy entries on (Middle) (Middle) Back rank */
             const PetscInt neighbor = 4;
             PetscInt       i, dLocal;
@@ -1960,11 +1960,11 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
       }
 
       /* Loop over rows 3/3: Up Back */
-      if (!star && !dummyEnd[1]) {
+      if (star == PETSC_FALSE && dummyEnd[1] == PETSC_FALSE) {
         PetscInt j;
         for (j = 0; j < ghostOffsetEnd[1]; ++j) {
           /* Loop over columns 1/3: Left Up Back*/
-          if (!dummyStart[0]) {
+          if (dummyStart[0] == PETSC_FALSE) {
             const PetscInt neighbor = 6;
             for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
               const PetscInt i = nNeighbors[neighbor][0] - ghostOffsetStart[0] + ighost;
@@ -1986,7 +1986,7 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
           }
 
           /* Loop over columns 3/3: Right Up Back*/
-          if (!dummyEnd[0]) {
+          if (dummyEnd[0] == PETSC_FALSE) {
             const PetscInt neighbor = 8;
             PetscInt       i;
             for (i = 0; i < ghostOffsetEnd[0]; ++i) {
@@ -2027,11 +2027,11 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
             }
           }
         }
-      } else if (dummyEnd[1]) {
+      } else if (dummyEnd[1] == PETSC_TRUE) {
         /* Up Back partial dummy row */
         PetscInt j = stag->n[1];
 
-        if (!star && !dummyStart[0]) {
+        if (star == PETSC_FALSE && dummyStart[0] == PETSC_FALSE) {
           /* Up Back partial dummy row: Loop over columns 1/3: Left Up Back, on Left (Middle) Back rank */
           const PetscInt neighbor = 3;
           for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
@@ -2079,7 +2079,7 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
         }
 
         /* Up Back partial dummy row: Loop over columns 3/3: Right Up Back, on Right (Middle) Back rank */
-        if (!star && !dummyEnd[0]) {
+        if (star == PETSC_FALSE && dummyEnd[0] == PETSC_FALSE) {
           const PetscInt neighbor = 5;
           PetscInt       i;
           for (i = 0; i < ghostOffsetEnd[0]; ++i) {
@@ -2097,7 +2097,7 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
               idxGlobalAll[count] = -1;
             }
           }
-        } else if (dummyEnd[0]) {
+        } else if (dummyEnd[0] == PETSC_TRUE) {
           /* Up Right Back partial dummy element, on (Middle) (Middle) Back rank */
           const PetscInt neighbor = 4;
           PetscInt       i, dLocal;
@@ -2157,12 +2157,12 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
       const PetscInt k = kghost - ghostOffsetStart[2];
 
       /* Loop over rows 1/3: Down (Middle) */
-      if (!dummyStart[1]) {
+      if (dummyStart[1] == PETSC_FALSE) {
         for (jghost = 0; jghost < ghostOffsetStart[1]; ++jghost) {
           const PetscInt j = nNeighbors[10][1] - ghostOffsetStart[1] + jghost; /* down neighbor (10) always exists */
 
           /* Loop over columns 1/3: Left Down (Middle) */
-          if (!star && !dummyStart[0]) {
+          if (star == PETSC_FALSE && dummyStart[0] == PETSC_FALSE) {
             const PetscInt neighbor = 9;
             for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
               const PetscInt i = nNeighbors[neighbor][0] - ghostOffsetStart[0] + ighost;
@@ -2184,13 +2184,13 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
           }
 
           /* Loop over columns 3/3: Right Down (Middle) */
-          if (!star && !dummyEnd[0]) {
+          if (star == PETSC_FALSE && dummyEnd[0] == PETSC_FALSE) {
             const PetscInt neighbor = 11;
             PetscInt       i;
             for (i = 0; i < ghostOffsetEnd[0]; ++i) {
               for (d = 0; d < stag->entriesPerElement; ++d, ++count) idxGlobalAll[count] = globalOffsetNeighbor[neighbor] + k * eplNeighbor[neighbor] + j * eprNeighbor[neighbor] + i * stag->entriesPerElement + d;
             }
-          } else if (dummyEnd[0]) {
+          } else if (dummyEnd[0] == PETSC_TRUE) {
             /* Partial dummies on (Middle) Down (Middle) neighbor */
             const PetscInt neighbor = 10;
             PetscInt       i, dLocal;
@@ -2244,7 +2244,7 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
           const PetscInt j = jghost - ghostOffsetStart[1];
 
           /* Loop over columns 1/3: Left (Middle) (Middle) */
-          if (!dummyStart[0]) {
+          if (dummyStart[0] == PETSC_FALSE) {
             const PetscInt neighbor = 12;
             for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
               const PetscInt i = nNeighbors[neighbor][0] - ghostOffsetStart[0] + ighost;
@@ -2266,7 +2266,7 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
           }
 
           /* Loop over columns 3/3: Right (Middle) (Middle) */
-          if (!dummyEnd[0]) {
+          if (dummyEnd[0] == PETSC_FALSE) {
             const PetscInt neighbor = 14;
             PetscInt       i;
             for (i = 0; i < ghostOffsetEnd[0]; ++i) {
@@ -2310,11 +2310,11 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
       }
 
       /* Loop over rows 3/3: Up (Middle) */
-      if (!dummyEnd[1]) {
+      if (dummyEnd[1] == PETSC_FALSE) {
         PetscInt j;
         for (j = 0; j < ghostOffsetEnd[1]; ++j) {
           /* Loop over columns 1/3: Left Up (Middle) */
-          if (!star && !dummyStart[0]) {
+          if (star == PETSC_FALSE && dummyStart[0] == PETSC_FALSE) {
             const PetscInt neighbor = 15;
             for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
               const PetscInt i = nNeighbors[neighbor][0] - ghostOffsetStart[0] + ighost;
@@ -2336,13 +2336,13 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
           }
 
           /* Loop over columns 3/3: Right Up (Middle) */
-          if (!star && !dummyEnd[0]) {
+          if (star == PETSC_FALSE && dummyEnd[0] == PETSC_FALSE) {
             const PetscInt neighbor = 17;
             PetscInt       i;
             for (i = 0; i < ghostOffsetEnd[0]; ++i) {
               for (d = 0; d < stag->entriesPerElement; ++d, ++count) idxGlobalAll[count] = globalOffsetNeighbor[neighbor] + k * eplNeighbor[neighbor] + j * eprNeighbor[neighbor] + i * stag->entriesPerElement + d;
             }
-          } else if (dummyEnd[0]) {
+          } else if (dummyEnd[0] == PETSC_TRUE) {
             /* Partial dummies on (Middle) Up (Middle) rank */
             const PetscInt neighbor = 16;
             PetscInt       i, dLocal;
@@ -2387,7 +2387,7 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
         PetscInt j = stag->n[1];
 
         /* Up (Middle) partial dummy row: columns 1/3: Left Up (Middle), on Left (Middle) (Middle) rank */
-        if (!dummyStart[0]) {
+        if (dummyStart[0] == PETSC_FALSE) {
           const PetscInt neighbor = 12;
           for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
             const PetscInt i = nNeighbors[neighbor][0] - ghostOffsetStart[0] + ighost;
@@ -2432,7 +2432,7 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
           }
         }
 
-        if (!dummyEnd[0]) {
+        if (dummyEnd[0] == PETSC_FALSE) {
           /* Up (Middle) partial dummy row: columns 3/3: Right Up (Middle), on Right (Middle) (Middle) rank */
           const PetscInt neighbor = 14;
           PetscInt       i;
@@ -2485,16 +2485,16 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
   }
 
   /* Loop over layers 3/3 : Front */
-  if (!dummyEnd[2]) {
+  if (dummyEnd[2] == PETSC_FALSE) {
     PetscInt k;
     for (k = 0; k < ghostOffsetEnd[2]; ++k) {
       /* Loop over rows 1/3: Down Front */
-      if (!star && !dummyStart[1]) {
+      if (star == PETSC_FALSE && dummyStart[1] == PETSC_FALSE) {
         for (jghost = 0; jghost < ghostOffsetStart[1]; ++jghost) {
           const PetscInt j = nNeighbors[19][1] - ghostOffsetStart[1] + jghost; /* Constant for whole row (use down front neighbor) */
 
           /* Loop over columns 1/3: Left Down Front */
-          if (!dummyStart[0]) {
+          if (dummyStart[0] == PETSC_FALSE) {
             const PetscInt neighbor = 18;
             for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
               const PetscInt i = nNeighbors[neighbor][0] - ghostOffsetStart[0] + ighost;
@@ -2518,7 +2518,7 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
           }
 
           /* Loop over columns 3/3: Right Down Front */
-          if (!dummyEnd[0]) {
+          if (dummyEnd[0] == PETSC_FALSE) {
             const PetscInt neighbor = 20;
             PetscInt       i;
             for (i = 0; i < ghostOffsetEnd[0]; ++i) {
@@ -2573,7 +2573,7 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
           const PetscInt j = jghost - ghostOffsetStart[1];
 
           /* Loop over columns 1/3: Left (Middle) Front*/
-          if (!star && !dummyStart[0]) {
+          if (star == PETSC_FALSE && dummyStart[0] == PETSC_FALSE) {
             const PetscInt neighbor = 21;
             for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
               const PetscInt i = nNeighbors[neighbor][0] - ghostOffsetStart[0] + ighost;
@@ -2595,13 +2595,13 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
           }
 
           /* Loop over columns 3/3: Right (Middle) Front*/
-          if (!star && !dummyEnd[0]) {
+          if (star == PETSC_FALSE && dummyEnd[0] == PETSC_FALSE) {
             const PetscInt neighbor = 23;
             PetscInt       i;
             for (i = 0; i < ghostOffsetEnd[0]; ++i) {
               for (d = 0; d < stag->entriesPerElement; ++d, ++count) idxGlobalAll[count] = globalOffsetNeighbor[neighbor] + k * eplNeighbor[neighbor] + j * eprNeighbor[neighbor] + i * stag->entriesPerElement + d;
             }
-          } else if (dummyEnd[0]) {
+          } else if (dummyEnd[0] == PETSC_TRUE) {
             /* Partial dummy element on (Middle) (Middle) Front element */
             const PetscInt neighbor = 22;
             PetscInt       i, dLocal;
@@ -2644,11 +2644,11 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
       }
 
       /* Loop over rows 3/3: Up Front */
-      if (!star && !dummyEnd[1]) {
+      if (star == PETSC_FALSE && dummyEnd[1] == PETSC_FALSE) {
         PetscInt j;
         for (j = 0; j < ghostOffsetEnd[1]; ++j) {
           /* Loop over columns 1/3: Left Up Front */
-          if (!dummyStart[0]) {
+          if (dummyStart[0] == PETSC_FALSE) {
             const PetscInt neighbor = 24;
             for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
               const PetscInt i = nNeighbors[neighbor][0] - ghostOffsetStart[0] + ighost;
@@ -2670,7 +2670,7 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
           }
 
           /* Loop over columns 3/3: Right Up Front */
-          if (!dummyEnd[0]) {
+          if (dummyEnd[0] == PETSC_FALSE) {
             const PetscInt neighbor = 26;
             PetscInt       i;
             for (i = 0; i < ghostOffsetEnd[0]; ++i) {
@@ -2711,12 +2711,12 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
             }
           }
         }
-      } else if (dummyEnd[1]) {
+      } else if (dummyEnd[1] == PETSC_TRUE) {
         /* Up Front partial dummy row */
         PetscInt j = stag->n[1];
 
         /* Up Front partial dummy row: columns 1/3: Left Up Front, on Left (Middle) Front rank */
-        if (!star && !dummyStart[0]) {
+        if (star == PETSC_FALSE && dummyStart[0] == PETSC_FALSE) {
           const PetscInt neighbor = 21;
           for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
             const PetscInt i = nNeighbors[neighbor][0] - ghostOffsetStart[0] + ighost;
@@ -2761,7 +2761,7 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
           }
         }
 
-        if (!star && !dummyEnd[0]) {
+        if (star == PETSC_FALSE && dummyEnd[0] == PETSC_FALSE) {
           /* Up Front partial dummy row: columns 3/3: Right Up Front, on Right (Middle) Front rank */
           const PetscInt neighbor = 23;
           PetscInt       i;
@@ -2781,7 +2781,7 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
             }
           }
 
-        } else if (dummyEnd[0]) {
+        } else if (dummyEnd[0] == PETSC_TRUE) {
           /* Partial Right Up Front dummy element, on (Middle) (Middle) Front rank */
           const PetscInt neighbor = 22;
           PetscInt       i, dLocal;
@@ -2829,12 +2829,12 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
     PetscInt k = stag->n[2];
 
     /* Front partial ghost layer: rows 1/3: Down Front, on Down (Middle) */
-    if (!dummyStart[1]) {
+    if (dummyStart[1] == PETSC_FALSE) {
       for (jghost = 0; jghost < ghostOffsetStart[1]; ++jghost) {
         const PetscInt j = nNeighbors[10][1] - ghostOffsetStart[1] + jghost; /* wrt down neighbor (10) */
 
         /* Down Front partial ghost row: columns 1/3: Left Down Front, on  Left Down (Middle) */
-        if (!star && !dummyStart[0]) {
+        if (star == PETSC_FALSE && dummyStart[0] == PETSC_FALSE) {
           const PetscInt neighbor  = 9;
           const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0]; /* Note that we can't be a right boundary */
           for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
@@ -2856,7 +2856,7 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
         /* Down Front partial ghost row: columns 2/3: (Middle) Down Front, on (Middle) Down (Middle) */
         {
           const PetscInt neighbor  = 10;
-          const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (dummyEnd[0] ? entriesPerEdge : 0); /* We+neighbor may be a right boundary */
+          const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0); /* We+neighbor may be a right boundary */
           for (ighost = ghostOffsetStart[0]; ighost < stag->nGhost[0] - ghostOffsetEnd[0]; ++ighost) {
             const PetscInt i = ighost - ghostOffsetStart[0];
             PetscInt       dLocal;
@@ -2869,10 +2869,10 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
           }
         }
 
-        if (!star && !dummyEnd[0]) {
+        if (star == PETSC_FALSE && dummyEnd[0] == PETSC_FALSE) {
           /* Down Front partial dummy row: columns 3/3: Right Down Front, on Right Down (Middle) */
           const PetscInt neighbor  = 11;
-          const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (nextToDummyEnd[0] ? entriesPerEdge : 0); /* Neighbor may be a right boundary */
+          const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0); /* Neighbor may be a right boundary */
           PetscInt       i;
           for (i = 0; i < ghostOffsetEnd[0]; ++i) {
             PetscInt dLocal;
@@ -2883,10 +2883,10 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
               idxGlobalAll[count] = -1;
             }
           }
-        } else if (dummyEnd[0]) {
+        } else if (dummyEnd[0] == PETSC_TRUE) {
           /* Right Down Front partial dummy element, living on (Middle) Down (Middle) rank */
           const PetscInt neighbor  = 10;
-          const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (dummyEnd[0] ? entriesPerEdge : 0); /* We+neighbor may be a right boundary */
+          const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0); /* We+neighbor may be a right boundary */
           PetscInt       i, dLocal;
           i = stag->n[0];
           for (d = 0, dLocal = 0; dLocal < stag->dof[0]; ++d, ++dLocal, ++count) {                                                     /* Vertex */
@@ -2926,7 +2926,7 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
         const PetscInt j = jghost - ghostOffsetStart[1];
 
         /* (Middle) Front partial dummy row: columns 1/3: Left (Middle) Front, on Left (Middle) (Middle) */
-        if (!dummyStart[0]) {
+        if (dummyStart[0] == PETSC_FALSE) {
           const PetscInt neighbor  = 12;
           const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0];
           for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
@@ -2948,7 +2948,7 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
         /* (Middle) Front partial dummy row: columns 2/3: (Middle) (Middle) Front, on (Middle) (Middle) (Middle) */
         {
           const PetscInt neighbor  = 13;
-          const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (dummyEnd[0] ? entriesPerEdge : 0); /* We may be a right boundary */
+          const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0); /* We may be a right boundary */
           for (ighost = ghostOffsetStart[0]; ighost < stag->nGhost[0] - ghostOffsetEnd[0]; ++ighost) {
             const PetscInt i = ighost - ghostOffsetStart[0];
             PetscInt       dLocal;
@@ -2961,10 +2961,10 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
           }
         }
 
-        if (!dummyEnd[0]) {
+        if (dummyEnd[0] == PETSC_FALSE) {
           /* (Middle) Front partial dummy row: columns 3/3: Right (Middle) Front, on Right (Middle) (Middle) */
           const PetscInt neighbor  = 14;
-          const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (nextToDummyEnd[0] ? entriesPerEdge : 0); /* Neighbor may be a right boundary */
+          const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0); /* Neighbor may be a right boundary */
           PetscInt       i;
           for (i = 0; i < ghostOffsetEnd[0]; ++i) {
             PetscInt dLocal;
@@ -2978,7 +2978,7 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
         } else {
           /* Right (Middle) Front partial dummy element, on (Middle) (Middle) (Middle) rank */
           const PetscInt neighbor  = 13;
-          const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (dummyEnd[0] ? entriesPerEdge : 0); /* We may be a right boundary */
+          const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0); /* We may be a right boundary */
           PetscInt       i, dLocal;
           i = stag->n[0];
           for (d = 0, dLocal = 0; dLocal < stag->dof[0]; ++d, ++dLocal, ++count) {                                                     /* Vertex */
@@ -3002,11 +3002,11 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
     }
 
     /* Front partial ghost layer: rows 3/3: Up Front, on Up (Middle) */
-    if (!dummyEnd[1]) {
+    if (dummyEnd[1] == PETSC_FALSE) {
       PetscInt j;
       for (j = 0; j < ghostOffsetEnd[1]; ++j) {
         /* Up Front partial dummy row: columns 1/3: Left Up Front, on Left Up (Middle) */
-        if (!star && !dummyStart[0]) {
+        if (star == PETSC_FALSE && dummyStart[0] == PETSC_FALSE) {
           const PetscInt neighbor  = 15;
           const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0];
           for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
@@ -3028,7 +3028,7 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
         /* Up Front partial dummy row: columns 2/3: (Middle) Up Front, on (Middle) Up (Middle) */
         {
           const PetscInt neighbor  = 16;
-          const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (dummyEnd[0] ? entriesPerEdge : 0); /* We+neighbor may be a right boundary */
+          const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0); /* We+neighbor may be a right boundary */
           for (ighost = ghostOffsetStart[0]; ighost < stag->nGhost[0] - ghostOffsetEnd[0]; ++ighost) {
             const PetscInt i = ighost - ghostOffsetStart[0];
             PetscInt       dLocal;
@@ -3041,10 +3041,10 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
           }
         }
 
-        if (!star && !dummyEnd[0]) {
+        if (star == PETSC_FALSE && dummyEnd[0] == PETSC_FALSE) {
           /* Up Front partial dummy row: columns 3/3: Right Up Front, on Right Up (Middle) */
           const PetscInt neighbor  = 17;
-          const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (nextToDummyEnd[0] ? entriesPerEdge : 0); /* Neighbor may be a right boundary */
+          const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0); /* Neighbor may be a right boundary */
           PetscInt       i;
           for (i = 0; i < ghostOffsetEnd[0]; ++i) {
             PetscInt dLocal;
@@ -3055,10 +3055,10 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
               idxGlobalAll[count] = -1;
             }
           }
-        } else if (dummyEnd[0]) {
+        } else if (dummyEnd[0] == PETSC_TRUE) {
           /* Right Up Front partial dummy element, on (Middle) Up (Middle) */
           const PetscInt neighbor  = 16;
-          const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (dummyEnd[0] ? entriesPerEdge : 0); /* We+neighbor may be a right boundary */
+          const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0); /* We+neighbor may be a right boundary */
           PetscInt       i, dLocal;
           i = stag->n[0];
           for (d = 0, dLocal = 0; dLocal < stag->dof[0]; ++d, ++dLocal, ++count) {                                                     /* Vertex */
@@ -3090,7 +3090,7 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
       PetscInt j = stag->n[1];
 
       /* Up Front partial dummy row: columns 1/3: Left Up Front, on Left (Middle) (Middle) */
-      if (!dummyStart[0]) {
+      if (dummyStart[0] == PETSC_FALSE) {
         const PetscInt neighbor  = 12;
         const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0];
         for (ighost = 0; ighost < ghostOffsetStart[0]; ++ighost) {
@@ -3112,7 +3112,7 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
       /* Up Front partial dummy row: columns 2/3: (Middle) Up Front, on (Middle) (Middle) (Middle) */
       {
         const PetscInt neighbor  = 13;
-        const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (dummyEnd[0] ? entriesPerEdge : 0); /* We may be a right boundary */
+        const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0); /* We may be a right boundary */
         for (ighost = ghostOffsetStart[0]; ighost < stag->nGhost[0] - ghostOffsetEnd[0]; ++ighost) {
           const PetscInt i = ighost - ghostOffsetStart[0];
           PetscInt       dLocal;
@@ -3125,10 +3125,10 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
         }
       }
 
-      if (!dummyEnd[0]) {
+      if (dummyEnd[0] == PETSC_FALSE) {
         /* Up Front partial dummy row: columns 3/3: Right Up Front, on Right (Middle) (Middle) */
         const PetscInt neighbor  = 14;
-        const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (nextToDummyEnd[0] ? entriesPerEdge : 0); /* Neighbor may be a right boundary */
+        const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (nextToDummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0); /* Neighbor may be a right boundary */
         PetscInt       i;
         for (i = 0; i < ghostOffsetEnd[0]; ++i) {
           PetscInt dLocal;
@@ -3142,7 +3142,7 @@ static PetscErrorCode DMStagSetUpBuildL2G_3d(DM dm, const PetscInt *globalOffset
       } else {
         /* Right Up Front partial dummy element, on this rank */
         const PetscInt neighbor  = 13;
-        const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (dummyEnd[0] ? entriesPerEdge : 0); /* We may be a right boundary */
+        const PetscInt epFaceRow = entriesPerFace * nNeighbors[neighbor][0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0); /* We may be a right boundary */
         PetscInt       i, dLocal;
         i = stag->n[0];
         for (d = 0, dLocal = 0; dLocal < stag->dof[0]; ++d, ++dLocal, ++count) {                                                     /* Vertex */
@@ -3233,7 +3233,7 @@ PETSC_INTERN PetscErrorCode DMStagPopulateLocalToGlobalInjective_3d(DM dm)
   globalOffsets = globalOffsetsRecomputed;
   PetscCall(PetscMalloc1(stag->entries, &idxLocal));
   PetscCall(PetscMalloc1(stag->entries, &idxGlobal));
-  for (d = 0; d < 3; ++d) dummyEnd[d] = (PetscBool)(stag->lastRank[d] && stag->boundaryType[d] != DM_BOUNDARY_PERIODIC);
+  for (d = 0; d < 3; ++d) dummyEnd[d] = (PetscBool)(stag->lastRank[d] == PETSC_TRUE && stag->boundaryType[d] != DM_BOUNDARY_PERIODIC);
   entriesPerFace = stag->dof[0] + 2 * stag->dof[1] + stag->dof[2];
   entriesPerEdge = stag->dof[0] + stag->dof[1];
   eprGhost       = stag->nGhost[0] * stag->entriesPerElement; /* epr = entries per (element) row   */
@@ -3243,9 +3243,9 @@ PETSC_INTERN PetscErrorCode DMStagPopulateLocalToGlobalInjective_3d(DM dm)
   for (d = 0; d < 3; ++d) ghostOffsetEnd[d] = stag->startGhost[d] + stag->nGhost[d] - (stag->start[d] + stag->n[d]);
   {
     const PetscInt  neighbor    = 13;
-    const PetscInt  epr         = stag->entriesPerElement * stag->n[0] + (dummyEnd[0] ? entriesPerFace : 0);                               /* We may be a right boundary */
-    const PetscInt  epl         = epr * stag->n[1] + (dummyEnd[1] ? stag->n[0] * entriesPerFace + (dummyEnd[0] ? entriesPerEdge : 0) : 0); /* We may be a top boundary */
-    const PetscInt  epFaceRow   = entriesPerFace * stag->n[0] + (dummyEnd[0] ? entriesPerEdge : 0);                                        /* We may be a right boundary */
+    const PetscInt  epr         = stag->entriesPerElement * stag->n[0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerFace : 0);                                             /* We may be a right boundary */
+    const PetscInt  epl         = epr * stag->n[1] + (dummyEnd[1] == PETSC_TRUE ? stag->n[0] * entriesPerFace + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0) : 0); /* We may be a top boundary */
+    const PetscInt  epFaceRow   = entriesPerFace * stag->n[0] + (dummyEnd[0] == PETSC_TRUE ? entriesPerEdge : 0);                                                      /* We may be a right boundary */
     const PetscInt  start0      = 0;
     const PetscInt  start1      = 0;
     const PetscInt  start2      = 0;
@@ -3289,7 +3289,7 @@ PETSC_INTERN PetscErrorCode DMStagPopulateLocalToLocal3d_Internal(DM dm)
   PetscCall(VecScatterCopy(stag->gtol, &stag->ltol));
   PetscCall(PetscMalloc1(stag->entries, &idxRemap));
 
-  for (d = 0; d < 3; ++d) dummyEnd[d] = (PetscBool)(stag->lastRank[d] && stag->boundaryType[d] != DM_BOUNDARY_PERIODIC);
+  for (d = 0; d < 3; ++d) dummyEnd[d] = (PetscBool)(stag->lastRank[d] == PETSC_TRUE && stag->boundaryType[d] != DM_BOUNDARY_PERIODIC);
   leftGhostElements     = stag->start[0] - stag->startGhost[0];
   downGhostElements     = stag->start[1] - stag->startGhost[1];
   backGhostElements     = stag->start[2] - stag->startGhost[2];
@@ -3313,7 +3313,7 @@ PETSC_INTERN PetscErrorCode DMStagPopulateLocalToLocal3d_Internal(DM dm)
         // all
         for (d = 0; d < stag->entriesPerElement; ++d) idxRemap[count++] = kOffset + jOffset + iOffset + d;
       }
-      if (dummyEnd[0]) {
+      if (dummyEnd[0] == PETSC_TRUE) {
         iOffset = stag->entriesPerElement * (leftGhostElements + stag->n[0]);
         // back down left, back left, down left, left
         for (d = 0; d < stag->dof[0]; ++d) idxRemap[count++] = kOffset + jOffset + iOffset + dOffset[0] + d;
@@ -3322,7 +3322,7 @@ PETSC_INTERN PetscErrorCode DMStagPopulateLocalToLocal3d_Internal(DM dm)
         for (d = 0; d < stag->dof[2]; ++d) idxRemap[count++] = kOffset + jOffset + iOffset + dOffset[6] + d;
       }
     }
-    if (dummyEnd[1]) {
+    if (dummyEnd[1] == PETSC_TRUE) {
       jOffset = entriesPerRowGhost * (downGhostElements + stag->n[1]);
       for (i = 0; i < stag->n[0]; ++i) {
         iOffset = stag->entriesPerElement * (leftGhostElements + i);
@@ -3332,7 +3332,7 @@ PETSC_INTERN PetscErrorCode DMStagPopulateLocalToLocal3d_Internal(DM dm)
         for (d = 0; d < stag->dof[1]; ++d) idxRemap[count++] = kOffset + jOffset + iOffset + dOffset[4] + d;
         for (d = 0; d < stag->dof[2]; ++d) idxRemap[count++] = kOffset + jOffset + iOffset + dOffset[5] + d;
       }
-      if (dummyEnd[0]) {
+      if (dummyEnd[0] == PETSC_TRUE) {
         iOffset = stag->entriesPerElement * (leftGhostElements + stag->n[0]);
         // back down left, down left
         for (d = 0; d < stag->dof[0]; ++d) idxRemap[count++] = kOffset + jOffset + iOffset + dOffset[0] + d;
@@ -3340,7 +3340,7 @@ PETSC_INTERN PetscErrorCode DMStagPopulateLocalToLocal3d_Internal(DM dm)
       }
     }
   }
-  if (dummyEnd[2]) {
+  if (dummyEnd[2] == PETSC_TRUE) {
     kOffset = entriesPerRowColGhost * (backGhostElements + stag->n[2]);
     for (j = 0; j < stag->n[1]; ++j) {
       jOffset = entriesPerRowGhost * (downGhostElements + j);
@@ -3352,14 +3352,14 @@ PETSC_INTERN PetscErrorCode DMStagPopulateLocalToLocal3d_Internal(DM dm)
         for (d = 0; d < stag->dof[1]; ++d) idxRemap[count++] = kOffset + jOffset + iOffset + dOffset[2] + d;
         for (d = 0; d < stag->dof[2]; ++d) idxRemap[count++] = kOffset + jOffset + iOffset + dOffset[3] + d;
       }
-      if (dummyEnd[0]) {
+      if (dummyEnd[0] == PETSC_TRUE) {
         iOffset = stag->entriesPerElement * (leftGhostElements + stag->n[0]);
         // back down left, back left
         for (d = 0; d < stag->dof[0]; ++d) idxRemap[count++] = kOffset + jOffset + iOffset + dOffset[0] + d;
         for (d = 0; d < stag->dof[1]; ++d) idxRemap[count++] = kOffset + jOffset + iOffset + dOffset[2] + d;
       }
     }
-    if (dummyEnd[1]) {
+    if (dummyEnd[1] == PETSC_TRUE) {
       jOffset = entriesPerRowGhost * (downGhostElements + stag->n[1]);
       for (i = 0; i < stag->n[0]; ++i) {
         iOffset = stag->entriesPerElement * (leftGhostElements + i);
@@ -3367,7 +3367,7 @@ PETSC_INTERN PetscErrorCode DMStagPopulateLocalToLocal3d_Internal(DM dm)
         for (d = 0; d < stag->dof[0]; ++d) idxRemap[count++] = kOffset + jOffset + iOffset + dOffset[0] + d;
         for (d = 0; d < stag->dof[1]; ++d) idxRemap[count++] = kOffset + jOffset + iOffset + dOffset[1] + d;
       }
-      if (dummyEnd[0]) {
+      if (dummyEnd[0] == PETSC_TRUE) {
         iOffset = stag->entriesPerElement * (leftGhostElements + stag->n[0]);
         // back down left
         for (d = 0; d < stag->dof[0]; ++d) idxRemap[count++] = kOffset + jOffset + iOffset + dOffset[0] + d;
@@ -3649,7 +3649,7 @@ PETSC_INTERN PetscErrorCode DMCreateMatrix_Stag_3D_AIJ_Assemble(DM dm, Mat A)
                    case, this is the entire stencil, but in all other cases, only includes a single
                    "extra" element which is partially outside the physical domain (those points in the
                    global representation */
-                if ((stencil_type == DMSTAG_STENCIL_BOX || is_star_point) && (boundary_type[0] == DM_BOUNDARY_PERIODIC || (ex_offset < N[0] + 1 && ex_offset >= 0)) && (boundary_type[1] == DM_BOUNDARY_PERIODIC || (ey_offset < N[1] + 1 && ey_offset >= 0)) && (boundary_type[2] == DM_BOUNDARY_PERIODIC || (ez_offset < N[2] + 1 && ez_offset >= 0))) {
+                if ((stencil_type == DMSTAG_STENCIL_BOX || is_star_point == PETSC_TRUE) && (boundary_type[0] == DM_BOUNDARY_PERIODIC || (ex_offset < N[0] + 1 && ex_offset >= 0)) && (boundary_type[1] == DM_BOUNDARY_PERIODIC || (ey_offset < N[1] + 1 && ey_offset >= 0)) && (boundary_type[2] == DM_BOUNDARY_PERIODIC || (ez_offset < N[2] + 1 && ez_offset >= 0))) {
                   for (PetscInt i = 0; i < epe; ++i) {
                     col[i].i = ex_offset;
                     col[i].j = ey_offset;

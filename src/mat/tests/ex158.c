@@ -33,7 +33,7 @@ int main(int argc, char **args)
   PetscCall(PetscRandomCreate(PETSC_COMM_WORLD, &rdm));
   PetscCall(PetscRandomSetFromOptions(rdm));
 
-  if (!use_interface) {
+  if (use_interface == PETSC_FALSE) {
     /* Use mpi FFTW without PETSc-FFTW interface, 2D case only */
     /*---------------------------------------------------------*/
     fftw_plan     fplan, bplan;
@@ -60,17 +60,17 @@ int main(int argc, char **args)
     bplan = fftw_mpi_plan_dft_2d(N0, N1, data_out, data_out2, PETSC_COMM_WORLD, FFTW_BACKWARD, FFTW_ESTIMATE);
 
     PetscCall(VecSetRandom(x, rdm));
-    if (view) PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
+    if (view == PETSC_TRUE) PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
 
     fftw_execute(fplan);
-    if (view) PetscCall(VecView(y, PETSC_VIEWER_STDOUT_WORLD));
+    if (view == PETSC_TRUE) PetscCall(VecView(y, PETSC_VIEWER_STDOUT_WORLD));
 
     fftw_execute(bplan);
 
     /* Compare x and z. FFTW computes an unnormalized DFT, thus z = N*x */
     a = 1.0 / (PetscReal)N;
     PetscCall(VecScale(z, a));
-    if (view) PetscCall(VecView(z, PETSC_VIEWER_STDOUT_WORLD));
+    if (view == PETSC_TRUE) PetscCall(VecView(z, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(VecAXPY(z, -1.0, x));
     PetscCall(VecNorm(z, NORM_1, &enorm));
     if (enorm > 1.e-11) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Error norm of |x - z| %g\n", (double)enorm));
@@ -115,7 +115,7 @@ int main(int argc, char **args)
       PetscCall(VecSetFromOptions(input));
       PetscCall(VecSetRandom(input, rdm));
       PetscCall(VecDuplicate(input, &output));
-      if (view) PetscCall(VecView(input, PETSC_VIEWER_STDOUT_WORLD));
+      if (view == PETSC_TRUE) PetscCall(VecView(input, PETSC_VIEWER_STDOUT_WORLD));
 
       /* Vector input is copied to another vector x using VecScatterPetscToFFTW. This is because the user data
          can have any parallel layout. But FFTW requires special parallel layout of the data. Hence the original
@@ -126,7 +126,7 @@ int main(int argc, char **args)
 
       /* Apply FFTW_FORWARD and FFTW_BACKWARD */
       PetscCall(MatMult(A, x, y));
-      if (view) PetscCall(VecView(y, PETSC_VIEWER_STDOUT_WORLD));
+      if (view == PETSC_TRUE) PetscCall(VecView(y, PETSC_VIEWER_STDOUT_WORLD));
       PetscCall(MatMultTranspose(A, y, z));
 
       /* Output from Backward DFT needs to be modified to obtain user readable data the routine VecScatterFFTWToPetsc
@@ -137,7 +137,7 @@ int main(int argc, char **args)
       /* Compare x and z. FFTW computes an unnormalized DFT, thus z = N*x */
       a = 1.0 / (PetscReal)N;
       PetscCall(VecScale(output, a));
-      if (view) PetscCall(VecView(output, PETSC_VIEWER_STDOUT_WORLD));
+      if (view == PETSC_TRUE) PetscCall(VecView(output, PETSC_VIEWER_STDOUT_WORLD));
       PetscCall(VecAXPY(output, -1.0, input));
       PetscCall(VecNorm(output, NORM_1, &enorm));
       if (enorm > 1.e-09 && rank == 0) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Error norm of |x - z| %e\n", enorm));

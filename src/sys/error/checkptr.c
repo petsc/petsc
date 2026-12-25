@@ -51,7 +51,7 @@ static PetscBool PetscSegvJumpBuf_set;
 @*/
 void PetscSignalSegvCheckPointerOrMpi(void)
 {
-  if (PetscSegvJumpBuf_set) longjmp(PetscSegvJumpBuf, 1);
+  if (PetscSegvJumpBuf_set == PETSC_TRUE) longjmp(PetscSegvJumpBuf, 1);
 }
 
 /*@
@@ -74,7 +74,7 @@ void PetscSignalSegvCheckPointerOrMpi(void)
 @*/
 PetscBool PetscCheckPointer(const void *ptr, PetscDataType dtype)
 {
-  if (PETSC_RUNNING_ON_VALGRIND) return PETSC_TRUE;
+  if (PETSC_RUNNING_ON_VALGRIND == PETSC_TRUE) return PETSC_TRUE;
   if (!ptr) return PETSC_FALSE;
   if (petsc_checkpointer_intensity < 1) return PETSC_TRUE;
   if (PetscDefined(HAVE_SANITIZER)) return PETSC_TRUE;

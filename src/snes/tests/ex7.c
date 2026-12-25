@@ -91,7 +91,7 @@ int main(int argc, char **argv)
 
   /* Set various routines and options */
   PetscCall(SNESSetFunction(snes, r, FormFunction, F));
-  if (user.variant) {
+  if (user.variant == PETSC_TRUE) {
     /* this approach is not normally needed, one should use the MatCreateSNESMF() below usually */
     PetscCall(MatCreateMFFD(PETSC_COMM_WORLD, n, n, n, n, &J));
     PetscCall(MatMFFDSetFunction(J, (PetscErrorCode (*)(void *, Vec, Vec))SNESComputeFunction, snes));
@@ -114,7 +114,7 @@ int main(int argc, char **argv)
   }
 
   /* Set various routines and options */
-  PetscCall(SNESSetJacobian(snes, J, puremf ? J : B, puremf ? FormJacobianNoMatrix : FormJacobian, &user));
+  PetscCall(SNESSetJacobian(snes, J, puremf == PETSC_TRUE ? J : B, puremf == PETSC_TRUE ? FormJacobianNoMatrix : FormJacobian, &user));
   PetscCall(SNESSetFromOptions(snes));
 
   /* Solve nonlinear system */
@@ -306,7 +306,7 @@ PetscErrorCode FormJacobian(SNES snes, Vec x, Mat jac, Mat B, void *dummy)
   PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
   PetscCall(VecRestoreArrayRead(x, &xx));
 
-  if (user->variant) PetscCall(MatMFFDSetBase(jac, x, NULL));
+  if (user->variant == PETSC_TRUE) PetscCall(MatMFFDSetBase(jac, x, NULL));
   PetscCall(MatAssemblyBegin(jac, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(jac, MAT_FINAL_ASSEMBLY));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -317,7 +317,7 @@ PetscErrorCode FormJacobianNoMatrix(SNES snes, Vec x, Mat jac, Mat B, void *dumm
   AppCtx *user = (AppCtx *)dummy;
 
   PetscFunctionBeginUser;
-  if (user->variant) PetscCall(MatMFFDSetBase(jac, x, NULL));
+  if (user->variant == PETSC_TRUE) PetscCall(MatMFFDSetBase(jac, x, NULL));
   PetscCall(MatAssemblyBegin(jac, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(jac, MAT_FINAL_ASSEMBLY));
   PetscFunctionReturn(PETSC_SUCCESS);

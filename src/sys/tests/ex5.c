@@ -12,7 +12,7 @@ int main(int argc, char **argv)
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
 
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-get_an_integer", &M, &set));
-  if (set) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Option used: name:-get_an_integer value: %" PetscInt_FMT "\n", M));
+  if (set == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Option used: name:-get_an_integer value: %" PetscInt_FMT "\n", M));
   PetscCall(PetscOptionsLeftGet(NULL, &N, &names, &values));
   for (i = 0; i < N; i++) {
     if (values[i]) {

@@ -53,7 +53,7 @@ static PetscErrorCode KSPSolve_TSIRM(KSP ksp)
   /* Inner solver */
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCKSP, &isksp));
-  PetscCheck(isksp, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "PC must be of type PCKSP");
+  PetscCheck(isksp == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "PC must be of type PCKSP");
   PetscCall(PCKSPGetKSP(pc, &sub_ksp));
 
   /* previously it seemed good but with SNES it seems not good... */

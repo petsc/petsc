@@ -71,7 +71,7 @@ int main(int argc, char **args)
     PetscCall(ISEqual(is1[i], is2[i], &flg));
     PetscCall(ISGetSize(is1[i], &sz1));
     PetscCall(ISGetSize(is2[i], &sz2));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "proc:[%d], i=%" PetscInt_FMT ", flg =%d  sz1 = %" PetscInt_FMT " sz2 = %" PetscInt_FMT, rank, i, (int)flg, sz1, sz2);
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "proc:[%d], i=%" PetscInt_FMT ", flg =%d  sz1 = %" PetscInt_FMT " sz2 = %" PetscInt_FMT, rank, i, (int)flg, sz1, sz2);
   }
 
   /* Free Allocated Memory */

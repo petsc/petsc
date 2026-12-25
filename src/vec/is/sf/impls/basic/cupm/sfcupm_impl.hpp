@@ -588,11 +588,11 @@ inline PetscErrorCode SfInterface<T>::LinkMemcpy(PetscSFLink link, PetscMemType 
   };
 
   if (n) {
-    if (PetscMemTypeHost(dstmtype) && PetscMemTypeHost(srcmtype)) { /* Separate HostToHost so that pure-cpu code won't call cupm runtime */
+    if (PetscMemTypeHost(dstmtype) == PETSC_TRUE && PetscMemTypeHost(srcmtype) == PETSC_TRUE) { /* Separate HostToHost so that pure-cpu code won't call cupm runtime */
       PetscCall(PetscMemcpy(dst, src, n));
     } else {
-      int stype = PetscMemTypeDevice(srcmtype) ? 1 : 0;
-      int dtype = PetscMemTypeDevice(dstmtype) ? 1 : 0;
+      int stype = PetscMemTypeDevice(srcmtype) == PETSC_TRUE ? 1 : 0;
+      int dtype = PetscMemTypeDevice(dstmtype) == PETSC_TRUE ? 1 : 0;
       PetscCall(PetscCUPMMemcpyAsync(static_cast<char *>(dst), static_cast<const char *>(src), n, kinds[stype][dtype], link->stream, /* force async */ true));
     }
   }
@@ -603,8 +603,8 @@ template <device::cupm::DeviceType T>
 inline PetscErrorCode SfInterface<T>::Malloc(PetscMemType mtype, size_t size, void **ptr) noexcept
 {
   PetscFunctionBegin;
-  if (PetscMemTypeHost(mtype)) PetscCall(PetscMalloc(size, ptr));
-  else if (PetscMemTypeDevice(mtype)) {
+  if (PetscMemTypeHost(mtype) == PETSC_TRUE) PetscCall(PetscMalloc(size, ptr));
+  else if (PetscMemTypeDevice(mtype) == PETSC_TRUE) {
     PetscCall(PetscDeviceInitialize(PETSC_DEVICE_CUPM()));
     PetscCallCUPM(cupmMalloc(ptr, size));
   } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Wrong PetscMemType %d", (int)mtype);
@@ -615,8 +615,8 @@ template <device::cupm::DeviceType T>
 inline PetscErrorCode SfInterface<T>::Free(PetscMemType mtype, void *ptr) noexcept
 {
   PetscFunctionBegin;
-  if (PetscMemTypeHost(mtype)) PetscCall(PetscFree(ptr));
-  else if (PetscMemTypeDevice(mtype)) {
+  if (PetscMemTypeHost(mtype) == PETSC_TRUE) PetscCall(PetscFree(ptr));
+  else if (PetscMemTypeDevice(mtype) == PETSC_TRUE) {
     if (!ptr) PetscFunctionReturn(PETSC_SUCCESS);
     // Metadata is shared by links on different streams, so bypass the asynchronous cupmFree() wrapper.
     PetscCallCUPM(device::cupm::impl::InterfaceImpl<T>::cupmFree(ptr));
@@ -656,7 +656,7 @@ inline PetscErrorCode SfInterface<T>::LinkSetUp(PetscSF sf, PetscSFLink link, MP
   PetscCall(PetscDeviceContextGetCurrentContextAssertType_Internal(&dctx, PETSC_DEVICE_CUPM()));
   PetscCall(PetscDeviceContextGetStreamHandle(dctx, (void **)&stream));
   link->stream = *stream;
-  if (link->deviceinited) PetscFunctionReturn(PETSC_SUCCESS);
+  if (link->deviceinited == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(MPIPetsc_Type_compare_contig(unit, MPI_SIGNED_CHAR, &nSignedChar));
   PetscCall(MPIPetsc_Type_compare_contig(unit, MPI_UNSIGNED_CHAR, &nUnsignedChar));
   /* MPI_CHAR is treated below as a dumb type that does not support reduction according to MPI standard */
@@ -669,9 +669,9 @@ inline PetscErrorCode SfInterface<T>::LinkSetUp(PetscSF sf, PetscSFLink link, MP
   PetscCall(MPIPetsc_Type_compare(unit, MPI_2INT, &is2Int));
   PetscCall(MPIPetsc_Type_compare(unit, MPIU_2INT, &is2PetscInt));
 
-  if (is2Int) {
+  if (is2Int == PETSC_TRUE) {
     PackInit_PairType<PairInt>(link);
-  } else if (is2PetscInt) { /* TODO: when is2PetscInt and nPetscInt=2, we don't know which path to take. The two paths support different ops. */
+  } else if (is2PetscInt == PETSC_TRUE) { /* TODO: when is2PetscInt and nPetscInt=2, we don't know which path to take. The two paths support different ops. */
     PackInit_PairType<PairPetscInt>(link);
   } else if (nPetscReal) {
 #if !PetscDefined(HAVE_DEVICE)

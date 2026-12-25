@@ -855,7 +855,7 @@ static PetscErrorCode AdvectParticles(TS ts)
   PetscCall(DMSwarmGetLocalSize(sdm, &newn));
   reset = (n != newn || N != newN) ? PETSC_TRUE : PETSC_FALSE;
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &reset, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)sts)));
-  if (reset) {
+  if (reset == PETSC_TRUE) {
     PetscCall(TSReset(sts));
     PetscCall(DMSwarmVectorDefineField(sdm, DMSwarmPICField_coor));
   }

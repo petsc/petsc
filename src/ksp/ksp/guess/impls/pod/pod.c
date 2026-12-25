@@ -55,7 +55,7 @@ static PetscErrorCode KSPGuessReset_POD(KSPGuess guess)
   if (pod->xsnap) PetscCall(VecGetLayout(pod->xsnap[0], &vlay));
   cong = PETSC_FALSE;
   if (vlay && Alay) PetscCall(PetscLayoutCompare(Alay, vlay, &cong));
-  if (!cong) {
+  if (cong == PETSC_FALSE) {
     PetscCall(VecDestroyVecs(pod->maxn, &pod->xsnap));
     PetscCall(VecDestroyVecs(pod->maxn, &pod->bsnap));
     PetscCall(VecDestroyVecs(1, &pod->work));
@@ -156,7 +156,7 @@ static PetscErrorCode KSPGuessFormGuess_POD(KSPGuess guess, Vec b, Vec x)
   PetscCall(PetscBLASIntCast(pod->n, &bN));
   PetscCall(PetscBLASIntCast(pod->nen, &bNen));
   PetscCallBLAS("BLASgemv", BLASgemv_("T", &bN, &bNen, &one, pod->eigv + pod->st * pod->n, &bN, pod->swork + pod->n, &ione, &zero, pod->swork, &ione));
-  if (pod->monitor) {
+  if (pod->monitor == PETSC_TRUE) {
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)guess), "  KSPGuessPOD alphas = "));
     for (i = 0; i < pod->nen; i++) {
       if (PetscDefined(USE_COMPLEX)) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)guess), "%g + %g i", (double)PetscRealPart(pod->swork[i]), (double)PetscImaginaryPart(pod->swork[i])));
@@ -165,11 +165,11 @@ static PetscErrorCode KSPGuessFormGuess_POD(KSPGuess guess, Vec b, Vec x)
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)guess), "\n"));
   }
   /* A_low x_low = b_low */
-  if (!pod->Aspd) { /* A is spd -> LOW = Identity */
+  if (pod->Aspd == PETSC_FALSE) { /* A is spd -> LOW = Identity */
     KSP       pksp = guess->ksp;
     PetscBool tsolve, symm, set;
 
-    if (pod->monitor) {
+    if (pod->monitor == PETSC_TRUE) {
       PetscMPIInt rank;
       Mat         L;
 
@@ -182,13 +182,13 @@ static PetscErrorCode KSPGuessFormGuess_POD(KSPGuess guess, Vec b, Vec x)
       }
     }
     PetscCall(MatIsSymmetricKnown(guess->A, &set, &symm));
-    tsolve = (set && symm) ? PETSC_FALSE : pksp->transpose_solve;
+    tsolve = (set == PETSC_TRUE && symm == PETSC_TRUE) ? PETSC_FALSE : pksp->transpose_solve;
     PetscCallLAPACKInfo("LAPACKgetrf", LAPACKgetrf_(&bNen, &bNen, pod->low, &bNen, pod->iwork, &info));
-    PetscCallLAPACKInfo("LAPACKgetrs", LAPACKgetrs_(tsolve ? "T" : "N", &bNen, &ione, pod->low, &bNen, pod->iwork, pod->swork, &bNen, &info));
+    PetscCallLAPACKInfo("LAPACKgetrs", LAPACKgetrs_(tsolve == PETSC_TRUE ? "T" : "N", &bNen, &ione, pod->low, &bNen, pod->iwork, pod->swork, &bNen, &info));
   }
   /* x = X * V * S * x_low */
   PetscCallBLAS("BLASgemv", BLASgemv_("N", &bN, &bNen, &one, pod->eigv + pod->st * pod->n, &bN, pod->swork, &ione, &zero, pod->swork + pod->n, &ione));
-  if (pod->monitor) {
+  if (pod->monitor == PETSC_TRUE) {
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)guess), "  KSPGuessPOD sol = "));
     for (i = 0; i < pod->nen; i++) {
       if (PetscDefined(USE_COMPLEX)) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)guess), "%g + %g i", (double)PetscRealPart(pod->swork[i + pod->n]), (double)PetscImaginaryPart(pod->swork[i + pod->n])));
@@ -219,7 +219,7 @@ static PetscErrorCode KSPGuessUpdate_POD(KSPGuess guess, Vec b, Vec x)
   PetscCall(VecCopy(x, pod->xsnap[pod->curr]));
   PetscCall(KSP_MatMult(guess->ksp, guess->A, x, pod->work[0]));
   PetscCall(VecCopy(pod->work[0], pod->bsnap[pod->curr]));
-  if (pod->Aspd) {
+  if (pod->Aspd == PETSC_TRUE) {
     PetscCall(VecMDot(pod->xsnap[pod->curr], pod->n, pod->bsnap, pod->swork));
 #if !PetscDefined(HAVE_MPI_NONBLOCKING_COLLECTIVES)
     PetscCallMPI(MPIU_Allreduce(pod->swork, pod->swork + 3 * pod->n, podn, MPIU_SCALAR, MPIU_SUM, PetscObjectComm((PetscObject)guess)));
@@ -233,12 +233,12 @@ static PetscErrorCode KSPGuessUpdate_POD(KSPGuess guess, Vec b, Vec x)
 
     if (PetscDefined(USE_COMPLEX)) PetscCall(MatIsHermitianKnown(guess->A, &set, &herm));
     else PetscCall(MatIsSymmetricKnown(guess->A, &set, &herm));
-    off = (guess->ksp->transpose_solve && (!set || !herm)) ? 2 * pod->n : pod->n;
+    off = (guess->ksp->transpose_solve == PETSC_TRUE && (set == PETSC_FALSE || herm == PETSC_FALSE)) ? 2 * pod->n : pod->n;
 
     /* TODO: we may want to use a user-defined dot for the correlation matrix */
     PetscCall(VecMDot(pod->xsnap[pod->curr], pod->n, pod->xsnap, pod->swork));
     PetscCall(VecMDot(pod->bsnap[pod->curr], pod->n, pod->xsnap, pod->swork + off));
-    if (!set || !herm) {
+    if (set == PETSC_FALSE || herm == PETSC_FALSE) {
       off = (off == pod->n) ? 2 * pod->n : pod->n;
       PetscCall(VecMDot(pod->xsnap[pod->curr], pod->n, pod->bsnap, pod->swork + off));
 #if !PetscDefined(HAVE_MPI_NONBLOCKING_COLLECTIVES)
@@ -286,7 +286,7 @@ complete_request:
   for (i = 0; i < pod->n; i++) {
     pod->corr[pod->curr * pod->maxn + i] = pod->swork[3 * pod->n + i];
     pod->corr[i * pod->maxn + pod->curr] = PetscConj(pod->swork[3 * pod->n + i]);
-    if (!pod->Aspd) {
+    if (pod->Aspd == PETSC_FALSE) {
       pod->yhay[pod->curr * pod->maxn + i] = pod->swork[4 * pod->n + i];
       pod->yhay[i * pod->maxn + pod->curr] = PetscConj(pod->swork[5 * pod->n + i]);
     }
@@ -326,7 +326,7 @@ complete_request:
   }
 
   /* compute S * V^T * X^T * A * X * V * S if needed */
-  if (pod->nen && !pod->Aspd) {
+  if (pod->nen && pod->Aspd == PETSC_FALSE) {
     PetscBLASInt bNen, bMaxN;
     PetscInt     st = pod->st * pod->n;
     PetscCall(PetscBLASIntCast(pod->nen, &bNen));
@@ -335,7 +335,7 @@ complete_request:
     PetscCallBLAS("BLASgemm", BLASgemm_("N", "N", &bNen, &bNen, &bN, &one, pod->swork, &bNen, pod->eigv + st, &bN, &zero, pod->low, &bNen));
   }
 
-  if (pod->monitor) {
+  if (pod->monitor == PETSC_TRUE) {
     PetscMPIInt rank;
     Mat         C;
 
@@ -409,7 +409,7 @@ static PetscErrorCode KSPGuessView_POD(KSPGuess guess, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "Max size %" PetscInt_FMT ", tolerance %g, Ainner %d\n", pod->maxn, (double)pod->tol, pod->Aspd));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "Max size %" PetscInt_FMT ", tolerance %g, Ainner %d\n", pod->maxn, (double)pod->tol, pod->Aspd));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

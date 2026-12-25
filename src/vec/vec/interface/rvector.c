@@ -11,20 +11,20 @@ PetscInt VecGetSubVectorSavedStateId = -1;
 PetscErrorCode VecValidValues_Internal(Vec vec, PetscInt argnum, PetscBool begin)
 {
   PetscFunctionBegin;
-  if (vec->petscnative || vec->ops->getarray) {
+  if (vec->petscnative == PETSC_TRUE || vec->ops->getarray) {
     PetscInt           n;
     const PetscScalar *x;
     PetscOffloadMask   mask;
 
     PetscCall(VecGetOffloadMask(vec, &mask));
-    if (!PetscOffloadHost(mask)) PetscFunctionReturn(PETSC_SUCCESS);
+    if (PetscOffloadHost(mask) == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
     PetscCall(VecGetLocalSize(vec, &n));
     PetscCall(VecGetArrayRead(vec, &x));
     for (PetscInt i = 0; i < n; i++) {
-      if (begin) {
-        PetscCheck(!PetscIsInfOrNanScalar(x[i]), PETSC_COMM_SELF, PETSC_ERR_FP, "Vec entry at local location %" PetscInt_FMT " is not-a-number or infinite at beginning of function: Parameter number %" PetscInt_FMT, i, argnum);
+      if (begin == PETSC_TRUE) {
+        PetscCheck(PetscIsInfOrNanScalar(x[i]) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_FP, "Vec entry at local location %" PetscInt_FMT " is not-a-number or infinite at beginning of function: Parameter number %" PetscInt_FMT, i, argnum);
       } else {
-        PetscCheck(!PetscIsInfOrNanScalar(x[i]), PETSC_COMM_SELF, PETSC_ERR_FP, "Vec entry at local location %" PetscInt_FMT " is not-a-number or infinite at end of function: Parameter number %" PetscInt_FMT, i, argnum);
+        PetscCheck(PetscIsInfOrNanScalar(x[i]) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_FP, "Vec entry at local location %" PetscInt_FMT " is not-a-number or infinite at end of function: Parameter number %" PetscInt_FMT, i, argnum);
       }
     }
     PetscCall(VecRestoreArrayRead(vec, &x));
@@ -216,15 +216,15 @@ PetscErrorCode VecNorm(Vec x, NormType type, PetscReal *val)
     b2[1]          = b0;
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, b2, 2, MPI_INT, MPI_MAX, PetscObjectComm((PetscObject)x)));
     PetscCheck(-b2[0] == b2[1], PetscObjectComm((PetscObject)x), PETSC_ERR_ARG_WRONGSTATE, "Some MPI processes have cached %s norm, others do not. This may happen when some MPI processes call VecGetArray() and some others do not.", NormTypes[type]);
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscReal b2[2];
       b2[0] = -(*val);
       b2[1] = *val;
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, b2, 2, MPIU_REAL, MPIU_MAX, PetscObjectComm((PetscObject)x)));
-      PetscCheck((PetscIsNanReal(b2[0]) && PetscIsNanReal(b2[1])) || (-b2[0] == b2[1]), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Difference in cached %s norms: local %g", NormTypes[type], (double)*val);
+      PetscCheck((PetscIsNanReal(b2[0]) == PETSC_TRUE && PetscIsNanReal(b2[1]) == PETSC_TRUE) || (-b2[0] == b2[1]), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Difference in cached %s norms: local %g", NormTypes[type], (double)*val);
     }
   }
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(PetscLogEventBegin(VEC_Norm, x, 0, 0, 0));
     PetscUseTypeMethod(x, norm, type, val);
     PetscCall(PetscLogEventEnd(VEC_Norm, x, 0, 0, 0));
@@ -298,7 +298,7 @@ PetscErrorCode VecNormalize(Vec x, PetscReal *val)
   PetscCall(PetscLogEventBegin(VEC_Normalize, x, 0, 0, 0));
   PetscCall(VecNorm(x, NORM_2, &norm));
   if (norm == 0.0) PetscCall(PetscInfo(x, "Vector of zero norm can not be normalized; Returning only the zero norm\n"));
-  else if (PetscIsInfOrNanReal(norm)) PetscCall(PetscInfo(x, "Vector with infinity or NaN norm can not be normalized; Returning only the norm\n"));
+  else if (PetscIsInfOrNanReal(norm) == PETSC_TRUE) PetscCall(PetscInfo(x, "Vector with infinity or NaN norm can not be normalized; Returning only the norm\n"));
   else {
     PetscScalar s = 1.0 / norm;
     PetscCall(VecScale(x, s));
@@ -466,7 +466,7 @@ PetscErrorCode VecScaleAsync_Private(Vec x, PetscScalar alpha, PetscDeviceContex
   /* put the scaled stashed norms back into the Vec */
   for (PetscInt i = 0; i < 4; i++) {
     PetscReal ar = PetscAbsScalar(alpha);
-    if (flgs[i]) PetscCall(PetscObjectComposedDataSetReal((PetscObject)x, NormIds[i], ar * norms[i]));
+    if (flgs[i] == PETSC_TRUE) PetscCall(PetscObjectComposedDataSetReal((PetscObject)x, NormIds[i], ar * norms[i]));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1579,7 +1579,7 @@ PetscErrorCode VecGetSubVectorContiguityAndBS_Private(Vec X, IS is, PetscBool *c
   } else {
     if (n % vbs || vbs == 1) red[1] = PETSC_FALSE; /* this process invalidate the collectiveness of block size */
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, red, 2, MPI_C_BOOL, MPI_LAND, PetscObjectComm((PetscObject)is)));
-    if (red[0] && red[1]) bs = vbs; /* all processes have a valid block size and the access will be contiguous */
+    if (red[0] == PETSC_TRUE && red[1] == PETSC_TRUE) bs = vbs; /* all processes have a valid block size and the access will be contiguous */
   }
 
   *contig    = red[0];
@@ -1665,7 +1665,7 @@ PetscErrorCode VecGetSubVector(Vec X, IS is, Vec *Y)
     PetscCall(ISGetLocalSize(is, &n));
     PetscCall(ISGetSize(is, &N));
     PetscCall(VecGetSubVectorContiguityAndBS_Private(X, is, &contig, &start, &bs));
-    if (contig) { /* We can do a no-copy implementation */
+    if (contig == PETSC_TRUE) { /* We can do a no-copy implementation */
       const PetscScalar *x;
       PetscInt           state = 0;
       PetscBool          isstd, iscuda, iship;
@@ -1673,7 +1673,7 @@ PetscErrorCode VecGetSubVector(Vec X, IS is, Vec *Y)
       PetscCall(PetscObjectTypeCompareAny((PetscObject)X, &isstd, VECSEQ, VECMPI, VECSTANDARD, ""));
       PetscCall(PetscObjectTypeCompareAny((PetscObject)X, &iscuda, VECSEQCUDA, VECMPICUDA, ""));
       PetscCall(PetscObjectTypeCompareAny((PetscObject)X, &iship, VECSEQHIP, VECMPIHIP, ""));
-      if (iscuda) {
+      if (iscuda == PETSC_TRUE) {
 #if PetscDefined(HAVE_CUDA)
         const PetscScalar *x_d;
         PetscMPIInt        size;
@@ -1692,7 +1692,7 @@ PetscErrorCode VecGetSubVector(Vec X, IS is, Vec *Y)
         }
         Z->offloadmask = flg;
 #endif
-      } else if (iship) {
+      } else if (iship == PETSC_TRUE) {
 #if PetscDefined(HAVE_HIP)
         const PetscScalar *x_d;
         PetscMPIInt        size;
@@ -1711,7 +1711,7 @@ PetscErrorCode VecGetSubVector(Vec X, IS is, Vec *Y)
         }
         Z->offloadmask = flg;
 #endif
-      } else if (isstd) {
+      } else if (isstd == PETSC_TRUE) {
         PetscMPIInt size;
 
         PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)X), &size));
@@ -1778,7 +1778,7 @@ PetscErrorCode VecRestoreSubVector(Vec X, IS is, Vec *Y)
   if (X->ops->restoresubvector) PetscUseTypeMethod(X, restoresubvector, is, Y);
   else {
     PetscCall(PetscObjectComposedDataGetInt((PetscObject)*Y, VecGetSubVectorSavedStateId, dummystate, unchanged));
-    if (!unchanged) { /* If Y's state has not changed since VecGetSubVector(), we only need to destroy Y */
+    if (unchanged == PETSC_FALSE) { /* If Y's state has not changed since VecGetSubVector(), we only need to destroy Y */
       VecScatter scatter;
       PetscInt   state;
 
@@ -1794,7 +1794,7 @@ PetscErrorCode VecRestoreSubVector(Vec X, IS is, Vec *Y)
         PetscCall(PetscObjectTypeCompareAny((PetscObject)X, &iscuda, VECSEQCUDA, VECMPICUDA, ""));
         PetscCall(PetscObjectTypeCompareAny((PetscObject)X, &iship, VECSEQHIP, VECMPIHIP, ""));
 
-        if (iscuda) {
+        if (iscuda == PETSC_TRUE) {
 #if PetscDefined(HAVE_CUDA)
           PetscOffloadMask ymask = (*Y)->offloadmask;
 
@@ -1820,7 +1820,7 @@ PetscErrorCode VecRestoreSubVector(Vec X, IS is, Vec *Y)
             SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "This should not happen");
           }
 #endif
-        } else if (iship) {
+        } else if (iship == PETSC_TRUE) {
 #if PetscDefined(HAVE_HIP)
           PetscOffloadMask ymask = (*Y)->offloadmask;
 
@@ -2101,7 +2101,7 @@ PetscErrorCode VecGetArray(Vec x, PetscScalar *a[])
   PetscCall(VecSetErrorIfLocked(x, 1));
   if (x->ops->getarray) { /* The if-else order matters! VECNEST, VECCUDA etc should have ops->getarray while VECCUDA etc are petscnative */
     PetscUseTypeMethod(x, getarray, a);
-  } else if (x->petscnative) { /* VECSTANDARD */
+  } else if (x->petscnative == PETSC_TRUE) { /* VECSTANDARD */
     *a = *((PetscScalar **)x->data);
   } else SETERRQ(PetscObjectComm((PetscObject)x), PETSC_ERR_SUP, "Cannot get array for vector type \"%s\"", ((PetscObject)x)->type_name);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2128,7 +2128,7 @@ PetscErrorCode VecRestoreArray(Vec x, PetscScalar *a[])
   if (a) PetscAssertPointer(a, 2);
   if (x->ops->restorearray) {
     PetscUseTypeMethod(x, restorearray, a);
-  } else PetscCheck(x->petscnative, PetscObjectComm((PetscObject)x), PETSC_ERR_SUP, "Cannot restore array for vector type \"%s\"", ((PetscObject)x)->type_name);
+  } else PetscCheck(x->petscnative == PETSC_TRUE, PetscObjectComm((PetscObject)x), PETSC_ERR_SUP, "Cannot restore array for vector type \"%s\"", ((PetscObject)x)->type_name);
   if (a) *a = NULL;
   PetscCall(PetscObjectStateIncrease((PetscObject)x));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2177,7 +2177,7 @@ PetscErrorCode VecGetArrayRead(Vec x, const PetscScalar *a[])
     PetscCall(PetscObjectStateGet((PetscObject)x, &state));
     PetscUseTypeMethod(x, getarray, (PetscScalar **)a);
     PetscCall(PetscObjectStateSet((PetscObject)x, state));
-  } else if (x->petscnative) {
+  } else if (x->petscnative == PETSC_TRUE) {
     /* VECSTANDARD */
     *a = *((PetscScalar **)x->data);
   } else SETERRQ(PetscObjectComm((PetscObject)x), PETSC_ERR_SUP, "Cannot get array read for vector type \"%s\"", ((PetscObject)x)->type_name);
@@ -2202,7 +2202,7 @@ PetscErrorCode VecRestoreArrayRead(Vec x, const PetscScalar *a[])
   PetscFunctionBegin;
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
   if (a) PetscAssertPointer(a, 2);
-  if (x->petscnative) { /* VECSTANDARD, VECCUDA, VECKOKKOS etc */
+  if (x->petscnative == PETSC_TRUE) { /* VECSTANDARD, VECCUDA, VECKOKKOS etc */
     /* nothing */
   } else if (x->ops->restorearrayread) { /* VECNEST */
     PetscUseTypeMethod(x, restorearrayread, a);
@@ -2415,7 +2415,7 @@ static PetscErrorCode VecGetArrayAndMemTypeAsync_Private(Vec x, PetscScalar *a[]
   PetscValidType(x, 1);
   PetscAssertPointer(a, 2);
   if (mtype) PetscAssertPointer(mtype, 3);
-  if (PetscMemoryAccessWrite(access)) PetscCall(VecSetErrorIfLocked(x, 1));
+  if (PetscMemoryAccessWrite(access) == PETSC_TRUE) PetscCall(VecSetErrorIfLocked(x, 1));
   if (x->ops->getarrayandmemtypeasync) PetscUseTypeMethod(x, getarrayandmemtypeasync, access, a, mtype);
   else if (access == PETSC_MEMORY_ACCESS_READ) PetscCall(VecGetArrayReadAndMemType(x, (const PetscScalar **)a, mtype));
   else if (access == PETSC_MEMORY_ACCESS_WRITE) PetscCall(VecGetArrayWriteAndMemType(x, a, mtype));
@@ -2643,7 +2643,7 @@ PetscErrorCode VecRestoreArrayReadAndMemType(Vec x, const PetscScalar *a[])
   if (x->ops->restorearrayreadandmemtype) {
     /* VECCUDA/VECHIP */
     PetscUseTypeMethod(x, restorearrayreadandmemtype, a);
-  } else if (!x->petscnative) {
+  } else if (x->petscnative == PETSC_FALSE) {
     /* VECNEST */
     PetscCall(VecRestoreArrayRead(x, a));
   }
@@ -4025,7 +4025,7 @@ PetscErrorCode VecLockReadPush(Vec x)
     int         index = petscstack.currentsize - 2, line, petscroutine = 2;
 
     /* A user frame retains the diagnostic file string when the caller is unavailable. */
-    if (PetscStackGetValidFrame_Private(&petscstack, index, &file, &func, &line)) petscroutine = petscstack.petscroutine[index];
+    if (PetscStackGetValidFrame_Private(&petscstack, index, &file, &func, &line) == PETSC_TRUE) petscroutine = petscstack.petscroutine[index];
     PetscStackPush_Private(x->lockstack, file, func, line, petscroutine, PETSC_FALSE);
   }
 #endif
@@ -4096,7 +4096,7 @@ PetscErrorCode VecLockWriteSet(Vec x, PetscBool flg)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(x, VEC_CLASSID, 1);
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCheck(x->lock <= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Vector is already locked for read-only access but you want to write it");
     PetscCheck(x->lock >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Vector is already locked for exclusive write access but you want to write it");
     x->lock = -1;

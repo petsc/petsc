@@ -912,7 +912,7 @@ static PetscErrorCode RHSJacobianP(TS ts, PetscReal t, Vec X, Mat A, PetscCtx ct
   Userctx    *ctx = (Userctx *)ctx0;
 
   PetscFunctionBeginUser;
-  if (ctx->jacp_flg) {
+  if (ctx->jacp_flg == PETSC_TRUE) {
     PetscCall(MatZeroEntries(A));
 
     for (PetscInt col = 0; col < 3; col++) {

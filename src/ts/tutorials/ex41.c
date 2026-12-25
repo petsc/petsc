@@ -190,7 +190,7 @@ int main(int argc, char **argv)
      and implicit timesteppers. This tutorial example also deals with the
      IFunction/IJacobian interface for demonstration and testing purposes. */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-rhs-form", &rhs_form, NULL));
-  if (rhs_form) {
+  if (rhs_form == PETSC_TRUE) {
     PetscCall(TSSetRHSFunction(ts, NULL, RHSFunction, NULL));
     PetscCall(TSSetRHSJacobian(ts, NULL, NULL, RHSJacobian, NULL));
   } else {
@@ -234,7 +234,7 @@ int main(int argc, char **argv)
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   PetscCall(TSSolve(ts, U));
 
-  if (hist) { /* replay following history */
+  if (hist == PETSC_TRUE) { /* replay following history */
     TSTrajectory tj;
     PetscReal    tf, t0, dt;
 

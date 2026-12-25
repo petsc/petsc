@@ -29,7 +29,7 @@ int main(int argc, char **args)
 
   /* Determine file from which we read the matrix.*/
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate binary file with the -f option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate binary file with the -f option");
 
   /* - - - - - - - - - - - - - - - - - - - - - - - -
                            Load system
@@ -53,13 +53,13 @@ int main(int argc, char **args)
   /* - - - - - - - - - - - - - - - - - - - - - - - -
                       Test partition
   - - - - - - - - - - - - - - - - - - - - - - - - - */
-  if (partition) {
+  if (partition == PETSC_TRUE) {
     MatPartitioning mpart;
     IS              mis, nis, is;
     PetscInt       *count;
     Mat             BB;
 
-    if (displayMat) {
+    if (displayMat == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Before partitioning/reordering, A:\n"));
       PetscCall(MatView(A, PETSC_VIEWER_DRAW_WORLD));
     }
@@ -71,20 +71,20 @@ int main(int argc, char **args)
     PetscCall(MatPartitioningSetFromOptions(mpart));
     PetscCall(MatPartitioningApply(mpart, &mis));
     PetscCall(MatPartitioningDestroy(&mpart));
-    if (displayIS) {
+    if (displayIS == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "mis, new processor assignment:\n"));
       PetscCall(ISView(mis, PETSC_VIEWER_STDOUT_WORLD));
     }
 
     PetscCall(ISPartitioningToNumbering(mis, &nis));
-    if (displayIS) {
+    if (displayIS == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "nis:\n"));
       PetscCall(ISView(nis, PETSC_VIEWER_STDOUT_WORLD));
     }
 
     PetscCall(ISPartitioningCount(mis, size, count));
     PetscCall(ISDestroy(&mis));
-    if (displayIS && rank == 0) {
+    if (displayIS == PETSC_TRUE && rank == 0) {
       PetscCall(PetscPrintf(PETSC_COMM_SELF, "[ %d ] count:\n", rank));
       for (PetscInt i = 0; i < size; i++) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " %" PetscInt_FMT, count[i]));
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n"));
@@ -94,13 +94,13 @@ int main(int argc, char **args)
     PetscCall(PetscFree(count));
     PetscCall(ISDestroy(&nis));
     PetscCall(ISSort(is));
-    if (displayIS) {
+    if (displayIS == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "inverse of nis - maps new local rows to old global rows:\n"));
       PetscCall(ISView(is, PETSC_VIEWER_STDOUT_WORLD));
     }
 
     PetscCall(MatCreateSubMatrix(A, is, is, MAT_INITIAL_MATRIX, &BB));
-    if (displayMat) {
+    if (displayMat == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "After partitioning/reordering, A:\n"));
       PetscCall(MatView(BB, PETSC_VIEWER_DRAW_WORLD));
     }
@@ -130,7 +130,7 @@ int main(int argc, char **args)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Residual norm %g\n", (double)norm));
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-ksp_reason", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     KSPConvergedReason reason;
     PetscCall(KSPGetConvergedReason(ksp, &reason));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "KSPConvergedReason: %s\n", KSPConvergedReasons[reason]));

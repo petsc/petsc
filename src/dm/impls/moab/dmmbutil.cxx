@@ -339,7 +339,7 @@ static PetscErrorCode DMMBUtil_InitializeOptions(DMMoabMeshGeneratorCtx &genCtx,
   genCtx.q        = 1;
   genCtx.fraction = genCtx.remainder = genCtx.cumfraction = 0;
 
-  if (!genCtx.usrxyzgrid) { /* not overridden by genCtx - assume nele equally and that genCtx wants a uniform cube mesh */
+  if (genCtx.usrxyzgrid == PETSC_FALSE) { /* not overridden by genCtx - assume nele equally and that genCtx wants a uniform cube mesh */
 
     genCtx.fraction    = nelems / nprocs; /* partition only by the largest dimension */
     genCtx.remainder   = nelems % nprocs; /* remainder after partition which gets evenly distributed by round-robin */
@@ -377,7 +377,7 @@ static PetscErrorCode DMMBUtil_InitializeOptions(DMMoabMeshGeneratorCtx &genCtx,
     genCtx.xyzbounds[1] = genCtx.xyzbounds[3] = genCtx.xyzbounds[5] = 1.0;
   }
 
-  if (!genCtx.usrprocgrid) {
+  if (genCtx.usrprocgrid == PETSC_FALSE) {
     switch (genCtx.dim) {
     case 1:
       genCtx.M = nprocs;
@@ -394,7 +394,7 @@ static PetscErrorCode DMMBUtil_InitializeOptions(DMMoabMeshGeneratorCtx &genCtx,
     }
   }
 
-  if (!genCtx.usrrefgrid) genCtx.A = genCtx.B = genCtx.C = 1;
+  if (genCtx.usrrefgrid == PETSC_FALSE) genCtx.A = genCtx.B = genCtx.C = 1;
 
   /* more default values */
   genCtx.nex = genCtx.ney = genCtx.nez = 0;
@@ -732,7 +732,7 @@ static PetscErrorCode DMMoab_GetReadOptions_Private(PetscBool by_rank, PetscInt 
   /* do parallel read unless using only one processor */
   if (numproc > 1) {
     // PetscCall(PetscSNPrintf(ropts_par, PETSC_MAX_PATH_LEN, "PARALLEL=%s;PARTITION=PARALLEL_PARTITION;PARTITION_DISTRIBUTE;PARALLEL_RESOLVE_SHARED_ENTS;PARALLEL_GHOSTS=%d.0.1%s;",MoabReadModes[mode],dim,(by_rank ? ";PARTITION_BY_RANK":"")));
-    PetscCall(PetscSNPrintf(ropts_par, PETSC_MAX_PATH_LEN, "PARALLEL=%s;PARTITION=PARALLEL_PARTITION;PARTITION_DISTRIBUTE;PARALLEL_RESOLVE_SHARED_ENTS;%s", MoabReadModes[mode], by_rank ? "PARTITION_BY_RANK;" : ""));
+    PetscCall(PetscSNPrintf(ropts_par, PETSC_MAX_PATH_LEN, "PARALLEL=%s;PARTITION=PARALLEL_PARTITION;PARTITION_DISTRIBUTE;PARALLEL_RESOLVE_SHARED_ENTS;%s", MoabReadModes[mode], by_rank == PETSC_TRUE ? "PARTITION_BY_RANK;" : ""));
     if (nghost) PetscCall(PetscSNPrintf(ropts_pargh, PETSC_MAX_PATH_LEN, "PARALLEL_GHOSTS=%" PetscInt_FMT ".0.%" PetscInt_FMT ";", dim, nghost));
   }
 

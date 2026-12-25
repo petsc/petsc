@@ -113,7 +113,7 @@ PETSC_EXTERN PetscErrorCode MatISColoringTest(Mat A, ISColoring iscoloring)
   PetscCheck(size <= 1, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only support sequential matrix");
 
   PetscCall(MatGetColumnIJ(A, 0, PETSC_FALSE, PETSC_FALSE, &N, &cia, &cja, &done));
-  PetscCheck(done, PETSC_COMM_SELF, PETSC_ERR_SUP, "Ordering requires IJ");
+  PetscCheck(done == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Ordering requires IJ");
 
   PetscCall(MatGetSize(A, &M, NULL));
   PetscCall(PetscBTCreate(M, &table));

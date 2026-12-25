@@ -33,8 +33,8 @@ int main(int argc, char **argv)
 
   PetscCall(PetscObjectTypeCompare((PetscObject)sym, MATLMVMSYMBROYDEN, &is_sym));
   PetscCall(PetscObjectTypeCompare((PetscObject)sym, MATLMVMSYMBADBROYDEN, &is_symbad));
-  if (is_sym) PetscCall(MatLMVMSymBroydenSetPhi(sym, phi));
-  if (is_symbad) PetscCall(MatLMVMSymBadBroydenSetPsi(sym, phi));
+  if (is_sym == PETSC_TRUE) PetscCall(MatLMVMSymBroydenSetPhi(sym, phi));
+  if (is_symbad == PETSC_TRUE) PetscCall(MatLMVMSymBadBroydenSetPsi(sym, phi));
   PetscCall(MatLMVMSymBroydenSetScaleType(sym, MAT_LMVM_SYMBROYDEN_SCALE_NONE));
 
   PetscCall(MatSetOptionsPrefix(diag, "diag_"));

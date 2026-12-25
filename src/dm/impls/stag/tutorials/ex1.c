@@ -194,7 +194,7 @@ int main(int argc, char **argv)
     val[idxLoc]     = 0.0;     /* p - u'(x) = 0 */
     ++idxLoc;
 
-    if (isFirstRank && e == start) {
+    if (isFirstRank == PETSC_TRUE && e == start) {
       /* Special case on left boundary */
       pos[idxLoc].i   = e;    /* This element in the 1d ordering */
       pos[idxLoc].loc = LEFT; /* Left vertex */
@@ -215,7 +215,7 @@ int main(int argc, char **argv)
       val[idxLoc] = fVal; /* p'(x) = f, in interior */
       ++idxLoc;
     }
-    if (boundary != DM_BOUNDARY_PERIODIC && isLastRank && e == start + n - 1) {
+    if (boundary != DM_BOUNDARY_PERIODIC && isLastRank == PETSC_TRUE && e == start + n - 1) {
       /* Special case on right boundary (in addition to usual case) */
       pos[idxLoc].i   = e; /* This element in the 1d ordering */
       pos[idxLoc].loc = RIGHT;
@@ -234,7 +234,7 @@ int main(int argc, char **argv)
   PetscCall(DMGetCoordinatesLocal(dmSol, &coordSolLocal));
   for (e = start; e < start + n; ++e) {
     /* Velocity is either a BC or an interior point */
-    if (isFirstRank && e == start) {
+    if (isFirstRank == PETSC_TRUE && e == start) {
       DMStagStencil row;
       PetscScalar   val;
 
@@ -277,7 +277,7 @@ int main(int argc, char **argv)
     }
 
     /* Additional velocity point (BC) on the right */
-    if (boundary != DM_BOUNDARY_PERIODIC && isLastRank && e == start + n - 1) {
+    if (boundary != DM_BOUNDARY_PERIODIC && isLastRank == PETSC_TRUE && e == start + n - 1) {
       DMStagStencil row;
       PetscScalar   val;
 

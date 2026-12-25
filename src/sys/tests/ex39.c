@@ -7,7 +7,7 @@ PetscReal              zero = 0;
 PETSC_INTERN PetscReal zero2;
 PetscReal              zero2 = 0;
 
-#define CALL(call) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%s -> %s\n", #call, (call) ? "True" : "False"))
+#define CALL(call) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%s -> %s\n", #call, (call) == PETSC_TRUE ? "True" : "False"))
 
 int main(int argc, char **argv)
 {

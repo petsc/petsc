@@ -19,7 +19,7 @@ PetscErrorCode MatMultiShiftBuildShiftedMatrix_Internal(Mat K, PetscScalar sigma
   PetscScalar scal[] = {1.0, 1.0};
 
   PetscFunctionBegin;
-  if (explicitmat) {
+  if (explicitmat == PETSC_TRUE) {
     PetscCall(MatDuplicate(K, MAT_COPY_VALUES, G));
     if (M) PetscCall(MatAXPY(*G, sigma, M, str));
     else PetscCall(MatShift(*G, sigma));
@@ -48,7 +48,7 @@ PetscErrorCode MatMultiShiftBuildShiftedMatrix_Internal(Mat K, PetscScalar sigma
 static PetscErrorCode BuildScaledMatrix(Mat K, PetscScalar sigma, Mat M, PetscBool explicitmat, Mat *G)
 {
   PetscFunctionBegin;
-  if (explicitmat) {
+  if (explicitmat == PETSC_TRUE) {
     if (M) {
       PetscCall(MatDuplicate(M, MAT_COPY_VALUES, G));
       PetscCall(MatScale(*G, sigma));
@@ -224,7 +224,7 @@ PetscErrorCode MatCreateVecNestFromMultipleShifts(Mat A, Vec v, Vec *vout)
   if (v)
     for (i = 0; i < mctx->nshift; i++) {
       PetscCall(VecNestSetSubVec(*vout, i, v));
-      if (!PetscDefined(USE_COMPLEX) && mctx->cmplx[i]) i++; // complex shift, leave a zero block since b is real
+      if (!PetscDefined(USE_COMPLEX) && mctx->cmplx[i] == PETSC_TRUE) i++; // complex shift, leave a zero block since b is real
     }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

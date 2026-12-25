@@ -105,14 +105,14 @@ int main(int argc, char **args)
       }
     }
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, 12, subindices, PETSC_OWN_POINTER, rowis + l));
-    if ((sort_rows && !sort_cols) || (!sort_rows && sort_cols)) {
+    if ((sort_rows == PETSC_TRUE && sort_cols == PETSC_FALSE) || (sort_rows == PETSC_FALSE && sort_cols == PETSC_TRUE)) {
       PetscCall(ISDuplicate(rowis[l], colis + l));
     } else {
       PetscCall(PetscObjectReference((PetscObject)rowis[l]));
       colis[l] = rowis[l];
     }
-    if (sort_rows) PetscCall(ISSort(rowis[l]));
-    if (sort_cols) PetscCall(ISSort(colis[l]));
+    if (sort_rows == PETSC_TRUE) PetscCall(ISSort(rowis[l]));
+    if (sort_cols == PETSC_TRUE) PetscCall(ISSort(colis[l]));
   }
 
   PetscCall(MatCreateSubMatrices(A, nsub, rowis, colis, MAT_INITIAL_MATRIX, &S));
@@ -133,7 +133,7 @@ int main(int argc, char **args)
         PetscCall(ISView(colis[l], PETSC_VIEWER_STDOUT_SELF));
         PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%" PetscInt_FMT ":%" PetscInt_FMT "]: Submatrix %" PetscInt_FMT ":\n", rank, size, l));
         PetscCall(MatView(S[l], PETSC_VIEWER_STDOUT_SELF));
-        if (show_inversions) {
+        if (show_inversions == PETSC_TRUE) {
           PetscCall(MatGetOwnershipRange(S[l], &i0, &i1));
           for (i = i0; i < i1; ++i) {
             PetscCall(MatGetRow(S[l], i, &ncols, &cols, NULL));
@@ -150,7 +150,7 @@ int main(int argc, char **args)
     }
     PetscCallMPI(MPI_Barrier(PETSC_COMM_WORLD));
   }
-  if (show_inversions) {
+  if (show_inversions == PETSC_TRUE) {
     PetscCallMPI(MPI_Reduce(&inversions, &total_inversions, 1, MPIU_INT, MPI_SUM, 0, PETSC_COMM_WORLD));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "*Total inversions: %" PetscInt_FMT "\n", total_inversions));
   }

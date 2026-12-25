@@ -548,7 +548,7 @@ PetscErrorCode FEMTest(MPI_Comm comm, AppCtx *ctx)
   PetscReal discError;
 
   PetscFunctionBegin;
-  if (!ctx->fem) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ctx->fem == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   /* Create DM */
   PetscCall(DMPlexCreateBoxMesh(comm, 2, PETSC_TRUE, NULL, NULL, NULL, NULL, PETSC_FALSE, 0, PETSC_TRUE, &dm));
   PetscCall(DMSetFromOptions(dm));

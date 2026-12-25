@@ -22,7 +22,7 @@ PetscErrorCode MatProductSymbolic_PtAP_SeqAIJ_SeqAIJ(Mat C)
   PetscFunctionBegin;
   /* "scalable" */
   PetscCall(PetscStrcmp(alg, "scalable", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatPtAPSymbolic_SeqAIJ_SeqAIJ_SparseAxpy(A, P, fill, C));
     C->ops->productnumeric = MatProductNumeric_PtAP;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -30,7 +30,7 @@ PetscErrorCode MatProductSymbolic_PtAP_SeqAIJ_SeqAIJ(Mat C)
 
   /* "rap" */
   PetscCall(PetscStrcmp(alg, "rap", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     MatProductCtx_MatTransMatMult *atb;
 
     PetscCall(PetscNew(&atb));
@@ -50,7 +50,7 @@ PetscErrorCode MatProductSymbolic_PtAP_SeqAIJ_SeqAIJ(Mat C)
   /* hypre */
 #if PetscDefined(HAVE_HYPRE)
   PetscCall(PetscStrcmp(alg, "hypre", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatPtAPSymbolic_AIJ_AIJ_wHYPRE(A, P, fill, C));
     PetscFunctionReturn(PETSC_SUCCESS);
   }

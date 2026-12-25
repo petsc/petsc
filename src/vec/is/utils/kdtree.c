@@ -61,7 +61,7 @@ static PetscErrorCode PetscKDTreeRegisterLogEvents(void)
   static PetscBool is_initialized = PETSC_FALSE;
 
   PetscFunctionBeginUser;
-  if (is_initialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (is_initialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogEventRegister("KDTreeBuild", IS_CLASSID, &PetscKDTree_Build));
   PetscCall(PetscLogEventRegister("KDTreeQuery", IS_CLASSID, &PetscKDTree_Query));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -141,7 +141,7 @@ static PetscErrorCode PetscKDTreeBuildStemAndLeaves(KDTreeBuild kd_build, PetscC
 
   PetscFunctionBeginUser;
   PetscCheck(start <= end, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Start %" PetscCount_FMT " must be less than or equal to end %" PetscCount_FMT, start, end);
-  if (kd_build->debug_build) PetscCall(PetscKDTreeVerifySortedIndices(tree, sorted_indices, temp, start, end));
+  if (kd_build->debug_build == PETSC_TRUE) PetscCall(PetscKDTreeVerifySortedIndices(tree, sorted_indices, temp, start, end));
   if (end - start <= tree->max_bucket_size) {
     KDLeaf     *leaf;
     PetscCount *bucket_indices;
@@ -155,7 +155,7 @@ static PetscErrorCode PetscKDTreeBuildStemAndLeaves(KDTreeBuild kd_build, PetscC
     PetscCall(PetscSegBufferGetSize(kd_build->bucket_indices, &leaf->indices_handle));
     PetscCall(PetscSegBufferGet(kd_build->bucket_indices, leaf->count, &bucket_indices));
     PetscCall(PetscArraycpy(bucket_indices, &sorted_indices[start], leaf->count));
-    if (kd_build->copy_coords) {
+    if (kd_build->copy_coords == PETSC_TRUE) {
       PetscReal *bucket_coords;
       PetscCall(PetscSegBufferGetSize(kd_build->bucket_coords, &leaf->coords_handle));
       PetscCall(PetscSegBufferGet(kd_build->bucket_coords, leaf->count * dim, &bucket_coords));
@@ -199,9 +199,9 @@ static PetscErrorCode PetscKDTreeBuildStemAndLeaves(KDTreeBuild kd_build, PetscC
     PetscCall(PetscArraycpy(&sorted_indices[(tree->dim - 1) * num_coords + start], temp, end - start));
 
     PetscCall(PetscKDTreeBuildStemAndLeaves(kd_build, sorted_indices, temp, start, lower + 1, depth + 1, &is_less_equal_leaf, &stem->less_equal_handle));
-    if (is_less_equal_leaf) PetscCall(PetscBTSet(&stem->are_handles_leaves, LESS_EQUAL_BIT));
+    if (is_less_equal_leaf == PETSC_TRUE) PetscCall(PetscBTSet(&stem->are_handles_leaves, LESS_EQUAL_BIT));
     PetscCall(PetscKDTreeBuildStemAndLeaves(kd_build, sorted_indices, temp, lower + 1, end, depth + 1, &is_greater_leaf, &stem->greater_handle));
-    if (is_greater_leaf) PetscCall(PetscBTSet(&stem->are_handles_leaves, GREATER_BIT));
+    if (is_greater_leaf == PETSC_TRUE) PetscCall(PetscBTSet(&stem->are_handles_leaves, GREATER_BIT));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -287,7 +287,7 @@ PetscErrorCode PetscKDTreeCreate(PetscCount num_coords, PetscInt dim, const Pets
   PetscCall(PetscSegBufferCreate(sizeof(KDStem), num_stems, &kd_build->stems));
   PetscCall(PetscSegBufferCreate(sizeof(KDLeaf), num_leaves, &kd_build->leaves));
   PetscCall(PetscSegBufferCreate(sizeof(PetscCount), num_coords, &kd_build->bucket_indices));
-  if (kd_build->copy_coords) PetscCall(PetscSegBufferCreate(sizeof(PetscReal), num_coords * dim, &kd_build->bucket_coords));
+  if (kd_build->copy_coords == PETSC_TRUE) PetscCall(PetscSegBufferCreate(sizeof(PetscReal), num_coords * dim, &kd_build->bucket_coords));
 
   PetscCall(PetscKDTreeBuildStemAndLeaves(kd_build, sorted_indices, temp, 0, num_coords, 0, &tree->is_root_leaf, &tree->root_handle));
 
@@ -297,7 +297,7 @@ PetscErrorCode PetscKDTreeCreate(PetscCount num_coords, PetscInt dim, const Pets
   PetscCall(PetscSegBufferExtractAlloc(kd_build->stems, &tree->stems));
   PetscCall(PetscSegBufferExtractAlloc(kd_build->leaves, &tree->leaves));
   PetscCall(PetscSegBufferExtractAlloc(kd_build->bucket_indices, &tree->bucket_indices));
-  if (kd_build->copy_coords) {
+  if (kd_build->copy_coords == PETSC_TRUE) {
     PetscCall(PetscFree(tree->coords_owned));
     PetscCall(PetscSegBufferExtractAlloc(kd_build->bucket_coords, &tree->coords_owned));
     tree->coords = tree->coords_owned;

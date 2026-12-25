@@ -22,7 +22,7 @@ static PetscErrorCode ISDestroy_General(IS is)
   IS_General *is_general = (IS_General *)is->data;
 
   PetscFunctionBegin;
-  if (is_general->allocated) PetscCall(PetscFree(is_general->idx));
+  if (is_general->allocated == PETSC_TRUE) PetscCall(PetscFree(is_general->idx));
   PetscCall(PetscObjectComposeFunction((PetscObject)is, "ISGeneralSetIndices_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)is, "ISGeneralFilter_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)is, "ISGeneralSetIndicesFromMask_C", NULL));
@@ -105,7 +105,7 @@ static PetscErrorCode ISLocate_General(IS is, PetscInt key, PetscInt *location)
   PetscFunctionBegin;
   PetscCall(PetscLayoutGetLocalSize(is->map, &numIdx));
   PetscCall(ISGetInfo(is, IS_SORTED, IS_LOCAL, PETSC_TRUE, &sorted));
-  if (sorted) PetscCall(PetscFindInt(key, numIdx, sub->idx, location));
+  if (sorted == PETSC_TRUE) PetscCall(PetscFindInt(key, numIdx, sub->idx, location));
   else {
     const PetscInt *idx = sub->idx;
 
@@ -227,7 +227,7 @@ static PetscErrorCode ISGeneralCheckCompress(IS is, PetscBool *compress)
   PetscFunctionBegin;
   *compress = PETSC_FALSE;
   PetscCall(ISGetCompressOutput(is, compress));
-  if (!*compress) PetscFunctionReturn(PETSC_SUCCESS);
+  if (*compress == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(ISGetIndices(is, &idx));
   PetscCall(ISGetLocalSize(is, &n));
   while (off < n) {
@@ -310,7 +310,7 @@ static PetscErrorCode ISView_General_HDF5(IS is, PetscViewer viewer)
   bs = PetscMax(bs, 1); /* If N = 0, bs  = 0 as well */
   PetscCall(PetscViewerHDF5OpenGroup(viewer, NULL, &file_id, &group));
   PetscCall(PetscViewerHDF5IsTimestepping(viewer, &timestepping));
-  if (timestepping) PetscCall(PetscViewerHDF5GetTimestep(viewer, &timestep));
+  if (timestepping == PETSC_TRUE) PetscCall(PetscViewerHDF5GetTimestep(viewer, &timestep));
 
   /* Create the dataspace for the dataset.
    *
@@ -425,7 +425,7 @@ static PetscErrorCode ISView_General_HDF5(IS is, PetscViewer viewer)
   PetscCallHDF5(H5Sclose, memspace);
   PetscCallHDF5(H5Dclose, dset_id);
 
-  if (timestepping) PetscCall(PetscViewerHDF5WriteObjectAttribute(viewer, (PetscObject)is, "timestepping", PETSC_BOOL, &timestepping));
+  if (timestepping == PETSC_TRUE) PetscCall(PetscViewerHDF5WriteObjectAttribute(viewer, (PetscObject)is, "timestepping", PETSC_BOOL, &timestepping));
   PetscCall(PetscInfo(is, "Wrote IS object with name %s\n", isname));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -439,7 +439,7 @@ static PetscErrorCode ISView_General_HDF5_Compressed(IS is, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscViewerHDF5IsTimestepping(viewer, &timestepping));
-  PetscCheck(!timestepping, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONG, "Timestepping not supported for compressed writing");
+  PetscCheck(timestepping == PETSC_FALSE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_WRONG, "Timestepping not supported for compressed writing");
 
   PetscCall(ISGeneralCompress(is, &cis));
   PetscCall(ISView_General_HDF5(cis, viewer));
@@ -464,7 +464,7 @@ static PetscErrorCode ISView_General(IS is, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     MPI_Comm          comm;
     PetscMPIInt       rank, size;
     PetscViewerFormat fmt;
@@ -476,7 +476,7 @@ static PetscErrorCode ISView_General(IS is, PetscViewer viewer)
 
     PetscCall(PetscViewerGetFormat(viewer, &fmt));
     PetscCall(ISGetInfo(is, IS_PERMUTATION, IS_LOCAL, PETSC_FALSE, &isperm));
-    if (isperm && fmt != PETSC_VIEWER_ASCII_MATLAB) PetscCall(PetscViewerASCIIPrintf(viewer, "Index set is permutation\n"));
+    if (isperm == PETSC_TRUE && fmt != PETSC_VIEWER_ASCII_MATLAB) PetscCall(PetscViewerASCIIPrintf(viewer, "Index set is permutation\n"));
     PetscCall(PetscViewerASCIIPushSynchronized(viewer));
     if (size > 1) {
       if (fmt == PETSC_VIEWER_ASCII_MATLAB) {
@@ -511,14 +511,14 @@ static PetscErrorCode ISView_General(IS is, PetscViewer viewer)
     }
     PetscCall(PetscViewerFlush(viewer));
     PetscCall(PetscViewerASCIIPopSynchronized(viewer));
-  } else if (isbinary) {
+  } else if (isbinary == PETSC_TRUE) {
     PetscCall(ISView_Binary(is, viewer));
-  } else if (ishdf5) {
+  } else if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscBool vcompress;
 
     PetscCall(PetscViewerHDF5GetCompress(viewer, &vcompress));
-    if (vcompress && compress) PetscCall(ISView_General_HDF5_Compressed(is, viewer));
+    if (vcompress == PETSC_TRUE && compress == PETSC_TRUE) PetscCall(ISView_General_HDF5_Compressed(is, viewer));
     else PetscCall(ISView_General_HDF5(is, viewer));
 #endif
   }
@@ -546,7 +546,7 @@ static PetscErrorCode ISSortRemoveDups_General(IS is)
   PetscFunctionBegin;
   PetscCall(PetscLayoutGetLocalSize(is->map, &n));
   PetscCall(ISGetInfo(is, IS_SORTED, IS_LOCAL, PETSC_TRUE, &sorted));
-  if (sorted) {
+  if (sorted == PETSC_TRUE) {
     PetscCall(PetscSortedRemoveDupsInt(&n, sub->idx));
   } else {
     PetscCall(PetscSortRemoveDupsInt(&n, sub->idx));
@@ -700,7 +700,7 @@ static PetscErrorCode ISGeneralSetIndices_General(IS is, PetscInt n, const Petsc
   PetscCall(PetscLayoutDestroy(&is->map));
   is->map = map;
 
-  if (sub->allocated) PetscCall(PetscFree(sub->idx));
+  if (sub->allocated == PETSC_TRUE) PetscCall(PetscFree(sub->idx));
   if (mode == PETSC_COPY_VALUES) {
     PetscCall(PetscMalloc1(n, &sub->idx));
     PetscCall(PetscArraycpy(sub->idx, idx, n));
@@ -765,10 +765,10 @@ static PetscErrorCode ISGeneralSetIndicesFromMask_General(IS is, PetscInt rstart
 
   PetscFunctionBegin;
   for (i = 0, nidx = 0; i < rend - rstart; i++)
-    if (mask[i]) nidx++;
+    if (mask[i] == PETSC_TRUE) nidx++;
   PetscCall(PetscMalloc1(nidx, &idx));
   for (i = 0, nidx = 0; i < rend - rstart; i++) {
-    if (mask[i]) {
+    if (mask[i] == PETSC_TRUE) {
       idx[nidx] = i + rstart;
       nidx++;
     }

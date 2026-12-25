@@ -403,14 +403,14 @@ PetscErrorCode setupStream(PetscInt deviceNum, PetscBool runDouble, PetscBool cp
     return -1;
   }
 
-  if (runDouble && deviceProp.major == 1 && deviceProp.minor < 3) {
+  if (runDouble == PETSC_TRUE && deviceProp.major == 1 && deviceProp.minor < 3) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, " Unable to run double-precision STREAM benchmark on a compute capability GPU less than 1.3\n"));
     return -1;
   }
   if (deviceProp.major == 2 && deviceProp.minor == 1) iNumThreadsPerBlock = 192; /* GF104 architecture / 48 CUDA Cores per MP */
   else iNumThreadsPerBlock = 128;                                                /* GF100 architecture / 32 CUDA Cores per MP */
 
-  if (runDouble) PetscCall(runStreamDouble(iNumThreadsPerBlock, cpuTiming));
+  if (runDouble == PETSC_TRUE) PetscCall(runStreamDouble(iNumThreadsPerBlock, cpuTiming));
   else PetscCall(runStream(iNumThreadsPerBlock, cpuTiming));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -452,7 +452,7 @@ PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseG
     cudaStreamSynchronize(NULL);
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[0][k] = cpuTimer * 1.e3; // millisec
+    if (bDontUseGPUTiming == PETSC_TRUE) times[0][k] = cpuTimer * 1.e3; // millisec
 
     cpuTimer = 0.0;
     PetscTimeSubtract(&cpuTimer);
@@ -461,7 +461,7 @@ PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseG
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[1][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[1][k] = cpuTimer * 1.e3;
 
     cpuTimer = 0.0;
     PetscTimeSubtract(&cpuTimer);
@@ -470,7 +470,7 @@ PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseG
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[2][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[2][k] = cpuTimer * 1.e3;
 
     cpuTimer = 0.0;
     PetscTimeSubtract(&cpuTimer);
@@ -479,7 +479,7 @@ PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseG
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[3][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[3][k] = cpuTimer * 1.e3;
 
     cpuTimer = 0.0;
     PetscTimeSubtract(&cpuTimer);
@@ -491,7 +491,7 @@ PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseG
     // PetscCallCUDA(cudaEventSynchronize(stop));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[4][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[4][k] = cpuTimer * 1.e3;
     else {
       // PetscCallCUDA(cudaEventElapsedTime(&times[4][k], start, stop));
     }
@@ -503,7 +503,7 @@ PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseG
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[5][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[5][k] = cpuTimer * 1.e3;
 
     cpuTimer = 0.0;
     PetscTimeSubtract(&cpuTimer);
@@ -512,7 +512,7 @@ PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseG
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[6][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[6][k] = cpuTimer * 1.e3;
 
     cpuTimer = 0.0;
     PetscTimeSubtract(&cpuTimer);
@@ -521,7 +521,7 @@ PetscErrorCode runStream(const PetscInt iNumThreadsPerBlock, PetscBool bDontUseG
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[7][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[7][k] = cpuTimer * 1.e3;
   }
 
   if (1) { /* verify kernels */
@@ -667,7 +667,7 @@ PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDo
     cudaStreamSynchronize(NULL);
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
-    if (bDontUseGPUTiming) {
+    if (bDontUseGPUTiming == PETSC_TRUE) {
       PetscTimeAdd(&cpuTimer);
       times[0][k] = cpuTimer * 1.e3;
     }
@@ -678,7 +678,7 @@ PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDo
     cudaStreamSynchronize(NULL);
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
-    if (bDontUseGPUTiming) {
+    if (bDontUseGPUTiming == PETSC_TRUE) {
       PetscTimeAdd(&cpuTimer);
       times[1][k] = cpuTimer * 1.e3;
     }
@@ -690,7 +690,7 @@ PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDo
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[2][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[2][k] = cpuTimer * 1.e3;
 
     cpuTimer = 0.0;
     PetscTimeSubtract(&cpuTimer);
@@ -699,7 +699,7 @@ PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDo
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[3][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[3][k] = cpuTimer * 1.e3;
 
     cpuTimer = 0.0;
     PetscTimeSubtract(&cpuTimer);
@@ -708,7 +708,7 @@ PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDo
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[4][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[4][k] = cpuTimer * 1.e3;
 
     cpuTimer = 0.0;
     PetscTimeSubtract(&cpuTimer);
@@ -717,7 +717,7 @@ PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDo
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[5][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[5][k] = cpuTimer * 1.e3;
 
     cpuTimer = 0.0;
     PetscTimeSubtract(&cpuTimer);
@@ -726,7 +726,7 @@ PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDo
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[6][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[6][k] = cpuTimer * 1.e3;
 
     cpuTimer = 0.0;
     PetscTimeSubtract(&cpuTimer);
@@ -735,7 +735,7 @@ PetscErrorCode runStreamDouble(const PetscInt iNumThreadsPerBlock, PetscBool bDo
     PetscCallMPI(MPI_Barrier(MPI_COMM_WORLD));
     //get the total elapsed time in ms
     PetscTimeAdd(&cpuTimer);
-    if (bDontUseGPUTiming) times[7][k] = cpuTimer * 1.e3;
+    if (bDontUseGPUTiming == PETSC_TRUE) times[7][k] = cpuTimer * 1.e3;
   }
 
   if (1) { /* verify kernels */

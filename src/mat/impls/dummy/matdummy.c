@@ -8,10 +8,10 @@ PetscErrorCode MatDestroySubMatrices_SeqXAIJ(PetscInt n, Mat *mat[])
   if ((*mat)[n]) {
     PetscBool isdummy;
     PetscCall(PetscObjectTypeCompare((PetscObject)(*mat)[n], MATDUMMY, &isdummy));
-    if (isdummy) {
+    if (isdummy == PETSC_TRUE) {
       Mat_SubSppt *smat = (Mat_SubSppt *)(*mat)[n]->data; /* singleis and nstages are saved in (*mat)[n]->data */
 
-      if (smat && !smat->singleis) n += smat->nstages;
+      if (smat && smat->singleis == PETSC_FALSE) n += smat->nstages;
     }
   }
 

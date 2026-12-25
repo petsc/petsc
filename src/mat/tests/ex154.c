@@ -23,7 +23,7 @@ int main(int argc, char **args)
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-tol", &tol, NULL));
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-A", file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Must provide a binary matrix with -A filename option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Must provide a binary matrix with -A filename option");
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file, FILE_MODE_READ, &fd));
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   PetscCall(MatLoad(A, fd));
@@ -33,15 +33,15 @@ int main(int argc, char **args)
   PetscCall(MatViewFromOptions(A, NULL, "-A_view"));
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-B", file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Must provide a binary matrix with -B filename option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Must provide a binary matrix with -B filename option");
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file, FILE_MODE_READ, &fd));
   PetscCall(MatCreate(PETSC_COMM_WORLD, &B));
   PetscCall(MatLoad(B, fd));
   PetscCall(PetscViewerDestroy(&fd));
   PetscCall(MatViewFromOptions(B, NULL, "-B_view"));
   PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)B, &flg, MATSEQDENSE, MATMPIDENSE, NULL));
-  if (!flg) PetscCall(PetscObjectTypeCompare((PetscObject)B, MATTRANSPOSEVIRTUAL, &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) PetscCall(PetscObjectTypeCompare((PetscObject)B, MATTRANSPOSEVIRTUAL, &flg));
+  if (flg == PETSC_FALSE) {
     Mat Bt;
 
     PetscCall(MatCreateTranspose(B, &Bt));
@@ -49,12 +49,12 @@ int main(int argc, char **args)
     B = Bt;
   }
   PetscCall(PetscOptionsGetString(NULL, NULL, "-B_convert_type", converttype, sizeof(converttype), &flg));
-  if (flg) PetscCall(MatConvert(B, converttype, MAT_INPLACE_MATRIX, &B));
+  if (flg == PETSC_TRUE) PetscCall(MatConvert(B, converttype, MAT_INPLACE_MATRIX, &B));
 
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-ns", &ns, NULL));
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-mat_solver_type", solver, sizeof(solver), &flg));
-  if (!flg) PetscCall(PetscStrncpy(solver, MATSOLVERMUMPS, sizeof(solver)));
+  if (flg == PETSC_FALSE) PetscCall(PetscStrncpy(solver, MATSOLVERMUMPS, sizeof(solver)));
   PetscCall(PetscOptionsGetEnum(NULL, NULL, "-mat_factor_type", MatFactorTypes, (PetscEnum *)&factor, NULL));
   PetscCall(MatGetFactor(A, solver, factor, &F));
 

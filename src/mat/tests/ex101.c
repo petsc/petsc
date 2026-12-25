@@ -69,7 +69,7 @@ int main(int argc, char **argv)
 
   /* Check mC = C */
   PetscCall(MatEqual(C, mC, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "MatProduct C != mC");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "MatProduct C != mC");
   PetscCall(MatDestroy(&mC));
 
   /* User API */
@@ -78,7 +78,7 @@ int main(int argc, char **argv)
 
   /* Check mC = C */
   PetscCall(MatEqual(C, mC, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "MatPtAP C != mC");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "MatPtAP C != mC");
   PetscCall(MatDestroy(&mC));
 
   /* Cleanup */

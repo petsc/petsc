@@ -68,7 +68,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   PetscCall(PetscOptionsString("-f", "filename to read", "ex3.c", filename, filename, sizeof(filename), &flg));
   PetscOptionsEnd();
 
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(DMCreate(comm, dm));
     PetscCall(DMSetType(*dm, DMPLEX));
   } else {
@@ -349,7 +349,7 @@ int main(int argc, char **argv)
   PetscCall(TaoSetType(tao, TAOBLMVM));
   PetscCall(TaoSetFromOptions(tao));
 
-  if (user.use_riesz) {
+  if (user.use_riesz == PETSC_TRUE) {
     PetscCall(TaoLMVMSetH0(tao, user.mass)); /* crucial for mesh independence */
     PetscCall(TaoSetGradientNorm(tao, user.mass));
   }

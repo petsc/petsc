@@ -120,7 +120,7 @@ static PetscErrorCode SetupPrimalProblem(DM dm, AppCtx *user)
   PetscFunctionBeginUser;
   PetscCall(DMGetDS(dm, &ds));
   PetscCall(DMGetLabel(dm, "marker", &label));
-  if (user->trig) {
+  if (user->trig == PETSC_TRUE) {
     PetscCall(PetscDSSetResidual(ds, 0, f0_trig_u, f1_u));
     PetscCall(PetscDSSetJacobian(ds, 0, 0, g0_uu, NULL, NULL, g3_uu));
     PetscCall(PetscDSSetExactSolution(ds, 0, trig_u, user));

@@ -37,7 +37,7 @@ PetscErrorCode PetscSysInitializePackage(void)
   PetscBool opt, pkg;
 
   PetscFunctionBegin;
-  if (PetscSysPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscSysPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscSysPackageInitialized = PETSC_TRUE;
   /* Register Classes */
   PetscCall(PetscClassIdRegister("Object", &PETSC_OBJECT_CLASSID));
@@ -56,9 +56,9 @@ PetscErrorCode PetscSysInitializePackage(void)
   }
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("null", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(PETSC_SMALLEST_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(PETSC_SMALLEST_CLASSID));
   }
   PetscCall(PetscRegisterFinalize(PetscSysFinalizePackage));
   PetscFunctionReturn(PETSC_SUCCESS);

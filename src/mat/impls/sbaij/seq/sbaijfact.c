@@ -51,7 +51,7 @@ static PetscErrorCode MatCholeskyFactorSymbolic_SeqSBAIJ_MSR(Mat F, Mat A, IS pe
   PetscCall(ISIdentity(perm, &perm_identity));
   PetscCall(ISGetIndices(perm, &rip));
 
-  if (perm_identity) { /* without permutation */
+  if (perm_identity == PETSC_TRUE) { /* without permutation */
     a->permute = PETSC_FALSE;
 
     ai = a->i;
@@ -231,7 +231,7 @@ PetscErrorCode MatCholeskyFactorSymbolic_SeqSBAIJ(Mat fact, Mat A, IS perm, cons
   PetscFunctionBegin;
   PetscCheck(A->rmap->n == A->cmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must be square matrix, rows %" PetscInt_FMT " columns %" PetscInt_FMT, A->rmap->n, A->cmap->n);
   PetscCall(MatGetDiagonalMarkers_SeqSBAIJ(A, NULL, &diagDense));
-  PetscCheck(diagDense, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is missing diagonal entry");
+  PetscCheck(diagDense == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is missing diagonal entry");
   if (bs > 1) {
     PetscCall(MatCholeskyFactorSymbolic_SeqSBAIJ_inplace(fact, A, perm, info));
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -239,7 +239,7 @@ PetscErrorCode MatCholeskyFactorSymbolic_SeqSBAIJ(Mat fact, Mat A, IS perm, cons
 
   /* check whether perm is the identity mapping */
   PetscCall(ISIdentity(perm, &perm_identity));
-  PetscCheck(perm_identity, PETSC_COMM_SELF, PETSC_ERR_SUP, "Matrix reordering is not supported for sbaij matrix. Use aij format");
+  PetscCheck(perm_identity == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Matrix reordering is not supported for sbaij matrix. Use aij format");
   a->permute = PETSC_FALSE;
   PetscCall(ISGetIndices(perm, &rip));
 
@@ -393,7 +393,7 @@ PetscErrorCode MatCholeskyFactorSymbolic_SeqSBAIJ_inplace(Mat fact, Mat A, IS pe
 
   PetscFunctionBegin;
   PetscCall(MatGetDiagonalMarkers_SeqSBAIJ(A, NULL, &diagDense));
-  PetscCheck(diagDense, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is missing diagonal entry");
+  PetscCheck(diagDense == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is missing diagonal entry");
 
   /*
    This code originally uses Modified Sparse Row (MSR) storage
@@ -411,7 +411,7 @@ PetscErrorCode MatCholeskyFactorSymbolic_SeqSBAIJ_inplace(Mat fact, Mat A, IS pe
 
   /* check whether perm is the identity mapping */
   PetscCall(ISIdentity(perm, &perm_identity));
-  PetscCheck(perm_identity, PETSC_COMM_SELF, PETSC_ERR_SUP, "Matrix reordering is not supported for sbaij matrix. Use aij format");
+  PetscCheck(perm_identity == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Matrix reordering is not supported for sbaij matrix. Use aij format");
   a->permute = PETSC_FALSE;
   ai         = a->i;
   aj         = a->j;
@@ -577,7 +577,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_N(Mat C, Mat A, const MatFactor
   PetscCall(ISGetIndices(perm, &perm_ptr));
 
   /* check permutation */
-  if (!a->permute) {
+  if (a->permute == PETSC_FALSE) {
     ai = a->i;
     aj = a->j;
     aa = a->a;
@@ -680,7 +680,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_N(Mat C, Mat A, const MatFactor
     PetscCall(PetscArraycpy(diag, dk, bs2));
 
     PetscCall(PetscKernel_A_gets_inverse_A(bs, diag, pivots, work, allowzeropivot, &zeropivotdetected));
-    if (zeropivotdetected) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
+    if (zeropivotdetected == PETSC_TRUE) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
 
     jmin = bi[k];
     jmax = bi[k + 1];
@@ -707,7 +707,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_N(Mat C, Mat A, const MatFactor
   PetscCall(PetscFree2(il, jl));
   PetscCall(PetscFree3(dk, uik, work));
   PetscCall(PetscFree(pivots));
-  if (a->permute) PetscCall(PetscFree(aa));
+  if (a->permute == PETSC_TRUE) PetscCall(PetscFree(aa));
 
   PetscCall(ISRestoreIndices(perm, &perm_ptr));
 
@@ -812,7 +812,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_N_NaturalOrdering(Mat C, Mat A,
     PetscCall(PetscArraycpy(diag, dk, bs2));
 
     PetscCall(PetscKernel_A_gets_inverse_A(bs, diag, pivots, work, allowzeropivot, &zeropivotdetected));
-    if (zeropivotdetected) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
+    if (zeropivotdetected == PETSC_TRUE) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
 
     jmin = bi[k];
     jmax = bi[k + 1];
@@ -887,7 +887,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_2(Mat C, Mat A, const MatFactor
   PetscCall(ISGetIndices(perm, &perm_ptr));
 
   /* check permutation */
-  if (!a->permute) {
+  if (a->permute == PETSC_FALSE) {
     ai = a->i;
     aj = a->j;
     aa = a->a;
@@ -996,7 +996,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_2(Mat C, Mat A, const MatFactor
     diag = ba + k * 4;
     PetscCall(PetscArraycpy(diag, dk, 4));
     PetscCall(PetscKernel_A_gets_inverse_A_2(diag, shift, allowzeropivot, &zeropivotdetected));
-    if (zeropivotdetected) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
+    if (zeropivotdetected == PETSC_TRUE) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
 
     jmin = bi[k];
     jmax = bi[k + 1];
@@ -1021,7 +1021,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_2(Mat C, Mat A, const MatFactor
 
   PetscCall(PetscFree(rtmp));
   PetscCall(PetscFree2(il, jl));
-  if (a->permute) PetscCall(PetscFree(aa));
+  if (a->permute == PETSC_TRUE) PetscCall(PetscFree(aa));
   PetscCall(ISRestoreIndices(perm, &perm_ptr));
 
   C->ops->solve          = MatSolve_SeqSBAIJ_2_inplace;
@@ -1138,7 +1138,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_2_NaturalOrdering(Mat C, Mat A,
     diag = ba + k * 4;
     PetscCall(PetscArraycpy(diag, dk, 4));
     PetscCall(PetscKernel_A_gets_inverse_A_2(diag, shift, allowzeropivot, &zeropivotdetected));
-    if (zeropivotdetected) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
+    if (zeropivotdetected == PETSC_TRUE) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
 
     jmin = bi[k];
     jmax = bi[k + 1];
@@ -1195,7 +1195,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_1_inplace(Mat C, Mat A, const M
   PetscCall(PetscMemzero(&sctx, sizeof(FactorShiftCtx)));
 
   PetscCall(ISGetIndices(ip, &rip));
-  if (!a->permute) {
+  if (a->permute == PETSC_FALSE) {
     ai = a->i;
     aj = a->j;
     aa = a->a;
@@ -1287,7 +1287,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_1_inplace(Mat C, Mat A, const M
       sctx.rs = rs;
       sctx.pv = dk;
       PetscCall(MatPivotCheck(C, A, info, &sctx, k));
-      if (sctx.newshift) break; /* sctx.shift_amount is updated */
+      if (sctx.newshift == PETSC_TRUE) break; /* sctx.shift_amount is updated */
       dk = sctx.pv;
 
       /* copy data into U(k,:) */
@@ -1307,9 +1307,9 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_1_inplace(Mat C, Mat A, const M
         jl[i] = k;
       }
     }
-  } while (sctx.newshift);
+  } while (sctx.newshift == PETSC_TRUE);
   PetscCall(PetscFree3(rtmp, il, jl));
-  if (a->permute) PetscCall(PetscFree(aa));
+  if (a->permute == PETSC_TRUE) PetscCall(PetscFree(aa));
 
   PetscCall(ISRestoreIndices(ip, &rip));
 
@@ -1455,12 +1455,12 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_1_NaturalOrdering(Mat B, Mat A,
       sctx.rs = rs;
       sctx.pv = dk;
       PetscCall(MatPivotCheck(B, A, info, &sctx, k));
-      if (sctx.newshift) break;
+      if (sctx.newshift == PETSC_TRUE) break;
       dk = sctx.pv;
 
       ba[bdiag[k]] = 1.0 / dk; /* U(k,k) */
     }
-  } while (sctx.newshift);
+  } while (sctx.newshift == PETSC_TRUE);
 
   PetscCall(PetscFree3(rtmp, il, c2r));
 
@@ -1584,7 +1584,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_1_NaturalOrdering_inplace(Mat C
       sctx.rs = rs;
       sctx.pv = dk;
       PetscCall(MatPivotCheck(C, A, info, &sctx, k));
-      if (sctx.newshift) break; /* sctx.shift_amount is updated */
+      if (sctx.newshift == PETSC_TRUE) break; /* sctx.shift_amount is updated */
       dk = sctx.pv;
 
       /* copy data into U(k,:) */
@@ -1605,7 +1605,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_1_NaturalOrdering_inplace(Mat C
         jl[i] = k;
       }
     } /* end of for (k = 0; k<mbs; k++) */
-  } while (sctx.newshift);
+  } while (sctx.newshift == PETSC_TRUE);
   PetscCall(PetscFree(rtmp));
   PetscCall(PetscFree2(il, jl));
 

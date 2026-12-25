@@ -24,7 +24,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-M", &M, NULL));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-N", &N, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-star_stencil", &flg, NULL));
-  if (flg) stype = DMDA_STENCIL_STAR;
+  if (flg == PETSC_TRUE) stype = DMDA_STENCIL_STAR;
 
   /* Create distributed array and get vectors */
   PetscCall(DMDACreate2d(PETSC_COMM_WORLD, bx, by, stype, M, N, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &da));

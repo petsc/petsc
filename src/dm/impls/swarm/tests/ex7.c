@@ -72,7 +72,7 @@ PetscErrorCode gridToParticles(const DM dm, DM sw, PetscReal *moments, Vec rhs, 
   PetscCall(KSPSetOptionsPrefix(ksp, "ftop_"));
   PetscCall(KSPSetFromOptions(ksp));
   PetscCall(PetscObjectTypeCompare((PetscObject)ksp, KSPLSQR, &is_lsqr));
-  if (!is_lsqr) {
+  if (is_lsqr == PETSC_FALSE) {
     PetscCall(MatGetLocalSize(M_p, &M, &N));
     if (N > M) {
       PC pc;
@@ -108,12 +108,12 @@ PetscErrorCode gridToParticles(const DM dm, DM sw, PetscReal *moments, Vec rhs, 
       PetscCall(MatViewFromOptions(matshellctx->MpTrans, NULL, "-ftop2_MpTranspose_mat_view"));
     }
   }
-  if (is_lsqr) {
+  if (is_lsqr == PETSC_TRUE) {
     PC        pc;
     PetscBool is_bjac;
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCBJACOBI, &is_bjac));
-    if (is_bjac) {
+    if (is_bjac == PETSC_TRUE) {
       PetscCall(DMSwarmCreateMassMatrixSquare(sw, dm, &PM_p));
       PetscCall(KSPSetOperators(ksp, M_p, PM_p));
     } else {
@@ -121,7 +121,7 @@ PetscErrorCode gridToParticles(const DM dm, DM sw, PetscReal *moments, Vec rhs, 
     }
   }
   PetscCall(DMSwarmCreateGlobalVectorFromField(sw, "w_q", &ff)); // this grabs access !!!!!
-  if (!is_lsqr) {
+  if (is_lsqr == PETSC_FALSE) {
     PetscCall(KSPSolve(ksp, rhs, matshellctx->uu));
     PetscCall(MatMult(M_p, matshellctx->uu, ff));
     PetscCall(MatDestroy(&matshellctx->MpTrans));

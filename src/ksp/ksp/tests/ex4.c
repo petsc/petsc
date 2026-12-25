@@ -75,7 +75,7 @@ int main(int argc, char **args)
       idx[1] = idx[0] + 1;
       idx[2] = idx[1] + m + 1;
       idx[3] = idx[2] - 1;
-      if (i == M - 1 && !usezerorows) { /* If MatZeroRows not supported -> make it non-singular */
+      if (i == M - 1 && usezerorows == PETSC_FALSE) { /* If MatZeroRows not supported -> make it non-singular */
         for (PetscInt ii = 0; ii < 4; ii++) {
           Ke[2 * 4 + ii] = 0.0;
           Ke[ii * 4 + 2] = 0.0;
@@ -128,17 +128,17 @@ int main(int argc, char **args)
       PetscCall(VecSetValues(u, 1, &rows[i], &val, INSERT_VALUES));
       PetscCall(VecSetValues(b, 1, &rows[i], &val, INSERT_VALUES));
     }
-    if (usezerorows) PetscCall(MatZeroRows(C, 4 * m, rows, 1.0, NULL, NULL));
+    if (usezerorows == PETSC_TRUE) PetscCall(MatZeroRows(C, 4 * m, rows, 1.0, NULL, NULL));
     PetscCall(PetscFree(rows));
   } else {
-    if (usezerorows) PetscCall(MatZeroRows(C, 0, NULL, 1.0, NULL, NULL));
+    if (usezerorows == PETSC_TRUE) PetscCall(MatZeroRows(C, 0, NULL, 1.0, NULL, NULL));
   }
   PetscCall(VecAssemblyBegin(u));
   PetscCall(VecAssemblyEnd(u));
   PetscCall(VecAssemblyBegin(b));
   PetscCall(VecAssemblyEnd(b));
 
-  if (!usezerorows) {
+  if (usezerorows == PETSC_FALSE) {
     PetscCall(VecSet(ustar, 1.0));
     PetscCall(MatMult(C, ustar, b));
   }
@@ -151,7 +151,7 @@ int main(int argc, char **args)
   PetscCall(KSPSolve(ksp, b, u));
 
   /* check error */
-  if (usezerorows) {
+  if (usezerorows == PETSC_TRUE) {
     if (rank == 0) {
       for (i = 0; i < N; i++) {
         val = h * (i / (m + 1));
@@ -173,7 +173,7 @@ int main(int argc, char **args)
 
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCJACOBI, &is_pcjacobi));
-    if (is_pcjacobi) {
+    if (is_pcjacobi == PETSC_TRUE) {
       Vec diag;
 
       PetscCall(MatCreateVecs(C, &diag, NULL));

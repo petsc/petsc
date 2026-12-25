@@ -77,7 +77,7 @@ PetscErrorCode TaoLineSearchView(TaoLineSearch ls, PetscViewer viewer)
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)ls, viewer));
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscTryTypeMethod(ls, view, viewer);
@@ -89,10 +89,10 @@ PetscErrorCode TaoLineSearchView(TaoLineSearch ls, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "total number of gradient evaluations=%" PetscInt_FMT "\n", ls->ngeval));
     PetscCall(PetscViewerASCIIPrintf(viewer, "total number of function/gradient evaluations=%" PetscInt_FMT "\n", ls->nfgeval));
 
-    if (ls->bounded) PetscCall(PetscViewerASCIIPrintf(viewer, "using variable bounds\n"));
+    if (ls->bounded == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "using variable bounds\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Termination reason: %s\n", TaoLineSearchConvergedReasons[ls->reason]));
     PetscCall(PetscViewerASCIIPopTab(viewer));
-  } else if (isstring) {
+  } else if (isstring == PETSC_TRUE) {
     PetscCall(TaoLineSearchGetType(ls, &type));
     PetscCall(PetscViewerStringSPrintf(viewer, " %-3.3s", type));
   }
@@ -165,10 +165,10 @@ PetscErrorCode TaoLineSearchSetUp(TaoLineSearch ls)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ls, TAOLINESEARCH_CLASSID, 1);
-  if (ls->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ls->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   if (!((PetscObject)ls)->type_name) PetscCall(TaoLineSearchSetType(ls, default_type));
   PetscTryTypeMethod(ls, setup);
-  if (ls->usetaoroutines) {
+  if (ls->usetaoroutines == PETSC_TRUE) {
     PetscCall(TaoIsObjectiveDefined(ls->tao, &flg));
     ls->hasobjective = flg;
     PetscCall(TaoIsGradientDefined(ls->tao, &flg));
@@ -245,7 +245,7 @@ PetscErrorCode TaoLineSearchDestroy(TaoLineSearch *ls)
   PetscCall(VecDestroy(&(*ls)->upper));
   PetscCall(VecDestroy(&(*ls)->lower));
   PetscTryTypeMethod(*ls, destroy);
-  if ((*ls)->usemonitor) PetscCall(PetscViewerDestroy(&(*ls)->viewer));
+  if ((*ls)->usemonitor == PETSC_TRUE) PetscCall(PetscViewerDestroy(&(*ls)->viewer));
   PetscCall(PetscHeaderDestroy(ls));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -335,7 +335,7 @@ PetscErrorCode TaoLineSearchApply(TaoLineSearch ls, Vec x, PetscReal *f, Vec g, 
     PetscCall(PetscInfo(ls, "Bad Line Search Parameter: max_funcs (%" PetscInt_FMT ") < 0\n", ls->max_funcs));
     *reason = TAOLINESEARCH_FAILED_BADPARAMETER;
   }
-  if (PetscIsInfOrNanReal(*f)) {
+  if (PetscIsInfOrNanReal(*f) == PETSC_TRUE) {
     PetscCall(PetscInfo(ls, "Initial Line Search Function Value is infinity or NaN (%g)\n", (double)*f));
     *reason = TAOLINESEARCH_FAILED_INFORNAN;
   }
@@ -382,7 +382,7 @@ PetscErrorCode TaoLineSearchSetType(TaoLineSearch ls, TaoLineSearchType type)
   PetscValidHeaderSpecific(ls, TAOLINESEARCH_CLASSID, 1);
   PetscAssertPointer(type, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)ls, type, &flg));
-  if (flg) PetscFunctionReturn(PETSC_SUCCESS);
+  if (flg == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(TaoLineSearchList, type, &r));
   PetscCheck(r, PetscObjectComm((PetscObject)ls), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested TaoLineSearch type %s", type);
@@ -432,7 +432,7 @@ PetscErrorCode TaoLineSearchMonitor(TaoLineSearch ls, PetscInt its, PetscReal f,
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ls, TAOLINESEARCH_CLASSID, 1);
-  if (ls->usemonitor) {
+  if (ls->usemonitor == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIGetTab(ls->viewer, &tabs));
     PetscCall(PetscViewerASCIISetTab(ls->viewer, ((PetscObject)ls)->tablevel));
     PetscCall(PetscViewerASCIIPrintf(ls->viewer, "%3" PetscInt_FMT " LS", its));
@@ -484,7 +484,7 @@ PetscErrorCode TaoLineSearchSetFromOptions(TaoLineSearch ls)
   if (((PetscObject)ls)->type_name) default_type = ((PetscObject)ls)->type_name;
   /* Check for type from options */
   PetscCall(PetscOptionsFList("-tao_ls_type", "Tao Line Search type", "TaoLineSearchSetType", TaoLineSearchList, default_type, type, sizeof(type), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(TaoLineSearchSetType(ls, type));
   } else if (!((PetscObject)ls)->type_name) {
     PetscCall(TaoLineSearchSetType(ls, default_type));
@@ -498,7 +498,7 @@ PetscErrorCode TaoLineSearchSetFromOptions(TaoLineSearch ls)
   PetscCall(PetscOptionsReal("-tao_ls_stepmax", "upper bound for step", "", ls->stepmax, &ls->stepmax, NULL));
   PetscCall(PetscOptionsReal("-tao_ls_stepinit", "initial step", "", ls->initstep, &ls->initstep, NULL));
   PetscCall(PetscOptionsString("-tao_ls_monitor", "enable the basic monitor", "TaoLineSearchSetMonitor", "stdout", monfilename, sizeof(monfilename), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIOpen(PetscObjectComm((PetscObject)ls), monfilename, &monviewer));
     ls->viewer     = monviewer;
     ls->usemonitor = PETSC_TRUE;
@@ -819,7 +819,7 @@ PetscErrorCode TaoLineSearchComputeObjective(TaoLineSearch ls, Vec x, PetscReal 
   PetscValidHeaderSpecific(x, VEC_CLASSID, 2);
   PetscAssertPointer(f, 3);
   PetscCheckSameComm(ls, 1, x, 2);
-  if (ls->usetaoroutines) {
+  if (ls->usetaoroutines == PETSC_TRUE) {
     PetscCall(TaoComputeObjective(ls->tao, x, f));
   } else {
     PetscCheck(ls->ops->computeobjective || ls->ops->computeobjectiveandgradient || ls->ops->computeobjectiveandgts, PetscObjectComm((PetscObject)ls), PETSC_ERR_ARG_WRONGSTATE, "Line Search does not have objective function set");
@@ -866,7 +866,7 @@ PetscErrorCode TaoLineSearchComputeObjectiveAndGradient(TaoLineSearch ls, Vec x,
   PetscValidHeaderSpecific(g, VEC_CLASSID, 4);
   PetscCheckSameComm(ls, 1, x, 2);
   PetscCheckSameComm(ls, 1, g, 4);
-  if (ls->usetaoroutines) {
+  if (ls->usetaoroutines == PETSC_TRUE) {
     PetscCall(TaoComputeObjectiveAndGradient(ls->tao, x, f, g));
   } else {
     PetscCall(PetscLogEventBegin(TAOLINESEARCH_Eval, ls, 0, 0, 0));
@@ -912,7 +912,7 @@ PetscErrorCode TaoLineSearchComputeGradient(TaoLineSearch ls, Vec x, Vec g)
   PetscValidHeaderSpecific(g, VEC_CLASSID, 3);
   PetscCheckSameComm(ls, 1, x, 2);
   PetscCheckSameComm(ls, 1, g, 3);
-  if (ls->usetaoroutines) {
+  if (ls->usetaoroutines == PETSC_TRUE) {
     PetscCall(TaoComputeGradient(ls->tao, x, g));
   } else {
     PetscCall(PetscLogEventBegin(TAOLINESEARCH_Eval, ls, 0, 0, 0));

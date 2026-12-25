@@ -78,11 +78,11 @@ typedef struct {
 static inline PetscErrorCode MatSeqXSELLFreeSELL(Mat AA, MatScalar **val, PetscInt **colidx)
 {
   Mat_SeqSELL *A = (Mat_SeqSELL *)AA->data;
-  if (A->singlemalloc) {
+  if (A->singlemalloc == PETSC_TRUE) {
     PetscCall(PetscFree2(*val, *colidx));
   } else {
-    if (A->free_val) PetscCall(PetscFree(*val));
-    if (A->free_colidx) PetscCall(PetscFree(*colidx));
+    if (A->free_val == PETSC_TRUE) PetscCall(PetscFree(*val));
+    if (A->free_colidx == PETSC_TRUE) PetscCall(PetscFree(*colidx));
   }
   return PETSC_SUCCESS;
 }
@@ -147,7 +147,7 @@ static inline PetscErrorCode MatSeqXSELLFreeSELL(Mat AA, MatScalar **val, PetscI
        passes PETSC_TRUE, since only a diagonal block holds the diagonal the exemption exists for. \
        ignorezeroentries comes from the enclosing routine, which reads it from the diagonal block because \
        MatDisAssemble_MPISELL() rebuilds the off-diagonal block without it. */ \
-    if (!found && !(value == 0.0 && ignorezeroentries && (notdiag)) && a->nonew != 1) { \
+    if (found == PETSC_FALSE && !(value == 0.0 && ignorezeroentries == PETSC_TRUE && (notdiag)) && a->nonew != 1) { \
       PetscCheck(a->nonew != -1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Inserting a new nonzero at global row/column (%" PetscInt_FMT ", %" PetscInt_FMT ") into matrix", orow, ocol); \
       if (a->rlen[row] >= (a->sliidx[(row) / a->sliceheight + 1] - a->sliidx[(row) / a->sliceheight]) / a->sliceheight) { \
         /* there is no extra room in row, therefore enlarge 1 slice column */ \

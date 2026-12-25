@@ -112,9 +112,9 @@ int main(int argc, char **args)
       PetscCheck(nzA == nzB, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error MatGetRow %" PetscInt_FMT, nzA - nzB);
       PetscCall(PetscSortIntWithScalarArray(nzB, (PetscInt *)idxB, (PetscScalar *)vB));
       PetscCall(PetscArraycmp(idxA, idxB, nzA, &flg));
-      PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error MatGetRow %" PetscInt_FMT " (indices)", i);
+      PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error MatGetRow %" PetscInt_FMT " (indices)", i);
       PetscCall(PetscArraycmp(vA, vB, nzA, &flg));
-      PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error MatGetRow %" PetscInt_FMT " (values)", i);
+      PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error MatGetRow %" PetscInt_FMT " (values)", i);
       PetscCall(MatRestoreRow(A, i, &nzA, &idxA, &vA));
       PetscCall(MatRestoreRow(B, i, &nzB, &idxB, &vB));
     }
@@ -125,11 +125,11 @@ int main(int argc, char **args)
     PetscCall(MatGetValues(A, rend - rstart, rows, 6, cols, valuesA));
     PetscCall(MatGetValues(B, rend - rstart, rows, 6, cols, valuesB));
     PetscCall(PetscArraycmp(valuesA, valuesB, 6 * (rend - rstart), &flg));
-    if (!flg) {
+    if (flg == PETSC_FALSE) {
       PetscCall(PetscScalarView(6 * (rend - rstart), valuesA, PETSC_VIEWER_STDOUT_WORLD));
       PetscCall(PetscScalarView(6 * (rend - rstart), valuesB, PETSC_VIEWER_STDOUT_WORLD));
     }
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error unexpected values from MatGetValues");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error unexpected values from MatGetValues");
     PetscCall(PetscFree3(valuesA, valuesB, rows));
   }
 

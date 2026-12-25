@@ -570,11 +570,11 @@ static PetscErrorCode PCApply_BJKOKKOS(PC pc, Vec bin, Vec xout)
     // get x
     PetscCall(VecGetArrayAndMemType(xout, &glb_xdata, &mtype));
 #if PetscDefined(HAVE_CUDA)
-    PetscCheck(PetscMemTypeDevice(mtype), PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "No GPU data for x %d != %d", static_cast<int>(mtype), static_cast<int>(PETSC_MEMTYPE_DEVICE));
+    PetscCheck(PetscMemTypeDevice(mtype) == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "No GPU data for x %d != %d", static_cast<int>(mtype), static_cast<int>(PETSC_MEMTYPE_DEVICE));
 #endif
     PetscCall(VecGetArrayReadAndMemType(bvec, &glb_bdata, &mtype));
 #if PetscDefined(HAVE_CUDA)
-    PetscCheck(PetscMemTypeDevice(mtype), PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "No GPU data for b");
+    PetscCheck(PetscMemTypeDevice(mtype) == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "No GPU data for b");
 #endif
     // get batch size
     PetscCall(PetscObjectQuery((PetscObject)A, "batch size", (PetscObject *)&container));
@@ -631,7 +631,7 @@ static PetscErrorCode PCApply_BJKOKKOS(PC pc, Vec bin, Vec xout)
           vect2D_scr_t work_vecs_shared(team.team_scratch(PCBJKOKKOS_SHARED_LEVEL), end - start, nShareVec);
           PetscScalar *work_buff_shared = work_vecs_shared.data();
           PetscScalar *work_buff_global = &d_work_vecs[start]; // start inc'ed in
-          bool         print            = monitor && (blkID == view_bid);
+          bool         print            = monitor == PETSC_TRUE && (blkID == view_bid);
           switch (ksp_type_idx) {
           case BATCH_KSP_BICG_IDX:
             static_cast<void>(BJSolve_BICG(team, glb_Aai, glb_Aaj, glb_Aaa, d_isrow, d_isicol, work_buff_global, stride_global, nShareVec, work_buff_shared, stride_shared, rtol, atol, dtol, maxit, &d_metadata[blkID], start, end, glb_idiag, glb_bdata, glb_xdata, print));
@@ -659,7 +659,7 @@ static PetscErrorCode PCApply_BJKOKKOS(PC pc, Vec bin, Vec xout)
       PetscInt mbid = 0;
 #endif
       int out[2];
-      if (jac->reason) { // -pc_bjkokkos_ksp_converged_reason
+      if (jac->reason == PETSC_TRUE) { // -pc_bjkokkos_ksp_converged_reason
 #if PCBJKOKKOS_VERBOSE_LEVEL >= 3
   #if PCBJKOKKOS_VERBOSE_LEVEL >= 4
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Iterations\n"));
@@ -722,7 +722,7 @@ static PetscErrorCode PCApply_BJKOKKOS(PC pc, Vec bin, Vec xout)
       }
       for (int blkID = 0; blkID < nBlk; blkID++) {
         PetscCall(PetscLogGpuFlops((PetscLogDouble)h_metadata[blkID].flops));
-        PetscCheck(h_metadata[blkID].reason >= 0 || !jac->ksp->errorifnotconverged, PetscObjectComm((PetscObject)pc), PETSC_ERR_CONV_FAILED, "ERROR reason=%s, its=%" PetscInt_FMT ". species %" PetscInt_FMT ", batch %" PetscInt_FMT,
+        PetscCheck(h_metadata[blkID].reason >= 0 || jac->ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)pc), PETSC_ERR_CONV_FAILED, "ERROR reason=%s, its=%" PetscInt_FMT ". species %" PetscInt_FMT ", batch %" PetscInt_FMT,
                    KSPConvergedReasons[h_metadata[blkID].reason], h_metadata[blkID].its, blkID / batch_sz, blkID % batch_sz);
       }
       {
@@ -769,7 +769,7 @@ static PetscErrorCode PCSetUp_BJKOKKOS(PC pc)
   PetscFunctionBegin;
   PetscCheck(A, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "No matrix - A is used above");
   PetscCall(PetscObjectTypeCompareAny((PetscObject)A, &flg, MATSEQAIJKOKKOS, MATMPIAIJKOKKOS, MATAIJKOKKOS, ""));
-  PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "must use '-[dm_]mat_type aijkokkos -[dm_]vec_type kokkos' for -pc_type bjkokkos");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "must use '-[dm_]mat_type aijkokkos -[dm_]vec_type kokkos' for -pc_type bjkokkos");
   if (!A->spptr) Aseq = ((Mat_MPIAIJ *)A->data)->A; // MPI
   PetscCall(MatSeqAIJKokkosSyncDevice(Aseq));
   {
@@ -815,7 +815,7 @@ static PetscErrorCode PCSetUp_BJKOKKOS(PC pc)
       PetscCall(PCGetDM(pc, &pack));
       if (pack) {
         PetscCall(PetscObjectTypeCompare((PetscObject)pack, DMCOMPOSITE, &flg));
-        if (flg) {
+        if (flg == PETSC_TRUE) {
           PetscCall(DMCompositeGetNumberDM(pack, &nDMs));
           PetscCall(DMCreateGlobalVector(pack, &jac->vec_diag));
         } else pack = NULL; // flag for no DM
@@ -879,24 +879,24 @@ static PetscErrorCode PCSetUp_BJKOKKOS(PC pc)
       PetscCall(PCBJKOKKOSCreateKSP_BJKOKKOS(pc));
       PetscCall(KSPSetFromOptions(jac->ksp));
       PetscCall(PetscObjectTypeCompareAny((PetscObject)jac->ksp, &flg, KSPBICG, ""));
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         jac->ksp_type_idx = BATCH_KSP_BICG_IDX;
         jac->nwork        = 7;
       } else {
         PetscCall(PetscObjectTypeCompareAny((PetscObject)jac->ksp, &flg, KSPTFQMR, ""));
-        if (flg) {
+        if (flg == PETSC_TRUE) {
           jac->ksp_type_idx = BATCH_KSP_TFQMR_IDX;
           jac->nwork        = 10;
         } else {
 #if PetscDefined(HAVE_KOKKOS_KERNELS_BATCH)
           PetscCall(PetscObjectTypeCompareAny((PetscObject)jac->ksp, &flg, KSPGMRES, ""));
-          PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Unsupported batch ksp type");
+          PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Unsupported batch ksp type");
           jac->ksp_type_idx = BATCH_KSP_GMRESKK_IDX;
           jac->nwork        = 0;
 #else
           KSPType ksptype;
           PetscCall(KSPGetType(jac->ksp, &ksptype));
-          PetscCheck(flg, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Type: %s not supported in complex", ksptype);
+          PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Type: %s not supported in complex", ksptype);
 #endif
         }
       }
@@ -1050,7 +1050,7 @@ static PetscErrorCode PCView_BJKOKKOS(PC pc, PetscViewer viewer)
   PetscFunctionBegin;
   if (!jac->ksp) PetscCall(PCBJKOKKOSCreateKSP_BJKOKKOS(pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Batched device linear solver: Krylov (KSP) method with Jacobi preconditioning\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "\t\tnwork = %" PetscInt_FMT ", rel tol = %e, abs tol = %e, div tol = %e, max it =%" PetscInt_FMT ", type = %s\n", jac->nwork, jac->ksp->rtol, jac->ksp->abstol, jac->ksp->divtol, jac->ksp->max_it,
                                      ((PetscObject)jac->ksp)->type_name));

@@ -62,18 +62,18 @@ int main(int argc, char **argv)
     PetscCall(PetscObjectTypeCompare((PetscObject)A, MATMPIAIJ, &isAIJ));
   }
 
-  if (isDense || isAIJ) {
+  if (isDense == PETSC_TRUE || isAIJ == PETSC_TRUE) {
     Mat Aexplicit;
     PetscCall(MatConvert(A, MATSCALAPACK, MAT_INITIAL_MATRIX, &A_scalapack));
-    PetscCall(MatComputeOperator(A_scalapack, isAIJ ? MATAIJ : MATDENSE, &Aexplicit));
+    PetscCall(MatComputeOperator(A_scalapack, isAIJ == PETSC_TRUE ? MATAIJ : MATDENSE, &Aexplicit));
     PetscCall(MatMultEqual(Aexplicit, A_scalapack, 5, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Aexplicit != A_scalapack.");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Aexplicit != A_scalapack.");
     PetscCall(MatDestroy(&Aexplicit));
 
     /* Test MAT_REUSE_MATRIX which is only supported for inplace conversion */
     PetscCall(MatConvert(A, MATSCALAPACK, MAT_INPLACE_MATRIX, &A));
     PetscCall(MatMultEqual(A_scalapack, A, 5, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "A_scalapack != A.");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "A_scalapack != A.");
     PetscCall(MatDestroy(&A_scalapack));
   }
 

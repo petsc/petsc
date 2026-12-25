@@ -29,7 +29,7 @@ int main(int argc, char *argv[])
   for (i = 0; i < rend - rstart; i++) x[i] = rstart + i;
   PetscCall(VecRestoreArray(X, &x));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)X, &iscuda, VECSEQCUDA, VECMPICUDA, ""));
-  if (iscuda) { /* trigger a copy of the data on the GPU */
+  if (iscuda == PETSC_TRUE) { /* trigger a copy of the data on the GPU */
     const PetscScalar *xx;
 
     PetscCall(VecCUDAGetArrayRead(X, &xx));

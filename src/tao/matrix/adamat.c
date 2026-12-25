@@ -190,7 +190,7 @@ static PetscErrorCode MatCreateSubMatrix_ADA(Mat mat, IS isrow, IS iscol, MatReu
 
   PetscFunctionBegin;
   PetscCall(ISEqual(isrow, iscol, &isequal));
-  PetscCheck(isequal, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only for identical column and row indices");
+  PetscCheck(isequal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only for identical column and row indices");
   PetscCall(MatShellGetContext(mat, &ctx));
 
   PetscCall(MatGetOwnershipRange(ctx->A, &low, &high));
@@ -264,8 +264,8 @@ PETSC_INTERN PetscErrorCode MatConvert_ADA(Mat mat, MatType newtype, Mat *NewMat
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATMPIDENSE, &isdense));
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATSEQDENSE, &isseqdense));
 
-  if (sametype || issame) PetscCall(MatDuplicate(mat, MAT_COPY_VALUES, NewMat));
-  else if (isdense) {
+  if (sametype == PETSC_TRUE || issame == PETSC_TRUE) PetscCall(MatDuplicate(mat, MAT_COPY_VALUES, NewMat));
+  else if (isdense == PETSC_TRUE) {
     PetscInt           i, j, low, high, m, n, M, N;
     const PetscScalar *dptr;
     Vec                X;
@@ -284,7 +284,7 @@ PETSC_INTERN PetscErrorCode MatConvert_ADA(Mat mat, MatType newtype, Mat *NewMat
     PetscCall(MatAssemblyBegin(*NewMat, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(*NewMat, MAT_FINAL_ASSEMBLY));
     PetscCall(VecDestroy(&X));
-  } else if (isseqdense && size == 1) {
+  } else if (isseqdense == PETSC_TRUE && size == 1) {
     PetscInt           i, j, low, high, m, n, M, N;
     const PetscScalar *dptr;
     Vec                X;

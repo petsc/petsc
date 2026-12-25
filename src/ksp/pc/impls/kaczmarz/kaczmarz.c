@@ -45,7 +45,7 @@ static PetscErrorCode PCApply_Kaczmarz(PC pc, Vec x, Vec y)
     }
     PetscCall(MatRestoreRow(pc->pmat, i, &ncols, &cols, &vals));
   }
-  if (jac->symmetric) {
+  if (jac->symmetric == PETSC_TRUE) {
     for (i = xe - 1; i >= xs; i--) {
       PetscCall(MatGetRow(pc->pmat, i, &ncols, &cols, &vals));
       r    = xarray[i - xs];
@@ -86,7 +86,7 @@ static PetscErrorCode PCView_Kaczmarz(PC pc, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "  lambda = %g\n", (double)jac->lambda));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  lambda = %g\n", (double)jac->lambda));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

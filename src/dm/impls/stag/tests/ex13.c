@@ -25,7 +25,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-useinjective", &useInjective, NULL));
 
   /* Creation (normal) */
-  if (!setSizes) {
+  if (setSizes == PETSC_FALSE) {
     switch (dim) {
     case 1:
       PetscCall(DMStagCreate1d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, 3, 1, 1, DMSTAG_STENCIL_BOX, 1, NULL, &dm));
@@ -70,7 +70,7 @@ int main(int argc, char **argv)
   PetscCall(DMSetUp(dm));
 
   /* Populate Additional Injective Local-to-Global Map */
-  if (useInjective) PetscCall(DMStagPopulateLocalToGlobalInjective(dm));
+  if (useInjective == PETSC_TRUE) PetscCall(DMStagPopulateLocalToGlobalInjective(dm));
 
   /* Test: Make sure L2G inverts G2L */
   PetscCall(Test1(dm));
@@ -114,7 +114,7 @@ static PetscErrorCode Test1(DM dm)
   PetscCall(DMGlobalToLocal(dm, vecGlobal, INSERT_VALUES, vecLocal));
   PetscCall(DMLocalToGlobal(dm, vecLocal, INSERT_VALUES, vecGlobalCheck));
   PetscCall(VecEqual(vecGlobal, vecGlobalCheck, &equal));
-  PetscCheck(equal, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Check failed - vectors should be bitwise identical");
+  PetscCheck(equal == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_PLIB, "Check failed - vectors should be bitwise identical");
   PetscCall(VecDestroy(&vecLocal));
   PetscCall(VecDestroy(&vecGlobal));
   PetscCall(VecDestroy(&vecGlobalCheck));

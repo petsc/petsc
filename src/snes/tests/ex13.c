@@ -102,7 +102,7 @@ static PetscErrorCode SetupPrimalProblem(DM dm, AppCtx *user)
   PetscFunctionBeginUser;
   PetscCall(DMGetDS(dm, &ds));
   PetscCall(DMGetLabel(dm, "marker", &label));
-  if (user->strong) {
+  if (user->strong == PETSC_TRUE) {
     PetscCall(PetscDSSetResidual(ds, 0, f0_strong_u, NULL));
     PetscCall(PetscDSSetExactSolution(ds, 0, quadratic_u, user));
     PetscCall(DMAddBoundary(dm, DM_BC_ESSENTIAL, "wall", label, 1, &id, 0, 0, NULL, (PetscFortranCallbackFn *)quadratic_u, NULL, user, NULL));
@@ -183,7 +183,7 @@ int main(int argc, char **argv)
   PetscCall(SNESGetKSP(snes, &ksp));
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCAMGX, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PCAmgXGetResources(pc, (void *)&rsc));
     /* do ... with resource */
   }

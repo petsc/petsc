@@ -17,10 +17,10 @@ static PetscErrorCode PCSetUp_ICC(PC pc)
   PetscCall(MatSetOptionsPrefixFactor(pc->pmat, prefix));
 
   PetscCall(MatSetErrorIfFailure(pc->pmat, pc->erroriffailure));
-  if (!pc->setupcalled) {
+  if (pc->setupcalled == PETSC_FALSE) {
     PetscCall(PCFactorSetUpMatSolverType(pc));
     PetscCall(MatFactorGetCanUseOrdering(((PC_Factor *)icc)->fact, &canuseordering));
-    if (canuseordering) {
+    if (canuseordering == PETSC_TRUE) {
       PetscCall(PCFactorSetDefaultOrdering_Factor(pc));
       PetscCall(MatGetOrdering(pc->pmat, ((PC_Factor *)icc)->ordering, &perm, &cperm));
     }
@@ -29,7 +29,7 @@ static PetscErrorCode PCSetUp_ICC(PC pc)
     PetscCall(MatDestroy(&((PC_Factor *)icc)->fact));
     PetscCall(PCFactorSetUpMatSolverType(pc));
     PetscCall(MatFactorGetCanUseOrdering(((PC_Factor *)icc)->fact, &canuseordering));
-    if (canuseordering) {
+    if (canuseordering == PETSC_TRUE) {
       PetscCall(PCFactorSetDefaultOrdering_Factor(pc));
       PetscCall(MatGetOrdering(pc->pmat, ((PC_Factor *)icc)->ordering, &perm, &cperm));
     }

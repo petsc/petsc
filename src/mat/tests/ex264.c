@@ -78,7 +78,7 @@ int main(int argc, char **argv)
 
   PetscCall(MatConvert(H, MATAIJ, MAT_INITIAL_MATRIX, &M));
   PetscCall(MatMultEqual(H, M, 20, &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatNest != MatAIJ");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatNest != MatAIJ");
 
   PetscCall(MatDestroy(&R));
   PetscCall(MatDestroy(&C));

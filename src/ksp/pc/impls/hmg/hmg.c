@@ -101,8 +101,8 @@ static PetscErrorCode PCSetUp_HMG(PC pc)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)pc, &comm));
-  if (pc->setupcalled) {
-    if (hmg->reuseinterp) {
+  if (pc->setupcalled == PETSC_TRUE) {
+    if (hmg->reuseinterp == PETSC_TRUE) {
       /* If we did not use Galerkin in the last call or we have a different sparsity pattern now,
       * we have to build from scratch
       * */
@@ -136,12 +136,12 @@ static PetscErrorCode PCSetUp_HMG(PC pc)
   PetscCall(MatGetBlockSize(PA, &blocksize));
   if (blocksize <= 1) hmg->subcoarsening = PETSC_FALSE;
   /* Extract a submatrix for constructing subinterpolations */
-  if (hmg->subcoarsening) {
+  if (hmg->subcoarsening == PETSC_TRUE) {
     PetscCall(PCHMGExtractSubMatrix_Private(PA, &submat, MAT_INITIAL_MATRIX, hmg->component, blocksize));
     PA = submat;
   }
   PetscCall(PCSetOperators(hmg->innerpc, PA, PA));
-  if (hmg->subcoarsening) PetscCall(MatDestroy(&PA));
+  if (hmg->subcoarsening == PETSC_TRUE) PetscCall(MatDestroy(&PA));
   /* Setup inner PC correctly. During this step, matrix will be coarsened */
   PetscCall(PCSetUseAmat(hmg->innerpc, PETSC_FALSE));
   PetscCall(PetscObjectGetOptionsPrefix((PetscObject)pc, &prefix));
@@ -153,7 +153,7 @@ static PetscErrorCode PCSetUp_HMG(PC pc)
   /* Obtain interpolations IN PLACE. For BoomerAMG, (I,J,data) is reused to avoid memory overhead */
   PetscCall(PCGetInterpolations(hmg->innerpc, &num_levels, &interpolations));
   /* We can reuse the coarse operators when we do the full space coarsening */
-  if (!hmg->subcoarsening) PetscCall(PCGetCoarseOperators(hmg->innerpc, &num_levels, &operators));
+  if (hmg->subcoarsening == PETSC_FALSE) PetscCall(PCGetCoarseOperators(hmg->innerpc, &num_levels, &operators));
 
   PetscCall(PCDestroy(&hmg->innerpc));
   PetscCall(PCMGSetLevels_MG(pc, num_levels, NULL));
@@ -161,8 +161,8 @@ static PetscErrorCode PCSetUp_HMG(PC pc)
   for (PetscInt level = num_levels - 1; level > 0; level--) {
     Mat P = NULL, pmat = NULL;
     Vec b, x, r;
-    if (hmg->subcoarsening) {
-      if (hmg->usematmaij) {
+    if (hmg->subcoarsening == PETSC_TRUE) {
+      if (hmg->usematmaij == PETSC_TRUE) {
         PetscCall(MatCreateMAIJ(interpolations[level - 1], blocksize, &P));
         PetscCall(MatDestroy(&interpolations[level - 1]));
       } else {
@@ -178,7 +178,7 @@ static PetscErrorCode PCSetUp_HMG(PC pc)
     PetscCall(PCMGSetRestriction(pc, level, P));
     PetscCall(MatDestroy(&P));
     /* We reuse the matrices when we do not do subspace coarsening */
-    if ((level - 1) >= 0 && !hmg->subcoarsening) {
+    if ((level - 1) >= 0 && hmg->subcoarsening == PETSC_FALSE) {
       pmat = operators[level - 1];
       PetscCall(PCMGSetOperators(pc, level - 1, pmat, pmat));
       PetscCall(MatDestroy(&pmat));
@@ -194,9 +194,9 @@ static PetscErrorCode PCSetUp_HMG(PC pc)
     PetscCall(VecDestroy(&b));
   }
   PetscCall(PetscFree(interpolations));
-  if (!hmg->subcoarsening) PetscCall(PetscFree(operators));
+  if (hmg->subcoarsening == PETSC_FALSE) PetscCall(PetscFree(operators));
   /* Turn Galerkin off when we already have coarse operators */
-  PetscCall(PCMGSetGalerkin(pc, hmg->subcoarsening ? PC_MG_GALERKIN_PMAT : PC_MG_GALERKIN_NONE));
+  PetscCall(PCMGSetGalerkin(pc, hmg->subcoarsening == PETSC_TRUE ? PC_MG_GALERKIN_PMAT : PC_MG_GALERKIN_NONE));
   PetscCall(PCSetDM(pc, NULL));
   PetscCall(PCSetUseAmat(pc, PETSC_FALSE));
   PetscObjectOptionsBegin((PetscObject)pc);
@@ -233,11 +233,11 @@ static PetscErrorCode PCView_HMG(PC pc, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, " Reuse interpolation: %s\n", hmg->reuseinterp ? "true" : "false"));
-    PetscCall(PetscViewerASCIIPrintf(viewer, " Use subspace coarsening: %s\n", hmg->subcoarsening ? "true" : "false"));
+  if (isascii == PETSC_TRUE) {
+    PetscCall(PetscViewerASCIIPrintf(viewer, " Reuse interpolation: %s\n", hmg->reuseinterp == PETSC_TRUE ? "true" : "false"));
+    PetscCall(PetscViewerASCIIPrintf(viewer, " Use subspace coarsening: %s\n", hmg->subcoarsening == PETSC_TRUE ? "true" : "false"));
     PetscCall(PetscViewerASCIIPrintf(viewer, " Coarsening component: %" PetscInt_FMT " \n", hmg->component));
-    PetscCall(PetscViewerASCIIPrintf(viewer, " Use MatMAIJ: %s \n", hmg->usematmaij ? "true" : "false"));
+    PetscCall(PetscViewerASCIIPrintf(viewer, " Use MatMAIJ: %s \n", hmg->usematmaij == PETSC_TRUE ? "true" : "false"));
     PetscCall(PetscViewerASCIIPrintf(viewer, " Inner PC type: %s \n", hmg->innerpctype));
   }
   PetscCall(PCView_MG(pc, viewer));

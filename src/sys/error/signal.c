@@ -248,7 +248,7 @@ PetscErrorCode PetscSignalHandlerDefault(int sig, void *ptr)
     PetscBool debug;
 
     (void)PetscMallocGetDebug(&debug, NULL, NULL);
-    if (debug) (void)PetscMallocValidate(__LINE__, PETSC_FUNCTION_NAME, __FILE__);
+    if (debug == PETSC_TRUE) (void)PetscMallocValidate(__LINE__, PETSC_FUNCTION_NAME, __FILE__);
     else (void)(*PetscErrorPrintf)("Run with -malloc_debug to check if memory corruption is causing the crash.\n");
   }
   atexit(MyExit);

@@ -189,17 +189,17 @@ PetscErrorCode PetscDataTypeFromString(const char name[], PetscDataType *ptype, 
 {
   PetscFunctionBegin;
   PetscCall(PetscEnumFind(PetscDataTypes, name, (PetscEnum *)ptype, found));
-  if (!*found) {
+  if (*found == PETSC_FALSE) {
     char formatted[16];
 
     PetscCall(PetscStrncpy(formatted, name, 16));
     PetscCall(PetscStrtolower(formatted));
     PetscCall(PetscStrcmp(formatted, "scalar", found));
-    if (*found) {
+    if (*found == PETSC_TRUE) {
       *ptype = PETSC_SCALAR;
     } else {
       PetscCall(PetscStrcmp(formatted, "real", found));
-      if (*found) *ptype = PETSC_REAL;
+      if (*found == PETSC_TRUE) *ptype = PETSC_REAL;
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);

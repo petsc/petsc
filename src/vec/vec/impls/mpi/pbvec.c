@@ -117,10 +117,10 @@ static PetscErrorCode VecSetOption_MPI(Vec V, VecOption op, PetscBool flag)
     V->stash.ignorenegidx = flag;
     break;
   case VEC_SUBSET_OFF_PROC_ENTRIES:
-    v->assembly_subset = flag;              /* See the same logic in MatAssembly wrt MAT_SUBSET_OFF_PROC_ENTRIES */
-    if (!v->assembly_subset) {              /* User indicates "do not reuse the communication pattern" */
-      PetscCall(VecAssemblyReset_MPI(V));   /* Reset existing pattern to free memory */
-      v->first_assembly_done = PETSC_FALSE; /* Mark the first assembly is not done */
+    v->assembly_subset = flag;               /* See the same logic in MatAssembly wrt MAT_SUBSET_OFF_PROC_ENTRIES */
+    if (v->assembly_subset == PETSC_FALSE) { /* User indicates "do not reuse the communication pattern" */
+      PetscCall(VecAssemblyReset_MPI(V));    /* Reset existing pattern to free memory */
+      v->first_assembly_done = PETSC_FALSE;  /* Mark the first assembly is not done */
     }
     break;
   }
@@ -150,11 +150,11 @@ static PetscErrorCode VecAssemblySend_MPI_Private(MPI_Comm comm, const PetscMPII
      messages can be empty, but we have to send them this time if we sent them before because the
      receiver is expecting them.
    */
-  if (hdr->count || (x->first_assembly_done && x->sendptrs[rankid].ints)) {
+  if (hdr->count || (x->first_assembly_done == PETSC_TRUE && x->sendptrs[rankid].ints)) {
     PetscCallMPI(MPIU_Isend(x->sendptrs[rankid].ints, hdr->count, MPIU_INT, rank, tag[0], comm, &req[0]));
     PetscCallMPI(MPIU_Isend(x->sendptrs[rankid].scalars, hdr->count, MPIU_SCALAR, rank, tag[1], comm, &req[1]));
   }
-  if (hdr->bcount || (x->first_assembly_done && x->sendptrs[rankid].intb)) {
+  if (hdr->bcount || (x->first_assembly_done == PETSC_TRUE && x->sendptrs[rankid].intb)) {
     PetscCallMPI(MPIU_Isend(x->sendptrs[rankid].intb, hdr->bcount, MPIU_INT, rank, tag[2], comm, &req[2]));
     PetscCallMPI(MPIU_Isend(x->sendptrs[rankid].scalarb, hdr->bcount * bs, MPIU_SCALAR, rank, tag[3], comm, &req[3]));
   }
@@ -206,7 +206,7 @@ static PetscErrorCode VecAssemblyBegin_MPI_BTS(Vec X)
   PetscInt    j, jb, bs;
 
   PetscFunctionBegin;
-  if (X->stash.donotstash) PetscFunctionReturn(PETSC_SUCCESS);
+  if (X->stash.donotstash == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscObjectGetComm((PetscObject)X, &comm));
   PetscCall(VecGetBlockSize(X, &bs));
@@ -258,7 +258,7 @@ static PetscErrorCode VecAssemblyBegin_MPI_BTS(Vec X)
   if (!x->segrecvint) PetscCall(PetscSegBufferCreate(sizeof(PetscInt), 1000, &x->segrecvint));
   if (!x->segrecvscalar) PetscCall(PetscSegBufferCreate(sizeof(PetscScalar), 1000, &x->segrecvscalar));
   if (!x->segrecvframe) PetscCall(PetscSegBufferCreate(sizeof(VecAssemblyFrame), 50, &x->segrecvframe));
-  if (x->first_assembly_done) { /* this is not the first assembly */
+  if (x->first_assembly_done == PETSC_TRUE) { /* this is not the first assembly */
     PetscMPIInt tag[4];
     for (i = 0; i < 4; i++) PetscCall(PetscCommGetNewTag(comm, &tag[i]));
     for (i = 0; i < x->nsendranks; i++) PetscCall(VecAssemblySend_MPI_Private(comm, tag, i, x->sendranks[i], x->sendhdr + i, x->sendreqs + 4 * i, X));
@@ -294,7 +294,7 @@ static PetscErrorCode VecAssemblyEnd_MPI_BTS(Vec X)
   VecAssemblyFrame *frame;
 
   PetscFunctionBegin;
-  if (X->stash.donotstash) {
+  if (X->stash.donotstash == PETSC_TRUE) {
     X->stash.insertmode  = NOT_SET_VALUES;
     X->bstash.insertmode = NOT_SET_VALUES;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -303,7 +303,7 @@ static PetscErrorCode VecAssemblyEnd_MPI_BTS(Vec X)
   PetscCheck(x->segrecvframe, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing segrecvframe! Probably you forgot to call VecAssemblyBegin() first");
   PetscCall(VecGetArray(X, &xarray));
   PetscCall(PetscSegBufferExtractInPlace(x->segrecvframe, &frame));
-  PetscCall(PetscMalloc2(4 * x->nrecvranks, &some_indices, (x->use_status ? (size_t)4 * x->nrecvranks : 0), &some_statuses));
+  PetscCall(PetscMalloc2(4 * x->nrecvranks, &some_indices, (x->use_status == PETSC_TRUE ? (size_t)4 * x->nrecvranks : 0), &some_statuses));
   for (r = 0, npending = 0; r < x->nrecvranks; r++) npending += frame[r].pendings + frame[r].pendingb;
   while (npending > 0) {
     PetscMPIInt ndone = 0, ii;
@@ -311,7 +311,7 @@ static PetscErrorCode VecAssemblyEnd_MPI_BTS(Vec X)
      * when VEC_SUBSET_OFF_PROC_ENTRIES has not been set, because we could exchange exact sizes in the initial
      * rendezvous.  When the rendezvous is elided, however, we use MPI_Status to get actual message lengths, so that
      * subsequent assembly can set a proper subset of the values. */
-    PetscCallMPI(MPI_Waitsome(4 * x->nrecvranks, x->recvreqs, &ndone, some_indices, x->use_status ? some_statuses : MPI_STATUSES_IGNORE));
+    PetscCallMPI(MPI_Waitsome(4 * x->nrecvranks, x->recvreqs, &ndone, some_indices, x->use_status == PETSC_TRUE ? some_statuses : MPI_STATUSES_IGNORE));
     for (ii = 0; ii < ndone; ii++) {
       PetscInt     i     = some_indices[ii] / 4, j, k;
       InsertMode   imode = (InsertMode)x->recvhdr[i].insertmode;
@@ -321,11 +321,11 @@ static PetscErrorCode VecAssemblyEnd_MPI_BTS(Vec X)
       PetscBool    blockmsg = (PetscBool)((some_indices[ii] % 4) / 2 == 1);
 
       npending--;
-      if (!blockmsg) { /* Scalar stash */
+      if (blockmsg == PETSC_FALSE) { /* Scalar stash */
         PetscMPIInt count;
 
         if (--frame[i].pendings > 0) continue;
-        if (x->use_status) PetscCallMPI(MPI_Get_count(&some_statuses[ii], intmsg ? MPIU_INT : MPIU_SCALAR, &count));
+        if (x->use_status == PETSC_TRUE) PetscCallMPI(MPI_Get_count(&some_statuses[ii], intmsg == PETSC_TRUE ? MPIU_INT : MPIU_SCALAR, &count));
         else PetscCall(PetscMPIIntCast(x->recvhdr[i].count, &count));
         for (j = 0, recvint = frame[i].ints, recvscalar = frame[i].scalars; j < count; j++, recvint++) {
           PetscInt loc = *recvint - X->map->rstart;
@@ -345,9 +345,9 @@ static PetscErrorCode VecAssemblyEnd_MPI_BTS(Vec X)
       } else { /* Block stash */
         PetscMPIInt count;
         if (--frame[i].pendingb > 0) continue;
-        if (x->use_status) {
-          PetscCallMPI(MPI_Get_count(&some_statuses[ii], intmsg ? MPIU_INT : MPIU_SCALAR, &count));
-          if (!intmsg) count /= bs; /* Convert from number of scalars to number of blocks */
+        if (x->use_status == PETSC_TRUE) {
+          PetscCallMPI(MPI_Get_count(&some_statuses[ii], intmsg == PETSC_TRUE ? MPIU_INT : MPIU_SCALAR, &count));
+          if (intmsg == PETSC_FALSE) count /= bs; /* Convert from number of scalars to number of blocks */
         } else {
           PetscCall(PetscMPIIntCast(x->recvhdr[i].bcount, &count));
         }
@@ -370,7 +370,7 @@ static PetscErrorCode VecAssemblyEnd_MPI_BTS(Vec X)
   PetscCall(VecRestoreArray(X, &xarray));
   PetscCallMPI(MPI_Waitall(4 * x->nsendranks, x->sendreqs, MPI_STATUSES_IGNORE));
   PetscCall(PetscFree2(some_indices, some_statuses));
-  if (x->assembly_subset) {
+  if (x->assembly_subset == PETSC_TRUE) {
     PetscCall(PetscSegBufferExtractInPlace(x->segrecvint, NULL));
     PetscCall(PetscSegBufferExtractInPlace(x->segrecvscalar, NULL));
   } else {
@@ -410,9 +410,9 @@ static PetscErrorCode VecSetFromOptions_MPI(Vec X, PetscOptionItems PetscOptions
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "VecMPI Options");
   PetscCall(PetscOptionsBool("-vec_assembly_legacy", "Use MPI 1 version of assembly", "", flg, &flg, &set));
-  if (set) {
-    X->ops->assemblybegin = flg ? VecAssemblyBegin_MPI : VecAssemblyBegin_MPI_BTS;
-    X->ops->assemblyend   = flg ? VecAssemblyEnd_MPI : VecAssemblyEnd_MPI_BTS;
+  if (set == PETSC_TRUE) {
+    X->ops->assemblybegin = flg == PETSC_TRUE ? VecAssemblyBegin_MPI : VecAssemblyBegin_MPI_BTS;
+    X->ops->assemblyend   = flg == PETSC_TRUE ? VecAssemblyEnd_MPI : VecAssemblyEnd_MPI_BTS;
   }
   PetscOptionsHeadEnd();
 #else
@@ -568,15 +568,15 @@ PetscErrorCode VecCreate_MPI_Private(Vec v, PetscBool alloc, PetscInt nghost, co
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-vec_maxpy_use_gemv", &maxpy_use_gemv, NULL));
 
   // allocate multiple vectors together
-  if (mdot_use_gemv || maxpy_use_gemv) v->ops[0].duplicatevecs = VecDuplicateVecs_MPI_GEMV;
+  if (mdot_use_gemv == PETSC_TRUE || maxpy_use_gemv == PETSC_TRUE) v->ops[0].duplicatevecs = VecDuplicateVecs_MPI_GEMV;
 
-  if (mdot_use_gemv) {
+  if (mdot_use_gemv == PETSC_TRUE) {
     v->ops[0].mdot        = VecMDot_MPI_GEMV;
     v->ops[0].mdot_local  = VecMDot_Seq_GEMV;
     v->ops[0].mtdot       = VecMTDot_MPI_GEMV;
     v->ops[0].mtdot_local = VecMTDot_Seq_GEMV;
   }
-  if (maxpy_use_gemv) v->ops[0].maxpy = VecMAXPY_Seq_GEMV;
+  if (maxpy_use_gemv == PETSC_TRUE) v->ops[0].maxpy = VecMAXPY_Seq_GEMV;
 
   s->nghost      = nghost;
   v->petscnative = PETSC_TRUE;
@@ -586,7 +586,7 @@ PetscErrorCode VecCreate_MPI_Private(Vec v, PetscBool alloc, PetscInt nghost, co
 
   s->array           = (PetscScalar *)array;
   s->array_allocated = NULL;
-  if (alloc && !array) {
+  if (alloc == PETSC_TRUE && !array) {
     PetscInt n = v->map->n + nghost;
     PetscCall(PetscCalloc1(n, &s->array));
     s->array_allocated = s->array;
@@ -805,7 +805,7 @@ PetscErrorCode VecGhostGetGhostIS(Vec X, IS *ghost)
   PetscValidType(X, 1);
   PetscAssertPointer(ghost, 2);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)X, VECMPI, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)X), PETSC_ERR_ARG_WRONGSTATE, "VecGhostGetGhostIS was not supported for vec type %s", ((PetscObject)X)->type_name);
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)X), PETSC_ERR_ARG_WRONGSTATE, "VecGhostGetGhostIS was not supported for vec type %s", ((PetscObject)X)->type_name);
   w      = (Vec_MPI *)X->data;
   *ghost = w->ghost;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -878,7 +878,7 @@ PetscErrorCode VecMPISetGhost(Vec vv, PetscInt nghost, const PetscInt ghosts[])
   PetscFunctionBegin;
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)vv, VECMPI, &flg));
   /* if already fully existent VECMPI then basically destroy it and rebuild with ghosting */
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscInt     n, N;
     Vec_MPI     *w;
     PetscScalar *larray;

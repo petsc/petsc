@@ -34,7 +34,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   PetscCall(DMSetFromOptions(*dm));
   PetscCall(DMGetDimension(*dm, &dim));
   PetscCall(DMPlexIsSimplex(*dm, &simplex));
-  if (user->testPartition) {
+  if (user->testPartition == PETSC_TRUE) {
     PetscPartitioner part;
     PetscInt        *sizes  = NULL;
     PetscInt        *points = NULL;
@@ -43,7 +43,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscCallMPI(MPI_Comm_rank(comm, &rank));
     PetscCallMPI(MPI_Comm_size(comm, &size));
     if (rank == 0) {
-      if (dim == 2 && simplex && size == 2) {
+      if (dim == 2 && simplex == PETSC_TRUE && size == 2) {
         switch (user->testNum) {
         case 0: {
           PetscInt triSizes_p2[2]  = {4, 4};
@@ -66,14 +66,14 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
         default:
           SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Could not find matching test number %" PetscInt_FMT " for triangular mesh on 2 procs", user->testNum);
         }
-      } else if (dim == 2 && simplex && size == 3) {
+      } else if (dim == 2 && simplex == PETSC_TRUE && size == 3) {
         PetscInt triSizes_p3[3]  = {3, 3, 2};
         PetscInt triPoints_p3[8] = {1, 2, 4, 3, 6, 7, 0, 5};
 
         PetscCall(PetscMalloc2(3, &sizes, 8, &points));
         PetscCall(PetscArraycpy(sizes, triSizes_p3, 3));
         PetscCall(PetscArraycpy(points, triPoints_p3, 8));
-      } else if (dim == 2 && !simplex && size == 2) {
+      } else if (dim == 2 && simplex == PETSC_FALSE && size == 2) {
         PetscInt quadSizes_p2[2]  = {2, 2};
         PetscInt quadPoints_p2[4] = {2, 3, 0, 1};
 
@@ -92,7 +92,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscCall(DMDestroy(dm));
     *dm = dmDist;
   }
-  PetscCall(PetscObjectSetName((PetscObject)*dm, simplex ? "Simplicial Mesh" : "Tensor Product Mesh"));
+  PetscCall(PetscObjectSetName((PetscObject)*dm, simplex == PETSC_TRUE ? "Simplicial Mesh" : "Tensor Product Mesh"));
   PetscCall(DMViewFromOptions(*dm, NULL, "-dm_view"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

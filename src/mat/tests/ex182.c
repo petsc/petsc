@@ -25,7 +25,7 @@ int main(int argc, char **argv)
   PetscCall(MatShift(A, 1.0));
 
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQSBAIJ, &issbaij));
-  if (size == 1 && !issbaij) {
+  if (size == 1 && issbaij == PETSC_FALSE) {
     PetscCall(MatGetFactor(A, MATSOLVERPETSC, MAT_FACTOR_LU, &F));
     PetscCall(MatFactorInfoInitialize(&info));
     PetscCall(ISCreateStride(PETSC_COMM_SELF, m, 0, 1, &perm));

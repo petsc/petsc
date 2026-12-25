@@ -75,7 +75,7 @@ static PetscErrorCode PetscDrawClear_TikZ(PetscDraw draw)
   PetscFunctionBegin;
   /* often PETSc generates unneeded clears, we want avoid creating empty pictures for them */
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &win->written, 1, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)draw)));
-  if (!win->written) PetscFunctionReturn(PETSC_SUCCESS);
+  if (win->written == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscFPrintf(PetscObjectComm((PetscObject)draw), win->fd, TikZ_END_FRAME));
   PetscCall(PetscFPrintf(PetscObjectComm((PetscObject)draw), win->fd, TikZ_BEGIN_FRAME));
   win->written = PETSC_FALSE;

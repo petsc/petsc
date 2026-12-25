@@ -41,7 +41,7 @@ PETSC_INTERN PetscErrorCode DMAdaptLabel_Forest(DM, Vec, DMLabel, DMLabel, DM *)
 PetscErrorCode DMGenerateRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (DMGenerateRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (DMGenerateRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   DMGenerateRegisterAllCalled = PETSC_TRUE;
 #if PetscDefined(HAVE_TRIANGLE)
   PetscCall(DMGenerateRegister("triangle", DMPlexGenerate_Triangle, DMPlexRefine_Triangle, NULL, 1));
@@ -175,20 +175,20 @@ PetscErrorCode DMAdaptLabel(DM dm, DMLabel label, DM *dmAdapt)
   *dmAdapt = NULL;
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMIsForest(dm, &isForest));
-  name = isForest ? "forest" : "cellrefiner";
+  name = isForest == PETSC_TRUE ? "forest" : "cellrefiner";
   PetscCall(PetscOptionsGetString(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_adaptor", adaptname, sizeof(adaptname), &flg));
-  if (flg) name = adaptname;
+  if (flg == PETSC_TRUE) name = adaptname;
 
   fl = DMGenerateList;
   while (fl) {
     PetscCall(PetscStrcmp(fl->name, name, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall((*fl->adapt)(dm, NULL, label, NULL, dmAdapt));
       found = PETSC_TRUE;
     }
     fl = fl->next;
   }
-  PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Grid adaptor %s not registered; you may need to add --download-%s to your ./configure options", name, name);
+  PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Grid adaptor %s not registered; you may need to add --download-%s to your ./configure options", name, name);
   if (*dmAdapt) {
     PetscCtx ctx;
 
@@ -242,7 +242,7 @@ PetscErrorCode DMAdaptMetric(DM dm, Vec metric, DMLabel bdLabel, DMLabel rgLabel
   PetscCall(PetscOptionsGetString(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_adaptor", adaptname, sizeof(adaptname), &flg));
 
   /* Default to Mmg in serial and ParMmg in parallel */
-  if (flg) name = adaptname;
+  if (flg == PETSC_TRUE) name = adaptname;
   else {
     MPI_Comm    comm;
     PetscMPIInt size;
@@ -256,13 +256,13 @@ PetscErrorCode DMAdaptMetric(DM dm, Vec metric, DMLabel bdLabel, DMLabel rgLabel
   fl = DMGenerateList;
   while (fl) {
     PetscCall(PetscStrcmp(fl->name, name, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall((*fl->adapt)(dm, metric, bdLabel, rgLabel, dmAdapt));
       found = PETSC_TRUE;
     }
     fl = fl->next;
   }
-  PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Grid adaptor %s not registered; you may need to add --download-%s to your ./configure options", name, name);
+  PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Grid adaptor %s not registered; you may need to add --download-%s to your ./configure options", name, name);
   if (*dmAdapt) {
     (*dmAdapt)->prealloc_only = dm->prealloc_only; /* maybe this should go .... */
     PetscCall(PetscFree((*dmAdapt)->vectype));

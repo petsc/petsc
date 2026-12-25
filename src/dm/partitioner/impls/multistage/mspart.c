@@ -58,7 +58,7 @@ static PetscErrorCode PetscPartitionerView_Multistage(PetscPartitioner part, Pet
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &iascii));
   PetscCall(PetscViewerGetFormat(viewer, &format));
-  if (iascii) {
+  if (iascii == PETSC_TRUE) {
     MPI_Comm  comm;
     MPI_Group group;
 
@@ -128,7 +128,7 @@ static PetscErrorCode PetscPartitionerView_Multistage(PetscPartitioner part, Pet
             PetscCall(PetscPartitionerView(ppart, pviewer));
             PetscCall(PetscViewerASCIIPrintf(pviewer, "  Participating ranks:%s\n", strranks));
           }
-          if (p->view_tpwgs) PetscCall(PetscSectionView(p->tpwgs[l], pviewer));
+          if (p->view_tpwgs == PETSC_TRUE) PetscCall(PetscSectionView(p->tpwgs[l], pviewer));
         }
         PetscCall(PetscViewerRestoreSubViewer(viewer, pcomm, &pviewer));
       }
@@ -354,7 +354,7 @@ PetscErrorCode PetscPartitionerMultistageSetStages(PetscPartitioner part, PetscI
   PetscCheck(levels >= 0, PetscObjectComm((PetscObject)part), PETSC_ERR_ARG_OUTOFRANGE, "Number of levels must be non-negative");
   if (levels) PetscAssertPointer(lgroup, 3);
   PetscCall(PetscObjectTypeCompare((PetscObject)part, PETSCPARTITIONERMULTISTAGE, &isms));
-  if (!isms) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isms == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscLogEventBegin(PetscPartitioner_MS_SetUp, part, 0, 0, 0));
 
   PetscCall(PetscPartitionerReset_Multistage(part));
@@ -372,7 +372,7 @@ PetscErrorCode PetscPartitionerMultistageSetStages(PetscPartitioner part, PetscI
 
   /* support for target partition weights */
   touched = PETSC_FALSE;
-  if (p->compute_tpwgs) PetscCall(PetscMalloc1(p->levels, &lparts));
+  if (p->compute_tpwgs == PETSC_TRUE) PetscCall(PetscMalloc1(p->levels, &lparts));
 
   for (PetscInt l = 0; l < p->levels; l++) {
     const char *prefix;
@@ -425,7 +425,7 @@ PetscErrorCode PetscPartitionerMultistageSetStages(PetscPartitioner part, PetscI
     if (lcomm != comm && lcomm != MPI_COMM_NULL) PetscCallMPI(MPI_Comm_free(&lcomm));
 
     /* compute number of partitions per level and detect if a process is part of the process (at any level) */
-    if (p->compute_tpwgs) {
+    if (p->compute_tpwgs == PETSC_TRUE) {
       PetscMPIInt gsize;
       PetscCall(PetscMalloc1(size, &lparts[l]));
       PetscCallMPI(MPI_Group_size(p->lgroup[l], &gsize));
@@ -434,14 +434,14 @@ PetscErrorCode PetscPartitionerMultistageSetStages(PetscPartitioner part, PetscI
         PetscCallMPI(MPI_Group_translate_ranks(wgroup, 1, &rank, p->lgroup[0], &tr));
         if (tr == MPI_UNDEFINED) gsize = 0;
       }
-      if (touched && !gsize) gsize = 1;
+      if (touched == PETSC_TRUE && !gsize) gsize = 1;
       PetscCallMPI(MPI_Allgather(&gsize, 1, MPI_INT, lparts[l], 1, MPI_INT, comm));
       if (lparts[l][rank]) touched = PETSC_TRUE;
     }
   }
 
   /* determine weights (bottom-up) */
-  if (p->compute_tpwgs) {
+  if (p->compute_tpwgs == PETSC_TRUE) {
     PetscMPIInt *tranks;
     PetscInt    *lwgts, wgt;
     MPI_Op       MPIU_LCM; /* XXX this is actually recreated at every setup */
@@ -452,7 +452,7 @@ PetscErrorCode PetscPartitionerMultistageSetStages(PetscPartitioner part, PetscI
     PetscCallMPI(MPI_Op_create(PetscLCM_Local, 1, &MPIU_LCM));
 
     /* final target has to have all ones as weights (if the process gets touched) */
-    wgt = touched ? 1 : 0;
+    wgt = touched == PETSC_TRUE ? 1 : 0;
     PetscCall(PetscMalloc1(size, &lwgts));
     PetscCallMPI(MPI_Allgather(&wgt, 1, MPIU_INT, lwgts, 1, MPIU_INT, comm));
 
@@ -482,7 +482,7 @@ PetscErrorCode PetscPartitionerMultistageSetStages(PetscPartitioner part, PetscI
       PetscCall(PetscObjectSetName((PetscObject)p->tpwgs[l], "Target partition weights"));
       PetscCall(PetscSectionSetChart(p->tpwgs[l], 0, gsize));
 
-      if (usep) {
+      if (usep == PETSC_TRUE) {
         PetscMPIInt *tr = tranks + size;
         for (PetscMPIInt i = 0; i < gsize; i++) PetscCall(PetscSectionSetDof(p->tpwgs[l], i, lwgts[tr[i]]));
       } else if (gsize) {
@@ -495,7 +495,7 @@ PetscErrorCode PetscPartitionerMultistageSetStages(PetscPartitioner part, PetscI
       PetscCallMPI(MPI_Group_intersection(p->lgroup[l], p->lgroup[l - 1], &igroup));
       PetscCallMPI(MPI_Group_size(igroup, &isizer));
       PetscCallMPI(MPI_Group_free(&igroup));
-      if (!p->ppart[l] && touched) isizer = 1; /* if this process gets touched, needs to propagate its data from one level to the other */
+      if (!p->ppart[l] && touched == PETSC_TRUE) isizer = 1; /* if this process gets touched, needs to propagate its data from one level to the other */
 
       /* reduce on level partitioner comm the size of the max size of the igroup */
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &isizer, 1, MPI_INT, MPI_MAX, pcomm));
@@ -687,7 +687,7 @@ static PetscErrorCode PetscPartitionerPartition_Multistage(PetscPartitioner part
     PetscCall(ISCreateStride(PETSC_COMM_SELF, numVertices, 0, 1, &lpartition));
     pparts = numVertices > 0 ? 1 : 0;
   }
-  if (freeadj) PetscCall(PetscFree2(pstart, padjacency));
+  if (freeadj == PETSC_TRUE) PetscCall(PetscFree2(pstart, padjacency));
 
   /* Init final partition (output) */
   PetscCall(PetscSectionReset(partSection));
@@ -746,7 +746,7 @@ static PetscErrorCode PetscPartitionerSetFromOptions_Multistage(PetscPartitioner
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "PetscPartitioner Multistate Options");
   PetscCall(PetscOptionsEnum("-petscpartitioner_multistage_strategy", "Default partitioning strategy", "", PetscPartitionerMultistageStrategyList, strategy, &strategy, &set));
-  if (set || !p->levels) {
+  if (set == PETSC_TRUE || !p->levels) {
     options[0] = (PetscInt)strategy;
     switch (options[0]) {
     case PETSCPARTITIONER_MS_STRATEGY_NODE:

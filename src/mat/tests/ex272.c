@@ -34,10 +34,10 @@ static PetscErrorCode VerifyPtAP(MPI_Comm comm, Mat A, Mat P, Mat C)
 
   PetscFunctionBeginUser;
   PetscCall(MatPtAPMultEqual(A, P, C, 10, &flg));
-  PetscCheck(flg, comm, PETSC_ERR_PLIB, "MatPtAPMultEqual() failed");
+  PetscCheck(flg == PETSC_TRUE, comm, PETSC_ERR_PLIB, "MatPtAPMultEqual() failed");
 
   PetscCall(MatGetFactorAvailable(C, MATSOLVERPETSC, MAT_FACTOR_CHOLESKY, &can_chol));
-  if (can_chol) {
+  if (can_chol == PETSC_TRUE) {
     Mat           Cshift, fact;
     IS            perm, cperm;
     MatFactorInfo info;

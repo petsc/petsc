@@ -352,7 +352,7 @@ int main(int argc, char **args)
     PetscCall(VecGetSize(bb, &N));
     sizes[iter] = N;
     PetscCall(PetscInfo(snes, "%" PetscInt_FMT " global equations, %" PetscInt_FMT " vertices\n", N, N / dim));
-    if ((use_nearnullspace || attach_nearnullspace) && N / dim > 1 && Ncomp > 1) {
+    if ((use_nearnullspace == PETSC_TRUE || attach_nearnullspace == PETSC_TRUE) && N / dim > 1 && Ncomp > 1) {
       /* Set up the near null space (a.k.a. rigid body modes) that will be used by the multigrid preconditioner */
       DM           subdm;
       MatNullSpace nearNullSpace;
@@ -363,7 +363,7 @@ int main(int argc, char **args)
       PetscCall(DMGetField(dm, 0, NULL, &deformation));
       PetscCall(PetscObjectCompose(deformation, "nearnullspace", (PetscObject)nearNullSpace));
       PetscCall(DMDestroy(&subdm));
-      if (attach_nearnullspace) PetscCall(MatSetNearNullSpace(Amat, nearNullSpace));
+      if (attach_nearnullspace == PETSC_TRUE) PetscCall(MatSetNearNullSpace(Amat, nearNullSpace));
       PetscCall(MatNullSpaceDestroy(&nearNullSpace)); /* created by DM and destroyed by Mat */
     }
     PetscCall(DMPlexSetSNESLocalFEM(dm, PETSC_FALSE, NULL));
@@ -375,14 +375,14 @@ int main(int argc, char **args)
     /* ksp */
     PetscCall(SNESGetKSP(snes, &ksp));
     PetscCall(KSPSetComputeSingularValues(ksp, PETSC_TRUE));
-    if (!use_nearnullspace) {
+    if (use_nearnullspace == PETSC_FALSE) {
       PC pc;
       PetscCall(KSPGetPC(ksp, &pc));
       PetscCall(PCGAMGASMSetHEM(pc, 3)); // code coverage
     }
     /* test BCs */
     PetscCall(VecZeroEntries(xx));
-    if (test_nonzero_cols) {
+    if (test_nonzero_cols == PETSC_TRUE) {
       if (rank == 0) PetscCall(VecSetValue(xx, 0, 1.0, INSERT_VALUES));
       PetscCall(VecAssemblyBegin(xx));
       PetscCall(VecAssemblyEnd(xx));
@@ -403,7 +403,7 @@ int main(int argc, char **args)
       PetscViewer       viewer = NULL;
       PetscViewerFormat fmt;
       PetscCall(PetscOptionsCreateViewer(comm, NULL, "", "-vec_view", &viewer, &fmt, &flg));
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         PetscCall(PetscViewerPushFormat(viewer, fmt));
         PetscCall(VecView(xx, viewer));
         PetscCall(VecView(bb, viewer));

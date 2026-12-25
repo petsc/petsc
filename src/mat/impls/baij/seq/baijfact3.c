@@ -10,7 +10,7 @@
 PetscErrorCode MatSeqBAIJSetNumericFactorization(Mat fact, PetscBool natural)
 {
   PetscFunctionBegin;
-  if (natural) {
+  if (natural == PETSC_TRUE) {
     switch (fact->rmap->bs) {
     case 1:
       fact->ops->lufactornumeric = MatLUFactorNumeric_SeqBAIJ_1;
@@ -81,7 +81,7 @@ PetscErrorCode MatSeqBAIJSetNumericFactorization(Mat fact, PetscBool natural)
 PetscErrorCode MatSeqBAIJSetNumericFactorization_inplace(Mat inA, PetscBool natural)
 {
   PetscFunctionBegin;
-  if (natural) {
+  if (natural == PETSC_TRUE) {
     switch (inA->rmap->bs) {
     case 1:
       inA->ops->lufactornumeric = MatILUFactorNumeric_SeqBAIJ_1_inplace;
@@ -165,7 +165,7 @@ PetscErrorCode MatLUFactorSymbolic_SeqBAIJ(Mat B, Mat A, IS isrow, IS iscol, con
   PetscFunctionBegin;
   PetscCheck(A->rmap->N == A->cmap->N, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "matrix must be square");
   PetscCall(MatGetDiagonalMarkers_SeqBAIJ(A, NULL, &diagDense));
-  PetscCheck(diagDense, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is missing diagonal entry");
+  PetscCheck(diagDense == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is missing diagonal entry");
 
   if (bs > 1) { /* check shifttype */
     PetscCheck(info->shifttype != (PetscReal)MAT_SHIFT_NONZERO && info->shifttype != (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only MAT_SHIFT_NONE and MAT_SHIFT_INBLOCKS are supported for BAIJ matrix");
@@ -292,7 +292,7 @@ PetscErrorCode MatLUFactorSymbolic_SeqBAIJ(Mat B, Mat A, IS isrow, IS iscol, con
   PetscCall(ISIdentity(isrow, &row_identity));
   PetscCall(ISIdentity(iscol, &col_identity));
 
-  both_identity = (PetscBool)(row_identity && col_identity);
+  both_identity = (PetscBool)(row_identity == PETSC_TRUE && col_identity == PETSC_TRUE);
 
   PetscCall(MatSeqBAIJSetNumericFactorization(B, both_identity));
   PetscFunctionReturn(PETSC_SUCCESS);

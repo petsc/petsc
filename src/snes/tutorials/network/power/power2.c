@@ -48,7 +48,7 @@ PetscErrorCode FormFunction_Subnet(DM networkdm, Vec localX, Vec localF, PetscIn
           break;
         }
 
-        if (!ghostvtex) {
+        if (ghostvtex == PETSC_FALSE) {
           Vm = xarr[offset + 1];
 
           /* Shunt injections */
@@ -99,14 +99,14 @@ PetscErrorCode FormFunction_Subnet(DM networkdm, Vec localX, Vec localF, PetscIn
           }
         }
       } else if (key == 2) {
-        if (!ghostvtex) {
+        if (ghostvtex == PETSC_FALSE) {
           gen = (GEN)component;
           if (!gen->status) continue;
           farr[offset] += -gen->pg / Sbase;
           farr[offset + 1] += -gen->qg / Sbase;
         }
       } else if (key == 3) {
-        if (!ghostvtex) {
+        if (ghostvtex == PETSC_FALSE) {
           load = (LOAD)component;
           farr[offset] += load->pl / Sbase;
           farr[offset + 1] += load->ql / Sbase;
@@ -188,7 +188,7 @@ PetscErrorCode FormJacobian_Subnet(DM networkdm, Vec localX, Mat J, Mat Jpre, Pe
         const PetscInt *connedges;
 
         bus = (VERTEX_Power)component;
-        if (!ghostvtex) {
+        if (ghostvtex == PETSC_FALSE) {
           /* Handle reference bus constrained dofs */
           if (bus->ide == REF_BUS || bus->ide == ISOLATED_BUS) {
             row[0]    = goffset;
@@ -323,7 +323,7 @@ PetscErrorCode FormJacobian_Subnet(DM networkdm, Vec localX, Mat J, Mat Jpre, Pe
             }
           }
         }
-        if (!ghostvtex && bus->ide == PV_BUS) {
+        if (ghostvtex == PETSC_FALSE && bus->ide == PV_BUS) {
           row[0]    = goffset + 1;
           col[0]    = goffset + 1;
           values[0] = 1.0;
@@ -381,7 +381,7 @@ PetscErrorCode SetInitialValues_Subnet(DM networkdm, Vec localX, PetscInt nv, Pe
   PetscCall(VecGetArray(localX, &xarr));
   for (i = 0; i < nv; i++) {
     PetscCall(DMNetworkIsGhostVertex(networkdm, vtx[i], &ghostvtex));
-    if (ghostvtex) continue;
+    if (ghostvtex == PETSC_TRUE) continue;
 
     PetscCall(DMNetworkGetLocalVecOffset(networkdm, vtx[i], ALL_COMPONENTS, &offset));
     PetscCall(DMNetworkGetNumComponents(networkdm, vtx[i], &numComps));

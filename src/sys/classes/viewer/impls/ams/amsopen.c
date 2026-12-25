@@ -65,7 +65,7 @@ PetscErrorCode PetscObjectViewSAWs(PetscObject obj, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscValidHeader(obj, 1);
-  if (obj->amsmem) PetscFunctionReturn(PETSC_SUCCESS);
+  if (obj->amsmem == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
   PetscCheck(rank == 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Should only be being called on rank zero");
   PetscCheck(obj->name, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Object must already have been named");

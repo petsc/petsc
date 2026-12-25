@@ -479,7 +479,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscOptionsBegin(comm, "", "Mesh conversion options", "DMPLEX");
     PetscCall(PetscOptionsFList("-dm_plex_convert_type", "Convert DMPlex to another format", "ex12", DMList, DMPLEX, convType, sizeof(convType), &flg));
     PetscOptionsEnd();
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       DM dmConv;
 
       PetscCall(DMConvert(*dm, convType, &dmConv));
@@ -492,7 +492,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     }
   }
   PetscCall(DMViewFromOptions(*dm, NULL, "-dm_view"));
-  if (user->rand) {
+  if (user->rand == PETSC_TRUE) {
     PetscRandom r;
     PetscReal   val;
     PetscInt    dim, N, i;
@@ -649,9 +649,9 @@ static PetscErrorCode SetupProblem(DM dm, AppCtx *user)
     PetscCall(DMGetLabel(dm, "marker", &label));
     if (!label) {
       /* Right now, p4est cannot create labels immediately */
-      PetscCall(PetscDSAddBoundaryByName(ds, user->fieldBC ? DM_BC_ESSENTIAL_FIELD : DM_BC_ESSENTIAL, "wall", "marker", 1, &id, 0, 0, NULL, user->fieldBC ? (PetscVoidFn *)user->exactFields[0] : (PetscVoidFn *)user->exactFuncs[0], NULL, user, NULL));
+      PetscCall(PetscDSAddBoundaryByName(ds, user->fieldBC == PETSC_TRUE ? DM_BC_ESSENTIAL_FIELD : DM_BC_ESSENTIAL, "wall", "marker", 1, &id, 0, 0, NULL, user->fieldBC == PETSC_TRUE ? (PetscVoidFn *)user->exactFields[0] : (PetscVoidFn *)user->exactFuncs[0], NULL, user, NULL));
     } else {
-      PetscCall(DMAddBoundary(dm, user->fieldBC ? DM_BC_ESSENTIAL_FIELD : DM_BC_ESSENTIAL, "wall", label, 1, &id, 0, 0, NULL, user->fieldBC ? (PetscVoidFn *)user->exactFields[0] : (PetscVoidFn *)user->exactFuncs[0], NULL, user, NULL));
+      PetscCall(DMAddBoundary(dm, user->fieldBC == PETSC_TRUE ? DM_BC_ESSENTIAL_FIELD : DM_BC_ESSENTIAL, "wall", label, 1, &id, 0, 0, NULL, user->fieldBC == PETSC_TRUE ? (PetscVoidFn *)user->exactFields[0] : (PetscVoidFn *)user->exactFuncs[0], NULL, user, NULL));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -703,7 +703,7 @@ static PetscErrorCode SetupAuxDM(DM dm, PetscFE feAux, AppCtx *user)
   PetscCall(DMSetCoordinateDM(dmAux, coordDM));
   PetscCall(DMSetField(dmAux, 0, NULL, (PetscObject)feAux));
   PetscCall(DMCreateDS(dmAux));
-  if (user->fieldBC) PetscCall(SetupBC(dm, dmAux, user));
+  if (user->fieldBC == PETSC_TRUE) PetscCall(SetupBC(dm, dmAux, user));
   else PetscCall(SetupMaterial(dm, dmAux, user));
   PetscCall(DMDestroy(&dmAux));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -727,7 +727,7 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *user)
     PetscCall(PetscFECreateDefault(PETSC_COMM_SELF, dim, 1, simplex, "mat_", -1, &feAux));
     PetscCall(PetscObjectSetName((PetscObject)feAux, "coefficient"));
     PetscCall(PetscFECopyQuadrature(fe, feAux));
-  } else if (user->fieldBC) {
+  } else if (user->fieldBC == PETSC_TRUE) {
     PetscCall(PetscFECreateDefault(PETSC_COMM_SELF, dim, 1, simplex, "bc_", -1, &feAux));
     PetscCall(PetscFECopyQuadrature(fe, feAux));
   }
@@ -741,7 +741,7 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *user)
       PetscBool hasLabel;
 
       PetscCall(DMHasLabel(cdm, "marker", &hasLabel));
-      if (!hasLabel) PetscCall(CreateBCLabel(cdm, "marker"));
+      if (hasLabel == PETSC_FALSE) PetscCall(CreateBCLabel(cdm, "marker"));
     }
     PetscCall(DMCopyDisc(dm, cdm));
     PetscCall(DMGetCoarseDM(cdm, &cdm));
@@ -777,7 +777,7 @@ int main(int argc, char **argv)
   PetscCall(PetscObjectSetName((PetscObject)u, "potential"));
 
   PetscCall(DMCreateMatrix(dm, &J));
-  if (user.jacobianMF) {
+  if (user.jacobianMF == PETSC_TRUE) {
     PetscInt M, m, N, n;
 
     PetscCall(MatGetSize(J, &M, &N));
@@ -795,7 +795,7 @@ int main(int argc, char **argv)
     userJ.user = &user;
 
     PetscCall(DMCreateLocalVector(dm, &userJ.u));
-    if (user.fieldBC) PetscCall(DMProjectFieldLocal(dm, 0.0, userJ.u, user.exactFields, INSERT_BC_VALUES, userJ.u));
+    if (user.fieldBC == PETSC_TRUE) PetscCall(DMProjectFieldLocal(dm, 0.0, userJ.u, user.exactFields, INSERT_BC_VALUES, userJ.u));
     else PetscCall(DMProjectFunctionLocal(dm, 0.0, user.exactFuncs, NULL, INSERT_BC_VALUES, userJ.u));
     PetscCall(MatShellSetContext(A, &userJ));
   } else {
@@ -813,9 +813,9 @@ int main(int argc, char **argv)
 
   PetscCall(SNESSetFromOptions(snes));
 
-  if (user.fieldBC) PetscCall(DMProjectField(dm, 0.0, u, user.exactFields, INSERT_ALL_VALUES, u));
+  if (user.fieldBC == PETSC_TRUE) PetscCall(DMProjectField(dm, 0.0, u, user.exactFields, INSERT_ALL_VALUES, u));
   else PetscCall(DMProjectFunction(dm, 0.0, user.exactFuncs, NULL, INSERT_ALL_VALUES, u));
-  if (user.restart) {
+  if (user.restart == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscViewer viewer;
     char        filename[PETSC_MAX_PATH_LEN];
@@ -831,7 +831,7 @@ int main(int argc, char **argv)
     PetscCall(PetscViewerDestroy(&viewer));
 #endif
   }
-  if (user.showInitial) {
+  if (user.showInitial == PETSC_TRUE) {
     Vec lv;
     PetscCall(DMGetLocalVector(dm, &lv));
     PetscCall(DMGlobalToLocalBegin(dm, u, INSERT_VALUES, lv));
@@ -842,14 +842,14 @@ int main(int argc, char **argv)
   if (user.runType == RUN_FULL || user.runType == RUN_EXACT) {
     PetscErrorCode (*initialGuess[1])(PetscInt dim, PetscReal time, const PetscReal x[], PetscInt Nc, PetscScalar u[], PetscCtx ctx) = {zero};
 
-    if (user.nonzInit) initialGuess[0] = ecks;
+    if (user.nonzInit == PETSC_TRUE) initialGuess[0] = ecks;
     if (user.runType == RUN_FULL) PetscCall(DMProjectFunction(dm, 0.0, initialGuess, NULL, INSERT_VALUES, u));
     PetscCall(VecViewFromOptions(u, NULL, "-guess_vec_view"));
     PetscCall(SNESSolve(snes, NULL, u));
     PetscCall(SNESGetSolution(snes, &u));
     PetscCall(SNESGetDM(snes, &dm));
 
-    if (user.showSolution) {
+    if (user.showSolution == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Solution\n"));
       PetscCall(VecFilter(u, 3.0e-9));
       PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
@@ -871,7 +871,7 @@ int main(int argc, char **argv)
     /* Check discretization error */
     PetscCall(SNESGetFunction(snes, &r, NULL, NULL));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Initial guess\n"));
-    if (!user.quiet) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
+    if (user.quiet == PETSC_FALSE) PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(DMComputeL2Diff(dm, 0.0, user.exactFuncs, NULL, u, &error));
     if (error < tol) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "L_2 Error: < %2.1e\n", (double)tol));
     else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "L_2 Error: %g\n", (double)error));
@@ -879,7 +879,7 @@ int main(int argc, char **argv)
     PetscCall(SNESComputeFunction(snes, u, r));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Initial Residual\n"));
     PetscCall(VecFilter(r, 1.0e-10));
-    if (!user.quiet) PetscCall(VecView(r, PETSC_VIEWER_STDOUT_WORLD));
+    if (user.quiet == PETSC_FALSE) PetscCall(VecView(r, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(VecNorm(r, NORM_2, &res));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "L_2 Residual: %g\n", (double)res));
     /* Check Jacobian */
@@ -894,11 +894,11 @@ int main(int argc, char **argv)
       PetscCall(VecAXPY(r, 1.0, b));
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Au - b = Au + F(0)\n"));
       PetscCall(VecFilter(r, 1.0e-10));
-      if (!user.quiet) PetscCall(VecView(r, PETSC_VIEWER_STDOUT_WORLD));
+      if (user.quiet == PETSC_FALSE) PetscCall(VecView(r, PETSC_VIEWER_STDOUT_WORLD));
       PetscCall(VecNorm(r, NORM_2, &res));
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Linear L_2 Residual: %g\n", (double)res));
       /* check solver */
-      if (user.checkksp) {
+      if (user.checkksp == PETSC_TRUE) {
         KSP ksp;
 
         if (nullSpace) PetscCall(MatNullSpaceRemove(nullSpace, u));
@@ -922,7 +922,7 @@ int main(int argc, char **argv)
     if (nu) PetscCall(VecViewFromOptions(nu, NULL, "-coeff_view"));
   }
 
-  if (user.bdIntegral) {
+  if (user.bdIntegral == PETSC_TRUE) {
     DMLabel         label;
     PetscBdPointFn *func[1] = {bd_integral_2d};
     PetscInt        id      = 1;
@@ -936,7 +936,7 @@ int main(int argc, char **argv)
   }
 
   PetscCall(MatNullSpaceDestroy(&nullSpace));
-  if (user.jacobianMF) PetscCall(VecDestroy(&userJ.u));
+  if (user.jacobianMF == PETSC_TRUE) PetscCall(VecDestroy(&userJ.u));
   if (A != J) PetscCall(MatDestroy(&A));
   PetscCall(MatDestroy(&J));
   PetscCall(VecDestroy(&u));

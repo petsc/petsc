@@ -60,7 +60,7 @@ PetscErrorCode KSPComputeExtremeSingularValues(KSP ksp, PetscReal *emax, PetscRe
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
   PetscAssertPointer(emax, 2);
   PetscAssertPointer(emin, 3);
-  PetscCheck(ksp->calc_sings, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_WRONGSTATE, "Singular values not requested before KSPSetUp()");
+  PetscCheck(ksp->calc_sings == PETSC_TRUE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_WRONGSTATE, "Singular values not requested before KSPSetUp()");
 
   if (ksp->ops->computeextremesingularvalues) PetscUseTypeMethod(ksp, computeextremesingularvalues, emax, emin);
   else {
@@ -121,7 +121,7 @@ PetscErrorCode KSPComputeEigenvalues(KSP ksp, PetscInt n, PetscReal r[], PetscRe
   if (n) PetscAssertPointer(c, 4);
   PetscCheck(n >= 0, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_OUTOFRANGE, "Requested < 0 Eigenvalues");
   PetscAssertPointer(neig, 5);
-  PetscCheck(ksp->calc_sings, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_WRONGSTATE, "Eigenvalues not requested before KSPSetUp()");
+  PetscCheck(ksp->calc_sings == PETSC_TRUE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_WRONGSTATE, "Eigenvalues not requested before KSPSetUp()");
 
   if (n && ksp->ops->computeeigenvalues) PetscUseTypeMethod(ksp, computeeigenvalues, n, r, c, neig);
   else *neig = 0;
@@ -182,7 +182,7 @@ PetscErrorCode KSPComputeRitz(KSP ksp, PetscBool ritz, PetscBool small, PetscInt
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
-  PetscCheck(ksp->calc_ritz, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_WRONGSTATE, "Ritz pairs not requested before KSPSetUp()");
+  PetscCheck(ksp->calc_ritz == PETSC_TRUE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_WRONGSTATE, "Ritz pairs not requested before KSPSetUp()");
   PetscTryTypeMethod(ksp, computeritz, ritz, small, nrit, S, tetar, tetai);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -343,10 +343,10 @@ PetscErrorCode KSPSetUp(KSP ksp)
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCMPI, &pcmpi));
-  if (pcmpi) {
+  if (pcmpi == PETSC_TRUE) {
     PetscBool ksppreonly;
     PetscCall(PetscObjectTypeCompare((PetscObject)ksp, KSPPREONLY, &ksppreonly));
-    if (!ksppreonly) PetscCall(KSPSetType(ksp, KSPPREONLY));
+    if (ksppreonly == PETSC_FALSE) PetscCall(KSPSetType(ksp, KSPPREONLY));
   }
   level++;
 
@@ -364,7 +364,7 @@ PetscErrorCode KSPSetUp(KSP ksp)
     if (!ksp->vec_rhs) PetscCall(DMCreateGlobalVector(ksp->dm, &ksp->vec_rhs));
     if (!ksp->vec_sol) PetscCall(DMCreateGlobalVector(ksp->dm, &ksp->vec_sol));
 
-    if (!Aopset) {
+    if (Aopset == PETSC_FALSE) {
       DMKSP kdm;
 
       PetscCall(DMGetDMKSP(ksp->dm, &kdm));
@@ -409,7 +409,7 @@ PetscErrorCode KSPSetUp(KSP ksp)
     PetscBool same;
 
     PetscCall(MatStateCompare(amatstate, ksp->amatstate, &same));
-    if (!same) ksp->setupstage = KSP_SETUP_NEWMATRIX;
+    if (same == PETSC_FALSE) ksp->setupstage = KSP_SETUP_NEWMATRIX;
   }
 
   if (ksp->setupstage != KSP_SETUP_NEWRHS) {
@@ -419,7 +419,7 @@ PetscErrorCode KSPSetUp(KSP ksp)
       PetscUseTypeMethod(ksp, setup);
       break;
     case KSP_SETUP_NEWMATRIX: /* This should be replaced with a more general mechanism */
-      if (ksp->setupnewmatrix) PetscUseTypeMethod(ksp, setup);
+      if (ksp->setupnewmatrix == PETSC_TRUE) PetscUseTypeMethod(ksp, setup);
       break;
     default:
       break;
@@ -440,7 +440,7 @@ PetscErrorCode KSPSetUp(KSP ksp)
     if (nullsp) {
       PetscBool test = PETSC_FALSE;
       PetscCall(PetscOptionsGetBool(((PetscObject)ksp)->options, ((PetscObject)ksp)->prefix, "-ksp_test_null_space", &test, NULL));
-      if (test) PetscCall(MatNullSpaceTest(nullsp, mat, NULL));
+      if (test == PETSC_TRUE) PetscCall(MatNullSpaceTest(nullsp, mat, NULL));
     }
   }
 
@@ -482,7 +482,7 @@ PetscErrorCode KSPConvergedReasonView(KSP ksp, PetscViewer viewer)
   PetscFunctionBegin;
   if (!viewer) viewer = PETSC_VIEWER_STDOUT_(PetscObjectComm((PetscObject)ksp));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isAscii));
-  if (isAscii) {
+  if (isAscii == PETSC_TRUE) {
     PetscCall(PetscViewerGetFormat(viewer, &format));
     PetscCall(PetscViewerASCIIAddTab(viewer, ((PetscObject)ksp)->tablevel + 1));
     if (ksp->reason > 0 && format != PETSC_VIEWER_FAILED) {
@@ -545,7 +545,7 @@ PetscErrorCode KSPConvergedReasonViewSet(KSP ksp, KSPConvergedReasonViewFn *f, P
     PetscBool identical;
 
     PetscCall(PetscMonitorCompare((PetscErrorCode (*)(void))(PetscVoidFn *)f, ctx, reasonviewdestroy, (PetscErrorCode (*)(void))(PetscVoidFn *)ksp->reasonview[i], ksp->reasonviewcontext[i], ksp->reasonviewdestroy[i], &identical));
-    if (identical) PetscFunctionReturn(PETSC_SUCCESS);
+    if (identical == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCheck(ksp->numberreasonviews < MAXKSPREASONVIEWS, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Too many KSP reasonview set");
   ksp->reasonview[ksp->numberreasonviews]          = f;
@@ -648,7 +648,7 @@ PetscErrorCode KSPConvergedRateView(KSP ksp, PetscViewer viewer)
   PetscCall(KSPComputeConvergenceRate(ksp, &rrate, &rRsq, &erate, &eRsq));
   if (!viewer) viewer = PETSC_VIEWER_STDOUT_(PetscObjectComm((PetscObject)ksp));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isAscii));
-  if (isAscii) {
+  if (isAscii == PETSC_TRUE) {
     PetscCall(KSPGetOptionsPrefix(ksp, &prefix));
     PetscCall(PetscViewerGetFormat(viewer, &format));
     PetscCall(PetscViewerASCIIAddTab(viewer, ((PetscObject)ksp)->tablevel));
@@ -692,7 +692,7 @@ static PetscErrorCode KSPViewEigenvalues_Internal(KSP ksp, PetscBool isExplicit,
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)ksp), &rank));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
-  if (isExplicit) {
+  if (isExplicit == PETSC_TRUE) {
     PetscCall(VecGetSize(ksp->vec_sol, &n));
     PetscCall(PetscMalloc2(n, &r, n, &c));
     PetscCall(KSPComputeEigenvaluesExplicitly(ksp, n, r, c));
@@ -709,13 +709,13 @@ static PetscErrorCode KSPViewEigenvalues_Internal(KSP ksp, PetscBool isExplicit,
     PetscCall(PetscMalloc2(n, &r, n, &c));
     PetscCall(KSPComputeEigenvalues(ksp, n, r, c, &neig));
   }
-  if (isascii) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "%s computed eigenvalues\n", isExplicit ? "Explicitly" : "Iteratively"));
+  if (isascii == PETSC_TRUE) {
+    PetscCall(PetscViewerASCIIPrintf(viewer, "%s computed eigenvalues\n", isExplicit == PETSC_TRUE ? "Explicitly" : "Iteratively"));
     for (i = 0; i < neig; ++i) {
       if (c[i] >= 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "%g + %gi\n", (double)r[i], (double)c[i]));
       else PetscCall(PetscViewerASCIIPrintf(viewer, "%g - %gi\n", (double)r[i], -(double)c[i]));
     }
-  } else if (isdraw && rank == 0) {
+  } else if (isdraw == PETSC_TRUE && rank == 0) {
     PetscDraw   draw;
     PetscDrawSP drawsp;
 
@@ -749,7 +749,7 @@ static PetscErrorCode KSPViewSingularvalues_Internal(KSP ksp, PetscViewer viewer
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(KSPComputeExtremeSingularValues(ksp, &smax, &smin));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "Iteratively computed extreme %svalues: max %g min %g max/min %g\n", smin < 0 ? "eigen" : "singular ", (double)smax, (double)smin, (double)(smax / smin)));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "Iteratively computed extreme %svalues: max %g min %g max/min %g\n", smin < 0 ? "eigen" : "singular ", (double)smax, (double)smin, (double)(smax / smin)));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -759,7 +759,7 @@ static PetscErrorCode KSPViewFinalResidual_Internal(KSP ksp, PetscViewer viewer,
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     Mat       A;
     Vec       t;
     PetscReal norm;
@@ -788,10 +788,10 @@ PETSC_SINGLE_LIBRARY_INTERN PetscErrorCode PetscMonitorPauseFinal_Internal(Petsc
     PetscBool             isdraw;
 
     if (!vf) continue;
-    if (!PetscCheckPointer(vf->viewer, PETSC_OBJECT)) continue;
+    if (PetscCheckPointer(vf->viewer, PETSC_OBJECT) == PETSC_FALSE) continue;
     if (((PetscObject)vf->viewer)->classid != PETSC_VIEWER_CLASSID) continue;
     PetscCall(PetscObjectTypeCompare((PetscObject)vf->viewer, PETSCVIEWERDRAW, &isdraw));
-    if (!isdraw) continue;
+    if (isdraw == PETSC_FALSE) continue;
 
     PetscCall(PetscViewerDrawGetDraw(vf->viewer, 0, &draw));
     PetscCall(PetscDrawGetPause(draw, &lpause));
@@ -805,7 +805,7 @@ PETSC_SINGLE_LIBRARY_INTERN PetscErrorCode PetscMonitorPauseFinal_Internal(Petsc
 static PetscErrorCode KSPMonitorPauseFinal_Internal(KSP ksp)
 {
   PetscFunctionBegin;
-  if (!ksp->pauseFinal) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ksp->pauseFinal == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscMonitorPauseFinal_Internal(ksp->numbermonitors, ksp->monitorcontext));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -824,7 +824,7 @@ static PetscErrorCode KSPSolve_Private(KSP ksp, Vec b, Vec x)
   /* ksp->mat_rhs is only set around the ksp->ops->matsolve call in KSPMatSolve_Private(), so clearing it here keeps KSPConvergedDefault() from reading a block of right-hand sides that this solve does not own */
   ksp->mat_rhs = NULL;
   if (x && x == b) {
-    PetscCheck(ksp->guess_zero, comm, PETSC_ERR_ARG_INCOMP, "Cannot use x == b with nonzero initial guess");
+    PetscCheck(ksp->guess_zero == PETSC_TRUE, comm, PETSC_ERR_ARG_INCOMP, "Cannot use x == b with nonzero initial guess");
     PetscCall(VecDuplicate(b, &x));
     inXisinB = PETSC_TRUE;
   }
@@ -839,11 +839,11 @@ static PetscErrorCode KSPSolve_Private(KSP ksp, Vec b, Vec x)
     ksp->vec_sol = x;
   }
 
-  if (ksp->viewPre) PetscCall(ObjectView((PetscObject)ksp, ksp->viewerPre, ksp->formatPre));
+  if (ksp->viewPre == PETSC_TRUE) PetscCall(ObjectView((PetscObject)ksp, ksp->viewerPre, ksp->formatPre));
 
   /* reset the residual history list if requested */
-  if (ksp->res_hist_reset) ksp->res_hist_len = 0;
-  if (ksp->err_hist_reset) ksp->err_hist_len = 0;
+  if (ksp->res_hist_reset == PETSC_TRUE) ksp->res_hist_len = 0;
+  if (ksp->err_hist_reset == PETSC_TRUE) ksp->err_hist_len = 0;
 
   PetscCall(KSPSetUp(ksp));
   PetscCall(KSPSetUpOnBlocks(ksp));
@@ -867,12 +867,12 @@ static PetscErrorCode KSPSolve_Private(KSP ksp, Vec b, Vec x)
 
   PetscCall(VecSetErrorIfLocked(ksp->vec_sol, 3));
 
-  PetscCall(PetscLogEventBegin(!ksp->transpose.solve_requested ? KSP_Solve : KSP_SolveTranspose, ksp, ksp->vec_rhs, ksp->vec_sol, 0));
+  PetscCall(PetscLogEventBegin(ksp->transpose.solve_requested == PETSC_FALSE ? KSP_Solve : KSP_SolveTranspose, ksp, ksp->vec_rhs, ksp->vec_sol, 0));
   PetscCall(PCGetOperators(ksp->pc, &mat, NULL));
   PetscCall(PCPreSolve(ksp->pc, ksp));
 
-  if (ksp->guess_zero && !ksp->guess_not_read) PetscCall(VecSet(ksp->vec_sol, 0.0));
-  if (ksp->guess_knoll) { /* The Knoll trick is independent on the KSPGuess specified */
+  if (ksp->guess_zero == PETSC_TRUE && ksp->guess_not_read == PETSC_FALSE) PetscCall(VecSet(ksp->vec_sol, 0.0));
+  if (ksp->guess_knoll == PETSC_TRUE) { /* The Knoll trick is independent on the KSPGuess specified */
     PetscCall(PCApply(ksp->pc, ksp->vec_rhs, ksp->vec_sol));
     PetscCall(KSP_RemoveNullSpace(ksp, ksp->vec_sol));
     ksp->guess_zero = PETSC_FALSE;
@@ -880,13 +880,13 @@ static PetscErrorCode KSPSolve_Private(KSP ksp, Vec b, Vec x)
 
   /* can we mark the initial guess as zero for this solve? */
   guess_zero = ksp->guess_zero;
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscReal norm;
 
     PetscCall(VecNormAvailable(ksp->vec_sol, NORM_2, &flg, &norm));
-    if (flg && !norm) ksp->guess_zero = PETSC_TRUE;
+    if (flg == PETSC_TRUE && !norm) ksp->guess_zero = PETSC_TRUE;
   }
-  if (ksp->transpose_solve) {
+  if (ksp->transpose_solve == PETSC_TRUE) {
     PetscCall(MatGetNullSpace(mat, &nullsp));
   } else {
     PetscCall(MatGetTransposeNullSpace(mat, &nullsp));
@@ -915,31 +915,31 @@ static PetscErrorCode KSPSolve_Private(KSP ksp, Vec b, Vec x)
 
   PetscCall(KSPConvergedReasonViewFromOptions(ksp));
 
-  if (ksp->viewRate) {
+  if (ksp->viewRate == PETSC_TRUE) {
     PetscCall(PetscViewerPushFormat(ksp->viewerRate, ksp->formatRate));
     PetscCall(KSPConvergedRateView(ksp, ksp->viewerRate));
     PetscCall(PetscViewerPopFormat(ksp->viewerRate));
   }
   PetscCall(PCPostSolve(ksp->pc, ksp));
 
-  PetscCall(PetscLogEventEnd(!ksp->transpose.solve_requested ? KSP_Solve : KSP_SolveTranspose, ksp, ksp->vec_rhs, ksp->vec_sol, 0));
+  PetscCall(PetscLogEventEnd(ksp->transpose.solve_requested == PETSC_FALSE ? KSP_Solve : KSP_SolveTranspose, ksp, ksp->vec_rhs, ksp->vec_sol, 0));
   if (ksp->guess) PetscCall(KSPGuessUpdate(ksp->guess, ksp->vec_rhs, ksp->vec_sol));
   PetscCall(KSPPostSolve(ksp, ksp->vec_rhs, ksp->vec_sol));
 
   PetscCall(PCGetOperators(ksp->pc, &mat, &pmat));
-  if (ksp->viewEV) PetscCall(KSPViewEigenvalues_Internal(ksp, PETSC_FALSE, ksp->viewerEV, ksp->formatEV));
-  if (ksp->viewEVExp) PetscCall(KSPViewEigenvalues_Internal(ksp, PETSC_TRUE, ksp->viewerEVExp, ksp->formatEVExp));
-  if (ksp->viewSV) PetscCall(KSPViewSingularvalues_Internal(ksp, ksp->viewerSV, ksp->formatSV));
-  if (ksp->viewFinalRes) PetscCall(KSPViewFinalResidual_Internal(ksp, ksp->viewerFinalRes, ksp->formatFinalRes));
-  if (ksp->viewMat) PetscCall(ObjectView((PetscObject)mat, ksp->viewerMat, ksp->formatMat));
-  if (ksp->viewPMat) PetscCall(ObjectView((PetscObject)pmat, ksp->viewerPMat, ksp->formatPMat));
-  if (ksp->viewRhs) PetscCall(ObjectView((PetscObject)ksp->vec_rhs, ksp->viewerRhs, ksp->formatRhs));
-  if (ksp->viewSol) PetscCall(ObjectView((PetscObject)ksp->vec_sol, ksp->viewerSol, ksp->formatSol));
-  if (ksp->view) PetscCall(ObjectView((PetscObject)ksp, ksp->viewer, ksp->format));
-  if (ksp->viewMatExp) {
+  if (ksp->viewEV == PETSC_TRUE) PetscCall(KSPViewEigenvalues_Internal(ksp, PETSC_FALSE, ksp->viewerEV, ksp->formatEV));
+  if (ksp->viewEVExp == PETSC_TRUE) PetscCall(KSPViewEigenvalues_Internal(ksp, PETSC_TRUE, ksp->viewerEVExp, ksp->formatEVExp));
+  if (ksp->viewSV == PETSC_TRUE) PetscCall(KSPViewSingularvalues_Internal(ksp, ksp->viewerSV, ksp->formatSV));
+  if (ksp->viewFinalRes == PETSC_TRUE) PetscCall(KSPViewFinalResidual_Internal(ksp, ksp->viewerFinalRes, ksp->formatFinalRes));
+  if (ksp->viewMat == PETSC_TRUE) PetscCall(ObjectView((PetscObject)mat, ksp->viewerMat, ksp->formatMat));
+  if (ksp->viewPMat == PETSC_TRUE) PetscCall(ObjectView((PetscObject)pmat, ksp->viewerPMat, ksp->formatPMat));
+  if (ksp->viewRhs == PETSC_TRUE) PetscCall(ObjectView((PetscObject)ksp->vec_rhs, ksp->viewerRhs, ksp->formatRhs));
+  if (ksp->viewSol == PETSC_TRUE) PetscCall(ObjectView((PetscObject)ksp->vec_sol, ksp->viewerSol, ksp->formatSol));
+  if (ksp->view == PETSC_TRUE) PetscCall(ObjectView((PetscObject)ksp, ksp->viewer, ksp->format));
+  if (ksp->viewMatExp == PETSC_TRUE) {
     Mat B;
 
-    if (ksp->transpose_solve) {
+    if (ksp->transpose_solve == PETSC_TRUE) {
       Mat AT;
 
       PetscCall(MatCreateTranspose(mat, &AT));
@@ -951,7 +951,7 @@ static PetscErrorCode KSPSolve_Private(KSP ksp, Vec b, Vec x)
     PetscCall(ObjectView((PetscObject)B, ksp->viewerMatExp, ksp->formatMatExp));
     PetscCall(MatDestroy(&B));
   }
-  if (ksp->viewPOpExp) {
+  if (ksp->viewPOpExp == PETSC_TRUE) {
     Mat B;
 
     PetscCall(KSPComputeOperator(ksp, MATAIJ, &B));
@@ -959,17 +959,17 @@ static PetscErrorCode KSPSolve_Private(KSP ksp, Vec b, Vec x)
     PetscCall(MatDestroy(&B));
   }
 
-  if (inXisinB) {
+  if (inXisinB == PETSC_TRUE) {
     PetscCall(VecCopy(x, b));
     PetscCall(VecDestroy(&x));
   }
   PetscCall(PetscObjectSAWsBlock((PetscObject)ksp));
-  if (ksp->errorifnotconverged && ksp->reason < 0 && ((level == 1) || (ksp->reason != KSP_DIVERGED_ITS))) {
+  if (ksp->errorifnotconverged == PETSC_TRUE && ksp->reason < 0 && ((level == 1) || (ksp->reason != KSP_DIVERGED_ITS))) {
     PCFailedReason reason;
 
-    PetscCheck(ksp->reason == KSP_DIVERGED_PC_FAILED, comm, PETSC_ERR_NOT_CONVERGED, "KSPSolve%s() has not converged, reason %s", !ksp->transpose.solve_requested ? "" : "Transpose", KSPConvergedReasons[ksp->reason]);
+    PetscCheck(ksp->reason == KSP_DIVERGED_PC_FAILED, comm, PETSC_ERR_NOT_CONVERGED, "KSPSolve%s() has not converged, reason %s", ksp->transpose.solve_requested == PETSC_FALSE ? "" : "Transpose", KSPConvergedReasons[ksp->reason]);
     PetscCall(PCGetFailedReason(ksp->pc, &reason));
-    SETERRQ(comm, PETSC_ERR_NOT_CONVERGED, "KSPSolve%s() has not converged, reason %s PC failed due to %s", !ksp->transpose.solve_requested ? "" : "Transpose", KSPConvergedReasons[ksp->reason], PCFailedReasons[reason]);
+    SETERRQ(comm, PETSC_ERR_NOT_CONVERGED, "KSPSolve%s() has not converged, reason %s PC failed due to %s", ksp->transpose.solve_requested == PETSC_FALSE ? "" : "Transpose", KSPConvergedReasons[ksp->reason], PCFailedReasons[reason]);
   }
   level--;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1046,7 +1046,7 @@ PetscErrorCode KSPSolve(KSP ksp, Vec b, Vec x)
   ksp->transpose.solve_requested = PETSC_FALSE;
   PetscCall(KSPSolve_Private(ksp, b, x));
   PetscCall(PetscObjectTypeCompare((PetscObject)ksp->pc, PCMPI, &isPCMPI));
-  if (PCMPIServerActive && isPCMPI) {
+  if (PCMPIServerActive == PETSC_TRUE && isPCMPI == PETSC_TRUE) {
     KSP subksp;
 
     PetscCall(PCMPIGetKSP(ksp->pc, &subksp));
@@ -1078,7 +1078,7 @@ static PetscErrorCode KSPRestoreExplicitTranspose_Private(KSP ksp)
   PetscBool        reset, restore = PETSC_FALSE;
 
   PetscFunctionBegin;
-  if (!ksp->transpose.reuse_transpose) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ksp->transpose.reuse_transpose == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(KSPGetOperators(ksp, &J, &Jpre));
   if (J == ksp->transpose.AT) {
     J       = ksp->transpose.A;
@@ -1091,8 +1091,8 @@ static PetscErrorCode KSPRestoreExplicitTranspose_Private(KSP ksp)
   PetscCall(MatGetNonzeroState(J, &Jnonzerostate));
   PetscCall(MatGetNonzeroState(Jpre, &Jprenonzerostate));
   reset = (PetscBool)(((PetscObject)J)->id != ksp->transpose.Aid || ((PetscObject)Jpre)->id != ksp->transpose.Bid || Jnonzerostate != ksp->transpose.Anonzerostate || Jprenonzerostate != ksp->transpose.Bnonzerostate);
-  if (restore) PetscCall(KSPSetOperators(ksp, J, Jpre));
-  if (reset) PetscCall(KSPResetExplicitTranspose_Private(ksp));
+  if (restore == PETSC_TRUE) PetscCall(KSPSetOperators(ksp, J, Jpre));
+  if (reset == PETSC_TRUE) PetscCall(KSPResetExplicitTranspose_Private(ksp));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1105,7 +1105,7 @@ static PetscErrorCode KSPUseExplicitTranspose_Private(KSP ksp)
   PetscFunctionBegin;
   ksp->transpose_solve = PETSC_FALSE;
   PetscCall(KSPGetOperators(ksp, &J, &Jpre));
-  if (ksp->transpose.reuse_transpose) {
+  if (ksp->transpose.reuse_transpose == PETSC_TRUE) {
     transposes_set = (PetscBool)(J == ksp->transpose.AT && Jpre == ksp->transpose.BT);
     /* A previous call set the cached transposes as the KSP operators; update them from their parent operators */
     if (J == ksp->transpose.AT) J = ksp->transpose.A;
@@ -1113,14 +1113,14 @@ static PetscErrorCode KSPUseExplicitTranspose_Private(KSP ksp)
   }
   PetscCall(MatGetNonzeroState(J, &Jnonzerostate));
   PetscCall(MatGetNonzeroState(Jpre, &Jprenonzerostate));
-  if (ksp->transpose.reuse_transpose && (((PetscObject)J)->id != ksp->transpose.Aid || ((PetscObject)Jpre)->id != ksp->transpose.Bid || Jnonzerostate != ksp->transpose.Anonzerostate || Jprenonzerostate != ksp->transpose.Bnonzerostate)) {
+  if (ksp->transpose.reuse_transpose == PETSC_TRUE && (((PetscObject)J)->id != ksp->transpose.Aid || ((PetscObject)Jpre)->id != ksp->transpose.Bid || Jnonzerostate != ksp->transpose.Anonzerostate || Jprenonzerostate != ksp->transpose.Bnonzerostate)) {
     PetscCall(PetscObjectReference((PetscObject)J));
     PetscCall(PetscObjectReference((PetscObject)Jpre));
     holdJ    = J;
     holdJpre = Jpre;
     PetscCall(KSPResetExplicitTranspose_Private(ksp));
   }
-  if (!ksp->transpose.reuse_transpose) {
+  if (ksp->transpose.reuse_transpose == PETSC_FALSE) {
     PetscCall(PetscObjectReference((PetscObject)J));
     PetscCall(PetscObjectReference((PetscObject)Jpre));
     ksp->transpose.A             = J;
@@ -1145,9 +1145,9 @@ static PetscErrorCode KSPUseExplicitTranspose_Private(KSP ksp)
     PetscCall(PetscObjectStateGet((PetscObject)ksp->transpose.AT, &state));
     rebuild = (PetscBool)(ATstate != state);
     PetscCall(PetscObjectStateGet((PetscObject)ksp->transpose.BT, &state));
-    rebuild = (PetscBool)(rebuild || BTstate != state);
+    rebuild = (PetscBool)(rebuild == PETSC_TRUE || BTstate != state);
   }
-  if (rebuild || !transposes_set) PetscCall(KSPSetOperators(ksp, ksp->transpose.AT, ksp->transpose.BT));
+  if (rebuild == PETSC_TRUE || transposes_set == PETSC_FALSE) PetscCall(KSPSetOperators(ksp, ksp->transpose.AT, ksp->transpose.BT));
   PetscCall(MatDestroy(&holdJ));
   PetscCall(MatDestroy(&holdJpre));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1182,7 +1182,7 @@ PetscErrorCode KSPSolveTranspose(KSP ksp, Vec b, Vec x)
   if (b) PetscValidHeaderSpecific(b, VEC_CLASSID, 2);
   if (x) PetscValidHeaderSpecific(x, VEC_CLASSID, 3);
   ksp->transpose.solve_requested = PETSC_TRUE;
-  if (ksp->transpose.use_explicittranspose) PetscCall(KSPUseExplicitTranspose_Private(ksp));
+  if (ksp->transpose.use_explicittranspose == PETSC_TRUE) PetscCall(KSPUseExplicitTranspose_Private(ksp));
   else ksp->transpose_solve = PETSC_TRUE;
   PetscCall(KSPSolve_Private(ksp, b, x));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1197,9 +1197,9 @@ static PetscErrorCode KSPViewFinalMatResidual_Internal(KSP ksp, Mat B, Mat X, Pe
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PCGetOperators(ksp->pc, &A, NULL));
-    if (!ksp->transpose_solve) PetscCall(MatMatMult(A, X, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &R));
+    if (ksp->transpose_solve == PETSC_FALSE) PetscCall(MatMatMult(A, X, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &R));
     else PetscCall(MatTransposeMatMult(A, X, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &R));
     PetscCall(MatAYPX(R, -1.0, B, SAME_NONZERO_PATTERN));
     PetscCall(MatGetSize(R, NULL, &N));
@@ -1223,9 +1223,9 @@ static PetscErrorCode KSPMatSolve_Private(KSP ksp, Mat B, Mat X)
   PetscCheckSameComm(ksp, 1, B, 2);
   PetscCheckSameComm(ksp, 1, X, 3);
   ksp->mat_rhs = NULL; /* it is set around the ksp->ops->matsolve calls below, an erroring type method must not leave it dangling */
-  PetscCheck(B->assembled, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
+  PetscCheck(B->assembled == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   MatCheckPreallocated(X, 3);
-  if (!X->assembled) {
+  if (X->assembled == PETSC_FALSE) {
     PetscCall(MatSetOption(X, MAT_NO_OFF_PROC_ENTRIES, PETSC_TRUE));
     PetscCall(MatAssemblyBegin(X, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(X, MAT_FINAL_ASSEMBLY));
@@ -1238,33 +1238,33 @@ static PetscErrorCode KSPMatSolve_Private(KSP ksp, Mat B, Mat X)
   PetscCall(MatGetSize(X, NULL, &N1));
   PetscCheck(n1 == n2 && N1 == N2, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Incompatible number of columns between block of right-hand sides (n,N) = (%" PetscInt_FMT ",%" PetscInt_FMT ") and block of solutions (n,N) = (%" PetscInt_FMT ",%" PetscInt_FMT ")", n2, N2, n1, N1);
   PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)B, &match, MATSEQDENSE, MATMPIDENSE, ""));
-  PetscCheck(match, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Provided block of right-hand sides not stored in a dense Mat");
+  PetscCheck(match == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Provided block of right-hand sides not stored in a dense Mat");
   PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)X, &match, MATSEQDENSE, MATMPIDENSE, ""));
-  PetscCheck(match, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Provided block of solutions not stored in a dense Mat");
+  PetscCheck(match == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Provided block of solutions not stored in a dense Mat");
   PetscCall(KSPSetUp(ksp));
   PetscCall(KSPSetUpOnBlocks(ksp));
   if (ksp->ops->matsolve) {
     level++;
-    if (ksp->guess_zero) PetscCall(MatZeroEntries(X));
-    PetscCall(PetscLogEventBegin(!ksp->transpose.solve_requested ? KSP_MatSolve : KSP_MatSolveTranspose, ksp, B, X, 0));
+    if (ksp->guess_zero == PETSC_TRUE) PetscCall(MatZeroEntries(X));
+    PetscCall(PetscLogEventBegin(ksp->transpose.solve_requested == PETSC_FALSE ? KSP_MatSolve : KSP_MatSolveTranspose, ksp, B, X, 0));
     PetscCall(KSPGetMatSolveBatchSize(ksp, &Bbn));
     /* by default, do a single solve with all columns */
     if (Bbn == PETSC_DECIDE) Bbn = N2;
     else PetscCheck(Bbn >= 1, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_OUTOFRANGE, "KSPMatSolve() batch size %" PetscInt_FMT " must be positive", Bbn);
-    PetscCall(PetscInfo(ksp, "KSP type %s%s solving using batches of width at most %" PetscInt_FMT "\n", ((PetscObject)ksp)->type_name, ksp->transpose.solve_requested ? " transpose" : "", Bbn));
+    PetscCall(PetscInfo(ksp, "KSP type %s%s solving using batches of width at most %" PetscInt_FMT "\n", ((PetscObject)ksp)->type_name, ksp->transpose.solve_requested == PETSC_TRUE ? " transpose" : "", Bbn));
     /* if -ksp_matsolve_batch_size is greater than the actual number of columns, do a single solve with all columns */
     if (Bbn >= N2) {
       /* reset the history lists (residual and error) if requested, as in KSPSolve_Private(), since KSPMatSolve() supports -ksp_converged_rate, which reads the residual history */
-      if (ksp->res_hist_reset) ksp->res_hist_len = 0;
-      if (ksp->err_hist_reset) ksp->err_hist_len = 0;
+      if (ksp->res_hist_reset == PETSC_TRUE) ksp->res_hist_len = 0;
+      if (ksp->err_hist_reset == PETSC_TRUE) ksp->err_hist_len = 0;
       ksp->mat_rhs = B;
       PetscUseTypeMethod(ksp, matsolve, B, X);
       ksp->mat_rhs = NULL;
-      if (ksp->viewFinalRes) PetscCall(KSPViewFinalMatResidual_Internal(ksp, B, X, ksp->viewerFinalRes, ksp->formatFinalRes, 0));
+      if (ksp->viewFinalRes == PETSC_TRUE) PetscCall(KSPViewFinalMatResidual_Internal(ksp, B, X, ksp->viewerFinalRes, ksp->formatFinalRes, 0));
 
       PetscCall(KSPConvergedReasonViewFromOptions(ksp));
 
-      if (ksp->viewRate) {
+      if (ksp->viewRate == PETSC_TRUE) {
         PetscCall(PetscViewerPushFormat(ksp->viewerRate, PETSC_VIEWER_DEFAULT));
         PetscCall(KSPConvergedRateView(ksp, ksp->viewerRate));
         PetscCall(PetscViewerPopFormat(ksp->viewerRate));
@@ -1273,16 +1273,16 @@ static PetscErrorCode KSPMatSolve_Private(KSP ksp, Mat B, Mat X)
       for (n2 = 0; n2 < N2; n2 += Bbn) {
         PetscCall(MatDenseGetSubMatrix(B, PETSC_DECIDE, PETSC_DECIDE, n2, PetscMin(n2 + Bbn, N2), &vB));
         PetscCall(MatDenseGetSubMatrix(X, PETSC_DECIDE, PETSC_DECIDE, n2, PetscMin(n2 + Bbn, N2), &vX));
-        if (ksp->res_hist_reset) ksp->res_hist_len = 0;
-        if (ksp->err_hist_reset) ksp->err_hist_len = 0;
+        if (ksp->res_hist_reset == PETSC_TRUE) ksp->res_hist_len = 0;
+        if (ksp->err_hist_reset == PETSC_TRUE) ksp->err_hist_len = 0;
         ksp->mat_rhs = vB;
         PetscUseTypeMethod(ksp, matsolve, vB, vX);
         ksp->mat_rhs = NULL;
-        if (ksp->viewFinalRes) PetscCall(KSPViewFinalMatResidual_Internal(ksp, vB, vX, ksp->viewerFinalRes, ksp->formatFinalRes, n2));
+        if (ksp->viewFinalRes == PETSC_TRUE) PetscCall(KSPViewFinalMatResidual_Internal(ksp, vB, vX, ksp->viewerFinalRes, ksp->formatFinalRes, n2));
 
         PetscCall(KSPConvergedReasonViewFromOptions(ksp));
 
-        if (ksp->viewRate) {
+        if (ksp->viewRate == PETSC_TRUE) {
           PetscCall(PetscViewerPushFormat(ksp->viewerRate, PETSC_VIEWER_DEFAULT));
           PetscCall(KSPConvergedRateView(ksp, ksp->viewerRate));
           PetscCall(PetscViewerPopFormat(ksp->viewerRate));
@@ -1293,18 +1293,19 @@ static PetscErrorCode KSPMatSolve_Private(KSP ksp, Mat B, Mat X)
         if (ksp->reason < 0) PetscCall(PetscObjectStateIncrease((PetscObject)X));
       }
     }
-    if (ksp->viewMat) PetscCall(ObjectView((PetscObject)A, ksp->viewerMat, ksp->formatMat));
-    if (ksp->viewPMat) PetscCall(ObjectView((PetscObject)P, ksp->viewerPMat, ksp->formatPMat));
-    if (ksp->viewRhs) PetscCall(ObjectView((PetscObject)B, ksp->viewerRhs, ksp->formatRhs));
-    if (ksp->viewSol) PetscCall(ObjectView((PetscObject)X, ksp->viewerSol, ksp->formatSol));
-    if (ksp->view) PetscCall(KSPView(ksp, ksp->viewer));
-    PetscCall(PetscLogEventEnd(!ksp->transpose.solve_requested ? KSP_MatSolve : KSP_MatSolveTranspose, ksp, B, X, 0));
-    if (ksp->errorifnotconverged && ksp->reason < 0 && (level == 1 || ksp->reason != KSP_DIVERGED_ITS)) {
+    if (ksp->viewMat == PETSC_TRUE) PetscCall(ObjectView((PetscObject)A, ksp->viewerMat, ksp->formatMat));
+    if (ksp->viewPMat == PETSC_TRUE) PetscCall(ObjectView((PetscObject)P, ksp->viewerPMat, ksp->formatPMat));
+    if (ksp->viewRhs == PETSC_TRUE) PetscCall(ObjectView((PetscObject)B, ksp->viewerRhs, ksp->formatRhs));
+    if (ksp->viewSol == PETSC_TRUE) PetscCall(ObjectView((PetscObject)X, ksp->viewerSol, ksp->formatSol));
+    if (ksp->view == PETSC_TRUE) PetscCall(KSPView(ksp, ksp->viewer));
+    PetscCall(PetscLogEventEnd(ksp->transpose.solve_requested == PETSC_FALSE ? KSP_MatSolve : KSP_MatSolveTranspose, ksp, B, X, 0));
+    if (ksp->errorifnotconverged == PETSC_TRUE && ksp->reason < 0 && (level == 1 || ksp->reason != KSP_DIVERGED_ITS)) {
       PCFailedReason reason;
 
-      PetscCheck(ksp->reason == KSP_DIVERGED_PC_FAILED, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPMatSolve%s() has not converged, reason %s", !ksp->transpose.solve_requested ? "" : "Transpose", KSPConvergedReasons[ksp->reason]);
+      PetscCheck(ksp->reason == KSP_DIVERGED_PC_FAILED, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPMatSolve%s() has not converged, reason %s", ksp->transpose.solve_requested == PETSC_FALSE ? "" : "Transpose",
+                 KSPConvergedReasons[ksp->reason]);
       PetscCall(PCGetFailedReason(ksp->pc, &reason));
-      SETERRQ(PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPMatSolve%s() has not converged, reason %s PC failed due to %s", !ksp->transpose.solve_requested ? "" : "Transpose", KSPConvergedReasons[ksp->reason], PCFailedReasons[reason]);
+      SETERRQ(PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPMatSolve%s() has not converged, reason %s PC failed due to %s", ksp->transpose.solve_requested == PETSC_FALSE ? "" : "Transpose", KSPConvergedReasons[ksp->reason], PCFailedReasons[reason]);
     }
     level--;
   } else {
@@ -1390,7 +1391,7 @@ PetscErrorCode KSPMatSolveTranspose(KSP ksp, Mat B, Mat X)
   PetscValidHeaderSpecific(B, MAT_CLASSID, 2);
   PetscValidHeaderSpecific(X, MAT_CLASSID, 3);
   ksp->transpose.solve_requested = PETSC_TRUE;
-  if (ksp->transpose.use_explicittranspose) PetscCall(KSPUseExplicitTranspose_Private(ksp));
+  if (ksp->transpose.use_explicittranspose == PETSC_TRUE) PetscCall(KSPUseExplicitTranspose_Private(ksp));
   else ksp->transpose_solve = PETSC_TRUE;
   PetscCall(KSPMatSolve_Private(ksp, B, X));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1859,7 +1860,7 @@ PetscErrorCode KSPSetInitialGuessNonzero(KSP ksp, PetscBool flg)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
   PetscValidLogicalCollectiveBool(ksp, flg, 2);
-  ksp->guess_zero = (PetscBool)!flg;
+  ksp->guess_zero = (PetscBool)(flg == PETSC_FALSE);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1884,7 +1885,7 @@ PetscErrorCode KSPGetInitialGuessNonzero(KSP ksp, PetscBool *flag)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
   PetscAssertPointer(flag, 2);
-  if (ksp->guess_zero) *flag = PETSC_FALSE;
+  if (ksp->guess_zero == PETSC_TRUE) *flag = PETSC_FALSE;
   else *flag = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2264,7 +2265,7 @@ PETSC_INTERN PetscErrorCode KSPCheckPCMPI(KSP ksp)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)ksp->pc, PCMPI, &isPCMPI));
-  if (PCMPIServerActive && ksp->nestlevel == 0 && !isPCMPI) {
+  if (PCMPIServerActive == PETSC_TRUE && ksp->nestlevel == 0 && isPCMPI == PETSC_FALSE) {
     const char *prefix;
     char       *found = NULL;
 
@@ -2400,7 +2401,7 @@ PetscErrorCode KSPMonitorSet(KSP ksp, KSPMonitorFn *monitor, PetscCtx ctx, Petsc
     PetscBool identical;
 
     PetscCall(PetscMonitorCompare((PetscErrorCode (*)(void))(PetscVoidFn *)monitor, ctx, monitordestroy, (PetscErrorCode (*)(void))(PetscVoidFn *)ksp->monitor[i], ksp->monitorcontext[i], ksp->monitordestroy[i], &identical));
-    if (identical) PetscFunctionReturn(PETSC_SUCCESS);
+    if (identical == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCheck(ksp->numbermonitors < MAXKSPMONITORS, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_OUTOFRANGE, "Too many KSP monitors set");
   ksp->monitor[ksp->numbermonitors]          = monitor;
@@ -2921,7 +2922,7 @@ PetscErrorCode KSPBuildResidual(KSP ksp, Vec t, Vec v, Vec *V)
     flag = PETSC_TRUE;
   }
   PetscUseTypeMethod(ksp, buildresidual, tt, w, V);
-  if (flag) PetscCall(VecDestroy(&tt));
+  if (flag == PETSC_TRUE) PetscCall(VecDestroy(&tt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3047,7 +3048,7 @@ PetscErrorCode KSPSetUseExplicitTranspose(KSP ksp, PetscBool flg)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ksp, KSP_CLASSID, 1);
   PetscValidLogicalCollectiveBool(ksp, flg, 2);
-  if (!flg && ksp->transpose.reuse_transpose) {
+  if (flg == PETSC_FALSE && ksp->transpose.reuse_transpose == PETSC_TRUE) {
     PetscCall(KSPRestoreExplicitTranspose_Private(ksp));
     PetscCall(KSPResetExplicitTranspose_Private(ksp));
   }

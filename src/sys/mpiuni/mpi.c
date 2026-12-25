@@ -61,12 +61,12 @@ int MPIUNI_Memcpy(void *dst, const void *src, MPI_Count n)
 
   /* GPU-aware MPIUNI. Use synchronous copy per MPI semantics */
 #if PetscDefined(HAVE_CUDA)
-  if (PetscDeviceInitialized(PETSC_DEVICE_CUDA)) {
+  if (PetscDeviceInitialized(PETSC_DEVICE_CUDA) == PETSC_TRUE) {
     cudaError_t cerr = cudaMemcpy(dst, src, n, cudaMemcpyDefault);
     if (cerr != cudaSuccess) return MPI_FAILURE;
   } else
 #elif PetscDefined(HAVE_HIP)
-  if (PetscDeviceInitialized(PETSC_DEVICE_HIP)) {
+  if (PetscDeviceInitialized(PETSC_DEVICE_HIP) == PETSC_TRUE) {
     hipError_t cerr = hipMemcpy(dst, src, n, hipMemcpyDefault);
     if (cerr != hipSuccess) return MPI_FAILURE;
   } else

@@ -97,7 +97,7 @@ static PetscErrorCode MatDestroy_KLU(Mat A)
   Mat_KLU *lu = (Mat_KLU *)A->data;
 
   PetscFunctionBegin;
-  if (lu->CleanUpKLU) {
+  if (lu->CleanUpKLU == PETSC_TRUE) {
     klu_K_free_symbolic(&lu->Symbolic, &lu->Common);
     klu_K_free_numeric(&lu->Numeric, &lu->Common);
     PetscCall(PetscFree2(lu->perm_r, lu->perm_c));
@@ -166,7 +166,7 @@ static PetscErrorCode MatLUFactorSymbolic_KLU(Mat F, Mat A, IS r, IS c, const Ma
   const PetscInt *ra, *ca;
 
   PetscFunctionBegin;
-  if (lu->PetscMatOrdering) {
+  if (lu->PetscMatOrdering == PETSC_TRUE) {
     PetscCall(ISGetIndices(r, &ra));
     PetscCall(ISGetIndices(c, &ca));
     PetscCall(PetscMalloc2(m, &lu->perm_r, n, &lu->perm_c));
@@ -207,7 +207,7 @@ static PetscErrorCode MatView_Info_KLU(Mat A, PetscViewer viewer)
   /* BTF preordering */
   PetscCall(PetscViewerASCIIPrintf(viewer, "  BTF preordering enabled: %" PetscInt_FMT "\n", (PetscInt)lu->Common.btf));
   /* mat ordering */
-  if (!lu->PetscMatOrdering) PetscCall(PetscViewerASCIIPrintf(viewer, "  Ordering: %s (not using the PETSc ordering)\n", KluOrderingTypes[(int)lu->Common.ordering]));
+  if (lu->PetscMatOrdering == PETSC_FALSE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Ordering: %s (not using the PETSc ordering)\n", KluOrderingTypes[(int)lu->Common.ordering]));
   /* matrix row scaling */
   PetscCall(PetscViewerASCIIPrintf(viewer, "  Matrix row scaling: %s\n", scale[(int)lu->Common.scale]));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -220,7 +220,7 @@ static PetscErrorCode MatView_KLU(Mat A, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO) PetscCall(MatView_Info_KLU(A, viewer));
   }

@@ -286,11 +286,11 @@ static PetscErrorCode DMCoarsen_Stag(DM dm, MPI_Comm comm, DM *dmc)
     PetscCall(DMGetCoordinateDM(dm, &coordinate_dm));
     PetscCall(PetscObjectTypeCompare((PetscObject)coordinate_dm, DMSTAG, &isstag));
     PetscCall(PetscObjectTypeCompare((PetscObject)coordinate_dm, DMPRODUCT, &isprod));
-    if (isstag) {
+    if (isstag == PETSC_TRUE) {
       PetscCall(DMStagSetUniformCoordinatesExplicit(*dmc, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)); /* Coordinates will be overwritten */
       PetscCall(DMGetCoordinateDM(*dmc, &coordinate_dmc));
       PetscCall(DMStagRestrictSimple(coordinate_dm, dm->coordinates[0].x, coordinate_dmc, (*dmc)->coordinates[0].x));
-    } else if (isprod) {
+    } else if (isprod == PETSC_TRUE) {
       PetscCall(DMStagSetUniformCoordinatesProduct(*dmc, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)); /* Coordinates will be overwritten */
       PetscCall(DMGetCoordinateDM(*dmc, &coordinate_dmc));
       for (d = 0; d < dim; ++d) {
@@ -352,7 +352,7 @@ static PetscErrorCode DMCreateGlobalVector_Stag(DM dm, Vec *vec)
   DM_Stag *const stag = (DM_Stag *)dm->data;
 
   PetscFunctionBegin;
-  PetscCheck(dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called after DMSetUp()");
+  PetscCheck(dm->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called after DMSetUp()");
   PetscCall(VecCreate(PetscObjectComm((PetscObject)dm), vec));
   PetscCall(VecSetSizes(*vec, stag->entries, PETSC_DETERMINE));
   PetscCall(VecSetType(*vec, dm->vectype));
@@ -367,7 +367,7 @@ static PetscErrorCode DMCreateLocalVector_Stag(DM dm, Vec *vec)
   DM_Stag *const stag = (DM_Stag *)dm->data;
 
   PetscFunctionBegin;
-  PetscCheck(dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called after DMSetUp()");
+  PetscCheck(dm->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called after DMSetUp()");
   PetscCall(VecCreate(PETSC_COMM_SELF, vec));
   PetscCall(VecSetSizes(*vec, stag->entriesGhost, PETSC_DETERMINE));
   PetscCall(VecSetType(*vec, dm->vectype));
@@ -419,7 +419,7 @@ static PetscErrorCode ConvertToAIJ(MatType intype, MatType *outtype)
   *outtype = MATAIJ;
   for (i = 0; i < 3; i++) {
     PetscCall(PetscStrbeginswith(intype, types[i], &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       *outtype = intype;
       break;
     }
@@ -499,7 +499,7 @@ static PetscErrorCode DMCreateMatrix_Stag(DM dm, Mat *mat)
   ISLocalToGlobalMapping ltogmap;
 
   PetscFunctionBegin;
-  PetscCheck(dm->setupcalled, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called after DMSetUp()");
+  PetscCheck(dm->setupcalled == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "This function must be called after DMSetUp()");
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMGetMatType(dm, &mat_type));
   PetscCall(DMStagGetEntries(dm, &entries));
@@ -514,10 +514,10 @@ static PetscErrorCode DMCreateMatrix_Stag(DM dm, Mat *mat)
   /* Compare to similar and perhaps superior logic in DMCreateMatrix_DA, which creates
      the matrix first and then performs this logic by checking for preallocation functions */
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)*mat, MATAIJ, &is_aij));
-  if (!is_aij) PetscCall(PetscObjectBaseTypeCompare((PetscObject)*mat, MATSEQAIJ, &is_aij));
-  if (!is_aij) PetscCall(PetscObjectBaseTypeCompare((PetscObject)*mat, MATMPIAIJ, &is_aij));
+  if (is_aij == PETSC_FALSE) PetscCall(PetscObjectBaseTypeCompare((PetscObject)*mat, MATSEQAIJ, &is_aij));
+  if (is_aij == PETSC_FALSE) PetscCall(PetscObjectBaseTypeCompare((PetscObject)*mat, MATMPIAIJ, &is_aij));
   PetscCall(PetscStrcmp(mat_type, MATSHELL, &is_shell));
-  if (is_aij) {
+  if (is_aij == PETSC_TRUE) {
     Mat             preallocator;
     PetscInt        m, n;
     const PetscBool fill_with_zeros = PETSC_FALSE;
@@ -544,7 +544,7 @@ static PetscErrorCode DMCreateMatrix_Stag(DM dm, Mat *mat)
     PetscCall(MatPreallocatorPreallocate(preallocator, fill_with_zeros, *mat));
     PetscCall(MatDestroy(&preallocator));
 
-    if (!dm->prealloc_only) {
+    if (dm->prealloc_only == PETSC_FALSE) {
       /* Bind to CPU before assembly, to prevent unnecessary copies of zero entries from CPU to GPU */
       PetscCall(MatBindToCPU(*mat, PETSC_TRUE));
       switch (dim) {
@@ -562,7 +562,7 @@ static PetscErrorCode DMCreateMatrix_Stag(DM dm, Mat *mat)
       }
       PetscCall(MatBindToCPU(*mat, PETSC_FALSE));
     }
-  } else if (is_shell) {
+  } else if (is_shell == PETSC_TRUE) {
     /* nothing more to do */
   } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Not implemented for Mattype %s", mat_type);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -581,7 +581,7 @@ static PetscErrorCode DMGetCompatibility_Stag(DM dm, DM dm2, PetscBool *compatib
   PetscFunctionBegin;
   PetscCall(DMGetType(dm2, &type2));
   PetscCall(PetscStrcmp(DMSTAG, type2, &sameType));
-  if (!sameType) {
+  if (sameType == PETSC_FALSE) {
     PetscCall(PetscInfo(dm, "DMStag compatibility check not implemented with DM of type %s\n", type2));
     *set = PETSC_FALSE;
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -765,9 +765,9 @@ static PetscErrorCode DMCreateCoordinateDM_Stag(DM dm, DM *dmc)
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(PetscStrcmp(stag->coordinateDMType, DMSTAG, &isstag));
   PetscCall(PetscStrcmp(stag->coordinateDMType, DMPRODUCT, &isproduct));
-  if (isstag) {
+  if (isstag == PETSC_TRUE) {
     PetscCall(DMStagCreateCompatibleDMStag(dm, stag->dof[0] > 0 ? dim : 0, stag->dof[1] > 0 ? dim : 0, stag->dof[2] > 0 ? dim : 0, stag->dof[3] > 0 ? dim : 0, dmc));
-  } else if (isproduct) {
+  } else if (isproduct == PETSC_TRUE) {
     PetscCall(DMCreate(PETSC_COMM_WORLD, dmc));
     PetscCall(DMSetType(*dmc, DMPRODUCT));
     PetscCall(DMSetDimension(*dmc, dim));
@@ -814,7 +814,7 @@ static PetscErrorCode DMView_Stag(DM dm, PetscViewer viewer)
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dm), &size));
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "Dimension: %" PetscInt_FMT "\n", dim));
     switch (dim) {
     case 1:
@@ -847,7 +847,7 @@ static PetscErrorCode DMView_Stag(DM dm, PetscViewer viewer)
     if (dm->coordinates[0].dm) PetscCall(PetscViewerASCIIPrintf(viewer, "Has coordinate DM\n"));
     maxRanksToView = 16;
     viewAllRanks   = (PetscBool)(size <= maxRanksToView);
-    if (viewAllRanks) {
+    if (viewAllRanks == PETSC_TRUE) {
       PetscCall(PetscViewerASCIIPushSynchronized(viewer));
       switch (dim) {
       case 1:

@@ -26,7 +26,7 @@ static PetscErrorCode MatPartitioningApply_ParMETIS_Private(MatPartitioning part
   PetscValidHeaderSpecific(part, MAT_PARTITIONING_CLASSID, 1);
   PetscAssertPointer(partitioning, 4);
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATMPIADJ, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     amat = mat;
     PetscCall(PetscObjectReference((PetscObject)amat));
   } else {
@@ -60,7 +60,7 @@ static PetscErrorCode MatPartitioningApply_ParMETIS_Private(MatPartitioning part
 
     PetscCall(PetscMalloc1(pmat->rmap->n, &locals));
 
-    if (isImprove) {
+    if (isImprove == PETSC_TRUE) {
       PetscInt        i;
       const PetscInt *part_indices;
       PetscValidHeaderSpecific(*partitioning, IS_CLASSID, 4);
@@ -70,11 +70,11 @@ static PetscErrorCode MatPartitioningApply_ParMETIS_Private(MatPartitioning part
       PetscCall(ISDestroy(partitioning));
     }
 
-    if (adj->values && part->use_edge_weights && !part->vertex_weights) wgtflag = 1;
+    if (adj->values && part->use_edge_weights == PETSC_TRUE && !part->vertex_weights) wgtflag = 1;
     if (part->vertex_weights && !adj->values) wgtflag = 2;
-    if (part->vertex_weights && adj->values && part->use_edge_weights) wgtflag = 3;
+    if (part->vertex_weights && adj->values && part->use_edge_weights == PETSC_TRUE) wgtflag = 3;
 
-    if (PetscLogPrintInfo) {
+    if (PetscLogPrintInfo == PETSC_TRUE) {
       itmp             = pmetis->printout;
       pmetis->printout = 127;
     }
@@ -98,7 +98,7 @@ static PetscErrorCode MatPartitioningApply_ParMETIS_Private(MatPartitioning part
     options[3] = PARMETIS_PSR_COUPLED; /* Seed */
     /* Duplicate the communicator to be sure that ParMETIS attribute caching does not interfere with PETSc. */
     PetscCallMPI(MPI_Comm_dup(pcomm, &comm));
-    if (useND) {
+    if (useND == PETSC_TRUE) {
       PetscInt   *sizes, *seps, log2size, subd, *level;
       PetscMPIInt size;
       idx_t       mtype = PARMETIS_MTYPE_GLOBAL, rtype = PARMETIS_SRTYPE_2PHASE, p_nseps = 1, s_nseps = 1;
@@ -128,10 +128,10 @@ static PetscErrorCode MatPartitioningApply_ParMETIS_Private(MatPartitioning part
       }
       PetscCall(PetscFree3(sizes, seps, level));
     } else {
-      if (pmetis->repartition) {
+      if (pmetis->repartition == PETSC_TRUE) {
         PetscCallParMETIS(ParMETIS_V3_AdaptiveRepart, (idx_t *)vtxdist, (idx_t *)xadj, (idx_t *)adjncy, (idx_t *)part->vertex_weights, (idx_t *)part->vertex_weights, (idx_t *)adj->values, (idx_t *)&wgtflag, (idx_t *)&numflag, (idx_t *)&ncon, (idx_t *)&nparts, tpwgts, ubvec, &itr, (idx_t *)options,
                           (idx_t *)&pmetis->cuts, (idx_t *)locals, &comm);
-      } else if (isImprove) {
+      } else if (isImprove == PETSC_TRUE) {
         PetscCallParMETIS(ParMETIS_V3_RefineKway, (idx_t *)vtxdist, (idx_t *)xadj, (idx_t *)adjncy, (idx_t *)part->vertex_weights, (idx_t *)adj->values, (idx_t *)&wgtflag, (idx_t *)&numflag, (idx_t *)&ncon, (idx_t *)&nparts, tpwgts, ubvec, (idx_t *)options,
                           (idx_t *)&pmetis->cuts, (idx_t *)locals, &comm);
       } else {
@@ -143,7 +143,7 @@ static PetscErrorCode MatPartitioningApply_ParMETIS_Private(MatPartitioning part
 
     PetscCall(PetscFree(tpwgts));
     PetscCall(PetscFree(ubvec));
-    if (PetscLogPrintInfo) pmetis->printout = itmp;
+    if (PetscLogPrintInfo == PETSC_TRUE) pmetis->printout = itmp;
 
     if (bs > 1) {
       PetscInt i, j, *newlocals;
@@ -156,7 +156,7 @@ static PetscErrorCode MatPartitioningApply_ParMETIS_Private(MatPartitioning part
     } else {
       PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)part), pmat->rmap->n, locals, PETSC_OWN_POINTER, partitioning));
     }
-    if (useND) {
+    if (useND == PETSC_TRUE) {
       IS ndis;
 
       if (bs > 1) {
@@ -170,7 +170,7 @@ static PetscErrorCode MatPartitioningApply_ParMETIS_Private(MatPartitioning part
     }
   } else {
     PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)part), 0, NULL, PETSC_COPY_VALUES, partitioning));
-    if (useND) {
+    if (useND == PETSC_TRUE) {
       IS ndis;
 
       if (bs > 1) {
@@ -227,7 +227,7 @@ static PetscErrorCode MatPartitioningView_ParMETIS(MatPartitioning part, PetscVi
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)part), &rank));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     if (pmetis->parallel == 2) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  Using parallel coarse grid partitioner\n"));
     } else {
@@ -315,9 +315,9 @@ static PetscErrorCode MatPartitioningSetFromOptions_ParMETIS(MatPartitioning par
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "Set ParMETIS partitioning options");
   PetscCall(PetscOptionsBool("-mat_partitioning_parmetis_coarse_sequential", "Use sequential coarse partitioner", "MatPartitioningParMETISSetCoarseSequential", flag, &flag, NULL));
-  if (flag) PetscCall(MatPartitioningParMETISSetCoarseSequential(part));
+  if (flag == PETSC_TRUE) PetscCall(MatPartitioningParMETISSetCoarseSequential(part));
   PetscCall(PetscOptionsBool("-mat_partitioning_parmetis_repartition", "", "MatPartitioningParMETISSetRepartition", flag, &flag, NULL));
-  if (flag) PetscCall(MatPartitioningParMETISSetRepartition(part));
+  if (flag == PETSC_TRUE) PetscCall(MatPartitioningParMETISSetRepartition(part));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -388,7 +388,7 @@ PETSC_EXTERN PetscErrorCode MatMeshToCellGraph_ParMETIS(Mat mesh, PetscInt ncomm
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)mesh, MATMPIADJ, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_SUP, "Must use MPIAdj matrix type");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Must use MPIAdj matrix type");
 
   PetscCall(PetscObjectGetComm((PetscObject)mesh, &comm));
   PetscCallParMETIS(ParMETIS_V3_Mesh2Dual, (idx_t *)mesh->rmap->range, (idx_t *)adj->i, (idx_t *)adj->j, (idx_t *)&numflag, (idx_t *)&ncommonnodes, (idx_t **)&newxadj, (idx_t **)&newadjncy, &comm);

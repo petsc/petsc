@@ -25,7 +25,7 @@ PetscErrorCode MatCreateLaplacian(Mat A, PetscReal tol, PetscBool weighted, Mat 
   PetscInt     m, n, M, N;
 
   PetscFunctionBegin;
-  PetscCheck(!weighted, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Will get to this soon");
+  PetscCheck(weighted == PETSC_FALSE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Will get to this soon");
   PetscCall(MatCreate(PetscObjectComm((PetscObject)A), L));
   PetscCall(MatGetSize(A, &M, &N));
   PetscCall(MatGetLocalSize(A, &m, &n));
@@ -51,7 +51,7 @@ PetscErrorCode MatCreateLaplacian(Mat A, PetscReal tol, PetscBool weighted, Mat 
         ++newcols;
       }
     }
-    if (!hasdiag) {
+    if (hasdiag == PETSC_FALSE) {
       ++newcols;
       ++dnnz[r - rStart];
     }
@@ -82,7 +82,7 @@ PetscErrorCode MatCreateLaplacian(Mat A, PetscReal tol, PetscBool weighted, Mat 
       }
       PetscCheck(newcols <= colMax, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Overran work space");
     }
-    if (!hasdiag) {
+    if (hasdiag == PETSC_FALSE) {
       newCols[newcols] = r;
       newVals[newcols] = dnnz[r - rStart] + onnz[r - rStart] - 1;
       ++newcols;

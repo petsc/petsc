@@ -122,12 +122,12 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-fdcoloring", &coloring, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-fdcoloring_ds", &coloring_ds, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-fdcoloring_local", &local_coloring, NULL));
-  if (!matrix_free) {
+  if (matrix_free == PETSC_FALSE) {
     PetscCall(DMSetMatType(user.da, MATAIJ));
     PetscCall(DMCreateMatrix(user.da, &J));
-    if (coloring) {
+    if (coloring == PETSC_TRUE) {
       ISColoring iscoloring;
-      if (!local_coloring) {
+      if (local_coloring == PETSC_FALSE) {
         PetscCall(DMCreateColoring(user.da, IS_COLORING_GLOBAL, &iscoloring));
         PetscCall(MatFDColoringCreate(J, iscoloring, &matfdcoloring));
         PetscCall(MatFDColoringSetFunction(matfdcoloring, (MatFDColoringFn *)FormFunction, &user));
@@ -137,7 +137,7 @@ int main(int argc, char **argv)
         PetscCall(MatFDColoringUseDM(J, matfdcoloring));
         PetscCall(MatFDColoringSetFunction(matfdcoloring, (MatFDColoringFn *)FormFunctionLocal, &user));
       }
-      if (coloring_ds) PetscCall(MatFDColoringSetType(matfdcoloring, MATMFFD_DS));
+      if (coloring_ds == PETSC_TRUE) PetscCall(MatFDColoringSetType(matfdcoloring, MATMFFD_DS));
       PetscCall(MatFDColoringSetFromOptions(matfdcoloring));
       PetscCall(MatFDColoringSetUp(J, iscoloring, matfdcoloring));
       PetscCall(SNESSetJacobian(snes, J, J, SNESComputeJacobianDefaultColor, matfdcoloring));

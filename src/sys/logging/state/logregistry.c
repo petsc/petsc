@@ -282,7 +282,7 @@ static PetscErrorCode PetscLogGlobalNamesCreate_Internal(MPI_Comm comm, PetscInt
 
     if (rank == p) {
       for (PetscInt s = 0; s < num_names_local; s++) {
-        if (local_name_seen[s]) continue;
+        if (local_name_seen[s] == PETSC_TRUE) continue;
         local_name_seen[s] = PETSC_TRUE;
         PetscCall(PetscArrayzero(str_buffer, max_name_len + 1));
         PetscCall(PetscStrallocpy(names[s], &global_names[num_names_global]));
@@ -299,9 +299,9 @@ static PetscErrorCode PetscLogGlobalNamesCreate_Internal(MPI_Comm comm, PetscInt
         for (s = 0; s < num_names_local; s++) {
           PetscBool same;
 
-          if (local_name_seen[s]) continue;
+          if (local_name_seen[s] == PETSC_TRUE) continue;
           PetscCall(PetscStrncmp(names[s], str_buffer, max_name_len + 1, &same));
-          if (same) {
+          if (same == PETSC_TRUE) {
             local_name_seen[s]                            = PETSC_TRUE;
             global_index_to_local_index[num_names_global] = s;
             local_index_to_global_index[s]                = num_names_global;

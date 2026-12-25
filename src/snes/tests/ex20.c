@@ -88,7 +88,7 @@ int main(int argc, char **argv)
   PetscCall(SNESSetDM(snes, da));
   PetscCall(SNESSetFunction(snes, NULL, FormFunction, &user));
   PetscCall(SNESSetJacobian(snes, NULL, NULL, FormJacobian, &user));
-  if (use_convergence_test) PetscCall(SNESSetConvergenceTest(snes, TestConvergence, &user, NULL));
+  if (use_convergence_test == PETSC_TRUE) PetscCall(SNESSetConvergenceTest(snes, TestConvergence, &user, NULL));
   PetscCall(SNESSetFromOptions(snes));
   PetscCall(SNESSetComputeInitialGuess(snes, FormInitialGuess, NULL));
 
@@ -1643,7 +1643,7 @@ PetscErrorCode TestConvergence(SNES snes, PETSC_UNUSED PetscInt it, PETSC_UNUSED
   AppCtx *user = (AppCtx *)ctx;
 
   PetscFunctionBeginUser;
-  if (user->converged) *reason = SNES_CONVERGED_USER;
+  if (user->converged == PETSC_TRUE) *reason = SNES_CONVERGED_USER;
   else *reason = SNES_DIVERGED_USER;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -55,7 +55,7 @@ int main(int argc, char **args)
   // PetscCall(MatView(result_diag, PETSC_VIEWER_STDOUT_WORLD));
 
   PetscCall(MatEqual(result, result_diag, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatMatMult and MatDiagonalScale do not give the same result");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatMatMult and MatDiagonalScale do not give the same result");
 
   // ~~~~~~~~~~~~~
   // Now let's modify the diagonal and do it again with "reuse"
@@ -75,7 +75,7 @@ int main(int argc, char **args)
   PetscCall(MatDiagonalRestoreDiagonal(B_diag, &diag));
 
   PetscCall(MatEqual(result, result_diag, &equal));
-  PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatMatMult and MatDiagonalScale do not give the same result");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "MatMatMult and MatDiagonalScale do not give the same result");
 
   PetscCall(MatDestroy(&A));
   PetscCall(MatDestroy(&B_diag));

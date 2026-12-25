@@ -58,7 +58,7 @@ static PetscErrorCode DMSnapToGeomModelCylinder(DM dm, PetscInt p, PetscInt dE, 
 PetscErrorCode DMGeomModelRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (DMGeomModelRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (DMGeomModelRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   DMGeomModelRegisterAllCalled = PETSC_TRUE;
   PetscCall(DMGeomModelRegister("ball", DMSnapToGeomModelBall));
   PetscCall(DMGeomModelRegister("cylinder", DMSnapToGeomModelCylinder));
@@ -144,7 +144,7 @@ PetscErrorCode DMSetSnapToGeomModel(DM dm, const char name[])
   PetscFunctionBegin;
   if (!name && dm->ops->snaptogeommodel) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscOptionsGetString(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_geom_model", geomname, sizeof(geomname), &flg));
-  if (flg) name = geomname;
+  if (flg == PETSC_TRUE) name = geomname;
   if (!name) {
     PetscObject modelObj;
 

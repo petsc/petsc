@@ -18,7 +18,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscLogIsActive(&is_active));
-  PetscCheck(is_active, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Logging must be active for this test");
+  PetscCheck(is_active == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Logging must be active for this test");
   PetscCall(PetscLogActions(PETSC_FALSE));
   PetscCall(PetscLogObjects(PETSC_FALSE));
 

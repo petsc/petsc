@@ -20,12 +20,12 @@ int main(int argc, char **argv)
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
   n = m;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-rect1", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     n += 2;
     rect = 1;
   }
   PetscCall(PetscOptionsHasName(NULL, NULL, "-rect2", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     n -= 2;
     rect = 1;
   }
@@ -56,7 +56,7 @@ int main(int argc, char **argv)
 
   /* Form matrix transpose */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-in_place", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatTranspose(mat, MAT_INPLACE_MATRIX, &mat)); /* in-place transpose */
     tmat = mat;
     mat  = NULL;

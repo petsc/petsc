@@ -37,8 +37,8 @@ PetscErrorCode PetscObjectListRemoveReference(PetscObjectList *fl, const char na
   nlist = *fl;
   while (nlist) {
     PetscCall(PetscStrcmp(name, nlist->name, &match));
-    if (match) { /* found it in the list */
-      if (!nlist->skipdereference) PetscCall(PetscObjectDereference(nlist->obj));
+    if (match == PETSC_TRUE) { /* found it in the list */
+      if (nlist->skipdereference == PETSC_FALSE) PetscCall(PetscObjectDereference(nlist->obj));
       nlist->skipdereference = PETSC_TRUE;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -78,12 +78,12 @@ PetscErrorCode PetscObjectListAdd(PetscObjectList *fl, const char name[], PetscO
     prev  = NULL;
     while (nlist) {
       PetscCall(PetscStrcmp(name, nlist->name, &match));
-      if (match) { /* found it already in the list */
+      if (match == PETSC_TRUE) { /* found it already in the list */
         /* Remove it first to prevent circular derefs */
         if (prev) prev->next = nlist->next;
         else if (nlist->next) *fl = nlist->next;
         else *fl = NULL;
-        if (!nlist->skipdereference) PetscCall(PetscObjectDereference(nlist->obj));
+        if (nlist->skipdereference == PETSC_FALSE) PetscCall(PetscObjectDereference(nlist->obj));
         PetscCall(PetscFree(nlist));
         PetscFunctionReturn(PETSC_SUCCESS);
       }
@@ -96,9 +96,9 @@ PetscErrorCode PetscObjectListAdd(PetscObjectList *fl, const char name[], PetscO
   nlist = *fl;
   while (nlist) {
     PetscCall(PetscStrcmp(name, nlist->name, &match));
-    if (match) { /* found it in the list */
+    if (match == PETSC_TRUE) { /* found it in the list */
       PetscCall(PetscObjectReference(obj));
-      if (!nlist->skipdereference) PetscCall(PetscObjectDereference(nlist->obj));
+      if (nlist->skipdereference == PETSC_FALSE) PetscCall(PetscObjectDereference(nlist->obj));
       nlist->skipdereference = PETSC_FALSE;
       nlist->obj             = obj;
       PetscFunctionReturn(PETSC_SUCCESS);
@@ -144,7 +144,7 @@ PetscErrorCode PetscObjectListDestroy(PetscObjectList *ifl)
   fl = *ifl;
   while (fl) {
     tmp = fl->next;
-    if (!fl->skipdereference) PetscCall(PetscObjectDereference(fl->obj));
+    if (fl->skipdereference == PETSC_FALSE) PetscCall(PetscObjectDereference(fl->obj));
     PetscCall(PetscFree(fl));
     fl = tmp;
   }
@@ -181,7 +181,7 @@ PetscErrorCode PetscObjectListFind(PetscObjectList fl, const char name[], PetscO
   while (fl) {
     PetscBool match;
     PetscCall(PetscStrcmp(name, fl->name, &match));
-    if (match) {
+    if (match == PETSC_TRUE) {
       *obj = fl->obj;
       break;
     }

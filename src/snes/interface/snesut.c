@@ -320,7 +320,7 @@ PetscErrorCode SNESMonitorDefault(SNES snes, PetscInt its, PetscReal fgnorm, Pet
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
   PetscCall(PetscViewerPushFormat(viewer, format));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIAddTab(viewer, ((PetscObject)snes)->tablevel));
     if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
       Vec              dx;
@@ -344,7 +344,7 @@ PetscErrorCode SNESMonitorDefault(SNES snes, PetscInt its, PetscReal fgnorm, Pet
       PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " SNES Function norm %14.12e\n", its, (double)fgnorm));
     }
     PetscCall(PetscViewerASCIISubtractTab(viewer, ((PetscObject)snes)->tablevel));
-  } else if (isdraw) {
+  } else if (isdraw == PETSC_TRUE) {
     if (format == PETSC_VIEWER_DRAW_LG) {
       PetscDrawLG lg;
       PetscReal   x, y;
@@ -729,10 +729,10 @@ PetscErrorCode SNESConvergedDefault(SNES snes, PetscInt it, PetscReal xnorm, Pet
     snes->ttol   = fnorm * snes->rtol;
     snes->rnorm0 = fnorm;
   }
-  if (PetscIsInfOrNanReal(fnorm)) {
+  if (PetscIsInfOrNanReal(fnorm) == PETSC_TRUE) {
     PetscCall(PetscInfo(snes, "Failed to converged, function norm is NaN\n"));
     *reason = SNES_DIVERGED_FUNCTION_NANORINF;
-  } else if (fnorm < snes->abstol && (it || !snes->forceiteration)) {
+  } else if (fnorm < snes->abstol && (it || snes->forceiteration == PETSC_FALSE)) {
     PetscCall(PetscInfo(snes, "Converged due to function norm %14.12e < %14.12e\n", (double)fnorm, (double)snes->abstol));
     *reason = SNES_CONVERGED_FNORM_ABS;
   } else if (snes->nfuncs >= snes->max_funcs && snes->max_funcs >= 0) {
@@ -827,7 +827,7 @@ PetscErrorCode SNESSetWorkVecs(SNES snes, PetscInt nw)
   if (!nw) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(SNESGetDM(snes, &dm));
-  if (snes->dmAuto) {
+  if (snes->dmAuto == PETSC_TRUE) {
     PetscCall(DMShellGetGlobalVector(dm, &v));
     if (!v) v = snes->vec_sol;
     if (!v) v = snes->vec_func;
@@ -838,6 +838,6 @@ PetscErrorCode SNESSetWorkVecs(SNES snes, PetscInt nw)
   }
   PetscCheck(v, PetscObjectComm((PetscObject)snes), PETSC_ERR_SUP, "Vector to be duplicated not found");
   PetscCall(VecDuplicateVecs(v, snes->nwork, &snes->work));
-  if (restore) PetscCall(DMRestoreGlobalVector(dm, &v));
+  if (restore == PETSC_TRUE) PetscCall(DMRestoreGlobalVector(dm, &v));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

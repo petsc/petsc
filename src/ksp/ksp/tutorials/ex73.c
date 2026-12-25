@@ -93,7 +93,7 @@ PetscErrorCode CommHierarchyCreate(MPI_Comm comm, PetscInt n, PetscInt number[],
   }
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-view_hierarchy", &view_hierarchy, NULL));
-  if (view_hierarchy) {
+  if (view_hierarchy == PETSC_TRUE) {
     PetscMPIInt size;
 
     PetscCallMPI(MPI_Comm_size(comm, &size));
@@ -646,7 +646,7 @@ PetscErrorCode HierarchyCreate(PetscInt *_nd, PetscInt *_nref, MPI_Comm **_cl, D
   found = ncoarsen;
   set   = PETSC_FALSE;
   PetscCall(PetscOptionsGetIntArray(NULL, NULL, "-level_comm_red_factor", number, &found, &set));
-  if (set) PetscCheck(found == ncoarsen, PETSC_COMM_WORLD, PETSC_ERR_USER, "Expected %" PetscInt_FMT " values for -level_comm_red_factor. Found %" PetscInt_FMT, ncoarsen, found);
+  if (set == PETSC_TRUE) PetscCheck(found == ncoarsen, PETSC_COMM_WORLD, PETSC_ERR_USER, "Expected %" PetscInt_FMT " values for -level_comm_red_factor. Found %" PetscInt_FMT, ncoarsen, found);
 
   PetscCall(PetscMalloc1(ncoarsen + 1, &pscommlist));
   for (k = 0; k < ncoarsen + 1; k++) pscommlist[k] = NULL;
@@ -943,7 +943,7 @@ PetscErrorCode ComputeRHS_DMDA(DM da, Vec b, PetscCtx ctx)
 
   PetscFunctionBeginUser;
   PetscCall(PetscObjectTypeCompare((PetscObject)da, DMDA, &isda));
-  PetscCheck(isda, PetscObjectComm((PetscObject)da), PETSC_ERR_USER, "DM provided must be a DMDA");
+  PetscCheck(isda == PETSC_TRUE, PetscObjectComm((PetscObject)da), PETSC_ERR_USER, "DM provided must be a DMDA");
   PetscCall(DMDAGetInfo(da, NULL, &mx, &my, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
   Hx = 1.0 / (PetscReal)(mx - 1);
   Hy = 1.0 / (PetscReal)(my - 1);
@@ -991,7 +991,7 @@ PetscErrorCode ComputeMatrix_DMDA(DM da, Mat J, Mat jac, PetscCtx ctx)
 
   PetscFunctionBeginUser;
   PetscCall(PetscObjectTypeCompare((PetscObject)da, DMDA, &isda));
-  PetscCheck(isda, PetscObjectComm((PetscObject)da), PETSC_ERR_USER, "DM provided must be a DMDA");
+  PetscCheck(isda == PETSC_TRUE, PetscObjectComm((PetscObject)da), PETSC_ERR_USER, "DM provided must be a DMDA");
   PetscCall(MatZeroEntries(jac));
   centerRho = user->rho;
   PetscCall(DMDAGetInfo(da, NULL, &mx, &my, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL));

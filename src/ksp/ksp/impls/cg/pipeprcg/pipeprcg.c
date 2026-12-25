@@ -28,7 +28,7 @@ static PetscErrorCode KSPSetFromOptions_PIPEPRCG(KSP ksp, PetscOptionItems Petsc
   PetscOptionsHeadBegin(PetscOptionsObject, "KSP PIPEPRCG options");
   PetscCall(PetscOptionsDeprecated("-recompute_w", "-ksp_pipeprcg_recompute_w", "3.27", NULL));
   PetscCall(PetscOptionsBool("-ksp_pipeprcg_recompute_w", "Recompute w_k with Ar_k", "", prcg->rc_w_q, &prcg->rc_w_q, &flag));
-  if (!flag) prcg->rc_w_q = PETSC_TRUE;
+  if (flag == PETSC_FALSE) prcg->rc_w_q = PETSC_TRUE;
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -68,7 +68,7 @@ static PetscErrorCode KSPSolve_PIPEPRCG(KSP ksp)
 
   /* initialize */
   ksp->its = 0;
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, R)); /*   r <- b - Ax  */
     PetscCall(VecAYPX(R, -1.0, B));
   } else {
@@ -156,7 +156,7 @@ static PetscErrorCode KSPSolve_PIPEPRCG(KSP ksp)
 
     /* predict-and-recompute */
     /* ideally this is combined with the previous matvec; i.e. equivalent of MDot */
-    if (rc_w_q) {
+    if (rc_w_q == PETSC_TRUE) {
       PetscCall(KSP_MatMult(ksp, Amat, RT, W)); /*   w  <- A rt             */
       PetscCall(KSP_PCApply(ksp, W, WT));       /*   wt <- B w              */
     }

@@ -28,7 +28,7 @@ PetscErrorCode VecView_Binary(Vec vec, PetscViewer viewer)
 
   tr[0] = VEC_FILE_CLASSID;
   tr[1] = N;
-  if (!skipHeader) PetscCall(PetscViewerBinaryWrite(viewer, tr, 2, PETSC_INT));
+  if (skipHeader == PETSC_FALSE) PetscCall(PetscViewerBinaryWrite(viewer, tr, 2, PETSC_INT));
 
   PetscCall(VecGetArrayRead(vec, &xarray));
   PetscCall(PetscViewerBinaryWriteAll(viewer, xarray, n, s, N, PETSC_SCALAR));
@@ -75,7 +75,7 @@ static PetscErrorCode VecLoad_Binary(Vec vec, PetscViewer viewer)
   PetscCall(PetscLayoutGetSize(map, &N));
 
   /* read vector header */
-  if (!skipHeader) {
+  if (skipHeader == PETSC_FALSE) {
     PetscCall(PetscViewerBinaryRead(viewer, tr, 2, NULL, PETSC_INT32));
     if (tr[0] == VEC_FILE_CLASSID) { // File was written with 32-bit ints
       rows = tr[1];
@@ -96,7 +96,7 @@ static PetscErrorCode VecLoad_Binary(Vec vec, PetscViewer viewer)
   /* set vector size, blocksize, and type if not already set; block size first so that local sizes will be compatible. */
   PetscCall(PetscLayoutGetBlockSize(map, &bs));
   PetscCall(PetscOptionsGetInt(((PetscObject)viewer)->options, ((PetscObject)vec)->prefix, "-vecload_block_size", &bs, &flg));
-  if (flg) PetscCall(VecSetBlockSize(vec, bs));
+  if (flg == PETSC_TRUE) PetscCall(VecSetBlockSize(vec, bs));
   PetscCall(PetscLayoutGetLocalSize(map, &n));
   if (N < 0) PetscCall(VecSetSizes(vec, n, rows));
   PetscCall(VecSetUp(vec));
@@ -209,10 +209,10 @@ PetscErrorCode VecLoad_Default(Vec newvec, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERADIOS, &isadios));
 #endif
 
-  if (isbinary) {
+  if (isbinary == PETSC_TRUE) {
     PetscCall(VecLoad_Binary(newvec, viewer));
 #if PetscDefined(HAVE_HDF5)
-  } else if (ishdf5) {
+  } else if (ishdf5 == PETSC_TRUE) {
     if (!((PetscObject)newvec)->name) {
       PetscCall(PetscLogEventEnd(VEC_Load, viewer, 0, 0, 0));
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Since HDF5 format gives ASCII name for each object in file; must use VecLoad() after setting name of Vec with PetscObjectSetName()");
@@ -220,7 +220,7 @@ PetscErrorCode VecLoad_Default(Vec newvec, PetscViewer viewer)
     PetscCall(VecLoad_HDF5(newvec, viewer));
 #endif
 #if PetscDefined(HAVE_ADIOS)
-  } else if (isadios) {
+  } else if (isadios == PETSC_TRUE) {
     if (!((PetscObject)newvec)->name) {
       PetscCall(PetscLogEventEnd(VEC_Load, viewer, 0, 0, 0));
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Since ADIOS format gives ASCII name for each object in file; must use VecLoad() after setting name of Vec with PetscObjectSetName()");

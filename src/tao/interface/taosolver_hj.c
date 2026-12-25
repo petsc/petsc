@@ -160,32 +160,32 @@ PetscErrorCode TaoTestHessian(Tao tao)
   PetscCall(PetscOptionsReal("-tao_test_hessian", "Threshold for element difference between hand-coded and finite difference being meaningful", "None", threshold, &threshold, NULL));
   PetscCall(PetscOptionsViewer("-tao_test_hessian_view", "View difference between hand-coded and finite difference Hessians element entries", "None", &mviewer, &format, &complete_print));
   PetscOptionsEnd();
-  if (!test) PetscFunctionReturn(PETSC_SUCCESS);
+  if (test == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscObjectGetComm((PetscObject)tao, &comm));
   PetscCall(PetscViewerASCIIGetStdout(comm, &viewer));
   PetscCall(PetscViewerASCIIGetTab(viewer, &tabs));
   PetscCall(PetscViewerASCIISetTab(viewer, ((PetscObject)tao)->tablevel));
   PetscCall(PetscViewerASCIIPrintf(viewer, "  ---------- Testing Hessian -------------\n"));
-  if (!complete_print && !directionsprinted) {
+  if (complete_print == PETSC_FALSE && directionsprinted == PETSC_FALSE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Run with -tao_test_hessian_view and optionally -tao_test_hessian threshold to show difference\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "    of hand-coded and finite difference Hessian entries greater than threshold.\n"));
   }
-  if (!directionsprinted) {
+  if (directionsprinted == PETSC_FALSE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Testing hand-coded Hessian, if (for double precision runs) ||J - Jfd||_F/||J||_F is\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "    O(1.e-8), the hand-coded Hessian is probably correct.\n"));
     directionsprinted = PETSC_TRUE;
   }
-  if (complete_print) PetscCall(PetscViewerPushFormat(mviewer, format));
+  if (complete_print == PETSC_TRUE) PetscCall(PetscViewerPushFormat(mviewer, format));
 
   PetscCall(PetscObjectTypeCompare((PetscObject)tao->hessian, MATMFFD, &flg));
-  if (!flg) hessian = tao->hessian;
+  if (flg == PETSC_FALSE) hessian = tao->hessian;
   else hessian = tao->hessian_pre;
 
   while (hessian) {
     PetscLayout rmap, cmap;
     PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)hessian, &flg, MATSEQAIJ, MATMPIAIJ, MATSEQDENSE, MATMPIDENSE, MATSEQBAIJ, MATMPIBAIJ, MATSEQSBAIJ, MATMPISBAIJ, ""));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       A = hessian;
       PetscCall(PetscObjectReference((PetscObject)A));
     } else {
@@ -209,14 +209,14 @@ PetscErrorCode TaoTestHessian(Tao tao)
     if (!gnorm) gnorm = 1; /* just in case */
     PetscCall(PetscViewerASCIIPrintf(viewer, "  ||H - Hfd||_F/||H||_F = %g, ||H - Hfd||_F = %g\n", (double)(nrm / gnorm), (double)nrm));
 
-    if (complete_print) {
+    if (complete_print == PETSC_TRUE) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  Hand-coded Hessian ----------\n"));
       PetscCall(MatView(A, mviewer));
       PetscCall(PetscViewerASCIIPrintf(viewer, "  Finite difference Hessian ----------\n"));
       PetscCall(MatView(B, mviewer));
     }
 
-    if (complete_print) {
+    if (complete_print == PETSC_TRUE) {
       PetscInt           Istart, Iend, *ccols, bncols, cncols, j, row;
       PetscScalar       *cvals;
       const PetscInt    *bcols;
@@ -258,7 +258,7 @@ PetscErrorCode TaoTestHessian(Tao tao)
       PetscCall(PetscViewerASCIIPrintf(viewer, "  ---------- Testing Hessian for preconditioner -------------\n"));
     } else hessian = NULL;
   }
-  if (complete_print) {
+  if (complete_print == PETSC_TRUE) {
     PetscCall(PetscViewerPopFormat(mviewer));
     PetscCall(PetscViewerDestroy(&mviewer));
   }

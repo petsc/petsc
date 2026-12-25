@@ -58,7 +58,7 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_2(Mat B, Mat A, const MatFactorInfo *i
           break;
         }
       }
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         pv = b->a + bs2 * bdiag[row];
         /* PetscKernel_A_gets_A_times_B(bs,pc,pv,mwork); *pc = *pc * (*pv); */
         PetscCall(PetscKernel_A_gets_A_times_B_2(pc, pv, mwork));
@@ -92,7 +92,7 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_2(Mat B, Mat A, const MatFactorInfo *i
       PetscBool zeropivotdetected;
 
       PetscCall(PetscKernel_A_gets_inverse_A_2(pv, shift, allowzeropivot, &zeropivotdetected));
-      if (zeropivotdetected) B->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
+      if (zeropivotdetected == PETSC_TRUE) B->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
     }
 
     /* U part */
@@ -195,7 +195,7 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_2_NaturalOrdering(Mat B, Mat A, const 
     pj = b->j + bdiag[i];
     PetscCall(PetscArraycpy(pv, rtmp + bs2 * pj[0], bs2));
     PetscCall(PetscKernel_A_gets_inverse_A_2(pv, shift, allowzeropivot, &zeropivotdetected));
-    if (zeropivotdetected) B->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
+    if (zeropivotdetected == PETSC_TRUE) B->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
 
     /* U part */
     /*
@@ -317,7 +317,7 @@ PetscErrorCode MatILUFactorNumeric_SeqBAIJ_2_inplace(Mat B, Mat A, const MatFact
     /* invert diagonal block */
     w = ba + 4 * diag_offset[i];
     PetscCall(PetscKernel_A_gets_inverse_A_2(w, shift, allowzeropivot, &zeropivotdetected));
-    if (zeropivotdetected) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
+    if (zeropivotdetected == PETSC_TRUE) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
   }
 
   PetscCall(PetscFree(rtmp));
@@ -429,7 +429,7 @@ PetscErrorCode MatILUFactorNumeric_SeqBAIJ_2_NaturalOrdering_inplace(Mat C, Mat 
     /* invert diagonal block */
     w = ba + 4 * diag_offset[i];
     PetscCall(PetscKernel_A_gets_inverse_A_2(w, shift, allowzeropivot, &zeropivotdetected));
-    if (zeropivotdetected) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
+    if (zeropivotdetected == PETSC_TRUE) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
   }
 
   PetscCall(PetscFree(rtmp));
@@ -555,8 +555,8 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_1(Mat B, Mat A, const MatFactorInfo *i
       sctx.rs = rs;
       sctx.pv = rtmp[i];
       PetscCall(MatPivotCheck(B, A, info, &sctx, i));
-      if (sctx.newshift) break; /* break for-loop */
-      rtmp[i] = sctx.pv;        /* sctx.pv might be updated in the case of MAT_SHIFT_INBLOCKS */
+      if (sctx.newshift == PETSC_TRUE) break; /* break for-loop */
+      rtmp[i] = sctx.pv;                      /* sctx.pv might be updated in the case of MAT_SHIFT_INBLOCKS */
 
       /* Mark diagonal and invert diagonal for simpler triangular solves */
       pv  = b->a + bdiag[i];
@@ -565,7 +565,7 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_1(Mat B, Mat A, const MatFactorInfo *i
     } /* endof for (i=0; i<n; i++) { */
 
     /* MatPivotRefine() */
-    if (info->shifttype == (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE && !sctx.newshift && sctx.shift_fraction > 0 && sctx.nshift < sctx.nshift_max) {
+    if (info->shifttype == (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE && sctx.newshift == PETSC_FALSE && sctx.shift_fraction > 0 && sctx.nshift < sctx.nshift_max) {
       /*
        * if no shift in this attempt & shifting & started shifting & can refine,
        * then try lower shift
@@ -576,7 +576,7 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_1(Mat B, Mat A, const MatFactorInfo *i
       sctx.newshift       = PETSC_TRUE;
       sctx.nshift++;
     }
-  } while (sctx.newshift);
+  } while (sctx.newshift == PETSC_TRUE);
 
   PetscCall(PetscFree(rtmp));
   PetscCall(ISRestoreIndices(isicol, &ic));
@@ -584,7 +584,7 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_1(Mat B, Mat A, const MatFactorInfo *i
 
   PetscCall(ISIdentity(isrow, &row_identity));
   PetscCall(ISIdentity(isicol, &col_identity));
-  if (row_identity && col_identity) {
+  if (row_identity == PETSC_TRUE && col_identity == PETSC_TRUE) {
     C->ops->solve          = MatSolve_SeqBAIJ_1_NaturalOrdering;
     C->ops->forwardsolve   = MatForwardSolve_SeqBAIJ_1_NaturalOrdering;
     C->ops->backwardsolve  = MatBackwardSolve_SeqBAIJ_1_NaturalOrdering;
@@ -672,7 +672,7 @@ PetscErrorCode MatILUFactorNumeric_SeqBAIJ_1_inplace(Mat C, Mat A, const MatFact
   PetscCall(ISRestoreIndices(isrow, &r));
   PetscCall(ISIdentity(isrow, &row_identity));
   PetscCall(ISIdentity(isicol, &col_identity));
-  if (row_identity && col_identity) {
+  if (row_identity == PETSC_TRUE && col_identity == PETSC_TRUE) {
     C->ops->solve          = MatSolve_SeqBAIJ_1_NaturalOrdering_inplace;
     C->ops->solvetranspose = MatSolveTranspose_SeqBAIJ_1_NaturalOrdering_inplace;
   } else {
@@ -843,7 +843,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqBAIJ_N(Mat C, Mat A, const MatFactorI
       sctx.rs = rs;
       sctx.pv = dk;
       PetscCall(MatPivotCheck(C, A, info, &sctx, k));
-      if (sctx.newshift) break;
+      if (sctx.newshift == PETSC_TRUE) break;
       dk = sctx.pv;
 
       /* copy data into U(k,:) */
@@ -863,7 +863,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqBAIJ_N(Mat C, Mat A, const MatFactorI
         jl[i] = k;
       }
     }
-  } while (sctx.newshift);
+  } while (sctx.newshift == PETSC_TRUE);
   PetscCall(PetscFree3(rtmp, il, jl));
 
   PetscCall(ISRestoreIndices(ip, &rip));
@@ -970,7 +970,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqBAIJ_N_NaturalOrdering(Mat C, Mat A, 
       sctx.rs = rs;
       sctx.pv = dk;
       PetscCall(MatPivotCheck(C, A, info, &sctx, k));
-      if (sctx.newshift) break; /* sctx.shift_amount is updated */
+      if (sctx.newshift == PETSC_TRUE) break; /* sctx.shift_amount is updated */
       dk = sctx.pv;
 
       /* copy data into U(k,:) */
@@ -991,7 +991,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqBAIJ_N_NaturalOrdering(Mat C, Mat A, 
         jl[i] = k;
       }
     }
-  } while (sctx.newshift);
+  } while (sctx.newshift == PETSC_TRUE);
   PetscCall(PetscFree3(rtmp, il, jl));
 
   C->ops->solve          = MatSolve_SeqSBAIJ_1_NaturalOrdering_inplace;
@@ -1030,7 +1030,7 @@ PetscErrorCode MatICCFactorSymbolic_SeqBAIJ(Mat fact, Mat A, IS perm, const MatF
 
   PetscFunctionBegin;
   PetscCall(MatGetDiagonalMarkers_SeqBAIJ(A, &adiag, &diagDense));
-  PetscCheck(diagDense, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is missing diagonal entry");
+  PetscCheck(diagDense == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is missing diagonal entry");
 
   if (bs > 1) {
     if (!a->sbaijMat) {
@@ -1048,7 +1048,7 @@ PetscErrorCode MatICCFactorSymbolic_SeqBAIJ(Mat fact, Mat A, IS perm, const MatF
   PetscCall(ISGetIndices(perm, &rip));
 
   /* special case that simply copies fill pattern */
-  if (!levels && perm_identity) {
+  if (!levels && perm_identity == PETSC_TRUE) {
     PetscCall(PetscMalloc1(am + 1, &ui));
     for (i = 0; i < am; i++) ui[i] = ai[i + 1] - adiag[i]; /* ui: rowlengths - changes when !perm_identity */
     B = fact;
@@ -1228,7 +1228,7 @@ PetscErrorCode MatICCFactorSymbolic_SeqBAIJ(Mat fact, Mat A, IS perm, const MatF
     PetscCall(PetscInfo(A, "PCFactorSetFill(pc,%g) for best performance.\n", (double)af));
   } else PetscCall(PetscInfo(A, "Empty matrix\n"));
 #endif
-  if (perm_identity) {
+  if (perm_identity == PETSC_TRUE) {
     B->ops->solve                 = MatSolve_SeqSBAIJ_1_NaturalOrdering_inplace;
     B->ops->solvetranspose        = MatSolve_SeqSBAIJ_1_NaturalOrdering_inplace;
     B->ops->choleskyfactornumeric = MatCholeskyFactorNumeric_SeqBAIJ_N_NaturalOrdering;
@@ -1266,11 +1266,11 @@ PetscErrorCode MatCholeskyFactorSymbolic_SeqBAIJ(Mat fact, Mat A, IS perm, const
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(MatGetDiagonalMarkers_SeqBAIJ(A, NULL, &diagDense));
-  PetscCheck(diagDense, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is missing diagonal entry");
+  PetscCheck(diagDense == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix is missing diagonal entry");
 
   /* check whether perm is the identity mapping */
   PetscCall(ISIdentity(perm, &perm_identity));
-  PetscCheck(perm_identity, PETSC_COMM_SELF, PETSC_ERR_SUP, "Matrix reordering is not supported");
+  PetscCheck(perm_identity == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Matrix reordering is not supported");
   PetscCall(ISGetIndices(perm, &rip));
 
   /* initialization */
@@ -1406,7 +1406,7 @@ PetscErrorCode MatCholeskyFactorSymbolic_SeqBAIJ(Mat fact, Mat A, IS perm, const
     PetscCall(PetscInfo(A, "PCFactorSetFill(pc,%g) for best performance.\n", (double)af));
   } else PetscCall(PetscInfo(A, "Empty matrix\n"));
 #endif
-  if (perm_identity) {
+  if (perm_identity == PETSC_TRUE) {
     B->ops->choleskyfactornumeric = MatCholeskyFactorNumeric_SeqBAIJ_N_NaturalOrdering;
   } else {
     B->ops->choleskyfactornumeric = MatCholeskyFactorNumeric_SeqBAIJ_N;

@@ -13,7 +13,7 @@ int main(int argc, char **args)
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, NULL));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", adj_mat_file, sizeof(adj_mat_file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, adj_mat_file, FILE_MODE_READ, &viewer_read));
   PetscCall(MatCreate(PETSC_COMM_WORLD, &adj_aij_mat));
   // Binary file contains an AIJ matrix
@@ -26,11 +26,11 @@ int main(int argc, char **args)
   PetscCall(MatLoad(adj_aij_mat, viewer_read2));
   PetscCall(MatConvert(adj_aij_mat, MATMPIADJ, MAT_INITIAL_MATRIX, &adj_mat2));
   PetscCall(MatEqual(adj_mat, adj_mat2, &mats_equal));
-  PetscCheck(mats_equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Adjacency matrix not reproduced");
+  PetscCheck(mats_equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Adjacency matrix not reproduced");
   PetscCall(MatConvert(adj_mat2, MATAIJ, MAT_REUSE_MATRIX, &adj_aij_mat));
   PetscCall(MatTranspose(adj_aij_mat, MAT_INITIAL_MATRIX, &transpose));
   PetscCall(MatEqual(adj_aij_mat, transpose, &mats_equal));
-  PetscCheck(mats_equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Adjacency matrix not symmetric");
+  PetscCheck(mats_equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Adjacency matrix not symmetric");
 
   // Now let's make sure we can construct a partition from this
   PetscCall(MatPartitioningCreate(PETSC_COMM_WORLD, &part));

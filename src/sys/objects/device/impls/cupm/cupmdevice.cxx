@@ -108,7 +108,7 @@ PetscErrorCode Device<T>::DeviceInternal::initialize() noexcept
   // where is this variable defined and when is it set? who knows! but it is defined and set
   // at this point. either way, each device must make this check since I guess MPI might not be
   // aware of all of them?
-  if (use_gpu_aware_mpi) {
+  if (use_gpu_aware_mpi == PETSC_TRUE) {
     bool aware;
 
     // Even the MPI implementation is configured with GPU-aware, it might still need extra settings to enable it.
@@ -151,9 +151,9 @@ PetscErrorCode Device<T>::DeviceInternal::view(PetscViewer viewer) const noexcep
   PetscFunctionBegin;
   PetscAssert(initialized(), PETSC_COMM_SELF, PETSC_ERR_COR, "Device %d being viewed before it was initialized or configured", id());
   // we don't print device-specific info in CI-mode
-  if (PetscUnlikely(PetscCIEnabled)) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PetscUnlikely(PetscCIEnabled == PETSC_TRUE)) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscObjectTypeCompare(PetscObjectCast(viewer), PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     MPI_Comm    comm;
     PetscMPIInt rank;
     PetscViewer sviewer;
@@ -534,13 +534,13 @@ PetscErrorCode Device<T>::initialize(MPI_Comm comm, PetscInt *defaultDeviceId, P
     initView.first = PETSC_FALSE;
   } else {
     PetscCall(select_device_(comm, &dev_id));
-    if (initView.first) initType.first = PETSC_DEVICE_INIT_EAGER;
+    if (initView.first == PETSC_TRUE) initType.first = PETSC_DEVICE_INIT_EAGER;
   }
   initId.first = dev_id;
 
   // Something went wrong in device selection
   if (deferredError_ != cupmSuccess) {
-    PetscCheck((initType.first != PETSC_DEVICE_INIT_EAGER) && !initView.first, comm, PETSC_ERR_USER_INPUT, "Cannot eagerly initialize %s, as doing so results in %s error %d (%s) : %s", cupmName(), cupmName(), static_cast<PetscErrorCode>(deferredError_), cupmGetErrorName(deferredError_), cupmGetErrorString(deferredError_));
+    PetscCheck((initType.first != PETSC_DEVICE_INIT_EAGER) && initView.first == PETSC_FALSE, comm, PETSC_ERR_USER_INPUT, "Cannot eagerly initialize %s, as doing so results in %s error %d (%s) : %s", cupmName(), cupmName(), static_cast<PetscErrorCode>(deferredError_), cupmGetErrorName(deferredError_), cupmGetErrorString(deferredError_));
     initType.first = PETSC_DEVICE_INIT_NONE;
     initId.first   = PETSC_CUPM_DEVICE_NONE;
     initView.first = PETSC_FALSE;

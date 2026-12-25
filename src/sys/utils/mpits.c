@@ -106,7 +106,7 @@ static PetscErrorCode PetscCommBuildTwoSided_Ibarrier(MPI_Comm comm, PetscMPIInt
       PetscCallMPI(MPI_Recv(buf, count, dtype, status.MPI_SOURCE, tag, comm, MPI_STATUS_IGNORE));
       nrecvs++;
     }
-    if (!barrier_started) {
+    if (barrier_started == PETSC_FALSE) {
       PetscMPIInt sent, nsends;
       PetscCall(PetscMPIIntCast(nto, &nsends));
       PetscCallMPI(MPI_Testall(nsends, sendreqs, &sent, MPI_STATUSES_IGNORE));
@@ -377,7 +377,7 @@ static PetscErrorCode PetscCommBuildTwoSidedFReq_Ibarrier(MPI_Comm comm, PetscMP
       PetscCall((*recv)(comm, tags, status.MPI_SOURCE, buf, req, ctx));
       nrecvs++;
     }
-    if (!barrier_started) {
+    if (barrier_started == PETSC_FALSE) {
       PetscMPIInt sent, nsends;
       PetscCall(PetscMPIIntCast(nto, &nsends));
       PetscCallMPI(MPI_Testall(nsends, sendreqs, &sent, MPI_STATUSES_IGNORE));

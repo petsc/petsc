@@ -39,7 +39,7 @@ int main(int argc, char **argv)
 
   for (i = 1; i < n; i++) {
     PetscCheck(values[i] >= values[i - 1], PETSC_COMM_SELF, PETSC_ERR_PLIB, "Values not sorted");
-    if (values_view && rank == 0) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT " %" PetscInt_FMT "\n", i, values[i]));
+    if (values_view == PETSC_TRUE && rank == 0) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT " %" PetscInt_FMT "\n", i, values[i]));
   }
   PetscCall(PetscFree(values));
   PetscCall(PetscRandomDestroy(&rand));

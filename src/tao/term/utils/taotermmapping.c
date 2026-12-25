@@ -7,7 +7,7 @@ PETSC_INTERN PetscErrorCode TaoTermMappingSetData(TaoTermMapping *mt, const char
 
   PetscFunctionBegin;
   PetscCall(PetscStrcmp(prefix, mt->prefix, &same_name));
-  if (!same_name) {
+  if (same_name == PETSC_FALSE) {
     PetscCall(PetscFree(mt->prefix));
     PetscCall(PetscStrallocpy(prefix, &mt->prefix));
   }
@@ -181,11 +181,11 @@ static PetscErrorCode TaoTermMappingMatPtAP(Mat unmapped_H, Mat map, Mat mapped_
   PetscCall(PetscObjectTypeCompare((PetscObject)map, MATDIAGONAL, &is_map_diag));
   PetscCall(PetscObjectTypeCompare((PetscObject)map, MATCONSTANTDIAGONAL, &is_map_cdiag));
 
-  if (is_map_diag) {
+  if (is_map_diag == PETSC_TRUE) {
     Vec m_diag;
 
     PetscCall(MatDiagonalGetDiagonal(map, &m_diag));
-    if (is_uH_cdiag) {
+    if (is_uH_cdiag == PETSC_TRUE) {
       Vec         mapped_diag;
       PetscScalar cc;
 
@@ -195,7 +195,7 @@ static PetscErrorCode TaoTermMappingMatPtAP(Mat unmapped_H, Mat map, Mat mapped_
       PetscCall(VecPointwiseMult(mapped_diag, m_diag, m_diag));
       PetscCall(VecScale(mapped_diag, cc));
       PetscCall(MatDiagonalRestoreDiagonal(mapped_H, &mapped_diag));
-    } else if (is_uH_diag) {
+    } else if (is_uH_diag == PETSC_TRUE) {
       Vec mapped_diag, unmapped_diag;
 
       PetscCall(MatDiagonalGetDiagonal(mapped_H, &mapped_diag));
@@ -209,13 +209,13 @@ static PetscErrorCode TaoTermMappingMatPtAP(Mat unmapped_H, Mat map, Mat mapped_
       PetscCall(MatDiagonalScale(mapped_H, m_diag, m_diag));
     }
     PetscCall(MatDiagonalRestoreDiagonal(map, &m_diag));
-  } else if (is_map_cdiag) {
+  } else if (is_map_cdiag == PETSC_TRUE) {
     PetscScalar cc;
 
     PetscCall(MatConstantDiagonalGetConstant(map, &cc));
     PetscCall(MatCopy(unmapped_H, mapped_H, SAME_NONZERO_PATTERN));
     PetscCall(MatScale(mapped_H, cc * cc));
-  } else if (is_uH_diag) {
+  } else if (is_uH_diag == PETSC_TRUE) {
     Vec unmapped_diag;
 
     // TODO inefficient. Remove when diag PtAP gets implemented
@@ -224,7 +224,7 @@ static PetscErrorCode TaoTermMappingMatPtAP(Mat unmapped_H, Mat map, Mat mapped_
     PetscCall(MatDiagonalScale(work, unmapped_diag, NULL));
     PetscCall(MatTransposeMatMult(map, work, MAT_REUSE_MATRIX, PETSC_DETERMINE, &mapped_H));
     PetscCall(MatDiagonalRestoreDiagonal(unmapped_H, &unmapped_diag));
-  } else if (is_uH_cdiag) {
+  } else if (is_uH_cdiag == PETSC_TRUE) {
     // cc * A^T A
     PetscScalar cc;
 
@@ -246,7 +246,7 @@ static PetscErrorCode TaoTermMappingGetHessians(TaoTermMapping *mt, InsertMode m
       PetscBool is_defined = PETSC_FALSE;
 
       PetscCall(TaoTermIsCreateHessianMatricesDefined(mt->term, &is_defined));
-      if (is_defined) {
+      if (is_defined == PETSC_TRUE) {
         PetscCall(MatDestroy(&mt->_unmapped_Hpre));
         PetscCall(TaoTermCreateHessianMatrices(mt->term, &mt->_unmapped_H, &mt->_unmapped_Hpre));
       }
@@ -384,7 +384,7 @@ static PetscErrorCode TaoTermMappingCreateAPWorkMatrix(Mat map, Mat unmapped, Ma
   PetscFunctionBegin;
   PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)map, &is_map_diag, MATDIAGONAL, MATCONSTANTDIAGONAL, ""));
   PetscCall(PetscObjectTypeCompare((PetscObject)unmapped, MATDIAGONAL, &is_uH_diag));
-  if (is_uH_diag && !is_map_diag) PetscCall(MatDuplicate(map, MAT_DO_NOT_COPY_VALUES, mapped_work));
+  if (is_uH_diag == PETSC_TRUE && is_map_diag == PETSC_FALSE) PetscCall(MatDuplicate(map, MAT_DO_NOT_COPY_VALUES, mapped_work));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -400,9 +400,9 @@ static PetscErrorCode TaoTermMappingCreatePtAP(Mat unmapped_H, Mat map, Mat *H)
   PetscCall(PetscObjectTypeCompare((PetscObject)map, MATCONSTANTDIAGONAL, &is_map_cdiag));
 
   // TODO support for PtAP with diagonal would be ideal
-  if (is_map_diag && is_uH_diag) {
+  if (is_map_diag == PETSC_TRUE && is_uH_diag == PETSC_TRUE) {
     PetscCall(MatDuplicate(unmapped_H, MAT_DO_NOT_COPY_VALUES, H));
-  } else if (is_map_cdiag && is_uH_cdiag) {
+  } else if (is_map_cdiag == PETSC_TRUE && is_uH_cdiag == PETSC_TRUE) {
     // MatDiagonal does not support setvalues, thus AIJ
     PetscLayout rlayout;
     PetscInt    m, M;
@@ -415,9 +415,9 @@ static PetscErrorCode TaoTermMappingCreatePtAP(Mat unmapped_H, Mat map, Mat *H)
     PetscCall(MatSetLayouts(*H, rlayout, rlayout));
     PetscCall(MatSetType(*H, MATAIJ));
     PetscCall(MatSetUp(*H));
-  } else if (is_map_diag && !is_uH_diag && !is_uH_cdiag) {
+  } else if (is_map_diag == PETSC_TRUE && is_uH_diag == PETSC_FALSE && is_uH_cdiag == PETSC_FALSE) {
     PetscCall(MatDuplicate(unmapped_H, MAT_DO_NOT_COPY_VALUES, H));
-  } else if (is_map_cdiag && is_uH_diag) {
+  } else if (is_map_cdiag == PETSC_TRUE && is_uH_diag == PETSC_TRUE) {
     // MatDiagonal does not support setvalues, thus AIJ
     PetscLayout rlayout;
     PetscInt    m, M;
@@ -430,11 +430,11 @@ static PetscErrorCode TaoTermMappingCreatePtAP(Mat unmapped_H, Mat map, Mat *H)
     PetscCall(MatSetLayouts(*H, rlayout, rlayout));
     PetscCall(MatSetType(*H, MATAIJ));
     PetscCall(MatSetUp(*H));
-  } else if (is_map_diag && is_uH_cdiag) {
+  } else if (is_map_diag == PETSC_TRUE && is_uH_cdiag == PETSC_TRUE) {
     PetscCall(MatDuplicate(map, MAT_DO_NOT_COPY_VALUES, H));
-  } else if ((is_uH_diag && !is_map_diag && !is_map_cdiag) || (is_uH_cdiag && !is_map_diag && !is_map_cdiag)) {
+  } else if ((is_uH_diag == PETSC_TRUE && is_map_diag == PETSC_FALSE && is_map_cdiag == PETSC_FALSE) || (is_uH_cdiag == PETSC_TRUE && is_map_diag == PETSC_FALSE && is_map_cdiag == PETSC_FALSE)) {
     PetscCall(MatTransposeMatMult(map, map, MAT_INITIAL_MATRIX, PETSC_DETERMINE, H));
-  } else if (!is_uH_diag && !is_uH_cdiag && is_map_cdiag) {
+  } else if (is_uH_diag == PETSC_FALSE && is_uH_cdiag == PETSC_FALSE && is_map_cdiag == PETSC_TRUE) {
     PetscScalar cc;
 
     PetscCall(MatConstantDiagonalGetConstant(map, &cc));
@@ -484,7 +484,7 @@ PETSC_INTERN PetscErrorCode TaoTermMappingCreateHessianMatrices(TaoTermMapping *
   mH    = mt->_mapped_H;
   mHpre = mt->_mapped_Hpre;
   PetscCall(PetscObjectTypeCompare((PetscObject)mt->term, TAOTERMSUM, &is_sum));
-  if (is_sum && mt->map) PetscCall(PetscInfo(mt->term, "%s: TaoTermType is TAOTERMSUM, but Map is given. Ignoring it.\n", ((PetscObject)mt->term)->prefix));
+  if (is_sum == PETSC_TRUE && mt->map) PetscCall(PetscInfo(mt->term, "%s: TaoTermType is TAOTERMSUM, but Map is given. Ignoring it.\n", ((PetscObject)mt->term)->prefix));
   PetscCheck(H, PetscObjectComm((PetscObject)mt->term), PETSC_ERR_SUP, "TaoTermMappingCreateHessianMatrices does not take NULL input for H");
   PetscCheck(Hpre, PetscObjectComm((PetscObject)mt->term), PETSC_ERR_SUP, "TaoTermMappingCreateHessianMatrices does not take NULL input Hpre");
   if (!mt->map) {

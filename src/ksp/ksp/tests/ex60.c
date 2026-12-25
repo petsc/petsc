@@ -70,7 +70,7 @@ int main(int argc, char **args)
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PCSetType(pc, PCASM));
   /* Setup ASM by hand */
-  if (userSubdomains) {
+  if (userSubdomains == PETSC_TRUE) {
     IS        is;
     PetscInt *rows;
 

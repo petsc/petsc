@@ -8,7 +8,7 @@ PetscErrorCode DMSwarmDataFieldStringInList(const char name[], const PetscInt N,
   for (PetscInt i = 0; i < N; ++i) {
     PetscBool flg;
     PetscCall(PetscStrcmp(name, gfield[i]->name, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       *val = PETSC_TRUE;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -23,7 +23,7 @@ PetscErrorCode DMSwarmDataFieldStringFindInList(const char name[], const PetscIn
   for (PetscInt i = 0; i < N; ++i) {
     PetscBool flg;
     PetscCall(PetscStrcmp(name, gfield[i]->name, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       *index = i;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -103,7 +103,7 @@ PetscErrorCode DMSwarmDataBucketQueryForActiveFields(DMSwarmDataBucket db, Petsc
   PetscFunctionBegin;
   *any_active_fields = PETSC_FALSE;
   for (f = 0; f < db->nfields; ++f) {
-    if (db->field[f]->active) {
+    if (db->field[f]->active == PETSC_TRUE) {
       *any_active_fields = PETSC_TRUE;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -172,7 +172,7 @@ PetscErrorCode DMSwarmDataBucketGetDMSwarmDataFieldIdByName(DMSwarmDataBucket db
   PetscFunctionBegin;
   *idx = -1;
   PetscCall(DMSwarmDataFieldStringInList(name, db->nfields, (const DMSwarmDataField *)db->field, &found));
-  PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot find DMSwarmDataField with name %s", name);
+  PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot find DMSwarmDataField with name %s", name);
   PetscCall(DMSwarmDataFieldStringFindInList(name, db->nfields, (const DMSwarmDataField *)db->field, idx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -203,7 +203,7 @@ PetscErrorCode DMSwarmDataBucketGetDMSwarmDataFieldByName(DMSwarmDataBucket db, 
 
   PetscFunctionBegin;
   PetscCall(DMSwarmDataFieldStringInList(name, db->nfields, (const DMSwarmDataField *)db->field, &found));
-  PetscCheck(found, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot find DMSwarmDataField with name %s", name);
+  PetscCheck(found == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot find DMSwarmDataField with name %s", name);
   PetscCall(DMSwarmDataFieldStringFindInList(name, db->nfields, (const DMSwarmDataField *)db->field, &idx));
   *gfield = db->field[idx];
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -292,7 +292,7 @@ PetscErrorCode DMSwarmDataBucketSetSizes(DMSwarmDataBucket db, const PetscInt L,
   PetscFunctionBegin;
   PetscCheck(db->finalised != PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_USER, "You must call DMSwarmDataBucketFinalize() before DMSwarmDataBucketSetSizes()");
   PetscCall(DMSwarmDataBucketQueryForActiveFields(db, &any_active_fields));
-  PetscCheck(!any_active_fields, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot safely re-size as at least one DMSwarmDataField is currently being accessed");
+  PetscCheck(any_active_fields == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot safely re-size as at least one DMSwarmDataField is currently being accessed");
 
   current_allocated = db->allocated;
   current_used      = PetscMax(db->L, 0);
@@ -378,7 +378,7 @@ PetscErrorCode DMSwarmDataBucketGetDMSwarmDataFields(DMSwarmDataBucket db, Petsc
 PetscErrorCode DMSwarmDataFieldGetAccess(const DMSwarmDataField gfield)
 {
   PetscFunctionBegin;
-  PetscCheck(!gfield->active, PETSC_COMM_SELF, PETSC_ERR_USER, "Field \"%s\" is already active. You must call DMSwarmDataFieldRestoreAccess()", gfield->name);
+  PetscCheck(gfield->active == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_USER, "Field \"%s\" is already active. You must call DMSwarmDataFieldRestoreAccess()", gfield->name);
   gfield->active = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -560,7 +560,7 @@ PetscErrorCode DMSwarmDataBucketRemovePointAtIndex(const DMSwarmDataBucket db, c
   PetscCheck(index < db->allocated, PETSC_COMM_SELF, PETSC_ERR_USER, "index must be < %" PetscInt_FMT, db->L + db->buffer);
 #endif
   PetscCall(DMSwarmDataBucketQueryForActiveFields(db, &any_active_fields));
-  PetscCheck(!any_active_fields, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot safely remove point as at least one DMSwarmDataField is currently being accessed");
+  PetscCheck(any_active_fields == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot safely remove point as at least one DMSwarmDataField is currently being accessed");
   if (index >= db->L) { /* this point is not in the list - no need to error, but I will anyway */
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_USER, "You should not be trying to remove point at index=%" PetscInt_FMT " since it's < db->L = %" PetscInt_FMT, index, db->L);
   }

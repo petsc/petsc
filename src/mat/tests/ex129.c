@@ -33,7 +33,7 @@ static PetscErrorCode CheckInf(Mat X, const char name[])
   PetscCall(MatDenseGetArrayRead(X, &x));
   for (j = 0; j < N; j++)
     for (i = 0; i < m; i++)
-      PetscCheck(PetscIsInfReal(PetscRealPart(x[i + j * lda])) && PetscRealPart(x[i + j * lda]) > 0.0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "%s left entry (%" PetscInt_FMT ",%" PetscInt_FMT ") unflagged after a failed factorization", name, i, j);
+      PetscCheck(PetscIsInfReal(PetscRealPart(x[i + j * lda])) == PETSC_TRUE && PetscRealPart(x[i + j * lda]) > 0.0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "%s left entry (%" PetscInt_FMT ",%" PetscInt_FMT ") unflagged after a failed factorization", name, i, j);
   PetscCall(MatDenseRestoreArrayRead(X, &x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -74,7 +74,7 @@ static PetscErrorCode TestZeroPivot(PetscInt n, PetscInt nrhs)
   /* the reference behaviour that the block solves must reproduce */
   PetscCall(MatSolve(F, b, x));
   PetscCall(VecGetArrayRead(x, &xx));
-  for (i = 0; i < n; i++) PetscCheck(PetscIsInfReal(PetscRealPart(xx[i])) && PetscRealPart(xx[i]) > 0.0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatSolve() left entry %" PetscInt_FMT " unflagged after a failed factorization", i);
+  for (i = 0; i < n; i++) PetscCheck(PetscIsInfReal(PetscRealPart(xx[i])) == PETSC_TRUE && PetscRealPart(xx[i]) > 0.0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatSolve() left entry %" PetscInt_FMT " unflagged after a failed factorization", i);
   PetscCall(VecRestoreArrayRead(x, &xx));
 
   PetscCall(MatMatSolve(F, B, X));
@@ -148,7 +148,7 @@ int main(int argc, char **args)
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-inplacelu", &InplaceLU, NULL));
   PetscCall(MatFactorInfoInitialize(&info));
-  if (!InplaceLU) {
+  if (InplaceLU == PETSC_FALSE) {
     PetscCall(MatGetFactor(A, MATSOLVERPETSC, MAT_FACTOR_LU, &F));
     info.fill = 5.0;
     PetscCall(MatLUFactorSymbolic(F, A, perm, iperm, &info));

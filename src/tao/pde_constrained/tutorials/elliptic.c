@@ -257,7 +257,7 @@ PetscErrorCode FormJacobianState(Tao tao, Vec X, Mat J, Mat JPre, Mat JInv, void
   PetscCall(MatMult(user->Av, user->uwork, user->Av_u));
   PetscCall(VecCopy(user->Av_u, user->Swork));
   PetscCall(VecReciprocal(user->Swork));
-  if (user->use_ptap) {
+  if (user->use_ptap == PETSC_TRUE) {
     PetscCall(MatDiagonalSet(user->Diag, user->Swork, INSERT_VALUES));
     PetscCall(MatPtAP(user->Diag, user->Grad, MAT_REUSE_MATRIX, 1.0, &user->DSG));
   } else {
@@ -894,7 +894,7 @@ PetscErrorCode EllipticInitialize(AppCtx *user)
   PetscCall(MatScale(user->L, PetscPowScalar(h, 1.5)));
 
   /* Generate Div matrix */
-  if (!user->use_ptap) {
+  if (user->use_ptap == PETSC_FALSE) {
     /* Generate Div matrix */
     PetscCall(MatCreate(PETSC_COMM_WORLD, &user->Div));
     PetscCall(MatSetSizes(user->Div, ysubnlocal, PETSC_DECIDE, n, m));
@@ -976,7 +976,7 @@ PetscErrorCode EllipticInitialize(AppCtx *user)
   /* Next form DSG = Div*S*Grad */
   PetscCall(VecCopy(user->Av_u, user->Swork));
   PetscCall(VecReciprocal(user->Swork));
-  if (user->use_ptap) {
+  if (user->use_ptap == PETSC_TRUE) {
     PetscCall(MatDiagonalSet(user->Diag, user->Swork, INSERT_VALUES));
     PetscCall(MatPtAP(user->Diag, user->Grad, MAT_INITIAL_MATRIX, 1.0, &user->DSG));
   } else {
@@ -1035,7 +1035,7 @@ PetscErrorCode EllipticInitialize(AppCtx *user)
   /* Next update DSG = Div*S*Grad  with user->u */
   PetscCall(VecCopy(user->Av_u, user->Swork));
   PetscCall(VecReciprocal(user->Swork));
-  if (user->use_ptap) {
+  if (user->use_ptap == PETSC_TRUE) {
     PetscCall(MatDiagonalSet(user->Diag, user->Swork, INSERT_VALUES));
     PetscCall(MatPtAP(user->Diag, user->Grad, MAT_REUSE_MATRIX, 1.0, &user->DSG));
   } else {
@@ -1168,13 +1168,13 @@ PetscErrorCode EllipticDestroy(AppCtx *user)
   PetscCall(KSPDestroy(&user->solver));
   PetscCall(MatDestroy(&user->Q));
   PetscCall(MatDestroy(&user->MQ));
-  if (!user->use_ptap) {
+  if (user->use_ptap == PETSC_FALSE) {
     PetscCall(MatDestroy(&user->Div));
     PetscCall(MatDestroy(&user->Divwork));
   } else {
     PetscCall(MatDestroy(&user->Diag));
   }
-  if (user->use_lrc) PetscCall(MatDestroy(&user->Ones));
+  if (user->use_lrc == PETSC_TRUE) PetscCall(MatDestroy(&user->Ones));
 
   PetscCall(MatDestroy(&user->Grad));
   PetscCall(MatDestroy(&user->Av));
@@ -1219,7 +1219,7 @@ PetscErrorCode EllipticDestroy(AppCtx *user)
   }
   PetscCall(PetscFree(user->yi_scatter));
   PetscCall(PetscFree(user->di_scatter));
-  if (user->use_lrc) {
+  if (user->use_lrc == PETSC_TRUE) {
     PetscCall(PetscFree(user->ones));
     PetscCall(MatDestroy(&user->Ones));
   }

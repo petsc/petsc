@@ -240,7 +240,7 @@ static PetscErrorCode TransformCoordinates(DM dm, AppCtx *user)
   PetscInt     vStart, vEnd, v;
 
   PetscFunctionBeginUser;
-  if (user->nonaffineCoords) {
+  if (user->nonaffineCoords == PETSC_TRUE) {
     /* x' = r^(1/p) (x/r), y' = r^(1/p) (y/r), z' = z */
     PetscCall(DMGetCoordinateSection(dm, &coordSection));
     PetscCall(DMGetCoordinatesLocal(dm, &coordinates));
@@ -268,7 +268,7 @@ static PetscErrorCode TransformCoordinates(DM dm, AppCtx *user)
     }
     PetscCall(VecRestoreArray(coordinates, &coords));
   }
-  if (user->shearCoords) {
+  if (user->shearCoords == PETSC_TRUE) {
     /* x' = x + m y + m z, y' = y + m z,  z' = z */
     PetscCall(DMGetCoordinateSection(dm, &coordSection));
     PetscCall(DMGetCoordinatesLocal(dm, &coordinates));
@@ -303,7 +303,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
   PetscBool simplex;
 
   PetscFunctionBeginUser;
-  if (user->useDA) {
+  if (user->useDA == PETSC_TRUE) {
     switch (dim) {
     case 2:
       PetscCall(DMDACreate2d(comm, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_BOX, 2, 2, PETSC_DETERMINE, PETSC_DETERMINE, 1, 1, NULL, NULL, dm));
@@ -324,7 +324,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscCall(DMGetDimension(*dm, &dim));
     PetscCall(DMPlexIsSimplex(*dm, &simplex));
     PetscCallMPI(MPI_Bcast(&simplex, 1, MPI_C_BOOL, 0, comm));
-    if (user->tree) {
+    if (user->tree == PETSC_TRUE) {
       DM refTree, ncdm = NULL;
 
       PetscCall(DMPlexCreateDefaultReferenceTree(comm, dim, simplex, &refTree));
@@ -348,7 +348,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
     PetscCall(DMPlexDistributeSetDefault(*dm, PETSC_FALSE));
     PetscCall(DMSetFromOptions(*dm));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)*dm, NULL));
-    if (simplex) PetscCall(PetscObjectSetName((PetscObject)*dm, "Simplicial Mesh"));
+    if (simplex == PETSC_TRUE) PetscCall(PetscObjectSetName((PetscObject)*dm, "Simplicial Mesh"));
     else PetscCall(PetscObjectSetName((PetscObject)*dm, "Hexahedral Mesh"));
   }
   PetscCall(DMSetFromOptions(*dm));
@@ -388,7 +388,7 @@ static void symmetric_gradient_inner_product(PetscInt dim, PetscInt Nf, PetscInt
 static PetscErrorCode SetupSection(DM dm, AppCtx *user)
 {
   PetscFunctionBeginUser;
-  if (user->constraints) {
+  if (user->constraints == PETSC_TRUE) {
     /* test local constraints */
     DM           coordDM;
     PetscInt     fStart, fEnd, f, vStart, vEnd, v;
@@ -445,7 +445,7 @@ static PetscErrorCode SetupSection(DM dm, AppCtx *user)
   PetscCall(DMSetNumFields(dm, 1));
   PetscCall(DMSetField(dm, 0, NULL, (PetscObject)user->fe));
   PetscCall(DMCreateDS(dm));
-  if (user->constraints) {
+  if (user->constraints == PETSC_TRUE) {
     /* test getting local constraint matrix that matches section */
     PetscSection aSec;
     IS           aIS;
@@ -520,7 +520,7 @@ static PetscErrorCode SetupSection(DM dm, AppCtx *user)
 static PetscErrorCode TestFEJacobian(DM dm, AppCtx *user)
 {
   PetscFunctionBeginUser;
-  if (!user->useDA) {
+  if (user->useDA == PETSC_FALSE) {
     Vec          local;
     const Vec   *vecs;
     Mat          E;
@@ -561,7 +561,7 @@ static PetscErrorCode TestFEJacobian(DM dm, AppCtx *user)
     PetscCall(VecDestroy(&localX));
     PetscCall(VecDestroy(&res));
     PetscCall(MatNullSpaceTest(sp, E, &isNullSpace));
-    if (isNullSpace) {
+    if (isNullSpace == PETSC_TRUE) {
       PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "Symmetric gradient null space: PASS\n"));
     } else {
       PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "Symmetric gradient null space: FAIL\n"));
@@ -754,7 +754,7 @@ static PetscErrorCode CheckFunctions(DM dm, PetscInt order, AppCtx *user)
   /* Setup functions to approximate */
   switch (order) {
   case 0:
-    if (user->RT) {
+    if (user->RT == PETSC_TRUE) {
       exactFuncs[0]    = rt0;
       exactFuncDers[0] = rt0Der;
     } else {
@@ -763,7 +763,7 @@ static PetscErrorCode CheckFunctions(DM dm, PetscInt order, AppCtx *user)
     }
     break;
   case 1:
-    if (user->RT) {
+    if (user->RT == PETSC_TRUE) {
       exactFuncs[0]    = rt1;
       exactFuncDers[0] = rt1Der;
     } else {
@@ -814,12 +814,12 @@ static PetscErrorCode CheckInterpolation(DM dm, PetscBool checkRestrict, PetscIn
   PetscCall(DMSetCoarseDM(rdm, dm));
   PetscCall(DMGetCoordinatesLocalSetUp(rdm));
   PetscCall(DMPlexSetRegularRefinement(rdm, user->convRefine));
-  if (user->tree) {
+  if (user->tree == PETSC_TRUE) {
     DM refTree;
     PetscCall(DMPlexGetReferenceTree(dm, &refTree));
     PetscCall(DMPlexSetReferenceTree(rdm, refTree));
   }
-  if (user->useDA) PetscCall(DMDASetVertexCoordinates(rdm, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0));
+  if (user->useDA == PETSC_TRUE) PetscCall(DMDASetVertexCoordinates(rdm, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0));
   PetscCall(SetupSection(rdm, user));
   /* Setup functions to approximate */
   switch (order) {
@@ -842,8 +842,8 @@ static PetscErrorCode CheckInterpolation(DM dm, PetscBool checkRestrict, PetscIn
   default:
     SETERRQ(comm, PETSC_ERR_ARG_OUTOFRANGE, "Could not determine functions to test for dimension %" PetscInt_FMT " order %" PetscInt_FMT, dim, order);
   }
-  idm = checkRestrict ? rdm : dm;
-  fdm = checkRestrict ? dm : rdm;
+  idm = checkRestrict == PETSC_TRUE ? rdm : dm;
+  fdm = checkRestrict == PETSC_TRUE ? dm : rdm;
   PetscCall(DMGetGlobalVector(idm, &iu));
   PetscCall(DMGetGlobalVector(fdm, &fu));
   PetscCall(DMSetApplicationContext(dm, user));
@@ -852,7 +852,7 @@ static PetscErrorCode CheckInterpolation(DM dm, PetscBool checkRestrict, PetscIn
   /* Project function into initial FE function space */
   PetscCall(DMProjectFunction(idm, 0.0, exactFuncs, exactCtxs, INSERT_ALL_VALUES, iu));
   /* Interpolate function into final FE function space */
-  if (checkRestrict) {
+  if (checkRestrict == PETSC_TRUE) {
     PetscCall(MatRestrict(Interp, iu, fu));
     PetscCall(VecPointwiseMult(fu, scaling, fu));
   } else PetscCall(MatInterpolate(Interp, iu, fu));
@@ -884,12 +884,12 @@ static PetscErrorCode CheckConvergence(DM dm, PetscInt Nr, AppCtx *user)
   double    p;
 
   PetscFunctionBeginUser;
-  if (!user->convergence) PetscFunctionReturn(PETSC_SUCCESS);
+  if (user->convergence == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   exactCtxs[0] = user;
   exactCtxs[1] = user;
   exactCtxs[2] = user;
   PetscCall(PetscObjectReference((PetscObject)odm));
-  if (!user->convRefine) {
+  if (user->convRefine == PETSC_FALSE) {
     for (r = 0; r < Nr; ++r) {
       PetscCall(DMRefine(odm, PetscObjectComm((PetscObject)dm), &rdm));
       PetscCall(DMDestroy(&odm));
@@ -898,10 +898,10 @@ static PetscErrorCode CheckConvergence(DM dm, PetscInt Nr, AppCtx *user)
     PetscCall(SetupSection(odm, user));
   }
   PetscCall(ComputeError(odm, exactFuncs, exactFuncDers, exactCtxs, &errorOld, &errorDerOld, user));
-  if (user->convRefine) {
+  if (user->convRefine == PETSC_TRUE) {
     for (r = 0; r < Nr; ++r) {
       PetscCall(DMRefine(odm, PetscObjectComm((PetscObject)dm), &rdm));
-      if (user->useDA) PetscCall(DMDASetVertexCoordinates(rdm, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0));
+      if (user->useDA == PETSC_TRUE) PetscCall(DMDASetVertexCoordinates(rdm, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0));
       PetscCall(SetupSection(rdm, user));
       PetscCall(ComputeError(rdm, exactFuncs, exactFuncDers, exactCtxs, &error, &errorDer, user));
       p = PetscLog2Real(errorOld / error);
@@ -919,7 +919,7 @@ static PetscErrorCode CheckConvergence(DM dm, PetscInt Nr, AppCtx *user)
     lenOld = cEnd - cStart;
     for (c = 0; c < Nr; ++c) {
       PetscCall(DMCoarsen(odm, PetscObjectComm((PetscObject)dm), &cdm));
-      if (user->useDA) PetscCall(DMDASetVertexCoordinates(cdm, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0));
+      if (user->useDA == PETSC_TRUE) PetscCall(DMDASetVertexCoordinates(cdm, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0));
       PetscCall(SetupSection(cdm, user));
       PetscCall(ComputeError(cdm, exactFuncs, exactFuncDers, exactCtxs, &error, &errorDer, user));
       /* PetscCall(ComputeLongestEdge(cdm, &len)); */
@@ -953,7 +953,7 @@ int main(int argc, char **argv)
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(ProcessOptions(PETSC_COMM_WORLD, &user));
   PetscCall(CreateMesh(PETSC_COMM_WORLD, &user, &dm));
-  if (!user.useDA) {
+  if (user.useDA == PETSC_FALSE) {
     PetscCall(DMGetDimension(dm, &dim));
     PetscCall(DMPlexIsSimplex(dm, &simplex));
   }
@@ -961,9 +961,9 @@ int main(int argc, char **argv)
   user.numComponents = user.numComponents < 0 ? dim : user.numComponents;
   PetscCall(PetscFECreateDefault(PETSC_COMM_WORLD, dim, user.numComponents, simplex, NULL, user.qorder, &user.fe));
   PetscCall(SetupSection(dm, &user));
-  if (user.testFEjacobian) PetscCall(TestFEJacobian(dm, &user));
-  if (user.testFVgrad) PetscCall(TestFVGrad(dm, &user));
-  if (user.testInjector) PetscCall(TestInjector(dm, &user));
+  if (user.testFEjacobian == PETSC_TRUE) PetscCall(TestFEJacobian(dm, &user));
+  if (user.testFVgrad == PETSC_TRUE) PetscCall(TestFVGrad(dm, &user));
+  if (user.testInjector == PETSC_TRUE) PetscCall(TestInjector(dm, &user));
   PetscCall(CheckFunctions(dm, user.porder, &user));
   {
     PetscDualSpace dsp;

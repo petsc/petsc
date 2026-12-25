@@ -150,7 +150,7 @@ PetscErrorCode DMPlexMetricSetUniform(DM dm, PetscBool uniform)
   PetscFunctionBegin;
   if (!plex->metricCtx) PetscCall(DMPlexMetricSetFromOptions(dm));
   plex->metricCtx->uniform = uniform;
-  if (uniform) plex->metricCtx->isotropic = uniform;
+  if (uniform == PETSC_TRUE) plex->metricCtx->isotropic = uniform;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -941,15 +941,15 @@ PetscErrorCode DMPlexMetricCreate(DM dm, PetscInt f, Vec *metric)
   Nd = coordDim * coordDim;
   PetscCall(DMPlexMetricIsUniform(dm, &uniform));
   PetscCall(DMPlexMetricIsIsotropic(dm, &isotropic));
-  if (uniform) {
+  if (uniform == PETSC_TRUE) {
     MPI_Comm comm;
 
     PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
-    PetscCheck(isotropic, comm, PETSC_ERR_SUP, "Uniform anisotropic metrics not supported");
+    PetscCheck(isotropic == PETSC_TRUE, comm, PETSC_ERR_SUP, "Uniform anisotropic metrics not supported");
     PetscCall(VecCreate(comm, metric));
     PetscCall(VecSetSizes(*metric, 1, PETSC_DECIDE));
     PetscCall(VecSetFromOptions(*metric));
-  } else if (isotropic) PetscCall(DMPlexP1FieldCreate_Private(dm, f, 1, metric));
+  } else if (isotropic == PETSC_TRUE) PetscCall(DMPlexP1FieldCreate_Private(dm, f, 1, metric));
   else PetscCall(DMPlexP1FieldCreate_Private(dm, f, Nd, metric));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1053,7 +1053,7 @@ PetscErrorCode DMPlexMetricDeterminantCreate(DM dm, PetscInt f, Vec *determinant
   PetscFunctionBegin;
   PetscCall(DMPlexMetricIsUniform(dm, &uniform));
   PetscCall(DMClone(dm, dmDet));
-  if (uniform) {
+  if (uniform == PETSC_TRUE) {
     MPI_Comm comm;
 
     PetscCall(PetscObjectGetComm((PetscObject)*dmDet, &comm));
@@ -1176,14 +1176,14 @@ PetscErrorCode DMPlexMetricEnforceSPD(DM dm, Vec metricIn, PetscBool restrictSiz
 
   /* Extract metadata from dm */
   PetscCall(DMGetDimension(dm, &dim));
-  if (restrictSizes) {
+  if (restrictSizes == PETSC_TRUE) {
     PetscCall(DMPlexMetricGetMinimumMagnitude(dm, &h_min));
     PetscCall(DMPlexMetricGetMaximumMagnitude(dm, &h_max));
     h_min = PetscMax(h_min, 1.0e-30);
     h_max = PetscMin(h_max, 1.0e+30);
     PetscCheck(h_min < h_max, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Minimum metric magnitude should be smaller than maximum metric magnitude");
   }
-  if (restrictAnisotropy) {
+  if (restrictAnisotropy == PETSC_TRUE) {
     PetscCall(DMPlexMetricGetMaximumAnisotropy(dm, &a_max));
     a_max = PetscMin(a_max, 1.0e+30);
   }
@@ -1195,8 +1195,8 @@ PetscErrorCode DMPlexMetricEnforceSPD(DM dm, Vec metricIn, PetscBool restrictSiz
   PetscCall(VecGetArray(metricOut, &met));
   PetscCall(DMPlexMetricIsUniform(dm, &uniform));
   PetscCall(DMPlexMetricIsIsotropic(dm, &isotropic));
-  if (uniform) {
-    PetscCheck(isotropic, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Uniform anisotropic metrics cannot exist");
+  if (uniform == PETSC_TRUE) {
+    PetscCheck(isotropic == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Uniform anisotropic metrics cannot exist");
 
     /* Uniform case */
     PetscCall(VecGetArray(determinant, &det));
@@ -1206,7 +1206,7 @@ PetscErrorCode DMPlexMetricEnforceSPD(DM dm, Vec metricIn, PetscBool restrictSiz
     /* Spatially varying case */
     PetscInt nrow;
 
-    if (isotropic) nrow = 1;
+    if (isotropic == PETSC_TRUE) nrow = 1;
     else nrow = dim;
     PetscCall(VecGetDM(determinant, &dmDet));
     PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
@@ -1277,19 +1277,19 @@ PetscErrorCode DMPlexMetricNormalize(DM dm, Vec metricIn, PetscBool restrictSize
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMPlexMetricIsUniform(dm, &uniform));
   PetscCall(DMPlexMetricIsIsotropic(dm, &isotropic));
-  if (isotropic) Nd = 1;
+  if (isotropic == PETSC_TRUE) Nd = 1;
   else Nd = dim * dim;
 
   /* Set up metric and ensure it is SPD */
   PetscCall(DMPlexMetricRestrictAnisotropyFirst(dm, &restrictAnisotropyFirst));
-  PetscCall(DMPlexMetricEnforceSPD(dm, metricIn, PETSC_FALSE, (PetscBool)(restrictAnisotropy && restrictAnisotropyFirst), metricOut, determinant));
+  PetscCall(DMPlexMetricEnforceSPD(dm, metricIn, PETSC_FALSE, (PetscBool)(restrictAnisotropy == PETSC_TRUE && restrictAnisotropyFirst == PETSC_TRUE), metricOut, determinant));
 
   /* Compute global normalization factor */
   PetscCall(DMPlexMetricGetTargetComplexity(dm, &target));
   PetscCall(DMPlexMetricGetNormalizationOrder(dm, &p));
   constants[0] = p;
-  if (uniform) {
-    PetscCheck(isotropic, comm, PETSC_ERR_SUP, "Uniform anisotropic metrics not supported");
+  if (uniform == PETSC_TRUE) {
+    PetscCheck(isotropic == PETSC_TRUE, comm, PETSC_ERR_SUP, "Uniform anisotropic metrics not supported");
     DM  dmTmp;
     Vec tmp;
 
@@ -1316,28 +1316,28 @@ PetscErrorCode DMPlexMetricNormalize(DM dm, Vec metricIn, PetscBool restrictSize
   factGlob = PetscPowReal(target / realIntegral, 2.0 / dim);
 
   /* Apply local scaling */
-  if (restrictSizes) {
+  if (restrictSizes == PETSC_TRUE) {
     PetscCall(DMPlexMetricGetMinimumMagnitude(dm, &h_min));
     PetscCall(DMPlexMetricGetMaximumMagnitude(dm, &h_max));
     h_min = PetscMax(h_min, 1.0e-30);
     h_max = PetscMin(h_max, 1.0e+30);
     PetscCheck(h_min < h_max, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Minimum metric magnitude should be smaller than maximum metric magnitude");
   }
-  if (restrictAnisotropy && !restrictAnisotropyFirst) {
+  if (restrictAnisotropy == PETSC_TRUE && restrictAnisotropyFirst == PETSC_FALSE) {
     PetscCall(DMPlexMetricGetMaximumAnisotropy(dm, &a_max));
     a_max = PetscMin(a_max, 1.0e+30);
   }
   PetscCall(VecGetArray(metricOut, &met));
   PetscCall(VecGetArray(determinant, &det));
-  if (uniform) {
+  if (uniform == PETSC_TRUE) {
     /* Uniform case */
     met[0] *= factGlob * PetscPowReal(PetscAbsScalar(det[0]), -1.0 / (2 * p + dim));
-    if (restrictSizes) PetscCall(DMPlexMetricModify_Private(1, h_min, h_max, a_max, met, det));
+    if (restrictSizes == PETSC_TRUE) PetscCall(DMPlexMetricModify_Private(1, h_min, h_max, a_max, met, det));
   } else {
     /* Spatially varying case */
     PetscInt nrow;
 
-    if (isotropic) nrow = 1;
+    if (isotropic == PETSC_TRUE) nrow = 1;
     else nrow = dim;
     PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
     PetscCall(VecGetDM(determinant, &dmDet));
@@ -1348,7 +1348,7 @@ PetscErrorCode DMPlexMetricNormalize(DM dm, Vec metricIn, PetscBool restrictSize
       PetscCall(DMPlexPointLocalRef(dmDet, v, det, &detM));
       fact = factGlob * PetscPowReal(PetscAbsScalar(detM[0]), -1.0 / (2 * p + dim));
       for (i = 0; i < Nd; ++i) Mp[i] *= fact;
-      if (restrictSizes) PetscCall(DMPlexMetricModify_Private(nrow, h_min, h_max, a_max, Mp, detM));
+      if (restrictSizes == PETSC_TRUE) PetscCall(DMPlexMetricModify_Private(nrow, h_min, h_max, a_max, Mp, detM));
     }
   }
   PetscCall(VecRestoreArray(determinant, &det));
@@ -1408,7 +1408,7 @@ PetscErrorCode DMPlexMetricAverage(DM dm, PetscInt numMetrics, PetscReal weights
 
   /* Compute metric average */
   for (i = 0; i < numMetrics; ++i) PetscCall(VecAXPY(metricAvg, weights[i], metrics[i]));
-  if (!haveWeights) PetscCall(PetscFree(weights));
+  if (haveWeights == PETSC_FALSE) PetscCall(PetscFree(weights));
 
   PetscCall(PetscLogEventEnd(DMPLEX_MetricAverage, 0, 0, 0, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1608,7 +1608,7 @@ PetscErrorCode DMPlexMetricIntersection(DM dm, PetscInt numMetrics, Vec metrics[
   /* Intersect subsequent metrics in turn */
   PetscCall(DMPlexMetricIsUniform(dm, &uniform));
   PetscCall(DMPlexMetricIsIsotropic(dm, &isotropic));
-  if (uniform) {
+  if (uniform == PETSC_TRUE) {
     /* Uniform case */
     PetscCall(VecGetArray(metricInt, &met));
     for (i = 1; i < numMetrics; ++i) {
@@ -1623,7 +1623,7 @@ PetscErrorCode DMPlexMetricIntersection(DM dm, PetscInt numMetrics, Vec metrics[
     PetscScalar *M, *Mi;
 
     PetscCall(DMGetDimension(dm, &dim));
-    if (isotropic) nrow = 1;
+    if (isotropic == PETSC_TRUE) nrow = 1;
     else nrow = dim;
     PetscCall(DMPlexGetDepthStratum(dm, 0, &vStart, &vEnd));
     PetscCall(VecGetArray(metricInt, &met));

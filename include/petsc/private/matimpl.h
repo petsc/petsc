@@ -322,7 +322,7 @@ extern void MatCheckProduct(Tm, int);
 #else /* PETSC_CLANG_STATIC_ANALYZER */
   #define MatCheckPreallocated(A, arg) \
     do { \
-      if (!(A)->preallocated) PetscCall(MatSetUp(A)); \
+      if ((A)->preallocated == PETSC_FALSE) PetscCall(MatSetUp(A)); \
     } while (0)
 
   #if PetscDefined(USE_DEBUG)
@@ -827,7 +827,7 @@ static inline PetscErrorCode MatPivotCheck_nz(PETSC_UNUSED Mat mat, const MatFac
   PetscReal _zero = info->zeropivot * _rs;
 
   PetscFunctionBegin;
-  if (PetscAbsScalar(sctx->pv) <= _zero && !PetscIsNanScalar(sctx->pv)) {
+  if (PetscAbsScalar(sctx->pv) <= _zero && PetscIsNanScalar(sctx->pv) == PETSC_FALSE) {
     /* force |diag| > zeropivot*rs */
     if (!sctx->nshift) sctx->shift_amount = info->shiftamount;
     else sctx->shift_amount *= 2.0;
@@ -845,7 +845,7 @@ static inline PetscErrorCode MatPivotCheck_pd(PETSC_UNUSED Mat mat, const MatFac
   PetscReal _zero = info->zeropivot * _rs;
 
   PetscFunctionBegin;
-  if (PetscRealPart(sctx->pv) <= _zero && !PetscIsNanScalar(sctx->pv)) {
+  if (PetscRealPart(sctx->pv) <= _zero && PetscIsNanScalar(sctx->pv) == PETSC_FALSE) {
     /* force matfactor to be diagonally dominant */
     if (sctx->nshift == sctx->nshift_max) {
       sctx->shift_fraction = sctx->shift_hi;
@@ -867,7 +867,7 @@ static inline PetscErrorCode MatPivotCheck_inblocks(PETSC_UNUSED Mat mat, const 
   PetscReal _zero = info->zeropivot;
 
   PetscFunctionBegin;
-  if (PetscAbsScalar(sctx->pv) <= _zero && !PetscIsNanScalar(sctx->pv)) {
+  if (PetscAbsScalar(sctx->pv) <= _zero && PetscIsNanScalar(sctx->pv) == PETSC_FALSE) {
     sctx->pv += info->shiftamount;
     sctx->shift_amount = 0.0;
     sctx->nshift++;
@@ -882,8 +882,8 @@ static inline PetscErrorCode MatPivotCheck_none(Mat fact, Mat mat, const MatFact
 
   PetscFunctionBegin;
   sctx->newshift = PETSC_FALSE;
-  if (PetscAbsScalar(sctx->pv) <= _zero && !PetscIsNanScalar(sctx->pv)) {
-    PetscCheck(!mat->erroriffailure, PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot row %" PetscInt_FMT " value %g tolerance %g", row, (double)PetscAbsScalar(sctx->pv), (double)_zero);
+  if (PetscAbsScalar(sctx->pv) <= _zero && PetscIsNanScalar(sctx->pv) == PETSC_FALSE) {
+    PetscCheck(mat->erroriffailure == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot row %" PetscInt_FMT " value %g tolerance %g", row, (double)PetscAbsScalar(sctx->pv), (double)_zero);
     PetscCall(PetscInfo(mat, "Detected zero pivot in factorization in row %" PetscInt_FMT " value %g tolerance %g\n", row, (double)PetscAbsScalar(sctx->pv), (double)_zero));
     fact->factorerrortype             = MAT_FACTOR_NUMERIC_ZEROPIVOT;
     fact->factorerror_zeropivot_value = PetscAbsScalar(sctx->pv);
@@ -923,7 +923,7 @@ static inline PetscErrorCode PetscLLInsertLocation_Private(PetscBool assume_sort
 
   PetscFunctionBegin;
   /* start from the beginning if entry < previous entry */
-  if (!assume_sorted && k && entry < *lnkdata) *lnkdata = idx_start;
+  if (assume_sorted == PETSC_FALSE && k && entry < *lnkdata) *lnkdata = idx_start;
   /* search for insertion location */
   do {
     location = *lnkdata;
@@ -1022,7 +1022,7 @@ static inline PetscErrorCode PetscLLAddSorted_new(PetscInt nidx, PetscInt *indic
   PetscInt lnkdata = idx_start;
 
   PetscFunctionBegin;
-  if (*lnk_empty) {
+  if (*lnk_empty == PETSC_TRUE) {
     for (PetscInt k = 0; k < nidx; ++k) {
       const PetscInt entry = indices[k], location = lnkdata;
 
@@ -1881,7 +1881,7 @@ PETSC_EXTERN PetscLogEvent MAT_HIPCopyToGPU;
                 break; \
               } \
             } \
-            if (!found) { \
+            if (found == PETSC_FALSE) { \
               a->diagDense        = PETSC_FALSE; \
               *diagDense          = a->diagDense; \
               a->diagNonzeroState = A->nonzerostate; \
@@ -1902,7 +1902,7 @@ PETSC_EXTERN PetscLogEvent MAT_HIPCopyToGPU;
                 break; \
               } \
             } \
-            if (!found) a->diagDense = PETSC_FALSE; \
+            if (found == PETSC_FALSE) a->diagDense = PETSC_FALSE; \
           } \
         } \
         a->diagNonzeroState = A->nonzerostate; \

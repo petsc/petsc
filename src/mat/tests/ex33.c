@@ -87,7 +87,7 @@ int main(int argc, char **args)
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_mpiderivedtype", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(TestMPIDerivedDataType());
     PetscCall(PetscFinalize());
     return 0;
@@ -95,7 +95,7 @@ int main(int argc, char **args)
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-mem_view", &flg, NULL));
   PetscCall(PetscMemoryGetCurrentUsage(&mem));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscPrintf(MPI_COMM_WORLD, "Before start,"));
     PetscCall(Print_memory(mem));
   }
@@ -103,7 +103,7 @@ int main(int argc, char **args)
   PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, mA, mA, nz, NULL, nz, NULL, &A));
   PetscCall(MatSetRandom(A, NULL));
   PetscCall(PetscMemoryGetCurrentUsage(&mem));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscPrintf(MPI_COMM_WORLD, "After creating A,"));
     PetscCall(Print_memory(mem));
   }
@@ -111,14 +111,14 @@ int main(int argc, char **args)
   PetscCall(MatCreateDense(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, mA, nX, NULL, &X));
   PetscCall(MatSetRandom(X, NULL));
   PetscCall(PetscMemoryGetCurrentUsage(&mem));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscPrintf(MPI_COMM_WORLD, "After creating X,"));
     PetscCall(Print_memory(mem));
   }
 
   PetscCall(MatMatMult(A, X, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &Y));
   PetscCall(PetscMemoryGetCurrentUsage(&mem));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscPrintf(MPI_COMM_WORLD, "After MatMatMult,"));
     PetscCall(Print_memory(mem));
   }
@@ -126,14 +126,14 @@ int main(int argc, char **args)
   /* Test reuse */
   PetscCall(MatMatMult(A, X, MAT_REUSE_MATRIX, PETSC_DETERMINE, &Y));
   PetscCall(PetscMemoryGetCurrentUsage(&mem));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscPrintf(MPI_COMM_WORLD, "After reuse MatMatMult,"));
     PetscCall(Print_memory(mem));
   }
 
   /* Check accuracy */
   PetscCall(MatMatMultEqual(A, X, Y, 10, &flg));
-  PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in MatMatMult()");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in MatMatMult()");
 
   PetscCall(MatDestroy(&A));
   PetscCall(MatDestroy(&X));

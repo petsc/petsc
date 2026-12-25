@@ -37,7 +37,7 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
 
   PetscOptionsBegin(comm, "", "Ephemeral Meshing Options", "DMPLEX");
   PetscCall(PetscOptionsIntArray("-cells", "Cells to mark for transformation", "ex57.c", cells, &Nc, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(DMLabelCreate(comm, "active", &options->active));
     for (PetscInt c = 0; c < Nc; ++c) PetscCall(DMLabelSetValue(options->active, cells[c], DM_ADAPT_REFINE));
   }
@@ -154,13 +154,13 @@ int main(int argc, char *argv[])
   PetscCall(CreateTransform(dm, user.active, "first_", &tr));
   PetscCall(CreateEphemeralMesh(tr, &tdm));
   PetscCall(CreateConcreteMesh(tr, &rdm));
-  if (user.second) {
+  if (user.second == PETSC_TRUE) {
     DMPlexTransform tr2;
     DM              tdm2, rdm2;
 
     PetscCall(DMViewFromOptions(rdm, NULL, "-dm_sec_view"));
     PetscCall(DMViewFromOptions(tdm, NULL, "-dm_sec_view"));
-    if (user.concrete) PetscCall(CreateTransform(rdm, user.active, "second_", &tr2));
+    if (user.concrete == PETSC_TRUE) PetscCall(CreateTransform(rdm, user.active, "second_", &tr2));
     else PetscCall(CreateTransform(tdm, user.active, "second_", &tr2));
     PetscCall(CreateEphemeralMesh(tr2, &tdm2));
     PetscCall(CreateConcreteMesh(tr2, &rdm2));

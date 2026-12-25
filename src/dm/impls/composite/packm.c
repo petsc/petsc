@@ -58,7 +58,7 @@ static PetscErrorCode DMCreateMatrix_Composite_AIJ(DM dm, Mat *J)
      Extremely inefficient but will compute entire Jacobian for testing
   */
   PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dmcomposite_dense_jacobian", &dense, NULL));
-  if (dense) {
+  if (dense == PETSC_TRUE) {
     PetscInt     rstart, rend, *indices;
     PetscScalar *values;
 
@@ -78,7 +78,7 @@ static PetscErrorCode DMCreateMatrix_Composite_AIJ(DM dm, Mat *J)
   }
 
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
-  if (dm->prealloc_skip) PetscFunctionReturn(PETSC_SUCCESS);
+  if (dm->prealloc_skip == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   MatPreallocateBegin(PetscObjectComm((PetscObject)dm), m, m, dnz, onz);
   /* loop over packed objects, handling one at a time */
   next = com->next;
@@ -126,7 +126,7 @@ static PetscErrorCode DMCreateMatrix_Composite_AIJ(DM dm, Mat *J)
   PetscCall(MatSeqAIJSetPreallocation(*J, 0, dnz));
   MatPreallocateEnd(dnz, onz);
 
-  if (dm->prealloc_only) PetscFunctionReturn(PETSC_SUCCESS);
+  if (dm->prealloc_only == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   next = com->next;
   while (next) {
@@ -187,7 +187,7 @@ PetscErrorCode DMCreateMatrix_Composite(DM dm, Mat *J)
   PetscCall(DMSetFromOptions(dm));
   PetscCall(DMSetUp(dm));
   PetscCall(PetscStrcmp(dm->mattype, MATNEST, &usenest));
-  if (usenest) PetscCall(DMCreateMatrix_Composite_Nest(dm, J));
+  if (usenest == PETSC_TRUE) PetscCall(DMCreateMatrix_Composite_Nest(dm, J));
   else PetscCall(DMCreateMatrix_Composite_AIJ(dm, J));
 
   PetscCall(DMGetLocalToGlobalMapping(dm, &ltogmap));

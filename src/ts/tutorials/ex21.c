@@ -146,7 +146,7 @@ int main(int argc, char **argv)
      Set optional user-defined monitoring routine
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-  if (mymonitor) PetscCall(TSMonitorSet(ts, Monitor, &appctx, NULL));
+  if (mymonitor == PETSC_TRUE) PetscCall(TSMonitorSet(ts, Monitor, &appctx, NULL));
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
      For nonlinear problems, the user can provide a Jacobian evaluation
@@ -277,7 +277,7 @@ PetscErrorCode InitialConditions(Vec u, AppCtx *appctx)
   /*
      Print debugging information if desired
   */
-  if (appctx->debug) {
+  if (appctx->debug == PETSC_TRUE) {
     PetscCall(PetscPrintf(appctx->comm, "initial guess vector\n"));
     PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
   }
@@ -414,7 +414,7 @@ PetscErrorCode Monitor(TS ts, PetscInt step, PetscReal time, Vec u, PetscCtx ctx
   /*
      Print debugging information if desired
   */
-  if (appctx->debug) {
+  if (appctx->debug == PETSC_TRUE) {
     PetscCall(PetscPrintf(appctx->comm, "Computed solution vector\n"));
     PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(PetscPrintf(appctx->comm, "Exact solution vector\n"));

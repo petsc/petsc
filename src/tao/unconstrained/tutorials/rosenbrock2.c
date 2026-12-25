@@ -139,7 +139,7 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *f, Vec G, void *p
   PetscCall(VecGetArray(G, &g));
 
   /* Compute G(X) */
-  if (user->chained) {
+  if (user->chained == PETSC_TRUE) {
     g[0] = 0;
     for (i = 0; i < user->n - 1; i++) {
       t1 = x[i + 1] - x[i] * x[i];
@@ -193,13 +193,13 @@ PetscErrorCode FormHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *ptr)
   PetscFunctionBeginUser;
   /* Zero existing matrix entries */
   PetscCall(MatAssembled(H, &assembled));
-  if (assembled) PetscCall(MatZeroEntries(H));
+  if (assembled == PETSC_TRUE) PetscCall(MatZeroEntries(H));
 
   /* Get a pointer to vector data */
   PetscCall(VecGetArrayRead(X, &x));
 
   /* Compute H(X) entries */
-  if (user->chained) {
+  if (user->chained == PETSC_TRUE) {
     PetscCall(MatZeroEntries(H));
     for (i = 0; i < user->n - 1; i++) {
       PetscScalar t1 = x[i + 1] - x[i] * x[i];

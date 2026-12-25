@@ -71,11 +71,11 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-aux_memory", &auxMemory, NULL));
   PetscCall(PetscMemorySetGetMaximumUsage());
   PetscCall(PetscMallocGetCurrentUsage(&before));
-  if (trace) PetscCall(PetscMallocTraceSet(NULL, PETSC_TRUE, 5000.));
+  if (trace == PETSC_TRUE) PetscCall(PetscMallocTraceSet(NULL, PETSC_TRUE, 5000.));
   PetscCall(DMCreate(PETSC_COMM_WORLD, &dm));
   PetscCall(DMSetType(dm, DMPLEX));
   PetscCall(DMSetFromOptions(dm));
-  if (trace) PetscCall(PetscMallocTraceSet(NULL, PETSC_FALSE, 5000));
+  if (trace == PETSC_TRUE) PetscCall(PetscMallocTraceSet(NULL, PETSC_FALSE, 5000));
   PetscCall(DMViewFromOptions(dm, NULL, "-dm_view"));
   PetscCall(PetscMallocGetCurrentUsage(&after));
   PetscCall(PetscMemoryGetMaximumUsage(&max));
@@ -83,10 +83,10 @@ int main(int argc, char **argv)
   PetscCall(DMDestroy(&dm));
   PetscCall(PetscMallocGetCurrentUsage(&clean));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Measured Memory\n"));
-  if (auxMemory) {
+  if (auxMemory == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Initial memory         %" PetscInt_FMT "\n  Extra memory for build %" PetscInt_FMT "\n  Memory after destroy   %" PetscInt_FMT "\n", (PetscInt)before, (PetscInt)(max - after), (PetscInt)clean));
   }
-  if (checkMemory) {
+  if (checkMemory == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Memory for mesh  %" PetscInt_FMT "\n", (PetscInt)(after - before)));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Discrepancy %" PetscInt_FMT "\n", (PetscInt)PetscAbsReal(after - before - est)));
   }

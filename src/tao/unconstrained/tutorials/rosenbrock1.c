@@ -119,7 +119,7 @@ static PetscErrorCode FormHessian(Tao tao, Vec X, Mat H, Mat Hpre, void *ptr)
   PetscFunctionBeginUser;
   PetscCall(AppCtxFormHessian(user, X, H));
   // Manual Jacobi preconditioner for testing
-  if (user->jacobi_pc) {
+  if (user->jacobi_pc == PETSC_TRUE) {
     Vec v;
 
     PetscCall(VecDuplicate(X, &v));

@@ -40,7 +40,7 @@ PetscErrorCode RunTest(void)
   PetscCall(KSPSetFromOptions(ksp));
   PetscCall(KSPSolve(ksp, b, x));
 
-  if (test) {
+  if (test == PETSC_TRUE) {
     PetscCall(KSPGetTotalIterations(ksp, &its));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Number of KSP iterations = %" PetscInt_FMT "\n", its));
   } else {
@@ -52,7 +52,7 @@ PetscErrorCode RunTest(void)
     PetscCall(VecDestroy(&r));
   }
 
-  if (draw) {
+  if (draw == PETSC_TRUE) {
     PetscCall(VecView(x, PETSC_VIEWER_DRAW_WORLD));
     PetscCall(PetscSleep(2));
   }

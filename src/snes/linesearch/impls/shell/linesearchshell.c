@@ -53,7 +53,7 @@ PetscErrorCode SNESLineSearchShellSetApply(SNESLineSearch linesearch, SNESLineSe
   PetscFunctionBegin;
   PetscValidHeaderSpecific(linesearch, SNESLINESEARCH_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)linesearch, SNESLINESEARCHSHELL, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     shell->ctx  = ctx;
     shell->func = func;
   }
@@ -87,7 +87,7 @@ PetscErrorCode SNESLineSearchShellGetApply(SNESLineSearch linesearch, SNESLineSe
   if (func) PetscAssertPointer(func, 2);
   if (ctx) PetscAssertPointer(ctx, 3);
   PetscCall(PetscObjectTypeCompare((PetscObject)linesearch, SNESLINESEARCHSHELL, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     if (func) *func = shell->func;
     if (ctx) *(void **)ctx = shell->ctx;
   }

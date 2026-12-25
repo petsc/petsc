@@ -68,7 +68,7 @@ static PetscErrorCode VecView_MPI_Draw_DA2d_Zoom(PetscDraw draw, PetscCtx ctx)
 
       PetscCall(PetscDrawTriangle(draw, x1, y_1, x2, y2, x3, y3, c1, c2, c3));
       PetscCall(PetscDrawTriangle(draw, x1, y_1, x3, y3, x4, y4, c1, c3, c4));
-      if (zctx->showgrid) {
+      if (zctx->showgrid == PETSC_TRUE) {
         PetscCall(PetscDrawLine(draw, x1, y_1, x2, y2, PETSC_DRAW_BLACK));
         PetscCall(PetscDrawLine(draw, x2, y2, x3, y3, PETSC_DRAW_BLACK));
         PetscCall(PetscDrawLine(draw, x3, y3, x4, y4, PETSC_DRAW_BLACK));
@@ -76,7 +76,7 @@ static PetscErrorCode VecView_MPI_Draw_DA2d_Zoom(PetscDraw draw, PetscCtx ctx)
       }
     }
   }
-  if (zctx->showaxis && !zctx->rank) {
+  if (zctx->showaxis == PETSC_TRUE && !zctx->rank) {
     if (zctx->name0 || zctx->name1) {
       PetscReal xl, yl, xr, yr, x, y;
       PetscCall(PetscDrawGetCoordinates(draw, &xl, &yl, &xr, &yr));
@@ -138,7 +138,7 @@ static PetscErrorCode VecView_MPI_Draw_DA2d(Vec xin, PetscViewer viewer)
 
   PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
   PetscCall(PetscDrawIsNull(draw, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscViewerDrawGetBounds(viewer, &nbounds, &bounds));
 
@@ -212,7 +212,7 @@ static PetscErrorCode VecView_MPI_Draw_DA2d(Vec xin, PetscViewer viewer)
   PetscCall(VecStrideMin(xcoor, 1, NULL, &zctx.ymin));
   PetscCall(VecStrideMax(xcoor, 1, NULL, &zctx.ymax));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-draw_contour_axis", &zctx.showaxis, NULL));
-  if (zctx.showaxis) {
+  if (zctx.showaxis == PETSC_TRUE) {
     coors[0] = zctx.xmin - .05 * (zctx.xmax - zctx.xmin);
     coors[1] = zctx.ymin - .05 * (zctx.ymax - zctx.ymin);
     coors[2] = zctx.xmax + .05 * (zctx.xmax - zctx.xmin);
@@ -257,7 +257,7 @@ static PetscErrorCode VecView_MPI_Draw_DA2d(Vec xin, PetscViewer viewer)
   PetscCall(PetscViewerGetFormat(viewer, &format));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-draw_ports", &useports, NULL));
   if (format == PETSC_VIEWER_DRAW_PORTS) useports = PETSC_TRUE;
-  if (useports) {
+  if (useports == PETSC_TRUE) {
     PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
     PetscCall(PetscDrawCheckResizedWindow(draw));
     PetscCall(PetscDrawClear(draw));
@@ -283,7 +283,7 @@ static PetscErrorCode VecView_MPI_Draw_DA2d(Vec xin, PetscViewer viewer)
     }
     PetscCall(PetscInfo(da, "DMDA 2d contour plot min %g max %g\n", (double)zctx.min, (double)zctx.max));
 
-    if (useports) {
+    if (useports == PETSC_TRUE) {
       PetscCall(PetscDrawViewPortsSet(ports, i));
     } else {
       const char *title;
@@ -296,9 +296,9 @@ static PetscErrorCode VecView_MPI_Draw_DA2d(Vec xin, PetscViewer viewer)
     PetscCall(PetscDrawScalePopup(popup, zctx.min, zctx.max));
     PetscCall(PetscDrawSetCoordinates(draw, coors[0], coors[1], coors[2], coors[3]));
     PetscCall(PetscDrawZoom(draw, VecView_MPI_Draw_DA2d_Zoom, &zctx));
-    if (!useports) PetscCall(PetscDrawSave(draw));
+    if (useports == PETSC_FALSE) PetscCall(PetscDrawSave(draw));
   }
-  if (useports) {
+  if (useports == PETSC_TRUE) {
     PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
     PetscCall(PetscDrawSave(draw));
   }
@@ -430,7 +430,7 @@ static PetscErrorCode VecView_MPI_HDF5_DA(Vec xin, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscViewerHDF5OpenGroup(viewer, NULL, &file_id, &group));
   PetscCall(PetscViewerHDF5IsTimestepping(viewer, &timestepping));
-  if (timestepping) PetscCall(PetscViewerHDF5GetTimestep(viewer, &timestep));
+  if (timestepping == PETSC_TRUE) PetscCall(PetscViewerHDF5GetTimestep(viewer, &timestep));
   PetscCall(PetscViewerHDF5GetBaseDimension2(viewer, &dim2));
   PetscCall(PetscViewerHDF5GetSPOutput(viewer, &spoutput));
 
@@ -473,7 +473,7 @@ static PetscErrorCode VecView_MPI_HDF5_DA(Vec xin, PetscViewer viewer)
   maxDims[dim]   = dims[dim];
   chunkDims[dim] = dims[dim];
   ++dim;
-  if (da->w > 1 || dim2) {
+  if (da->w > 1 || dim2 == PETSC_TRUE) {
     PetscCall(PetscHDF5IntCast(da->w, dims + dim));
     maxDims[dim]   = dims[dim];
     chunkDims[dim] = dims[dim];
@@ -526,7 +526,7 @@ static PetscErrorCode VecView_MPI_HDF5_DA(Vec xin, PetscViewer viewer)
   if (dimension == 3) PetscCall(PetscHDF5IntCast(da->zs, offset + dim++));
   if (dimension > 1) PetscCall(PetscHDF5IntCast(da->ys, offset + dim++));
   PetscCall(PetscHDF5IntCast(da->xs / da->w, offset + dim++));
-  if (da->w > 1 || dim2) offset[dim++] = 0;
+  if (da->w > 1 || dim2 == PETSC_TRUE) offset[dim++] = 0;
   if (PetscDefined(USE_COMPLEX)) offset[dim++] = 0;
   dim = 0;
   if (timestep >= 0) {
@@ -536,7 +536,7 @@ static PetscErrorCode VecView_MPI_HDF5_DA(Vec xin, PetscViewer viewer)
   if (dimension == 3) PetscCall(PetscHDF5IntCast(da->ze - da->zs, count + dim++));
   if (dimension > 1) PetscCall(PetscHDF5IntCast(da->ye - da->ys, count + dim++));
   PetscCall(PetscHDF5IntCast((da->xe - da->xs) / da->w, count + dim++));
-  if (da->w > 1 || dim2) PetscCall(PetscHDF5IntCast(da->w, count + dim++));
+  if (da->w > 1 || dim2 == PETSC_TRUE) PetscCall(PetscHDF5IntCast(da->w, count + dim++));
   if (PetscDefined(USE_COMPLEX)) count[dim++] = 2;
   PetscCallHDF5Return(memspace, H5Screate_simple, (int)dim, count, NULL);
   PetscCallHDF5Return(filespace, H5Dget_space, dset_id);
@@ -551,7 +551,7 @@ static PetscErrorCode VecView_MPI_HDF5_DA(Vec xin, PetscViewer viewer)
     PetscBool tru = PETSC_TRUE;
     PetscCall(PetscViewerHDF5WriteObjectAttribute(viewer, (PetscObject)xin, "complex", PETSC_BOOL, &tru));
   }
-  if (timestepping) PetscCall(PetscViewerHDF5WriteObjectAttribute(viewer, (PetscObject)xin, "timestepping", PETSC_BOOL, &timestepping));
+  if (timestepping == PETSC_TRUE) PetscCall(PetscViewerHDF5WriteObjectAttribute(viewer, (PetscObject)xin, "timestepping", PETSC_BOOL, &timestepping));
 
   /* Close/release resources */
   if (group != file_id) PetscCallHDF5(H5Gclose, group);
@@ -581,9 +581,9 @@ static PetscErrorCode DMDAArrayMPIIO(DM da, PetscViewer viewer, Vec xin, PetscBo
   PetscFunctionBegin;
   PetscCall(VecGetSize(xin, &vecrows));
   PetscCall(PetscViewerBinaryGetSkipHeader(viewer, &skipheader));
-  if (!write) {
+  if (write == PETSC_FALSE) {
     /* Read vector header. */
-    if (!skipheader) {
+    if (skipheader == PETSC_FALSE) {
       PetscCall(PetscViewerBinaryRead(viewer, tr, 2, NULL, PETSC_INT));
       type = tr[0];
       rows = tr[1];
@@ -593,7 +593,7 @@ static PetscErrorCode DMDAArrayMPIIO(DM da, PetscViewer viewer, Vec xin, PetscBo
   } else {
     tr[0] = VEC_FILE_CLASSID;
     tr[1] = vecrows;
-    if (!skipheader) PetscCall(PetscViewerBinaryWrite(viewer, tr, 2, PETSC_INT));
+    if (skipheader == PETSC_FALSE) PetscCall(PetscViewerBinaryWrite(viewer, tr, 2, PETSC_INT));
   }
 
   PetscCall(PetscMPIIntCast(dd->w, &dof));
@@ -617,7 +617,7 @@ static PetscErrorCode DMDAArrayMPIIO(DM da, PetscViewer viewer, Vec xin, PetscBo
   PetscCallMPI(MPI_File_set_view(mfdes, off, MPIU_SCALAR, view, (char *)"native", MPI_INFO_NULL));
   PetscCall(VecGetArrayRead(xin, &array));
   asiz = lsizes[1] * (lsizes[2] > 0 ? lsizes[2] : 1) * (lsizes[3] > 0 ? lsizes[3] : 1) * dof;
-  if (write) PetscCall(MPIU_File_write_all(mfdes, (PetscScalar *)array, asiz, MPIU_SCALAR, MPI_STATUS_IGNORE));
+  if (write == PETSC_TRUE) PetscCall(MPIU_File_write_all(mfdes, (PetscScalar *)array, asiz, MPIU_SCALAR, MPI_STATUS_IGNORE));
   else PetscCall(MPIU_File_read_all(mfdes, (PetscScalar *)array, asiz, MPIU_SCALAR, MPI_STATUS_IGNORE));
   PetscCallMPI(MPI_Type_get_extent(view, &ul, &ub));
   PetscCall(PetscViewerBinaryAddMPIIOOffset(viewer, ub));
@@ -648,14 +648,14 @@ PetscErrorCode VecView_MPI_DA(Vec xin, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
 #endif
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERGLVIS, &isglvis));
-  if (isdraw) {
+  if (isdraw == PETSC_TRUE) {
     PetscCall(DMDAGetInfo(da, &dim, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
     if (dim == 1) {
       PetscCall(VecView_MPI_Draw_DA1d(xin, viewer));
     } else if (dim == 2) {
       PetscCall(VecView_MPI_Draw_DA2d(xin, viewer));
     } else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Cannot graphically view vector associated with this dimensional DMDA %" PetscInt_FMT, dim);
-  } else if (isvtk) { /* Duplicate the Vec */
+  } else if (isvtk == PETSC_TRUE) { /* Duplicate the Vec */
     Vec Y;
     PetscCall(VecDuplicate(xin, &Y));
     if (((PetscObject)xin)->name) {
@@ -670,24 +670,24 @@ PetscErrorCode VecView_MPI_DA(Vec xin, PetscViewer viewer)
       if (dmvtk) {
         PetscValidHeaderSpecific((DM)dmvtk, DM_CLASSID, 2);
         PetscCall(DMGetCompatibility(da, (DM)dmvtk, &compatible, &compatibleSet));
-        PetscCheck(compatibleSet && compatible, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_INCOMP, "Cannot confirm compatibility of DMs associated with Vecs viewed in the same VTK file. Check that grids are the same.");
+        PetscCheck(compatibleSet == PETSC_TRUE && compatible == PETSC_TRUE, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_INCOMP, "Cannot confirm compatibility of DMs associated with Vecs viewed in the same VTK file. Check that grids are the same.");
       }
       PetscCall(PetscViewerVTKAddField(viewer, (PetscObject)da, DMDAVTKWriteAll, PETSC_DEFAULT, PETSC_VTK_POINT_FIELD, PETSC_FALSE, (PetscObject)Y));
     }
 #if PetscDefined(HAVE_HDF5)
-  } else if (ishdf5) {
+  } else if (ishdf5 == PETSC_TRUE) {
     PetscCall(VecView_MPI_HDF5_DA(xin, viewer));
 #endif
-  } else if (isglvis) {
+  } else if (isglvis == PETSC_TRUE) {
     PetscCall(VecView_GLVis(xin, viewer));
   } else {
 #if PetscDefined(HAVE_MPIIO)
     PetscBool isbinary, isMPIIO;
 
     PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
-    if (isbinary) {
+    if (isbinary == PETSC_TRUE) {
       PetscCall(PetscViewerBinaryGetUseMPIIO(viewer, &isMPIIO));
-      if (isMPIIO) {
+      if (isMPIIO == PETSC_TRUE) {
         PetscCall(DMDAArrayMPIIO(da, viewer, xin, PETSC_TRUE));
         PetscFunctionReturn(PETSC_SUCCESS);
       }
@@ -783,7 +783,7 @@ static PetscErrorCode VecLoad_HDF5_DA(Vec xin, PetscViewer viewer)
   PetscCall(PetscObjectGetName((PetscObject)xin, &vecname));
   PetscCall(PetscViewerHDF5CheckTimestepping_Internal(viewer, vecname));
   PetscCall(PetscViewerHDF5IsTimestepping(viewer, &timestepping));
-  if (timestepping) PetscCall(PetscViewerHDF5GetTimestep(viewer, &timestep));
+  if (timestepping == PETSC_TRUE) PetscCall(PetscViewerHDF5GetTimestep(viewer, &timestep));
   PetscCall(VecGetDM(xin, &da));
   dd = (DM_DA *)da->data;
   PetscCall(DMGetDimension(da, &dimension));
@@ -835,7 +835,7 @@ static PetscErrorCode VecLoad_HDF5_DA(Vec xin, PetscViewer viewer)
   PetscCall(PetscHDF5IntCast(dd->xs / dd->w, offset + dim));
   PetscCall(PetscHDF5IntCast((dd->xe - dd->xs) / dd->w, count + dim));
   ++dim;
-  if (dd->w > 1 || dim2) {
+  if (dd->w > 1 || dim2 == PETSC_TRUE) {
     offset[dim] = 0;
     PetscCall(PetscHDF5IntCast(dd->w, count + dim));
     ++dim;
@@ -880,7 +880,7 @@ static PetscErrorCode VecLoad_Binary_DA(Vec xin, PetscViewer viewer)
   dd = (DM_DA *)da->data;
 #if PetscDefined(HAVE_MPIIO)
   PetscCall(PetscViewerBinaryGetUseMPIIO(viewer, &isMPIIO));
-  if (isMPIIO) {
+  if (isMPIIO == PETSC_TRUE) {
     PetscCall(DMDAArrayMPIIO(da, viewer, xin, PETSC_FALSE));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -896,7 +896,7 @@ static PetscErrorCode VecLoad_Binary_DA(Vec xin, PetscViewer viewer)
   PetscCall(VecDestroy(&natural));
   PetscCall(PetscInfo(xin, "Loading vector from natural ordering into DMDA\n"));
   PetscCall(PetscOptionsGetInt(NULL, ((PetscObject)xin)->prefix, "-vecload_block_size", &bs, &flag));
-  if (flag && bs != dd->w) PetscCall(PetscInfo(xin, "Block size in file %" PetscInt_FMT " not equal to DMDA's dof %" PetscInt_FMT "\n", bs, dd->w));
+  if (flag == PETSC_TRUE && bs != dd->w) PetscCall(PetscInfo(xin, "Block size in file %" PetscInt_FMT " not equal to DMDA's dof %" PetscInt_FMT "\n", bs, dd->w));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -917,10 +917,10 @@ PetscErrorCode VecLoad_Default_DA(Vec xin, PetscViewer viewer)
 #endif
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
 
-  if (isbinary) {
+  if (isbinary == PETSC_TRUE) {
     PetscCall(VecLoad_Binary_DA(xin, viewer));
 #if PetscDefined(HAVE_HDF5)
-  } else if (ishdf5) {
+  } else if (ishdf5 == PETSC_TRUE) {
     PetscCall(VecLoad_HDF5_DA(xin, viewer));
 #endif
   } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Viewer type %s not supported for vector loading", ((PetscObject)viewer)->type_name);

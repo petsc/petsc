@@ -318,17 +318,17 @@ PetscErrorCode DMPlexGenerate(DM boundary, const char name[], PetscBool interpol
   PetscValidLogicalCollectiveBool(boundary, interpolate, 3);
   PetscCall(DMGetDimension(boundary, &dim));
   PetscCall(PetscOptionsGetString(((PetscObject)boundary)->options, ((PetscObject)boundary)->prefix, "-dm_generator", genname, sizeof(genname), &flg));
-  if (flg) name = genname;
+  if (flg == PETSC_TRUE) name = genname;
   else {
     PetscCall(PetscOptionsGetString(((PetscObject)boundary)->options, ((PetscObject)boundary)->prefix, "-dm_plex_generate", genname, sizeof(genname), &flg));
-    if (flg) name = genname;
+    if (flg == PETSC_TRUE) name = genname;
   }
 
   fl = DMGenerateList;
   if (name) {
     while (fl) {
       PetscCall(PetscStrcmp(fl->name, name, &flg));
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         PetscCall((*fl->generate)(boundary, interpolate, mesh));
         PetscFunctionReturn(PETSC_SUCCESS);
       }

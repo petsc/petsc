@@ -76,14 +76,14 @@ int main(int argc, char **args)
         idx[bs * k + l] = swap;
       }
     }
-    if (!test_unsorted) PetscCall(PetscSortInt(lsize * bs, idx));
+    if (test_unsorted == PETSC_FALSE) PetscCall(PetscSortInt(lsize * bs, idx));
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, lsize * bs, idx, PETSC_COPY_VALUES, is1 + i));
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, lsize * bs, idx, PETSC_COPY_VALUES, is2 + i));
     PetscCall(ISSetBlockSize(is1[i], bs));
     PetscCall(ISSetBlockSize(is2[i], bs));
   }
 
-  if (!test_unsorted) {
+  if (test_unsorted == PETSC_FALSE) {
     PetscCall(MatIncreaseOverlap(A, nd, is1, ov));
     PetscCall(MatIncreaseOverlap(B, nd, is2, ov));
 
@@ -99,7 +99,7 @@ int main(int argc, char **args)
   /* Now see if the serial and parallel case have the same answers */
   for (i = 0; i < nd; ++i) {
     PetscCall(MatEqual(submatA[i], submatB[i], &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_PLIB, "%" PetscInt_FMT "-th parallel submatA != seq submatB", i);
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "%" PetscInt_FMT "-th parallel submatA != seq submatB", i);
   }
 
   /* Free Allocated Memory */

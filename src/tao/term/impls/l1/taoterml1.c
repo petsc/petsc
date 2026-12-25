@@ -217,11 +217,11 @@ static PetscErrorCode TaoTermCreateHessianMatrices_L1(TaoTerm term, Mat *H, Mat 
   PetscCall(PetscInfo(term, "%s: Creating TAOTERML1 Hessian Matrices. TAOTERML1 only accepts MATDIAGONAL for MatType, overriding any user-set MatType.\n", ((PetscObject)term)->prefix));
   PetscCall(PetscStrcmp(term->H_mattype, MATDIAGONAL, &is_hdiag));
   PetscCall(PetscStrcmp(term->Hpre_mattype, MATDIAGONAL, &is_hprediag));
-  if (!is_hdiag) {
+  if (is_hdiag == PETSC_FALSE) {
     PetscCall(PetscFree(term->H_mattype));
     PetscCall(PetscStrallocpy(MATDIAGONAL, (char **)&term->H_mattype));
   }
-  if (!is_hprediag) {
+  if (is_hprediag == PETSC_FALSE) {
     PetscCall(PetscFree(term->Hpre_mattype));
     PetscCall(PetscStrallocpy(MATDIAGONAL, (char **)&term->Hpre_mattype));
   }
@@ -313,7 +313,7 @@ static PetscErrorCode TaoTermView_L1(TaoTerm term, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &is_ascii));
-  if (is_ascii) PetscCall(PetscViewerASCIIPrintf(viewer, "epsilon (tao_term_l1_epsilon): %g\n", (double)l1->epsilon));
+  if (is_ascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "epsilon (tao_term_l1_epsilon): %g\n", (double)l1->epsilon));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -328,11 +328,11 @@ static PetscErrorCode TaoTermSetFromOptions_L1(TaoTerm term, PetscOptionItems Pe
   PetscOptionsHeadEnd();
   PetscCall(PetscStrcmp(term->H_mattype, MATDIAGONAL, &is_hdiag));
   PetscCall(PetscStrcmp(term->Hpre_mattype, MATDIAGONAL, &is_hprediag));
-  if (!is_hdiag) {
+  if (is_hdiag == PETSC_FALSE) {
     PetscCall(PetscFree(term->H_mattype));
     PetscCall(PetscStrallocpy(MATDIAGONAL, (char **)&term->H_mattype));
   }
-  if (!is_hprediag) {
+  if (is_hprediag == PETSC_FALSE) {
     PetscCall(PetscFree(term->Hpre_mattype));
     PetscCall(PetscStrallocpy(MATDIAGONAL, (char **)&term->Hpre_mattype));
   }

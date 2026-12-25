@@ -47,7 +47,7 @@ static PetscErrorCode PetscSpaceView_Subspace(PetscSpace sp, PetscViewer viewer)
   PetscFunctionBegin;
   subsp = (PetscSpace_Subspace *)sp->data;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscInt origDim, subDim, origNc, subNc, o, s;
 
     PetscCall(PetscSpaceGetNumVariables(subsp->origSpace, &origDim));
@@ -284,7 +284,7 @@ static PetscErrorCode PetscSpaceSetUp_Subspace(PetscSpace sp)
   PetscSpace_Subspace *subsp = (PetscSpace_Subspace *)sp->data;
 
   PetscFunctionBegin;
-  if (subsp->setupcalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (subsp->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   subsp->setupcalled = PETSC_TRUE;
   x                  = subsp->x;
   Jx                 = subsp->Jx;
@@ -388,7 +388,7 @@ static PetscErrorCode PetscSpacePolynomialGetTensor_Subspace(PetscSpace sp, Pets
   PetscFunctionBegin;
   *poly = PETSC_FALSE;
   PetscCall(PetscSpacePolynomialGetTensor(subsp->origSpace, poly));
-  if (*poly) {
+  if (*poly == PETSC_TRUE) {
     if (subsp->Jx) {
       PetscInt subDim, origDim, i, j;
       PetscInt maxnnz;

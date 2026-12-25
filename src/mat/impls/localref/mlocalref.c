@@ -49,13 +49,13 @@ static PetscErrorCode MatSetValuesLocal_LocalRef_Scalar(Mat A, PetscInt nrow, co
   MatIndexSpaceGet_Private(buf, nrow, ncol, irowm, icolm);
   /* If the row IS defining this submatrix was an ISBLOCK, then the unblocked LGMapApply is the right one to use.  If
    * instead it was (say) an ISSTRIDE with a block size > 1, then we need to use LGMapApplyBlock */
-  if (lr->rowisblock) {
+  if (lr->rowisblock == PETSC_TRUE) {
     PetscCall(ISLocalToGlobalMappingApply(A->rmap->mapping, nrow, irow, irowm));
   } else {
     PetscCall(ISLocalToGlobalMappingApplyBlock(A->rmap->mapping, nrow, irow, irowm));
   }
   /* As above, but for the column IS. */
-  if (lr->colisblock) {
+  if (lr->colisblock == PETSC_TRUE) {
     PetscCall(ISLocalToGlobalMappingApply(A->cmap->mapping, ncol, icol, icolm));
   } else {
     PetscCall(ISLocalToGlobalMappingApplyBlock(A->cmap->mapping, ncol, icol, icolm));
@@ -78,7 +78,7 @@ static PetscErrorCode ISL2GCompose(IS is, ISLocalToGlobalMapping ltog, ISLocalTo
   PetscValidHeaderSpecific(ltog, IS_LTOGM_CLASSID, 2);
   PetscAssertPointer(cltog, 3);
   PetscCall(PetscObjectTypeCompare((PetscObject)is, ISBLOCK, &isblock));
-  if (isblock) {
+  if (isblock == PETSC_TRUE) {
     PetscInt lbs;
 
     PetscCall(ISGetBlockSize(is, &bs));
@@ -210,7 +210,7 @@ PetscErrorCode MatCreateLocalRef(Mat A, IS isrow, IS iscol, Mat *newmat)
   B->data = (void *)lr;
 
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATLOCALREF, &islr));
-  if (islr) {
+  if (islr == PETSC_TRUE) {
     Mat_LocalRef *alr = (Mat_LocalRef *)A->data;
     lr->Top           = alr->Top;
   } else {

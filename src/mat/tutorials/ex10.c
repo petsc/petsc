@@ -25,7 +25,7 @@ int main(int argc, char **args)
      Determine files from which we read the matrix
   */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
 
   /*
      Open binary file.  Note that we use FILE_MODE_READ to indicate
@@ -35,7 +35,7 @@ int main(int argc, char **args)
   PetscCall(PetscViewerSetType(fd, PETSCVIEWERBINARY));
   PetscCall(PetscViewerSetFromOptions(fd));
   PetscCall(PetscOptionsGetEnum(NULL, NULL, "-viewer_format", PetscViewerFormats, (PetscEnum *)&format, &flg));
-  if (flg) PetscCall(PetscViewerPushFormat(fd, format));
+  if (flg == PETSC_TRUE) PetscCall(PetscViewerPushFormat(fd, format));
   PetscCall(PetscViewerFileSetMode(fd, FILE_MODE_READ));
   PetscCall(PetscViewerFileSetName(fd, file));
 

@@ -34,8 +34,8 @@ static PetscErrorCode PetscFEVectorTest(PetscFE orig_fe, PetscInt n_copies, Pets
   PetscCall(PetscFEGetSpatialDimension(orig_fe, &cdim));
   {
     PetscInt *pre_image;
-    PetscInt  c_stride = interleave_components ? n_copies : 1;
-    PetscInt  c_incr   = interleave_components ? 1 : Nc;
+    PetscInt  c_stride = interleave_components == PETSC_TRUE ? n_copies : 1;
+    PetscInt  c_incr   = interleave_components == PETSC_TRUE ? 1 : Nc;
 
     PetscCall(PetscMalloc1(vNb, &pre_image));
     for (PetscInt e = 0; e < vNb; e++) pre_image[e] = -1;

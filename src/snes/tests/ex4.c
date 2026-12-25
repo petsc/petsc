@@ -47,11 +47,11 @@ int main(int argc, char **argv)
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-snes_linesearch_type", type, sizeof(type), &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscStrcmp(type, SNESLINESEARCHBT, &flg));
-    if (flg) infatcount = 1;
+    if (flg == PETSC_TRUE) infatcount = 1;
     PetscCall(PetscStrcmp(type, SNESLINESEARCHSECANT, &flg));
-    if (flg) infatcount = 2;
+    if (flg == PETSC_TRUE) infatcount = 2;
   }
 
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));

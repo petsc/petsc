@@ -86,7 +86,7 @@ static PetscErrorCode DMPlexTransformSetFromOptions_1D(DMPlexTransform tr, Petsc
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "DMPlex Options");
   PetscCall(PetscOptionsIntArray("-dm_plex_transform_1d_ref_cell", "Mark cells for refinement", "", cells, &n, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     DMLabel active;
 
     PetscCall(DMLabelCreate(PETSC_COMM_SELF, "Adaptation Label", &active));
@@ -106,7 +106,7 @@ static PetscErrorCode DMPlexTransformView_1D(DMPlexTransform tr, PetscViewer vie
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscViewerFormat format;
     const char       *name;
 

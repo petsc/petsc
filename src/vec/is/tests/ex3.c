@@ -16,7 +16,7 @@ int main(int argc, char **argv)
   PetscCall(ISGetIndices(is, &indices));
   PetscCall(PetscIntView(bs * 3, indices, NULL));
   PetscCall(ISRestoreIndices(is, &indices));
-  if (broken) {
+  if (broken == PETSC_TRUE) {
     PetscCall(ISSetBlockSize(is, 3));
     PetscCall(ISGetIndices(is, &indices));
     PetscCall(PetscIntView(bs * 3, indices, NULL));

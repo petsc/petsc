@@ -65,12 +65,12 @@ PetscErrorCode PetscSSLInitializeContext(SSL_CTX **octx)
   /* Locate keyfile */
   PetscCall(PetscStrncpy(keyfile, "sslclient.pem", sizeof(keyfile)));
   PetscCall(PetscTestFile(keyfile, 'r', &exists));
-  if (!exists) {
+  if (exists == PETSC_FALSE) {
     PetscCall(PetscGetHomeDirectory(keyfile, PETSC_MAX_PATH_LEN));
     PetscCall(PetscStrlcat(keyfile, "/", sizeof(keyfile)));
     PetscCall(PetscStrlcat(keyfile, "sslclient.pem", sizeof(keyfile)));
     PetscCall(PetscTestFile(keyfile, 'r', &exists));
-    PetscCheck(exists, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate sslclient.pem file in current directory or home directory");
+    PetscCheck(exists == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to locate sslclient.pem file in current directory or home directory");
   }
 
   /* Load our keys and certificates*/
@@ -120,7 +120,7 @@ static PetscErrorCode PetscHTTPBuildRequest(const char type[], const char url[],
 
   if (header) {
     PetscCall(PetscStrendswith(header, "\r\n", &flg));
-    PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Header must end with \\r\\n, it is %s", header);
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Header must end with \\r\\n, it is %s", header);
   }
 
   PetscCall(PetscStrlen(type, &typelen));
@@ -234,7 +234,7 @@ PetscErrorCode PetscHTTPSRequest(const char type[], const char url[], const char
       /* if no content length than must leave because you don't know if you can read again */
       foundbody = PETSC_TRUE;
     }
-  } while (!foundbody);
+  } while (foundbody == PETSC_FALSE);
   PetscCall(PetscInfo(NULL, "HTTPS result follows: \n%s\n", buff));
 
   SSL_free(ssl);
@@ -390,9 +390,9 @@ PetscErrorCode PetscPushJSONValue(char buff[], const char key[], const char valu
 
   PetscFunctionBegin;
   PetscCall(PetscStrcmp(value, "null", &special));
-  if (!special) PetscCall(PetscStrcmp(value, "true", &special));
-  if (!special) PetscCall(PetscStrcmp(value, "false", &special));
-  if (!special) {
+  if (special == PETSC_FALSE) PetscCall(PetscStrcmp(value, "true", &special));
+  if (special == PETSC_FALSE) PetscCall(PetscStrcmp(value, "false", &special));
+  if (special == PETSC_FALSE) {
     PetscCall(PetscStrlen(value, &len));
     special = PETSC_TRUE;
     for (PetscInt i = 0; i < (int)len; i++) {
@@ -406,8 +406,8 @@ PetscErrorCode PetscPushJSONValue(char buff[], const char key[], const char valu
   PetscCall(PetscStrlcat(buff, "\"", bufflen));
   PetscCall(PetscStrlcat(buff, key, bufflen));
   PetscCall(PetscStrlcat(buff, "\":", bufflen));
-  if (!special) PetscCall(PetscStrlcat(buff, "\"", bufflen));
+  if (special == PETSC_FALSE) PetscCall(PetscStrlcat(buff, "\"", bufflen));
   PetscCall(PetscStrlcat(buff, value, bufflen));
-  if (!special) PetscCall(PetscStrlcat(buff, "\"", bufflen));
+  if (special == PETSC_FALSE) PetscCall(PetscStrlcat(buff, "\"", bufflen));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

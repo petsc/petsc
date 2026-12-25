@@ -33,7 +33,7 @@ int main(int argc, char **argv)
     PetscCall(ISCreate(PETSC_COMM_WORLD, &il));
     PetscCall(ISLoad(il, vl));
     PetscCall(ISEqual(il, isx[0], &equal));
-    PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Iteration %" PetscInt_FMT " - Index set loaded from file does not match", j);
+    PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Iteration %" PetscInt_FMT " - Index set loaded from file does not match", j);
     PetscCall(ISDestroy(&il));
     PetscCall(PetscViewerDestroy(&vl));
 
@@ -47,7 +47,7 @@ int main(int argc, char **argv)
       PetscCall(ISCreate(PETSC_COMM_WORLD, &il));
       PetscCall(ISLoad(il, vl));
       PetscCall(ISEqual(il, isx[i], &equal));
-      PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Iteration %" PetscInt_FMT " - Index set %" PetscInt_FMT " loaded from file does not match", j, i);
+      PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Iteration %" PetscInt_FMT " - Index set %" PetscInt_FMT " loaded from file does not match", j, i);
       PetscCall(ISDestroy(&il));
     }
     PetscCall(PetscViewerDestroy(&vl));
@@ -57,7 +57,7 @@ int main(int argc, char **argv)
       PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, n, izero, PETSC_COPY_VALUES, &il));
       PetscCall(ISLoad(il, vl));
       PetscCall(ISEqual(il, isx[i], &equal));
-      PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Iteration %" PetscInt_FMT " - Index set %" PetscInt_FMT " loaded from file does not match", j, i);
+      PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Iteration %" PetscInt_FMT " - Index set %" PetscInt_FMT " loaded from file does not match", j, i);
       PetscCall(ISDestroy(&il));
     }
     PetscCall(PetscViewerDestroy(&vl));
@@ -75,7 +75,7 @@ int main(int argc, char **argv)
       PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, n, izero, PETSC_COPY_VALUES, &il));
       PetscCall(ISLoad(il, vl));
       PetscCall(ISEqual(il, isx[i], &equal));
-      PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Iteration %" PetscInt_FMT " - Index set %" PetscInt_FMT " loaded from file does not match", j, i);
+      PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Iteration %" PetscInt_FMT " - Index set %" PetscInt_FMT " loaded from file does not match", j, i);
       PetscCall(ISDestroy(&il));
     }
     PetscCall(PetscViewerDestroy(&vl));
@@ -102,7 +102,7 @@ int main(int argc, char **argv)
       PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, blocksize * n, izero, PETSC_COPY_VALUES, &il));
       PetscCall(ISLoad(il, vl));
       PetscCall(ISEqual(il, isx[i], &equal));
-      PetscCheck(equal, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Iteration %" PetscInt_FMT " - Index set %" PetscInt_FMT " loaded from file does not match", j, i);
+      PetscCheck(equal == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Iteration %" PetscInt_FMT " - Index set %" PetscInt_FMT " loaded from file does not match", j, i);
       PetscCall(ISDestroy(&il));
     }
     PetscCall(PetscViewerDestroy(&vl));

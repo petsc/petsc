@@ -330,14 +330,14 @@ static PetscErrorCode DMStagTransferCoordinatesToDMDA(DM dmstag, DMStagStencilLo
     PetscInt      ex;
     PetscScalar **cArrDa;
     PetscCall(DMDAVecGetArrayDOF(dmdaCoord, daCoord, &cArrDa));
-    if (daCoordIsStag) {
+    if (daCoordIsStag == PETSC_TRUE) {
       PetscInt      slot;
       PetscScalar **cArrStag;
       PetscCall(DMStagGetLocationSlot(dmstagCoord, loc, 0, &slot));
       PetscCall(DMStagVecGetArrayRead(dmstagCoord, stagCoord, &cArrStag));
       for (ex = start[0]; ex < start[0] + n[0] + extraPoint[0]; ++ex) cArrDa[ex][0] = cArrStag[ex][slot];
       PetscCall(DMStagVecRestoreArrayRead(dmstagCoord, stagCoord, &cArrStag));
-    } else if (daCoordIsProduct) {
+    } else if (daCoordIsProduct == PETSC_TRUE) {
       PetscScalar **cArrX;
       PetscCall(DMStagGetProductCoordinateArraysRead(dmstag, &cArrX, NULL, NULL));
       for (ex = start[0]; ex < start[0] + n[0] + extraPoint[0]; ++ex) cArrDa[ex][0] = cArrX[ex][0];
@@ -348,7 +348,7 @@ static PetscErrorCode DMStagTransferCoordinatesToDMDA(DM dmstag, DMStagStencilLo
     PetscInt       ex, ey;
     PetscScalar ***cArrDa;
     PetscCall(DMDAVecGetArrayDOF(dmdaCoord, daCoord, &cArrDa));
-    if (daCoordIsStag) {
+    if (daCoordIsStag == PETSC_TRUE) {
       PetscInt       slot;
       PetscScalar ***cArrStag;
       PetscCall(DMStagGetLocationSlot(dmstagCoord, loc, 0, &slot));
@@ -359,7 +359,7 @@ static PetscErrorCode DMStagTransferCoordinatesToDMDA(DM dmstag, DMStagStencilLo
         }
       }
       PetscCall(DMStagVecRestoreArrayRead(dmstagCoord, stagCoord, &cArrStag));
-    } else if (daCoordIsProduct) {
+    } else if (daCoordIsProduct == PETSC_TRUE) {
       PetscScalar **cArrX, **cArrY;
       PetscCall(DMStagGetProductCoordinateArraysRead(dmstag, &cArrX, &cArrY, NULL));
       for (ey = start[1]; ey < start[1] + n[1] + extraPoint[1]; ++ey) {
@@ -375,7 +375,7 @@ static PetscErrorCode DMStagTransferCoordinatesToDMDA(DM dmstag, DMStagStencilLo
     PetscInt        ex, ey, ez;
     PetscScalar ****cArrDa;
     PetscCall(DMDAVecGetArrayDOF(dmdaCoord, daCoord, &cArrDa));
-    if (daCoordIsStag) {
+    if (daCoordIsStag == PETSC_TRUE) {
       PetscInt        slot;
       PetscScalar ****cArrStag;
       PetscCall(DMStagGetLocationSlot(dmstagCoord, loc, 0, &slot));
@@ -388,7 +388,7 @@ static PetscErrorCode DMStagTransferCoordinatesToDMDA(DM dmstag, DMStagStencilLo
         }
       }
       PetscCall(DMStagVecRestoreArrayRead(dmstagCoord, stagCoord, &cArrStag));
-    } else if (daCoordIsProduct) {
+    } else if (daCoordIsProduct == PETSC_TRUE) {
       PetscScalar **cArrX, **cArrY, **cArrZ;
       PetscCall(DMStagGetProductCoordinateArraysRead(dmstag, &cArrX, &cArrY, &cArrZ));
       for (ez = start[2]; ez < start[2] + n[2] + extraPoint[2]; ++ez) {

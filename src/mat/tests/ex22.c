@@ -66,7 +66,7 @@ int main(int argc, char **args)
 
   /* create Cperm = rperm*C*icperm */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-testmyordering", &TestMyorder, NULL));
-  if (TestMyorder) {
+  if (TestMyorder == PETSC_TRUE) {
     PetscCall(MatGetOrdering_myordering(C, MATORDERINGQMD, &rperm, &cperm));
     printf("myordering's rperm:\n");
     PetscCall(ISView(rperm, PETSC_VIEWER_STDOUT_SELF));
@@ -109,7 +109,7 @@ PetscErrorCode MatGetOrdering_myordering(Mat mat, MatOrderingType type, IS *irow
   PetscCall(PetscObjectGetComm((PetscObject)mat, &comm));
   PetscCall(MatGetRowIJ(mat, 0, PETSC_FALSE, PETSC_TRUE, &n, NULL, NULL, &done));
   PetscCall(MatRestoreRowIJ(mat, 0, PETSC_FALSE, PETSC_TRUE, NULL, NULL, NULL, &done));
-  PetscCheck(done, PETSC_COMM_WORLD, PETSC_ERR_SUP, "MatRestoreRowIJ fails!");
+  PetscCheck(done == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_SUP, "MatRestoreRowIJ fails!");
   /* matrix may be "compressed" in symbolic factorization, due to i-nodes or block storage */
   PetscCall(PetscMalloc1(n, &ii));
   for (i = 0; i < n; i++) ii[i] = n - i - 1; /* replace your index here */

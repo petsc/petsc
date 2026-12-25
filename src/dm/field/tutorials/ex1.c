@@ -252,7 +252,7 @@ int main(int argc, char **argv)
 
   PetscCall(PetscRandomCreate(PETSC_COMM_SELF, &rand));
   PetscCall(PetscRandomSetFromOptions(rand));
-  if (isplex) {
+  if (isplex == PETSC_TRUE) {
     PetscInt  overlap = 0;
     Vec       fieldvec;
     PetscInt  cells[3] = {3, 3, 3};
@@ -272,10 +272,10 @@ int main(int argc, char **argv)
     }
     PetscCall(DMGetDimension(dm, &dim));
     PetscCall(DMPlexIsSimplex(dm, &simplex));
-    if (simplex) PetscCall(PetscDTStroudConicalQuadrature(dim, 1, pointsPerEdge, -1.0, 1.0, &quad));
+    if (simplex == PETSC_TRUE) PetscCall(PetscDTStroudConicalQuadrature(dim, 1, pointsPerEdge, -1.0, 1.0, &quad));
     else PetscCall(PetscDTGaussTensorQuadrature(dim, 1, pointsPerEdge, -1.0, 1.0, &quad));
     PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
-    if (testShell) {
+    if (testShell == PETSC_TRUE) {
       Vec          ctxVec;
       PetscScalar *array;
 
@@ -306,7 +306,7 @@ int main(int argc, char **argv)
       PetscCall(DMFieldCreateDS(dm, 0, fieldvec, &field));
       PetscCall(VecDestroy(&fieldvec));
     }
-  } else if (isda) {
+  } else if (isda == PETSC_TRUE) {
     PetscScalar *cv;
 
     switch (dim) {

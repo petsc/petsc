@@ -11,12 +11,12 @@ static PetscErrorCode TSAdaptChoose_CFL(TSAdapt adapt, TS ts, PetscReal h, Petsc
   PetscCall(TSAdaptCandidatesGet(adapt, &ncandidates, NULL, NULL, &ccflarray, NULL));
   ccfl = (ncandidates > 0) ? ccflarray[0] : 1.0;
 
-  PetscCheck(adapt->always_accept, PetscObjectComm((PetscObject)adapt), PETSC_ERR_SUP, "Step rejection not implemented. The CFL implementation is incomplete/unusable");
+  PetscCheck(adapt->always_accept == PETSC_TRUE, PetscObjectComm((PetscObject)adapt), PETSC_ERR_SUP, "Step rejection not implemented. The CFL implementation is incomplete/unusable");
 
   /* Determine whether the step is accepted of rejected */
   *accept = PETSC_TRUE;
   if (h > cfltimestep * ccfl) {
-    if (adapt->always_accept) {
+    if (adapt->always_accept == PETSC_TRUE) {
       PetscCall(PetscInfo(adapt, "Step length %g with scheme of CFL coefficient %g did not satisfy user-provided CFL constraint %g, proceeding anyway\n", (double)h, (double)ccfl, (double)cfltimestep));
     } else {
       PetscCall(PetscInfo(adapt, "Step length %g with scheme of CFL coefficient %g did not satisfy user-provided CFL constraint %g, step REJECTED\n", (double)h, (double)ccfl, (double)cfltimestep));

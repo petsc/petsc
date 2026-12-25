@@ -14,7 +14,7 @@ static PetscErrorCode MatWrapCholmod_seqaij(Mat A, PetscBool values, cholmod_spa
   PetscCall(MatGetDiagonalMarkers_SeqAIJ(A, &adiag, NULL));
   for (i = 0, nz = 0; i < m; i++) nz += ai[i + 1] - adiag[i];
   PetscCall(PetscMalloc2(m + 1, &ci, nz, &cj));
-  if (values) {
+  if (values == PETSC_TRUE) {
     vain = PETSC_TRUE;
     PetscCall(PetscMalloc1(nz, &ca));
     PetscCall(MatSeqAIJGetArrayRead(A, &aa));
@@ -23,13 +23,13 @@ static PetscErrorCode MatWrapCholmod_seqaij(Mat A, PetscBool values, cholmod_spa
     ci[i] = k;
     for (j = adiag[i]; j < ai[i + 1]; j++, k++) {
       cj[k] = aj[j];
-      if (values) ca[k] = PetscConj(aa[j]);
+      if (values == PETSC_TRUE) ca[k] = PetscConj(aa[j]);
     }
   }
   ci[i]     = k;
   *aijalloc = PETSC_TRUE;
   *valloc   = vain;
-  if (values) PetscCall(MatSeqAIJRestoreArrayRead(A, &aa));
+  if (values == PETSC_TRUE) PetscCall(MatSeqAIJRestoreArrayRead(A, &aa));
 
   PetscCall(PetscMemzero(C, sizeof(*C)));
 
@@ -38,10 +38,10 @@ static PetscErrorCode MatWrapCholmod_seqaij(Mat A, PetscBool values, cholmod_spa
   C->nzmax  = (size_t)nz;
   C->p      = ci;
   C->i      = cj;
-  C->x      = values ? ca : 0;
+  C->x      = values == PETSC_TRUE ? ca : 0;
   C->stype  = -1;
   C->itype  = CHOLMOD_INT_TYPE;
-  C->xtype  = values ? CHOLMOD_SCALAR_TYPE : CHOLMOD_PATTERN;
+  C->xtype  = values == PETSC_TRUE ? CHOLMOD_SCALAR_TYPE : CHOLMOD_PATTERN;
   C->dtype  = CHOLMOD_DOUBLE;
   C->sorted = 1;
   C->packed = 1;

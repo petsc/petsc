@@ -243,7 +243,7 @@ PetscErrorCode MatProductReplaceMats(Mat A, Mat B, Mat C, Mat D)
     PetscCall(PetscObjectReference((PetscObject)A));
     PetscCall(PetscObjectTypeCompare((PetscObject)product->A, ((PetscObject)A)->type_name, &flgA));
     PetscCall(MatIsSymmetricKnown(A, &isset, &issym));
-    if (product->symbolic_used_the_fact_A_is_symmetric && isset && !issym) { /* symbolic was built around a symmetric A, but the new A is not anymore */
+    if (product->symbolic_used_the_fact_A_is_symmetric == PETSC_TRUE && isset == PETSC_TRUE && issym == PETSC_FALSE) { /* symbolic was built around a symmetric A, but the new A is not anymore */
       flgA                                           = PETSC_FALSE;
       product->symbolic_used_the_fact_A_is_symmetric = PETSC_FALSE; /* reinit */
     }
@@ -255,7 +255,7 @@ PetscErrorCode MatProductReplaceMats(Mat A, Mat B, Mat C, Mat D)
     PetscCall(PetscObjectReference((PetscObject)B));
     PetscCall(PetscObjectTypeCompare((PetscObject)product->B, ((PetscObject)B)->type_name, &flgB));
     PetscCall(MatIsSymmetricKnown(B, &isset, &issym));
-    if (product->symbolic_used_the_fact_B_is_symmetric && isset && !issym) {
+    if (product->symbolic_used_the_fact_B_is_symmetric == PETSC_TRUE && isset == PETSC_TRUE && issym == PETSC_FALSE) {
       flgB                                           = PETSC_FALSE;
       product->symbolic_used_the_fact_B_is_symmetric = PETSC_FALSE; /* reinit */
     }
@@ -267,7 +267,7 @@ PetscErrorCode MatProductReplaceMats(Mat A, Mat B, Mat C, Mat D)
     PetscCall(PetscObjectReference((PetscObject)C));
     PetscCall(PetscObjectTypeCompare((PetscObject)product->C, ((PetscObject)C)->type_name, &flgC));
     PetscCall(MatIsSymmetricKnown(C, &isset, &issym));
-    if (product->symbolic_used_the_fact_C_is_symmetric && isset && !issym) {
+    if (product->symbolic_used_the_fact_C_is_symmetric == PETSC_TRUE && isset == PETSC_TRUE && issym == PETSC_FALSE) {
       flgC                                           = PETSC_FALSE;
       product->symbolic_used_the_fact_C_is_symmetric = PETSC_FALSE; /* reinit */
     }
@@ -275,7 +275,7 @@ PetscErrorCode MatProductReplaceMats(Mat A, Mat B, Mat C, Mat D)
     product->C = C;
   }
   /* Any of the replaced mats is of a different type, reset */
-  if (!flgA || !flgB || !flgC) {
+  if (flgA == PETSC_FALSE || flgB == PETSC_FALSE || flgC == PETSC_FALSE) {
     if (D->product->destroy) PetscCall((*D->product->destroy)(&D->product->data));
     D->product->destroy = NULL;
     D->product->data    = NULL;
@@ -310,13 +310,13 @@ static PetscErrorCode MatProductNumeric_X_Dense(Mat C)
 
     PetscCall(MatGetVecType(A, &vtype));
     PetscCall(PetscStrcmp(vtype, VECCUDA, &iscuda));
-    if (!iscuda) PetscCall(PetscStrcmp(vtype, VECSEQCUDA, &iscuda));
-    if (!iscuda) PetscCall(PetscStrcmp(vtype, VECMPICUDA, &iscuda));
-    if (iscuda) { /* Make sure we have up-to-date data on the GPU */
+    if (iscuda == PETSC_FALSE) PetscCall(PetscStrcmp(vtype, VECSEQCUDA, &iscuda));
+    if (iscuda == PETSC_FALSE) PetscCall(PetscStrcmp(vtype, VECMPICUDA, &iscuda));
+    if (iscuda == PETSC_TRUE) { /* Make sure we have up-to-date data on the GPU */
       PetscCall(PetscStrallocpy(((PetscObject)B)->type_name, &Btype));
       PetscCall(PetscStrallocpy(((PetscObject)C)->type_name, &Ctype));
       PetscCall(MatConvert(B, MATDENSECUDA, MAT_INPLACE_MATRIX, &B));
-      if (!C->assembled) { /* need to flag the matrix as assembled, otherwise MatConvert will complain */
+      if (C->assembled == PETSC_FALSE) { /* need to flag the matrix as assembled, otherwise MatConvert will complain */
         PetscCall(MatAssemblyBegin(C, MAT_FINAL_ASSEMBLY));
         PetscCall(MatAssemblyEnd(C, MAT_FINAL_ASSEMBLY));
       }
@@ -335,7 +335,7 @@ static PetscErrorCode MatProductNumeric_X_Dense(Mat C)
 
     PetscCall(MatDenseGetColumnVecRead(B, k, &x));
     PetscCall(MatDenseGetColumnVecWrite(C, k, &y));
-    if (t) {
+    if (t == PETSC_TRUE) {
       PetscCall(MatMultTranspose(A, x, y));
     } else {
       PetscCall(MatMult(A, x, y));
@@ -344,7 +344,7 @@ static PetscErrorCode MatProductNumeric_X_Dense(Mat C)
     PetscCall(MatDenseRestoreColumnVecWrite(C, k, &y));
   }
   if (PetscDefined(HAVE_CUDA)) {
-    if (iscuda) {
+    if (iscuda == PETSC_TRUE) {
       PetscCall(MatConvert(B, Btype, MAT_INPLACE_MATRIX, &B));
       PetscCall(MatConvert(C, Ctype, MAT_INPLACE_MATRIX, &C));
     } else {
@@ -423,17 +423,17 @@ static PetscErrorCode MatProductSetFromOptions_Private(Mat mat)
              MatProductTypes[product->type], B->rmap->N, B->cmap->N, Cm, Cn);
 
   /* graph products use the host CSR structure, including for AIJ device types */
-  if (mat->structure_only && (product->type == MATPRODUCT_AB || product->type == MATPRODUCT_AtB)) {
+  if (mat->structure_only == PETSC_TRUE && (product->type == MATPRODUCT_AB || product->type == MATPRODUCT_AtB)) {
     PetscBool aseq, bseq, ampi, bmpi;
 
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQAIJ, &aseq));
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATSEQAIJ, &bseq));
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIAIJ, &ampi));
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)B, MATMPIAIJ, &bmpi));
-    if (aseq && bseq) {
+    if (aseq == PETSC_TRUE && bseq == PETSC_TRUE) {
       PetscCall(MatProductSetFromOptions_SeqAIJ(mat));
       PetscFunctionReturn(PETSC_SUCCESS);
-    } else if (ampi && bmpi) {
+    } else if (ampi == PETSC_TRUE && bmpi == PETSC_TRUE) {
       PetscCall(MatProductSetFromOptions_MPIAIJ(mat));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -505,7 +505,7 @@ static PetscErrorCode MatProductSetFromOptions_Private(Mat mat)
       PetscBool isdense;
 
       PetscCall(PetscObjectBaseTypeCompareAny((PetscObject)B, &isdense, MATSEQDENSE, MATMPIDENSE, ""));
-      if (isdense) {
+      if (isdense == PETSC_TRUE) {
         mat->ops->productsymbolic = MatProductSymbolic_X_Dense;
         PetscCall(PetscInfo(mat, "  using basic looping over columns of a dense matrix\n"));
       }
@@ -673,7 +673,7 @@ PetscErrorCode MatProductNumeric(Mat mat)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(mat, MAT_CLASSID, 1);
   MatCheckProduct(mat, 1);
-  PetscCheck(!mat->structure_only, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Cannot compute numerical values of a MAT_STRUCTURE_ONLY product");
+  PetscCheck(mat->structure_only == PETSC_FALSE, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_WRONGSTATE, "Cannot compute numerical values of a MAT_STRUCTURE_ONLY product");
   switch (mat->product->type) {
   case MATPRODUCT_AB:
     eventtype = MAT_MatMultNumeric;
@@ -713,7 +713,7 @@ PetscErrorCode MatProductNumeric(Mat mat)
   }
   PetscCheck(mat->product, PetscObjectComm((PetscObject)mat), PETSC_ERR_PLIB, "Missing struct after numeric phase for product");
 
-  if (mat->product->clear) PetscCall(MatProductClear(mat));
+  if (mat->product->clear == PETSC_TRUE) PetscCall(MatProductClear(mat));
   PetscCall(PetscObjectStateIncrease((PetscObject)mat));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -828,7 +828,7 @@ PetscErrorCode MatProductSymbolic(Mat mat)
     PetscUseTypeMethod(mat, productsymbolic);
     PetscCall(PetscLogEventEnd(eventtype, mat, 0, 0, 0));
   } else missing = PETSC_TRUE;
-  if (missing || !mat->product || !mat->ops->productnumeric) {
+  if (missing == PETSC_TRUE || !mat->product || !mat->ops->productnumeric) {
     char errstr[256];
 
     if (mat->product->type == MATPRODUCT_ABC) {
@@ -836,16 +836,16 @@ PetscErrorCode MatProductSymbolic(Mat mat)
     } else {
       PetscCall(PetscSNPrintf(errstr, 256, "%s with A %s, B %s", MatProductTypes[mat->product->type], ((PetscObject)mat->product->A)->type_name, ((PetscObject)mat->product->B)->type_name));
     }
-    PetscCheck(mat->product->setfromoptionscalled, PetscObjectComm((PetscObject)mat), PETSC_ERR_PLIB, "Unspecified symbolic phase for product %s. Call MatProductSetFromOptions() first", errstr);
-    PetscCheck(!missing, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Unspecified symbolic phase for product %s. The product is not supported", errstr);
+    PetscCheck(mat->product->setfromoptionscalled == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_PLIB, "Unspecified symbolic phase for product %s. Call MatProductSetFromOptions() first", errstr);
+    PetscCheck(missing == PETSC_FALSE, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Unspecified symbolic phase for product %s. The product is not supported", errstr);
     PetscCheck(mat->product, PetscObjectComm((PetscObject)mat), PETSC_ERR_PLIB, "Missing struct after symbolic phase for product %s", errstr);
   }
   PetscCall(MatGetNonzeroState(mat->product->A, &mat->product->Anonzerostate));
 #if PetscDefined(HAVE_DEVICE)
   PetscBool bindingpropagates;
-  bindingpropagates = (PetscBool)((A->boundtocpu && A->bindingpropagates) || (B->boundtocpu && B->bindingpropagates));
-  if (C) bindingpropagates = (PetscBool)(bindingpropagates || (C->boundtocpu && C->bindingpropagates));
-  if (bindingpropagates) {
+  bindingpropagates = (PetscBool)((A->boundtocpu == PETSC_TRUE && A->bindingpropagates == PETSC_TRUE) || (B->boundtocpu == PETSC_TRUE && B->bindingpropagates == PETSC_TRUE));
+  if (C) bindingpropagates = (PetscBool)(bindingpropagates == PETSC_TRUE || (C->boundtocpu == PETSC_TRUE && C->bindingpropagates == PETSC_TRUE));
+  if (bindingpropagates == PETSC_TRUE) {
     PetscCall(MatBindToCPU(mat, PETSC_TRUE));
     PetscCall(MatSetBindingPropagates(mat, PETSC_TRUE));
   }
@@ -1092,27 +1092,27 @@ PetscErrorCode MatProductCreateWithMat(Mat A, Mat B, Mat C, Mat D)
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
   PetscValidType(A, 1);
   MatCheckPreallocated(A, 1);
-  PetscCheck(A->assembled, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
+  PetscCheck(A->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!A->factortype, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
 
   PetscValidHeaderSpecific(B, MAT_CLASSID, 2);
   PetscValidType(B, 2);
   MatCheckPreallocated(B, 2);
-  PetscCheck(B->assembled, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
+  PetscCheck(B->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!B->factortype, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
 
   if (C) {
     PetscValidHeaderSpecific(C, MAT_CLASSID, 3);
     PetscValidType(C, 3);
     MatCheckPreallocated(C, 3);
-    PetscCheck(C->assembled, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
+    PetscCheck(C->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
     PetscCheck(!C->factortype, PetscObjectComm((PetscObject)C), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
   }
 
   PetscValidHeaderSpecific(D, MAT_CLASSID, 4);
   PetscValidType(D, 4);
   MatCheckPreallocated(D, 4);
-  PetscCheck(D->assembled, PetscObjectComm((PetscObject)D), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
+  PetscCheck(D->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)D), PETSC_ERR_ARG_WRONGSTATE, "Not for unassembled matrix");
   PetscCheck(!D->factortype, PetscObjectComm((PetscObject)D), PETSC_ERR_ARG_WRONGSTATE, "Not for factored matrix");
 
   /* Create a supporting struct and attach it to D */

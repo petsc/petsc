@@ -89,7 +89,7 @@ static PetscErrorCode MatPreallocateWithMats_Private(Mat B, PetscInt nm, Mat X[]
   for (i = 0; i < nm; i++) {
     PetscValidHeaderSpecific(X[i], MAT_CLASSID, 3);
     PetscCall(PetscLayoutCompare(B->rmap, X[i]->rmap, &cong));
-    PetscCheck(cong, PetscObjectComm((PetscObject)B), PETSC_ERR_SUP, "Not for different layouts");
+    PetscCheck(cong == PETSC_TRUE, PetscObjectComm((PetscObject)B), PETSC_ERR_SUP, "Not for different layouts");
   }
   PetscValidLogicalCollectiveBool(B, fill, 5);
   PetscCall(MatGetBlockSize(B, &bs));
@@ -108,7 +108,7 @@ static PetscErrorCode MatPreallocateWithMats_Private(Mat B, PetscInt nm, Mat X[]
     for (i = 0; i < nm; i++) {
       PetscCall(MatGetRow(X[i], r, &ncols, &row, NULL));
       PetscCall(MatSetValues(preallocator, 1, &r, ncols, row, NULL, INSERT_VALUES));
-      if (symm && symm[i]) PetscCall(MatSetValues(preallocator, ncols, row, 1, &r, NULL, INSERT_VALUES));
+      if (symm && symm[i] == PETSC_TRUE) PetscCall(MatSetValues(preallocator, ncols, row, 1, &r, NULL, INSERT_VALUES));
       PetscCall(MatRestoreRow(X[i], r, &ncols, &row, NULL));
     }
   }
@@ -134,7 +134,7 @@ PETSC_INTERN PetscErrorCode MatSBAIJCreateSymmetricStructure_Private(Mat A, MatT
   PetscCall(PetscLayoutSetUp((*B)->rmap));
   PetscCall(PetscLayoutSetUp((*B)->cmap));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)*B, &isdense, MATSEQDENSE, MATMPIDENSE, MATSEQDENSECUDA, ""));
-  if (!isdense) {
+  if (isdense == PETSC_FALSE) {
     /* create the complete symmetric nonzero structure */
     PetscCall(MatGetRowUpperTriangular(A));
     PetscCall(MatPreallocateWithMats_Private(*B, 1, &A, &symm, PETSC_TRUE));
@@ -206,7 +206,7 @@ static PetscErrorCode MatRetrieveValues_MPISBAIJ(Mat mat)
   do { \
     brow = (row) / bs; \
     rp   = aj + ai[brow]; \
-    if (!A->structure_only) ap = aa + bs2 * ai[brow]; \
+    if (A->structure_only == PETSC_FALSE) ap = aa + bs2 * ai[brow]; \
     rmax = aimax[brow]; \
     nrow = ailen[brow]; \
     bcol = (col) / bs; \
@@ -222,7 +222,7 @@ static PetscErrorCode MatRetrieveValues_MPISBAIJ(Mat mat)
     for (_i = low; _i < high; _i++) { \
       if (rp[_i] > bcol) break; \
       if (rp[_i] == bcol) { \
-        if (A->structure_only) goto a_noinsert; \
+        if (A->structure_only == PETSC_TRUE) goto a_noinsert; \
         bap = ap + bs2 * _i + bs * cidx + ridx; \
         if (addv == ADD_VALUES) *bap += value; \
         else *bap = value; \
@@ -231,13 +231,13 @@ static PetscErrorCode MatRetrieveValues_MPISBAIJ(Mat mat)
     } \
     if (a->nonew == 1) goto a_noinsert; \
     PetscCheck(a->nonew != -1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Inserting a new nonzero at global row/column (%" PetscInt_FMT ", %" PetscInt_FMT ") into matrix", orow, ocol); \
-    if (A->structure_only) MatSeqXAIJReallocateAIJ_structure_only(A, a->mbs, bs2, nrow, brow, bcol, rmax, ai, aj, rp, aimax, a->nonew, MatScalar); \
+    if (A->structure_only == PETSC_TRUE) MatSeqXAIJReallocateAIJ_structure_only(A, a->mbs, bs2, nrow, brow, bcol, rmax, ai, aj, rp, aimax, a->nonew, MatScalar); \
     else MatSeqXAIJReallocateAIJ(A, a->mbs, bs2, nrow, brow, bcol, rmax, aa, ai, aj, rp, ap, aimax, a->nonew, MatScalar); \
     N = nrow++ - 1; \
     /* shift up all the later entries in this row */ \
     PetscCall(PetscArraymove(rp + _i + 1, rp + _i, N - _i + 1)); \
     rp[_i] = bcol; \
-    if (!A->structure_only) { \
+    if (A->structure_only == PETSC_FALSE) { \
       PetscCall(PetscArraymove(ap + bs2 * (_i + 1), ap + bs2 * _i, bs2 * (N - _i + 1))); \
       PetscCall(PetscArrayzero(ap + bs2 * _i, bs2)); \
       ap[bs2 * _i + bs * cidx + ridx] = value; \
@@ -250,7 +250,7 @@ static PetscErrorCode MatRetrieveValues_MPISBAIJ(Mat mat)
   do { \
     brow = (row) / bs; \
     rp   = bj + bi[brow]; \
-    if (!B->structure_only) ap = ba + bs2 * bi[brow]; \
+    if (B->structure_only == PETSC_FALSE) ap = ba + bs2 * bi[brow]; \
     rmax = bimax[brow]; \
     nrow = bilen[brow]; \
     bcol = (col) / bs; \
@@ -266,7 +266,7 @@ static PetscErrorCode MatRetrieveValues_MPISBAIJ(Mat mat)
     for (_i = low; _i < high; _i++) { \
       if (rp[_i] > bcol) break; \
       if (rp[_i] == bcol) { \
-        if (B->structure_only) goto b_noinsert; \
+        if (B->structure_only == PETSC_TRUE) goto b_noinsert; \
         bap = ap + bs2 * _i + bs * cidx + ridx; \
         if (addv == ADD_VALUES) *bap += value; \
         else *bap = value; \
@@ -275,13 +275,13 @@ static PetscErrorCode MatRetrieveValues_MPISBAIJ(Mat mat)
     } \
     if (b->nonew == 1) goto b_noinsert; \
     PetscCheck(b->nonew != -1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Inserting a new nonzero at global row/column (%" PetscInt_FMT ", %" PetscInt_FMT ") into matrix", orow, ocol); \
-    if (B->structure_only) MatSeqXAIJReallocateAIJ_structure_only(B, b->mbs, bs2, nrow, brow, bcol, rmax, bi, bj, rp, bimax, b->nonew, MatScalar); \
+    if (B->structure_only == PETSC_TRUE) MatSeqXAIJReallocateAIJ_structure_only(B, b->mbs, bs2, nrow, brow, bcol, rmax, bi, bj, rp, bimax, b->nonew, MatScalar); \
     else MatSeqXAIJReallocateAIJ(B, b->mbs, bs2, nrow, brow, bcol, rmax, ba, bi, bj, rp, ap, bimax, b->nonew, MatScalar); \
     N = nrow++ - 1; \
     /* shift up all the later entries in this row */ \
     PetscCall(PetscArraymove(rp + _i + 1, rp + _i, N - _i + 1)); \
     rp[_i] = bcol; \
-    if (!B->structure_only) { \
+    if (B->structure_only == PETSC_FALSE) { \
       PetscCall(PetscArraymove(ap + bs2 * (_i + 1), ap + bs2 * _i, bs2 * (N - _i + 1))); \
       PetscCall(PetscArrayzero(ap + bs2 * _i, bs2)); \
       ap[bs2 * _i + bs * cidx + ridx] = value; \
@@ -323,7 +323,7 @@ static PetscErrorCode MatSetValues_MPISBAIJ(Mat mat, PetscInt m, const PetscInt 
   MatScalar *v_loc = NULL;
 
   PetscFunctionBegin;
-  if (!baij->donotstash) {
+  if (baij->donotstash == PETSC_FALSE) {
     if (n > baij->n_loc) {
       PetscCall(PetscFree(baij->in_loc));
       PetscCall(PetscFree(baij->v_loc));
@@ -343,7 +343,7 @@ static PetscErrorCode MatSetValues_MPISBAIJ(Mat mat, PetscInt m, const PetscInt 
       row = im[i] - rstart_orig;                     /* local row index */
       for (j = 0; j < n; j++) {
         if (im[i] / bs > in[j] / bs) {
-          PetscCheck(a->ignore_ltriangular, PETSC_COMM_SELF, PETSC_ERR_USER, "Lower triangular value cannot be set for sbaij format. Ignoring these values, run with -mat_ignore_lower_triangular or call MatSetOption(mat,MAT_IGNORE_LOWER_TRIANGULAR,PETSC_TRUE)");
+          PetscCheck(a->ignore_ltriangular == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "Lower triangular value cannot be set for sbaij format. Ignoring these values, run with -mat_ignore_lower_triangular or call MatSetOption(mat,MAT_IGNORE_LOWER_TRIANGULAR,PETSC_TRUE)");
           continue; /* ignore lower triangular blocks */
         }
         if (in[j] >= cstart_orig && in[j] < cend_orig) { /* diag entry (A) */
@@ -351,8 +351,8 @@ static PetscErrorCode MatSetValues_MPISBAIJ(Mat mat, PetscInt m, const PetscInt 
           brow = row / bs;
           bcol = col / bs;
           if (brow > bcol) continue; /* ignore lower triangular blocks of A */
-          if (!mat->structure_only) {
-            if (roworiented) value = v[i * n + j];
+          if (mat->structure_only == PETSC_FALSE) {
+            if (roworiented == PETSC_TRUE) value = v[i * n + j];
             else value = v[i + j * m];
           }
           MatSetValues_SeqSBAIJ_A_Private(row, col, value, addv, im[i], in[j]);
@@ -361,7 +361,7 @@ static PetscErrorCode MatSetValues_MPISBAIJ(Mat mat, PetscInt m, const PetscInt 
         } else {
           PetscCheck(in[j] < mat->cmap->N, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Column too large: col %" PetscInt_FMT " max %" PetscInt_FMT, in[j], mat->cmap->N - 1);
           /* off-diag entry (B) */
-          if (mat->was_assembled) {
+          if (mat->was_assembled == PETSC_TRUE) {
             if (!baij->colmap) PetscCall(MatCreateColmap_MPIBAIJ_Private(mat));
 #if PetscDefined(USE_CTABLE)
             PetscCall(PetscHMapIGetWithDefault(baij->colmap, in[j] / bs + 1, 0, &col));
@@ -382,8 +382,8 @@ static PetscErrorCode MatSetValues_MPISBAIJ(Mat mat, PetscInt m, const PetscInt 
               ba    = b->a;
             } else col += in[j] % bs;
           } else col = in[j];
-          if (!mat->structure_only) {
-            if (roworiented) value = v[i * n + j];
+          if (mat->structure_only == PETSC_FALSE) {
+            if (roworiented == PETSC_TRUE) value = v[i * n + j];
             else value = v[i + j * m];
           }
           MatSetValues_SeqSBAIJ_B_Private(row, col, value, addv, im[i], in[j]);
@@ -391,15 +391,15 @@ static PetscErrorCode MatSetValues_MPISBAIJ(Mat mat, PetscInt m, const PetscInt 
         }
       }
     } else { /* off processor entry */
-      PetscCheck(!mat->nooffprocentries, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Setting off process row %" PetscInt_FMT " even though MatSetOption(,MAT_NO_OFF_PROC_ENTRIES,PETSC_TRUE) was set", im[i]);
-      if (!baij->donotstash) {
+      PetscCheck(mat->nooffprocentries == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Setting off process row %" PetscInt_FMT " even though MatSetOption(,MAT_NO_OFF_PROC_ENTRIES,PETSC_TRUE) was set", im[i]);
+      if (baij->donotstash == PETSC_FALSE) {
         mat->assembled = PETSC_FALSE;
         n_loc          = 0;
         for (j = 0; j < n; j++) {
           if (im[i] / bs > in[j] / bs) continue; /* ignore lower triangular blocks */
           in_loc[n_loc] = in[j];
-          if (mat->structure_only) v_loc[n_loc] = 0;
-          else if (roworiented) v_loc[n_loc] = v[i * n + j];
+          if (mat->structure_only == PETSC_TRUE) v_loc[n_loc] = 0;
+          else if (roworiented == PETSC_TRUE) v_loc[n_loc] = v[i * n + j];
           else v_loc[n_loc] = v[j * m + i];
           n_loc++;
         }
@@ -422,7 +422,7 @@ static inline PetscErrorCode MatSetValuesBlocked_SeqSBAIJ_Inlined(Mat A, PetscIn
 
   PetscFunctionBegin;
   if (col < row) {
-    PetscCheck(a->ignore_ltriangular, PETSC_COMM_SELF, PETSC_ERR_USER, "Lower triangular value cannot be set for sbaij format. Ignoring these values, run with -mat_ignore_lower_triangular or call MatSetOption(mat,MAT_IGNORE_LOWER_TRIANGULAR,PETSC_TRUE)");
+    PetscCheck(a->ignore_ltriangular == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "Lower triangular value cannot be set for sbaij format. Ignoring these values, run with -mat_ignore_lower_triangular or call MatSetOption(mat,MAT_IGNORE_LOWER_TRIANGULAR,PETSC_TRUE)");
     PetscFunctionReturn(PETSC_SUCCESS); /* ignore lower triangular block */
   }
   rp    = aj + ai[row];
@@ -441,9 +441,9 @@ static inline PetscErrorCode MatSetValuesBlocked_SeqSBAIJ_Inlined(Mat A, PetscIn
   for (i = low; i < high; i++) {
     if (rp[i] > col) break;
     if (rp[i] == col) {
-      if (A->structure_only) goto noinsert2;
+      if (A->structure_only == PETSC_TRUE) goto noinsert2;
       bap = ap + bs2 * i;
-      if (roworiented) {
+      if (roworiented == PETSC_TRUE) {
         if (is == ADD_VALUES) {
           for (ii = 0; ii < bs; ii++) {
             for (jj = ii; jj < bs2; jj += bs) bap[jj] += *value++;
@@ -469,17 +469,17 @@ static inline PetscErrorCode MatSetValuesBlocked_SeqSBAIJ_Inlined(Mat A, PetscIn
   }
   if (nonew == 1) goto noinsert2;
   PetscCheck(nonew != -1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Inserting a new block index nonzero block (%" PetscInt_FMT ", %" PetscInt_FMT ") in the matrix", orow, ocol);
-  if (A->structure_only) MatSeqXAIJReallocateAIJ_structure_only(A, a->mbs, bs2, nrow, row, col, rmax, ai, aj, rp, imax, nonew, MatScalar);
+  if (A->structure_only == PETSC_TRUE) MatSeqXAIJReallocateAIJ_structure_only(A, a->mbs, bs2, nrow, row, col, rmax, ai, aj, rp, imax, nonew, MatScalar);
   else MatSeqXAIJReallocateAIJ(A, a->mbs, bs2, nrow, row, col, rmax, aa, ai, aj, rp, ap, imax, nonew, MatScalar);
   N = nrow++ - 1;
   high++;
   /* shift up all the later entries in this row */
   PetscCall(PetscArraymove(rp + i + 1, rp + i, N - i + 1));
   rp[i] = col;
-  if (!A->structure_only) {
+  if (A->structure_only == PETSC_FALSE) {
     PetscCall(PetscArraymove(ap + bs2 * (i + 1), ap + bs2 * i, bs2 * (N - i + 1)));
     bap = ap + bs2 * i;
-    if (roworiented) {
+    if (roworiented == PETSC_TRUE) {
       for (ii = 0; ii < bs; ii++) {
         for (jj = ii; jj < bs2; jj += bs) bap[jj] = *value++;
       }
@@ -523,9 +523,9 @@ static inline PetscErrorCode MatSetValuesBlocked_SeqBAIJ_Inlined(Mat A, PetscInt
   for (i = low; i < high; i++) {
     if (rp[i] > col) break;
     if (rp[i] == col) {
-      if (A->structure_only) goto noinsert2;
+      if (A->structure_only == PETSC_TRUE) goto noinsert2;
       bap = ap + bs2 * i;
-      if (roworiented) {
+      if (roworiented == PETSC_TRUE) {
         if (is == ADD_VALUES) {
           for (ii = 0; ii < bs; ii++) {
             for (jj = ii; jj < bs2; jj += bs) bap[jj] += *value++;
@@ -553,17 +553,17 @@ static inline PetscErrorCode MatSetValuesBlocked_SeqBAIJ_Inlined(Mat A, PetscInt
   }
   if (nonew == 1) goto noinsert2;
   PetscCheck(nonew != -1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Inserting a new global block indexed nonzero block (%" PetscInt_FMT ", %" PetscInt_FMT ") in the matrix", orow, ocol);
-  if (A->structure_only) MatSeqXAIJReallocateAIJ_structure_only(A, a->mbs, bs2, nrow, row, col, rmax, ai, aj, rp, imax, nonew, MatScalar);
+  if (A->structure_only == PETSC_TRUE) MatSeqXAIJReallocateAIJ_structure_only(A, a->mbs, bs2, nrow, row, col, rmax, ai, aj, rp, imax, nonew, MatScalar);
   else MatSeqXAIJReallocateAIJ(A, a->mbs, bs2, nrow, row, col, rmax, aa, ai, aj, rp, ap, imax, nonew, MatScalar);
   N = nrow++ - 1;
   high++;
   /* shift up all the later entries in this row */
   PetscCall(PetscArraymove(rp + i + 1, rp + i, N - i + 1));
   rp[i] = col;
-  if (!A->structure_only) {
+  if (A->structure_only == PETSC_FALSE) {
     PetscCall(PetscArraymove(ap + bs2 * (i + 1), ap + bs2 * i, bs2 * (N - i + 1)));
     bap = ap + bs2 * i;
-    if (roworiented) {
+    if (roworiented == PETSC_TRUE) {
       for (ii = 0; ii < bs; ii++) {
         for (jj = ii; jj < bs2; jj += bs) bap[jj] = *value++;
       }
@@ -593,12 +593,12 @@ static PetscErrorCode MatSetValuesBlocked_MPISBAIJ(Mat mat, PetscInt m, const Pe
   PetscInt         cend = baij->cendbs, bs = mat->rmap->bs, bs2 = baij->bs2;
 
   PetscFunctionBegin;
-  if (!mat->structure_only && !barray) {
+  if (mat->structure_only == PETSC_FALSE && !barray) {
     PetscCall(PetscMalloc1(bs2, &barray));
     baij->barray = barray;
   }
 
-  if (roworiented) stepval = (n - 1) * bs;
+  if (roworiented == PETSC_TRUE) stepval = (n - 1) * bs;
   else stepval = (m - 1) * bs;
   for (i = 0; i < m; i++) {
     if (im[i] < 0) continue;
@@ -608,17 +608,17 @@ static PetscErrorCode MatSetValuesBlocked_MPISBAIJ(Mat mat, PetscInt m, const Pe
       for (j = 0; j < n; j++) {
         if (in[j] < 0) continue;
         if (im[i] > in[j]) {
-          PetscCheck(ignore_ltriangular, PETSC_COMM_SELF, PETSC_ERR_USER, "Lower triangular value cannot be set for sbaij format. Ignoring these values, run with -mat_ignore_lower_triangular or call MatSetOption(mat,MAT_IGNORE_LOWER_TRIANGULAR,PETSC_TRUE)");
+          PetscCheck(ignore_ltriangular == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "Lower triangular value cannot be set for sbaij format. Ignoring these values, run with -mat_ignore_lower_triangular or call MatSetOption(mat,MAT_IGNORE_LOWER_TRIANGULAR,PETSC_TRUE)");
           continue; /* ignore lower triangular blocks */
         }
-        if (!mat->structure_only) {
+        if (mat->structure_only == PETSC_FALSE) {
           /* If NumCol = 1 then a copy is not required */
-          if (roworiented && n == 1) {
+          if (roworiented == PETSC_TRUE && n == 1) {
             barray = (MatScalar *)v + i * bs2;
-          } else if ((!roworiented) && (m == 1)) {
+          } else if ((roworiented == PETSC_FALSE) && (m == 1)) {
             barray = (MatScalar *)v + j * bs2;
           } else { /* Here a copy is required */
-            if (roworiented) {
+            if (roworiented == PETSC_TRUE) {
               value = v + i * (stepval + bs) * bs + j * bs;
             } else {
               value = v + j * (stepval + bs) * bs + i * bs;
@@ -637,7 +637,7 @@ static PetscErrorCode MatSetValuesBlocked_MPISBAIJ(Mat mat, PetscInt m, const Pe
           continue;
         } else {
           PetscCheck(in[j] < baij->Nbs, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Block indexed column too large %" PetscInt_FMT " max %" PetscInt_FMT, in[j], baij->Nbs - 1);
-          if (mat->was_assembled) {
+          if (mat->was_assembled == PETSC_TRUE) {
             if (!baij->colmap) PetscCall(MatCreateColmap_MPIBAIJ_Private(mat));
 
 #if PetscDefined(USE_CTABLE)
@@ -655,9 +655,9 @@ static PetscErrorCode MatSetValuesBlocked_MPISBAIJ(Mat mat, PetscInt m, const Pe
         }
       }
     } else {
-      PetscCheck(!mat->nooffprocentries, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Setting off process block indexed row %" PetscInt_FMT " even though MatSetOption(,MAT_NO_OFF_PROC_ENTRIES,PETSC_TRUE) was set", im[i]);
-      if (!baij->donotstash) {
-        if (roworiented) {
+      PetscCheck(mat->nooffprocentries == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Setting off process block indexed row %" PetscInt_FMT " even though MatSetOption(,MAT_NO_OFF_PROC_ENTRIES,PETSC_TRUE) was set", im[i]);
+      if (baij->donotstash == PETSC_FALSE) {
+        if (roworiented == PETSC_TRUE) {
           PetscCall(MatStashValuesRowBlocked_Private(&mat->bstash, im[i], n, in, v, m, n, i));
         } else {
           PetscCall(MatStashValuesColBlocked_Private(&mat->bstash, im[i], n, in, v, m, n, i));
@@ -685,7 +685,7 @@ static PetscErrorCode MatGetValues_MPISBAIJ(Mat mat, PetscInt m, const PetscInt 
     for (j = 0; j < n; j++) {
       if (idxn[j] < 0) continue; /* negative column */
       PetscCheck(idxn[j] < mat->cmap->N, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Column too large: col %" PetscInt_FMT " max %" PetscInt_FMT, idxn[j], mat->cmap->N - 1);
-      value = roworiented ? &v[j + i * n] : &v[i + j * m];
+      value = roworiented == PETSC_TRUE ? &v[j + i * n] : &v[i + j * m];
       if (idxn[j] >= bscstart && idxn[j] < bscend) {
         col = idxn[j] - bscstart;
         PetscCall(MatGetValues_SeqSBAIJ(baij->A, 1, &row, 1, &col, value));
@@ -791,7 +791,7 @@ static PetscErrorCode MatAssemblyBegin_MPISBAIJ(Mat mat, MatAssemblyType mode)
   PetscInt      nstash, reallocs;
 
   PetscFunctionBegin;
-  if (baij->donotstash || mat->nooffprocentries) PetscFunctionReturn(PETSC_SUCCESS);
+  if (baij->donotstash == PETSC_TRUE || mat->nooffprocentries == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(MatStashScatterBegin_Private(mat, &mat->stash, mat->rmap->range));
   PetscCall(MatStashScatterBegin_Private(mat, &mat->bstash, baij->rangebs));
@@ -815,7 +815,7 @@ static PetscErrorCode MatAssemblyEnd_MPISBAIJ(Mat mat, MatAssemblyType mode)
 
   /* do not use 'b=(Mat_SeqBAIJ*)baij->B->data' as B can be reset in disassembly */
   PetscFunctionBegin;
-  if (!baij->donotstash && !mat->nooffprocentries) {
+  if (baij->donotstash == PETSC_FALSE && mat->nooffprocentries == PETSC_FALSE) {
     while (1) {
       PetscCall(MatStashScatterGetMesg_Private(&mat->stash, &n, &row, &col, &val, &flg));
       if (!flg) break;
@@ -878,17 +878,17 @@ static PetscErrorCode MatAssemblyEnd_MPISBAIJ(Mat mat, MatAssemblyType mode)
   */
   if (!((Mat_SeqBAIJ *)baij->B->data)->nonew) {
     PetscCallMPI(MPIU_Allreduce(&mat->was_assembled, &all_assembled, 1, MPI_C_BOOL, MPI_LAND, PetscObjectComm((PetscObject)mat)));
-    if (mat->was_assembled && !all_assembled) PetscCall(MatDisAssemble_MPISBAIJ(mat));
+    if (mat->was_assembled == PETSC_TRUE && all_assembled == PETSC_FALSE) PetscCall(MatDisAssemble_MPISBAIJ(mat));
   }
 
-  if (!mat->was_assembled && mode == MAT_FINAL_ASSEMBLY) PetscCall(MatSetUpMultiply_MPISBAIJ(mat)); /* setup Mvctx and sMvctx */
+  if (mat->was_assembled == PETSC_FALSE && mode == MAT_FINAL_ASSEMBLY) PetscCall(MatSetUpMultiply_MPISBAIJ(mat)); /* setup Mvctx and sMvctx */
   PetscCall(MatAssemblyBegin(baij->B, mode));
   PetscCall(MatAssemblyEnd(baij->B, mode));
 
   PetscCall(PetscFree2(baij->rowvalues, baij->rowindices));
 
   /* if no new nonzero locations are allowed in matrix then only set the matrix state the first time through */
-  if ((!mat->was_assembled && mode == MAT_FINAL_ASSEMBLY) || !((Mat_SeqBAIJ *)baij->A->data)->nonew) {
+  if ((mat->was_assembled == PETSC_FALSE && mode == MAT_FINAL_ASSEMBLY) || !((Mat_SeqBAIJ *)baij->A->data)->nonew) {
     mat->nonzerostate = baij->A->nonzerostate + baij->B->nonzerostate;
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &mat->nonzerostate, 1, MPIU_INT64, MPI_SUM, PetscObjectComm((PetscObject)mat)));
   }
@@ -907,7 +907,7 @@ static PetscErrorCode MatView_MPISBAIJ_ASCIIorDraworSocket(Mat mat, PetscViewer 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
       MatInfo info;
@@ -928,12 +928,12 @@ static PetscErrorCode MatView_MPISBAIJ_ASCIIorDraworSocket(Mat mat, PetscViewer 
     } else if (format == PETSC_VIEWER_ASCII_INFO || format == PETSC_VIEWER_ASCII_FACTOR_INFO) PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  if (isdraw) {
+  if (isdraw == PETSC_TRUE) {
     PetscDraw draw;
     PetscBool isnull;
     PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
     PetscCall(PetscDrawIsNull(draw, &isnull));
-    if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+    if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   { /* assemble the entire matrix onto first process */
@@ -973,8 +973,8 @@ static PetscErrorCode MatView_MPISBAIJ(Mat mat, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSOCKET, &issocket));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
-  if (isascii || isdraw || issocket) PetscCall(MatView_MPISBAIJ_ASCIIorDraworSocket(mat, viewer));
-  else if (isbinary) PetscCall(MatView_MPISBAIJ_Binary(mat, viewer));
+  if (isascii == PETSC_TRUE || isdraw == PETSC_TRUE || issocket == PETSC_TRUE) PetscCall(MatView_MPISBAIJ_ASCIIorDraworSocket(mat, viewer));
+  else if (isbinary == PETSC_TRUE) PetscCall(MatView_MPISBAIJ_Binary(mat, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1079,7 +1079,7 @@ static PetscErrorCode MatGetRow_MPISBAIJ(Mat matin, PetscInt row, PetscInt *nz, 
   PetscInt     *cmap, *idx_p, cstart = mat->rstartbs;
 
   PetscFunctionBegin;
-  PetscCheck(!mat->getrowactive, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Already active");
+  PetscCheck(mat->getrowactive == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Already active");
   mat->getrowactive = PETSC_TRUE;
 
   if (!mat->rowvalues && (idx || v)) {
@@ -1160,7 +1160,7 @@ static PetscErrorCode MatRestoreRow_MPISBAIJ(Mat mat, PetscInt row, PetscInt *nz
   Mat_MPISBAIJ *baij = (Mat_MPISBAIJ *)mat->data;
 
   PetscFunctionBegin;
-  PetscCheck(baij->getrowactive, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "MatGetRow() must be called first");
+  PetscCheck(baij->getrowactive == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "MatGetRow() must be called first");
   baij->getrowactive = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1278,14 +1278,14 @@ static PetscErrorCode MatCreateSubMatrix_MPISBAIJ(Mat mat, IS isrow, IS iscol, M
   } else {
     PetscCall(ISAllGather(iscol, &iscol_local));
     PetscCall(ISSorted(iscol_local, &issorted));
-    PetscCheck(issorted, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "For symmetric format, iscol must be sorted");
+    PetscCheck(issorted == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "For symmetric format, iscol must be sorted");
   }
   PetscCall(ISEqual_private(isrow, iscol_local, &isequal));
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &isequal, 1, MPI_C_BOOL, MPI_LAND, PetscObjectComm((PetscObject)mat)));
-  if (!isequal) {
+  if (isequal == PETSC_FALSE) {
     PetscCall(ISGetLocalSize(iscol_local, &csize_local));
     isidentity = (PetscBool)(mat->cmap->N == csize_local);
-    if (!isidentity && mat->structure_only) {
+    if (isidentity == PETSC_FALSE && mat->structure_only == PETSC_TRUE) {
       Mat full;
 
       PetscCall(MatSBAIJCreateSymmetricStructure_Private(mat, MATMPIBAIJ, PETSC_TRUE, &full));
@@ -1294,20 +1294,20 @@ static PetscErrorCode MatCreateSubMatrix_MPISBAIJ(Mat mat, IS isrow, IS iscol, M
       if (call == MAT_INITIAL_MATRIX) PetscCall(ISDestroy(&iscol_local));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
-    if (!isidentity) {
+    if (isidentity == PETSC_FALSE) {
       if (call == MAT_REUSE_MATRIX) {
         PetscCall(PetscObjectQuery((PetscObject)*newmat, "ISAllGather_other", (PetscObject *)&isrow_local));
         PetscCheck(isrow_local, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Submatrix passed in was not used before, cannot reuse");
       } else {
         PetscCall(ISAllGather(isrow, &isrow_local));
         PetscCall(ISSorted(isrow_local, &issorted));
-        PetscCheck(issorted, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "For symmetric format, isrow must be sorted");
+        PetscCheck(issorted == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "For symmetric format, isrow must be sorted");
       }
     }
   }
   /* now call MatCreateSubMatrix_MPIBAIJ() */
-  PetscCall(MatCreateSubMatrix_MPIBAIJ_Private(mat, isrow, iscol_local, csize, isequal || isidentity ? call : MAT_INITIAL_MATRIX, isequal || isidentity ? newmat : C, (PetscBool)(isequal || isidentity)));
-  if (!isequal && !isidentity) {
+  PetscCall(MatCreateSubMatrix_MPIBAIJ_Private(mat, isrow, iscol_local, csize, isequal == PETSC_TRUE || isidentity == PETSC_TRUE ? call : MAT_INITIAL_MATRIX, isequal == PETSC_TRUE || isidentity == PETSC_TRUE ? newmat : C, (PetscBool)(isequal == PETSC_TRUE || isidentity == PETSC_TRUE)));
+  if (isequal == PETSC_FALSE && isidentity == PETSC_FALSE) {
     if (call == MAT_INITIAL_MATRIX) {
       IS       intersect;
       PetscInt ni;
@@ -1330,7 +1330,7 @@ static PetscErrorCode MatCreateSubMatrix_MPISBAIJ(Mat mat, IS isrow, IS iscol, M
     PetscCall(MatDestroy(C + 1));
   }
   if (call == MAT_INITIAL_MATRIX) {
-    if (!isequal && !isidentity) {
+    if (isequal == PETSC_FALSE && isidentity == PETSC_FALSE) {
       PetscCall(PetscObjectCompose((PetscObject)*newmat, "ISAllGather_other", (PetscObject)isrow_local));
       PetscCall(ISDestroy(&isrow_local));
     }
@@ -1433,7 +1433,7 @@ static PetscErrorCode MatSetOption_MPISBAIJ(Mat A, MatOption op, PetscBool flg)
   case MAT_HERMITIAN:
     if (a->A && A->rmap->n == A->cmap->n) PetscCall(MatSetOption(a->A, op, flg));
 #if PetscDefined(USE_COMPLEX)
-    if (flg) { /* need different mat-vec ops */
+    if (flg == PETSC_TRUE) { /* need different mat-vec ops */
       A->ops->mult             = MatMult_MPISBAIJ_Hermitian;
       A->ops->multadd          = MatMultAdd_MPISBAIJ_Hermitian;
       A->ops->multtranspose    = NULL;
@@ -1444,7 +1444,7 @@ static PetscErrorCode MatSetOption_MPISBAIJ(Mat A, MatOption op, PetscBool flg)
   case MAT_SPD:
   case MAT_SYMMETRIC:
     if (a->A && A->rmap->n == A->cmap->n) PetscCall(MatSetOption(a->A, op, flg));
-    if (PetscDefined(USE_COMPLEX) && flg) { /* restore to use default mat-vec ops */
+    if (PetscDefined(USE_COMPLEX) && flg == PETSC_TRUE) { /* restore to use default mat-vec ops */
       A->ops->mult             = MatMult_MPISBAIJ;
       A->ops->multadd          = MatMultAdd_MPISBAIJ;
       A->ops->multtranspose    = MatMult_MPISBAIJ;
@@ -1537,7 +1537,7 @@ static PetscErrorCode MatEqual_MPISBAIJ(Mat A, Mat B, PetscBool *flag)
   d = matB->B;
 
   PetscCall(MatEqual(a, c, flag));
-  if (*flag) PetscCall(MatEqual(b, d, flag));
+  if (*flag == PETSC_TRUE) PetscCall(MatEqual(b, d, flag));
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, flag, 1, MPI_C_BOOL, MPI_LAND, PetscObjectComm((PetscObject)A)));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1548,7 +1548,7 @@ static PetscErrorCode MatCopy_MPISBAIJ(Mat A, Mat B, MatStructure str)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompareAny((PetscObject)B, &isbaij, MATSEQSBAIJ, MATMPISBAIJ, ""));
-  PetscCheck(isbaij, PetscObjectComm((PetscObject)B), PETSC_ERR_SUP, "Not for matrix type %s", ((PetscObject)B)->type_name);
+  PetscCheck(isbaij == PETSC_TRUE, PetscObjectComm((PetscObject)B), PETSC_ERR_SUP, "Not for matrix type %s", ((PetscObject)B)->type_name);
   /* If the two matrices don't have the same copy implementation, they aren't compatible for fast copy. */
   if (str != SAME_NONZERO_PATTERN || A->ops->copy != B->ops->copy) {
     PetscCall(MatGetRowUpperTriangular(A));
@@ -1844,22 +1844,22 @@ static PetscErrorCode MatCreateSubMatrices_MPISBAIJ(Mat A, PetscInt n, const IS 
       /* MatCreateSubMatrices_MPIBAIJ() preserves the MATSBAIJ format for sorted row IS with all columns */
       PetscCall(ISGetLocalSize(icol[i], &ncol));
       if (ncol == A->cmap->N) PetscCall(ISIdentity(icol[i], action));
-      if (action[0]) {
+      if (action[0] == PETSC_TRUE) {
         action[2] = PETSC_TRUE;
         if (action[1] == PETSC_FALSE) {
           PetscCall(ISSorted(irow[i], action + 1));
-          action[0] = (PetscBool)!action[1];
+          action[0] = (PetscBool)(action[1] == PETSC_FALSE);
           action[1] = PETSC_FALSE;
         }
       } else {
         PetscCall(ISEqual(irow[i], icol[i], action));
-        action[0] = (PetscBool)!action[0];
+        action[0] = (PetscBool)(action[0] == PETSC_FALSE);
         if (action[0] == PETSC_FALSE) action[1] = PETSC_TRUE;
       }
     }
     if (action[0] == PETSC_FALSE && action[1] == PETSC_FALSE && irow[i] == icol[i]) {
       PetscCall(ISSorted(irow[i], action + 1));
-      action[1] = (PetscBool)!action[1];
+      action[1] = (PetscBool)(action[1] == PETSC_FALSE);
     }
   }
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, action, 3, MPI_C_BOOL, MPI_LOR, PetscObjectComm((PetscObject)A)));
@@ -1904,7 +1904,7 @@ static PetscErrorCode MatCreateSubMatrices_MPISBAIJ(Mat A, PetscInt n, const IS 
       PetscBool sameorder;
 
       PetscCall(ISEqualUnsorted(isrow_iperm[i], iscol_iperm[i], &sameorder));
-      if (sameorder) PetscCall(MatPermute(Bsorted[i], isrow_iperm[i], iscol_iperm[i], &Bpermuted));
+      if (sameorder == PETSC_TRUE) PetscCall(MatPermute(Bsorted[i], isrow_iperm[i], iscol_iperm[i], &Bpermuted));
       else {
         Mat Bgeneral;
 
@@ -1936,7 +1936,7 @@ static PetscErrorCode MatShift_MPISBAIJ(Mat Y, PetscScalar a)
   Mat_SeqSBAIJ *aij  = (Mat_SeqSBAIJ *)maij->A->data;
 
   PetscFunctionBegin;
-  if (!Y->preallocated) PetscCall(MatMPISBAIJSetPreallocation(Y, Y->rmap->bs, 1, NULL, 0, NULL));
+  if (Y->preallocated == PETSC_FALSE) PetscCall(MatMPISBAIJSetPreallocation(Y, Y->rmap->bs, 1, NULL, 0, NULL));
   else if (!aij->nz) {
     const PetscInt nonew = aij->nonew;
 
@@ -2258,11 +2258,11 @@ static PetscErrorCode MatMPISBAIJSetPreallocation_MPISBAIJ(Mat B, PetscInt bs, P
   PetscMPIInt   size;
 
   PetscFunctionBegin;
-  if (B->hash_active) {
+  if (B->hash_active == PETSC_TRUE) {
     B->ops[0]      = b->cops;
     B->hash_active = PETSC_FALSE;
   }
-  if (!B->preallocated) PetscCall(MatStashCreate_Private(PetscObjectComm((PetscObject)B), bs, &B->bstash));
+  if (B->preallocated == PETSC_FALSE) PetscCall(MatStashCreate_Private(PetscObjectComm((PetscObject)B), bs, &B->bstash));
   PetscCall(MatSetBlockSize(B, bs));
   PetscCall(PetscLayoutSetUp(B->rmap));
   PetscCall(PetscLayoutSetUp(B->cmap));
@@ -2383,7 +2383,7 @@ static PetscErrorCode MatMPISBAIJSetPreallocationCSR_MPISBAIJ(Mat B, PetscInt bs
     PetscInt        row   = i + rstart;
     PetscInt        ncols = ii[i + 1] - ii[i];
     const PetscInt *icols = jj + ii[i];
-    if (bs == 1 || !roworiented) { /* block ordering matches the non-nested layout of MatSetValues so we can insert entire rows */
+    if (bs == 1 || roworiented == PETSC_FALSE) { /* block ordering matches the non-nested layout of MatSetValues so we can insert entire rows */
       const PetscScalar *svals = values + (V ? (bs * bs * ii[i]) : 0);
       PetscCall(MatSetValuesBlocked_MPISBAIJ(B, 1, &row, ncols, icols, svals, INSERT_VALUES));
     } else { /* block ordering does not match so we can only insert one block at a time. */
@@ -2618,7 +2618,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_MPISBAIJ(Mat B)
   PetscCall(PetscObjectChangeTypeName((PetscObject)B, MATMPISBAIJ));
   PetscOptionsBegin(PetscObjectComm((PetscObject)B), NULL, "Options for loading MPISBAIJ matrix 1", "Mat");
   PetscCall(PetscOptionsBool("-mat_use_hash_table", "Use hash table to save memory in constructing matrix", "MatSetOption", flg, &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscReal fact = 1.39;
     PetscCall(MatSetOption(B, MAT_USE_HASH_TABLE, PETSC_TRUE));
     PetscCall(PetscOptionsReal("-mat_use_hash_table", "Use hash table factor", "MatMPIBAIJSetHashTableFactor", fact, &fact, NULL));
@@ -2877,7 +2877,7 @@ static PetscErrorCode MatDuplicate_MPISBAIJ(Mat matin, MatDuplicateOption cpvalu
   PetscCall(PetscLayoutReference(matin->rmap, &mat->rmap));
   PetscCall(PetscLayoutReference(matin->cmap, &mat->cmap));
 
-  if (matin->hash_active) PetscCall(MatSetUp(mat));
+  if (matin->hash_active == PETSC_TRUE) PetscCall(MatSetUp(mat));
   else {
     mat->factortype   = matin->factortype;
     mat->preallocated = PETSC_TRUE;
@@ -2968,7 +2968,7 @@ static PetscErrorCode MatLoad_MPISBAIJ(Mat mat, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
-  PetscCheck(isbinary, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Viewer type %s not yet supported for reading %s matrices", ((PetscObject)viewer)->type_name, ((PetscObject)mat)->type_name);
+  PetscCheck(isbinary == PETSC_TRUE, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Viewer type %s not yet supported for reading %s matrices", ((PetscObject)viewer)->type_name, ((PetscObject)mat)->type_name);
   PetscCall(MatLoad_MPISBAIJ_Binary(mat, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3141,7 +3141,7 @@ static PetscErrorCode MatSOR_MPISBAIJ(Mat matin, Vec bb, PetscReal omega, MatSOR
     }
     PetscCall(MatHasOperation(matin, MATOP_MULT_DIAGONAL_BLOCK, &hasop));
 
-    if (hasop) {
+    if (hasop == PETSC_TRUE) {
       PetscCall(MatMultDiagonalBlock(matin, xx, bb1));
       PetscCall(VecAYPX(mat->slvec1a, scale, bb));
     } else {

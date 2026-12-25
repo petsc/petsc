@@ -87,7 +87,7 @@ int main(int argc, char **args)
   PetscCall(MatDuplicate(C, MAT_DO_NOT_COPY_VALUES, &X));
 
   PetscCall(PetscStrncpy(solver, MATSOLVERMUMPS, sizeof(solver)));
-  if (rank == 0 && displ) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Solving with %s: nrhs %" PetscInt_FMT ", size mat %" PetscInt_FMT " x %" PetscInt_FMT "\n", solver, nrhs, M, N));
+  if (rank == 0 && displ == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Solving with %s: nrhs %" PetscInt_FMT ", size mat %" PetscInt_FMT " x %" PetscInt_FMT "\n", solver, nrhs, M, N));
 
   for (test = 0; test < 2; test++) {
     if (test == 0) {
@@ -100,7 +100,7 @@ int main(int argc, char **args)
       /* Test Cholesky Factorization */
       PetscBool flg;
       PetscCall(MatIsSymmetric(A, 0.0, &flg));
-      PetscCheck(flg, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "A must be symmetric for Cholesky factorization");
+      PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "A must be symmetric for Cholesky factorization");
 
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "test Cholesky factorization\n"));
       PetscCall(MatGetFactor(A, solver, MAT_FACTOR_CHOLESKY, &F));
@@ -136,7 +136,7 @@ int main(int argc, char **args)
     PetscCall(MatAssemblyEnd(RHS, MAT_FINAL_ASSEMBLY));
 
     PetscCall(MatMatSolve(F, RHS, X));
-    if (displ) {
+    if (displ == PETSC_TRUE) {
       if (rank == 0) PetscCall(PetscPrintf(PETSC_COMM_SELF, " \n(2) first %" PetscInt_FMT " columns of inv(A) with dense RHS:\n", nrhs));
       PetscCall(MatView(X, PETSC_VIEWER_STDOUT_WORLD));
     }
@@ -172,7 +172,7 @@ int main(int argc, char **args)
 
     PetscCall(MatMatTransposeSolve(F, spRHST, X));
 
-    if (displ) {
+    if (displ == PETSC_TRUE) {
       if (rank == 0) PetscCall(PetscPrintf(PETSC_COMM_SELF, " \n(3) first %" PetscInt_FMT " columns of inv(A) with sparse RHS:\n", nrhs));
       PetscCall(MatView(X, PETSC_VIEWER_STDOUT_WORLD));
     }
@@ -197,7 +197,7 @@ int main(int argc, char **args)
       PetscCall(MatDestroy(&spRHS));
 
       PetscCall(MatMumpsGetInverseTranspose(F, spRHST));
-      if (displ) {
+      if (displ == PETSC_TRUE) {
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nSelected entries of inv(A^T):\n"));
         PetscCall(MatView(spRHST, PETSC_VIEWER_STDOUT_WORLD));
       }

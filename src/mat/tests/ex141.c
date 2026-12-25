@@ -21,7 +21,7 @@ int main(int argc, char **args)
   PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "This is a uniprocessor example only!");
 
   /* input matrix C */
-  if (loadmat) {
+  if (loadmat == PETSC_TRUE) {
     /* Open binary file. Load a sbaij matrix, then destroy the viewer. */
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file, FILE_MODE_READ, &fd));
     PetscCall(MatCreate(PETSC_COMM_WORLD, &C));
@@ -86,7 +86,7 @@ int main(int argc, char **args)
   /* convert C to BAIJ format */
   PetscCall(MatConvert(C, MATSEQBAIJ, MAT_INITIAL_MATRIX, &B));
   PetscCall(MatMultEqual(B, C, 10, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatConvert fails!");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatConvert fails!");
 
   PetscCall(MatDestroy(&B));
   PetscCall(MatDestroy(&C));

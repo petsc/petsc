@@ -93,12 +93,12 @@ static PetscErrorCode LandauFormJacobian_Internal(Vec a_X, Mat JacP, const Petsc
   PetscCall(DMGetDS(ctx->plex[0], &prob)); // same DS for all grids
   PetscCall(PetscObjectQuery((PetscObject)JacP, "assembly_maps", (PetscObject *)&container));
   if (container) {
-    PetscCheck(ctx->gpu_assembly, ctx->comm, PETSC_ERR_ARG_WRONG, "maps but no GPU assembly");
+    PetscCheck(ctx->gpu_assembly == PETSC_TRUE, ctx->comm, PETSC_ERR_ARG_WRONG, "maps but no GPU assembly");
     PetscCall(PetscContainerGetPointer(container, &maps));
     PetscCheck(maps, ctx->comm, PETSC_ERR_ARG_WRONG, "empty GPU matrix container");
     for (PetscInt i = 0; i < ctx->num_grids * ctx->batch_sz; i++) subJ[i] = NULL;
   } else {
-    PetscCheck(!ctx->gpu_assembly, ctx->comm, PETSC_ERR_ARG_WRONG, "No maps but GPU assembly");
+    PetscCheck(ctx->gpu_assembly == PETSC_FALSE, ctx->comm, PETSC_ERR_ARG_WRONG, "No maps but GPU assembly");
     for (PetscInt tid = 0; tid < ctx->batch_sz; tid++) {
       for (PetscInt grid = 0; grid < ctx->num_grids; grid++) PetscCall(DMCreateMatrix(ctx->plex[grid], &subJ[LAND_PACK_IDX(tid, grid)]));
     }
@@ -127,7 +127,7 @@ static PetscErrorCode LandauFormJacobian_Internal(Vec a_X, Mat JacP, const Petsc
       Eq_m[fieldA] = ctx->Ez * ctx->t_0 * ctx->charges[fieldA] / (ctx->v_0 * ctx->masses[fieldA]); /* normalize dimensionless */
       if (dim == 2) Eq_m[fieldA] *= 2 * PETSC_PI;                                                  /* add the 2pi term that is not in Landau */
     }
-    if (!ctx->gpu_assembly) {
+    if (ctx->gpu_assembly == PETSC_FALSE) {
       Vec         *locXArray, *globXArray;
       PetscScalar *cellClosure_it;
       PetscInt     cellClosure_sz = 0, nDMs, Nf[LANDAU_MAX_GRIDS];
@@ -172,7 +172,7 @@ static PetscErrorCode LandauFormJacobian_Internal(Vec a_X, Mat JacP, const Petsc
       xdata = NULL;
     } else {
       PetscMemType mtype;
-      if (ctx->jacobian_field_major_order) { // get data in batch ordering
+      if (ctx->jacobian_field_major_order == PETSC_TRUE) { // get data in batch ordering
         PetscCall(VecScatterBegin(ctx->plex_batch, a_X, ctx->work_vec, INSERT_VALUES, SCATTER_FORWARD));
         PetscCall(VecScatterEnd(ctx->plex_batch, a_X, ctx->work_vec, INSERT_VALUES, SCATTER_FORWARD));
         PetscCall(VecGetArrayReadAndMemType(ctx->work_vec, &xdata, &mtype));
@@ -344,7 +344,7 @@ static PetscErrorCode LandauFormJacobian_Internal(Vec a_X, Mat JacP, const Petsc
                   LandauTensor2D(vj, x, y, Ud, Uk, mask);
 #else
                   PetscReal U[3][3], z = zz[ipidx], mask = (PetscAbs(vj[0] - x) < 100 * PETSC_SQRT_MACHINE_EPSILON && PetscAbs(vj[1] - y) < 100 * PETSC_SQRT_MACHINE_EPSILON && PetscAbs(vj[2] - z) < 100 * PETSC_SQRT_MACHINE_EPSILON) ? 0. : 1.;
-                  if (ctx->use_relativistic_corrections) {
+                  if (ctx->use_relativistic_corrections == PETSC_TRUE) {
                     LandauTensor3DRelativistic(vj, x, y, z, U, mask, C_0(ctx->v_0));
                   } else {
                     LandauTensor3D(vj, x, y, z, U, mask);
@@ -579,7 +579,7 @@ static PetscErrorCode LandauDMCreateVMeshes(MPI_Comm comm_self, const PetscInt d
   /* Create plex mesh of Landau domain */
   for (PetscInt grid = 0; grid < ctx->num_grids; grid++) {
     PetscReal par_radius = ctx->radius_par[grid], perp_radius = ctx->radius_perp[grid];
-    if (!ctx->sphere && !ctx->simplex) { // 2 or 3D (only 3D option)
+    if (ctx->sphere == PETSC_FALSE && ctx->simplex == PETSC_FALSE) { // 2 or 3D (only 3D option)
       PetscReal      lo[] = {-perp_radius, -par_radius, -par_radius}, hi[] = {perp_radius, par_radius, par_radius};
       DMBoundaryType periodicity[3] = {DM_BOUNDARY_NONE, dim == 2 ? DM_BOUNDARY_NONE : DM_BOUNDARY_NONE, DM_BOUNDARY_NONE};
       if (dim == 2) lo[0] = 0;
@@ -615,7 +615,7 @@ static PetscErrorCode LandauDMCreateVMeshes(MPI_Comm comm_self, const PetscInt d
         PetscCall(PetscInfo(ctx->plex[grid], "%" PetscInt_FMT ") Read %s mesh file (%s)\n", grid, ctx->filename, str));
         PetscCall(DMViewFromOptions(ctx->plex[grid], NULL, str));
       } else { // simplex forces a sphere
-        PetscInt       numCells = ctx->simplex ? 12 : 6, cell_size = ctx->simplex ? 3 : 4, j;
+        PetscInt       numCells = ctx->simplex == PETSC_TRUE ? 12 : 6, cell_size = ctx->simplex == PETSC_TRUE ? 3 : 4, j;
         const PetscInt numVerts    = 11;
         PetscInt       cellsT[][4] = {
           {0,  1, 6, 5 },
@@ -639,7 +639,7 @@ static PetscErrorCode LandauDMCreateVMeshes(MPI_Comm comm_self, const PetscInt d
           {9,  7, 8 },
           {9,  8, 4 }
         };
-        const PetscInt *pcell = (const PetscInt *)(ctx->simplex ? &cellsS[0][0] : &cellsT[0][0]);
+        const PetscInt *pcell = (const PetscInt *)(ctx->simplex == PETSC_TRUE ? &cellsS[0][0] : &cellsT[0][0]);
         PetscReal       coords[11][2], *flatCoords = &coords[0][0];
         PetscReal       rad = ctx->radius[grid];
         for (j = 0; j < 5; j++) { // outside edge
@@ -663,10 +663,10 @@ static PetscErrorCode LandauDMCreateVMeshes(MPI_Comm comm_self, const PetscInt d
         coords[j++][1] = 0;
         PetscCall(DMPlexCreateFromCellListPetsc(comm_self, 2, numCells, numVerts, cell_size, ctx->interpolate, pcell, 2, flatCoords, &ctx->plex[grid]));
         PetscCall(PetscObjectSetName((PetscObject)ctx->plex[grid], "semi-circle"));
-        PetscCall(PetscInfo(ctx->plex[grid], "\t%" PetscInt_FMT ") Make circle %s mesh\n", grid, ctx->simplex ? "simplex" : "tensor"));
+        PetscCall(PetscInfo(ctx->plex[grid], "\t%" PetscInt_FMT ") Make circle %s mesh\n", grid, ctx->simplex == PETSC_TRUE ? "simplex" : "tensor"));
       }
     } else {
-      PetscCheck(dim == 3 && ctx->sphere && !ctx->simplex, ctx->comm, PETSC_ERR_ARG_WRONG, "not: dim == 3 && ctx->sphere && !ctx->simplex");
+      PetscCheck(dim == 3 && ctx->sphere == PETSC_TRUE && ctx->simplex == PETSC_FALSE, ctx->comm, PETSC_ERR_ARG_WRONG, "not: dim == 3 && ctx->sphere && !ctx->simplex");
       PetscReal      rad = ctx->radius[grid], inner_rad = rad * ctx->sphere_inner_radius_90degree[grid], outer_rad = rad;
       const PetscInt numCells = 7, cell_size = 8, numVerts = 16;
       const PetscInt cells[][8] = {
@@ -701,7 +701,7 @@ static PetscErrorCode LandauDMCreateVMeshes(MPI_Comm comm_self, const PetscInt d
       }
       PetscCall(DMPlexCreateFromCellListPetsc(comm_self, 3, numCells, numVerts, cell_size, ctx->interpolate, (const PetscInt *)cells, 3, (const PetscReal *)coords, &ctx->plex[grid]));
       PetscCall(PetscObjectSetName((PetscObject)ctx->plex[grid], "cubed sphere"));
-      PetscCall(PetscInfo(ctx->plex[grid], "\t%" PetscInt_FMT ") Make cubed sphere %s mesh\n", grid, ctx->simplex ? "simplex" : "tensor"));
+      PetscCall(PetscInfo(ctx->plex[grid], "\t%" PetscInt_FMT ") Make cubed sphere %s mesh\n", grid, ctx->simplex == PETSC_TRUE ? "simplex" : "tensor"));
     }
     PetscCall(DMSetOptionsPrefix(ctx->plex[grid], prefix));
     PetscCall(DMSetFromOptions(ctx->plex[grid]));
@@ -714,7 +714,7 @@ static PetscErrorCode LandauDMCreateVMeshes(MPI_Comm comm_self, const PetscInt d
     PetscOptionsBegin(ctx->comm, prefix, "Mesh conversion options", "DMPLEX");
     PetscCall(PetscOptionsFList("-dm_landau_type", "Convert DMPlex to another format (p4est)", "plexland.c", DMList, DMPLEX, convType, sizeof(convType), &flg));
     PetscOptionsEnd();
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       ctx->use_p4est = PETSC_TRUE; /* flag for Forest */
       for (PetscInt grid = 0; grid < ctx->num_grids; grid++) {
         DM        dmforest;
@@ -724,7 +724,7 @@ static PetscErrorCode LandauDMCreateVMeshes(MPI_Comm comm_self, const PetscInt d
         PetscCheck(dmforest, ctx->comm, PETSC_ERR_PLIB, "Convert failed?");
         PetscCall(DMSetOptionsPrefix(dmforest, prefix));
         PetscCall(DMIsForest(dmforest, &isForest));
-        PetscCheck(isForest, ctx->comm, PETSC_ERR_PLIB, "Converted to non Forest?");
+        PetscCheck(isForest == PETSC_TRUE, ctx->comm, PETSC_ERR_PLIB, "Converted to non Forest?");
         PetscCall(DMDestroy(&ctx->plex[grid]));
         ctx->plex[grid] = dmforest; // Forest for adaptivity
       }
@@ -886,7 +886,7 @@ static PetscErrorCode adaptToleranceFEM(PetscFE fem, Vec sol, PetscInt type, Pet
   PetscCall(DMGetDS(forest, &prob));
   PetscCall(DMGetDimension(forest, &dim));
   PetscCall(DMIsForest(forest, &isForest));
-  PetscCheck(isForest, ctx->comm, PETSC_ERR_ARG_WRONG, "! Forest");
+  PetscCheck(isForest == PETSC_TRUE, ctx->comm, PETSC_ERR_ARG_WRONG, "! Forest");
   PetscCall(DMConvert(forest, DMPLEX, &plex));
   PetscCall(DMPlexGetHeightStratum(plex, 0, &cStart, &cEnd));
   PetscCall(DMLabelCreate(PETSC_COMM_SELF, "adapt", &adaptLabel));
@@ -968,7 +968,7 @@ static PetscErrorCode adaptToleranceFEM(PetscFE fem, Vec sol, PetscInt type, Pet
   PetscCall(DMLabelDestroy(&adaptLabel));
   *newForest = adaptedDM;
   if (adaptedDM) {
-    if (isForest) PetscCall(DMForestSetAdaptivityForest(adaptedDM, NULL)); // ????
+    if (isForest == PETSC_TRUE) PetscCall(DMForestSetAdaptivityForest(adaptedDM, NULL)); // ????
     PetscCall(DMConvert(adaptedDM, DMPLEX, &plex));
     PetscCall(DMPlexGetHeightStratum(plex, 0, &cStart, &cEnd));
     PetscCall(PetscInfo(sol, "\t\t\t\t%" PetscInt_FMT ") %" PetscInt_FMT " cells, %" PetscInt_FMT " total quadrature points\n", grid, cEnd - cStart, Nq * (cEnd - cStart)));
@@ -1114,11 +1114,11 @@ static PetscErrorCode ProcessOptions(LandauCtx *ctx, const char prefix[])
 #endif
   PetscCall(PetscOptionsString("-dm_landau_device_type", "Use kernels on 'cpu' 'kokkos'", "plexland.c", ctx->filename, ctx->filename, sizeof(ctx->filename), NULL));
   PetscCall(PetscStrcmp("cpu", ctx->filename, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     ctx->deviceType = LANDAU_CPU;
   } else {
     PetscCall(PetscStrcmp("kokkos", ctx->filename, &flg));
-    PetscCheck(flg, ctx->comm, PETSC_ERR_ARG_WRONG, "-dm_landau_device_type %s", ctx->filename);
+    PetscCheck(flg == PETSC_TRUE, ctx->comm, PETSC_ERR_ARG_WRONG, "-dm_landau_device_type %s", ctx->filename);
     ctx->deviceType = LANDAU_KOKKOS;
   }
   ctx->filename[0] = '\0';
@@ -1136,7 +1136,7 @@ static PetscErrorCode ProcessOptions(LandauCtx *ctx, const char prefix[])
   PetscCall(PetscOptionsBool("-dm_landau_simplex", "Use simplex elements", "plexland.c", ctx->simplex, &ctx->simplex, NULL));
   PetscCall(PetscOptionsBool("-dm_landau_sphere", "use sphere/semi-circle domain instead of rectangle", "plexland.c", ctx->sphere, &ctx->sphere, NULL));
   PetscCall(PetscOptionsBool("-dm_landau_map_sphere", "Map to sphere/semi-circle domain instead of rectangle", "plexland.c", ctx->map_sphere, &ctx->map_sphere, NULL));
-  if (LANDAU_DIM == 2 && ctx->use_relativistic_corrections) ctx->use_relativistic_corrections = PETSC_FALSE; // should warn
+  if (LANDAU_DIM == 2 && ctx->use_relativistic_corrections == PETSC_TRUE) ctx->use_relativistic_corrections = PETSC_FALSE; // should warn
   PetscCall(PetscOptionsBool("-dm_landau_use_energy_tensor_trick", "Use Eero's trick of using grad(v^2/2) instead of v as args to Landau tensor to conserve energy with relativistic corrections and Q1 elements", "plexland.c", ctx->use_energy_tensor_trick,
                              &ctx->use_energy_tensor_trick, NULL));
 
@@ -1149,26 +1149,26 @@ static PetscErrorCode ProcessOptions(LandauCtx *ctx, const char prefix[])
   }
   nt = LANDAU_MAX_SPECIES;
   PetscCall(PetscOptionsRealArray("-dm_landau_thermal_temps", "Temperature of each species [e,i_0,i_1,...] in keV (must be set to set number of species)", "plexland.c", ctx->thermal_temps, &nt, &flg));
-  PetscCheck(flg, ctx->comm, PETSC_ERR_ARG_WRONG, "-dm_landau_thermal_temps ,t1,t2,.. must be provided to set the number of species");
+  PetscCheck(flg == PETSC_TRUE, ctx->comm, PETSC_ERR_ARG_WRONG, "-dm_landau_thermal_temps ,t1,t2,.. must be provided to set the number of species");
   PetscCall(PetscInfo(dummy, "num_species set to number of thermal temps provided (%" PetscInt_FMT ")\n", nt));
   ctx->num_species = nt;
   for (ii = 0; ii < ctx->num_species; ii++) ctx->thermal_temps[ii] *= 1.1604525e7; /* convert to Kelvin */
   nm = LANDAU_MAX_SPECIES - 1;
   PetscCall(PetscOptionsRealArray("-dm_landau_ion_masses", "Mass of each species in units of proton mass [i_0=2,i_1=40...]", "plexland.c", &ctx->masses[1], &nm, &flg));
-  PetscCheck(!flg || nm == ctx->num_species - 1, ctx->comm, PETSC_ERR_ARG_WRONG, "num ion masses %" PetscInt_FMT " != num species %" PetscInt_FMT, nm, ctx->num_species - 1);
+  PetscCheck(flg == PETSC_FALSE || nm == ctx->num_species - 1, ctx->comm, PETSC_ERR_ARG_WRONG, "num ion masses %" PetscInt_FMT " != num species %" PetscInt_FMT, nm, ctx->num_species - 1);
   nm = LANDAU_MAX_SPECIES;
   PetscCall(PetscOptionsRealArray("-dm_landau_n", "Number density of each species = n_s * n_0", "plexland.c", ctx->n, &nm, &flg));
-  PetscCheck(!flg || nm == ctx->num_species, ctx->comm, PETSC_ERR_ARG_WRONG, "wrong num n: %" PetscInt_FMT " != num species %" PetscInt_FMT, nm, ctx->num_species);
+  PetscCheck(flg == PETSC_FALSE || nm == ctx->num_species, ctx->comm, PETSC_ERR_ARG_WRONG, "wrong num n: %" PetscInt_FMT " != num species %" PetscInt_FMT, nm, ctx->num_species);
   for (ii = 0; ii < LANDAU_MAX_SPECIES; ii++) ctx->masses[ii] *= 1.6720e-27; /* scale by proton mass kg */
   ctx->masses[0] = 9.10938356e-31;                                           /* electron mass kg (should be about right already) */
   nc             = LANDAU_MAX_SPECIES - 1;
   PetscCall(PetscOptionsRealArray("-dm_landau_ion_charges", "Charge of each species in units of proton charge [i_0=2,i_1=18,...]", "plexland.c", &ctx->charges[1], &nc, &flg));
-  if (flg) PetscCheck(nc == ctx->num_species - 1, ctx->comm, PETSC_ERR_ARG_WRONG, "num charges %" PetscInt_FMT " != num species %" PetscInt_FMT, nc, ctx->num_species - 1);
+  if (flg == PETSC_TRUE) PetscCheck(nc == ctx->num_species - 1, ctx->comm, PETSC_ERR_ARG_WRONG, "num charges %" PetscInt_FMT " != num species %" PetscInt_FMT, nc, ctx->num_species - 1);
   for (ii = 0; ii < LANDAU_MAX_SPECIES; ii++) ctx->charges[ii] *= 1.6022e-19; /* electron/proton charge (MKS) */
   /* geometry and grids */
   nt = LANDAU_MAX_GRIDS;
   PetscCall(PetscOptionsIntArray("-dm_landau_num_species_grid", "Number of species on each grid: [ 1, ....] or [S, 0 ....] for single grid", "plexland.c", num_species_grid, &nt, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     ctx->num_grids = nt;
     for (ii = nt = 0; ii < ctx->num_grids; ii++) nt += num_species_grid[ii];
     PetscCheck(ctx->num_species == nt, ctx->comm, PETSC_ERR_ARG_WRONG, "-dm_landau_num_species_grid: sum %" PetscInt_FMT " != num_species = %" PetscInt_FMT ". %" PetscInt_FMT " grids (check that number of grids <= LANDAU_MAX_GRIDS = %d)", nt, ctx->num_species,
@@ -1192,7 +1192,7 @@ static PetscErrorCode ProcessOptions(LandauCtx *ctx, const char prefix[])
   }
   // get lambdas here because we need them for t_0 etc
   PetscCall(PetscOptionsReal("-dm_landau_ln_lambda", "Universal cross section parameter. Default uses NRL formulas", "plexland.c", lnLam, &lnLam, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     for (PetscInt grid = 0; grid < LANDAU_MAX_GRIDS; grid++) {
       for (PetscInt gridj = 0; gridj < LANDAU_MAX_GRIDS; gridj++) ctx->lambdas[gridj][grid] = lnLam; /* cross section ratio large - small angle collisions */
     }
@@ -1209,18 +1209,18 @@ static PetscErrorCode ProcessOptions(LandauCtx *ctx, const char prefix[])
   /* domain */
   nt = LANDAU_MAX_GRIDS;
   PetscCall(PetscOptionsRealArray("-dm_landau_domain_radius", "Phase space size in units of thermal velocity of grid", "plexland.c", ctx->radius, &nt, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCheck(nt >= ctx->num_grids, ctx->comm, PETSC_ERR_ARG_WRONG, "-dm_landau_domain_radius: given %" PetscInt_FMT " radius != number grids %" PetscInt_FMT, nt, ctx->num_grids);
     while (nt--) ctx->radius_par[nt] = ctx->radius_perp[nt] = ctx->radius[nt];
   } else {
     nt = LANDAU_MAX_GRIDS;
     PetscCall(PetscOptionsRealArray("-dm_landau_domain_max_par", "Parallel velocity domain size in units of thermal velocity of grid", "plexland.c", ctx->radius_par, &nt, &flg));
-    if (flg) PetscCheck(nt >= ctx->num_grids, ctx->comm, PETSC_ERR_ARG_WRONG, "-dm_landau_domain_max_par: given %" PetscInt_FMT " radius != number grids %" PetscInt_FMT, nt, ctx->num_grids);
+    if (flg == PETSC_TRUE) PetscCheck(nt >= ctx->num_grids, ctx->comm, PETSC_ERR_ARG_WRONG, "-dm_landau_domain_max_par: given %" PetscInt_FMT " radius != number grids %" PetscInt_FMT, nt, ctx->num_grids);
     PetscCall(PetscOptionsRealArray("-dm_landau_domain_max_perp", "Perpendicular velocity domain size in units of thermal velocity of grid", "plexland.c", ctx->radius_perp, &nt, &flg));
-    if (flg) PetscCheck(nt >= ctx->num_grids, ctx->comm, PETSC_ERR_ARG_WRONG, "-dm_landau_domain_max_perp: given %" PetscInt_FMT " radius != number grids %" PetscInt_FMT, nt, ctx->num_grids);
+    if (flg == PETSC_TRUE) PetscCheck(nt >= ctx->num_grids, ctx->comm, PETSC_ERR_ARG_WRONG, "-dm_landau_domain_max_perp: given %" PetscInt_FMT " radius != number grids %" PetscInt_FMT, nt, ctx->num_grids);
   }
   for (PetscInt grid = 0; grid < ctx->num_grids; grid++) {
-    if (flg && ctx->radius[grid] <= 0) { /* negative is ratio of c - need to set par and perp with this -- todo */
+    if (flg == PETSC_TRUE && ctx->radius[grid] <= 0) { /* negative is ratio of c - need to set par and perp with this -- todo */
       if (ctx->radius[grid] == 0) ctx->radius[grid] = 0.75;
       else ctx->radius[grid] = -ctx->radius[grid];
       ctx->radius[grid] = ctx->radius[grid] * SPEED_OF_LIGHT / ctx->v_0; // use any species on grid to normalize (v_0 same for all on grid)
@@ -1231,10 +1231,10 @@ static PetscErrorCode ProcessOptions(LandauCtx *ctx, const char prefix[])
     ctx->radius_par[grid] *= ctx->thermal_speed[grid] / ctx->v_0;  // scale domain by thermal radius relative to v_0
   }
   /* amr parameters */
-  if (!fileflg) {
+  if (fileflg == PETSC_FALSE) {
     nt = LANDAU_MAX_GRIDS;
     PetscCall(PetscOptionsIntArray("-dm_landau_amr_levels_max", "Number of AMR levels of refinement around origin, after (RE) refinements along z", "plexland.c", ctx->numAMRRefine, &nt, &flg));
-    PetscCheck(!flg || nt >= ctx->num_grids, ctx->comm, PETSC_ERR_ARG_WRONG, "-dm_landau_amr_levels_max: given %" PetscInt_FMT " != number grids %" PetscInt_FMT, nt, ctx->num_grids);
+    PetscCheck(flg == PETSC_FALSE || nt >= ctx->num_grids, ctx->comm, PETSC_ERR_ARG_WRONG, "-dm_landau_amr_levels_max: given %" PetscInt_FMT " != number grids %" PetscInt_FMT, nt, ctx->num_grids);
     nt = LANDAU_MAX_GRIDS;
     PetscCall(PetscOptionsIntArray("-dm_landau_amr_post_refine", "Number of levels to uniformly refine after AMR", "plexland.c", ctx->postAMRRefine, &nt, &flg));
     for (ii = 1; ii < ctx->num_grids; ii++) ctx->postAMRRefine[ii] = ctx->postAMRRefine[0]; // all grids the same now
@@ -1245,16 +1245,16 @@ static PetscErrorCode ProcessOptions(LandauCtx *ctx, const char prefix[])
     PetscCall(PetscOptionsReal("-dm_landau_z_radius_pre", "velocity range to refine r=0 axis (for electrons)", "plexland.c", ctx->vperp0_radius1, &ctx->vperp0_radius1, &flg));
     PetscCall(PetscOptionsReal("-dm_landau_z_radius_post", "velocity range to refine r=0 axis (for electrons) after origin AMR", "plexland.c", ctx->vperp0_radius2, &ctx->vperp0_radius2, &flg));
     /* spherical domain */
-    if (ctx->sphere || ctx->simplex) {
+    if (ctx->sphere == PETSC_TRUE || ctx->simplex == PETSC_TRUE) {
       ctx->sphere_uniform_normal = PETSC_FALSE;
       PetscCall(PetscOptionsBool("-dm_landau_sphere_uniform_normal", "Scaling of circle radius to get uniform particles per cell with Maxwellians (not used)", "plexland.c", ctx->sphere_uniform_normal, &ctx->sphere_uniform_normal, NULL));
-      if (!ctx->sphere_uniform_normal) { // true
+      if (ctx->sphere_uniform_normal == PETSC_FALSE) { // true
         nt = LANDAU_MAX_GRIDS;
         PetscCall(PetscOptionsRealArray("-dm_landau_sphere_inner_radius_90degree_scale", "Scaling of radius for inner circle on 90 degree grid", "plexland.c", ctx->sphere_inner_radius_90degree, &nt, &flg));
-        if (flg && nt < ctx->num_grids) {
+        if (flg == PETSC_TRUE && nt < ctx->num_grids) {
           for (PetscInt grid = nt; grid < ctx->num_grids; grid++) ctx->sphere_inner_radius_90degree[grid] = ctx->sphere_inner_radius_90degree[0];
-        } else if (!flg || nt == 0) {
-          if (ctx->sphere && !ctx->simplex && LANDAU_DIM == 3) {
+        } else if (flg == PETSC_FALSE || nt == 0) {
+          if (ctx->sphere == PETSC_TRUE && ctx->simplex == PETSC_FALSE && LANDAU_DIM == 3) {
             for (PetscInt grid = 0; grid < ctx->num_grids; grid++) ctx->sphere_inner_radius_90degree[grid] = 0.35; // optimized for R=6, Q4, AMR=0, 0 refinement
           } else {
             if (LANDAU_DIM == 2) {
@@ -1266,16 +1266,16 @@ static PetscErrorCode ProcessOptions(LandauCtx *ctx, const char prefix[])
         }
         nt = LANDAU_MAX_GRIDS;
         PetscCall(PetscOptionsRealArray("-dm_landau_sphere_inner_radius_45degree_scale", "Scaling of radius for inner circle on 45 degree grid", "plexland.c", ctx->sphere_inner_radius_45degree, &nt, &flg));
-        if (flg && nt < ctx->num_grids) {
+        if (flg == PETSC_TRUE && nt < ctx->num_grids) {
           for (PetscInt grid = nt; grid < ctx->num_grids; grid++) ctx->sphere_inner_radius_45degree[grid] = ctx->sphere_inner_radius_45degree[0];
-        } else if (!flg || nt == 0) {
+        } else if (flg == PETSC_FALSE || nt == 0) {
           if (LANDAU_DIM == 2) {
             for (PetscInt grid = 0; grid < ctx->num_grids; grid++) ctx->sphere_inner_radius_45degree[grid] = 0.45; // optimized for R=5, Q4, AMR=0
           } else {
             for (PetscInt grid = 0; grid < ctx->num_grids; grid++) ctx->sphere_inner_radius_45degree[grid] = 0.4; // 3D sphere
           }
         }
-        if (ctx->sphere) PetscCall(PetscInfo(ctx->plex[0], "sphere : , 45 degree scaling = %g; 90 degree scaling = %g\n", (double)ctx->sphere_inner_radius_45degree[0], (double)ctx->sphere_inner_radius_90degree[0]));
+        if (ctx->sphere == PETSC_TRUE) PetscCall(PetscInfo(ctx->plex[0], "sphere : , 45 degree scaling = %g; 90 degree scaling = %g\n", (double)ctx->sphere_inner_radius_45degree[0], (double)ctx->sphere_inner_radius_90degree[0]));
       } else {
         for (PetscInt grid = 0; grid < ctx->num_grids; grid++) {
           switch (ctx->numAMRRefine[grid]) {
@@ -1301,8 +1301,8 @@ static PetscErrorCode ProcessOptions(LandauCtx *ctx, const char prefix[])
   /* processing options */
   PetscCall(PetscOptionsBool("-dm_landau_gpu_assembly", "Assemble Jacobian on GPU", "plexland.c", ctx->gpu_assembly, &ctx->gpu_assembly, NULL));
   PetscCall(PetscOptionsBool("-dm_landau_jacobian_field_major_order", "Reorder Jacobian for GPU assembly with field major, or block diagonal, ordering (DEPRECATED)", "plexland.c", ctx->jacobian_field_major_order, &ctx->jacobian_field_major_order, NULL));
-  if (ctx->jacobian_field_major_order) PetscCheck(ctx->gpu_assembly, ctx->comm, PETSC_ERR_ARG_WRONG, "-dm_landau_jacobian_field_major_order requires -dm_landau_gpu_assembly");
-  PetscCheck(!ctx->jacobian_field_major_order, ctx->comm, PETSC_ERR_ARG_WRONG, "-dm_landau_jacobian_field_major_order DEPRECATED");
+  if (ctx->jacobian_field_major_order == PETSC_TRUE) PetscCheck(ctx->gpu_assembly == PETSC_TRUE, ctx->comm, PETSC_ERR_ARG_WRONG, "-dm_landau_jacobian_field_major_order requires -dm_landau_gpu_assembly");
+  PetscCheck(ctx->jacobian_field_major_order == PETSC_FALSE, ctx->comm, PETSC_ERR_ARG_WRONG, "-dm_landau_jacobian_field_major_order DEPRECATED");
   PetscOptionsEnd();
 
   for (ii = ctx->num_species; ii < LANDAU_MAX_SPECIES; ii++) ctx->masses[ii] = ctx->thermal_temps[ii] = ctx->charges[ii] = 0;
@@ -1316,7 +1316,7 @@ static PetscErrorCode ProcessOptions(LandauCtx *ctx, const char prefix[])
                           (double)ctx->thermal_temps[1], (double)((ctx->num_species > 2) ? ctx->thermal_temps[2] : 0), non_dim_grid, (double)ctx->v_0, (double)(ctx->v_0 / SPEED_OF_LIGHT), (double)ctx->n_0, (double)ctx->t_0, ctx->batch_sz, ctx->batch_view_idx));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Domain radius (AMR levels) grid %d: par=%10.3e perp=%10.3e (%" PetscInt_FMT ") ", 0, (double)ctx->radius_par[0], (double)ctx->radius_perp[0], ctx->numAMRRefine[0]));
     for (ii = 1; ii < ctx->num_grids; ii++) PetscCall(PetscPrintf(PETSC_COMM_WORLD, ", %" PetscInt_FMT ": par=%10.3e perp=%10.3e (%" PetscInt_FMT ") ", ii, (double)ctx->radius_par[ii], (double)ctx->radius_perp[ii], ctx->numAMRRefine[ii]));
-    if (ctx->use_relativistic_corrections) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nUse relativistic corrections\n"));
+    if (ctx->use_relativistic_corrections == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nUse relativistic corrections\n"));
     else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n"));
   }
   PetscCall(DMDestroy(&dummy));
@@ -1446,8 +1446,8 @@ static PetscErrorCode LandauBuildConstraintMaps_PetscSection(DM dm, PetscInt Nf_
           PetscInt  q             = clperm_arr ? clperm_arr[preind] : preind;        /* permuted position */
           PetscBool isConstrained = (cfdof > 0 && cind < cfdof && b == fcdofs[cind]) ? PETSC_TRUE : PETSC_FALSE;
 
-          q -= foffs[f];       /* subtract field base offset to get q within [0, Nb) */
-          if (isConstrained) { /* constrained DOF */
+          q -= foffs[f];                     /* subtract field base offset to get q within [0, Nb) */
+          if (isConstrained == PETSC_TRUE) { /* constrained DOF */
             PetscInt    cOff, row, bDof = 0, bOff2 = 0;
             PetscInt    nNonzero = 0;
             PetscInt    trivGid  = -1;
@@ -1633,7 +1633,7 @@ static PetscErrorCode CreateStaticData(PetscInt dim, IS grid_batch_is_inv[], con
     ncellsTot += numCells[grid];
   }
   /* create GPU assembly data */
-  if (ctx->gpu_assembly) { /* we need GPU object with GPU assembly */
+  if (ctx->gpu_assembly == PETSC_TRUE) { /* we need GPU object with GPU assembly */
     PetscContainer container;
     pointInterpolationP4est(*pointMaps)[LANDAU_MAX_Q_FACE];
     P4estVertexMaps *maps;
@@ -1788,7 +1788,7 @@ static PetscErrorCode CreateStaticData(PetscInt dim, IS grid_batch_is_inv[], con
     }
     PetscCall(PetscMalloc4(nip_glb, &ww, nip_glb, &xx, nip_glb, &yy, nip_glb * dim * dim, &invJ_a));
     if (dim == 3) PetscCall(PetscMalloc1(nip_glb, &zz));
-    if (ctx->use_energy_tensor_trick) {
+    if (ctx->use_energy_tensor_trick == PETSC_TRUE) {
       PetscCall(PetscFECreateDefault(PETSC_COMM_SELF, dim, 1, ctx->simplex, prefix, PETSC_DECIDE, &fe));
       PetscCall(PetscObjectSetName((PetscObject)fe, "energy"));
     }
@@ -1801,8 +1801,8 @@ static PetscErrorCode CreateStaticData(PetscInt dim, IS grid_batch_is_inv[], con
 
       PetscCall(DMPlexGetHeightStratum(ctx->plex[grid], 0, &cStart, &cEnd));
       // prep energy trick, get v^2 / 2 vector
-      if (ctx->use_energy_tensor_trick) {
-        PetscErrorCode (*energyf[1])(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar[], void *) = {ctx->use_relativistic_corrections ? gamma_m1_f : energy_f};
+      if (ctx->use_energy_tensor_trick == PETSC_TRUE) {
+        PetscErrorCode (*energyf[1])(PetscInt, PetscReal, const PetscReal[], PetscInt, PetscScalar[], void *) = {ctx->use_relativistic_corrections == PETSC_TRUE ? gamma_m1_f : energy_f};
         Vec        glob_v2;
         PetscReal *c2_0[1], data[1] = {PetscSqr(C_0(ctx->v_0))};
 
@@ -1829,7 +1829,7 @@ static PetscErrorCode CreateStaticData(PetscInt dim, IS grid_batch_is_inv[], con
         PetscReal    vj[LANDAU_MAX_NQND * LANDAU_DIM], detJj[LANDAU_MAX_NQND], Jdummy[LANDAU_MAX_NQND * LANDAU_DIM * LANDAU_DIM], c0 = C_0(ctx->v_0), c02 = PetscSqr(c0);
         invJe = invJ_a + outer_ej * Nq * dim * dim;
         PetscCall(DMPlexComputeCellGeometryFEM(ctx->plex[grid], ej + cStart, quad, vj, Jdummy, invJe, detJj));
-        if (ctx->use_energy_tensor_trick) PetscCall(DMPlexVecGetClosure(dmEnergy, e_section, v2_2, ej + cStart, NULL, &coefs));
+        if (ctx->use_energy_tensor_trick == PETSC_TRUE) PetscCall(DMPlexVecGetClosure(dmEnergy, e_section, v2_2, ej + cStart, NULL, &coefs));
         /* create static point data */
         for (PetscInt qj = 0; qj < Nq; qj++, outer_ipidx++) {
           const PetscInt   gidx = outer_ipidx;
@@ -1837,7 +1837,7 @@ static PetscErrorCode CreateStaticData(PetscInt dim, IS grid_batch_is_inv[], con
           ww[gidx]              = detJj[qj] * quadWeights[qj];
           if (dim == 2) ww[gidx] *= vj[qj * dim + 0]; /* cylindrical coordinate, w/o 2pi */
           // get xx, yy, zz
-          if (ctx->use_energy_tensor_trick) {
+          if (ctx->use_energy_tensor_trick == PETSC_TRUE) {
             double                 refSpaceDer[3], eGradPhi[3];
             const PetscReal *const DD = Tf[0]->T[1];
             const PetscReal       *Dq = &DD[qj * Nb * dim];
@@ -1846,7 +1846,7 @@ static PetscErrorCode CreateStaticData(PetscInt dim, IS grid_batch_is_inv[], con
               for (PetscInt d = 0; d < dim; ++d) refSpaceDer[d] += Dq[b * dim + d] * PetscRealPart(coefs[b]);
             }
             xx[gidx] = 1e10;
-            if (ctx->use_relativistic_corrections) {
+            if (ctx->use_relativistic_corrections == PETSC_TRUE) {
               double dg2_c2 = 0;
               //for (PetscInt d = 0; d < dim; ++d) refSpaceDer[d] *= c02;
               for (PetscInt d = 0; d < dim; ++d) dg2_c2 += PetscSqr(refSpaceDer[d]);
@@ -1876,14 +1876,14 @@ static PetscErrorCode CreateStaticData(PetscInt dim, IS grid_batch_is_inv[], con
             if (dim == 3) zz[gidx] = vj[qj * dim + 2];
           }
         } /* q */
-        if (ctx->use_energy_tensor_trick) PetscCall(DMPlexVecRestoreClosure(dmEnergy, e_section, v2_2, ej + cStart, NULL, &coefs));
+        if (ctx->use_energy_tensor_trick == PETSC_TRUE) PetscCall(DMPlexVecRestoreClosure(dmEnergy, e_section, v2_2, ej + cStart, NULL, &coefs));
       } /* ej */
-      if (ctx->use_energy_tensor_trick) {
+      if (ctx->use_energy_tensor_trick == PETSC_TRUE) {
         PetscCall(DMRestoreLocalVector(dmEnergy, &v2_2));
         PetscCall(DMDestroy(&dmEnergy));
       }
     } /* grid */
-    if (ctx->use_energy_tensor_trick) PetscCall(PetscFEDestroy(&fe));
+    if (ctx->use_energy_tensor_trick == PETSC_TRUE) PetscCall(PetscFEDestroy(&fe));
     /* cache static data */
     if (ctx->deviceType == LANDAU_KOKKOS) {
 #if PetscDefined(HAVE_KOKKOS)
@@ -1947,11 +1947,11 @@ static PetscErrorCode LandauCreateJacobianMatrix(MPI_Comm comm, Vec X, IS grid_b
   Mat       subM[LANDAU_MAX_GRIDS];
 
   PetscFunctionBegin;
-  if (!ctx->gpu_assembly) { /* we need GPU object with GPU assembly */
+  if (ctx->gpu_assembly == PETSC_FALSE) { /* we need GPU object with GPU assembly */
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   // get the RCM for this grid to separate out species into blocks -- create 'idxs' & 'ctx->batch_is' -- not used
-  if (ctx->gpu_assembly && ctx->jacobian_field_major_order) PetscCall(PetscMalloc1(ctx->mat_offset[ctx->num_grids] * ctx->batch_sz, &idxs));
+  if (ctx->gpu_assembly == PETSC_TRUE && ctx->jacobian_field_major_order == PETSC_TRUE) PetscCall(PetscMalloc1(ctx->mat_offset[ctx->num_grids] * ctx->batch_sz, &idxs));
   for (PetscInt grid = 0; grid < ctx->num_grids; grid++) {
     const PetscInt *values, n = ctx->mat_offset[grid + 1] - ctx->mat_offset[grid];
     Mat             gMat;
@@ -1975,7 +1975,7 @@ static PetscErrorCode LandauCreateJacobianMatrix(MPI_Comm comm, Vec X, IS grid_b
     PetscCall(DMDestroy(&massDM));
     PetscCall(VecDestroy(&tvec));
     subM[grid] = gMat;
-    if (ctx->gpu_assembly && ctx->jacobian_field_major_order) {
+    if (ctx->gpu_assembly == PETSC_TRUE && ctx->jacobian_field_major_order == PETSC_TRUE) {
       MatOrderingType rtype = MATORDERINGRCM;
       IS              isrow, isicol;
       PetscCall(MatGetOrdering(gMat, rtype, &isrow, &isicol));
@@ -1995,7 +1995,7 @@ static PetscErrorCode LandauCreateJacobianMatrix(MPI_Comm comm, Vec X, IS grid_b
       PetscCall(ISDestroy(&isicol));
     }
   }
-  if (ctx->gpu_assembly && ctx->jacobian_field_major_order) PetscCall(ISCreateGeneral(comm, ctx->mat_offset[ctx->num_grids] * ctx->batch_sz, idxs, PETSC_OWN_POINTER, &ctx->batch_is));
+  if (ctx->gpu_assembly == PETSC_TRUE && ctx->jacobian_field_major_order == PETSC_TRUE) PetscCall(ISCreateGeneral(comm, ctx->mat_offset[ctx->num_grids] * ctx->batch_sz, idxs, PETSC_OWN_POINTER, &ctx->batch_is));
   // get a block matrix
   for (PetscInt grid = 0; grid < ctx->num_grids; grid++) {
     Mat      B = subM[grid];
@@ -2029,7 +2029,7 @@ static PetscErrorCode LandauCreateJacobianMatrix(MPI_Comm comm, Vec X, IS grid_b
 
   // debug
   PetscCall(MatViewFromOptions(ctx->J, NULL, "-dm_landau_mat_view"));
-  if (ctx->gpu_assembly && ctx->jacobian_field_major_order) {
+  if (ctx->gpu_assembly == PETSC_TRUE && ctx->jacobian_field_major_order == PETSC_TRUE) {
     Mat mat_block_order;
     PetscCall(MatCreateSubMatrix(ctx->J, ctx->batch_is, ctx->batch_is, MAT_INITIAL_MATRIX, &mat_block_order)); // use MatPermute
     PetscCall(MatViewFromOptions(mat_block_order, NULL, "-dm_landau_mat_view"));
@@ -2137,15 +2137,15 @@ PetscErrorCode DMPlexLandauCreateVelocitySpace(MPI_Comm comm, PetscInt dim, cons
     /* initial static refinement, no solve */
     PetscCall(LandauSetInitialCondition(ctx->plex[grid], Xsub[grid], grid, 0, 1, ctx));
     /* forest refinement - forest goes in (if forest), plex comes out */
-    if (ctx->use_p4est) {
+    if (ctx->use_p4est == PETSC_TRUE) {
       DM plex;
       PetscCall(adapt(grid, ctx, &Xsub[grid])); // forest goes in, plex comes out
       // convert to plex, all done with this level
       PetscCall(DMConvert(ctx->plex[grid], DMPLEX, &plex));
       PetscCall(DMDestroy(&ctx->plex[grid]));
       ctx->plex[grid] = plex;
-    } else if (ctx->sphere && dim == 3) {
-      if (ctx->map_sphere) PetscCall(LandauSphereMesh(ctx->plex[grid], ctx->radius[grid] * ctx->sphere_inner_radius_90degree[grid], ctx->radius[grid]));
+    } else if (ctx->sphere == PETSC_TRUE && dim == 3) {
+      if (ctx->map_sphere == PETSC_TRUE) PetscCall(LandauSphereMesh(ctx->plex[grid], ctx->radius[grid] * ctx->sphere_inner_radius_90degree[grid], ctx->radius[grid]));
       PetscCall(LandauSetInitialCondition(ctx->plex[grid], Xsub[grid], grid, 0, 1, ctx));
     }
     if (grid == 0) {
@@ -2200,14 +2200,14 @@ PetscErrorCode DMPlexLandauCreateVelocitySpace(MPI_Comm comm, PetscInt dim, cons
   // cleanup
   for (PetscInt grid = 0; grid < ctx->num_grids; grid++) PetscCall(VecDestroy(&Xsub[grid]));
   /* check for correct matrix type */
-  if (ctx->gpu_assembly) { /* we need GPU object with GPU assembly */
+  if (ctx->gpu_assembly == PETSC_TRUE) { /* we need GPU object with GPU assembly */
     PetscBool flg;
     if (ctx->deviceType == LANDAU_KOKKOS) {
       PetscCall(PetscObjectTypeCompareAny((PetscObject)ctx->J, &flg, MATSEQAIJKOKKOS, MATMPIAIJKOKKOS, MATAIJKOKKOS, ""));
 #if PetscDefined(HAVE_KOKKOS)
-      PetscCheck(flg, ctx->comm, PETSC_ERR_ARG_WRONG, "must use '-dm_mat_type aijkokkos -dm_vec_type kokkos' for GPU assembly and Kokkos or use '-dm_landau_device_type cpu'");
+      PetscCheck(flg == PETSC_TRUE, ctx->comm, PETSC_ERR_ARG_WRONG, "must use '-dm_mat_type aijkokkos -dm_vec_type kokkos' for GPU assembly and Kokkos or use '-dm_landau_device_type cpu'");
 #else
-      PetscCheck(flg, ctx->comm, PETSC_ERR_ARG_WRONG, "must configure with '--download-kokkos-kernels' for GPU assembly and Kokkos or use '-dm_landau_device_type cpu'");
+      PetscCheck(flg == PETSC_TRUE, ctx->comm, PETSC_ERR_ARG_WRONG, "must configure with '--download-kokkos-kernels' for GPU assembly and Kokkos or use '-dm_landau_device_type cpu'");
 #endif
     }
   }
@@ -2232,7 +2232,7 @@ PetscErrorCode DMPlexLandauCreateVelocitySpace(MPI_Comm comm, PetscInt dim, cons
 
   if (J) *J = ctx->J;
 
-  if (ctx->gpu_assembly && ctx->jacobian_field_major_order) {
+  if (ctx->gpu_assembly == PETSC_TRUE && ctx->jacobian_field_major_order == PETSC_TRUE) {
     PetscContainer container;
     // cache ctx for KSP with batch/field major Jacobian ordering -ksp_type gmres/etc -dm_landau_jacobian_field_major_order
     PetscCall(PetscContainerCreate(PETSC_COMM_SELF, &container));
@@ -2508,7 +2508,7 @@ PetscErrorCode DMPlexLandauPrintNorms(Vec X, PetscInt stepi)
         PetscCall(PetscDSSetConstants(prob, 2, user));
         PetscCall(DMPlexComputeIntegralFEM(ctx->plex[grid], Xloc, tt, ctx));
         zmomentum[ii] = tt[0] * ctx->n_0 * ctx->v_0 * ctx->masses[ii];
-        if (ctx->use_relativistic_corrections) {
+        if (ctx->use_relativistic_corrections == PETSC_TRUE) {
           /* gamma * M * f */
           if (ii == 0 && grid == 0) { // do all at once
             Vec Mf, globGamma, *globMfArray, *globGammaArray;
@@ -2829,7 +2829,7 @@ PetscErrorCode DMPlexLandauIJacobian(TS ts, PetscReal time_dummy, Vec X, Vec U_t
   PetscCheck(shift != 0.0, ctx->comm, PETSC_ERR_PLIB, "zero shift");
   PetscCall(PetscObjectStateGet((PetscObject)ctx->J, &state));
   PetscCheck(state == ctx->norm_state, ctx->comm, PETSC_ERR_PLIB, "wrong state, %" PetscInt64_FMT " %" PetscInt64_FMT, ctx->norm_state, state);
-  if (!ctx->use_matrix_mass) {
+  if (ctx->use_matrix_mass == PETSC_FALSE) {
     PetscCall(LandauFormJacobian_Internal(X, ctx->J, dim, shift, (void *)ctx));
   } else { /* add mass */
     PetscCall(MatAXPY(Pmat, shift, ctx->M, SAME_NONZERO_PATTERN));

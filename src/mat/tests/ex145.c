@@ -60,7 +60,7 @@ int main(int argc, char **argv)
   PetscCall(ISDestroy(&isrows));
   PetscCall(ISDestroy(&iscols));
   PetscCall(PetscFree(v));
-  if (mats_view) {
+  if (mats_view == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "A: nrows %" PetscInt_FMT ", m %" PetscInt_FMT "; ncols %" PetscInt_FMT ", n %" PetscInt_FMT "\n", nrows, m, ncols, n));
     PetscCall(MatView(A, PETSC_VIEWER_STDOUT_WORLD));
   }
@@ -92,7 +92,7 @@ int main(int argc, char **argv)
   PetscCall(ISDestroy(&isrows));
   PetscCall(ISDestroy(&iscols));
   PetscCall(PetscFree(v));
-  if (mats_view) {
+  if (mats_view == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "B: nrows %" PetscInt_FMT ", m %" PetscInt_FMT "; ncols %" PetscInt_FMT ", p %" PetscInt_FMT "\n", nrows, m, ncols, p));
     PetscCall(MatView(B, PETSC_VIEWER_STDOUT_WORLD));
   }
@@ -109,7 +109,7 @@ int main(int argc, char **argv)
   PetscCall(VecRestoreArray(b, &barray));
   PetscCall(VecAssemblyBegin(b));
   PetscCall(VecAssemblyEnd(b));
-  if (mats_view) {
+  if (mats_view == PETSC_TRUE) {
     PetscCall(PetscSynchronizedPrintf(PETSC_COMM_WORLD, "[%d] b: m %" PetscInt_FMT "\n", rank, m));
     PetscCall(PetscSynchronizedFlush(PETSC_COMM_WORLD, PETSC_STDOUT));
     PetscCall(VecView(b, PETSC_VIEWER_STDOUT_WORLD));
@@ -144,7 +144,7 @@ int main(int argc, char **argv)
   }
   PetscCall(MatAssemblyBegin(Aher, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(Aher, MAT_FINAL_ASSEMBLY));
-  if (mats_view) {
+  if (mats_view == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Aher:\n"));
     PetscCall(MatView(Aher, PETSC_VIEWER_STDOUT_WORLD));
   }
@@ -165,7 +165,7 @@ int main(int argc, char **argv)
 
   /* Only G = U^T * U is implemented for now */
   PetscCall(MatCholeskyFactor(G, 0, 0));
-  if (mats_view) {
+  if (mats_view == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Cholesky Factor G:\n"));
     PetscCall(MatView(G, PETSC_VIEWER_STDOUT_WORLD));
   }
@@ -180,7 +180,7 @@ int main(int argc, char **argv)
   PetscCall(MatFactorInfoInitialize(&finfo));
   PetscCall(MatCholeskyFactorSymbolic(G, Aher, NULL, &finfo));
   PetscCall(MatCholeskyFactorNumeric(G, Aher, &finfo));
-  if (mats_view) PetscCall(MatView(G, PETSC_VIEWER_STDOUT_WORLD));
+  if (mats_view == PETSC_TRUE) PetscCall(MatView(G, PETSC_VIEWER_STDOUT_WORLD));
   PetscCall(MatSolve(G, b, x));
   PetscCall(MatMatSolve(G, B, X));
   PetscCall(MatDestroy(&G));
@@ -248,7 +248,7 @@ int main(int argc, char **argv)
   PetscCall(MatGetFactor(A, MATSOLVERELEMENTAL, MAT_FACTOR_LU, &F));
   PetscCall(MatLUFactorSymbolic(F, A, 0, 0, &finfo));
   PetscCall(MatLUFactorNumeric(F, A, &finfo));
-  if (mats_view) PetscCall(MatView(F, PETSC_VIEWER_STDOUT_WORLD));
+  if (mats_view == PETSC_TRUE) PetscCall(MatView(F, PETSC_VIEWER_STDOUT_WORLD));
   PetscCall(MatSolve(F, b, x));
   PetscCall(MatMatSolve(F, B, X));
   PetscCall(MatDestroy(&F));

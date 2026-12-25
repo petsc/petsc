@@ -185,23 +185,23 @@ PetscErrorCode MatNullSpaceView(MatNullSpace sp, PetscViewer viewer)
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscViewerFormat format;
 
     PetscCall(PetscViewerGetFormat(viewer, &format));
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)sp, viewer));
     PetscCall(PetscViewerASCIIPushTab(viewer));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Contains %" PetscInt_FMT " vector%s%s\n", sp->n, sp->n == 1 ? "" : "s", sp->has_cnst ? " and the constant" : ""));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "Contains %" PetscInt_FMT " vector%s%s\n", sp->n, sp->n == 1 ? "" : "s", sp->has_cnst == PETSC_TRUE ? " and the constant" : ""));
     if (sp->remove) PetscCall(PetscViewerASCIIPrintf(viewer, "Has user-provided removal function\n"));
     if (!(format == PETSC_VIEWER_ASCII_INFO || format == PETSC_VIEWER_ASCII_INFO_DETAIL)) {
       for (PetscInt i = 0; i < sp->n; i++) PetscCall(VecView(sp->vecs[i], viewer));
     }
     PetscCall(PetscViewerASCIIPopTab(viewer));
-  } else if (isbinary) {
+  } else if (isbinary == PETSC_TRUE) {
     PetscBool skipHeader;
 
     PetscCall(PetscViewerBinaryGetSkipHeader(viewer, &skipHeader));
-    if (!skipHeader) {
+    if (skipHeader == PETSC_FALSE) {
       PetscInt tr = MAT_NULLSPACE_FILE_CLASSID;
 
       PetscCall(PetscViewerBinaryWrite(viewer, &tr, 1, PETSC_INT));
@@ -242,9 +242,9 @@ PetscErrorCode MatNullSpaceLoad(PetscViewer viewer, MatNullSpace *sp)
   PetscAssertPointer(sp, 2);
   comm = PetscObjectComm((PetscObject)viewer);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
-  PetscCheck(isbinary, comm, PETSC_ERR_SUP, "MatNullSpaceLoad() only supports binary viewers");
+  PetscCheck(isbinary == PETSC_TRUE, comm, PETSC_ERR_SUP, "MatNullSpaceLoad() only supports binary viewers");
   PetscCall(PetscViewerBinaryGetSkipHeader(viewer, &skipHeader));
-  if (!skipHeader) {
+  if (skipHeader == PETSC_FALSE) {
     PetscInt tr;
 
     PetscCall(PetscViewerBinaryRead(viewer, &tr, 1, NULL, PETSC_INT));
@@ -316,7 +316,7 @@ PetscErrorCode MatNullSpaceCreate(MPI_Comm comm, PetscBool has_cnst, PetscInt n,
       PetscCall(VecNorm(vecs[i], NORM_2, &norm));
       PetscCheck(PetscAbsReal(norm - 1) <= PETSC_SQRT_MACHINE_EPSILON, PetscObjectComm((PetscObject)vecs[i]), PETSC_ERR_ARG_WRONG, "Vector %" PetscInt_FMT " must have 2-norm of 1.0, it is %g", i, (double)norm);
     }
-    if (has_cnst) {
+    if (has_cnst == PETSC_TRUE) {
       for (i = 0; i < n; i++) {
         PetscScalar sum;
         PetscCall(VecSum(vecs[i], &sum));
@@ -412,7 +412,7 @@ PetscErrorCode MatNullSpaceRemove(MatNullSpace sp, Vec vec)
   PetscValidHeaderSpecific(sp, MAT_NULLSPACE_CLASSID, 1);
   PetscValidHeaderSpecific(vec, VEC_CLASSID, 2);
 
-  if (sp->has_cnst) {
+  if (sp->has_cnst == PETSC_TRUE) {
     PetscCall(VecGetSize(vec, &N));
     if (N > 0) {
       PetscCall(VecSum(vec, &sum));
@@ -467,7 +467,7 @@ PetscErrorCode MatNullSpaceTest(MatNullSpace sp, Mat mat, PetscBool *isNull)
   else PetscCall(MatCreateVecs(mat, &l, NULL));
 
   PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)sp), &viewer));
-  if (sp->has_cnst) {
+  if (sp->has_cnst == PETSC_TRUE) {
     PetscCall(VecDuplicate(l, &r));
     PetscCall(VecGetSize(l, &N));
     sum = 1.0 / PetscSqrtReal(N);
@@ -475,11 +475,11 @@ PetscErrorCode MatNullSpaceTest(MatNullSpace sp, Mat mat, PetscBool *isNull)
     PetscCall(MatMult(mat, l, r));
     PetscCall(VecNorm(r, NORM_2, &nrm));
     if (nrm >= tol) consistent = PETSC_FALSE;
-    if (flg1) {
-      PetscCall(PetscPrintf(PetscObjectComm((PetscObject)sp), "Constants are %s null vector ", consistent ? "likely" : "unlikely"));
+    if (flg1 == PETSC_TRUE) {
+      PetscCall(PetscPrintf(PetscObjectComm((PetscObject)sp), "Constants are %s null vector ", consistent == PETSC_TRUE ? "likely" : "unlikely"));
       PetscCall(PetscPrintf(PetscObjectComm((PetscObject)sp), "|| A * 1/sqrt(N) || = %g\n", (double)nrm));
     }
-    if (!consistent && (flg1 || flg2)) PetscCall(VecView(r, viewer));
+    if (consistent == PETSC_FALSE && (flg1 == PETSC_TRUE || flg2 == PETSC_TRUE)) PetscCall(VecView(r, viewer));
     PetscCall(VecDestroy(&r));
   }
 
@@ -487,11 +487,11 @@ PetscErrorCode MatNullSpaceTest(MatNullSpace sp, Mat mat, PetscBool *isNull)
     PetscUseTypeMethod(mat, mult, sp->vecs[j], l);
     PetscCall(VecNorm(l, NORM_2, &nrm));
     if (nrm >= tol) consistent = PETSC_FALSE;
-    if (flg1) {
-      PetscCall(PetscPrintf(PetscObjectComm((PetscObject)sp), "Null vector %" PetscInt_FMT " is %s null vector ", j, consistent ? "likely" : "unlikely"));
+    if (flg1 == PETSC_TRUE) {
+      PetscCall(PetscPrintf(PetscObjectComm((PetscObject)sp), "Null vector %" PetscInt_FMT " is %s null vector ", j, consistent == PETSC_TRUE ? "likely" : "unlikely"));
       PetscCall(PetscPrintf(PetscObjectComm((PetscObject)sp), "|| A * v[%" PetscInt_FMT "] || = %g\n", j, (double)nrm));
     }
-    if (!consistent && (flg1 || flg2)) PetscCall(VecView(l, viewer));
+    if (consistent == PETSC_FALSE && (flg1 == PETSC_TRUE || flg2 == PETSC_TRUE)) PetscCall(VecView(l, viewer));
   }
 
   PetscCheck(!sp->remove, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Cannot test a null space provided as a function with MatNullSpaceSetFunction()");

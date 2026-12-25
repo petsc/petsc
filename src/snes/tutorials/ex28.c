@@ -239,7 +239,7 @@ static PetscErrorCode FormJacobian_All(SNES snes, Vec X, Mat J, Mat B, PetscCtx 
     PetscCall(MatGetLocalSubMatrix(B, is[1], is[1], &Bkk));
     PetscCall(FormJacobianLocal_U(user, &infou, u, k, Buu));
     PetscCall(PetscObjectTypeCompare((PetscObject)B, MATNEST, &nest));
-    if (!nest) {
+    if (nest == PETSC_FALSE) {
       /*
          DMCreateMatrix_Composite()  for a nested matrix does not generate off-block matrices that one can call MatSetValuesLocal() on, it just creates dummy
          matrices with no entries; there cannot insert values into them. Commit b6480e041dd2293a65f96222772d68cdb4ed6306
@@ -396,7 +396,7 @@ int main(int argc, char *argv[])
     PetscCall(SNESSetFunction(snes, F, FormFunction_All, user));
     PetscCall(SNESSetJacobian(snes, B, B, FormJacobian_All, user));
     PetscCall(SNESSetFromOptions(snes));
-    if (!pass_dm) { /* Manually provide index sets and names for the splits */
+    if (pass_dm == PETSC_FALSE) { /* Manually provide index sets and names for the splits */
       KSP ksp;
       PC  pc;
       PetscCall(SNESGetKSP(snes, &ksp));
@@ -431,8 +431,8 @@ int main(int argc, char *argv[])
     PetscCall(VecSetValue(X, col, 1.0, INSERT_VALUES));
     PetscCall(VecAssemblyBegin(X));
     PetscCall(VecAssemblyEnd(X));
-    PetscCall(MatMult(mult_dup ? D : B, X, Y));
-    PetscCall(MatView(view_dup ? D : B, PETSC_VIEWER_STDOUT_WORLD));
+    PetscCall(MatMult(mult_dup == PETSC_TRUE ? D : B, X, Y));
+    PetscCall(MatView(view_dup == PETSC_TRUE ? D : B, PETSC_VIEWER_STDOUT_WORLD));
     /* PetscCall(VecView(X,PETSC_VIEWER_STDOUT_WORLD)); */
     PetscCall(VecView(Y, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(MatDestroy(&D));

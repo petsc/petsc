@@ -20,7 +20,7 @@ PetscErrorCode PetscDrawClear(PetscDraw draw)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(draw, PETSC_DRAW_CLASSID, 1);
-  if (draw->saveonclear) PetscCall(PetscDrawSave(draw));
+  if (draw->saveonclear == PETSC_TRUE) PetscCall(PetscDrawSave(draw));
   PetscTryTypeMethod(draw, clear);
   PetscFunctionReturn(PETSC_SUCCESS);
 }

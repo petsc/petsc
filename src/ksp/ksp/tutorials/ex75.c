@@ -39,7 +39,7 @@ int main(int argc, char **args)
     PetscCall(KSPSolve(ksp, b, x));
     PetscCall(PetscObjectTypeCompare((PetscObject)ksp, KSPHPDDM, &flg));
 #if PetscDefined(HAVE_HPDDM)
-    if (flg && reset) {
+    if (flg == PETSC_TRUE && reset == PETSC_TRUE) {
       PetscCall(KSPHPDDMGetDeflationMat(ksp, &U));
       PetscCall(KSPReset(ksp));
       PetscCall(KSPSetOperators(ksp, A, A));

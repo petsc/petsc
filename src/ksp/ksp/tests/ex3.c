@@ -150,21 +150,21 @@ int main(int argc, char **args)
   /* verify that PCView_HYPRE() handles PETSC_DECIDE parameters correctly */
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCHYPRE, &ishypre));
-  if (ishypre) PetscCall(KSPView(ksp, PETSC_VIEWER_STDOUT_WORLD));
+  if (ishypre == PETSC_TRUE) PetscCall(KSPView(ksp, PETSC_VIEWER_STDOUT_WORLD));
 
   PetscCall(KSPSolve(ksp, b, u));
 
-  if (testbuildsolution) {
+  if (testbuildsolution == PETSC_TRUE) {
     PetscBool ok;
 
     PetscCall(VecDuplicate(u, &build_sol));
     PetscCall(KSPBuildSolution(ksp, build_sol, NULL));
     PetscCall(VecEqual(u, build_sol, &ok));
-    PetscCheck(ok, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "KSPBuildSolution() returned incorrect solution");
+    PetscCheck(ok == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "KSPBuildSolution() returned incorrect solution");
     PetscCall(VecDestroy(&build_sol));
   }
 
-  if (viewkspest) {
+  if (viewkspest == PETSC_TRUE) {
     KSP kspest;
 
     PetscCall(KSPChebyshevEstEigGetKSP(ksp, &kspest));

@@ -98,7 +98,7 @@ int main(int argc, char **args)
   PetscCall(PetscMalloc2(rend - rstart, &rowindices, rend - rstart, &colindices));
 
   for (j = rstart; j < rend; ++j) {
-    if (permute_indices) {
+    if (permute_indices == PETSC_TRUE) {
       idx = (j / bs * hash) * bs + j % bs;
     } else {
       idx = j;
@@ -119,7 +119,7 @@ int main(int argc, char **args)
     number to be viewed.
   */
   PetscCall(PetscViewerASCIIPrintf(viewer, "Subdomains"));
-  if (permute_indices) PetscCall(PetscViewerASCIIPrintf(viewer, " (hash=%" PetscInt_FMT ")", hash));
+  if (permute_indices == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, " (hash=%" PetscInt_FMT ")", hash));
   PetscCall(PetscViewerASCIIPrintf(viewer, ":\n"));
   PetscCall(PetscViewerFlush(viewer));
 
@@ -145,7 +145,7 @@ int main(int argc, char **args)
   PetscCall(MatGetVecType(A, &vtype));
   PetscCall(MatGetVecType(submats[0], &subtype));
   PetscCall(PetscStrcmp(vtype, subtype, &flg));
-  PetscCheck(flg, subcomm, PETSC_ERR_PLIB, "Submatrix vector type %s differs from the parent vector type %s", subtype, vtype);
+  PetscCheck(flg == PETSC_TRUE, subcomm, PETSC_ERR_PLIB, "Submatrix vector type %s differs from the parent vector type %s", subtype, vtype);
   PetscCall(MatGetBlockSizes(submats[0], &i, &j));
   PetscCheck(i == bs && j == bs, subcomm, PETSC_ERR_PLIB, "Submatrix block sizes %" PetscInt_FMT " and %" PetscInt_FMT " differ from the requested block size %" PetscInt_FMT, i, j, bs);
   /*
@@ -182,7 +182,7 @@ int main(int argc, char **args)
   PetscCall(MatGetVecType(A, &vtype));
   PetscCall(MatGetVecType(submats[0], &subtype));
   PetscCall(PetscStrcmp(vtype, subtype, &flg));
-  PetscCheck(flg, subcomm, PETSC_ERR_PLIB, "Submatrix vector type %s differs from the parent vector type %s", subtype, vtype);
+  PetscCheck(flg == PETSC_TRUE, subcomm, PETSC_ERR_PLIB, "Submatrix vector type %s differs from the parent vector type %s", subtype, vtype);
   PetscCall(MatGetBlockSizes(submats[0], &i, &j));
   PetscCheck(i == bs && j == bs, subcomm, PETSC_ERR_PLIB, "Submatrix block sizes %" PetscInt_FMT " and %" PetscInt_FMT " differ from the requested block size %" PetscInt_FMT, i, j, bs);
   /*

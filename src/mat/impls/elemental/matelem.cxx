@@ -23,7 +23,7 @@ static PetscErrorCode MatView_Elemental(Mat A, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscViewerFormat format;
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO) {
@@ -113,7 +113,7 @@ static PetscErrorCode MatSetValues_Elemental(Mat A, PetscInt nr, const PetscInt 
   // TODO: Initialize matrix to all zeros?
 
   // Count the number of queues from this process
-  if (a->roworiented) {
+  if (a->roworiented == PETSC_TRUE) {
     for (i = 0; i < nr; i++) {
       if (rows[i] < 0) continue;
       P2RO(A, 0, rows[i], &rrank, &ridx);
@@ -635,7 +635,7 @@ static PetscErrorCode MatMatSolve_Elemental(Mat A, Mat B, Mat X)
   PetscFunctionBegin;
   PetscCall(MatGetType(X, &type));
   PetscCall(PetscStrcmp(type, MATELEMENTAL, &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(MatConvert(B, MATELEMENTAL, MAT_INITIAL_MATRIX, &C));
     x = (Mat_Elemental *)C->data;
   } else {
@@ -659,7 +659,7 @@ static PetscErrorCode MatMatSolve_Elemental(Mat A, Mat B, Mat X)
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Unfactored Matrix or Unsupported MatFactorType");
     break;
   }
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(MatConvert(C, type, MAT_REUSE_MATRIX, &X));
     PetscCall(MatDestroy(&C));
   }
@@ -860,7 +860,7 @@ static PetscErrorCode MatConvert_Elemental_Dense(Mat A, MatType, MatReuse reuse,
   PetscCall(ISGetLocalSize(iscols, &ncols));
   PetscCall(ISGetIndices(iscols, &cols));
 
-  if (a->roworiented) {
+  if (a->roworiented == PETSC_TRUE) {
     for (i = 0; i < nrows; i++) {
       P2RO(A, 0, rows[i], &rrank, &ridx); /* convert indices between PETSc <-> (Rank,Offset) <-> Elemental */
       RO2E(A, 0, rrank, ridx, &erow);
@@ -1365,7 +1365,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_Elemental(Mat A)
     PetscOptionsBegin(PetscObjectComm((PetscObject)A), ((PetscObject)A)->prefix, "Elemental Options", "Mat");
     /* displayed default grid sizes (CommSize,1) are set by us arbitrarily until El::Grid() is called */
     PetscCall(PetscOptionsInt("-mat_elemental_grid_height", "Grid Height", "None", El::mpi::Size(cxxcomm), &optv1, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCheck((El::mpi::Size(cxxcomm) % optv1) == 0, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_INCOMP, "Grid Height %" PetscInt_FMT " must evenly divide CommSize %" PetscInt_FMT, optv1, (PetscInt)El::mpi::Size(cxxcomm));
       commgrid->grid = new El::Grid(cxxcomm, optv1); /* use user-provided grid height */
     } else {

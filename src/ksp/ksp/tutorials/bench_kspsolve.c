@@ -106,7 +106,7 @@ static PetscErrorCode PreallocateCOO(Mat A, PetscCtx ctx)
     user->nnz += 3 * nnz[idx] + (3 * nm2 + xend) * nnz[idx + 1] + (nm2 * nm2) * nnz[idx + 2];
   else if (xend == n1 && yend == n1) // top right
     user->nnz += 4 * nnz[idx] + (4 * nm2) * nnz[idx + 1] + (nm2 * nm2) * nnz[idx + 2];
-  if (user->debug)
+  if (user->debug == PETSC_TRUE)
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "rank %d: xyzstart = %" PetscInt_FMT ",%" PetscInt_FMT ",%" PetscInt_FMT ", xvzend = %" PetscInt_FMT ",%" PetscInt_FMT ",%" PetscInt_FMT ", nnz = %" PetscInt_FMT "\n", user->rank, xstart, ystart, zstart, xend, yend, zend,
                           user->nnz));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -338,11 +338,11 @@ int main(int argc, char **argv)
   PetscCheck(user.n >= 2, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Requires at least 2 grid points (-n 2), you specified -n %" PetscInt_FMT, user.n);
   PetscCheck(user.dim >= user.size, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "MPI size (%d) exceeds the grid size %" PetscInt_FMT " (-n %" PetscInt_FMT ")", user.size, user.dim, user.n);
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "===========================================\n"));
-  if (user.matmult) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Test: MatMult performance - Poisson\n"));
+  if (user.matmult == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Test: MatMult performance - Poisson\n"));
   else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Test: KSP performance - Poisson\n"));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\tInput matrix: 27-pt finite difference stencil\n"));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\t-n %" PetscInt_FMT "\n", user.n));
-  if (user.matmult) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\t-its %" PetscInt_FMT "\n", user.its));
+  if (user.matmult == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\t-its %" PetscInt_FMT "\n", user.its));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\tDoFs = %" PetscInt_FMT "\n", user.dim));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\tNumber of nonzeros = %" PetscInt_FMT "\n", global_nnz));
 
@@ -369,12 +369,12 @@ int main(int argc, char **argv)
     PetscCall(MatSetOption(A, MAT_SPD_ETERNAL, PETSC_TRUE));
   }
   PetscCall(MatCreateVecs(A, &u, &b));
-  if (!user.matmult) PetscCall(VecDuplicate(b, &x));
+  if (user.matmult == PETSC_FALSE) PetscCall(VecDuplicate(b, &x));
   PetscCall(VecSet(u, 1.0));   /* Exact solution */
   PetscCall(MatMult(A, u, b)); /* Compute RHS based on exact solution */
   PetscCall(PetscLogStagePop());
 
-  if (user.matmult) {
+  if (user.matmult == PETSC_TRUE) {
     /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
     /*  MatMult                                                            */
     /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
@@ -390,13 +390,13 @@ int main(int argc, char **argv)
     /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
     time_avg = (time_end - time_start) / ((PetscLogDouble)user.its);
     floprate = 2 * global_nnz / time_avg * 1e-9;
-    if (printTiming) {
+    if (printTiming == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n%-15s%-7.5f seconds\n", "Average time:", time_avg));
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%-15s%-9.3e Gflops/sec\n", "FOM:", floprate)); /* figure of merit */
     }
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "===========================================\n"));
   } else {
-    if (!user.splitksp) {
+    if (user.splitksp == PETSC_FALSE) {
       /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
       /*  Solve the linear system of equations                               */
       /*  Measure only time of PCSetUp() and KSPSolve()                      */
@@ -453,10 +453,10 @@ int main(int argc, char **argv)
     /*  Summary                                                            */
     /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
     PetscCall(KSPGetIterationNumber(ksp, &ksp_its));
-    if (printTiming) {
+    if (printTiming == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n%-15s%-1.3e\n", "Error norm:", (double)norm));
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%-15s%-3" PetscInt_FMT "\n", "KSP iters:", ksp_its));
-      if (user.splitksp) {
+      if (user.splitksp == PETSC_TRUE) {
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%-15s%-7.5f seconds\n", "PCSetUp:", time_mid1 - time_start));
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%-15s%-7.5f seconds\n", "KSPSolve:", time_end - time_mid2));
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%-15s%-7.5f seconds\n", "Total Solve:", time_end - time_start));
@@ -470,7 +470,7 @@ int main(int argc, char **argv)
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   /*  Free up memory                                                     */
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-  if (!user.matmult) {
+  if (user.matmult == PETSC_FALSE) {
     PetscCall(KSPDestroy(&ksp));
     PetscCall(VecDestroy(&x));
   }

@@ -148,7 +148,7 @@ static PetscErrorCode MatMFFDSetBase_SNESMF(Mat J, Vec U, Vec F)
 static PetscErrorCode MatSNESMFSetReuseBase_SNESMF(Mat J, PetscBool use)
 {
   PetscFunctionBegin;
-  if (use) {
+  if (use == PETSC_TRUE) {
     J->ops->assemblyend = MatAssemblyEnd_SNESMF_UseBase;
   } else {
     J->ops->assemblyend = MatAssemblyEnd_SNESMF;

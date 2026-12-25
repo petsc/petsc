@@ -33,9 +33,9 @@ int main(int argc, char **argv)
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-grid2d", &flg2));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-grid3d", &flg3));
-  if (flg2) {
+  if (flg2 == PETSC_TRUE) {
     PetscCall(DMDACreate2d(PETSC_COMM_WORLD, periodic, periodic, stencil_type, M, N, m, n, dof, stencil_width, NULL, NULL, &da));
-  } else if (flg3) {
+  } else if (flg3 == PETSC_TRUE) {
     PetscCall(DMDACreate3d(PETSC_COMM_WORLD, periodic, periodic, periodic, stencil_type, M, N, P, m, n, p, dof, stencil_width, NULL, NULL, NULL, &da));
   } else {
     PetscCall(DMDACreate1d(PETSC_COMM_WORLD, periodic, M, dof, stencil_width, NULL, &da));
@@ -67,7 +67,7 @@ int main(int argc, char **argv)
   PetscCall(DMLocalToLocalEnd(da, local, INSERT_VALUES, local_copy));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-save", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &rank));
     PetscCall(PetscSNPrintf(filename, PETSC_STATIC_ARRAY_LENGTH(filename), "local.%d", rank));
     PetscCall(PetscViewerASCIIOpen(PETSC_COMM_SELF, filename, &viewer));

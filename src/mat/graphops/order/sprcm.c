@@ -12,7 +12,7 @@ PETSC_INTERN PetscErrorCode MatGetOrdering_RCM(Mat mat, MatOrderingType type, IS
 
   PetscFunctionBegin;
   PetscCall(MatGetRowIJ(mat, 1, PETSC_TRUE, PETSC_TRUE, &nrow, &ia, &ja, &done));
-  PetscCheck(done, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Cannot get rows for matrix");
+  PetscCheck(done == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Cannot get rows for matrix");
 
   PetscCall(PetscMalloc3(nrow, &mask, nrow, &perm, 2 * nrow, &xls));
   PetscCall(SPARSEPACKgenrcm(&nrow, ia, ja, perm, mask, xls));

@@ -144,7 +144,7 @@ int main(int argc, char **argv)
   PetscCall(DMStagCreateISFromStencils(dmSolc, 1, &stencil_set[2], &ispc));
 
   /* Assemble velocity-velocity system */
-  if (extractSystem) {
+  if (extractSystem == PETSC_TRUE) {
     Mat A, Ac;
     Vec tmp, rhs;
 
@@ -168,7 +168,7 @@ int main(int argc, char **argv)
   PetscCall(PetscObjectSetName((PetscObject)Auuc, "Auuc"));
 
   /* Create Transfer Operators and scaling for the velocity-velocity block */
-  if (extractTransferOperators) {
+  if (extractTransferOperators == PETSC_TRUE) {
     Mat II, R;
     Vec s, tmp;
 
@@ -204,7 +204,7 @@ int main(int argc, char **argv)
   PetscCall(KSPSetOperators(kspc, Auuc, Auuc));
   PetscCall(KSPSetFromOptions(ksp));
 
-  if (analyze) {
+  if (analyze == PETSC_TRUE) {
     mctx.dm      = dmuu;
     mctx.solRef  = NULL; /* Reference solution not computed for u-u only */
     mctx.solPrev = NULL; /* Populated automatically */
@@ -216,7 +216,7 @@ int main(int argc, char **argv)
   PetscCall(KSPSolve(ksp, fu, xu));
 
   /* Clean up and finalize PETSc */
-  if (analyze) {
+  if (analyze == PETSC_TRUE) {
     PetscCall(VecDestroy(&mctx.solPrev));
     PetscCall(VecDestroy(&mctx.solRef));
     PetscCall(VecDestroy(&mctx.solRefNum));
@@ -369,7 +369,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
           col[3].loc = DOWN;
           col[3].c   = 0;
           valA[3]    = dv * 1.0 / (hx * hx);
-          if (hasPressure) {
+          if (hasPressure == PETSC_TRUE) {
             nEntries += 2;
             col[4].i   = ex;
             col[4].j   = ey - 1;
@@ -406,7 +406,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
           col[3].c   = 0;
           valA[3]    = dv * 1.0 / (hx * hx);
           /* Missing right element */
-          if (hasPressure) {
+          if (hasPressure == PETSC_TRUE) {
             nEntries += 2;
             col[4].i   = ex;
             col[4].j   = ey - 1;
@@ -446,7 +446,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
           col[4].loc = DOWN;
           col[4].c   = 0;
           valA[4]    = dv * 1.0 / (hx * hx);
-          if (hasPressure) {
+          if (hasPressure == PETSC_TRUE) {
             nEntries += 2;
             col[5].i   = ex;
             col[5].j   = ey - 1;
@@ -514,7 +514,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
           col[3].loc = LEFT;
           col[3].c   = 0;
           valA[3]    = dv * 1.0 / (hx * hx);
-          if (hasPressure) {
+          if (hasPressure == PETSC_TRUE) {
             nEntries += 2;
             col[4].i   = ex - 1;
             col[4].j   = ey;
@@ -555,7 +555,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
           col[3].loc = LEFT;
           col[3].c   = 0;
           valA[3]    = dv * 1.0 / (hx * hx);
-          if (hasPressure) {
+          if (hasPressure == PETSC_TRUE) {
             nEntries += 2;
             col[4].i   = ex - 1;
             col[4].j   = ey;
@@ -596,7 +596,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
           col[4].loc = LEFT;
           col[4].c   = 0;
           valA[4]    = dv * 1.0 / (hx * hx);
-          if (hasPressure) {
+          if (hasPressure == PETSC_TRUE) {
             nEntries += 2;
             col[5].i   = ex - 1;
             col[5].j   = ey;
@@ -620,7 +620,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
       /* P equation : u_x + v_y = g
          Note that this includes an explicit zero on the diagonal. This is only needed for
          direct solvers (not required if using an iterative solver and setting the constant-pressure nullspace) */
-      if (hasPressure) {
+      if (hasPressure == PETSC_TRUE) {
         DMStagStencil row, col[5];
         PetscScalar   valA[5], valRhs;
 

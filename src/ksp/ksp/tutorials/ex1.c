@@ -111,7 +111,7 @@ int main(int argc, char **args)
        parameters could alternatively be specified at runtime via
        KSPSetFromOptions();
   */
-  if (!PCMPIServerActive) { /* cannot directly set KSP/PC options when using the MPI linear solver server */
+  if (PCMPIServerActive == PETSC_FALSE) { /* cannot directly set KSP/PC options when using the MPI linear solver server */
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PCSetType(pc, PCJACOBI));
     PetscCall(KSPSetTolerances(ksp, 1.e-5, PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT));
@@ -150,7 +150,7 @@ int main(int argc, char **args)
   PetscCall(KSPDestroy(&ksp));
 
   /* test if prefixes properly propagate to PCMPI objects */
-  if (PCMPIServerActive) {
+  if (PCMPIServerActive == PETSC_TRUE) {
     PetscCall(KSPCreate(PETSC_COMM_SELF, &ksp));
     PetscCall(KSPSetOptionsPrefix(ksp, "prefix_test_"));
     PetscCall(MatSetOptionsPrefix(A, "prefix_test_"));

@@ -79,7 +79,7 @@ int main(int argc, char **args)
 
   PetscCall(MatFactorInfoInitialize(&info));
   info.fill = 5.0;
-  if (canuseordering) PetscCall(MatGetOrdering(A[0], MATORDERINGNATURAL, &perm, &iperm));
+  if (canuseordering == PETSC_TRUE) PetscCall(MatGetOrdering(A[0], MATORDERINGNATURAL, &perm, &iperm));
   switch (facttype) {
   case MAT_FACTOR_LU:
     PetscCall(MatLUFactorSymbolic(F, A[0], perm, iperm, &info));

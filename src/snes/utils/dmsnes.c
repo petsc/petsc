@@ -47,7 +47,7 @@ PetscErrorCode DMSNESView(DMSNES kdm, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
-  if (isbinary) {
+  if (isbinary == PETSC_TRUE) {
     struct {
       SNESFunctionFn *func;
     } funcstruct;

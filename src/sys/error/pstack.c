@@ -26,7 +26,7 @@ static PetscBool amsmemstack = PETSC_FALSE;
 @*/
 void PetscStackSAWsGrantAccess(void)
 {
-  if (amsmemstack) {
+  if (amsmemstack == PETSC_TRUE) {
     /* ignore any errors from SAWs */
     (void)SAWs_Unlock();
   }
@@ -47,7 +47,7 @@ void PetscStackSAWsGrantAccess(void)
 @*/
 void PetscStackSAWsTakeAccess(void)
 {
-  if (amsmemstack) {
+  if (amsmemstack == PETSC_TRUE) {
     /* ignore any errors from SAWs */
     (void)SAWs_Lock();
   }
@@ -94,7 +94,7 @@ PetscErrorCode PetscStackViewSAWs(void)
 PetscErrorCode PetscStackSAWsViewOff(void)
 {
   PetscFunctionBegin;
-  if (!amsmemstack) PetscFunctionReturn(PETSC_SUCCESS);
+  if (amsmemstack == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCallSAWs(SAWs_Delete, "/PETSc/Stack");
   amsmemstack = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);

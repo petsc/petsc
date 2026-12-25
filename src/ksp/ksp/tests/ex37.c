@@ -28,7 +28,7 @@ int main(int argc, char **args)
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   /* Load the matrix */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate binary file with the -f option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Must indicate binary file with the -f option");
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file, FILE_MODE_READ, &fd));
 
   /* Load the matrix; then destroy the viewer.*/
@@ -149,7 +149,7 @@ int main(int argc, char **args)
   PetscCall(VecResetArray(subu));
 
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-subvec_view", &id, &flg));
-  if (flg && rank == id) {
+  if (flg == PETSC_TRUE && rank == id) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] subb:\n", rank));
     PetscCall(VecGetArray(subb, &array));
     for (i = 0; i < m; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%g\n", (double)PetscRealPart(array[i])));

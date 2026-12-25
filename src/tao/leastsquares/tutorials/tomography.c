@@ -206,7 +206,7 @@ PetscErrorCode InitializeUserData(AppCtx *user)
   https://petsc.org/release/src/mat/tutorials/ex12.c
  */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-path", path, sizeof(path), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must specify -path ${DATAFILESPATH}/tao/tomography");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must specify -path ${DATAFILESPATH}/tao/tomography");
   /* Load the A matrix, b vector, and xGT vector from a binary file. */
   PetscCall(PetscSNPrintf(dataFile, sizeof(dataFile), "%s/tomographyData_A_b_xGT", path));
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, dataFile, FILE_MODE_READ, &fd));

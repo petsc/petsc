@@ -52,7 +52,7 @@ PetscErrorCode DMSwarmMigrate_Push_Basic(DM dm, PetscBool remove_sent_points)
   PetscCall(DMSwarmDataExPackFinalize(de));
   PetscCall(DMSwarmRestoreField(dm, DMSwarmField_rank, NULL, NULL, (void **)&rankval));
 
-  if (remove_sent_points) {
+  if (remove_sent_points == PETSC_TRUE) {
     DMSwarmDataField gfield;
 
     PetscCall(DMSwarmDataBucketGetDMSwarmDataFieldByName(swarm->db, DMSwarmField_rank, &gfield));
@@ -88,7 +88,7 @@ PetscErrorCode DMSwarmMigrate_Push_Basic(DM dm, PetscBool remove_sent_points)
 
     PetscCall(DMSwarmDataBucketInsertPackedArray(swarm->db, npoints + p, data_p));
   }
-  if (debug) PetscCall(DMSwarmDataExView(de));
+  if (debug == PETSC_TRUE) PetscCall(DMSwarmDataExView(de));
   PetscCall(DMSwarmDataBucketDestroyPackedArray(swarm->db, &point_buffer));
   PetscCall(DMSwarmDataExDestroy(de));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -148,7 +148,7 @@ static PetscErrorCode DMSwarmMigrate_DMNeighborScatter(DM dm, DM dmcell, PetscBo
   }
   PetscCall(DMSwarmDataExPackFinalize(de));
   PetscCall(DMSwarmRestoreField(dm, cellid, NULL, NULL, (void **)&p_cellid));
-  if (remove_sent_points) {
+  if (remove_sent_points == PETSC_TRUE) {
     DMSwarmDataField PField;
 
     PetscCall(DMSwarmDataBucketGetDMSwarmDataFieldByName(swarm->db, cellid, &PField));
@@ -231,7 +231,7 @@ PetscErrorCode DMSwarmMigrate_CellDMScatter(DM dm, PetscBool remove_sent_points)
   PetscCall(DMLocatePoints(dmcell, pos, DM_POINTLOCATION_NONE, &sfcell));
   PetscCall(DMSwarmDestroyLocalVectorFromFields(dm, Nfc, coordFields, &pos));
 
-  if (error_check) PetscCall(DMSwarmGetSize(dm, &npointsg));
+  if (error_check == PETSC_TRUE) PetscCall(DMSwarmGetSize(dm, &npointsg));
   PetscCall(DMSwarmDataBucketGetSizes(swarm->db, &npoints, NULL, NULL));
   PetscCall(DMSwarmGetField(dm, cellid, NULL, NULL, (void **)&p_cellid));
   PetscCall(DMSwarmGetField(dm, DMSwarmField_rank, NULL, NULL, (void **)&rankval));
@@ -256,7 +256,7 @@ PetscErrorCode DMSwarmMigrate_CellDMScatter(DM dm, PetscBool remove_sent_points)
     PetscCall(DMSwarmDataFieldGetEntries(PField, (void **)&p_cellid));
 
     PetscCall(DMSwarmDataBucketGetSizes(swarm->db, &npoints_curr, NULL, NULL));
-    if (remove_sent_points) {
+    if (remove_sent_points == PETSC_TRUE) {
       for (p = 0; p < npoints_curr; p++) {
         if (p_cellid[p] == DMLOCATEPOINT_POINT_NOT_FOUND) {
           /* kill point */
@@ -330,7 +330,7 @@ PetscErrorCode DMSwarmMigrate_CellDMScatter(DM dm, PetscBool remove_sent_points)
     PetscCall(DMSwarmDataFieldGetEntries(PField, (void **)&p_cellid));
 
     PetscCall(DMSwarmDataBucketGetSizes(swarm->db, &npoints2, NULL, NULL));
-    if (remove_sent_points) {
+    if (remove_sent_points == PETSC_TRUE) {
       for (p = npoints_prior_migration; p < npoints2; p++) {
         if (p_cellid[p] == DMLOCATEPOINT_POINT_NOT_FOUND) {
           /* kill point */
@@ -344,7 +344,7 @@ PetscErrorCode DMSwarmMigrate_CellDMScatter(DM dm, PetscBool remove_sent_points)
   }
 
   /* check for error on removed points */
-  if (error_check) {
+  if (error_check == PETSC_TRUE) {
     PetscCall(DMSwarmGetSize(dm, &npoints2g));
     PetscCheck(npointsg == npoints2g, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Points from the DMSwarm must remain constant during migration (initial %" PetscInt_FMT " - final %" PetscInt_FMT ")", npointsg, npoints2g);
   }
@@ -450,7 +450,7 @@ PETSC_EXTERN PetscErrorCode DMSwarmCollect_DMDABoundingBox(DM dm, PetscInt *glob
   PetscCheck(dmcell, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only valid if cell DM provided");
   isdmda = PETSC_FALSE;
   PetscCall(PetscObjectTypeCompare((PetscObject)dmcell, DMDA, &isdmda));
-  PetscCheck(isdmda, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only DMDA support for CollectBoundingBox");
+  PetscCheck(isdmda == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only DMDA support for CollectBoundingBox");
 
   PetscCall(DMGetDimension(dm, &dim));
   sizeof_bbox_ctx = sizeof(CollectBBox);

@@ -70,7 +70,7 @@ PetscErrorCode SNESComputeJacobianDefault(SNES snes, Vec x1, Mat J, Mat B, Petsc
   PetscCall(PetscObjectGetComm((PetscObject)x1, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCall(MatAssembled(B, &assembled));
-  if (assembled) PetscCall(MatZeroEntries(B));
+  if (assembled == PETSC_TRUE) PetscCall(MatZeroEntries(B));
   if (!snes->nvwork) {
     if (snes->dm) {
       PetscCall(DMGetGlobalVector(snes->dm, &j1a));
@@ -95,9 +95,9 @@ PetscErrorCode SNESComputeJacobianDefault(SNES snes, Vec x1, Mat J, Mat B, Petsc
   PetscOptionsBegin(PetscObjectComm((PetscObject)snes), ((PetscObject)snes)->prefix, "Differencing options", "SNES");
   PetscCall(PetscOptionsEList("-mat_fd_type", "Algorithm to compute difference parameter", "SNESComputeJacobianDefault", list, 2, "wp", &value, &flg));
   PetscOptionsEnd();
-  if (flg && !value) use_wp = PETSC_FALSE;
+  if (flg == PETSC_TRUE && !value) use_wp = PETSC_FALSE;
 
-  if (use_wp) PetscCall(VecNorm(x1, NORM_2, &unorm));
+  if (use_wp == PETSC_TRUE) PetscCall(VecNorm(x1, NORM_2, &unorm));
   /* Compute Jacobian approximation, 1 column at a time.
       x1 = current iterate, j1a = F(x1)
       x2 = perturbed iterate, j2a = F(x2)
@@ -106,7 +106,7 @@ PetscErrorCode SNESComputeJacobianDefault(SNES snes, Vec x1, Mat J, Mat B, Petsc
     PetscCall(VecCopy(x1, x2));
     if (i >= start && i < end) {
       PetscCall(VecGetArrayRead(x1, &xx));
-      if (use_wp) dx = PetscSqrtReal(1.0 + unorm);
+      if (use_wp == PETSC_TRUE) dx = PetscSqrtReal(1.0 + unorm);
       else dx = xx[i - start];
       PetscCall(VecRestoreArrayRead(x1, &xx));
       if (PetscAbsScalar(dx) < dx_min) dx = (PetscRealPart(dx) < 0. ? -1. : 1.) * dx_par;

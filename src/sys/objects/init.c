@@ -253,7 +253,7 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-checkfunctionlist", &PetscPrintFunctionList, NULL));
 
 #if !PetscDefined(HAVE_THREADSAFETY)
-  if (!PETSC_RUNNING_ON_VALGRIND) {
+  if (PETSC_RUNNING_ON_VALGRIND == PETSC_FALSE) {
     /*
       Setup the memory management; support for tracing malloc() usage
     */
@@ -270,26 +270,26 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
       flg1 = PETSC_FALSE;
     }
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-malloc_debug", &flg2, &flg3));
-    if (flg1 || flg2) {
+    if (flg1 == PETSC_TRUE || flg2 == PETSC_TRUE) {
       mdebug        = PETSC_TRUE;
       eachcall      = PETSC_TRUE;
       initializenan = PETSC_TRUE;
-    } else if (flg3 && !flg2) {
+    } else if (flg3 == PETSC_TRUE && flg2 == PETSC_FALSE) {
       mdebug        = PETSC_FALSE;
       eachcall      = PETSC_FALSE;
       initializenan = PETSC_FALSE;
     }
 
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-malloc_requested_size", &flg1, &flg2));
-    if (flg2) PetscCall(PetscMallocLogRequestedSizeSet(flg1));
+    if (flg2 == PETSC_TRUE) PetscCall(PetscMallocLogRequestedSizeSet(flg1));
 
     PetscCall(PetscOptionsHasName(NULL, NULL, "-malloc_view", &mlog));
-    if (mlog) mdebug = PETSC_TRUE;
+    if (mlog == PETSC_TRUE) mdebug = PETSC_TRUE;
     /* the next line is deprecated */
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-malloc_dump", &mdebug, NULL));
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-log_view_memory", &mdebug, NULL));
-    if (mdebug) PetscCall(PetscMallocSetDebug(eachcall, initializenan));
-    if (mlog) {
+    if (mdebug == PETSC_TRUE) PetscCall(PetscMallocSetDebug(eachcall, initializenan));
+    if (mlog == PETSC_TRUE) {
       PetscReal logthreshold = 0;
       PetscCall(PetscOptionsGetReal(NULL, NULL, "-malloc_view_threshold", &logthreshold, NULL));
       PetscCall(PetscMallocViewSet(logthreshold));
@@ -298,15 +298,15 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
   }
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-malloc_coalesce", &flg1, &flg2));
-  if (flg2) PetscCall(PetscMallocSetCoalesce(flg1));
+  if (flg2 == PETSC_TRUE) PetscCall(PetscMallocSetCoalesce(flg1));
   flg1 = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-malloc_hbw", &flg1, NULL));
   /* ignore this option if malloc is already set */
-  if (flg1 && !petscsetmallocvisited) PetscCall(PetscSetUseHBWMalloc_Private());
+  if (flg1 == PETSC_TRUE && petscsetmallocvisited == PETSC_FALSE) PetscCall(PetscSetUseHBWMalloc_Private());
 
   flg1 = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-memory_view", &flg1, NULL));
-  if (flg1) PetscCall(PetscMemorySetGetMaximumUsage());
+  if (flg1 == PETSC_TRUE) PetscCall(PetscMemorySetGetMaximumUsage());
 #endif
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-objects_dump", &PetscObjectsLog));
@@ -323,7 +323,7 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
   /* in "-help mansec" mode the list of options common to all PETSc programs, and the separator that
      precedes it, are suppressed; the example description and the version banner are still printed */
   PetscCall(PetscOptionsHelpManSecs_Internal(NULL, &nHelpManSecs, NULL));
-  if (help && hasHelp) {
+  if (help && hasHelp == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%s", help));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "----------------------------------------\n"));
   }
@@ -332,19 +332,19 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
       Print the PETSc version information
   */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-version", &flg1));
-  if (flg1 || hasHelp) {
+  if (flg1 == PETSC_TRUE || hasHelp == PETSC_TRUE) {
     /*
        Print "higher-level" package version message
     */
     if (PetscExternalVersionFunction) PetscCall((*PetscExternalVersionFunction)(PETSC_COMM_WORLD));
 
     PetscCall(PetscGetVersion(version, 256));
-    if (!PetscCIEnabledPortableErrorOutput) PetscCall((*PetscHelpPrintf)(PETSC_COMM_WORLD, "%s\n", version));
+    if (PetscCIEnabledPortableErrorOutput == PETSC_FALSE) PetscCall((*PetscHelpPrintf)(PETSC_COMM_WORLD, "%s\n", version));
     PetscCall((*PetscHelpPrintf)(PETSC_COMM_WORLD, "%s", PETSC_AUTHOR_INFO));
     PetscCall((*PetscHelpPrintf)(PETSC_COMM_WORLD, "See https://petsc.org/release/changes for recent updates.\n"));
     PetscCall((*PetscHelpPrintf)(PETSC_COMM_WORLD, "See https://petsc.org/release/faq for problems.\n"));
     PetscCall((*PetscHelpPrintf)(PETSC_COMM_WORLD, "See https://petsc.org/release/manualpages for help.\n"));
-    if (!PetscCIEnabledPortableErrorOutput) PetscCall((*PetscHelpPrintf)(PETSC_COMM_WORLD, "Libraries linked from %s\n", PETSC_LIB_DIR));
+    if (PetscCIEnabledPortableErrorOutput == PETSC_FALSE) PetscCall((*PetscHelpPrintf)(PETSC_COMM_WORLD, "Libraries linked from %s\n", PETSC_LIB_DIR));
     /* the closing separator and program-wide options list below are dropped in "-help mansec" mode so each matching block prints its own header */
     if (!nHelpManSecs) PetscCall((*PetscHelpPrintf)(PETSC_COMM_WORLD, "----------------------------------------\n"));
   }
@@ -352,12 +352,12 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
   /*
        Print "higher-level" package help message
   */
-  if (hasHelp) {
+  if (hasHelp == PETSC_TRUE) {
     PetscBool hasHelpIntro;
 
     if (PetscExternalHelpFunction) PetscCall((*PetscExternalHelpFunction)(PETSC_COMM_WORLD));
     PetscCall(PetscOptionsHasHelpIntro_Internal(NULL, &hasHelpIntro));
-    if (hasHelpIntro) {
+    if (hasHelpIntro == PETSC_TRUE) {
       PetscCall(PetscOptionsDestroyDefault());
       PetscCall(PetscFreeMPIResources());
       PetscCallMPI(MPI_Finalize());
@@ -370,26 +370,26 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
   */
   flg1 = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-on_error_abort", &flg1, NULL));
-  if (flg1) {
+  if (flg1 == PETSC_TRUE) {
     PetscCallMPI(MPI_Comm_set_errhandler(PETSC_COMM_WORLD, MPI_ERRORS_ARE_FATAL));
     PetscCall(PetscPushErrorHandler(PetscAbortErrorHandler, NULL));
   }
   flg1 = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-on_error_mpiabort", &flg1, NULL));
-  if (flg1) PetscCall(PetscPushErrorHandler(PetscMPIAbortErrorHandler, NULL));
+  if (flg1 == PETSC_TRUE) PetscCall(PetscPushErrorHandler(PetscMPIAbortErrorHandler, NULL));
   flg1 = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-mpi_return_on_error", &flg1, NULL));
-  if (flg1) PetscCallMPI(MPI_Comm_set_errhandler(PETSC_COMM_WORLD, MPI_ERRORS_RETURN));
+  if (flg1 == PETSC_TRUE) PetscCallMPI(MPI_Comm_set_errhandler(PETSC_COMM_WORLD, MPI_ERRORS_RETURN));
   flg1 = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-no_signal_handler", &flg1, NULL));
-  if (!flg1) PetscCall(PetscPushSignalHandler(PetscSignalHandlerDefault, NULL));
+  if (flg1 == PETSC_FALSE) PetscCall(PetscPushSignalHandler(PetscSignalHandlerDefault, NULL));
 
   /*
       Setup debugger information
   */
   PetscCall(PetscSetDefaultDebugger());
   PetscCall(PetscOptionsGetString(NULL, NULL, "-on_error_attach_debugger", string, sizeof(string), &flg1));
-  if (flg1) {
+  if (flg1 == PETSC_TRUE) {
     MPI_Errhandler err_handler;
 
     PetscCall(PetscSetDebuggerFromString(string));
@@ -398,10 +398,10 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
     PetscCall(PetscPushErrorHandler(PetscAttachDebuggerErrorHandler, NULL));
   }
   PetscCall(PetscOptionsGetString(NULL, NULL, "-debug_terminal", string, sizeof(string), &flg1));
-  if (flg1) PetscCall(PetscSetDebugTerminal(string));
+  if (flg1 == PETSC_TRUE) PetscCall(PetscSetDebugTerminal(string));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-start_in_debugger", string, sizeof(string), &flg1));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-stop_for_debugger", string, sizeof(string), &flg2));
-  if (flg1 || flg2) {
+  if (flg1 == PETSC_TRUE || flg2 == PETSC_TRUE) {
     PetscMPIInt    size;
     PetscInt       lsize, *ranks;
     MPI_Errhandler err_handler;
@@ -427,13 +427,13 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
     lsize = size;
     /* Deprecated in 3.14 */
     PetscCall(PetscOptionsGetIntArray(NULL, NULL, "-debugger_nodes", ranks, &lsize, &flag));
-    if (flag) {
+    if (flag == PETSC_TRUE) {
       const char *const quietopt = "-options_suppress_deprecated_warnings";
       char              msg[4096];
       PetscBool         quiet = PETSC_FALSE;
 
       PetscCall(PetscOptionsGetBool(NULL, NULL, quietopt, &quiet, NULL));
-      if (!quiet) {
+      if (quiet == PETSC_FALSE) {
         PetscCall(PetscStrncpy(msg, "** PETSc DEPRECATION WARNING ** : the option ", sizeof(msg)));
         PetscCall(PetscStrlcat(msg, "-debugger_nodes", sizeof(msg)));
         PetscCall(PetscStrlcat(msg, " is deprecated as of version ", sizeof(msg)));
@@ -451,7 +451,7 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
       lsize = size;
       PetscCall(PetscOptionsGetIntArray(NULL, NULL, "-debugger_ranks", ranks, &lsize, &flag));
     }
-    if (flag) {
+    if (flag == PETSC_TRUE) {
       for (i = 0; i < lsize; i++) {
         if (ranks[i] == rank) {
           flag = PETSC_FALSE;
@@ -459,10 +459,10 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
         }
       }
     }
-    if (!flag) {
+    if (flag == PETSC_FALSE) {
       PetscCall(PetscSetDebuggerFromString(string));
       PetscCall(PetscPushErrorHandler(PetscAbortErrorHandler, NULL));
-      if (flg1) {
+      if (flg1 == PETSC_TRUE) {
         PetscCall(PetscAttachDebugger());
       } else {
         PetscCall(PetscStopForDebugger());
@@ -476,7 +476,7 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
   }
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-on_error_emacs", emacsmachinename, sizeof(emacsmachinename), &flg1));
-  if (flg1 && rank == 0) PetscCall(PetscPushErrorHandler(PetscEmacsClientErrorHandler, emacsmachinename));
+  if (flg1 == PETSC_TRUE && rank == 0) PetscCall(PetscPushErrorHandler(PetscEmacsClientErrorHandler, emacsmachinename));
 
   /*
         Setup profiling and logging
@@ -485,9 +485,9 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
   PetscCall(PetscDetermineInitialFPTrap());
   flg1 = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-fp_trap", &flg1, &flag));
-  if (flag) PetscCall(PetscSetFPTrap(flg1 ? PETSC_FP_TRAP_ON : PETSC_FP_TRAP_OFF));
+  if (flag == PETSC_TRUE) PetscCall(PetscSetFPTrap(flg1 == PETSC_TRUE ? PETSC_FP_TRAP_ON : PETSC_FP_TRAP_OFF));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-check_pointer_intensity", &intensity, &flag));
-  if (flag) PetscCall(PetscCheckPointerSetIntensity(intensity));
+  if (flag == PETSC_TRUE) PetscCall(PetscCheckPointerSetIntensity(intensity));
   if (PetscDefined(USE_LOG)) {
     char              mname[PETSC_MAX_PATH_LEN];
     PetscInt          n_max = PETSC_LOG_VIEW_FROM_OPTIONS_MAX;
@@ -496,7 +496,7 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
 
     mname[0] = 0;
     PetscCall(PetscOptionsGetString(NULL, NULL, "-history", mname, sizeof(mname), &flg1));
-    if (flg1) {
+    if (flg1 == PETSC_TRUE) {
       if (mname[0]) {
         PetscCall(PetscOpenHistoryFile(mname, &petsc_history));
       } else {
@@ -504,24 +504,24 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
       }
     }
 
-    if (ci_log) {
+    if (ci_log == PETSC_TRUE) {
       static const char *LogOptions[] = {"-log_view", "-log_mpe", "-log_perfstubs", "-log_nvtx", "-log_roctx", "-log", "-log_all"};
 
       for (size_t i = 0; i < PETSC_STATIC_ARRAY_LENGTH(LogOptions); i++) {
         PetscCall(PetscOptionsHasName(NULL, NULL, LogOptions[i], &flg1));
-        if (flg1) {
+        if (flg1 == PETSC_TRUE) {
           ci_log = PETSC_FALSE;
           break;
         }
       }
     }
-    if (ci_log) PetscLogSyncOn = PETSC_TRUE;
+    if (ci_log == PETSC_TRUE) PetscLogSyncOn = PETSC_TRUE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-log_sync", &PetscLogSyncOn, NULL));
 
     if (PetscDefined(HAVE_MPE)) {
       flg1 = PETSC_FALSE;
       PetscCall(PetscOptionsHasName(NULL, NULL, "-log_mpe", &flg1));
-      if (flg1) PetscCall(PetscLogMPEBegin());
+      if (flg1 == PETSC_TRUE) PetscCall(PetscLogMPEBegin());
     }
     if (PetscDefined(HAVE_TAU_PERFSTUBS)) {
       char     *tau_exec_path       = getenv("TAU_EXEC_PATH");
@@ -529,7 +529,7 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
 
       if (tau_exec_path && !PetscGlobalRank) PetscCall(PetscInfo(NULL, "Detected tau_exec path %s\n", tau_exec_path));
       PetscCall(PetscOptionsGetBool(NULL, NULL, "-log_perfstubs", &start_log_perfstubs, NULL));
-      if (start_log_perfstubs) PetscCall(PetscLogPerfstubsBegin());
+      if (start_log_perfstubs == PETSC_TRUE) PetscCall(PetscLogPerfstubsBegin());
     }
     if (PetscDefined(USE_LOG) && PetscDefined(HAVE_CUDA)) {
       char     *nsys_profiling_session_id = getenv("NSYS_PROFILING_SESSION_ID");
@@ -539,7 +539,7 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
       if (nsys_profiling_session_id && !PetscGlobalRank) PetscCall(PetscInfo(NULL, "Detected nsys profiling session id %s\n", nsys_profiling_session_id));
       if (nvprof_id && !PetscGlobalRank) PetscCall(PetscInfo(NULL, "Detected nvprof session id %s\n", nvprof_id));
       PetscCall(PetscOptionsGetBool(NULL, NULL, "-log_nvtx", &start_log_nvtx, NULL));
-      if (start_log_nvtx) PetscCall(PetscLogTypeBegin(PETSCLOGHANDLERNVTX));
+      if (start_log_nvtx == PETSC_TRUE) PetscCall(PetscLogTypeBegin(PETSCLOGHANDLERNVTX));
     }
     if (PetscDefined(USE_LOG) && PetscDefined(HAVE_ROCTX)) {
       char     *rocprof_roctx_trace  = getenv("ROCPROFILER_ROCTX_TRACE");
@@ -549,14 +549,14 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
       if (rocprof_roctx_trace && !PetscGlobalRank) PetscCall(PetscInfo(NULL, "Detected rocprofv2 profiling session\n"));
       if (rocprof_marker_trace && !PetscGlobalRank) PetscCall(PetscInfo(NULL, "Detected rocprofv3 profiling session\n"));
       PetscCall(PetscOptionsGetBool(NULL, NULL, "-log_roctx", &start_log_roctx, NULL));
-      if (start_log_roctx) PetscCall(PetscLogTypeBegin(PETSCLOGHANDLERROCTX));
+      if (start_log_roctx == PETSC_TRUE) PetscCall(PetscLogTypeBegin(PETSCLOGHANDLERROCTX));
     }
     PetscCall(PetscOptionsHasName(NULL, NULL, "-log_all", &flg1));
     PetscCall(PetscOptionsHasName(NULL, NULL, "-log", &flg2));
-    if (flg1 || flg2 || ci_log) PetscCall(PetscLogDefaultBegin());
+    if (flg1 == PETSC_TRUE || flg2 == PETSC_TRUE || ci_log == PETSC_TRUE) PetscCall(PetscLogDefaultBegin());
 
     PetscCall(PetscOptionsGetString(NULL, NULL, "-log_trace", mname, sizeof(mname), &flg1));
-    if (flg1) {
+    if (flg1 == PETSC_TRUE) {
       char  name[PETSC_MAX_PATH_LEN], fname[PETSC_MAX_PATH_LEN];
       FILE *file;
       if (mname[0]) {
@@ -580,24 +580,24 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
           any_default = PETSC_TRUE;
         }
       }
-      if (any_default) PetscCall(PetscLogDefaultBegin());
-      if (any_nested) {
+      if (any_default == PETSC_TRUE) PetscCall(PetscLogDefaultBegin());
+      if (any_nested == PETSC_TRUE) {
         PetscCall(PetscLogNestedBegin());
         PetscReal threshold = PetscRealConstant(0.01);
         PetscCall(PetscOptionsGetReal(NULL, NULL, "-log_threshold", &threshold, &flg1));
-        if (flg1) PetscCall(PetscLogSetThreshold((PetscLogDouble)threshold, NULL));
+        if (flg1 == PETSC_TRUE) PetscCall(PetscLogSetThreshold((PetscLogDouble)threshold, NULL));
       }
     }
   }
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-saws_options", &PetscOptionsPublish, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-use_gpu_aware_mpi", &use_gpu_aware_mpi, &flg1));
-  if (!flg1) PetscCall(PetscOptionsGetBool(NULL, NULL, "-sf_use_gpu_aware_mpi", &use_gpu_aware_mpi, &flg1)); // an alias option
+  if (flg1 == PETSC_FALSE) PetscCall(PetscOptionsGetBool(NULL, NULL, "-sf_use_gpu_aware_mpi", &use_gpu_aware_mpi, &flg1)); // an alias option
 
   /*
        Print basic help message
   */
-  if (hasHelp && !nHelpManSecs) {
+  if (hasHelp == PETSC_TRUE && !nHelpManSecs) {
     PetscCall((*PetscHelpPrintf)(PETSC_COMM_WORLD, "Options for all PETSc programs:\n"));
     PetscCall((*PetscHelpPrintf)(PETSC_COMM_WORLD, " -version: prints PETSc version\n"));
     PetscCall((*PetscHelpPrintf)(PETSC_COMM_WORLD, " -help intro: prints example description and PETSc version, and exits\n"));
@@ -653,11 +653,11 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
   {
     char machine[128];
     PetscCall(PetscOptionsGetString(NULL, NULL, "-popen_machine", machine, sizeof(machine), &flg1));
-    if (flg1) PetscCall(PetscPOpenSetMachine(machine));
+    if (flg1 == PETSC_TRUE) PetscCall(PetscPOpenSetMachine(machine));
   }
 #endif
 
   PetscCall(PetscOptionsGetReal(NULL, NULL, "-petsc_sleep", &si, &flg1));
-  if (flg1) PetscCall(PetscSleep(si));
+  if (flg1 == PETSC_TRUE) PetscCall(PetscSleep(si));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

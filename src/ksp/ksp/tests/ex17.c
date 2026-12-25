@@ -64,7 +64,7 @@ int main(int argc, char **args)
   use_random = 1;
   flg        = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-norandom", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     use_random = 0;
     PetscCall(VecSet(u, pfive));
   } else {
@@ -82,7 +82,7 @@ int main(int argc, char **args)
   PetscCall(MatMult(A, u, b));
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-printout", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatView(A, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(VecView(u, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(VecView(b, PETSC_VIEWER_STDOUT_WORLD));

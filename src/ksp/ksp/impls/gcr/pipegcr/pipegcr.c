@@ -37,13 +37,13 @@ static PetscErrorCode KSPAllocateVectors_PIPEGCR(KSP ksp, PetscInt nvecsneeded, 
     PetscCall(KSPCreateVecs(ksp, nnewvecs, &pipegcr->ppvecs[pipegcr->nchunks], 0, NULL));
     PetscCall(KSPCreateVecs(ksp, nnewvecs, &pipegcr->psvecs[pipegcr->nchunks], 0, NULL));
     PetscCall(KSPCreateVecs(ksp, nnewvecs, &pipegcr->pqvecs[pipegcr->nchunks], 0, NULL));
-    if (pipegcr->unroll_w) PetscCall(KSPCreateVecs(ksp, nnewvecs, &pipegcr->ptvecs[pipegcr->nchunks], 0, NULL));
+    if (pipegcr->unroll_w == PETSC_TRUE) PetscCall(KSPCreateVecs(ksp, nnewvecs, &pipegcr->ptvecs[pipegcr->nchunks], 0, NULL));
     pipegcr->nvecs += nnewvecs;
     for (PetscInt i = 0; i < nnewvecs; i++) {
       pipegcr->qvecs[nvecsprev + i] = pipegcr->pqvecs[pipegcr->nchunks][i];
       pipegcr->pvecs[nvecsprev + i] = pipegcr->ppvecs[pipegcr->nchunks][i];
       pipegcr->svecs[nvecsprev + i] = pipegcr->psvecs[pipegcr->nchunks][i];
-      if (pipegcr->unroll_w) pipegcr->tvecs[nvecsprev + i] = pipegcr->ptvecs[pipegcr->nchunks][i];
+      if (pipegcr->unroll_w == PETSC_TRUE) pipegcr->tvecs[nvecsprev + i] = pipegcr->ptvecs[pipegcr->nchunks][i];
     }
     pipegcr->chunksizes[pipegcr->nchunks] = nnewvecs;
     pipegcr->nchunks++;
@@ -76,7 +76,7 @@ static PetscErrorCode KSPSolve_PIPEGCR_cycle(KSP ksp)
   p = pipegcr->pvecs[0];
   s = pipegcr->svecs[0];
   q = pipegcr->qvecs[0];
-  t = pipegcr->unroll_w ? pipegcr->tvecs[0] : NULL;
+  t = pipegcr->unroll_w == PETSC_TRUE ? pipegcr->tvecs[0] : NULL;
 
   redux = pipegcr->redux;
   dots  = pipegcr->dots;
@@ -96,11 +96,11 @@ static PetscErrorCode KSPSolve_PIPEGCR_cycle(KSP ksp)
   /* overlap initial computation of delta, gamma */
   redux[0] = w;
   redux[1] = r;
-  PetscCall(VecMDotBegin(w, 2, redux, dots));                               /* Start split reductions for gamma = (w,r), delta = (w,w) */
-  PetscCall(PetscCommSplitReductionBegin(PetscObjectComm((PetscObject)s))); /* perform asynchronous reduction */
-  PetscCall(KSP_PCApply(ksp, s, q));                                        /* q = B(s) */
-  if (pipegcr->unroll_w) PetscCall(KSP_MatMult(ksp, A, q, t));              /* t = Aq   */
-  PetscCall(VecMDotEnd(w, 2, redux, dots));                                 /* Finish split reduction */
+  PetscCall(VecMDotBegin(w, 2, redux, dots));                                /* Start split reductions for gamma = (w,r), delta = (w,w) */
+  PetscCall(PetscCommSplitReductionBegin(PetscObjectComm((PetscObject)s)));  /* perform asynchronous reduction */
+  PetscCall(KSP_PCApply(ksp, s, q));                                         /* q = B(s) */
+  if (pipegcr->unroll_w == PETSC_TRUE) PetscCall(KSP_MatMult(ksp, A, q, t)); /* t = Aq   */
+  PetscCall(VecMDotEnd(w, 2, redux, dots));                                  /* Finish split reduction */
   delta   = PetscRealPart(dots[0]);
   etas[0] = delta;
   gamma   = dots[1];
@@ -116,7 +116,7 @@ static PetscErrorCode KSPSolve_PIPEGCR_cycle(KSP ksp)
     PetscCall(VecAXPY(x, +alpha, p));
     PetscCall(VecAXPY(r, -alpha, s));
     PetscCall(VecAXPY(z, -alpha, q));
-    if (pipegcr->unroll_w) {
+    if (pipegcr->unroll_w == PETSC_TRUE) {
       PetscCall(VecAXPY(w, -alpha, t));
     } else {
       PetscCall(KSP_MatMult(ksp, A, z, w));
@@ -135,7 +135,7 @@ static PetscErrorCode KSPSolve_PIPEGCR_cycle(KSP ksp)
     p   = pipegcr->pvecs[idx];
     s   = pipegcr->svecs[idx];
     q   = pipegcr->qvecs[idx];
-    if (pipegcr->unroll_w) t = pipegcr->tvecs[idx];
+    if (pipegcr->unroll_w == PETSC_TRUE) t = pipegcr->tvecs[idx];
     eta = pipegcr->etas + idx;
 
     /* number of old directions to orthogonalize against */
@@ -156,7 +156,7 @@ static PetscErrorCode KSPSolve_PIPEGCR_cycle(KSP ksp)
       pipegcr->pold[j] = pipegcr->pvecs[kdx];
       pipegcr->sold[j] = pipegcr->svecs[kdx];
       pipegcr->qold[j] = pipegcr->qvecs[kdx];
-      if (pipegcr->unroll_w) pipegcr->told[j] = pipegcr->tvecs[kdx];
+      if (pipegcr->unroll_w == PETSC_TRUE) pipegcr->told[j] = pipegcr->tvecs[kdx];
       redux[j] = pipegcr->svecs[kdx];
     }
     /* If the above loop is not run redux contains only r and w => all beta_k = 0, only gamma, delta != 0 */
@@ -169,10 +169,10 @@ static PetscErrorCode KSPSolve_PIPEGCR_cycle(KSP ksp)
     PetscCall(PetscCommSplitReductionBegin(PetscObjectComm((PetscObject)w)));
 
     /* B(w-r) + u stabilization */
-    PetscCall(VecWAXPY(n, -1.0, r, w));                          /* m = u + B(w-r): (a) ntmp = w-r              */
-    PetscCall(KSP_PCApply(ksp, n, m));                           /* m = u + B(w-r): (b) mtmp = B(ntmp) = B(w-r) */
-    PetscCall(VecAXPY(m, 1.0, z));                               /* m = u + B(w-r): (c) m = z + mtmp            */
-    if (pipegcr->unroll_w) PetscCall(KSP_MatMult(ksp, A, m, n)); /* n = Am                                      */
+    PetscCall(VecWAXPY(n, -1.0, r, w));                                        /* m = u + B(w-r): (a) ntmp = w-r              */
+    PetscCall(KSP_PCApply(ksp, n, m));                                         /* m = u + B(w-r): (b) mtmp = B(ntmp) = B(w-r) */
+    PetscCall(VecAXPY(m, 1.0, z));                                             /* m = u + B(w-r): (c) m = z + mtmp            */
+    if (pipegcr->unroll_w == PETSC_TRUE) PetscCall(KSP_MatMult(ksp, A, m, n)); /* n = Am                                      */
 
     /* Finish split reductions for beta_k = (w,s_k), gamma = (w,r), delta = (w,w) */
     PetscCall(VecMDotEnd(w, j + 2, redux, dots));
@@ -231,7 +231,7 @@ static PetscErrorCode KSPSolve_PIPEGCR_cycle(KSP ksp)
     PetscCall(VecCopy(z, p));
     PetscCall(VecCopy(w, s));
     PetscCall(VecCopy(m, q));
-    if (pipegcr->unroll_w) {
+    if (pipegcr->unroll_w == PETSC_TRUE) {
       PetscCall(VecCopy(n, t));
       PetscCall(VecMAXPY(t, j, betas, pipegcr->told)); /* ti <- n  - sum_k beta_k t_k */
     }
@@ -264,7 +264,7 @@ static PetscErrorCode KSPSolve_PIPEGCR(KSP ksp)
   w = ksp->work[2]; /* w = Az = AB(r)                 (pipelining intermediate) */
 
   /* compute initial residual */
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, A, x, r));
     PetscCall(VecAYPX(r, -1.0, b)); /* r <- b - Ax       */
   } else {
@@ -295,7 +295,7 @@ static PetscErrorCode KSPSolve_PIPEGCR(KSP ksp)
 
   /* Is A symmetric? */
   PetscCall(PetscObjectTypeCompareAny((PetscObject)A, &issym, MATSBAIJ, MATSEQSBAIJ, MATMPISBAIJ, ""));
-  if (!issym) PetscCall(PetscInfo(A, "Matrix type is not any of MATSBAIJ,MATSEQSBAIJ,MATMPISBAIJ. Is matrix A symmetric (as required by CR methods)?\n"));
+  if (issym == PETSC_FALSE) PetscCall(PetscInfo(A, "Matrix type is not any of MATSBAIJ,MATSEQSBAIJ,MATMPISBAIJ. Is matrix A symmetric (as required by CR methods)?\n"));
 
   /* logging */
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)ksp));
@@ -310,7 +310,7 @@ static PetscErrorCode KSPSolve_PIPEGCR(KSP ksp)
   do {
     PetscCall(KSPSolve_PIPEGCR_cycle(ksp));
     if (ksp->reason) PetscFunctionReturn(PETSC_SUCCESS);
-    if (pipegcr->norm_breakdown) {
+    if (pipegcr->norm_breakdown == PETSC_TRUE) {
       pipegcr->n_restarts++;
       pipegcr->norm_breakdown = PETSC_FALSE;
     }
@@ -336,13 +336,13 @@ static PetscErrorCode KSPView_PIPEGCR(KSP ksp, PetscViewer viewer)
     truncstr = "Using Notay's truncation strategy";
   } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Undefined FCD truncation strategy");
 
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  max previous directions = %" PetscInt_FMT "\n", pipegcr->mmax));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  preallocated %" PetscInt_FMT " directions\n", PetscMin(pipegcr->nprealloc, pipegcr->mmax + 1)));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  %s\n", truncstr));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  w unrolling = %s \n", PetscBools[pipegcr->unroll_w]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  restarts performed = %" PetscInt_FMT " \n", pipegcr->n_restarts));
-  } else if (isstring) {
+  } else if (isstring == PETSC_TRUE) {
     PetscCall(PetscViewerStringSPrintf(viewer, "max previous directions = %" PetscInt_FMT ", preallocated %" PetscInt_FMT " directions, %s truncation strategy", pipegcr->mmax, pipegcr->nprealloc, truncstr));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -363,7 +363,7 @@ static PetscErrorCode KSPSetUp_PIPEGCR(KSP ksp)
   /* Allocated space for pointers to additional work vectors
     note that mmax is the number of previous directions, so we add 1 for the current direction */
   PetscCall(PetscMalloc6(pipegcr->mmax + 1, &pipegcr->pvecs, pipegcr->mmax + 1, &pipegcr->ppvecs, pipegcr->mmax + 1, &pipegcr->svecs, pipegcr->mmax + 1, &pipegcr->psvecs, pipegcr->mmax + 1, &pipegcr->qvecs, pipegcr->mmax + 1, &pipegcr->pqvecs));
-  if (pipegcr->unroll_w) PetscCall(PetscMalloc3(pipegcr->mmax + 1, &pipegcr->tvecs, pipegcr->mmax + 1, &pipegcr->ptvecs, pipegcr->mmax + 2, &pipegcr->told));
+  if (pipegcr->unroll_w == PETSC_TRUE) PetscCall(PetscMalloc3(pipegcr->mmax + 1, &pipegcr->tvecs, pipegcr->mmax + 1, &pipegcr->ptvecs, pipegcr->mmax + 2, &pipegcr->told));
   PetscCall(PetscMalloc4(pipegcr->mmax + 2, &pipegcr->pold, pipegcr->mmax + 2, &pipegcr->sold, pipegcr->mmax + 2, &pipegcr->qold, pipegcr->mmax + 2, &pipegcr->chunksizes));
   PetscCall(PetscMalloc3(pipegcr->mmax + 2, &pipegcr->dots, pipegcr->mmax + 1, &pipegcr->etas, pipegcr->mmax + 2, &pipegcr->redux));
   /* If the requested number of preallocated vectors is greater than mmax reduce nprealloc */
@@ -396,14 +396,14 @@ static PetscErrorCode KSPDestroy_PIPEGCR(KSP ksp)
       PetscCall(VecDestroyVecs(pipegcr->chunksizes[i], &pipegcr->ppvecs[i]));
       PetscCall(VecDestroyVecs(pipegcr->chunksizes[i], &pipegcr->psvecs[i]));
       PetscCall(VecDestroyVecs(pipegcr->chunksizes[i], &pipegcr->pqvecs[i]));
-      if (pipegcr->unroll_w) PetscCall(VecDestroyVecs(pipegcr->chunksizes[i], &pipegcr->ptvecs[i]));
+      if (pipegcr->unroll_w == PETSC_TRUE) PetscCall(VecDestroyVecs(pipegcr->chunksizes[i], &pipegcr->ptvecs[i]));
     }
   }
 
   PetscCall(PetscFree6(pipegcr->pvecs, pipegcr->ppvecs, pipegcr->svecs, pipegcr->psvecs, pipegcr->qvecs, pipegcr->pqvecs));
   PetscCall(PetscFree4(pipegcr->pold, pipegcr->sold, pipegcr->qold, pipegcr->chunksizes));
   PetscCall(PetscFree3(pipegcr->dots, pipegcr->etas, pipegcr->redux));
-  if (pipegcr->unroll_w) PetscCall(PetscFree3(pipegcr->tvecs, pipegcr->ptvecs, pipegcr->told));
+  if (pipegcr->unroll_w == PETSC_TRUE) PetscCall(PetscFree3(pipegcr->tvecs, pipegcr->ptvecs, pipegcr->told));
 
   PetscCall(KSPReset_PIPEGCR(ksp));
   PetscCall(PetscObjectComposeFunction((PetscObject)ksp, "KSPFlexibleSetModifyPC_C", NULL));
@@ -641,9 +641,9 @@ static PetscErrorCode KSPSetFromOptions_PIPEGCR(KSP ksp, PetscOptionItems PetscO
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "KSP PIPEGCR options");
   PetscCall(PetscOptionsInt("-ksp_pipegcr_mmax", "Number of search directions to storue", "KSPPIPEGCRSetMmax", pipegcr->mmax, &mmax, &flg));
-  if (flg) PetscCall(KSPPIPEGCRSetMmax(ksp, mmax));
+  if (flg == PETSC_TRUE) PetscCall(KSPPIPEGCRSetMmax(ksp, mmax));
   PetscCall(PetscOptionsInt("-ksp_pipegcr_nprealloc", "Number of directions to preallocate", "KSPPIPEGCRSetNprealloc", pipegcr->nprealloc, &nprealloc, &flg));
-  if (flg) PetscCall(KSPPIPEGCRSetNprealloc(ksp, nprealloc));
+  if (flg == PETSC_TRUE) PetscCall(KSPPIPEGCRSetNprealloc(ksp, nprealloc));
   PetscCall(PetscOptionsEnum("-ksp_pipegcr_truncation_type", "Truncation approach for directions", "KSPFCGSetTruncationType", KSPFCDTruncationTypes, (PetscEnum)pipegcr->truncstrat, (PetscEnum *)&pipegcr->truncstrat, NULL));
   PetscCall(PetscOptionsBool("-ksp_pipegcr_unroll_w", "Use unrolling of w", "KSPPIPEGCRSetUnrollW", pipegcr->unroll_w, &pipegcr->unroll_w, NULL));
   PetscOptionsHeadEnd();

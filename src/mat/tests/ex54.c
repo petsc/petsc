@@ -99,7 +99,7 @@ int main(int argc, char **args)
   PetscCall(PetscMalloc1(nd, &is2));
 
   emptynd = PETSC_FALSE;
-  if (rank == 0 && test_nd0) emptynd = PETSC_TRUE; /* test case */
+  if (rank == 0 && test_nd0 == PETSC_TRUE) emptynd = PETSC_TRUE; /* test case */
 
   for (i = 0; i < nd; i++) {
     PetscCall(PetscRandomGetValue(rdm, &rval));
@@ -109,8 +109,8 @@ int main(int argc, char **args)
       idx[j * bs] = bs * (int)(PetscRealPart(rval) * Mbs);
       for (k = 1; k < bs; k++) idx[j * bs + k] = idx[j * bs] + k;
     }
-    PetscCall(ISCreateGeneral(PETSC_COMM_SELF, emptynd ? 0 : sz * bs, idx, PETSC_COPY_VALUES, is1 + i));
-    PetscCall(ISCreateGeneral(PETSC_COMM_SELF, emptynd ? 0 : sz * bs, idx, PETSC_COPY_VALUES, is2 + i));
+    PetscCall(ISCreateGeneral(PETSC_COMM_SELF, emptynd == PETSC_TRUE ? 0 : sz * bs, idx, PETSC_COPY_VALUES, is1 + i));
+    PetscCall(ISCreateGeneral(PETSC_COMM_SELF, emptynd == PETSC_TRUE ? 0 : sz * bs, idx, PETSC_COPY_VALUES, is2 + i));
   }
   PetscCall(MatIncreaseOverlap(A, nd, is1, ov));
   PetscCall(MatIncreaseOverlap(B, nd, is2, ov));
@@ -118,7 +118,7 @@ int main(int argc, char **args)
   for (i = 0; i < nd; ++i) {
     PetscCall(ISEqual(is1[i], is2[i], &flg));
 
-    if (!flg) PetscCall(PetscPrintf(PETSC_COMM_SELF, "i=%" PetscInt_FMT ", flg=%d :bs=%" PetscInt_FMT " m=%" PetscInt_FMT " ov=%" PetscInt_FMT " nd=%" PetscInt_FMT " np=%d\n", i, flg, bs, m, ov, nd, size));
+    if (flg == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "i=%" PetscInt_FMT ", flg=%d :bs=%" PetscInt_FMT " m=%" PetscInt_FMT " ov=%" PetscInt_FMT " nd=%" PetscInt_FMT " np=%d\n", i, flg, bs, m, ov, nd, size));
   }
 
   for (i = 0; i < nd; ++i) {

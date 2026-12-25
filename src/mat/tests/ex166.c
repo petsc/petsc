@@ -57,14 +57,14 @@ int main(int argc, char **argv)
   PetscCall(PetscViewerASCIIGetStdout(PETSC_COMM_WORLD, &viewer));
   view_sparse = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-view_sparse", &view_sparse, NULL));
-  if (!view_sparse) PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_ASCII_DENSE));
+  if (view_sparse == PETSC_FALSE) PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_ASCII_DENSE));
   PetscCall(PetscViewerASCIIPrintf(viewer, "Original matrix\n"));
   PetscCall(MatView(A, viewer));
 
   PetscCall(MatPermute(A, isrow, iscol, &B));
   PetscCall(PetscViewerASCIIPrintf(viewer, "Permuted matrix\n"));
   PetscCall(MatView(B, viewer));
-  if (!view_sparse) PetscCall(PetscViewerPopFormat(viewer));
+  if (view_sparse == PETSC_FALSE) PetscCall(PetscViewerPopFormat(viewer));
 
   PetscCall(PetscViewerASCIIPrintf(viewer, "Row permutation\n"));
   PetscCall(ISView(isrow, viewer));

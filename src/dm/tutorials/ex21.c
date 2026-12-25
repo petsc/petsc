@@ -133,7 +133,7 @@ PetscErrorCode pic_advect(PetscInt ppcell, PetscInt meshtype)
   PetscCall(DMCreateGlobalVector(celldm, &pfields[0]));
   PetscCall(DMSwarmProjectFields(swarm, NULL, 1, fieldnames, pfields, SCATTER_FORWARD));
 
-  if (view) {
+  if (view == PETSC_TRUE) {
     /* View swarm all swarm fields using data type PETSC_REAL */
     PetscCall(DMSwarmViewXDMF(swarm, "ic_dms.xmf"));
 
@@ -204,7 +204,7 @@ PetscErrorCode pic_advect(PetscInt ppcell, PetscInt meshtype)
     /* Project swarm field "phi" onto the cell DM */
     PetscCall(DMSwarmProjectFields(swarm, NULL, 1, fieldnames, pfields, SCATTER_FORWARD));
 
-    if (view) {
+    if (view == PETSC_TRUE) {
       PetscViewer viewer;
       char        fname[PETSC_MAX_PATH_LEN];
 

@@ -68,7 +68,7 @@ int main(int argc, char **args)
       for (i = 0; i < N; ++i) a[i] = tanh((i - N / 2.0) * (10.0 / N));
       PetscCall(VecRestoreArray(x, &a));
     }
-    if (view) PetscCall(VecView(x, PETSC_VIEWER_DRAW_WORLD));
+    if (view == PETSC_TRUE) PetscCall(VecView(x, PETSC_VIEWER_DRAW_WORLD));
 
     /* Create window function */
     PetscCall(VecGetArray(w, &a));
@@ -79,7 +79,7 @@ int main(int argc, char **args)
       /*a[i] = (i == N/2)? 1.0: 0.0; */
     }
     PetscCall(VecRestoreArray(w, &a));
-    if (view) PetscCall(VecView(w, PETSC_VIEWER_DRAW_WORLD));
+    if (view == PETSC_TRUE) PetscCall(VecView(w, PETSC_VIEWER_DRAW_WORLD));
 
     /* create FFTW object */
     PetscCall(MatCreateFFT(PETSC_COMM_SELF, DIM, dim, MATFFTW, &A));
@@ -88,7 +88,7 @@ int main(int argc, char **args)
     PetscCall(MatMult(A, x, y1));
     PetscCall(MatMult(A, w, y2));
     PetscCall(VecPointwiseMult(y1, y1, y2));
-    if (view && i == 0) PetscCall(VecView(y1, PETSC_VIEWER_DRAW_WORLD));
+    if (view == PETSC_TRUE && i == 0) PetscCall(VecView(y1, PETSC_VIEWER_DRAW_WORLD));
     PetscCall(MatMultTranspose(A, y1, z1));
 
     /* Compute the real space convolution */
@@ -113,8 +113,8 @@ int main(int argc, char **args)
     /* compare z1 and z2. FFTW computes an unnormalized DFT, thus z1 = N*z2 */
     s = 1.0 / (PetscReal)N;
     PetscCall(VecScale(z1, s));
-    if (view) PetscCall(VecView(z1, PETSC_VIEWER_DRAW_WORLD));
-    if (view) PetscCall(VecView(z2, PETSC_VIEWER_DRAW_WORLD));
+    if (view == PETSC_TRUE) PetscCall(VecView(z1, PETSC_VIEWER_DRAW_WORLD));
+    if (view == PETSC_TRUE) PetscCall(VecView(z2, PETSC_VIEWER_DRAW_WORLD));
     PetscCall(VecAXPY(z1, -1.0, z2));
     PetscCall(VecNorm(z1, NORM_1, &enorm));
     if (enorm > 1.e-11) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Error norm of |z1 - z2| %g\n", (double)enorm));

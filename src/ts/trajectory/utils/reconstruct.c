@@ -32,14 +32,14 @@ static inline PetscInt LagrangeGetId(PetscReal t, PetscInt n, const PetscReal T[
 {
   PetscInt _tid = 0;
   while (_tid < n && PetscAbsReal(t - T[_tid]) > PETSC_SMALL) _tid++;
-  if (_tid < n && !Taken[_tid]) {
+  if (_tid < n && Taken[_tid] == PETSC_FALSE) {
     return _tid;
   } else { /* we get back a negative id, where the maximum time is stored, since we use usually reconstruct backward in time */
     PetscReal max    = PETSC_MIN_REAL;
     PetscInt  maxloc = n;
     _tid             = 0;
     while (_tid < n) {
-      maxloc = (max < T[_tid] && !Taken[_tid]) ? (max = T[_tid], _tid) : maxloc;
+      maxloc = (max < T[_tid] && Taken[_tid] == PETSC_FALSE) ? (max = T[_tid], _tid) : maxloc;
       _tid++;
     }
     return -maxloc - 1;
@@ -96,7 +96,7 @@ PetscErrorCode TSTrajectoryReconstruct_Private(TSTrajectory tj, TS ts, PetscReal
       PetscReal t = tshhist[s];
       PetscInt  tid;
 
-      if (tj->lag.TT[tj->lag.order + 1 + s - low]) continue;
+      if (tj->lag.TT[tj->lag.order + 1 + s - low] == PETSC_TRUE) continue;
       tid = LagrangeGetId(t, tj->lag.order + 1, tj->lag.T, tj->lag.TT);
       PetscCheck(tid < 0, PetscObjectComm((PetscObject)tj), PETSC_ERR_PLIB, "This should not happen");
       tid = -tid - 1;

@@ -41,7 +41,7 @@ static PetscErrorCode PCSetUp_Galerkin(PC pc)
   PetscFunctionBegin;
   if (jac->computeasub) {
     Mat Ap;
-    if (!pc->setupcalled) {
+    if (pc->setupcalled == PETSC_FALSE) {
       PetscCall((*jac->computeasub)(pc, pc->pmat, NULL, &Ap, jac->computeasub_ctx));
       PetscCall(KSPSetOperators(jac->ksp, Ap, Ap));
       PetscCall(MatDestroy(&Ap));
@@ -53,7 +53,7 @@ static PetscErrorCode PCSetUp_Galerkin(PC pc)
 
   if (!jac->x) {
     PetscCall(KSPGetOperatorsSet(jac->ksp, &a, NULL));
-    PetscCheck(a, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set operator of PCGALERKIN KSP with PCGalerkinGetKSP()/KSPSetOperators()");
+    PetscCheck(a == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Must set operator of PCGALERKIN KSP with PCGalerkinGetKSP()/KSPSetOperators()");
     PetscCall(KSPCreateVecs(jac->ksp, 1, &xx, 1, &yy));
     jac->x = *xx;
     jac->b = *yy;
@@ -96,7 +96,7 @@ static PetscErrorCode PCView_Galerkin(PC pc, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  KSP on Galerkin follow\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  ---------------------------------\n"));
   }
@@ -274,7 +274,7 @@ static PetscErrorCode PCSetFromOptions_Galerkin(PC pc, PetscOptionItems PetscOpt
   PetscFunctionBegin;
   PetscCall(KSPGetOptionsPrefix(jac->ksp, &prefix));
   PetscCall(PetscStrendswith(prefix, "galerkin_", &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscCall(PCGetOptionsPrefix(pc, &prefix));
     PetscCall(KSPSetOptionsPrefix(jac->ksp, prefix));
     PetscCall(KSPAppendOptionsPrefix(jac->ksp, "galerkin_"));

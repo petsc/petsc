@@ -92,17 +92,17 @@ __global__ static void MatMultBatched(PetscInt n, const PetscInt *bs, const Pets
 
   /* One row per thread. The blocks/matrices are stored in column-major order */
   for (; tid < n; tid += gridSize) {
-    k = matIdx[tid];                       /* k-th block */
-    m = bs[k + 1] - bs[k];                 /* block size of the k-th block */
-    i = tid - bs[k];                       /* i-th row of the block */
-    A += bs2[k] + i * (transpose ? m : 1); /* advance A to the first entry of i-th row */
+    k = matIdx[tid];                                     /* k-th block */
+    m = bs[k + 1] - bs[k];                               /* block size of the k-th block */
+    i = tid - bs[k];                                     /* i-th row of the block */
+    A += bs2[k] + i * (transpose == PETSC_TRUE ? m : 1); /* advance A to the first entry of i-th row */
     x += bs[k];
     y += bs[k];
 
     y[i] = 0.0;
     for (j = 0; j < m; j++) {
       y[i] += A[0] * x[j];
-      A += (transpose ? 1 : m);
+      A += (transpose == PETSC_TRUE ? 1 : m);
     }
   }
 }
@@ -124,8 +124,8 @@ static PetscErrorCode PCApplyOrTranspose_VPBJacobi_CUDA(PC pc, Vec x, Vec y, Pet
   if (PetscDefined(USE_DEBUG)) {
     PetscBool isCuda;
     PetscCall(PetscObjectTypeCompareAny((PetscObject)x, &isCuda, VECSEQCUDA, VECMPICUDA, ""));
-    if (isCuda) PetscCall(PetscObjectTypeCompareAny((PetscObject)y, &isCuda, VECSEQCUDA, VECMPICUDA, ""));
-    PetscCheck(isCuda, PETSC_COMM_SELF, PETSC_ERR_SUP, "PC: applying a CUDA pmat to non-cuda vectors");
+    if (isCuda == PETSC_TRUE) PetscCall(PetscObjectTypeCompareAny((PetscObject)y, &isCuda, VECSEQCUDA, VECMPICUDA, ""));
+    PetscCheck(isCuda == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "PC: applying a CUDA pmat to non-cuda vectors");
   }
 
   PetscCall(MatGetLocalSize(pc->pmat, &n, NULL));

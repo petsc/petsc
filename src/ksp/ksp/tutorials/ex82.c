@@ -65,7 +65,7 @@ int main(int argc, char **argv)
   PetscCall(KSPSetFromOptions(ksp));
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCHPDDM, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
 #if PetscDefined(HAVE_HPDDM) && PetscDefined(HAVE_DYNAMIC_LIBRARIES) && PetscDefined(USE_SHARED_LIBRARIES)
     Mat      aux;
     IS       is;
@@ -88,7 +88,7 @@ int main(int argc, char **argv)
   }
   PetscCall(KSPSolve(ksp, b, x));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCASM, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Vec         y;
     PetscReal   norm;
     PetscScalar alpha = 2.0;

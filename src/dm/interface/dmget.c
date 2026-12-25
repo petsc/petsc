@@ -377,7 +377,7 @@ PetscErrorCode DMHasNamedGlobalVector(DM dm, const char *name, PetscBool *exists
   for (link = dm->namedglobal; link; link = link->next) {
     PetscBool match;
     PetscCall(PetscStrcmp(name, link->name, &match));
-    if (match) {
+    if (match == PETSC_TRUE) {
       *exists = PETSC_TRUE;
       break;
     }
@@ -416,7 +416,7 @@ PetscErrorCode DMGetNamedGlobalVector(DM dm, const char *name, Vec *X)
     PetscBool match;
 
     PetscCall(PetscStrcmp(name, link->name, &match));
-    if (match) {
+    if (match == PETSC_TRUE) {
       DM vdm;
 
       PetscCheck(link->status == DMVEC_STATUS_IN, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Vec name '%s' already checked out", name);
@@ -467,7 +467,7 @@ PetscErrorCode DMRestoreNamedGlobalVector(DM dm, const char *name, Vec *X)
     PetscBool match;
 
     PetscCall(PetscStrcmp(name, link->name, &match));
-    if (match) {
+    if (match == PETSC_TRUE) {
       DM vdm;
 
       PetscCall(VecGetDM(*X, &vdm));
@@ -515,7 +515,7 @@ PetscErrorCode DMHasNamedLocalVector(DM dm, const char *name, PetscBool *exists)
   for (link = dm->namedlocal; link; link = link->next) {
     PetscBool match;
     PetscCall(PetscStrcmp(name, link->name, &match));
-    if (match) {
+    if (match == PETSC_TRUE) {
       *exists = PETSC_TRUE;
       break;
     }
@@ -554,7 +554,7 @@ PetscErrorCode DMGetNamedLocalVector(DM dm, const char *name, Vec *X)
     PetscBool match;
 
     PetscCall(PetscStrcmp(name, link->name, &match));
-    if (match) {
+    if (match == PETSC_TRUE) {
       DM vdm;
 
       PetscCheck(link->status == DMVEC_STATUS_IN, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Vec name '%s' already checked out", name);
@@ -605,7 +605,7 @@ PetscErrorCode DMRestoreNamedLocalVector(DM dm, const char *name, Vec *X)
     PetscBool match;
 
     PetscCall(PetscStrcmp(name, link->name, &match));
-    if (match) {
+    if (match == PETSC_TRUE) {
       DM vdm;
 
       PetscCall(VecGetDM(*X, &vdm));

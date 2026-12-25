@@ -12,7 +12,7 @@ static PetscErrorCode PetscViewerDestroy_String(PetscViewer viewer)
   PetscViewer_String *vstr = (PetscViewer_String *)viewer->data;
 
   PetscFunctionBegin;
-  if (vstr->ownstring) PetscCall(PetscFree(vstr->string));
+  if (vstr->ownstring == PETSC_TRUE) PetscCall(PetscFree(vstr->string));
   PetscCall(PetscFree(vstr));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -46,7 +46,7 @@ PetscErrorCode PetscViewerStringSPrintf(PetscViewer viewer, const char format[],
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
   PetscAssertPointer(format, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
-  if (!isstring) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isstring == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCheck(vstr->string, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Must call PetscViewerStringSetString() before using");
 
   va_start(Argp, format);
@@ -167,7 +167,7 @@ PetscErrorCode PetscViewerStringGetStringRead(PetscViewer viewer, const char *st
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
-  PetscCheck(isstring, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Only for PETSCVIEWERSTRING");
+  PetscCheck(isstring == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Only for PETSCVIEWERSTRING");
   if (string) *string = vstr->string;
   if (len) *len = vstr->maxlen;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -203,7 +203,7 @@ PetscErrorCode PetscViewerStringSetString(PetscViewer viewer, char string[], siz
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
   PetscAssertPointer(string, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
-  if (!isstring) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isstring == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCheck(len > 2, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "String must have length at least 2");
 
   PetscCall(PetscArrayzero(string, len));
@@ -238,7 +238,7 @@ PetscErrorCode PetscViewerStringSetOwnString(PetscViewer viewer)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
-  if (!isstring) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isstring == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
 
   vstr->ownstring = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);

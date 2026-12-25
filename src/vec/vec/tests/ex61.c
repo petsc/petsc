@@ -57,7 +57,7 @@ int main(int argc, char **args)
 
   PetscCall(VecEqual(x, y, &equal));
 
-  if (!equal) {
+  if (equal == PETSC_FALSE) {
     PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(VecView(y, PETSC_VIEWER_STDOUT_WORLD));
     SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_PLIB, "VecSetValuesCOO() failed");

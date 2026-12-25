@@ -193,7 +193,7 @@ PetscErrorCode IFunction(TS ts, PetscReal ftime, Vec U, Vec Udot, Vec F, void *p
     c     = u[i].c;
     cxx   = (-2.0 * c + u[i - 1].c + u[i + 1].c) * sx;
 
-    if (!appctx->upwind) {
+    if (appctx->upwind == PETSC_FALSE) {
       rhox    = .5 * (u[i + 1].rho - u[i - 1].rho) / hx;
       cx      = .5 * (u[i + 1].c - u[i - 1].c) / hx;
       kcxrhox = appctx->kappa * (cxx * rho + cx * rhox);

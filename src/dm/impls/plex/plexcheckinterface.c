@@ -222,7 +222,7 @@ PetscErrorCode DMPlexCheckInterfaceCones(DM dm)
 
   /* verbose output */
   PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_plex_check_cones_conform_on_interfaces_verbose", &verbose, NULL));
-  if (verbose) {
+  if (verbose == PETSC_TRUE) {
     PetscViewer sv, v = PETSC_VIEWER_STDOUT_WORLD;
     PetscCall(PetscViewerASCIIPrintf(v, "============\nDMPlexCheckInterfaceCones output\n============\n"));
     PetscCall(PetscViewerASCIIPushSynchronized(v));
@@ -274,7 +274,7 @@ PetscErrorCode DMPlexCheckInterfaceCones(DM dm)
   /* Compare recCoordinatesPerRank with refCoordinatesPerRank */
   for (PetscInt r = 0; r < niranks; r++) {
     PetscCall(VecEqual(refCoordinatesPerRank[r], recCoordinatesPerRank[r], &same));
-    PetscCheck(same, PETSC_COMM_SELF, PETSC_ERR_PLIB, "interface cones do not conform for remote rank %d", iranks[r]);
+    PetscCheck(same == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "interface cones do not conform for remote rank %d", iranks[r]);
   }
 
   /* destroy sent stuff */

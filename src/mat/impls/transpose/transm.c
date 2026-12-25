@@ -397,10 +397,10 @@ static PetscErrorCode MatProductSetFromOptions_Transpose(Mat D)
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATTRANSPOSEVIRTUAL, &Aistrans));
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATTRANSPOSEVIRTUAL, &Bistrans));
   PetscCall(PetscObjectTypeCompare((PetscObject)C, MATTRANSPOSEVIRTUAL, &Cistrans));
-  PetscCheck(Aistrans || Bistrans || Cistrans, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "This should not happen");
+  PetscCheck(Aistrans == PETSC_TRUE || Bistrans == PETSC_TRUE || Cistrans == PETSC_TRUE, PetscObjectComm((PetscObject)D), PETSC_ERR_PLIB, "This should not happen");
   Atrans = 0;
   Ain    = A;
-  while (Aistrans) {
+  while (Aistrans == PETSC_TRUE) {
     Atrans++;
     PetscCall(MatShellGetScalingShifts(Ain, (PetscScalar *)MAT_SHELL_NOT_ALLOWED, &vscale, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Mat *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED));
     scale *= vscale;
@@ -409,7 +409,7 @@ static PetscErrorCode MatProductSetFromOptions_Transpose(Mat D)
   }
   Btrans = 0;
   Bin    = B;
-  while (Bistrans) {
+  while (Bistrans == PETSC_TRUE) {
     Btrans++;
     PetscCall(MatShellGetScalingShifts(Bin, (PetscScalar *)MAT_SHELL_NOT_ALLOWED, &vscale, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Mat *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED));
     scale *= vscale;
@@ -418,7 +418,7 @@ static PetscErrorCode MatProductSetFromOptions_Transpose(Mat D)
   }
   Ctrans = 0;
   Cin    = C;
-  while (Cistrans) {
+  while (Cistrans == PETSC_TRUE) {
     Ctrans++;
     PetscCall(MatShellGetScalingShifts(Cin, (PetscScalar *)MAT_SHELL_NOT_ALLOWED, &vscale, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Mat *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED));
     scale *= vscale;
@@ -532,10 +532,10 @@ static PetscErrorCode MatConvert_Transpose(Mat N, MatType newtype, MatReuse reus
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(N, &A));
   PetscCall(MatHasOperation(A, MATOP_TRANSPOSE, &flg));
-  if (flg || N->ops->getrow) { /* if this condition is false, MatConvert_Shell() will be called in MatConvert_Basic(), so the following checks are not needed */
+  if (flg == PETSC_TRUE || N->ops->getrow) { /* if this condition is false, MatConvert_Shell() will be called in MatConvert_Basic(), so the following checks are not needed */
     PetscCall(MatShellGetScalingShifts(N, &vshift, &vscale, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Vec *)MAT_SHELL_NOT_ALLOWED, (Mat *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED, (IS *)MAT_SHELL_NOT_ALLOWED));
   }
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Mat B;
 
     PetscCall(MatTranspose(A, MAT_INITIAL_MATRIX, &B));
@@ -550,7 +550,7 @@ static PetscErrorCode MatConvert_Transpose(Mat N, MatType newtype, MatReuse reus
     flg = (PetscBool)(N->ops->getrow != NULL);
     PetscCall(MatConvert_Basic(N, newtype, reuse, newmat));
   }
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatScale(*newmat, vscale));
     PetscCall(MatShift(*newmat, vshift));
   }

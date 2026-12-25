@@ -105,7 +105,7 @@ int main(int argc, char **argv)
   PetscCall(VecGetLocalSize(x, &m));
   PetscCall(DMCreateMatrix(user.dm, &user.A));
 
-  if (testgetdiag) PetscCall(MatSetOperation(user.A, MATOP_GET_DIAGONAL, NULL));
+  if (testgetdiag == PETSC_TRUE) PetscCall(MatSetOperation(user.A, MATOP_GET_DIAGONAL, NULL));
 
   /* User defined function -- compute linear term of quadratic */
   PetscCall(ComputeB(&user));
@@ -139,9 +139,9 @@ int main(int argc, char **argv)
   if (ksp) PetscCall(KSPSetType(ksp, KSPCG));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-testmonitor", &flg));
-  if (flg) PetscCall(TaoMonitorSet(tao, Monitor, &user, NULL));
+  if (flg == PETSC_TRUE) PetscCall(TaoMonitorSet(tao, Monitor, &user, NULL));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-testconvergence", &flg));
-  if (flg) PetscCall(TaoSetConvergenceTest(tao, ConvergenceTest, &user));
+  if (flg == PETSC_TRUE) PetscCall(TaoSetConvergenceTest(tao, ConvergenceTest, &user));
 
   /* Check for any tao command line options */
   PetscCall(TaoSetFromOptions(tao));
@@ -347,7 +347,7 @@ PetscErrorCode FormHessian(Tao tao, Vec X, Mat hes, Mat Hpre, void *ptr)
   PetscCall(DMDAGetCorners(user->dm, &xs, &ys, NULL, &xm, &ym, NULL));
   PetscCall(DMDAGetGhostCorners(user->dm, &gxs, &gys, NULL, &gxm, &gym, NULL));
   PetscCall(MatAssembled(hes, &assembled));
-  if (assembled) PetscCall(MatZeroEntries(hes));
+  if (assembled == PETSC_TRUE) PetscCall(MatZeroEntries(hes));
 
   for (i = xs; i < xs + xm; i++) {
     xi     = (i + 1) * hx;

@@ -156,7 +156,7 @@ int main(int argc, char **argv)
      Create timestepping solver context
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   PetscCall(TSCreate(PETSC_COMM_WORLD, &ts));
-  if (implicitform) {
+  if (implicitform == PETSC_TRUE) {
     PetscCall(TSSetIFunction(ts, NULL, IFunction, &user));
     PetscCall(TSSetIJacobian(ts, A, A, IJacobian, &user));
     PetscCall(TSSetType(ts, TSBEULER));
@@ -167,7 +167,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetMaxTime(ts, ftime));
   PetscCall(TSSetTimeStep(ts, 0.001));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
-  if (monitor) PetscCall(TSMonitorSet(ts, Monitor, &user, NULL));
+  if (monitor == PETSC_TRUE) PetscCall(TSMonitorSet(ts, Monitor, &user, NULL));
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
      Set initial conditions

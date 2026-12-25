@@ -311,7 +311,7 @@ static PetscErrorCode Monitor(TS ts, PetscInt stepi, PetscReal time, Vec X, void
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)ts), "\t\t ***************** Monitor: SNES diverged with reason %d.\n", (int)reason));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (stepi > ctx->plotStep && ctx->plotting) {
+  if (stepi > ctx->plotStep && ctx->plotting == PETSC_TRUE) {
     ctx->plotting = PETSC_FALSE; /* was doing diagnostics, now done */
     ctx->plotIdx++;
   }
@@ -323,7 +323,7 @@ static PetscErrorCode Monitor(TS ts, PetscInt stepi, PetscReal time, Vec X, void
     PetscReal   val;
     PetscScalar tt[12]; // FE integral seems to need a large array
     PetscDS     prob;
-    if (!ctx->plotting) { /* first step of possible backtracks */
+    if (ctx->plotting == PETSC_FALSE) { /* first step of possible backtracks */
       ctx->plotting = PETSC_TRUE;
     } else {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\t\t ?????? ------\n"));
@@ -399,7 +399,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *ctx, DM *dm)
     PetscOptionsBegin(comm, "", "Mesh conversion options", "DMPLEX");
     PetscCall(PetscOptionsFList("-dm_plex_convert_type", "Convert DMPlex to another format", "mhd", DMList, DMPLEX, convType, sizeof(convType), &flg));
     PetscOptionsEnd();
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       DM dmConv;
       PetscCall(DMConvert(*dm, convType, &dmConv));
       if (dmConv) {
@@ -412,7 +412,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *ctx, DM *dm)
   {
     PetscBool hasLabel;
     PetscCall(DMHasLabel(*dm, "marker", &hasLabel));
-    if (!hasLabel) PetscCall(CreateBCLabel(*dm, "marker"));
+    if (hasLabel == PETSC_FALSE) PetscCall(CreateBCLabel(*dm, "marker"));
   }
   PetscCall(PetscObjectSetName((PetscObject)*dm, "Mesh"));
   PetscCall(DMViewFromOptions(*dm, NULL, "-dm_view_mhd"));

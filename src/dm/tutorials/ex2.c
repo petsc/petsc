@@ -60,12 +60,12 @@ int main(int argc, char **argv)
     PetscCall(DMDAVecGetArray(da, Xlocal, &x));
     for (j = info.ys; j < info.ys + info.ym; j++) {
       for (PetscInt i = info.xs; i < info.xs + info.xm; i++) {
-        if (has_glider && i == glider_loc[0] && j == glider_loc[1]) {
+        if (has_glider == PETSC_TRUE && i == glider_loc[0] && j == glider_loc[1]) {
           PetscInt ii;
           for (ii = -1; ii <= 1; ii++)
             for (PetscInt jj = -1; jj <= 1; jj++) x[j + jj][i + ii] = GLIDER[1 - jj][ii + 1];
         }
-        if (has_blinker && i == blinker_loc[0] && j == blinker_loc[1]) {
+        if (has_blinker == PETSC_TRUE && i == blinker_loc[0] && j == blinker_loc[1]) {
           x[j - 1][i] = 1;
           x[j][i]     = 1;
           x[j + 1][i] = 1;

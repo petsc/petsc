@@ -59,7 +59,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJMKL_SeqAIJ(Mat A, MatType type, Mat
    * the spptr pointer. */
   if (reuse == MAT_INITIAL_MATRIX) aijmkl = (Mat_SeqAIJMKL *)B->spptr;
 
-  if (aijmkl->sparse_optimized) PetscCallExternal(mkl_sparse_destroy, aijmkl->csrA);
+  if (aijmkl->sparse_optimized == PETSC_TRUE) PetscCallExternal(mkl_sparse_destroy, aijmkl->csrA);
 #endif /* PETSC_HAVE_MKL_SPARSE_OPTIMIZE */
   PetscCall(PetscFree(B->spptr));
 
@@ -79,7 +79,7 @@ static PetscErrorCode MatDestroy_SeqAIJMKL(Mat A)
   if (aijmkl) {
     /* Clean up everything in the Mat_SeqAIJMKL data structure, then free A->spptr. */
 #if PetscDefined(HAVE_MKL_SPARSE_OPTIMIZE)
-    if (aijmkl->sparse_optimized) PetscCallExternal(mkl_sparse_destroy, aijmkl->csrA);
+    if (aijmkl->sparse_optimized == PETSC_TRUE) PetscCallExternal(mkl_sparse_destroy, aijmkl->csrA);
 #endif /* PETSC_HAVE_MKL_SPARSE_OPTIMIZE */
     PetscCall(PetscFree(A->spptr));
   }
@@ -123,10 +123,10 @@ PETSC_INTERN PetscErrorCode MatSeqAIJMKL_create_mkl_handle(Mat A)
    * option has been specified. For versions that have deprecated the old interfaces (version 18, update 2 and later), we must
    * use the new inspector-executor interfaces, but we can still use the old, non-inspector-executor code by not calling
    * mkl_sparse_optimize() later. */
-  if (aijmkl->no_SpMV2) PetscFunctionReturn(PETSC_SUCCESS);
+  if (aijmkl->no_SpMV2 == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   #endif
 
-  if (aijmkl->sparse_optimized) {
+  if (aijmkl->sparse_optimized == PETSC_TRUE) {
     /* Matrix has been previously assembled and optimized. Must destroy old
      * matrix handle before running the optimization step again. */
     PetscCallExternal(mkl_sparse_destroy, aijmkl->csrA);
@@ -142,13 +142,13 @@ PETSC_INTERN PetscErrorCode MatSeqAIJMKL_create_mkl_handle(Mat A)
   aj                 = a->j; /* aj[k] gives column index for element aa[k]. */
   aa                 = a->a; /* Nonzero elements stored row-by-row. */
   ai                 = a->i; /* ai[k] is the position in aa and aj where row k starts. */
-  if (a->nz && aa && !A->structure_only) {
+  if (a->nz && aa && A->structure_only == PETSC_FALSE) {
     /* Create a new, optimized sparse matrix handle only if the matrix has nonzero entries.
      * The MKL sparse-inspector executor routines don't like being passed an empty matrix. */
     PetscCallExternal(mkl_sparse_x_create_csr, &aijmkl->csrA, SPARSE_INDEX_BASE_ZERO, (MKL_INT)m, (MKL_INT)n, (MKL_INT *)ai, (MKL_INT *)(ai + 1), (MKL_INT *)aj, aa);
     PetscCallExternal(mkl_sparse_set_mv_hint, aijmkl->csrA, SPARSE_OPERATION_NON_TRANSPOSE, aijmkl->descr, 1000);
     PetscCallExternal(mkl_sparse_set_memory_hint, aijmkl->csrA, SPARSE_MEMORY_AGGRESSIVE);
-    if (!aijmkl->no_SpMV2) PetscCallExternal(mkl_sparse_optimize, aijmkl->csrA);
+    if (aijmkl->no_SpMV2 == PETSC_FALSE) PetscCallExternal(mkl_sparse_optimize, aijmkl->csrA);
     aijmkl->sparse_optimized = PETSC_TRUE;
     PetscCall(PetscObjectStateGet((PetscObject)A, &aijmkl->state));
   } else {
@@ -306,7 +306,7 @@ static PetscErrorCode MatDuplicate_SeqAIJMKL(Mat A, MatDuplicateOption op, Mat *
   aijmkl_dest = (Mat_SeqAIJMKL *)(*M)->spptr;
   PetscCall(PetscArraycpy(aijmkl_dest, aijmkl, 1));
   aijmkl_dest->sparse_optimized = PETSC_FALSE;
-  if (aijmkl->eager_inspection) PetscCall(MatSeqAIJMKL_create_mkl_handle(A));
+  if (aijmkl->eager_inspection == PETSC_TRUE) PetscCall(MatSeqAIJMKL_create_mkl_handle(A));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -329,7 +329,7 @@ static PetscErrorCode MatAssemblyEnd_SeqAIJMKL(Mat A, MatAssemblyType mode)
   /* If the user has requested "eager" inspection, create the optimized MKL sparse handle (if needed; the function checks).
    * (The default is to do "lazy" inspection, deferring this until something like MatMult() is called.) */
   aijmkl = (Mat_SeqAIJMKL *)A->spptr;
-  if (aijmkl->eager_inspection) PetscCall(MatSeqAIJMKL_create_mkl_handle(A));
+  if (aijmkl->eager_inspection == PETSC_TRUE) PetscCall(MatSeqAIJMKL_create_mkl_handle(A));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -394,7 +394,7 @@ PetscErrorCode MatMult_SeqAIJMKL_SpMV2(Mat A, Vec xx, Vec yy)
    * it if needed. Eventually, when everything in PETSc is properly updating the matrix state, we should probably
    * take a "lazy" approach to creation/updating of the MKL matrix handle and plan to always do it here (when needed). */
   PetscCall(PetscObjectStateGet((PetscObject)A, &state));
-  if (!aijmkl->sparse_optimized || aijmkl->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(A));
+  if (aijmkl->sparse_optimized == PETSC_FALSE || aijmkl->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(A));
 
   /* Call MKL SpMV2 executor routine to do the MatMult. */
   PetscCallExternal(mkl_sparse_x_mv, SPARSE_OPERATION_NON_TRANSPOSE, 1.0, aijmkl->csrA, aijmkl->descr, x, 0.0, y);
@@ -467,7 +467,7 @@ PetscErrorCode MatMultTranspose_SeqAIJMKL_SpMV2(Mat A, Vec xx, Vec yy)
    * it if needed. Eventually, when everything in PETSc is properly updating the matrix state, we should probably
    * take a "lazy" approach to creation/updating of the MKL matrix handle and plan to always do it here (when needed). */
   PetscCall(PetscObjectStateGet((PetscObject)A, &state));
-  if (!aijmkl->sparse_optimized || aijmkl->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(A));
+  if (aijmkl->sparse_optimized == PETSC_FALSE || aijmkl->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(A));
 
   /* Call MKL SpMV2 executor routine to do the MatMultTranspose. */
   PetscCallExternal(mkl_sparse_x_mv, SPARSE_OPERATION_TRANSPOSE, 1.0, aijmkl->csrA, aijmkl->descr, x, 0.0, y);
@@ -556,7 +556,7 @@ PetscErrorCode MatMultAdd_SeqAIJMKL_SpMV2(Mat A, Vec xx, Vec yy, Vec zz)
    * it if needed. Eventually, when everything in PETSc is properly updating the matrix state, we should probably
    * take a "lazy" approach to creation/updating of the MKL matrix handle and plan to always do it here (when needed). */
   PetscCall(PetscObjectStateGet((PetscObject)A, &state));
-  if (!aijmkl->sparse_optimized || aijmkl->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(A));
+  if (aijmkl->sparse_optimized == PETSC_FALSE || aijmkl->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(A));
 
   /* Call MKL sparse BLAS routine to do the MatMult. */
   if (zz == yy) {
@@ -653,7 +653,7 @@ PetscErrorCode MatMultTransposeAdd_SeqAIJMKL_SpMV2(Mat A, Vec xx, Vec yy, Vec zz
    * it if needed. Eventually, when everything in PETSc is properly updating the matrix state, we should probably
    * take a "lazy" approach to creation/updating of the MKL matrix handle and plan to always do it here (when needed). */
   PetscCall(PetscObjectStateGet((PetscObject)A, &state));
-  if (!aijmkl->sparse_optimized || aijmkl->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(A));
+  if (aijmkl->sparse_optimized == PETSC_FALSE || aijmkl->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(A));
 
   /* Call MKL sparse BLAS routine to do the MatMult. */
   if (zz == yy) {
@@ -692,9 +692,9 @@ static PetscErrorCode MatMatMultSymbolic_SeqAIJMKL_SeqAIJMKL_Private(Mat A, cons
   else ncols = B->rmap->N;
 
   PetscCall(PetscObjectStateGet((PetscObject)A, &state));
-  if (!a->sparse_optimized || a->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(A));
+  if (a->sparse_optimized == PETSC_FALSE || a->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(A));
   PetscCall(PetscObjectStateGet((PetscObject)B, &state));
-  if (!b->sparse_optimized || b->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(B));
+  if (b->sparse_optimized == PETSC_FALSE || b->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(B));
   csrA                = a->csrA;
   csrB                = b->csrA;
   descr_type_gen.type = SPARSE_MATRIX_TYPE_GENERAL;
@@ -718,9 +718,9 @@ PetscErrorCode MatMatMultNumeric_SeqAIJMKL_SeqAIJMKL_Private(Mat A, const sparse
 
   PetscFunctionBegin;
   PetscCall(PetscObjectStateGet((PetscObject)A, &state));
-  if (!a->sparse_optimized || a->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(A));
+  if (a->sparse_optimized == PETSC_FALSE || a->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(A));
   PetscCall(PetscObjectStateGet((PetscObject)B, &state));
-  if (!b->sparse_optimized || b->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(B));
+  if (b->sparse_optimized == PETSC_FALSE || b->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(B));
   csrA                = a->csrA;
   csrB                = b->csrA;
   csrC                = c->csrA;
@@ -813,12 +813,12 @@ PetscErrorCode MatPtAPNumeric_SeqAIJMKL_SeqAIJMKL_SymmetricReal(Mat A, Mat P, Ma
 
   PetscFunctionBegin;
   PetscCall(MatIsSymmetricKnown(A, &set, &flag));
-  PetscCheck(set && flag, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatPtAPNumeric_SeqAIJMKL_SeqAIJMKL_SymmetricReal() called on matrix A not marked as symmetric");
+  PetscCheck(set == PETSC_TRUE && flag == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatPtAPNumeric_SeqAIJMKL_SeqAIJMKL_SymmetricReal() called on matrix A not marked as symmetric");
 
   PetscCall(PetscObjectStateGet((PetscObject)A, &state));
-  if (!a->sparse_optimized || a->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(A));
+  if (a->sparse_optimized == PETSC_FALSE || a->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(A));
   PetscCall(PetscObjectStateGet((PetscObject)P, &state));
-  if (!p->sparse_optimized || p->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(P));
+  if (p->sparse_optimized == PETSC_FALSE || p->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(P));
   csrA                = a->csrA;
   csrP                = p->csrA;
   csrC                = c->csrA;
@@ -862,9 +862,9 @@ PetscErrorCode MatProductSymbolic_PtAP_SeqAIJMKL_SeqAIJMKL_SymmetricReal(Mat C)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectStateGet((PetscObject)A, &state));
-  if (!a->sparse_optimized || a->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(A));
+  if (a->sparse_optimized == PETSC_FALSE || a->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(A));
   PetscCall(PetscObjectStateGet((PetscObject)P, &state));
-  if (!p->sparse_optimized || p->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(P));
+  if (p->sparse_optimized == PETSC_FALSE || p->state != state) PetscCall(MatSeqAIJMKL_create_mkl_handle(P));
   csrA                = a->csrA;
   csrP                = p->csrA;
   descr_type_sym.type = SPARSE_MATRIX_TYPE_SYMMETRIC;
@@ -921,7 +921,7 @@ static PetscErrorCode MatProductSetFromOptions_SeqAIJMKL_PtAP(Mat C)
   PetscFunctionBegin;
   /* AIJMKL only has an optimized routine for PtAP when A is symmetric and real. */
   PetscCall(MatIsSymmetricKnown(A, &set, &flag));
-  PetscCheck(!PetscDefined(USE_COMPLEX) && set && flag, PETSC_COMM_SELF, PETSC_ERR_SUP, "MATPRODUCT_PtAP not supported for type SeqAIJMKL");
+  PetscCheck(!PetscDefined(USE_COMPLEX) && set == PETSC_TRUE && flag == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "MATPRODUCT_PtAP not supported for type SeqAIJMKL");
   /* we don't set C->ops->productnumeric here, as this must happen in MatProductSymbolic_PtAP_SeqAIJMKL_SeqAIJMKL_SymmetricReal() */
   C->ops->productsymbolic = MatProductSymbolic_PtAP_SeqAIJMKL_SeqAIJMKL_SymmetricReal;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -986,7 +986,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqAIJMKL(Mat A, MatType type, Mat
   if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &B));
 
   PetscCall(PetscObjectTypeCompare((PetscObject)A, type, &sametype));
-  if (sametype) PetscFunctionReturn(PETSC_SUCCESS);
+  if (sametype == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscNew(&aijmkl));
   B->spptr = (void *)aijmkl;
@@ -1007,7 +1007,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqAIJMKL(Mat A, MatType type, Mat
   PetscCall(PetscOptionsBool("-mat_aijmkl_eager_inspection", "Run inspection at matrix assembly time, instead of waiting until needed by an operation", "None", (PetscBool)aijmkl->eager_inspection, (PetscBool *)&aijmkl->eager_inspection, &set));
   PetscOptionsEnd();
 #if !PetscDefined(HAVE_MKL_SPARSE_OPTIMIZE)
-  if (!aijmkl->no_SpMV2) {
+  if (aijmkl->no_SpMV2 == PETSC_FALSE) {
     PetscCall(PetscInfo(B, "User requested use of MKL SpMV2 routines, but MKL version does not support mkl_sparse_optimize();  defaulting to non-SpMV2 routines.\n"));
     aijmkl->no_SpMV2 = PETSC_TRUE;
   }
@@ -1037,7 +1037,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqAIJMKL(Mat A, MatType type, Mat
    * user and the old SpBLAS interfaces are deprecated in our MKL version, we use the new _SpMV2 routines (set above), but do not
    * call mkl_sparse_optimize(), which results in the old numerical kernels (without the inspector-executor model) being used. For
    * versions in which the older interface has not been deprecated, we use the old interface. */
-  if (aijmkl->no_SpMV2) {
+  if (aijmkl->no_SpMV2 == PETSC_TRUE) {
     B->ops->mult             = MatMult_SeqAIJMKL;
     B->ops->multtranspose    = MatMultTranspose_SeqAIJMKL;
     B->ops->multadd          = MatMultAdd_SeqAIJMKL;

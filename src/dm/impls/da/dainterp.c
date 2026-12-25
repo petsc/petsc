@@ -28,7 +28,7 @@ static PetscErrorCode ConvertToAIJ(MatType intype, MatType *outtype)
   *outtype = MATAIJ;
   for (i = 0; i < 3; i++) {
     PetscCall(PetscStrbeginswith(intype, types[i], &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       *outtype = intype;
       PetscFunctionReturn(PETSC_SUCCESS);
     }

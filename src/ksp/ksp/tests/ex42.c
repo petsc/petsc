@@ -39,7 +39,7 @@ int main(int argc, char **args)
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
 
   PetscCall(MatCreateVecs(A, &x, &b));
-  if (consistent) {
+  if (consistent == PETSC_TRUE) {
     PetscCall(VecSet(x, 1.0));
     PetscCall(MatMult(A, x, b));
     PetscCall(VecSet(x, 0.0));

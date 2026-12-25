@@ -195,7 +195,7 @@ PetscErrorCode DMInterpolationSetUp(DMInterpolationInfo ctx, DM dm, PetscBool re
   PetscCheck(ctx->dim >= 0, comm, PETSC_ERR_ARG_WRONGSTATE, "The spatial dimension has not been set");
   /* Locate points */
   n = ctx->nInput;
-  if (!redundantPoints) {
+  if (redundantPoints == PETSC_FALSE) {
     PetscCall(PetscLayoutCreate(comm, &layout));
     PetscCall(PetscLayoutSetBlockSize(layout, 1));
     PetscCall(PetscLayoutSetLocalSize(layout, n));
@@ -241,7 +241,7 @@ PetscErrorCode DMInterpolationSetUp(DMInterpolationInfo ctx, DM dm, PetscBool re
   ctx->n = 0;
   for (p = 0; p < N; ++p) {
     if (globalProcs[p] == size) {
-      PetscCheck(ignoreOutsideDomain, comm, PETSC_ERR_PLIB, "Point %" PetscInt_FMT ": %g %g %g not located in mesh", p, (double)globalPoints[p * ctx->dim + 0], (double)(ctx->dim > 1 ? globalPoints[p * ctx->dim + 1] : 0),
+      PetscCheck(ignoreOutsideDomain == PETSC_TRUE, comm, PETSC_ERR_PLIB, "Point %" PetscInt_FMT ": %g %g %g not located in mesh", p, (double)globalPoints[p * ctx->dim + 0], (double)(ctx->dim > 1 ? globalPoints[p * ctx->dim + 1] : 0),
                  (double)(ctx->dim > 2 ? globalPoints[p * ctx->dim + 2] : 0));
       if (rank == 0) ++ctx->n;
     } else if (globalProcs[p] == rank) ++ctx->n;
@@ -274,7 +274,7 @@ PetscErrorCode DMInterpolationSetUp(DMInterpolationInfo ctx, DM dm, PetscBool re
   PetscCall(VecDestroy(&pointVec));
 #endif
   if ((void *)globalPointsScalar != (void *)globalPoints) PetscCall(PetscFree(globalPointsScalar));
-  if (!redundantPoints) PetscCall(PetscFree3(globalPoints, counts, displs));
+  if (redundantPoints == PETSC_FALSE) PetscCall(PetscFree3(globalPoints, counts, displs));
   PetscCall(PetscLayoutDestroy(&layout));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -875,7 +875,7 @@ PetscErrorCode DMInterpolationEvaluate(DMInterpolationInfo ctx, DM dm, Vec x, Ve
       }
     }
   }
-  if (useDS) {
+  if (useDS == PETSC_TRUE) {
     const PetscScalar *coords;
     PetscScalar       *interpolant;
     PetscInt           cdim;

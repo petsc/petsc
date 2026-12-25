@@ -56,7 +56,7 @@ static PetscErrorCode MatPartitioningApply_Hierarchical(MatPartitioning part, IS
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATMPIADJ, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     adj = mat;
     PetscCall(PetscObjectReference((PetscObject)adj));
   } else {
@@ -350,7 +350,7 @@ static PetscErrorCode MatPartitioningView_Hierarchical(MatPartitioning part, Pet
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)part), &rank));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, " Number of coarse parts: %" PetscInt_FMT "\n", hpart->ncoarseparts));
     PetscCall(PetscViewerASCIIPrintf(viewer, " Coarse partitioner: %s\n", hpart->coarseparttype));
     if (hpart->coarseMatPart) {
@@ -474,12 +474,12 @@ static PetscErrorCode MatPartitioningSetFromOptions_Hierarchical(MatPartitioning
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "Set hierarchical partitioning options");
   PetscCall(PetscOptionsString("-mat_partitioning_hierarchical_coarseparttype", "coarse part type", NULL, NULL, value, sizeof(value), &flag));
-  if (flag) {
+  if (flag == PETSC_TRUE) {
     PetscCall(PetscFree(hpart->coarseparttype));
     PetscCall(PetscStrallocpy(value, &hpart->coarseparttype));
   }
   PetscCall(PetscOptionsString("-mat_partitioning_hierarchical_fineparttype", "fine part type", NULL, NULL, value, sizeof(value), &flag));
-  if (flag) {
+  if (flag == PETSC_TRUE) {
     PetscCall(PetscFree(hpart->fineparttype));
     PetscCall(PetscStrallocpy(value, &hpart->fineparttype));
   }
@@ -520,7 +520,7 @@ static PetscErrorCode MatPartitioningImprove_Hierarchical(MatPartitioning part, 
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATMPIADJ, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     adj = mat;
     PetscCall(PetscObjectReference((PetscObject)adj));
   } else {

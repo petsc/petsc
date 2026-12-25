@@ -83,7 +83,7 @@ static PetscErrorCode RHSJacobianP(TS ts, PetscReal t, Vec X, Mat A, PetscCtx ct
   const PetscScalar *x;
 
   PetscFunctionBeginUser;
-  if (user->combined) col[0] = 2;
+  if (user->combined == PETSC_TRUE) col[0] = 2;
   PetscCall(VecGetArrayRead(X, &x));
   J[0][0] = 0;
   J[1][0] = (1. - x[0] * x[0]) * x[1] - x[0];
@@ -153,7 +153,7 @@ int main(int argc, char **argv)
     Create necessary matrix and vectors, solve same ODE on every process
     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   rows = 2;
-  cols = user.combined ? 3 : 1;
+  cols = user.combined == PETSC_TRUE ? 3 : 1;
   PetscCall(MatCreate(PETSC_COMM_WORLD, &user.Jac));
   PetscCall(MatSetSizes(user.Jac, PETSC_DECIDE, PETSC_DECIDE, 2, 2));
   PetscCall(MatSetFromOptions(user.Jac));
@@ -169,7 +169,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetIJacobian(ts, user.Jac, user.Jac, IJacobian, &user));
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_MATCHSTEP));
   PetscCall(TSSetMaxTime(ts, user.ftime));
-  if (monitor) PetscCall(TSMonitorSet(ts, Monitor, &user, NULL));
+  if (monitor == PETSC_TRUE) PetscCall(TSMonitorSet(ts, Monitor, &user, NULL));
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
      Set initial conditions
@@ -186,7 +186,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetFromOptions(user.Jacp));
   PetscCall(MatSetUp(user.Jacp));
   PetscCall(MatCreateDense(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, rows, cols, NULL, &user.sp));
-  if (user.combined) {
+  if (user.combined == PETSC_TRUE) {
     PetscCall(MatZeroEntries(user.sp));
     PetscCall(MatShift(user.sp, 1.0));
   } else {
@@ -207,7 +207,7 @@ int main(int argc, char **argv)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n ode solution \n"));
   PetscCall(VecView(user.x, PETSC_VIEWER_STDOUT_WORLD));
 
-  if (user.combined) {
+  if (user.combined == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n forward sensitivity: d[y(tf) z(tf)]/d[y0 z0 mu]\n"));
   } else {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n forward sensitivity: d[y(tf) z(tf)]/d[mu]\n"));

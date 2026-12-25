@@ -100,7 +100,7 @@ PetscErrorCode ISColoringDestroy(ISColoring *iscoloring)
     for (i = 0; i < (*iscoloring)->n; i++) PetscCall(ISDestroy(&(*iscoloring)->is[i]));
     PetscCall(PetscFree((*iscoloring)->is));
   }
-  if ((*iscoloring)->allocated) PetscCall(PetscFree((*iscoloring)->colors));
+  if ((*iscoloring)->allocated == PETSC_TRUE) PetscCall(PetscFree((*iscoloring)->colors));
   PetscCall(PetscCommDestroy(&(*iscoloring)->comm));
   PetscCall(PetscFree(*iscoloring));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -140,7 +140,7 @@ PetscErrorCode ISColoringViewFromOptions(ISColoring obj, PetscObject bobj, const
   PetscFunctionBegin;
   prefix = bobj ? bobj->prefix : NULL;
   PetscCall(PetscOptionsCreateViewer(obj->comm, NULL, prefix, name, &viewer, &format, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscViewerPushFormat(viewer, format));
     PetscCall(ISColoringView(obj, viewer));
     PetscCall(PetscViewerPopFormat(viewer));
@@ -174,7 +174,7 @@ PetscErrorCode ISColoringView(ISColoring iscoloring, PetscViewer viewer)
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     MPI_Comm    comm;
     PetscMPIInt size, rank;
 
@@ -703,7 +703,7 @@ PetscErrorCode ISAllGather(IS is, IS *isout)
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCall(ISGetLocalSize(is, &n));
   PetscCall(PetscObjectTypeCompare((PetscObject)is, ISSTRIDE, &stride));
-  if (size == 1 && stride) { /* should handle parallel ISStride also */
+  if (size == 1 && stride == PETSC_TRUE) { /* should handle parallel ISStride also */
     PetscCall(ISStrideGetInfo(is, &first, &step));
     PetscCall(ISCreateStride(PETSC_COMM_SELF, n, first, step, isout));
   } else {
@@ -814,7 +814,7 @@ PetscErrorCode ISComplement(IS is, PetscInt nmin, PetscInt nmax, IS *isout)
   PetscCheck(nmin >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "nmin %" PetscInt_FMT " cannot be negative", nmin);
   PetscCheck(nmin <= nmax, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "nmin %" PetscInt_FMT " cannot be greater than nmax %" PetscInt_FMT, nmin, nmax);
   PetscCall(ISSorted(is, &sorted));
-  PetscCheck(sorted, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Index set must be sorted");
+  PetscCheck(sorted == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Index set must be sorted");
 
   PetscCall(ISGetLocalSize(is, &n));
   PetscCall(ISGetIndices(is, &indices));

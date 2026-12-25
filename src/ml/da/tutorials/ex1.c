@@ -262,7 +262,7 @@ static PetscErrorCode ValidateParameters(PetscInt *n, PetscInt *steps, PetscInt 
   /* Validate real-valued parameters */
   PetscCheck(*dt > 0.0, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Time step dt must be positive, got %g", (double)*dt);
   PetscCheck(*obs_error_std > 0.0, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Observation error std must be positive, got %g", (double)*obs_error_std);
-  PetscCheck(PetscIsNormalReal(*F), PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Forcing parameter F must be a normal real number");
+  PetscCheck(PetscIsNormalReal(*F) == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Forcing parameter F must be a normal real number");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -470,7 +470,7 @@ int main(int argc, char **argv)
 
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_gaussian", &test_gaussian, NULL));
 
-    if (test_gaussian) {
+    if (test_gaussian == PETSC_TRUE) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n==============================================\n"));
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Testing VecSetRandomGaussian\n"));
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "==============================================\n"));
@@ -534,7 +534,7 @@ int main(int argc, char **argv)
 
       /* Overall test result */
       PetscBool all_pass = (mean_error < mean_tolerance) && (std_error < std_tolerance) && (PetscAbsReal(skewness) < skew_tolerance) && (PetscAbsReal(kurtosis) < kurt_tolerance);
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nOverall result: %s\n", all_pass ? "PASS - Distribution is Gaussian" : "FAIL - Distribution may not be Gaussian"));
+      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nOverall result: %s\n", all_pass == PETSC_TRUE ? "PASS - Distribution is Gaussian" : "FAIL - Distribution may not be Gaussian"));
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "==============================================\n\n"));
 
       PetscCall(VecDestroy(&test_vec));

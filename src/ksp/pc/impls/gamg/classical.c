@@ -205,8 +205,8 @@ static PetscErrorCode PCGAMGProlongator_Classical_Direct(PC pc, Mat A, PetscCoar
   fn = fe - fs;
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATMPIAIJ, &isMPIAIJ));
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQAIJ, &isSEQAIJ));
-  PetscCheck(isMPIAIJ || isSEQAIJ, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Classical AMG requires MPIAIJ matrix");
-  if (isMPIAIJ) {
+  PetscCheck(isMPIAIJ == PETSC_TRUE || isSEQAIJ == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Classical AMG requires MPIAIJ matrix");
+  if (isMPIAIJ == PETSC_TRUE) {
     mpiaij = (Mat_MPIAIJ *)A->data;
     lA     = mpiaij->A;
     gA     = mpiaij->B;
@@ -225,7 +225,7 @@ static PetscErrorCode PCGAMGProlongator_Classical_Direct(PC pc, Mat A, PetscCoar
     /* filter out singletons */
     PetscCall(PetscCDIsEmptyAt(agg_lists, i, &iscoarse));
     lcid[i] = -1;
-    if (!iscoarse) cn++;
+    if (iscoarse == PETSC_FALSE) cn++;
   }
 
   /* create the coarse vector */
@@ -235,7 +235,7 @@ static PetscErrorCode PCGAMGProlongator_Classical_Direct(PC pc, Mat A, PetscCoar
   cn = 0;
   for (i = 0; i < fn; i++) {
     PetscCall(PetscCDIsEmptyAt(agg_lists, i, &iscoarse));
-    if (!iscoarse) {
+    if (iscoarse == PETSC_FALSE) {
       lcid[i] = cs + cn;
       cn++;
     } else {
@@ -594,7 +594,7 @@ static PetscErrorCode PCGAMGProlongator_Classical_Standard(PC pc, Mat A, PetscCo
   cn = 0;
   for (i = 0; i < fn; i++) {
     PetscCall(PetscCDIsEmptyAt(agg_lists, i, &iscoarse));
-    if (!iscoarse) cn++;
+    if (iscoarse == PETSC_FALSE) cn++;
   }
   PetscCall(PetscMalloc1(fn, &gcid));
   PetscCall(VecCreateMPI(PetscObjectComm((PetscObject)A), cn, PETSC_DECIDE, &cv));
@@ -602,7 +602,7 @@ static PetscErrorCode PCGAMGProlongator_Classical_Standard(PC pc, Mat A, PetscCo
   cn = 0;
   for (i = 0; i < fn; i++) {
     PetscCall(PetscCDIsEmptyAt(agg_lists, i, &iscoarse));
-    if (!iscoarse) {
+    if (iscoarse == PETSC_FALSE) {
       gcid[i] = cs + cn;
       cn++;
     } else {
@@ -881,7 +881,7 @@ static PetscErrorCode PCGAMGSetFromOptions_Classical(PC pc, PetscOptionItems Pet
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "GAMG-Classical options");
   PetscCall(PetscOptionsFList("-pc_gamg_classical_type", "Type of Classical AMG prolongation", "PCGAMGClassicalSetType", PCGAMGClassicalProlongatorList, cls->prolongtype, tname, sizeof(tname), &flg));
-  if (flg) PetscCall(PCGAMGClassicalSetType(pc, tname));
+  if (flg == PETSC_TRUE) PetscCall(PCGAMGClassicalSetType(pc, tname));
   PetscCall(PetscOptionsReal("-pc_gamg_classical_interp_threshold", "Threshold for classical interpolator entries", "", cls->interp_threshold, &cls->interp_threshold, NULL));
   PetscCall(PetscOptionsInt("-pc_gamg_classical_nsmooths", "Threshold for classical interpolator entries", "", cls->nsmooths, &cls->nsmooths, NULL));
   PetscOptionsHeadEnd();
@@ -913,7 +913,7 @@ static PetscErrorCode PCGAMGClassicalFinalizePackage(void)
 static PetscErrorCode PCGAMGClassicalInitializePackage(void)
 {
   PetscFunctionBegin;
-  if (PCGAMGClassicalPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PCGAMGClassicalPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(PetscFunctionListAdd(&PCGAMGClassicalProlongatorList, PCGAMGCLASSICALDIRECT, PCGAMGProlongator_Classical_Direct));
   PetscCall(PetscFunctionListAdd(&PCGAMGClassicalProlongatorList, PCGAMGCLASSICALSTANDARD, PCGAMGProlongator_Classical_Standard));
   PetscCall(PetscRegisterFinalize(PCGAMGClassicalFinalizePackage));

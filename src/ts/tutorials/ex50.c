@@ -421,7 +421,7 @@ PetscErrorCode RHSMatrixLaplaciangllDM(TS ts, PetscReal t, Vec X, Mat A, Mat BB,
   PetscFunctionBeginUser;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-gll_mf", &flg, NULL));
 
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     /*
      Creates the element stiffness matrix for the given gll
      */
@@ -492,7 +492,7 @@ PetscErrorCode RHSMatrixAdvectiongllDM(TS ts, PetscReal t, Vec X, Mat A, Mat BB,
   PetscFunctionBeginUser;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-gll_mf", &flg, NULL));
 
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     /*
      Creates the advection matrix for the given gll
      */

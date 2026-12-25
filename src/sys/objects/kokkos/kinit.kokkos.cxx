@@ -17,7 +17,7 @@ PetscErrorCode PetscKokkosFinalize_Private(void)
   PetscKokkosExecutionSpacePtr = nullptr;
   PetscCallCXX(Kokkos::kokkos_free(PetscScalarPool));
   PetscScalarPoolSize = 0;
-  if (PetscBeganKokkos) {
+  if (PetscBeganKokkos == PETSC_TRUE) {
     PetscCallCXX(Kokkos::finalize());
     PetscBeganKokkos = PETSC_FALSE;
   }

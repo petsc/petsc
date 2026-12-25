@@ -80,7 +80,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqBAIJ_Preallocate(Mat A, PetscIn
       for (PetscInt k = ai[i]; k < ai[i + 1]; k++) {
         key.j = aj[k] / bs;
         PetscCall(PetscHSetIJQueryAdd(ht, key, &missing));
-        if (missing) (*nnz)[key.i]++;
+        if (missing == PETSC_TRUE) (*nnz)[key.i]++;
       }
     }
     PetscCall(PetscHSetIJDestroy(&ht));

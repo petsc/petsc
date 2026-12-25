@@ -46,7 +46,7 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_5(MatScalar *a, PetscInt *ipvt, MatS
 
     if (a[l + k3] == 0.0) {
       if (shift == 0.0) {
-        PetscCheck(allowzeropivot, PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot, row %" PetscInt_FMT, k - 1);
+        PetscCheck(allowzeropivot == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot, row %" PetscInt_FMT, k - 1);
         PetscCall(PetscInfo(NULL, "Zero pivot, row %" PetscInt_FMT "\n", k - 1));
         *zeropivotdetected = PETSC_TRUE;
       } else {
@@ -85,7 +85,7 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_5(MatScalar *a, PetscInt *ipvt, MatS
   }
   ipvt[4] = 5;
   if (a[30] == 0.0) {
-    PetscCheck(PetscLikely(allowzeropivot), PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot, row 4");
+    PetscCheck(PetscLikely(allowzeropivot == PETSC_TRUE), PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot, row 4");
     PetscCall(PetscInfo(NULL, "Zero pivot, row 4\n"));
     *zeropivotdetected = PETSC_TRUE;
   }

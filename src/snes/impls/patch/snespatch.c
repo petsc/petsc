@@ -75,7 +75,7 @@ static PetscErrorCode PCSetUp_PATCH_Nonlinear(PC pc)
   PetscInt    i, pStart, dof, maxDof = -1;
 
   PetscFunctionBegin;
-  if (!pc->setupcalled) {
+  if (pc->setupcalled == PETSC_FALSE) {
     PetscCall(PetscMalloc1(patch->npatch, &patch->solver));
     PetscCall(PCGetOptionsPrefix(pc, &prefix));
     PetscCall(PetscSectionGetChart(patch->gtolCounts, &pStart, NULL));
@@ -104,7 +104,7 @@ static PetscErrorCode PCSetUp_PATCH_Nonlinear(PC pc)
     PetscCall(SNESSetFunction(snes, patch->patchResidual, SNESPatchComputeResidual_Private, pc));
     PetscCall(SNESSetJacobian(snes, patch->mat[i], patch->mat[i], SNESPatchComputeJacobian_Private, pc));
   }
-  if (!pc->setupcalled && patch->optionsSet)
+  if (pc->setupcalled == PETSC_FALSE && patch->optionsSet == PETSC_TRUE)
     for (i = 0; i < patch->npatch; ++i) PetscCall(SNESSetFromOptions((SNES)patch->solver[i]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -241,7 +241,7 @@ static PetscErrorCode SNESView_Patch(SNES snes, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscViewerASCIIPrintf(viewer, "SNESPATCH\n"));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "SNESPATCH\n"));
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(PCView(patch->pc, viewer));
   PetscCall(PetscViewerASCIIPopTab(viewer));

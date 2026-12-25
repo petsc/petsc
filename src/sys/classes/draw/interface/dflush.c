@@ -20,6 +20,6 @@ PetscErrorCode PetscDrawFlush(PetscDraw draw)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(draw, PETSC_DRAW_CLASSID, 1);
   PetscTryTypeMethod(draw, flush);
-  if (draw->saveonflush) PetscCall(PetscDrawSave(draw));
+  if (draw->saveonflush == PETSC_TRUE) PetscCall(PetscDrawSave(draw));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -248,7 +248,7 @@ int main(int argc, char **argv)
     PetscCall(PetscOptionsReal("-tf", "Time to start fault", "", ctx.tf, &ctx.tf, NULL));
     PetscCall(PetscOptionsReal("-tcl", "Time to end fault", "", ctx.tcl, &ctx.tcl, NULL));
     PetscCall(PetscOptionsBool("-ensemble", "Run ensemble of different initial conditions", "", ensemble, &ensemble, NULL));
-    if (ensemble) {
+    if (ensemble == PETSC_TRUE) {
       ctx.tf  = -1;
       ctx.tcl = -1;
     }
@@ -262,7 +262,7 @@ int main(int argc, char **argv)
     u[0] += du[0];
     u[1] += du[1];
     PetscCall(VecRestoreArray(U, &u));
-    if (flg1 || flg2) {
+    if (flg1 == PETSC_TRUE || flg2 == PETSC_TRUE) {
       ctx.tf  = -1;
       ctx.tcl = -1;
     }
@@ -318,7 +318,7 @@ int main(int argc, char **argv)
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
      Solve nonlinear system
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-  if (ensemble) {
+  if (ensemble == PETSC_TRUE) {
     for (du[1] = -2.5; du[1] <= .01; du[1] += .1) {
       PetscCall(VecGetArray(U, &u));
       u[0] = PetscAsinScalar(ctx.Pm / ctx.Pmax);

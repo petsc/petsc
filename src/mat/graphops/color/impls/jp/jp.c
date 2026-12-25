@@ -43,13 +43,13 @@ static PetscErrorCode MCJPGreatestWeight_Private(MatColoring mc, const PetscReal
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)G, MATSEQAIJ, &isSeq));
   PetscCall(PetscObjectTypeCompare((PetscObject)G, MATMPIAIJ, &isMPI));
-  PetscCheck(isSeq || isMPI, PetscObjectComm((PetscObject)G), PETSC_ERR_ARG_WRONGSTATE, "MatColoringDegrees requires an MPI/SEQAIJ Matrix");
+  PetscCheck(isSeq == PETSC_TRUE || isMPI == PETSC_TRUE, PetscObjectComm((PetscObject)G), PETSC_ERR_ARG_WRONGSTATE, "MatColoringDegrees requires an MPI/SEQAIJ Matrix");
 
   /* get the inner matrix nonzero structure */
   oG = NULL;
   oi = NULL;
   oj = NULL;
-  if (isMPI) {
+  if (isMPI == PETSC_TRUE) {
     aij  = (Mat_MPIAIJ *)G->data;
     dG   = aij->A;
     oG   = aij->B;
@@ -142,12 +142,12 @@ static PetscErrorCode MCJPInitialLocalColor_Private(MatColoring mc, PetscInt *lp
   n = e - s;
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)G, MATSEQAIJ, &isSeq));
   PetscCall(PetscObjectTypeCompare((PetscObject)G, MATMPIAIJ, &isMPI));
-  PetscCheck(isSeq || isMPI, PetscObjectComm((PetscObject)G), PETSC_ERR_ARG_WRONGSTATE, "MatColoringDegrees requires an MPI/SEQAIJ Matrix");
+  PetscCheck(isSeq == PETSC_TRUE || isMPI == PETSC_TRUE, PetscObjectComm((PetscObject)G), PETSC_ERR_ARG_WRONGSTATE, "MatColoringDegrees requires an MPI/SEQAIJ Matrix");
 
   /* get the inner matrix nonzero structure */
   oG = NULL;
   oi = NULL;
-  if (isMPI) {
+  if (isMPI == PETSC_TRUE) {
     aij  = (Mat_MPIAIJ *)G->data;
     dG   = aij->A;
     oG   = aij->B;
@@ -214,7 +214,7 @@ static PetscErrorCode MCJPInitialLocalColor_Private(MatColoring mc, PetscInt *lp
   /* pass two -- color it by looking at nearby vertices and building a mask */
   for (i = 0; i < dn; i++) {
     cidx = lperm[i];
-    if (!boundary[cidx]) {
+    if (boundary[cidx] == PETSC_FALSE) {
       bidx  = -1;
       ncols = di[cidx + 1] - di[cidx];
       cols  = &dj[di[cidx]];
@@ -280,13 +280,13 @@ static PetscErrorCode MCJPMinColor_Private(MatColoring mc, ISColoringValue maxco
   maskbase   = 0;
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)G, MATSEQAIJ, &isSeq));
   PetscCall(PetscObjectTypeCompare((PetscObject)G, MATMPIAIJ, &isMPI));
-  PetscCheck(isSeq || isMPI, PetscObjectComm((PetscObject)G), PETSC_ERR_ARG_WRONGSTATE, "MatColoringDegrees requires an MPI/SEQAIJ Matrix");
+  PetscCheck(isSeq == PETSC_TRUE || isMPI == PETSC_TRUE, PetscObjectComm((PetscObject)G), PETSC_ERR_ARG_WRONGSTATE, "MatColoringDegrees requires an MPI/SEQAIJ Matrix");
 
   /* get the inner matrix nonzero structure */
   oG = NULL;
   oi = NULL;
   oj = NULL;
-  if (isMPI) {
+  if (isMPI == PETSC_TRUE) {
     aij  = (Mat_MPIAIJ *)G->data;
     dG   = aij->A;
     oG   = aij->B;
@@ -402,7 +402,7 @@ static PetscErrorCode MatColoringApply_JP(MatColoring mc, ISColoring *iscoloring
   nadded_total     = 0;
   nadded_total_old = 0;
   /* compute purely local vertices */
-  if (jp->local) {
+  if (jp->local == PETSC_TRUE) {
     PetscCall(MCJPInitialLocalColor_Private(mc, lperm, color));
     for (i = 0; i < n; i++) {
       if (color[i] < IS_COLORING_MAX) {

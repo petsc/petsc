@@ -42,7 +42,7 @@ static PetscErrorCode CreateMatWithTestSizes(MPI_Comm comm, MatType mat_type, Pe
     break;
   }
   PetscCall(MatSetType(*B, mat_type));
-  if (call_setup) PetscCall(MatSetUp(*B));
+  if (call_setup == PETSC_TRUE) PetscCall(MatSetUp(*B));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -55,7 +55,7 @@ static PetscErrorCode TestUsability(Mat B, Vec pattern, PetscRandom rand, PetscB
   PetscCall(VecDuplicate(pattern, &df));
   PetscCall(VecSetRandom(dx, rand));
 
-  if (test_pre) {
+  if (test_pre == PETSC_TRUE) {
     // Mult and Solve should work before any updates
     PetscCall(MatMult(B, dx, df));
     PetscCall(MatSolve(B, dx, df));

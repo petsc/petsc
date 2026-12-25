@@ -52,7 +52,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-output_bw", &outputBW, NULL));
   PetscCall(PetscStrncmp(testName, "VecMDot", sizeof(testName), &testMDot));
   PetscCall(PetscStrncmp(testName, "VecMAXPY", sizeof(testName), &testMAXPY));
-  PetscCheck(testMDot || testMAXPY, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Unsupported test name: %s", testName);
+  PetscCheck(testMDot == PETSC_TRUE || testMAXPY == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "Unsupported test name: %s", testName);
   PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
   PetscCall(PetscMalloc1(maxN, &vals));
   for (j = 0; j < maxN; j++) vals[j] = 3.14 + j; // same across all processes
@@ -60,7 +60,7 @@ int main(int argc, char **argv)
   PetscCall(PetscLogStageRegister("Profiling", &stage1));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Vector(N)   "));
   for (j = 0; j < ncount; j++) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "   %s-%" PetscInt_FMT " ", testName, Ns[j]));
-  PetscCall(PetscPrintf(PETSC_COMM_WORLD, outputBW ? " (GB/s)\n" : " (us)\n"));
+  PetscCall(PetscPrintf(PETSC_COMM_WORLD, outputBW == PETSC_TRUE ? " (GB/s)\n" : " (us)\n"));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "--------------------------------------------------------------------------\n"));
 
   nsamples = PetscMin(nsamples, mcount);
@@ -78,8 +78,8 @@ int main(int argc, char **argv)
       // Warm-up
       N = Ns[j];
       for (i = 0; i < 2; i++) {
-        if (testMDot) PetscCall(VecMDot(x, N, ys, vals));
-        else if (testMAXPY) PetscCall(VecMAXPY(x, N, vals, ys));
+        if (testMDot == PETSC_TRUE) PetscCall(VecMDot(x, N, ys, vals));
+        else if (testMAXPY == PETSC_TRUE) PetscCall(VecMAXPY(x, N, vals, ys));
       }
       PetscCall(PetscDeviceContextSynchronize(dctx));
       PetscCallMPI(MPI_Barrier(PETSC_COMM_WORLD));
@@ -87,8 +87,8 @@ int main(int argc, char **argv)
       PetscCall(PetscLogStagePush(stage1)); // use LogStage so that -log_view result will be clearer
       PetscCall(PetscTime(&tstart));
       for (i = 0; i < its; i++) {
-        if (testMDot) PetscCall(VecMDot(x, N, ys, vals));
-        else if (testMAXPY) PetscCall(VecMAXPY(x, N, vals, ys));
+        if (testMDot == PETSC_TRUE) PetscCall(VecMDot(x, N, ys, vals));
+        else if (testMAXPY == PETSC_TRUE) PetscCall(VecMAXPY(x, N, vals, ys));
       }
       PetscCall(PetscDeviceContextSynchronize(dctx));
       PetscCallMPI(MPI_Barrier(PETSC_COMM_WORLD));
@@ -100,7 +100,7 @@ int main(int argc, char **argv)
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%12" PetscInt_FMT, M));
     for (j = 0; j < ncount; j++) {
       N = Ns[j];
-      if (outputBW) {
+      if (outputBW == PETSC_TRUE) {
         // Read N y vectors and x vector of size M, and then write vals[] of size N
         PetscLogDouble bytes = (M * (N + 1.0) + N) * sizeof(PetscScalar);
         fom                  = (bytes / times[j]) * 1e-3;

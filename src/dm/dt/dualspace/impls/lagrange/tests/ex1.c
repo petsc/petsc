@@ -33,7 +33,7 @@ static PetscErrorCode ExpectedNumDofs_Total(PetscInt dim, PetscInt order, PetscI
   /* see femtable.org for the source of most of these values */
   *nDofs = -1;
   if (tensor == 0) { /* simplex spaces */
-    if (trimmed) {
+    if (trimmed == PETSC_TRUE) {
       PetscInt rnchooserk;
       PetscInt rkm1choosek;
 
@@ -49,7 +49,7 @@ static PetscErrorCode ExpectedNumDofs_Total(PetscInt dim, PetscInt order, PetscI
       *nDofs = rnchooserk * rkchoosek * nCopies;
     }
   } else if (tensor == 1) { /* hypercubes */
-    if (trimmed) {
+    if (trimmed == PETSC_TRUE) {
       PetscInt nchoosek;
       PetscInt rpowk, rp1pownmk;
 
@@ -91,7 +91,7 @@ static PetscErrorCode ExpectedNumDofs_Interior(PetscInt dim, PetscInt order, Pet
   /* see femtable.org for the source of most of these values */
   *nDofs = -1;
   if (tensor == 0) { /* simplex spaces */
-    if (trimmed) {
+    if (trimmed == PETSC_TRUE) {
       if (order + formDegree > dim) {
         PetscInt eorder      = order + formDegree - dim - 1;
         PetscInt eformDegree = dim - formDegree;
@@ -179,7 +179,7 @@ PetscErrorCode testLagrange(PetscHashLag lagTable, DM K, PetscInt dim, PetscInt 
   PetscCall(PetscDualSpaceLagrangeSetTrimmed(sp, trimmed));
   PetscCall(PetscInfo(NULL, "Input: dim %" PetscInt_FMT ", order %" PetscInt_FMT ", trimmed %" PetscInt_FMT ", tensorCell %" PetscInt_FMT ", continuous %" PetscInt_FMT ", formDegree %" PetscInt_FMT ", nCopies %" PetscInt_FMT "\n", dim, order, (PetscInt)trimmed, tensorCell, (PetscInt)continuous, formDegree, nCopies));
   PetscCall(ExpectedNumDofs_Total(dim, order, formDegree, trimmed, tensorCell, nCopies, &exspdim));
-  if (continuous && dim > 0 && order > 0) {
+  if (continuous == PETSC_TRUE && dim > 0 && order > 0) {
     PetscCall(ExpectedNumDofs_Interior(dim, order, formDegree, trimmed, tensorCell, nCopies, &exspintdim));
   } else {
     exspintdim = exspdim;
@@ -204,7 +204,7 @@ PetscErrorCode testLagrange(PetscHashLag lagTable, DM K, PetscInt dim, PetscInt 
   PetscCall(PetscDualSpaceLagrangeGetTrimmed(sp, &key.trimmed));
   PetscCall(PetscInfo(NULL, "After setup:  order %" PetscInt_FMT ", trimmed %" PetscInt_FMT ", tensor %" PetscInt_FMT ", continuous %" PetscInt_FMT "\n", key.order, (PetscInt)key.trimmed, key.tensor, (PetscInt)key.continuous));
   PetscCall(PetscHashLagPut(lagTable, key, &iter, &missing));
-  if (missing) {
+  if (missing == PETSC_TRUE) {
     DMPolytopeType type;
 
     PetscCall(DMPlexGetCellType(K, 0, &type));
@@ -260,9 +260,9 @@ PetscErrorCode testLagrange(PetscHashLag lagTable, DM K, PetscInt dim, PetscInt 
         PetscCheck(intNodeIdxDim == nodeIdxDim && intNodeVecDim == nodeVecDim, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Interior node indices not the same shale as all node indices");
         PetscCheck(intNnodes == spintdim, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Incorrect interior nNodes");
         PetscCall(PetscArraycmp(intNodeIdx, nodeIdx, nodeIdxDim * intNnodes, &same));
-        PetscCheck(same, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Interior node indices not the same as start of all node indices");
+        PetscCheck(same == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Interior node indices not the same as start of all node indices");
         PetscCall(PetscArraycmp(intNodeVec, nodeVec, nodeVecDim * intNnodes, &same));
-        PetscCheck(same, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Interior node vectors not the same as start of all node vectors");
+        PetscCheck(same == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Interior node vectors not the same as start of all node vectors");
       } else if (intMat) {
         PetscCall(PetscViewerASCIIPrintf(PETSC_VIEWER_STDOUT_SELF, "Interior data is the same as all data\n"));
         PetscCheck(intNodes == allNodes, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Interior nodes should be the same as all nodes");
@@ -324,7 +324,7 @@ int main(int argc, char **argv)
   } else {
     PetscCall(DMPlexCreateReferenceCell(PETSC_COMM_SELF, DM_POLYTOPE_TRI_PRISM, &dm));
   }
-  ordermin = trimmed ? 1 : 0;
+  ordermin = trimmed == PETSC_TRUE ? 1 : 0;
   ordermax = tensorCell == 2 ? 4 : tensorCell == 1 ? 3 : dim + 2;
   for (order = ordermin; order <= ordermax; order++) {
     PetscInt formDegree;

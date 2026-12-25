@@ -44,7 +44,7 @@ int main(int argc, char **argv)
     PetscBool flg;
 
     PetscCall(ISEqual(is0, is1, &flg));
-    PetscCheck(flg, comm, PETSC_ERR_PLIB, "is0 and is1 differ");
+    PetscCheck(flg == PETSC_TRUE, comm, PETSC_ERR_PLIB, "is0 and is1 differ");
   }
 
   PetscCall(ISDestroy(&is0));

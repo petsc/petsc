@@ -127,7 +127,7 @@ PetscErrorCode TestMatZeroRows_Basic(Mat A, IS is, PetscScalar diag)
   PetscCall(MatSetOptionsPrefix(B, NULL));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-keep_nonzero_pattern", &keepnonzeropattern));
-  if (keepnonzeropattern) PetscCall(MatSetOption(B, MAT_KEEP_NONZERO_PATTERN, PETSC_TRUE));
+  if (keepnonzeropattern == PETSC_TRUE) PetscCall(MatSetOption(B, MAT_KEEP_NONZERO_PATTERN, PETSC_TRUE));
 
   PetscCall(MatZeroRowsIS(B, is, diag, NULL, NULL));
   PetscCall(MatView(B, PETSC_VIEWER_STDOUT_WORLD));

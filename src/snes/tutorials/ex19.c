@@ -158,7 +158,7 @@ int main(int argc, char **argv)
   /*
      Visualize solution
   */
-  if (user.draw_contours) PetscCall(VecView(x, PETSC_VIEWER_DRAW_WORLD));
+  if (user.draw_contours == PETSC_TRUE) PetscCall(VecView(x, PETSC_VIEWER_DRAW_WORLD));
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
      Free work space.  All PETSc objects should be destroyed when they
@@ -505,7 +505,7 @@ PetscErrorCode NonlinearGS(SNES snes, Vec X, Vec B, PetscCtx ctx)
         fomega      = 0.0;
         ftemp       = 0.0;
         /*  Run Newton's method on a single grid point */
-        for (l = 0; l < max_its && !ptconverged; l++) {
+        for (l = 0; l < max_its && ptconverged == PETSC_FALSE; l++) {
           if (B) {
             bjiu     = b[j][i].u;
             bjiv     = b[j][i].v;

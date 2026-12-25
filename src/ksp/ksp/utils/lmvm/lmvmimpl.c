@@ -10,7 +10,7 @@ static PetscBool MatLMVMPackageInitialized = PETSC_FALSE;
 static PetscErrorCode MatLMVMPackageInitialize(void)
 {
   PetscFunctionBegin;
-  if (MatLMVMPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (MatLMVMPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   MatLMVMPackageInitialized = PETSC_TRUE;
   PetscCall(PetscLogEventRegister("AXPBYCyclic", MAT_CLASSID, &AXPBY_Cyc));
   PetscCall(PetscLogEventRegister("DMVCyclic", MAT_CLASSID, &DMV_Cyc));
@@ -118,12 +118,12 @@ PETSC_INTERN PetscErrorCode MatAllocate_LMVM(Mat B, Vec X, Vec F)
   PetscCall(VecGetType(X, &vtype));
   PetscCall(MatGetVecType(B, &Bvtype));
   PetscCall(PetscStrcmp(vtype, Bvtype, &same));
-  if (!same) {
+  if (same == PETSC_FALSE) {
     /* Given X vector has a different type than allocated X-type data structures.
        We need to destroy all of this and duplicate again out of the given vector. */
     PetscCall(MatLMVMReset_Internal(B, MAT_LMVM_RESET_BASES | MAT_LMVM_RESET_VECS));
     PetscCall(MatSetVecType(B, vtype));
-    if (lmvm->created_J0) PetscCall(MatSetVecType(lmvm->J0, vtype));
+    if (lmvm->created_J0 == PETSC_TRUE) PetscCall(MatSetVecType(lmvm->J0, vtype));
   }
   PetscCall(MatLMVMAllocateVecs(B));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -155,7 +155,7 @@ PetscErrorCode MatUpdate_LMVM(Mat B, Vec X, Vec F)
 
   PetscFunctionBegin;
   if (!lmvm->m) PetscFunctionReturn(PETSC_SUCCESS);
-  if (lmvm->prev_set) {
+  if (lmvm->prev_set == PETSC_TRUE) {
     /* Compute the new (S = X - Xprev) and (Y = F - Fprev) vectors */
     PetscCall(VecAXPBY(lmvm->Xprev, 1.0, -1.0, X));
     PetscCall(VecAXPBY(lmvm->Fprev, 1.0, -1.0, F));
@@ -315,7 +315,7 @@ PetscErrorCode MatView_LMVM(Mat B, PetscViewer pv)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)pv, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscBool         is_exact;
     PetscViewerFormat format;
 
@@ -328,17 +328,17 @@ PetscErrorCode MatView_LMVM(Mat B, PetscViewer pv)
     PetscCall(PetscViewerGetFormat(pv, &format));
     if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
       PetscCall(PetscViewerASCIIPrintf(pv, "Mult algorithm: %s\n", MatLMVMMultAlgorithms[lmvm->mult_alg]));
-      PetscCall(PetscViewerASCIIPrintf(pv, "Cache J0 products: %s\n", lmvm->do_not_cache_J0_products ? "false" : "true"));
-      PetscCall(PetscViewerASCIIPrintf(pv, "Cache gradient products: %s\n", lmvm->cache_gradient_products ? "true" : "false"));
+      PetscCall(PetscViewerASCIIPrintf(pv, "Cache J0 products: %s\n", lmvm->do_not_cache_J0_products == PETSC_TRUE ? "false" : "true"));
+      PetscCall(PetscViewerASCIIPrintf(pv, "Cache gradient products: %s\n", lmvm->cache_gradient_products == PETSC_TRUE ? "true" : "false"));
     }
     PetscCall(MatLMVMJ0KSPIsExact(B, &is_exact));
-    if (is_exact) {
+    if (is_exact == PETSC_TRUE) {
       PetscBool is_scalar;
 
       PetscCall(PetscObjectTypeCompare((PetscObject)lmvm->J0, MATCONSTANTDIAGONAL, &is_scalar));
       PetscCall(PetscViewerASCIIPrintf(pv, "J0:\n"));
       PetscCall(PetscViewerASCIIPushTab(pv));
-      PetscCall(PetscViewerPushFormat(pv, is_scalar ? PETSC_VIEWER_DEFAULT : PETSC_VIEWER_ASCII_INFO));
+      PetscCall(PetscViewerPushFormat(pv, is_scalar == PETSC_TRUE ? PETSC_VIEWER_DEFAULT : PETSC_VIEWER_ASCII_INFO));
       PetscCall(MatView(lmvm->J0, pv));
       PetscCall(PetscViewerPopFormat(pv));
       PetscCall(PetscViewerASCIIPopTab(pv));
@@ -357,7 +357,7 @@ PetscErrorCode MatView_LMVM(Mat B, PetscViewer pv)
 PetscErrorCode MatSetFromOptions_LMVM(Mat B, PetscOptionItems PetscOptionsObject)
 {
   Mat_LMVM            *lmvm     = (Mat_LMVM *)B->data;
-  PetscBool            cache_J0 = lmvm->do_not_cache_J0_products ? PETSC_FALSE : PETSC_TRUE; // Default is false, but flipping double negative so that the command line option make sense
+  PetscBool            cache_J0 = lmvm->do_not_cache_J0_products == PETSC_TRUE ? PETSC_FALSE : PETSC_TRUE; // Default is false, but flipping double negative so that the command line option make sense
   PetscBool            set;
   PetscInt             hist_size = lmvm->m;
   MatLMVMMultAlgorithm mult_alg;
@@ -372,11 +372,11 @@ PetscErrorCode MatSetFromOptions_LMVM(Mat B, PetscOptionItems PetscOptionsObject
   PetscCall(PetscOptionsBool("-mat_lmvm_cache_gradient_products", "Cache data used to apply the inverse Hessian to a gradient vector to accelerate the quasi-Newton update", "", lmvm->cache_gradient_products, &lmvm->cache_gradient_products, NULL));
   PetscCall(PetscOptionsBool("-mat_lmvm_debug", "(developer) Perform internal debugging checks", "", lmvm->debug, &lmvm->debug, NULL));
   PetscOptionsHeadEnd();
-  lmvm->do_not_cache_J0_products = cache_J0 ? PETSC_FALSE : PETSC_TRUE;
+  lmvm->do_not_cache_J0_products = cache_J0 == PETSC_TRUE ? PETSC_FALSE : PETSC_TRUE;
   if (hist_size != lmvm->m) PetscCall(MatLMVMSetHistorySize(B, hist_size));
-  if (set) PetscCall(MatLMVMSetMultAlgorithm(B, mult_alg));
-  if (lmvm->created_J0) PetscCall(MatSetFromOptions(lmvm->J0));
-  if (lmvm->created_J0ksp) PetscCall(KSPSetFromOptions(lmvm->J0ksp));
+  if (set == PETSC_TRUE) PetscCall(MatLMVMSetMultAlgorithm(B, mult_alg));
+  if (lmvm->created_J0 == PETSC_TRUE) PetscCall(MatSetFromOptions(lmvm->J0));
+  if (lmvm->created_J0ksp == PETSC_TRUE) PetscCall(KSPSetFromOptions(lmvm->J0ksp));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -387,7 +387,7 @@ PetscErrorCode MatSetUp_LMVM(Mat B)
   PetscFunctionBegin;
   PetscCall(PetscLayoutSetUp(B->rmap));
   PetscCall(PetscLayoutSetUp(B->cmap));
-  if (lmvm->created_J0) {
+  if (lmvm->created_J0 == PETSC_TRUE) {
     PetscCall(PetscLayoutReference(B->rmap, &lmvm->J0->rmap));
     PetscCall(PetscLayoutReference(B->cmap, &lmvm->J0->cmap));
     PetscCall(MatSetUp(lmvm->J0));
@@ -507,8 +507,8 @@ static PetscErrorCode MatLMVMGetLastUpdate_LMVM(Mat B, Vec *x_prev, Vec *f_prev)
   Mat_LMVM *lmvm = (Mat_LMVM *)B->data;
 
   PetscFunctionBegin;
-  if (x_prev) *x_prev = lmvm->prev_set ? lmvm->Xprev : NULL;
-  if (f_prev) *f_prev = lmvm->prev_set ? lmvm->Fprev : NULL;
+  if (x_prev) *x_prev = lmvm->prev_set == PETSC_TRUE ? lmvm->Xprev : NULL;
+  if (f_prev) *f_prev = lmvm->prev_set == PETSC_TRUE ? lmvm->Fprev : NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -522,11 +522,11 @@ static PetscErrorCode MatSetOptionsPrefix_LMVM(Mat B, const char unused[])
 
   PetscFunctionBegin;
   PetscCall(MatGetOptionsPrefix(B, &prefix));
-  if (lmvm->created_J0) {
+  if (lmvm->created_J0 == PETSC_TRUE) {
     PetscCall(MatSetOptionsPrefix(lmvm->J0, prefix));
     PetscCall(MatAppendOptionsPrefix(lmvm->J0, "mat_lmvm_J0_"));
   }
-  if (lmvm->created_J0ksp) {
+  if (lmvm->created_J0ksp == PETSC_TRUE) {
     PetscCall(KSPSetOptionsPrefix(lmvm->J0ksp, prefix));
     PetscCall(KSPAppendOptionsPrefix(lmvm->J0ksp, "mat_lmvm_J0_"));
   }

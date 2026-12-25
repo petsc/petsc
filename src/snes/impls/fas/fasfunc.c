@@ -312,7 +312,7 @@ PetscErrorCode SNESFASSetCycles(SNES snes, PetscInt cycles)
   PetscCall(SNESFASCycleIsFine(snes, &isFine));
   fas           = (SNES_FAS *)snes->data;
   fas->n_cycles = cycles;
-  if (!isFine) PetscCall(SNESSetTolerances(snes, snes->abstol, snes->rtol, snes->stol, cycles, snes->max_funcs));
+  if (isFine == PETSC_FALSE) PetscCall(SNESSetTolerances(snes, snes->abstol, snes->rtol, snes->stol, cycles, snes->max_funcs));
   if (fas->next) PetscCall(SNESFASSetCycles(fas->next, cycles));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -343,11 +343,11 @@ PetscErrorCode SNESFASSetMonitor(SNES snes, PetscViewerAndFormat *vf, PetscBool 
   PetscCall(SNESFASCycleIsFine(snes, &isFine));
   fas    = (SNES_FAS *)snes->data;
   levels = fas->levels;
-  if (isFine) {
+  if (isFine == PETSC_TRUE) {
     for (PetscInt i = 0; i < levels; i++) {
       PetscCall(SNESFASGetCycleSNES(snes, i, &levelsnes));
       fas = (SNES_FAS *)levelsnes->data;
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         /* set the monitors for the upsmoother and downsmoother */
         PetscCall(SNESMonitorCancel(levelsnes));
         /* Only register destroy on finest level */
@@ -387,11 +387,11 @@ PetscErrorCode SNESFASSetLog(SNES snes, PetscBool flg)
   PetscCall(SNESFASCycleIsFine(snes, &isFine));
   fas    = (SNES_FAS *)snes->data;
   levels = fas->levels;
-  if (isFine) {
+  if (isFine == PETSC_TRUE) {
     for (PetscInt i = 0; i < levels; i++) {
       PetscCall(SNESFASGetCycleSNES(snes, i, &levelsnes));
       fas = (SNES_FAS *)levelsnes->data;
-      if (flg) {
+      if (flg == PETSC_TRUE) {
         PetscCall(PetscSNPrintf(eventname, sizeof(eventname), "FASSetup  %" PetscInt_FMT, i));
         PetscCall(PetscLogEventRegister(eventname, ((PetscObject)snes)->classid, &fas->eventsmoothsetup));
         PetscCall(PetscSNPrintf(eventname, sizeof(eventname), "FASSmooth %" PetscInt_FMT, i));

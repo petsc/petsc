@@ -42,7 +42,7 @@ static PetscErrorCode KSPSolve_SYMMLQ(KSP ksp)
   PetscCall(VecCopy(UOLD, VOLD)); /* v_old <- u_old;  */
   PetscCall(VecCopy(UOLD, W));    /* w     <- u_old;  */
   PetscCall(VecCopy(UOLD, Wbar)); /* w_bar <- u_old;  */
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, R)); /*     r <- b - A*x */
     PetscCall(VecAYPX(R, -1.0, B));
   } else {

@@ -88,7 +88,7 @@ static PetscErrorCode TaoSetUp_SNES(Tao tao)
   PetscCall(SNESMonitorSet(taosnes->snes, TAOSNESMonitor, tao, NULL));
   PetscCall(TaoGetHessian(tao, &A, &P, NULL, NULL));
   if (A) PetscCall(SNESSetJacobian(taosnes->snes, A, P, TAOSNESJac, tao));
-  if (taosnes->setfromoptionscalled) PetscCall(SNESSetFromOptions(taosnes->snes));
+  if (taosnes->setfromoptionscalled == PETSC_TRUE) PetscCall(SNESSetFromOptions(taosnes->snes));
   taosnes->setfromoptionscalled = PETSC_FALSE;
   PetscCall(SNESSetUp(taosnes->snes));
   PetscFunctionReturn(PETSC_SUCCESS);

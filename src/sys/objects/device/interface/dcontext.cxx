@@ -44,7 +44,7 @@ public:
     PetscFunctionBegin;
     if (zero) {
       // reset the device if the user set it
-      if (Petsc::util::exchange(dctx->usersetdevice, PETSC_FALSE)) {
+      if (Petsc::util::exchange(dctx->usersetdevice, PETSC_FALSE) == PETSC_TRUE) {
         PetscTryTypeMethod(dctx, destroy);
         PetscCall(PetscDeviceDestroy(&dctx->device));
         PetscCall(PetscArrayzero(dctx->ops, 1));
@@ -191,7 +191,7 @@ PetscErrorCode PetscDeviceContextSetStreamType(PetscDeviceContext dctx, PetscStr
   PetscValidDeviceContext(dctx, 1);
   PetscValidStreamType(type, 2);
   // only need to do complex swapping if the object has already been setup
-  if (dctx->setup && (dctx->streamType != type)) {
+  if (dctx->setup == PETSC_TRUE && (dctx->streamType != type)) {
     dctx->setup = PETSC_FALSE;
     PetscCall(PetscLogEventBegin(DCONTEXT_ChangeStream, dctx, nullptr, nullptr, nullptr));
     PetscUseTypeMethod(dctx, changestreamtype, type);
@@ -390,7 +390,7 @@ PetscErrorCode PetscDeviceContextSetUp(PetscDeviceContext dctx)
   PetscFunctionBegin;
   PetscCall(PetscDeviceContextResolveDefault_Private(&dctx));
   PetscValidDeviceContext(dctx, 1);
-  if (dctx->setup) PetscFunctionReturn(PETSC_SUCCESS);
+  if (dctx->setup == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   if (!dctx->device) {
     const auto default_dtype = PETSC_DEVICE_DEFAULT();
 
@@ -490,7 +490,7 @@ PetscErrorCode PetscDeviceContextQueryIdle(PetscDeviceContext dctx, PetscBool *i
   PetscCall(PetscLogEventBegin(DCONTEXT_QueryIdle, dctx, nullptr, nullptr, nullptr));
   PetscUseTypeMethod(dctx, query, idle);
   PetscCall(PetscLogEventEnd(DCONTEXT_QueryIdle, dctx, nullptr, nullptr, nullptr));
-  PetscCall(PetscInfo(dctx, "PetscDeviceContext ('%s', id %" PetscInt64_FMT ") %s idle\n", PetscObjectCast(dctx)->name ? PetscObjectCast(dctx)->name : "unnamed", PetscObjectCast(dctx)->id, *idle ? "was" : "was not"));
+  PetscCall(PetscInfo(dctx, "PetscDeviceContext ('%s', id %" PetscInt64_FMT ") %s idle\n", PetscObjectCast(dctx)->name ? PetscObjectCast(dctx)->name : "unnamed", PetscObjectCast(dctx)->id, *idle == PETSC_TRUE ? "was" : "was not"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -862,7 +862,7 @@ PetscErrorCode PetscDeviceContextSynchronize(PetscDeviceContext dctx)
   PetscValidDeviceContext(dctx, 1);
   PetscCall(PetscLogEventBegin(DCONTEXT_Sync, dctx, nullptr, nullptr, nullptr));
   /* if it isn't setup there is nothing to sync on */
-  if (dctx->setup) {
+  if (dctx->setup == PETSC_TRUE) {
     PetscUseTypeMethod(dctx, synchronize);
     PetscCall(PetscDeviceContextSyncClearMap_Internal(dctx));
   }
@@ -1040,8 +1040,8 @@ PetscErrorCode PetscDeviceContextSetFromOptions(MPI_Comm comm, PetscDeviceContex
   PetscOptionsEnd();
   // reset the comm (should be PETSC_COMM_SELF)
   if (comm != MPI_COMM_NULL) pobj->comm = old_comm;
-  if (dtype.second) PetscCall(PetscDeviceContextSetDefaultDeviceForType_Internal(dctx, dtype.first));
-  if (stype.second) PetscCall(PetscDeviceContextSetStreamType(dctx, stype.first));
+  if (dtype.second == PETSC_TRUE) PetscCall(PetscDeviceContextSetDefaultDeviceForType_Internal(dctx, dtype.first));
+  if (stype.second == PETSC_TRUE) PetscCall(PetscDeviceContextSetStreamType(dctx, stype.first));
   PetscCall(PetscDeviceContextSetUp(dctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1073,7 +1073,7 @@ PetscErrorCode PetscDeviceContextView(PetscDeviceContext dctx, PetscViewer viewe
   if (!viewer) PetscCall(PetscViewerASCIIGetStdout(PETSC_COMM_WORLD, &viewer));
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare(PetscObjectCast(viewer), PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     auto        stype = PETSC_STREAM_DEFAULT;
     PetscViewer sub;
 
@@ -1098,7 +1098,7 @@ PetscErrorCode PetscDeviceContextView(PetscDeviceContext dctx, PetscViewer viewe
     PetscCall(PetscViewerASCIIPushTab(viewer));
   }
   if (const auto device = dctx->device) PetscCall(PetscDeviceView(device, viewer));
-  if (isascii) PetscCall(PetscViewerASCIIPopTab(viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPopTab(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

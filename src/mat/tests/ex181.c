@@ -46,7 +46,7 @@ int main(int argc, char **args)
   PetscCall(MatGetOwnershipRange(C, &rstart, &rend));
 
   /* Create parallel IS with the rows we want on THIS processor */
-  if (detect_bug && rank == 0) {
+  if (detect_bug == PETSC_TRUE && rank == 0) {
     PetscCall(ISCreateStride(PETSC_COMM_WORLD, 1, rstart, 1, &isrow));
   } else {
     PetscCall(ISCreateStride(PETSC_COMM_WORLD, rend - rstart, rstart, 1, &isrow));

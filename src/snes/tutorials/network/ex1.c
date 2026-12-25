@@ -46,7 +46,7 @@ PetscErrorCode UserMonitor(SNES snes, PetscInt its, PetscReal fnorm, void *appct
     }
   }
 
-  if (user->monitorColor) {
+  if (user->monitorColor == PETSC_TRUE) {
     DM           networkdm, dmcoords;
     Vec          F;
     PetscInt     v, vStart, vEnd, offset, gidx, rstart;
@@ -68,7 +68,7 @@ PetscErrorCode UserMonitor(SNES snes, PetscInt its, PetscReal fnorm, void *appct
       PetscCall(DMNetworkIsGhostVertex(networkdm, v, &ghost));
       PetscCall(DMNetworkGetComponent(dmcoords, v, 0, NULL, (void **)&color, NULL));
       PetscCall(DMNetworkGetGlobalVertexIndex(networkdm, v, &gidx));
-      if (!ghost) {
+      if (ghost == PETSC_FALSE) {
         PetscCall(DMNetworkGetGlobalVecOffset(networkdm, v, 0, &offset));
         *color = (PetscRealPart(farr[offset - rstart]));
       }
@@ -115,7 +115,7 @@ PetscErrorCode FormJacobian_subPower(SNES snes, Vec X, Mat J, Mat Jpre, void *ap
   PetscCall(DMNetworkGetSubnetwork(networkdm, 1, &nv, &ne, &vtx, &edges));
   for (i = 0; i < nv; i++) {
     PetscCall(DMNetworkIsGhostVertex(networkdm, vtx[i], &ghostvtex));
-    if (ghostvtex) continue;
+    if (ghostvtex == PETSC_TRUE) continue;
 
     PetscCall(DMNetworkGetGlobalVecOffset(networkdm, vtx[i], ALL_COMPONENTS, &offset));
     PetscCall(DMNetworkGetComponent(networkdm, vtx[i], ALL_COMPONENTS, NULL, NULL, &nvar));
@@ -148,7 +148,7 @@ PetscErrorCode FormFunction_Dummy(DM networkdm, Vec localX, Vec localF, PetscInt
 
   for (i = 0; i < nv; i++) {
     PetscCall(DMNetworkIsGhostVertex(networkdm, vtx[i], &ghostvtex));
-    if (ghostvtex) continue;
+    if (ghostvtex == PETSC_TRUE) continue;
 
     PetscCall(DMNetworkGetLocalVecOffset(networkdm, vtx[i], ALL_COMPONENTS, &offset));
     PetscCall(DMNetworkGetComponent(networkdm, vtx[i], ALL_COMPONENTS, NULL, NULL, &nvar));
@@ -290,7 +290,7 @@ PetscErrorCode SetInitialGuess(DM networkdm, Vec X, void *appctx)
   PetscCall(DMNetworkGetSharedVertices(networkdm, &nv, &vtx));
   for (i = 0; i < nv; i++) {
     PetscCall(DMNetworkIsGhostVertex(networkdm, vtx[i], &ghost));
-    if (ghost) continue;
+    if (ghost == PETSC_TRUE) continue;
 
     PetscCall(DMNetworkGetNumComponents(networkdm, vtx[i], &ncomp));
     for (j = 0; j < ncomp; j++) {
@@ -577,7 +577,7 @@ int main(int argc, char **argv)
 
   for (i = 0; i < nv; i++) {
     PetscCall(DMNetworkIsSharedVertex(networkdm, vtx[i], &flg));
-    if (flg) continue;
+    if (flg == PETSC_TRUE) continue;
 
     PetscCall(DMNetworkAddComponent(networkdm, vtx[i], appctx_power->compkey_bus, &pfdata->bus[i], 2));
     if (pfdata->bus[i].ngen) {
@@ -594,7 +594,7 @@ int main(int argc, char **argv)
 
   for (i = 0; i < nv; i++) {
     PetscCall(DMNetworkIsSharedVertex(networkdm, vtx[i], &flg));
-    if (flg) continue;
+    if (flg == PETSC_TRUE) continue;
 
     PetscCall(DMNetworkAddComponent(networkdm, vtx[i], appctx_water->compkey_vtx, &waterdata->vertex[i], 1));
   }
@@ -624,7 +624,7 @@ int main(int argc, char **argv)
   PetscCall(DMCreateLocalVector(dmcoords, &coords));
   PetscCall(DMSetCoordinatesLocal(networkdm, coords)); /* set/get coords to/from networkdm */
   PetscCall(CoordinateVecSetUp(dmcoords, coords));
-  if (printCoord) PetscCall(CoordinatePrint(networkdm));
+  if (printCoord == PETSC_TRUE) PetscCall(CoordinatePrint(networkdm));
 
   /* Set up DM for use */
   PetscCall(DMSetUp(networkdm));
@@ -643,11 +643,11 @@ int main(int argc, char **argv)
   PetscCall(PetscFree(waterdata));
 
   /* Re-distribute networkdm to multiple processes for better job balance */
-  if (distribute) {
+  if (distribute == PETSC_TRUE) {
     PetscCall(DMNetworkDistribute(&networkdm, 0));
 
-    if (printCoord) PetscCall(CoordinatePrint(networkdm));
-    if (viewCSV) { /* CSV View of network with coordinates */
+    if (printCoord == PETSC_TRUE) PetscCall(CoordinatePrint(networkdm));
+    if (viewCSV == PETSC_TRUE) { /* CSV View of network with coordinates */
       PetscCall(PetscViewerPushFormat(PETSC_VIEWER_STDOUT_WORLD, PETSC_VIEWER_ASCII_CSV));
       PetscCall(DMView(networkdm, PETSC_VIEWER_STDOUT_WORLD));
       PetscCall(PetscViewerPopFormat(PETSC_VIEWER_STDOUT_WORLD));
@@ -656,7 +656,7 @@ int main(int argc, char **argv)
   PetscCall(VecDestroy(&coords));
 
   /* Test DMNetworkGetSubnetwork() and DMNetworkGetSubnetworkSharedVertices() */
-  if (test) {
+  if (test == PETSC_TRUE) {
     PetscInt gidx;
     PetscCallMPI(MPI_Barrier(PETSC_COMM_WORLD));
     for (i = 0; i < Nsubnet; i++) {
@@ -708,18 +708,18 @@ int main(int argc, char **argv)
   PetscCall(SNESSetTolerances(snes, PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT, 1, PETSC_CURRENT));
   PetscCall(SNESSetFromOptions(snes));
 
-  if (viewJ) {
+  if (viewJ == PETSC_TRUE) {
     /* View Jac structure */
     PetscCall(SNESGetJacobian(snes, &Jac, NULL, NULL, NULL));
     PetscCall(MatView(Jac, PETSC_VIEWER_DRAW_WORLD));
   }
 
-  if (viewX) {
+  if (viewX == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Solution:\n"));
     PetscCall(VecView(X, PETSC_VIEWER_STDOUT_WORLD));
   }
 
-  if (viewJ) {
+  if (viewJ == PETSC_TRUE) {
     /* View assembled Jac */
     PetscCall(MatView(Jac, PETSC_VIEWER_DRAW_WORLD));
   }
@@ -739,11 +739,11 @@ int main(int argc, char **argv)
   PetscCall(SNESSetJacobian(snes_power, Jac, Jac, FormJacobian_subPower, &user));
   PetscCall(SNESSetFromOptions(snes_power));
 
-  if (viewX) {
+  if (viewX == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Power Solution:\n"));
     PetscCall(VecView(X, PETSC_VIEWER_STDOUT_WORLD));
   }
-  if (viewJ) {
+  if (viewJ == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Power Jac:\n"));
     PetscCall(SNESGetJacobian(snes_power, &Jac, NULL, NULL, NULL));
     PetscCall(MatView(Jac, PETSC_VIEWER_DRAW_WORLD));
@@ -761,7 +761,7 @@ int main(int argc, char **argv)
   PetscCall(SNESSetTolerances(snes_water, PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT, 1, PETSC_CURRENT));
   PetscCall(SNESSetFromOptions(snes_water));
 
-  if (viewX) {
+  if (viewX == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Water Solution:\n"));
     PetscCall(VecView(X, PETSC_VIEWER_STDOUT_WORLD));
   }
@@ -770,8 +770,8 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-monitorIteration", &monitorIt, NULL));
   user.monitorColor = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-monitorColor", &user.monitorColor, NULL));
-  if (user.monitorColor) monitorIt = PETSC_TRUE; /* require installation of pandas and matplotlib */
-  if (monitorIt) {
+  if (user.monitorColor == PETSC_TRUE) monitorIt = PETSC_TRUE; /* require installation of pandas and matplotlib */
+  if (monitorIt == PETSC_TRUE) {
     PetscCall(SNESMonitorSet(snes_power, UserMonitor, &user, NULL));
     PetscCall(SNESMonitorSet(snes_water, UserMonitor, &user, NULL));
     PetscCall(SNESMonitorSet(snes, UserMonitor, &user, NULL));
@@ -806,7 +806,7 @@ int main(int argc, char **argv)
     user.it++;
   }
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Coupled_SNES converged in %" PetscInt_FMT " iterations\n", user.it));
-  if (viewX) {
+  if (viewX == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Final Solution:\n"));
     PetscCall(VecView(X, PETSC_VIEWER_STDOUT_WORLD));
   }

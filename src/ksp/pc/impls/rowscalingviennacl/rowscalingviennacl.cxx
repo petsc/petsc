@@ -39,8 +39,8 @@ static PetscErrorCode PCSetUp_ROWSCALINGVIENNACL(PC pc)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)pc->pmat, MATSEQAIJVIENNACL, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Currently only handles ViennaCL matrices");
-  if (pc->setupcalled) {
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Currently only handles ViennaCL matrices");
+  if (pc->setupcalled == PETSC_TRUE) {
     try {
       delete rowscaling->ROWSCALINGVIENNACL;
     } catch (char *ex) {
@@ -88,7 +88,7 @@ static PetscErrorCode PCApply_ROWSCALINGVIENNACL(PC pc, Vec x, Vec y)
   /*how to apply a certain fixed number of iterations?*/
   PetscCall(PetscObjectTypeCompare((PetscObject)x, VECSEQVIENNACL, &flg1));
   PetscCall(PetscObjectTypeCompare((PetscObject)y, VECSEQVIENNACL, &flg2));
-  PetscCheck(flg1 && flg2, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Currently only handles ViennaCL vectors");
+  PetscCheck(flg1 == PETSC_TRUE && flg2 == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Currently only handles ViennaCL vectors");
   if (!ilu->ROWSCALINGVIENNACL) PetscCall(PCSetUp_ROWSCALINGVIENNACL(pc));
   PetscCall(VecSet(y, 0.0));
   PetscCall(VecViennaCLGetArrayRead(x, &xarray));

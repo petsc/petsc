@@ -19,7 +19,7 @@ int main(int argc, char **argv)
   PetscCall(PetscViewerSetType(viewer, PETSCVIEWERASCII));
   PetscCall(PetscViewerSetUp(viewer));
   PetscCall(PetscViewerSetFromOptions(viewer));
-  if (view_detail) PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_ASCII_INFO_DETAIL));
+  if (view_detail == PETSC_TRUE) PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_ASCII_INFO_DETAIL));
   else PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_ASCII_INFO));
 
   PetscCall(TaoTermCreate(PETSC_COMM_WORLD, &term));
@@ -28,7 +28,7 @@ int main(int argc, char **argv)
   PetscCall(PetscObjectSetName((PetscObject)term, "example TaoTerm"));
   PetscCall(TaoTermSetFromOptions(term));
   PetscCall(TaoTermSetUp(term));
-  if (dup_type) {
+  if (dup_type == PETSC_TRUE) {
     TaoTermType ttype, ttype2;
     TaoTerm     term2;
     PetscBool   is_same;
@@ -37,7 +37,7 @@ int main(int argc, char **argv)
     PetscCall(TaoTermGetType(term, &ttype));
     PetscCall(TaoTermGetType(term2, &ttype2));
     PetscCall(PetscStrcmp(ttype, ttype2, &is_same));
-    PetscCheck(is_same, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "TaoTermDuplicate not duplicating type correctly");
+    PetscCheck(is_same == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "TaoTermDuplicate not duplicating type correctly");
     PetscCall(TaoTermDestroy(&term2));
   }
   PetscCall(TaoTermView(term, viewer));

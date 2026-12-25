@@ -29,7 +29,7 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-N", &N, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-columns_on_one_rank", &columns_on_one_rank, NULL));
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
-  if (!columns_on_one_rank) {
+  if (columns_on_one_rank == PETSC_FALSE) {
     PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, M, N));
   } else {
     PetscCall(MatSetSizes(A, PETSC_DECIDE, rank == 0 ? N : 0, M, N));
@@ -68,36 +68,36 @@ int main(int argc, char **argv)
   PetscCall(MatCreateTranspose(A, &C));
   PetscCall(MatTranspose(A, MAT_INITIAL_MATRIX, &B)); /* B = A^T */
   PetscCall(MatMultEqual(C, B, 10, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "A^T*x != (x^T*A)^T");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "A^T*x != (x^T*A)^T");
   PetscCall(MatDestroy(&B));
 
   PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &B));
-  if (!Aiselemental) {
+  if (Aiselemental == PETSC_FALSE) {
     PetscCall(MatTranspose(B, MAT_INPLACE_MATRIX, &B));
     PetscCall(MatMultEqual(C, B, 10, &equal));
-    PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "C*x != B*x");
+    PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "C*x != B*x");
   }
   PetscCall(MatDestroy(&B));
 
   /* Test B = C*A for matrix type transpose and seqdense */
-  if (size == 1 && !Aiselemental) {
+  if (size == 1 && Aiselemental == PETSC_FALSE) {
     PetscCall(MatScale(C, -1.0));
     PetscCall(MatMatMult(C, A, MAT_INITIAL_MATRIX, fill, &B));
     PetscCall(MatScale(C, -1.0));
     PetscCall(MatScale(B, -1.0));
     PetscCall(MatMatMultEqual(C, A, B, 10, &equal));
-    PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "B != C*A for matrix type transpose and seqdense");
+    PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "B != C*A for matrix type transpose and seqdense");
     PetscCall(MatDestroy(&B));
   }
   PetscCall(MatDestroy(&C));
 
   /* Test MatMatMult() */
-  if (Test_MatMatMult) {
+  if (Test_MatMatMult == PETSC_TRUE) {
     PetscCall(MatTranspose(A, MAT_INITIAL_MATRIX, &B));        /* B = A^T */
     PetscCall(MatMatMult(B, A, MAT_INITIAL_MATRIX, fill, &C)); /* C = B*A = A^T*A */
     PetscCall(MatMatMult(B, A, MAT_REUSE_MATRIX, fill, &C));
     PetscCall(MatMatMultEqual(B, A, C, 10, &equal));
-    PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "B*A*x != C*x");
+    PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "B*A*x != C*x");
 
     /* Test MatDuplicate for matrix product */
     PetscCall(MatDuplicate(C, MAT_COPY_VALUES, &D));
@@ -108,13 +108,13 @@ int main(int argc, char **argv)
   }
 
   /* Test MatTransposeMatMult() */
-  if (!Aiselemental) {
+  if (Aiselemental == PETSC_FALSE) {
     Mat E;
 
     PetscCall(MatTransposeMatMult(A, A, MAT_INITIAL_MATRIX, fill, &D)); /* D = A^T*A */
     PetscCall(MatTransposeMatMult(A, A, MAT_REUSE_MATRIX, fill, &D));
     PetscCall(MatTransposeMatMultEqual(A, A, D, 10, &equal));
-    PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "D*x != A^T*A*x");
+    PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "D*x != A^T*A*x");
 
     /* Test MatDuplicate for matrix product */
     PetscCall(MatDuplicate(D, MAT_COPY_VALUES, &C));
@@ -125,7 +125,7 @@ int main(int argc, char **argv)
     PetscCall(MatMatMult(A, D, MAT_INITIAL_MATRIX, fill, &E));
     PetscCall(MatMatMult(A, D, MAT_REUSE_MATRIX, fill, &E));
     PetscCall(MatMatMultEqual(A, D, E, 10, &equal));
-    PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "E*x != A*D*x");
+    PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "E*x != A*D*x");
     PetscCall(MatDestroy(&E));
 
     PetscCall(MatDestroy(&D));
@@ -147,7 +147,7 @@ int main(int argc, char **argv)
     PetscCall(MatMatMult(C, A, MAT_INITIAL_MATRIX, 1.0, &B));
     PetscCall(MatTransposeMatMult(A, B, MAT_INITIAL_MATRIX, fill, &D));
     PetscCall(MatTransposeMatMultEqual(A, B, D, 10, &equal));
-    PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "D*x != A^T*B*x");
+    PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "D*x != A^T*B*x");
 
     PetscCall(MatDestroy(&D));
     PetscCall(MatDestroy(&C));
@@ -155,7 +155,7 @@ int main(int argc, char **argv)
   }
 
   /* Test MatMatTransposeMult() */
-  if (!Aiselemental) {
+  if (Aiselemental == PETSC_FALSE) {
     PetscReal diff, scale;
     PetscInt  am, an, aM, aN;
 
@@ -177,7 +177,7 @@ int main(int argc, char **argv)
     PetscCall(MatDestroy(&C));
 
     PetscCall(MatMatTransposeMultEqual(A, B, D, 10, &equal));
-    PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "D*x != A^T*A*x");
+    PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "D*x != A^T*A*x");
     PetscCall(MatDestroy(&D));
     PetscCall(MatDestroy(&B));
   }

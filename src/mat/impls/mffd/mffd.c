@@ -41,7 +41,7 @@ PetscErrorCode MatMFFDInitializePackage(void)
   PetscBool opt, pkg;
 
   PetscFunctionBegin;
-  if (MatMFFDPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (MatMFFDPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   MatMFFDPackageInitialized = PETSC_TRUE;
   /* Register Classes */
   PetscCall(PetscClassIdRegister("MatMFFD", &MATMFFD_CLASSID));
@@ -58,9 +58,9 @@ PetscErrorCode MatMFFDInitializePackage(void)
   }
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("matmffd", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(MATMFFD_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(MATMFFD_CLASSID));
   }
   /* Register package finalizer */
   PetscCall(PetscRegisterFinalize(MatMFFDFinalizePackage));
@@ -80,7 +80,7 @@ static PetscErrorCode MatMFFDSetType_MFFD(Mat mat, MatMFFDType ftype)
 
   /* already set, so just return */
   PetscCall(PetscObjectTypeCompare((PetscObject)ctx, ftype, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(MatMFFDList, ftype, &r));
   PetscCheck(r, PetscObjectComm((PetscObject)mat), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown MatMFFD type %s given", ftype);
@@ -258,7 +258,7 @@ static PetscErrorCode MatView_MFFD(Mat J, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(J, &ctx));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "Matrix-free approximation:\n"));
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Differencing stencil: %s\n", MatMFFDStencils[ctx->stencil]));
@@ -270,13 +270,13 @@ static PetscErrorCode MatView_MFFD(Mat J, PetscViewer viewer)
     }
     if (ctx->weights != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "Variable scaling: %s\n", ctx->ops->compute == MatMFFDCompute_DS ? "active" : "inactive (requires DS)"));
 #if PetscDefined(USE_COMPLEX)
-    if (ctx->usecomplex) PetscCall(PetscViewerASCIIPrintf(viewer, "Using Lyness complex number trick to compute the matrix-vector product\n"));
+    if (ctx->usecomplex == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "Using Lyness complex number trick to compute the matrix-vector product\n"));
 #endif
     PetscTryTypeMethod(ctx, view, viewer);
     PetscCall(PetscObjectGetOptionsPrefix((PetscObject)J, &prefix));
 
     PetscCall(PetscOptionsHasName(((PetscObject)J)->options, prefix, "-mat_mffd_view_base", &viewbase));
-    if (viewbase) {
+    if (viewbase == PETSC_TRUE) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "Base:\n"));
       PetscCall(VecView(ctx->current_u, viewer));
     }
@@ -435,7 +435,7 @@ static PetscErrorCode MatMult_MFFD(Mat mat, Vec a, Vec y)
   }
 
 #if PetscDefined(USE_COMPLEX)
-  if (ctx->usecomplex) {
+  if (ctx->usecomplex == PETSC_TRUE) {
     PetscCall(VecImaginaryPart(y));
     h = PetscImaginaryPart(h);
   } else {

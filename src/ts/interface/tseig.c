@@ -162,7 +162,7 @@ PetscErrorCode TSMonitorSPEig(TS ts, PetscInt step, PetscReal ptime, Vec v, void
       PetscCall(PetscDrawSPReset(drawsp));
       PetscCall(PetscDrawSPSetLimits(drawsp, ctx->xmin, ctx->xmax, ctx->ymin, ctx->ymax));
       PetscCall(PetscMalloc2(PetscMax(n, N), &r, PetscMax(n, N), &c));
-      if (ctx->computeexplicitly) {
+      if (ctx->computeexplicitly == PETSC_TRUE) {
         PetscCall(KSPComputeEigenvaluesExplicitly(ksp, n, r, c));
         neig = n;
       } else {

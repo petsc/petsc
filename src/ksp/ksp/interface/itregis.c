@@ -65,7 +65,7 @@ PETSC_EXTERN PetscErrorCode KSPCreate_EKSM(KSP);
 PetscErrorCode KSPRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (KSPRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (KSPRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   KSPRegisterAllCalled = PETSC_TRUE;
 
   PetscCall(KSPRegister(KSPCG, KSPCreate_CG));
@@ -136,7 +136,7 @@ PetscErrorCode KSPRegisterAll(void)
 PetscErrorCode KSPMonitorRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (KSPMonitorRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (KSPMonitorRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   KSPMonitorRegisterAllCalled = PETSC_TRUE;
 
   PetscCall(KSPMonitorRegister("preconditioned_residual", PETSCVIEWERASCII, PETSC_VIEWER_DEFAULT, KSPMonitorResidual, NULL, NULL));

@@ -31,7 +31,7 @@ static PetscErrorCode PCDeflationCreateSpaceWave(MPI_Comm comm, PetscInt m, Pets
 
   /* Alg 735 Taswell: fvecmat */
   k = ncoeffs - 2;
-  if (trunc) k = k / 2;
+  if (trunc == PETSC_TRUE) k = k / 2;
 
   PetscCall(MatGetOwnershipRange(defl, &ilo, &ihi));
   for (i = 0; i < ncoeffs; i++) {
@@ -115,7 +115,7 @@ static PetscErrorCode PCDeflationGetSpaceWave(PC pc, Mat *W, PetscInt size, Pets
   Ndefl = M;
   for (i = 0; i < size; i++) {
     if (Mdefl % 2) {
-      if (trunc) Mdefl = (PetscInt)PetscCeilReal(Mdefl / 2.);
+      if (trunc == PETSC_TRUE) Mdefl = (PetscInt)PetscCeilReal(Mdefl / 2.);
       else Mdefl = (PetscInt)PetscFloorReal((ncoeffs + Mdefl - 1) / 2.);
     } else Mdefl = Mdefl / 2;
     PetscCall(PCDeflationCreateSpaceWave(comm, PETSC_DECIDE, m, Mdefl, Ndefl, ncoeffs, coeffs, trunc, &H[i]));

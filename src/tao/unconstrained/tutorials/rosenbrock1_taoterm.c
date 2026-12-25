@@ -46,7 +46,7 @@ int main(int argc, char **argv)
   PetscCall(TaoTermShellSetCreateSolutionVec(objective, CreateSolutionVec));
   PetscCall(TaoTermShellSetObjectiveAndGradient(objective, FormFunctionGradient));
   PetscCall(TaoTermShellSetCreateHessianMatrices(objective, TaoTermCreateHessianMatricesDefault));
-  if (user.jacobi_pc) PetscCall(TaoTermSetCreateHessianMode(objective, PETSC_FALSE, MATBAIJ, MATBAIJ));
+  if (user.jacobi_pc == PETSC_TRUE) PetscCall(TaoTermSetCreateHessianMode(objective, PETSC_FALSE, MATBAIJ, MATBAIJ));
   else PetscCall(TaoTermSetCreateHessianMode(objective, PETSC_TRUE /* H == Hpre */, MATBAIJ, NULL));
   PetscCall(TaoTermShellSetHessian(objective, FormHessian));
 
@@ -54,7 +54,7 @@ int main(int argc, char **argv)
   PetscCall(TaoCreate(PETSC_COMM_SELF, &tao));
   PetscCall(TaoSetType(tao, TAOLMVM));
 
-  if (user.use_fd) {
+  if (user.use_fd == PETSC_TRUE) {
     PetscCall(TaoTermSetFDDelta(objective, 7.e-9));
     PetscCall(TaoTermComputeGradientSetUseFD(objective, PETSC_TRUE));
     PetscCall(TaoTermComputeHessianSetUseFD(objective, PETSC_TRUE));
@@ -66,13 +66,13 @@ int main(int argc, char **argv)
   PetscCall(TaoSetFromOptions(tao));
 
   /* Set FD delta for testing if requested (after options processing) */
-  if (test_gradient_fd_check) PetscCall(TaoTermSetFDDelta(objective, fd_delta_set));
+  if (test_gradient_fd_check == PETSC_TRUE) PetscCall(TaoTermSetFDDelta(objective, fd_delta_set));
 
   /* SOLVE THE APPLICATION */
   PetscCall(TaoSolve(tao));
 
   /* Check that FD delta is preserved if testing */
-  if (test_gradient_fd_check) {
+  if (test_gradient_fd_check == PETSC_TRUE) {
     PetscReal fd_delta_get;
 
     PetscCall(TaoTermGetFDDelta(objective, &fd_delta_get));
@@ -141,7 +141,7 @@ static PetscErrorCode FormHessian(TaoTerm term, Vec X, Vec params, Mat H, Mat Hp
   PetscCall(TaoTermShellGetContext(term, &user));
   if (H) PetscCall(AppCtxFormHessian(user, X, H));
   if (Hpre && Hpre != H) {
-    if (user->jacobi_pc) {
+    if (user->jacobi_pc == PETSC_TRUE) {
       Vec v;
 
       PetscCall(VecDuplicate(X, &v));

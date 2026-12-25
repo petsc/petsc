@@ -29,7 +29,7 @@ PetscErrorCode Prime(PetscInt64 **set, PetscInt64 n)
         break;
       }
     }
-    if (is_prime) {
+    if (is_prime == PETSC_TRUE) {
       prime[count] = ii;
       count++;
     }

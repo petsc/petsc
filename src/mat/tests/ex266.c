@@ -68,7 +68,7 @@ int main(int argc, char **args)
 
   // Test if A == C
   PetscCall(MatMultEqual(A, C, 10, &equal));
-  if (!equal) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatDuplicate() on regular matrices failed\n"));
+  if (equal == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatDuplicate() on regular matrices failed\n"));
 
   PetscCall(PetscFree(vals));
   PetscCall(MatDestroy(&A));

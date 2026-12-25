@@ -70,8 +70,8 @@ PetscErrorCode PetscPTSCOTCHPartitionGraph_Private(MPI_Comm comm, const PetscInt
   vertnbr = ranges[rank + 1] - ranges[rank];
   edgenbr = xadj[vertnbr];
 
-  PetscCheck(!useadjwgt || adjwgt || edgenbr == 0, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Edge weights are in use but none were supplied for the %" PetscInt_FMT " edges of this process", (PetscInt)edgenbr);
-  if (useadjwgt && !adjwgt) {
+  PetscCheck(useadjwgt == PETSC_FALSE || adjwgt || edgenbr == 0, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Edge weights are in use but none were supplied for the %" PetscInt_FMT " edges of this process", (PetscInt)edgenbr);
+  if (useadjwgt == PETSC_TRUE && !adjwgt) {
     PetscCall(PetscCalloc1(1, &edlotabempty));
     edlotab = edlotabempty;
   }

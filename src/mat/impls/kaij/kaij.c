@@ -53,11 +53,11 @@ PetscErrorCode MatKAIJGetA(Mat A, Mat *a)
   PetscAssertPointer(a, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATMPIKAIJ, &ismpikaij));
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQKAIJ, &isseqkaij));
-  if (ismpikaij) {
+  if (ismpikaij == PETSC_TRUE) {
     Mat_MPIKAIJ *b = (Mat_MPIKAIJ *)A->data;
 
     *a = b->A;
-  } else if (isseqkaij) {
+  } else if (isseqkaij == PETSC_TRUE) {
     Mat_SeqKAIJ *b = (Mat_SeqKAIJ *)A->data;
 
     *a = b->AIJ;
@@ -349,10 +349,10 @@ static PetscErrorCode MatKAIJCheckOperandLayout_Private(Mat A)
     // PetscLayoutCompare() checks the global size and the parallel range, so it returns the same result on every rank
     PetscCall(PetscLayoutCompare(a->rmap, b->rmap, &rcong));
     PetscCall(PetscLayoutCompare(a->cmap, b->cmap, &ccong));
-    PetscCheck(rcong && ccong, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_INCOMP, "The B matrix must share the row and column layout of the A matrix");
+    PetscCheck(rcong == PETSC_TRUE && ccong == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_INCOMP, "The B matrix must share the row and column layout of the A matrix");
   }
   // B is compared against A above, so checking A alone covers both operands
-  PetscCheck(!a || !A->preallocated || (A->rmap->n == kaij->p * a->rmap->n && A->cmap->n == kaij->q * a->cmap->n && A->rmap->N == kaij->p * a->rmap->N && A->cmap->N == kaij->q * a->cmap->N), PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_INCOMP, "The operand must keep the layout the %" PetscInt_FMT " x %" PetscInt_FMT " MATKAIJ matrix was set up with; it gives %" PetscInt_FMT " x %" PetscInt_FMT " instead",
+  PetscCheck(!a || A->preallocated == PETSC_FALSE || (A->rmap->n == kaij->p * a->rmap->n && A->cmap->n == kaij->q * a->cmap->n && A->rmap->N == kaij->p * a->rmap->N && A->cmap->N == kaij->q * a->cmap->N), PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_INCOMP, "The operand must keep the layout the %" PetscInt_FMT " x %" PetscInt_FMT " MATKAIJ matrix was set up with; it gives %" PetscInt_FMT " x %" PetscInt_FMT " instead",
              A->rmap->N, A->cmap->N, kaij->p * a->rmap->N, kaij->q * a->cmap->N);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -367,7 +367,7 @@ static PetscErrorCode MatKAIJCheckOperandType_Private(Mat A, Mat a)
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)A), &size));
   // The operand data is cast to Mat_SeqAIJ or Mat_MPIAIJ, so check the type also in optimized builds
   PetscCall(PetscObjectTypeCompare((PetscObject)a, size == 1 ? MATSEQAIJ : MATMPIAIJ, &match));
-  PetscCheck(match, PetscObjectComm((PetscObject)a), PETSC_ERR_SUP, "MATKAIJ does not support %s as an operand, it requires %s", ((PetscObject)a)->type_name, size == 1 ? MATSEQAIJ : MATMPIAIJ);
+  PetscCheck(match == PETSC_TRUE, PetscObjectComm((PetscObject)a), PETSC_ERR_SUP, "MATKAIJ does not support %s as an operand, it requires %s", ((PetscObject)a)->type_name, size == 1 ? MATSEQAIJ : MATMPIAIJ);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -569,9 +569,9 @@ PetscErrorCode MatKAIJGetScaledIdentity(Mat A, PetscBool *identity)
     *identity = PETSC_FALSE;
     PetscFunctionReturn(PETSC_SUCCESS);
   } else *identity = PETSC_TRUE;
-  if (!a->isTI || a->S) {
-    for (i = 0; i < a->p && *identity; i++) {
-      for (j = 0; j < a->p && *identity; j++) {
+  if (a->isTI == PETSC_FALSE || a->S) {
+    for (i = 0; i < a->p && *identity == PETSC_TRUE; i++) {
+      for (j = 0; j < a->p && *identity == PETSC_TRUE; j++) {
         if (i != j) {
           if (a->S && PetscAbsScalar(a->S[i + j * a->p]) > PETSC_SMALL) *identity = PETSC_FALSE;
           if (a->T && PetscAbsScalar(a->T[i + j * a->p]) > PETSC_SMALL) *identity = PETSC_FALSE;
@@ -633,7 +633,7 @@ PetscErrorCode MatKAIJSetT(Mat A, PetscInt p, PetscInt q, const PetscScalar T[])
   a->isTI = isTI;
 
   PetscCall(PetscFree(a->T));
-  if (T && (!isTI)) {
+  if (T && (isTI == PETSC_FALSE)) {
     PetscCall(PetscMalloc1(p * q, &a->T));
     PetscCall(PetscArraycpy(a->T, T, p * q));
   }
@@ -675,7 +675,7 @@ static PetscErrorCode MatKAIJ_build_scatter(Mat A)
   PetscCall(VecGetSize(mpiaij->lvec, &n));
   if (a->ctx && n == a->nghosts) PetscCall(PetscArraycmp(a->ghosts, mpiaij->garray, n, &reusable));
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &reusable, 1, MPI_C_BOOL, MPI_LAND, PetscObjectComm((PetscObject)A)));
-  if (reusable) PetscFunctionReturn(PETSC_SUCCESS);
+  if (reusable == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(VecScatterDestroy(&a->ctx));
   PetscCall(VecDestroy(&a->w));
@@ -729,7 +729,7 @@ static PetscErrorCode MatKAIJ_build_AIJ_OAIJ(Mat A)
     PetscCall(MatDestroy(&a->AIJ));
     PetscCall(MatDestroy(&a->OAIJ));
     PetscCall(MatDestroy(&a->OB));
-    if (a->isTI) {
+    if (a->isTI == PETSC_TRUE) {
       /* If the transformation matrix associated with the parallel matrix A is the identity matrix, then a->T will be NULL.
        * In this case, if we pass a->T directly to the MatCreateKAIJ() calls to create the sequential submatrices, the routine will
        * not be able to tell that transformation matrix should be set to the identity; thus we create a temporary identity matrix
@@ -746,7 +746,7 @@ static PetscErrorCode MatKAIJ_build_AIJ_OAIJ(Mat A)
       PetscInt an, bn;
 
       // The ghost vectors compared below only exist once each operand has been assembled
-      PetscCheck(a->A->assembled && a->B->assembled, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "The A and B matrices must be assembled before the KAIJ matrix is used");
+      PetscCheck(a->A->assembled == PETSC_TRUE && a->B->assembled == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "The A and B matrices must be assembled before the KAIJ matrix is used");
       // B reuses A's ghost scatter, so re-verify the shared ghost columns: either operand may have been reassembled since the last build
       PetscCall(VecGetSize(mpiaij->lvec, &an));
       PetscCall(VecGetSize(mpibij->lvec, &bn));
@@ -763,7 +763,7 @@ static PetscErrorCode MatKAIJ_build_AIJ_OAIJ(Mat A)
       PetscCall(MatCreateKAIJ(mpiaij->A, a->p, a->q, a->S, T, &a->AIJ));
       PetscCall(MatCreateKAIJ(mpiaij->B, a->p, a->q, NULL, T, &a->OAIJ));
     }
-    if (a->isTI) PetscCall(PetscFree(T));
+    if (a->isTI == PETSC_TRUE) PetscCall(PetscFree(T));
     // The ghost columns of A may have changed. MatMultAdd_MPIKAIJ() rebuilds the scatter collectively
     a->scatterstale = PETSC_TRUE;
     a->state        = state;
@@ -853,7 +853,7 @@ static PetscErrorCode MatView_KAIJ(Mat A, PetscViewer viewer)
     }
 
     /* Print appropriate details for T. */
-    if (a->isTI) {
+    if (a->isTI == PETSC_TRUE) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "T is the identity matrix\n"));
     } else if (!a->T) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "T is NULL\n"));
@@ -868,7 +868,7 @@ static PetscErrorCode MatView_KAIJ(Mat A, PetscViewer viewer)
 
     /* Now print details for the A matrix, using its own viewer. */
     PetscCall(PetscViewerASCIIPrintf(viewer, "Now viewing the associated A matrix:\n"));
-    if (ismpikaij) {
+    if (ismpikaij == PETSC_TRUE) {
       Mat_MPIKAIJ *b = (Mat_MPIKAIJ *)A->data;
       PetscCall(MatView(b->A, viewer));
     } else {
@@ -928,7 +928,7 @@ static PetscErrorCode MatMultAdd_SeqKAIJ(Mat A, Vec xx, Vec yy, Vec zz)
   PetscFunctionBegin;
   if (!yy) PetscCall(VecSet(zz, 0.0));
   else PetscCall(VecCopy(yy, zz));
-  if ((!s) && (!t) && (!b->isTI)) PetscFunctionReturn(PETSC_SUCCESS);
+  if ((!s) && (!t) && (b->isTI == PETSC_FALSE)) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(VecGetArrayRead(xx, &x));
   PetscCall(VecGetArray(zz, &y));
@@ -936,7 +936,7 @@ static PetscErrorCode MatMultAdd_SeqKAIJ(Mat A, Vec xx, Vec yy, Vec zz)
   v   = a->a;
   ii  = a->i;
 
-  if (b->isTI) {
+  if (b->isTI == PETSC_TRUE) {
     for (i = 0; i < m; i++) {
       jrow = ii[i];
       n    = ii[i + 1] - jrow;
@@ -1022,7 +1022,7 @@ static PetscErrorCode MatInvertBlockDiagonal_SeqKAIJ(Mat A, const PetscScalar **
 
   PetscFunctionBegin;
   PetscCheck(p == q, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "MATKAIJ: Block size must be square to calculate inverse.");
-  PetscCheck(S || T || b->isTI, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "MATKAIJ: Cannot invert a zero matrix.");
+  PetscCheck(S || T || b->isTI == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "MATKAIJ: Cannot invert a zero matrix.");
 
   dof  = p;
   dof2 = dof * dof;
@@ -1034,7 +1034,7 @@ static PetscErrorCode MatInvertBlockDiagonal_SeqKAIJ(Mat A, const PetscScalar **
   if (b->B) PetscCall(PetscObjectStateGet((PetscObject)b->B, &bstate));
   if (astate != b->ibdiagstate || bstate != b->ibdiagbstate || kstate != b->ibdiagkstate) b->ibdiagvalid = PETSC_FALSE;
 
-  if (b->ibdiagvalid) {
+  if (b->ibdiagvalid == PETSC_TRUE) {
     if (values) *values = b->ibdiag;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -1060,7 +1060,7 @@ static PetscErrorCode MatInvertBlockDiagonal_SeqKAIJ(Mat A, const PetscScalar **
       } else
         for (j = 0; j < dof2; j++) diag[j] += S[j];
     }
-    if (b->isTI) {
+    if (b->isTI == PETSC_TRUE) {
       aval = 0;
       for (j = ii[i]; j < ii[i + 1]; j++)
         if (idx[j] == i) aval = v[j];
@@ -1106,7 +1106,7 @@ static PetscErrorCode MatConvert_KAIJ_AIJ(Mat A, MatType newtype, MatReuse reuse
   PetscCheck(!a->B, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "MATKAIJ: MatConvert() is not implemented for a KAIJ matrix with a general second operand B");
   if (reuse != MAT_REUSE_MATRIX) {
     PetscCall(PetscObjectTypeCompare((PetscObject)A, MATMPIKAIJ, &ismpikaij));
-    if (ismpikaij) {
+    if (ismpikaij == PETSC_TRUE) {
       Mat_MPIKAIJ *b = (Mat_MPIKAIJ *)A->data;
       AIJ            = ((Mat_SeqKAIJ *)b->AIJ->data)->AIJ;
       OAIJ           = ((Mat_SeqKAIJ *)b->OAIJ->data)->AIJ;
@@ -1123,7 +1123,7 @@ static PetscErrorCode MatConvert_KAIJ_AIJ(Mat A, MatType newtype, MatReuse reuse
       Determine the first row of A with missing diagonal and assume all successive rows also have a missing diagonal
     */
     PetscCall(MatGetDiagonalMarkers_SeqAIJ(AIJ, &aijdiag, &diagDense));
-    if (diagDense || !a->S) d = m;
+    if (diagDense == PETSC_TRUE || !a->S) d = m;
     else {
       Mat_SeqAIJ *aij = (Mat_SeqAIJ *)AIJ->data;
 
@@ -1185,7 +1185,7 @@ static PetscErrorCode MatSOR_SeqKAIJ(Mat A, Vec bb, PetscReal omega, MatSORType 
   idiag = kaij->ibdiag;
   PetscCall(MatGetDiagonalMarkers_SeqAIJ(kaij->AIJ, &diag, NULL));
 
-  if (!kaij->sor.setup) {
+  if (kaij->sor.setup == PETSC_FALSE) {
     PetscCall(PetscMalloc5(bs, &kaij->sor.w, bs, &kaij->sor.y, m * bs, &kaij->sor.work, m * bs, &kaij->sor.t, m * bs2, &kaij->sor.arr));
     kaij->sor.setup = PETSC_TRUE;
   }
@@ -1216,7 +1216,7 @@ static PetscErrorCode MatSOR_SeqKAIJ(Mat A, Vec bb, PetscReal omega, MatSORType 
           }
           PetscKernel_w_gets_w_minus_Ar_times_v(bs, bs, w, T, &t[i2]);
           for (k = 0; k < bs; k++) t[i2 + k] += b[i2 + k];
-        } else if (kaij->isTI) {
+        } else if (kaij->isTI == PETSC_TRUE) {
           PetscCall(PetscArraycpy(t + i2, b + i2, bs));
           for (j = 0; j < nz; j++) {
             for (k = 0; k < bs; k++) t[i2 + k] -= v[j] * x[vi[j] * bs + k];
@@ -1262,7 +1262,7 @@ static PetscErrorCode MatSOR_SeqKAIJ(Mat A, Vec bb, PetscReal omega, MatSORType 
             arrt += bs2;
           }
           PetscKernel_w_gets_w_minus_Ar_times_v(bs, bs * nz, w, arr, work);
-        } else if (kaij->isTI) {
+        } else if (kaij->isTI == PETSC_TRUE) {
           PetscCall(PetscArraycpy(w, t + i2, bs));
           for (j = 0; j < nz; j++) {
             for (k = 0; k < bs; k++) w[k] -= v[j] * x[vi[j] * bs + k];
@@ -1302,7 +1302,7 @@ static PetscErrorCode MatSOR_SeqKAIJ(Mat A, Vec bb, PetscReal omega, MatSORType 
             arrt += bs2;
           }
           PetscKernel_w_gets_w_minus_Ar_times_v(bs, bs * nz, w, arr, work);
-        } else if (kaij->isTI) {
+        } else if (kaij->isTI == PETSC_TRUE) {
           for (j = 0; j < nz; j++) {
             PetscCall(PetscArrayzero(arrt, bs2));
             for (k = 0; k < bs; k++) arrt[k + bs * k] = v[j];
@@ -1328,7 +1328,7 @@ static PetscErrorCode MatSOR_SeqKAIJ(Mat A, Vec bb, PetscReal omega, MatSORType 
             arrt += bs2;
           }
           PetscKernel_w_gets_w_minus_Ar_times_v(bs, bs * nz, w, arr, work);
-        } else if (kaij->isTI) {
+        } else if (kaij->isTI == PETSC_TRUE) {
           for (j = 0; j < nz; j++) {
             PetscCall(PetscArrayzero(arrt, bs2));
             for (k = 0; k < bs; k++) arrt[k + bs * k] = v[j];
@@ -1368,7 +1368,7 @@ static PetscErrorCode MatSOR_SeqKAIJ(Mat A, Vec bb, PetscReal omega, MatSORType 
               arrt += bs2;
             }
             PetscKernel_w_gets_w_minus_Ar_times_v(bs, bs * nz, w, arr, work);
-          } else if (kaij->isTI) {
+          } else if (kaij->isTI == PETSC_TRUE) {
             for (j = 0; j < nz; j++) {
               PetscCall(PetscArrayzero(arrt, bs2));
               for (k = 0; k < bs; k++) arrt[k + bs * k] = v[j];
@@ -1393,7 +1393,7 @@ static PetscErrorCode MatSOR_SeqKAIJ(Mat A, Vec bb, PetscReal omega, MatSORType 
               arrt += bs2;
             }
             PetscKernel_w_gets_w_minus_Ar_times_v(bs, bs * nz, w, arr, work);
-          } else if (kaij->isTI) {
+          } else if (kaij->isTI == PETSC_TRUE) {
             for (j = 0; j < nz; j++) {
               PetscCall(PetscArrayzero(arrt, bs2));
               for (k = 0; k < bs; k++) arrt[k + bs * k] = v[j];
@@ -1424,7 +1424,7 @@ static PetscErrorCode MatSOR_SeqKAIJ(Mat A, Vec bb, PetscReal omega, MatSORType 
               arrt += bs2;
             }
             PetscKernel_w_gets_w_minus_Ar_times_v(bs, bs * nz, w, arr, work);
-          } else if (kaij->isTI) {
+          } else if (kaij->isTI == PETSC_TRUE) {
             for (j = 0; j < nz; j++) {
               PetscCall(PetscArrayzero(arrt, bs2));
               for (k = 0; k < bs; k++) arrt[k + bs * k] = v[j];
@@ -1455,7 +1455,7 @@ static PetscErrorCode MatMultAdd_MPIKAIJ(Mat A, Vec xx, Vec yy, Vec zz)
   if (!yy) PetscCall(VecSet(zz, 0.0));
   else PetscCall(VecCopy(yy, zz));
   PetscCall(MatKAIJ_build_AIJ_OAIJ(A)); /* Ensure b->AIJ, b->OAIJ and b->OB are up to date. */
-  if (b->scatterstale) PetscCall(MatKAIJ_build_scatter(A));
+  if (b->scatterstale == PETSC_TRUE) PetscCall(MatKAIJ_build_scatter(A));
   /* start the scatter */
   PetscCall(VecScatterBegin(b->ctx, xx, b->w, INSERT_VALUES, SCATTER_FORWARD));
   PetscUseTypeMethod(b->AIJ, multadd, xx, zz, zz);
@@ -1504,18 +1504,18 @@ static PetscErrorCode MatGetRow_SeqKAIJ(Mat A, PetscInt row, PetscInt *ncols, Pe
 
   PetscFunctionBegin;
   PetscCheck(!b->B, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "MATKAIJ: MatGetRow() is not implemented for a KAIJ matrix with a general second operand B");
-  PetscCheck(!b->getrowactive, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Already active");
+  PetscCheck(b->getrowactive == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Already active");
   b->getrowactive = PETSC_TRUE;
   PetscCheck(row >= 0 && row < A->rmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Row %" PetscInt_FMT " out of range", row);
 
-  if ((!S) && (!T) && (!b->isTI)) {
+  if ((!S) && (!T) && (b->isTI == PETSC_FALSE)) {
     if (ncols) *ncols = 0;
     if (cols) *cols = NULL;
     if (values) *values = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  if (T || b->isTI) {
+  if (T || b->isTI == PETSC_TRUE) {
     PetscCall(MatGetRow_SeqAIJ(b->AIJ, r, &nzaij, &colsaij, &vaij));
     c = nzaij;
     for (i = 0; i < nzaij; i++) {
@@ -1530,7 +1530,7 @@ static PetscErrorCode MatGetRow_SeqKAIJ(Mat A, PetscInt row, PetscInt *ncols, Pe
   /* calculate size of row */
   nz = 0;
   if (S) nz += q;
-  if (T || b->isTI) nz += (diag && S ? (nzaij - 1) * q : nzaij * q);
+  if (T || b->isTI == PETSC_TRUE) nz += (diag == PETSC_TRUE && S ? (nzaij - 1) * q : nzaij * q);
 
   if (cols || values) {
     PetscCall(PetscMalloc2(nz, &idx, nz, &v));
@@ -1538,7 +1538,7 @@ static PetscErrorCode MatGetRow_SeqKAIJ(Mat A, PetscInt row, PetscInt *ncols, Pe
       /* We need to initialize the v[i] to zero to handle the case in which T is NULL (not the identity matrix). */
       v[i] = 0.0;
     }
-    if (b->isTI) {
+    if (b->isTI == PETSC_TRUE) {
       for (i = 0; i < nzaij; i++) {
         for (j = 0; j < q; j++) {
           idx[i * q + j] = colsaij[i] * q + j;
@@ -1590,12 +1590,12 @@ static PetscErrorCode MatGetRow_MPIKAIJ(Mat A, PetscInt row, PetscInt *ncols, Pe
   PetscCall(MatKAIJ_build_AIJ_OAIJ(A)); /* Ensure b->AIJ and b->OAIJ are up to date. */
   MatAIJ  = ((Mat_SeqKAIJ *)b->AIJ->data)->AIJ;
   MatOAIJ = ((Mat_SeqKAIJ *)b->OAIJ->data)->AIJ;
-  PetscCheck(!b->getrowactive, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Already active");
+  PetscCheck(b->getrowactive == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Already active");
   b->getrowactive = PETSC_TRUE;
   PetscCheck(row >= rstart && row < rend, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Only local rows");
   lrow = row - rstart;
 
-  if ((!S) && (!T) && (!b->isTI)) {
+  if ((!S) && (!T) && (b->isTI == PETSC_FALSE)) {
     if (ncols) *ncols = 0;
     if (cols) *cols = NULL;
     if (values) *values = NULL;
@@ -1605,7 +1605,7 @@ static PetscErrorCode MatGetRow_MPIKAIJ(Mat A, PetscInt row, PetscInt *ncols, Pe
   r = lrow / p;
   s = lrow % p;
 
-  if (T || b->isTI) {
+  if (T || b->isTI == PETSC_TRUE) {
     PetscCall(MatMPIAIJGetSeqAIJ(AIJ, NULL, NULL, &garray));
     PetscCall(MatGetRow_SeqAIJ(MatAIJ, lrow / p, &ncolsaij, &colsaij, &vals));
     PetscCall(MatGetRow_SeqAIJ(MatOAIJ, lrow / p, &ncolsoaij, &colsoaij, &ovals));
@@ -1623,7 +1623,7 @@ static PetscErrorCode MatGetRow_MPIKAIJ(Mat A, PetscInt row, PetscInt *ncols, Pe
   /* calculate size of row */
   nz = 0;
   if (S) nz += q;
-  if (T || b->isTI) nz += (diag && S ? (ncolsaij + ncolsoaij - 1) * q : (ncolsaij + ncolsoaij) * q);
+  if (T || b->isTI == PETSC_TRUE) nz += (diag == PETSC_TRUE && S ? (ncolsaij + ncolsoaij - 1) * q : (ncolsaij + ncolsoaij) * q);
 
   if (cols || values) {
     PetscCall(PetscMalloc2(nz, &idx, nz, &v));
@@ -1631,7 +1631,7 @@ static PetscErrorCode MatGetRow_MPIKAIJ(Mat A, PetscInt row, PetscInt *ncols, Pe
       /* We need to initialize the v[i] to zero to handle the case in which T is NULL (not the identity matrix). */
       v[i] = 0.0;
     }
-    if (b->isTI) {
+    if (b->isTI == PETSC_TRUE) {
       for (i = 0; i < ncolsaij; i++) {
         for (j = 0; j < q; j++) {
           idx[i * q + j] = (colsaij[i] + rstart / p) * q + j;

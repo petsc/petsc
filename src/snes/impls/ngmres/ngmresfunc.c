@@ -109,7 +109,7 @@ PetscErrorCode SNESNGMRESFormCombinedSolution_Private(SNES snes, PetscInt ivec, 
 #endif
     PetscCall(PetscFPTrapPop());
   }
-  for (PetscInt i = 0; i < l; i++) PetscCheck(!PetscIsInfOrNanScalar(beta[i]), PetscObjectComm((PetscObject)snes), PETSC_ERR_LIB, "SVD generated inconsistent output");
+  for (PetscInt i = 0; i < l; i++) PetscCheck(PetscIsInfOrNanScalar(beta[i]) == PETSC_FALSE, PetscObjectComm((PetscObject)snes), PETSC_ERR_LIB, "SVD generated inconsistent output");
   alph_total = 0.;
   for (PetscInt i = 0; i < l; i++) alph_total += beta[i];
 
@@ -129,7 +129,7 @@ PetscErrorCode SNESNGMRESFormCombinedSolution_Private(SNES snes, PetscInt ivec, 
   /* check the validity of the step */
   PetscCall(VecWAXPY(Y, -1.0, X, XA));
   PetscCall(SNESLineSearchPostCheck(snes->linesearch, X, Y, XA, &changed_y, &changed_w));
-  if (!ngmres->approxfunc) {
+  if (ngmres->approxfunc == PETSC_FALSE) {
     if (snes->npc && snes->npcside == PC_LEFT) PetscCall(SNESApplyNPC(snes, XA, NULL, FA));
     else PetscCall(SNESComputeFunction(snes, XA, FA));
   } else {
@@ -215,17 +215,17 @@ PetscErrorCode SNESNGMRESSelect_Private(SNES snes, PetscInt k_restart, Vec XM, V
       PetscCall(SNESLineSearchApply(ngmres->additive_linesearch, X, F, fnorm, Y));
       PetscCall(SNESLineSearchGetReason(ngmres->additive_linesearch, &lsreason));
       if (lsreason == SNES_LINESEARCH_FAILED_FUNCTION_DOMAIN) {
-        PetscCheck(!snes->errorifnotconverged, PetscObjectComm((PetscObject)snes), PETSC_ERR_NOT_CONVERGED, "SNES solver has not converged");
+        PetscCheck(snes->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)snes), PETSC_ERR_NOT_CONVERGED, "SNES solver has not converged");
         snes->reason = SNES_DIVERGED_FUNCTION_DOMAIN;
         PetscFunctionReturn(PETSC_SUCCESS);
       }
       if (lsreason == SNES_LINESEARCH_FAILED_NANORINF) {
-        PetscCheck(!snes->errorifnotconverged, PetscObjectComm((PetscObject)snes), PETSC_ERR_NOT_CONVERGED, "SNES solver has not converged");
+        PetscCheck(snes->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)snes), PETSC_ERR_NOT_CONVERGED, "SNES solver has not converged");
         snes->reason = SNES_DIVERGED_FUNCTION_NANORINF;
         PetscFunctionReturn(PETSC_SUCCESS);
       }
       if (lsreason && ++snes->numFailures >= snes->maxFailures) {
-        PetscCheck(!snes->errorifnotconverged, PetscObjectComm((PetscObject)snes), PETSC_ERR_NOT_CONVERGED, "SNES solver has not converged");
+        PetscCheck(snes->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)snes), PETSC_ERR_NOT_CONVERGED, "SNES solver has not converged");
         snes->reason = SNES_DIVERGED_LINE_SEARCH;
         PetscFunctionReturn(PETSC_SUCCESS);
       }
@@ -246,7 +246,7 @@ PetscErrorCode SNESNGMRESSelect_Private(SNES snes, PetscInt k_restart, Vec XM, V
     */
     selectA = (PetscBool)(/* A */ (objA < ngmres->gammaA * objmin) && /* B */ (ngmres->epsilonB * dnorm < dminnorm || objA < ngmres->deltaB * objmin));
 
-    if (selectA) {
+    if (selectA == PETSC_TRUE) {
       if (ngmres->monitor) PetscCall(PetscViewerASCIIPrintf(ngmres->monitor, "picked X_A, obj(X_A) = %e, ||F_A||_2 = %e, obj(X_M) = %e, ||F_M||_2 = %e\n", (double)objA, (double)fAnorm, (double)objM, (double)fMnorm));
       /* copy it over */
       *xnorm = xAnorm;
@@ -297,7 +297,7 @@ PetscErrorCode SNESNGMRESSelectRestart_Private(SNES snes, PetscInt l, PetscReal 
     }
 
     /* F_M stagnation restart */
-    if (ngmres->restart_fm_rise && objM > obj) {
+    if (ngmres->restart_fm_rise == PETSC_TRUE && objM > obj) {
       if (ngmres->monitor) PetscCall(PetscViewerASCIIPrintf(ngmres->monitor, "F_M rise restart: %e > %e\n", (double)objM, (double)obj));
       *selectRestart = PETSC_TRUE;
     }

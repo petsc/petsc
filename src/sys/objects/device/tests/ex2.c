@@ -29,7 +29,7 @@ int main(int argc, char *argv[])
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_root_ownership", &test_root_ownership, NULL));
   // With lazy initialization, registering before root creation makes this run after root cleanup.
-  if (test_root_ownership) PetscCall(PetscRegisterFinalize(CheckRootContextOwnership));
+  if (test_root_ownership == PETSC_TRUE) PetscCall(PetscRegisterFinalize(CheckRootContextOwnership));
 
   /* basic creation and destruction */
   PetscCall(PetscDeviceContextCreate(&dctx));
@@ -59,7 +59,7 @@ int main(int argc, char *argv[])
   PetscCall(AssertDeviceContextDoesNotExist(ddup));
   PetscCall(AssertDeviceContextExists(dctx));
 
-  if (test_root_ownership) {
+  if (test_root_ownership == PETSC_TRUE) {
     rootContext = dctx;
     PetscCall(PetscObjectReference((PetscObject)rootContext));
     PetscCall(PetscDeviceContextDuplicate(rootContext, &userContext));

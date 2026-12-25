@@ -205,7 +205,7 @@ static PetscErrorCode TestPatchFacetResidual(PetscBool nullRhs)
   PetscCall(SNESSetTolerances(snes, PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT, 1, PETSC_CURRENT));
   PetscCall(PetscOptionsSetValue(NULL, "-sub_snes_max_it", "1"));
   PetscCall(SNESSetFromOptions(snes));
-  PetscCall(SNESSolve(snes, nullRhs ? NULL : rhs, x));
+  PetscCall(SNESSolve(snes, nullRhs == PETSC_TRUE ? NULL : rhs, x));
   PetscCheck(test.numInteriorFacetCalls > 0, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Interior facet callback was not called");
   PetscCheck(test.numExteriorFacetCalls > 0, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Exterior facet callback was not called");
   PetscCall(SNESDestroy(&snes));
@@ -588,7 +588,7 @@ static PetscErrorCode SetupParameters(MPI_Comm comm, AppCtx *ctx)
     PetscBool         flg;
 
     PetscCall(PetscOptionsCreateViewer(comm, NULL, NULL, "-param_view", &viewer, &format, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(PetscViewerPushFormat(viewer, format));
       PetscCall(PetscBagView(ctx->bag, viewer));
       PetscCall(PetscViewerFlush(viewer));
@@ -798,7 +798,7 @@ int main(int argc, char **argv)
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_patch_facet_residual", &testPatchFacetResidual, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_patch_null_rhs", &testPatchNullRhs, NULL));
-  if (testPatchFacetResidual) PetscCall(TestPatchFacetResidual(testPatchNullRhs));
+  if (testPatchFacetResidual == PETSC_TRUE) PetscCall(TestPatchFacetResidual(testPatchNullRhs));
   else {
     PetscCall(ProcessOptions(PETSC_COMM_WORLD, &user));
     PetscCall(CreateMesh(PETSC_COMM_WORLD, &user, &dm));

@@ -390,7 +390,7 @@ PetscErrorCode FormJacobian(Tao tao, Vec X, Mat J, Mat tJPre, void *ptr)
   /* Set various matrix options */
   PetscCall(MatSetOption(J, MAT_IGNORE_OFF_PROC_ENTRIES, PETSC_TRUE));
   PetscCall(MatAssembled(J, &assembled));
-  if (assembled) PetscCall(MatZeroEntries(J));
+  if (assembled == PETSC_TRUE) PetscCall(MatZeroEntries(J));
 
   PetscCall(DMDAGetGhostCorners(user->dm, &gxs, NULL, NULL, &gxm, NULL, NULL));
 

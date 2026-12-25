@@ -44,8 +44,8 @@ PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
   PetscCall(PetscOptionsStringArray("-fields", "The list of names of the field variables", "ex2.cxx", options->fieldnames, &options->nfields, &flg));
   PetscOptionsEnd();
 
-  if (options->debug) PetscCall(PetscPrintf(comm, "Total number of fields: %" PetscInt_FMT ".\n", options->nfields));
-  if (!flg) { /* if no field names were given by user, assign a default */
+  if (options->debug == PETSC_TRUE) PetscCall(PetscPrintf(comm, "Total number of fields: %" PetscInt_FMT ".\n", options->nfields));
+  if (flg == PETSC_FALSE) { /* if no field names were given by user, assign a default */
     options->nfields = 1;
     PetscCall(PetscStrallocpy("TestEX2Var", &options->fieldnames[0]));
   }
@@ -65,17 +65,17 @@ PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user)
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCall(PetscStrlen(user->input_file, &len));
   if (len) {
-    if (user->debug) PetscCall(PetscPrintf(comm, "Loading mesh from file: %s and creating a DM object.\n", user->input_file));
+    if (user->debug == PETSC_TRUE) PetscCall(PetscPrintf(comm, "Loading mesh from file: %s and creating a DM object.\n", user->input_file));
     PetscCall(DMMoabLoadFromFile(comm, user->dim, 1, user->input_file, "", &user->dm));
   } else {
-    if (user->debug) {
-      PetscCall(PetscPrintf(comm, "Creating a %" PetscInt_FMT "-dimensional structured %s mesh of %" PetscInt_FMT "x%" PetscInt_FMT "x%" PetscInt_FMT " in memory and creating a DM object.\n", user->dim, user->simplex ? "simplex" : "regular", user->nele,
-                            user->nele, user->nele));
+    if (user->debug == PETSC_TRUE) {
+      PetscCall(PetscPrintf(comm, "Creating a %" PetscInt_FMT "-dimensional structured %s mesh of %" PetscInt_FMT "x%" PetscInt_FMT "x%" PetscInt_FMT " in memory and creating a DM object.\n", user->dim, user->simplex == PETSC_TRUE ? "simplex" : "regular",
+                            user->nele, user->nele, user->nele));
     }
     PetscCall(DMMoabCreateBoxMesh(comm, user->dim, user->simplex, NULL, user->nele, 1, &user->dm));
   }
 
-  if (user->debug) {
+  if (user->debug == PETSC_TRUE) {
     PetscCall(PetscPrintf(comm, "Setting field names to DM: \n"));
     for (i = 0; i < user->nfields; i++) PetscCall(PetscPrintf(comm, "\t Field{%" PetscInt_FMT "} = %s.\n", i, user->fieldnames[i]));
   }
@@ -101,7 +101,7 @@ int main(int argc, char **argv)
   PetscCall(CreateMesh(comm, &user));
 
   /* set block size */
-  PetscCall(DMMoabSetBlockSize(user.dm, user.interlace ? user.nfields : 1));
+  PetscCall(DMMoabSetBlockSize(user.dm, user.interlace == PETSC_TRUE ? user.nfields : 1));
   PetscCall(DMSetMatType(user.dm, MATAIJ));
 
   PetscCall(DMSetFromOptions(user.dm));
@@ -109,18 +109,18 @@ int main(int argc, char **argv)
   /* SetUp the data structures for DMMOAB */
   PetscCall(DMSetUp(user.dm));
 
-  if (user.debug) PetscCall(PetscPrintf(comm, "Creating a global vector defined on DM and setting random data.\n"));
+  if (user.debug == PETSC_TRUE) PetscCall(PetscPrintf(comm, "Creating a global vector defined on DM and setting random data.\n"));
   PetscCall(DMCreateGlobalVector(user.dm, &solution));
   PetscCall(PetscRandomCreate(comm, &rctx));
   PetscCall(VecSetRandom(solution, rctx));
 
   /* test if matrix allocation for the prescribed matrix type is done correctly */
-  if (user.debug) PetscCall(PetscPrintf(comm, "Creating a global matrix defined on DM with the right block structure.\n"));
+  if (user.debug == PETSC_TRUE) PetscCall(PetscPrintf(comm, "Creating a global matrix defined on DM with the right block structure.\n"));
   PetscCall(DMCreateMatrix(user.dm, &system));
 
-  if (user.write_output) {
+  if (user.write_output == PETSC_TRUE) {
     PetscCall(DMMoabSetGlobalFieldVector(user.dm, solution));
-    if (user.debug) PetscCall(PetscPrintf(comm, "Output mesh and associated field data to file: %s.\n", user.output_file));
+    if (user.debug == PETSC_TRUE) PetscCall(PetscPrintf(comm, "Output mesh and associated field data to file: %s.\n", user.output_file));
     PetscCall(DMMoabOutput(user.dm, (const char *)user.output_file, ""));
   }
 

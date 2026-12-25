@@ -66,7 +66,7 @@ PetscErrorCode SNESShellGetContext(SNES snes, PetscCtxRt ctx)
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   PetscAssertPointer(ctx, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)snes, SNESSHELL, &flg));
-  if (!flg) *(void **)ctx = NULL;
+  if (flg == PETSC_FALSE) *(void **)ctx = NULL;
   else *(void **)ctx = ((SNES_Shell *)snes->data)->ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -92,7 +92,7 @@ PetscErrorCode SNESShellSetContext(SNES snes, PetscCtx ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(snes, SNES_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)snes, SNESSHELL, &flg));
-  if (flg) shell->ctx = ctx;
+  if (flg == PETSC_TRUE) shell->ctx = ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

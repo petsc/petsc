@@ -17,10 +17,10 @@ static PetscErrorCode VecLoadIfExists_Private(Vec b, PetscViewer fd, PetscBool *
 
   PetscFunctionBeginUser;
   PetscCall(PetscObjectTypeCompare((PetscObject)fd, PETSCVIEWERHDF5, &hdf5));
-  if (hdf5) {
+  if (hdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscCall(PetscViewerHDF5HasObject(fd, (PetscObject)b, has));
-    if (*has) PetscCall(VecLoad(b, fd));
+    if (*has == PETSC_TRUE) PetscCall(VecLoad(b, fd));
 #else
     SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "PETSc must be configured with HDF5 to use this feature");
 #endif
@@ -67,7 +67,7 @@ int main(int argc, char **args)
   */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-truncate", &truncate, NULL));
-  if (!truncate) PetscCall(PetscOptionsGetString(NULL, NULL, "-f_x0", file_x0, sizeof(file_x0), NULL));
+  if (truncate == PETSC_FALSE) PetscCall(PetscOptionsGetString(NULL, NULL, "-f_x0", file_x0, sizeof(file_x0), NULL));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-A_name", A_name, sizeof(A_name), NULL));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-b_name", b_name, sizeof(b_name), NULL));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-x0_name", x0_name, sizeof(x0_name), NULL));
@@ -76,8 +76,8 @@ int main(int argc, char **args)
      or the normal equation (-solve_normal 1).
   */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-solve_normal", &solve_normal, NULL));
-  if (!solve_normal) PetscCall(PetscOptionsGetBool(NULL, NULL, "-solve_augmented", &solve_augmented, NULL));
-  if (solve_augmented) {
+  if (solve_normal == PETSC_FALSE) PetscCall(PetscOptionsGetBool(NULL, NULL, "-solve_augmented", &solve_augmented, NULL));
+  if (solve_augmented == PETSC_TRUE) {
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-explicit_transpose", &explicit_transpose, NULL));
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-sbaij", &sbaij, NULL));
   }
@@ -102,7 +102,7 @@ int main(int argc, char **args)
      Open binary file.  Note that we use FILE_MODE_READ to indicate
      reading from this file.
   */
-  if (hdf5) {
+  if (hdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscCall(PetscViewerHDF5Open(PETSC_COMM_WORLD, file, FILE_MODE_READ, &fd));
     PetscCall(PetscViewerPushFormat(fd, PETSC_VIEWER_HDF5_MAT));
@@ -122,7 +122,7 @@ int main(int argc, char **args)
   PetscCall(PetscObjectSetName((PetscObject)A, A_name));
   PetscCall(MatSetFromOptions(A));
   PetscCall(MatLoad(A, fd));
-  if (truncate) {
+  if (truncate == PETSC_TRUE) {
     Mat      P, B;
     PetscInt M, N;
     PetscCall(MatGetLocalSize(A, &m, &n));
@@ -138,7 +138,7 @@ int main(int argc, char **args)
     PetscCall(MatDestroy(&A));
     A = B;
   }
-  if (test_custom_layout && size > 1) {
+  if (test_custom_layout == PETSC_TRUE && size > 1) {
     /* Perturb the local sizes and create the matrix anew */
     PetscInt m1, n1;
     PetscCall(MatGetLocalSize(A, &m, &n));
@@ -162,7 +162,7 @@ int main(int argc, char **args)
   PetscCall(PetscObjectSetName((PetscObject)b, b_name));
   PetscCall(VecSetFromOptions(b));
   PetscCall(VecLoadIfExists_Private(b, fd, &has));
-  if (!has) {
+  if (has == PETSC_FALSE) {
     PetscScalar one = 1.0;
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Failed to load RHS, so use a vector of all ones.\n"));
     PetscCall(VecSetFromOptions(b));
@@ -174,11 +174,11 @@ int main(int argc, char **args)
   */
   PetscCall(PetscObjectSetName((PetscObject)x, x0_name));
   PetscCall(VecSetFromOptions(x));
-  if (!truncate) {
+  if (truncate == PETSC_FALSE) {
     /* load file_x0 if it is specified, otherwise try to reuse file */
     if (file_x0[0]) {
       PetscCall(PetscViewerDestroy(&fd));
-      if (hdf5) {
+      if (hdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
         PetscCall(PetscViewerHDF5Open(PETSC_COMM_WORLD, file_x0, FILE_MODE_READ, &fd));
 #endif
@@ -188,7 +188,7 @@ int main(int argc, char **args)
     }
     PetscCall(VecLoadIfExists_Private(x, fd, &has));
   } else has = PETSC_FALSE;
-  if (truncate || !has) {
+  if (truncate == PETSC_TRUE || has == PETSC_FALSE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Failed to load initial guess, so use a vector of all zeros.\n"));
     PetscCall(VecSet(x, 0.0));
     nonzero_guess = PETSC_FALSE;
@@ -209,9 +209,9 @@ int main(int argc, char **args)
   */
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
 
-  if (solve_normal) {
+  if (solve_normal == PETSC_TRUE) {
     PetscCall(KSPSetOperators(ksp, N, N));
-  } else if (solve_augmented) {
+  } else if (solve_augmented == PETSC_TRUE) {
     Mat       array[4], C, S;
     Vec       view;
     PetscInt  M, n;
@@ -222,15 +222,15 @@ int main(int argc, char **args)
     PetscCall(MatGetLocalSize(A, NULL, &n));
     PetscCall(MatCreateConstantDiagonal(PETSC_COMM_WORLD, m, m, M, M, -1.0, array));
     array[1] = A;
-    if (!explicit_transpose) PetscCall(MatCreateHermitianTranspose(A, array + 2));
+    if (explicit_transpose == PETSC_FALSE) PetscCall(MatCreateHermitianTranspose(A, array + 2));
     else PetscCall(MatHermitianTranspose(A, MAT_INITIAL_MATRIX, array + 2));
     PetscCall(PetscOptionsGetReal(NULL, NULL, "-nonzero_A11", &diag, &has));
-    if (has) PetscCall(MatCreateConstantDiagonal(PETSC_COMM_WORLD, n, n, PETSC_DECIDE, PETSC_DECIDE, diag, array + 3));
+    if (has == PETSC_TRUE) PetscCall(MatCreateConstantDiagonal(PETSC_COMM_WORLD, n, n, PETSC_DECIDE, PETSC_DECIDE, diag, array + 3));
     else array[3] = NULL;
     PetscCall(MatCreateNest(PETSC_COMM_WORLD, 2, NULL, 2, NULL, array, &C));
-    if (!sbaij) PetscCall(MatNestSetVecType(C, VECNEST));
+    if (sbaij == PETSC_FALSE) PetscCall(MatNestSetVecType(C, VECNEST));
     PetscCall(MatCreateVecs(C, v + 1, v));
-    if (!sbaij) {
+    if (sbaij == PETSC_FALSE) {
       PetscCall(VecNestGetSubVec(v[0], 0, &view));
       PetscCall(VecCopy(b, view));
       PetscCall(VecNestGetSubVec(v[1], 1, &view));
@@ -283,9 +283,9 @@ int main(int argc, char **args)
   /*
      Solve linear system
   */
-  if (solve_normal) {
+  if (solve_normal == PETSC_TRUE) {
     PetscCall(KSPSolve(ksp, Ab, x));
-  } else if (solve_augmented) {
+  } else if (solve_augmented == PETSC_TRUE) {
     KSP      *subksp;
     PC        pc;
     Mat       C;
@@ -294,12 +294,12 @@ int main(int argc, char **args)
 
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCFIELDSPLIT, &flg));
-    if (flg) {
+    if (flg == PETSC_TRUE) {
       PetscCall(KSPGetOperators(ksp, &C, NULL));
       PetscCall(PCFieldSplitGetSubKSP(pc, NULL, &subksp));
       PetscCall(KSPGetPC(subksp[1], &pc));
       PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCHPDDM, &flg));
-      if (flg) {
+      if (flg == PETSC_TRUE) {
 #if PetscDefined(HAVE_HPDDM) && PetscDefined(HAVE_DYNAMIC_LIBRARIES) && PetscDefined(USE_SHARED_LIBRARIES)
         Mat aux, S, **array;
         IS  is;
@@ -320,7 +320,7 @@ int main(int argc, char **args)
       PetscCall(PetscFree(subksp));
     }
     PetscCall(KSPSolve(ksp, v[0], v[1]));
-    if (!sbaij) {
+    if (sbaij == PETSC_FALSE) {
       PetscCall(VecNestGetSubVec(v[1], 1, &view));
       PetscCall(VecCopy(view, x));
     } else {
@@ -365,7 +365,7 @@ int main(int argc, char **args)
   PetscCall(VecDestroy(&Ab));
   PetscCall(VecDestroy(&r));
   PetscCall(VecDestroy(&x));
-  if (solve_augmented) {
+  if (solve_augmented == PETSC_TRUE) {
     PetscCall(VecDestroy(v));
     PetscCall(VecDestroy(v + 1));
   }

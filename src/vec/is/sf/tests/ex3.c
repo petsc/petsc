@@ -26,10 +26,10 @@ int main(int argc, char **argv)
   PetscCall(PetscStrcmp(opname, "replace", &isreplace));
   PetscCall(PetscStrcmp(opname, "sum", &issum));
 
-  if (isreplace) {
+  if (isreplace == PETSC_TRUE) {
     op        = MPI_REPLACE;
     mpiopname = "MPI_REPLACE";
-  } else if (issum) {
+  } else if (issum == PETSC_TRUE) {
     op        = MPIU_SUM;
     mpiopname = "MPI_SUM";
   } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Unsupported argument (%s) to -op, which must be 'replace' or 'sum'", opname);

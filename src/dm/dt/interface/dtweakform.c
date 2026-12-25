@@ -317,7 +317,7 @@ static PetscErrorCode PetscWeakFormRewriteKeys_Internal(PetscWeakForm wf, PetscH
         PetscCall(PetscWeakFormSetFunction_Private(wf, hmap, keys[i].label, values[v], keys[i].field, keys[i].part, Nf, tmpfuncs));
         if (values[v] == keys[i].value) clear = PETSC_FALSE;
       }
-      if (clear) PetscCall(PetscWeakFormSetFunction_Private(wf, hmap, keys[i].label, keys[i].value, keys[i].field, keys[i].part, 0, NULL));
+      if (clear == PETSC_TRUE) PetscCall(PetscWeakFormSetFunction_Private(wf, hmap, keys[i].label, keys[i].value, keys[i].field, keys[i].part, 0, NULL));
     }
   }
   PetscCall(PetscFree(tmpfuncs));
@@ -369,7 +369,7 @@ static PetscErrorCode PetscWeakFormReplaceLabel_Internal(PetscWeakForm wf, Petsc
     if (label == keys[i].label) continue;
     if (keys[i].label) PetscCall(PetscObjectGetName((PetscObject)keys[i].label, &lname));
     PetscCall(PetscStrcmp(name, lname, &match));
-    if ((!name && !lname) || match) {
+    if ((!name && !lname) || match == PETSC_TRUE) {
       PetscVoidFn **funcs;
       PetscInt      Nf;
 
@@ -386,7 +386,7 @@ static PetscErrorCode PetscWeakFormReplaceLabel_Internal(PetscWeakForm wf, Petsc
     if (label == keys[i].label) continue;
     if (keys[i].label) PetscCall(PetscObjectGetName((PetscObject)keys[i].label, &lname));
     PetscCall(PetscStrcmp(name, lname, &match));
-    if ((!name && !lname) || match) {
+    if ((!name && !lname) || match == PETSC_TRUE) {
       PetscVoidFn **funcs;
       PetscInt      Nf;
 
@@ -1892,13 +1892,13 @@ static PetscErrorCode PetscWeakFormViewTable_Ascii(PetscWeakForm wf, PetscViewer
       PetscInt       n;
 
       if (keys[i].label) {
-        if (showPointer) PetscCall(PetscViewerASCIIPrintf(viewer, "(%s:%p, %" PetscInt_FMT ") ", names[i], (void *)keys[i].label, keys[i].value));
+        if (showPointer == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "(%s:%p, %" PetscInt_FMT ") ", names[i], (void *)keys[i].label, keys[i].value));
         else PetscCall(PetscViewerASCIIPrintf(viewer, "(%s, %" PetscInt_FMT ") ", names[i], keys[i].value));
       }
       PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
-      if (splitField) PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT ", %" PetscInt_FMT ") ", keys[i].field / Nf, keys[i].field % Nf));
+      if (splitField == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT ", %" PetscInt_FMT ") ", keys[i].field / Nf, keys[i].field % Nf));
       else PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT ") ", keys[i].field));
-      if (showPart) PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT ") ", keys[i].part));
+      if (showPart == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT ") ", keys[i].part));
       PetscCall(PetscWeakFormGetFunction_Private(wf, map, keys[i].label, keys[i].value, keys[i].field, keys[i].part, &n, &funcs));
       for (PetscInt f = 0; f < n; ++f) {
         char  *fname;
@@ -1915,7 +1915,7 @@ static PetscErrorCode PetscWeakFormViewTable_Ascii(PetscWeakForm wf, PetscViewer
               break;
             }
           PetscCall(PetscViewerASCIIPrintf(viewer, "%s", fname));
-        } else if (showPointer) {
+        } else if (showPointer == PETSC_TRUE) {
 #if defined(__clang__)
           PETSC_PRAGMA_DIAGNOSTIC_IGNORED_BEGIN("-Wformat-pedantic")
 #elif defined(__GNUC__) || defined(__GNUG__)
@@ -1971,7 +1971,7 @@ PetscErrorCode PetscWeakFormView(PetscWeakForm wf, PetscViewer v)
   if (!v) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)wf), &v));
   else PetscValidHeaderSpecific(v, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)v, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscWeakFormView_Ascii(wf, v));
+  if (isascii == PETSC_TRUE) PetscCall(PetscWeakFormView_Ascii(wf, v));
   PetscTryTypeMethod(wf, view, v);
   PetscFunctionReturn(PETSC_SUCCESS);
 }

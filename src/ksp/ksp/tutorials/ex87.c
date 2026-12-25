@@ -73,19 +73,19 @@ int main(int argc, char **args)
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-transpose", flg + 1, NULL));
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-permute", flg + 2, NULL));
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-explicit", flg + 3, NULL));
-    if (flg[1]) {
-      if (flg[2]) {
+    if (flg[1] == PETSC_TRUE) {
+      if (flg[2] == PETSC_TRUE) {
         PetscCall(MatTranspose(A[2], MAT_INITIAL_MATRIX, A + 1));
         PetscCall(MatDestroy(A + 2));
       }
-      if (!flg[3]) PetscCall(MatCreateTranspose(A[2 - flg[2]], A + 1 + flg[2]));
+      if (flg[3] == PETSC_FALSE) PetscCall(MatCreateTranspose(A[2 - flg[2]], A + 1 + flg[2]));
       else PetscCall(MatTranspose(A[2 - flg[2]], MAT_INITIAL_MATRIX, A + 1 + flg[2]));
     } else {
-      if (flg[2]) {
+      if (flg[2] == PETSC_TRUE) {
         PetscCall(MatHermitianTranspose(A[2], MAT_INITIAL_MATRIX, A + 1));
         PetscCall(MatDestroy(A + 2));
       }
-      if (!flg[3]) PetscCall(MatCreateHermitianTranspose(A[2 - flg[2]], A + 1 + flg[2]));
+      if (flg[3] == PETSC_FALSE) PetscCall(MatCreateHermitianTranspose(A[2 - flg[2]], A + 1 + flg[2]));
       else PetscCall(MatHermitianTranspose(A[2 - flg[2]], MAT_INITIAL_MATRIX, A + 1 + flg[2]));
     }
   } else {
@@ -99,18 +99,18 @@ int main(int argc, char **args)
   }
   flg[3] = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-null_A11", flg + 3, NULL));
-  PetscCheck(!flg[3] || flg[0] || id == 3, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "-null_A11 requires either -system stokes -empty_A11 or -system lagrange");
-  if (flg[0]) PetscCall(MatDestroy(A + 3));
+  PetscCheck(flg[3] == PETSC_FALSE || flg[0] == PETSC_TRUE || id == 3, PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "-null_A11 requires either -system stokes -empty_A11 or -system lagrange");
+  if (flg[0] == PETSC_TRUE) PetscCall(MatDestroy(A + 3));
   else {
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-diagonal_A11", flg, NULL));
-    if (flg[0]) {
+    if (flg[0] == PETSC_TRUE) {
       PetscCall(MatDestroy(A + 3));
       PetscCall(MatCreateConstantDiagonal(PETSC_COMM_WORLD, m, m, M, M, PETSC_SMALL, A + 3));
     }
   }
   flg[1] = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-all_transpose", flg + 1, NULL));
-  if (flg[1] && flg[2]) {
+  if (flg[1] == PETSC_TRUE && flg[2] == PETSC_TRUE) {
     Mat S;
 
     PetscCall(MatTranspose(A[1], MAT_INITIAL_MATRIX, &S));
@@ -130,10 +130,10 @@ int main(int argc, char **args)
   PetscCall(PCSetFromOptions(pc));
   PetscCall(PCGetType(pc, &type));
   PetscCall(PetscStrcmp(type, PCFIELDSPLIT, flg + 1));
-  if (flg[1]) {
+  if (flg[1] == PETSC_TRUE) {
     PetscCall(PCSetUp(pc));
     PetscCall(PCFieldSplitGetSubKSP(pc, &n, &subksp));
-    if (flg[3]) PetscCall(ResetA11(subksp[1]));
+    if (flg[3] == PETSC_TRUE) PetscCall(ResetA11(subksp[1]));
     PetscCall(KSPGetPC(subksp[0], &pc));
     /* inner preconditioner associated to top-left block */
 #if PetscDefined(HAVE_HPDDM) && PetscDefined(HAVE_DYNAMIC_LIBRARIES) && PetscDefined(USE_SHARED_LIBRARIES)
@@ -145,7 +145,7 @@ int main(int argc, char **args)
     /* inner preconditioner associated to Schur complement, which will be set internally to PCKSP (or PCASM if the Schur complement is centralized on a single process) */
 #if PetscDefined(HAVE_HPDDM) && PetscDefined(HAVE_DYNAMIC_LIBRARIES) && PetscDefined(USE_SHARED_LIBRARIES)
     PetscCall(PCSetType(pc, PCHPDDM));
-    if (!flg[0]) PetscCall(PCHPDDMSetAuxiliaryMat(pc, is[1], aux[1], NULL, NULL));
+    if (flg[0] == PETSC_FALSE) PetscCall(PCHPDDMSetAuxiliaryMat(pc, is[1], aux[1], NULL, NULL));
 #endif
     PetscCall(PCSetFromOptions(pc));
     PetscCall(PetscFree(subksp));
@@ -161,10 +161,10 @@ int main(int argc, char **args)
   PetscCall(KSPSolve(ksp, b, x));
   flg[1] = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-viewer", flg + 1, NULL));
-  if (flg[1]) PetscCall(PCView(pc, PETSC_VIEWER_STDOUT_WORLD));
+  if (flg[1] == PETSC_TRUE) PetscCall(PCView(pc, PETSC_VIEWER_STDOUT_WORLD));
   flg[1] = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-successive_solves", flg + 1, NULL));
-  if (flg[1]) {
+  if (flg[1] == PETSC_TRUE) {
     KSPConvergedReason reason[2];
     PetscInt           iterations[2];
     PetscCall(KSPGetConvergedReason(ksp, reason));
@@ -175,7 +175,7 @@ int main(int argc, char **args)
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PCSetUp(pc)); /* update PCFIELDSPLIT submatrices */
     PetscCall(PCFieldSplitGetSubKSP(pc, &n, &subksp));
-    if (flg[3]) PetscCall(ResetA11(subksp[1]));
+    if (flg[3] == PETSC_TRUE) PetscCall(ResetA11(subksp[1]));
     PetscCall(KSPGetPC(subksp[0], &pc));
 #if PetscDefined(HAVE_HPDDM) && PetscDefined(HAVE_DYNAMIC_LIBRARIES) && PetscDefined(USE_SHARED_LIBRARIES)
     PetscCall(PCHPDDMSetAuxiliaryMat(pc, is[0], aux[0], NULL, NULL));
@@ -184,7 +184,7 @@ int main(int argc, char **args)
     PetscCall(KSPGetPC(subksp[1], &pc));
 #if PetscDefined(HAVE_HPDDM) && PetscDefined(HAVE_DYNAMIC_LIBRARIES) && PetscDefined(USE_SHARED_LIBRARIES)
     PetscCall(PCSetType(pc, PCHPDDM)); /* may have been set to PCKSP internally (or PCASM if the Schur complement is centralized on a single process), so need to enforce the proper PCType */
-    if (!flg[0]) PetscCall(PCHPDDMSetAuxiliaryMat(pc, is[1], aux[1], NULL, NULL));
+    if (flg[0] == PETSC_FALSE) PetscCall(PCHPDDMSetAuxiliaryMat(pc, is[1], aux[1], NULL, NULL));
 #endif
     PetscCall(PCSetFromOptions(pc));
     PetscCall(PetscFree(subksp));

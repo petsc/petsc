@@ -182,7 +182,7 @@ int main(int argc, char **args)
   PetscCall(MatNorm(A, NORM_FROBENIUS, &norm1));
   PetscCall(MatDuplicate(sA, MAT_COPY_VALUES, &sB));
   PetscCall(MatEqual(sA, sB, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in MatDuplicate()");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in MatDuplicate()");
 
   /* Test MatNorm() */
   PetscCall(MatNorm(A, NORM_FROBENIUS, &norm1));
@@ -231,7 +231,7 @@ int main(int argc, char **args)
   PetscCall(MatDiagonalScale(A, x, x));
   PetscCall(MatDiagonalScale(sB, x, x));
   PetscCall(MatMultEqual(A, sB, 10, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in MatDiagonalScale");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NOTSAMETYPE, "Error in MatDiagonalScale");
 
   PetscCall(MatGetDiagonal(A, s1));
   PetscCall(MatGetDiagonal(sB, s2));
@@ -282,7 +282,7 @@ int main(int argc, char **args)
   PetscCall(MatSetRandom(B, rdm));
   PetscCall(MatMatMult(sA, B, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C));
   PetscCall(MatMatMultEqual(sA, B, C, 5 * n, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error: MatMatMult()");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error: MatMatMult()");
   PetscCall(MatDestroy(&C));
   PetscCall(MatDestroy(&B));
 
@@ -301,7 +301,7 @@ int main(int argc, char **args)
 
       PetscCall(MatGetFactor(sB, MATSOLVERPETSC, MAT_FACTOR_CHOLESKY, &sFactor));
       PetscCall(MatCholeskyFactorSymbolic(sFactor, sB, perm, &factinfo));
-    } else if (!doIcc) break;
+    } else if (doIcc == PETSC_FALSE) break;
     else { /* incomplete Cholesky factor */ factinfo.fill = 5.0;
       factinfo.levels                                     = lf;
 

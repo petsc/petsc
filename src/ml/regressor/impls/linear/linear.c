@@ -99,7 +99,7 @@ static PetscErrorCode PetscRegressorSetUp_Linear(PetscRegressor regressor)
   PetscFunctionBegin;
   PetscCall(MatGetSize(regressor->training, &M, &N));
 
-  if (linear->fit_intercept) {
+  if (linear->fit_intercept == PETSC_TRUE) {
     /* If we are fitting the intercept, we need to make A a composite matrix using MATCENTERING to preserve sparsity.
      * Though there might be some cases we don't want to do this for, depending on what kind of matrix is passed in. (Probably bad idea for dense?)
      * We will also need to ensure that the right-hand side passed to the KSP is also mean-centered, since we
@@ -125,7 +125,7 @@ static PetscErrorCode PetscRegressorSetUp_Linear(PetscRegressor regressor)
 
   PetscCall(VecDestroy(&linear->coefficients));
 
-  if (linear->use_ksp) {
+  if (linear->use_ksp == PETSC_TRUE) {
     PetscCheck(linear->type == REGRESSOR_LINEAR_OLS, PetscObjectComm((PetscObject)regressor), PETSC_ERR_ARG_WRONGSTATE, "KSP can be used to fit a linear regressor only when its type is OLS");
 
     if (!linear->ksp) PetscCall(PetscRegressorLinearGetKSP(regressor, &linear->ksp));
@@ -171,7 +171,7 @@ static PetscErrorCode PetscRegressorSetUp_Linear(PetscRegressor regressor)
     default:
       break;
     }
-    if (!linear->use_ksp) PetscCall(TaoBRGNSetRegularizerWeight(tao, regressor->regularizer_weight));
+    if (linear->use_ksp == PETSC_FALSE) PetscCall(TaoBRGNSetRegularizerWeight(tao, regressor->regularizer_weight));
     PetscCall(TaoSetFromOptions(tao));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -295,9 +295,9 @@ static PetscErrorCode PetscRegressorSetFromOptions_Linear(PetscRegressor regress
   PetscFunctionBegin;
   PetscOptionsHeadBegin(PetscOptionsObject, "PetscRegressor options for linear regressors");
   PetscCall(PetscOptionsBool("-regressor_linear_fit_intercept", "Calculate intercept for linear model", "PetscRegressorLinearSetFitIntercept", flg, &flg, &set));
-  if (set) PetscCall(PetscRegressorLinearSetFitIntercept(regressor, flg));
+  if (set == PETSC_TRUE) PetscCall(PetscRegressorLinearSetFitIntercept(regressor, flg));
   PetscCall(PetscOptionsBool("-regressor_linear_use_ksp", "Use KSP instead of TAO for linear model fitting problem", "PetscRegressorLinearSetFitIntercept", flg, &flg, &set));
-  if (set) PetscCall(PetscRegressorLinearSetUseKSP(regressor, flg));
+  if (set == PETSC_TRUE) PetscCall(PetscRegressorLinearSetUseKSP(regressor, flg));
   PetscCall(PetscOptionsEnum("-regressor_linear_type", "Linear regression method", "PetscRegressorLinearTypes", PetscRegressorLinearTypes, (PetscEnum)linear->type, (PetscEnum *)&linear->type, NULL));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -310,14 +310,14 @@ static PetscErrorCode PetscRegressorView_Linear(PetscRegressor regressor, PetscV
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "PetscRegressor Linear Type: %s\n", PetscRegressorLinearTypes[linear->type]));
     if (linear->ksp) {
       PetscCall(KSPView(linear->ksp, viewer));
       PetscCall(PetscViewerASCIIPrintf(viewer, "total KSP iterations: %" PetscInt_FMT "\n", linear->ksp_tot_its));
     }
-    if (linear->fit_intercept) PetscCall(PetscViewerASCIIPrintf(viewer, "Intercept=%g\n", (double)linear->intercept));
+    if (linear->fit_intercept == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "Intercept=%g\n", (double)linear->intercept));
     PetscCall(PetscViewerASCIIPopTab(viewer));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -455,11 +455,11 @@ static PetscErrorCode PetscRegressorFit_Linear(PetscRegressor regressor)
   PetscInt               m, N, istart, i, kspits;
 
   PetscFunctionBegin;
-  if (linear->use_ksp) PetscCall(PetscRegressorLinearGetKSP(regressor, &linear->ksp));
+  if (linear->use_ksp == PETSC_TRUE) PetscCall(PetscRegressorLinearGetKSP(regressor, &linear->ksp));
   ksp = linear->ksp;
 
   /* Solve the least-squares problem (previously set up in PetscRegressorSetUp_Linear()) without finding the intercept. */
-  if (linear->use_ksp) {
+  if (linear->use_ksp == PETSC_TRUE) {
     PetscCall(KSPSolve(ksp, linear->rhs, linear->coefficients));
     PetscCall(KSPGetIterationNumber(ksp, &kspits));
     linear->ksp_its += kspits;
@@ -469,7 +469,7 @@ static PetscErrorCode PetscRegressorFit_Linear(PetscRegressor regressor)
   }
 
   /* Calculate the intercept. */
-  if (linear->fit_intercept) {
+  if (linear->fit_intercept == PETSC_TRUE) {
     PetscCall(MatGetSize(regressor->training, NULL, &N));
     PetscCall(PetscMalloc1(N, &column_means_global));
     PetscCall(VecMean(regressor->target, &target_mean));

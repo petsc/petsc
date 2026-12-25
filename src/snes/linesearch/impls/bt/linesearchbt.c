@@ -24,7 +24,7 @@ PetscErrorCode SNESLineSearchBTSetAlpha(SNESLineSearch linesearch, PetscReal alp
   PetscFunctionBegin;
   PetscValidHeaderSpecific(linesearch, SNESLINESEARCH_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)linesearch, SNESLINESEARCHBT, &isbt));
-  if (isbt) bt->alpha = alpha;
+  if (isbt == PETSC_TRUE) bt->alpha = alpha;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -49,7 +49,7 @@ PetscErrorCode SNESLineSearchBTGetAlpha(SNESLineSearch linesearch, PetscReal *al
   PetscFunctionBegin;
   PetscValidHeaderSpecific(linesearch, SNESLINESEARCH_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)linesearch, SNESLINESEARCHBT, &isbt));
-  PetscCheck(isbt, PetscObjectComm((PetscObject)linesearch), PETSC_ERR_USER, "Not for type %s", ((PetscObject)linesearch)->type_name);
+  PetscCheck(isbt == PETSC_TRUE, PetscObjectComm((PetscObject)linesearch), PETSC_ERR_USER, "Not for type %s", ((PetscObject)linesearch)->type_name);
   *alpha = bt->alpha;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -150,7 +150,7 @@ static PetscErrorCode SNESLineSearchApply_BT(SNESLineSearch linesearch)
     }
     PetscCall(SNESLineSearchMonitor(linesearch));
 
-    if (!PetscIsInfOrNanReal(g)) break;
+    if (PetscIsInfOrNanReal(g) == PETSC_FALSE) break;
     if (monitor) {
       PetscCall(PetscViewerASCIIAddTab(monitor, ((PetscObject)linesearch)->tablevel));
       PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: objective function at lambdas = %g is infinity or NaN, cutting lambda\n", (double)lambda));
@@ -213,7 +213,7 @@ static PetscErrorCode SNESLineSearchApply_BT(SNESLineSearch linesearch)
         SNESLineSearchCheckFunctionDomainError(snes, linesearch, gnorm);
         g = 0.5 * PetscSqr(gnorm);
       }
-      if (PetscIsInfOrNanReal(g)) {
+      if (PetscIsInfOrNanReal(g) == PETSC_TRUE) {
         PetscCall(SNESLineSearchSetReason(linesearch, SNES_LINESEARCH_FAILED_NANORINF));
         PetscCall(PetscInfo(snes, "Aborted due to infinity or NaN in function evaluation\n"));
         PetscFunctionReturn(PETSC_SUCCESS);
@@ -321,11 +321,11 @@ static PetscErrorCode SNESLineSearchApply_BT(SNESLineSearch linesearch)
   /* postcheck */
   PetscCall(SNESLineSearchSetLambda(linesearch, lambda));
   PetscCall(SNESLineSearchPostCheck(linesearch, X, Y, W, &changed_y, &changed_w));
-  if (changed_y) {
-    if (!changed_w) PetscCall(VecWAXPY(W, -lambda, Y, X));
+  if (changed_y == PETSC_TRUE) {
+    if (changed_w == PETSC_FALSE) PetscCall(VecWAXPY(W, -lambda, Y, X));
     if (linesearch->ops->viproject) PetscCall((*linesearch->ops->viproject)(snes, W));
   }
-  if (changed_y || changed_w || objective) { /* recompute the function norm if the step has changed or the objective isn't the norm */
+  if (changed_y == PETSC_TRUE || changed_w == PETSC_TRUE || objective) { /* recompute the function norm if the step has changed or the objective isn't the norm */
     PetscCall((*linesearch->ops->snesfunc)(snes, W, G));
     if (linesearch->ops->vinorm) {
       gnorm = fnorm;
@@ -352,7 +352,7 @@ static PetscErrorCode SNESLineSearchView_BT(SNESLineSearch linesearch, PetscView
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     if (linesearch->order == SNES_LINESEARCH_ORDER_CUBIC) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  interpolation: cubic\n"));
     } else if (linesearch->order == SNES_LINESEARCH_ORDER_QUADRATIC) {

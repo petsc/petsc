@@ -156,7 +156,7 @@ int main(int argc, char **argv)
      Optionally allow user-provided preconditioner
    */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-user_precond", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     KSP ksp;
     PC  pc;
     PetscCall(SNESGetKSP(snes, &ksp));
@@ -194,7 +194,7 @@ int main(int argc, char **argv)
   PetscCall(SNESGetLineSearch(snes, &linesearch));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-post_check_iterates", &post_check));
 
-  if (post_check) {
+  if (post_check == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Activating post step checking routine\n"));
     PetscCall(SNESLineSearchSetPostCheck(linesearch, PostCheck, &checkP));
     PetscCall(VecDuplicate(x, &checkP.last_step));
@@ -206,13 +206,13 @@ int main(int argc, char **argv)
   }
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-post_setsubksp", &post_setsubksp));
-  if (post_setsubksp) {
+  if (post_setsubksp == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Activating post setsubksp\n"));
     PetscCall(SNESLineSearchSetPostCheck(linesearch, PostSetSubKSP, &checkP1));
   }
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-pre_check_iterates", &pre_check));
-  if (pre_check) {
+  if (pre_check == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Activating pre step checking routine\n"));
     PetscCall(SNESLineSearchSetPreCheck(linesearch, PreCheck, &checkP));
   }
@@ -257,7 +257,7 @@ int main(int argc, char **argv)
   */
   PetscCall(DMDAVecRestoreArray(ctx.da, F, &FF));
   PetscCall(DMDAVecRestoreArray(ctx.da, U, &UU));
-  if (viewinitial) {
+  if (viewinitial == PETSC_TRUE) {
     PetscCall(VecView(U, NULL));
     PetscCall(VecView(F, NULL));
   }
@@ -287,7 +287,7 @@ int main(int argc, char **argv)
   PetscCall(VecAXPY(x, none, U));
   PetscCall(VecNorm(x, NORM_2, &norm));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Norm of error %g Iterations %" PetscInt_FMT "\n", (double)norm, its));
-  if (ctx.sjerr) {
+  if (ctx.sjerr == PETSC_TRUE) {
     SNESType snestype;
     PetscCall(SNESGetType(snes, &snestype));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "SNES Type %s\n", snestype));
@@ -298,7 +298,7 @@ int main(int argc, char **argv)
      are no longer needed.
   */
   PetscCall(PetscViewerDestroy(&monP.viewer));
-  if (post_check) PetscCall(VecDestroy(&checkP.last_step));
+  if (post_check == PETSC_TRUE) PetscCall(VecDestroy(&checkP.last_step));
   PetscCall(VecDestroy(&x));
   PetscCall(VecDestroy(&r));
   PetscCall(VecDestroy(&U));
@@ -432,7 +432,7 @@ PetscErrorCode FormJacobian(SNES snes, Vec x, Mat jac, Mat B, PetscCtx ctx)
   DM              da = user->da;
 
   PetscFunctionBeginUser;
-  if (user->sjerr) {
+  if (user->sjerr == PETSC_TRUE) {
     PetscCall(SNESSetJacobianDomainError(snes));
     PetscFunctionReturn(PETSC_SUCCESS);
   }

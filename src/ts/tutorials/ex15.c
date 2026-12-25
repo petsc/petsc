@@ -325,7 +325,7 @@ PetscErrorCode FormIJacobian(TS ts, PetscReal t, Vec U, Vec Udot, PetscReal a, M
     PetscCall(MatAssemblyEnd(J, MAT_FINAL_ASSEMBLY));
   }
 
-  if (user->viewJacobian) {
+  if (user->viewJacobian == PETSC_TRUE) {
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)Jpre), "Jpre:\n"));
     PetscCall(MatView(Jpre, PETSC_VIEWER_STDOUT_WORLD));
   }

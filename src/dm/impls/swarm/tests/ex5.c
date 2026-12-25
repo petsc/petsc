@@ -385,7 +385,7 @@ static PetscErrorCode InitializeSolveAndSwarm(TS ts, PetscBool useInitial)
   PetscFunctionBeginUser;
   PetscCall(TSGetDM(ts, &sw));
   PetscCall(DMGetApplicationContext(sw, &user));
-  if (useInitial) {
+  if (useInitial == PETSC_TRUE) {
     PetscReal v0[1] = {1.};
 
     PetscCall(DMSwarmInitializeCoordinates(sw));
@@ -398,13 +398,13 @@ static PetscErrorCode InitializeSolveAndSwarm(TS ts, PetscBool useInitial)
   PetscCall(TSRHSSplitGetIS(ts, "momentum", &isv));
   PetscCall(DMSwarmCreateGlobalVectorFromField(sw, DMSwarmPICField_coor, &gc));
   PetscCall(DMSwarmCreateGlobalVectorFromField(sw, "initCoordinates", &gc0));
-  if (useInitial) PetscCall(VecCopy(gc, gc0));
+  if (useInitial == PETSC_TRUE) PetscCall(VecCopy(gc, gc0));
   PetscCall(VecISCopy(u, isx, SCATTER_FORWARD, gc));
   PetscCall(DMSwarmDestroyGlobalVectorFromField(sw, DMSwarmPICField_coor, &gc));
   PetscCall(DMSwarmDestroyGlobalVectorFromField(sw, "initCoordinates", &gc0));
   PetscCall(DMSwarmCreateGlobalVectorFromField(sw, "velocity", &gv));
   PetscCall(DMSwarmCreateGlobalVectorFromField(sw, "initVelocity", &gv0));
-  if (useInitial) PetscCall(VecCopy(gv, gv0));
+  if (useInitial == PETSC_TRUE) PetscCall(VecCopy(gv, gv0));
   PetscCall(VecISCopy(u, isv, SCATTER_FORWARD, gv));
   PetscCall(DMSwarmDestroyGlobalVectorFromField(sw, "velocity", &gv));
   PetscCall(DMSwarmDestroyGlobalVectorFromField(sw, "initVelocity", &gv0));
@@ -459,7 +459,7 @@ static PetscErrorCode ComputeError(TS ts, Vec U, Vec E)
       e[(p * 2 + 0) * dim + d] = x[d] - xe[d];
       e[(p * 2 + 1) * dim + d] = v[d] - ve[d];
     }
-    if (user->error) {
+    if (user->error == PETSC_TRUE) {
       const PetscReal en   = 0.5 * DMPlex_DotRealD_Internal(dim, v, v);
       const PetscReal exen = 0.5 * PetscSqr(v0);
       PetscCall(PetscPrintf(comm, "t %.4g: p%" PetscInt_FMT " error [%.2f %.2f] sol [(%.6lf %.6lf) (%.6lf %.6lf)] exact [(%.6lf %.6lf) (%.6lf %.6lf)] energy/exact energy %g / %g (%.10lf%%)\n", (double)t, p, (double)DMPlex_NormD_Internal(dim, &e[(p * 2 + 0) * dim]), (double)DMPlex_NormD_Internal(dim, &e[(p * 2 + 1) * dim]), (double)x[0], (double)x[1], (double)v[0], (double)v[1], (double)xe[0], (double)xe[1], (double)ve[0], (double)ve[1], (double)en, (double)exen, (double)(PetscAbsReal(exen - en) * 100. / exen)));

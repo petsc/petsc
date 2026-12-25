@@ -78,7 +78,7 @@ static PetscErrorCode PCMPICommsDestroy(void)
   PetscMPIInt size, rank, i;
 
   PetscFunctionBegin;
-  if (!PCMPICommSet) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PCMPICommSet == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   for (i = 0; i < size; i++) {
@@ -101,7 +101,7 @@ static PetscErrorCode PCMPICreate(PC pc)
 
   PetscFunctionBegin;
   PCMPIServerInSolve = PETSC_TRUE;
-  if (!PCMPICommSet) PetscCall(PCMPICommsCreate());
+  if (PCMPICommSet == PETSC_FALSE) PetscCall(PCMPICommsCreate());
   PetscCallMPI(MPI_Comm_size(comm, &size));
   if (pc) {
     if (size == 1) PetscCall(PetscPrintf(PETSC_COMM_SELF, "Warning: Running KSP type of MPI on a one rank MPI run, this will be less efficient then not using this type\n"));
@@ -188,13 +188,13 @@ static PetscErrorCode PCMPISetMat(PC pc)
     PetscCall(MatGetBlockSize(sA, &bs));
     matproperties[2] = bs;
     PetscCall(MatIsSymmetricKnown(sA, &isset, &issymmetric));
-    matproperties[3] = !isset ? 0 : (issymmetric ? 1 : 2);
+    matproperties[3] = isset == PETSC_FALSE ? 0 : (issymmetric == PETSC_TRUE ? 1 : 2);
     PetscCall(MatIsHermitianKnown(sA, &isset, &ishermitian));
-    matproperties[4] = !isset ? 0 : (ishermitian ? 1 : 2);
+    matproperties[4] = isset == PETSC_FALSE ? 0 : (ishermitian == PETSC_TRUE ? 1 : 2);
     PetscCall(MatIsSPDKnown(sA, &isset, &isspd));
-    matproperties[5] = !isset ? 0 : (isspd ? 1 : 2);
+    matproperties[5] = isset == PETSC_FALSE ? 0 : (isspd == PETSC_TRUE ? 1 : 2);
     PetscCall(MatIsStructurallySymmetricKnown(sA, &isset, &isstructurallysymmetric));
-    matproperties[6] = !isset ? 0 : (isstructurallysymmetric ? 1 : 2);
+    matproperties[6] = isset == PETSC_FALSE ? 0 : (isstructurallysymmetric == PETSC_TRUE ? 1 : 2);
     /* Created Mat gets prefix of input Mat PLUS the mpi_linear_solver_server_ portion */
     PetscCall(MatGetOptionsPrefix(sA, &prefix));
     PetscCall(PetscStrallocpy(prefix, &cprefix));
@@ -223,7 +223,7 @@ static PetscErrorCode PCMPISetMat(PC pc)
   /* copy over the matrix nonzero structure and values */
   if (pc) {
     PetscCall(MatGetRowIJ(sA, 0, PETSC_FALSE, PETSC_FALSE, NULL, &IA, &JA, NULL));
-    if (!PCMPIServerUseShmget) {
+    if (PCMPIServerUseShmget == PETSC_FALSE) {
       NZ      = km->NZ;
       NZdispl = km->NZdispl;
       PetscCall(PetscLayoutGetRanges(layout, &range));
@@ -256,7 +256,7 @@ static PetscErrorCode PCMPISetMat(PC pc)
   PetscCall(MatSetSizes(A, m, n, matproperties[0], matproperties[1]));
   PetscCall(MatSetType(A, MATMPIAIJ));
 
-  if (!PCMPIServerUseShmget) {
+  if (PCMPIServerUseShmget == PETSC_FALSE) {
     PetscCallMPI(MPI_Scatter(NZ, 1, MPIU_INT, &nz, 1, MPIU_INT, 0, comm));
     PetscCall(PetscMalloc3(n + 1, &ia, nz, &ja, nz, &a));
     PetscCallMPI(MPIU_Scatterv(IA, sendcounti, displi, MPIU_INT, (void *)ia, n + 1, MPIU_INT, 0, comm));
@@ -290,11 +290,11 @@ static PetscErrorCode PCMPISetMat(PC pc)
   if (matproperties[5]) PetscCall(MatSetOption(A, MAT_SPD, matproperties[5] == 1 ? PETSC_TRUE : PETSC_FALSE));
   if (matproperties[6]) PetscCall(MatSetOption(A, MAT_STRUCTURALLY_SYMMETRIC, matproperties[6] == 1 ? PETSC_TRUE : PETSC_FALSE));
 
-  if (!PCMPIServerUseShmget) PetscCall(PetscFree3(ia, ja, a));
+  if (PCMPIServerUseShmget == PETSC_FALSE) PetscCall(PetscFree3(ia, ja, a));
   PetscCall(KSPSetOperators(ksp, A, A));
   if (!ksp->vec_sol) PetscCall(MatCreateVecs(A, &ksp->vec_sol, &ksp->vec_rhs));
   PetscCall(PetscLogStagePop());
-  if (pc && !PCMPIServerUseShmget) { /* needed for scatterv/gatherv of rhs and solution */
+  if (pc && PCMPIServerUseShmget == PETSC_FALSE) { /* needed for scatterv/gatherv of rhs and solution */
     const PetscInt *range;
 
     PetscCall(VecGetOwnershipRanges(ksp->vec_sol, &range));
@@ -338,7 +338,7 @@ static PetscErrorCode PCMPIUpdateMatValues(PC pc)
   PCMPIMatCounts[size - 1]++;
   PetscCall(KSPGetOperators(ksp, NULL, &A));
   PetscCall(PetscLogEventBegin(EventServerDistMPI, NULL, NULL, NULL, NULL));
-  if (!PCMPIServerUseShmget) {
+  if (PCMPIServerUseShmget == PETSC_FALSE) {
     PetscInt petsc_nz;
 
     PetscCall(MatMPIAIJGetNumberNonzeros(A, &nz));
@@ -360,16 +360,16 @@ static PetscErrorCode PCMPIUpdateMatValues(PC pc)
     PetscCall(MatRestoreRowIJ(sA, 0, PETSC_FALSE, PETSC_FALSE, NULL, &IA, NULL, NULL));
 
     PetscCall(MatIsSymmetricKnown(sA, &isset, &issymmetric));
-    matproperties[0] = !isset ? 0 : (issymmetric ? 1 : 2);
+    matproperties[0] = isset == PETSC_FALSE ? 0 : (issymmetric == PETSC_TRUE ? 1 : 2);
     PetscCall(MatIsHermitianKnown(sA, &isset, &ishermitian));
-    matproperties[1] = !isset ? 0 : (ishermitian ? 1 : 2);
+    matproperties[1] = isset == PETSC_FALSE ? 0 : (ishermitian == PETSC_TRUE ? 1 : 2);
     PetscCall(MatIsSPDKnown(sA, &isset, &isspd));
-    matproperties[2] = !isset ? 0 : (isspd ? 1 : 2);
+    matproperties[2] = isset == PETSC_FALSE ? 0 : (isspd == PETSC_TRUE ? 1 : 2);
     PetscCall(MatIsStructurallySymmetricKnown(sA, &isset, &isstructurallysymmetric));
-    matproperties[3] = !isset ? 0 : (isstructurallysymmetric ? 1 : 2);
+    matproperties[3] = isset == PETSC_FALSE ? 0 : (isstructurallysymmetric == PETSC_TRUE ? 1 : 2);
   }
   PetscCall(MatUpdateMPIAIJWithArray(A, a));
-  if (!PCMPIServerUseShmget) PetscCall(PetscFree(a));
+  if (PCMPIServerUseShmget == PETSC_FALSE) PetscCall(PetscFree(a));
   PetscCallMPI(MPI_Bcast(matproperties, 4, MPIU_INT, 0, comm));
   /* if any of these properties was previously set and is now not set this will result in incorrect properties in A since there is no way to unset a property */
   if (matproperties[0]) PetscCall(MatSetOption(A, MAT_SYMMETRIC, matproperties[0] == 1 ? PETSC_TRUE : PETSC_FALSE));
@@ -410,7 +410,7 @@ static PetscErrorCode PCMPISolve(PC pc, Vec B, Vec X)
   }
   PetscCall(VecGetLocalSize(ksp->vec_rhs, &n));
   PetscCall(PetscLogEventBegin(EventServerDistMPI, NULL, NULL, NULL, NULL));
-  if (!PCMPIServerUseShmget) {
+  if (PCMPIServerUseShmget == PETSC_FALSE) {
     PetscCall(VecGetArray(ksp->vec_rhs, &b));
     if (pc) PetscCall(VecGetArrayRead(B, &sb));
     PetscCallMPI(MPIU_Scatterv(sb, pc ? km->sendcount : NULL, pc ? km->displ : NULL, MPIU_SCALAR, b, n, MPIU_SCALAR, 0, comm));
@@ -442,11 +442,11 @@ static PetscErrorCode PCMPISolve(PC pc, Vec B, Vec X)
   PCMPIIterations[size - 1] += its;
   // TODO: send iterations up to outer KSP
 
-  if (PCMPIServerUseShmget) PetscCall(PetscShmgetUnmapAddresses(2, addr));
+  if (PCMPIServerUseShmget == PETSC_TRUE) PetscCall(PetscShmgetUnmapAddresses(2, addr));
 
   /* gather solution */
   PetscCall(PetscLogEventBegin(EventServerDistMPI, NULL, NULL, NULL, NULL));
-  if (!PCMPIServerUseShmget) {
+  if (PCMPIServerUseShmget == PETSC_FALSE) {
     PetscCall(VecGetArrayRead(ksp->vec_sol, &x));
     if (pc) PetscCall(VecGetArray(X, &sx));
     PetscCallMPI(MPIU_Gatherv(x, n, MPIU_SCALAR, sx, pc ? km->sendcount : NULL, pc ? km->displ : NULL, MPIU_SCALAR, 0, comm));
@@ -488,14 +488,14 @@ static PetscErrorCode PCMPIServerBroadcastRequest(PCMPICommand request)
 
   PetscFunctionBegin;
 #if PetscDefined(HAVE_PTHREAD_MUTEX)
-  if (PCMPIServerUseShmget) {
+  if (PCMPIServerUseShmget == PETSC_TRUE) {
     for (PetscMPIInt i = 1; i < PetscGlobalSize; i++) pthread_mutex_unlock(&PCMPIServerLocks[i]);
   }
 #endif
   PetscCallMPI(MPI_Bcast(&request, 1, MPIU_ENUM, 0, MPI_COMM_WORLD));
   /* next line ensures the sender has already taken the lock */
 #if PetscDefined(HAVE_PTHREAD_MUTEX)
-  if (PCMPIServerUseShmget) {
+  if (PCMPIServerUseShmget == PETSC_TRUE) {
     PetscCallMPI(MPI_Reduce(&dummy1, &dummy2, 1, MPI_INT, MPI_SUM, 0, PC_MPI_COMM_WORLD));
     for (PetscMPIInt i = 1; i < PetscGlobalSize; i++) pthread_mutex_lock(&PCMPIServerLocks[i]);
   }
@@ -569,7 +569,7 @@ PetscErrorCode PCMPIServerBegin(void)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-mpi_linear_solver_server_use_shared_memory", &PCMPIServerUseShmget, NULL));
 
   PetscCallMPI(MPI_Comm_rank(PC_MPI_COMM_WORLD, &rank));
-  if (PCMPIServerUseShmget) {
+  if (PCMPIServerUseShmget == PETSC_TRUE) {
 #if PetscDefined(HAVE_PTHREAD_MUTEX)
     PetscMPIInt size;
 
@@ -611,11 +611,11 @@ PetscErrorCode PCMPIServerBegin(void)
 
     // TODO: can we broadcast the number of active ranks here so only the correct subset of processes waits on the later scatters?
 #if PetscDefined(HAVE_PTHREAD_MUTEX)
-    if (PCMPIServerUseShmget) pthread_mutex_lock(&PCMPIServerLocks[PetscGlobalRank]);
+    if (PCMPIServerUseShmget == PETSC_TRUE) pthread_mutex_lock(&PCMPIServerLocks[PetscGlobalRank]);
 #endif
     PetscCallMPI(MPI_Bcast(&request, 1, MPIU_ENUM, 0, PC_MPI_COMM_WORLD));
 #if PetscDefined(HAVE_PTHREAD_MUTEX)
-    if (PCMPIServerUseShmget) {
+    if (PCMPIServerUseShmget == PETSC_TRUE) {
       /* next line ensures PetscGlobalRank has locked before rank 0 can take the lock back */
       PetscCallMPI(MPI_Reduce(&dummy1, &dummy2, 1, MPI_INT, MPI_SUM, 0, PC_MPI_COMM_WORLD));
       pthread_mutex_unlock(&PCMPIServerLocks[PetscGlobalRank]);
@@ -641,7 +641,7 @@ PetscErrorCode PCMPIServerBegin(void)
       PetscCall(PCMPIDestroy(NULL));
       break;
     case PCMPI_EXIT:
-      if (PCMPIServerUseShmget) PetscCall(PetscShmgetUnmapAddresses(1, (void **)&PCMPIServerLocks));
+      if (PCMPIServerUseShmget == PETSC_TRUE) PetscCall(PetscShmgetUnmapAddresses(1, (void **)&PCMPIServerLocks));
       PetscCall(PetscFinalize());
       exit(0); /* not sure if this is a good idea, but cannot return because it will run users main program */
       break;
@@ -674,7 +674,7 @@ PetscErrorCode PCMPIServerEnd(void)
 
     PetscCall(PetscShmgetAddressesFinalize());
     PetscCall(PCMPIServerBroadcastRequest(PCMPI_EXIT));
-    if (PCMPIServerUseShmget) PetscCall(PetscShmgetUnmapAddresses(1, (void **)&PCMPIServerLocks));
+    if (PCMPIServerUseShmget == PETSC_TRUE) PetscCall(PetscShmgetUnmapAddresses(1, (void **)&PCMPIServerLocks));
     PETSC_COMM_WORLD = MPI_COMM_WORLD; /* could use PC_MPI_COMM_WORLD */
     PetscOptionsBegin(PETSC_COMM_SELF, NULL, "MPI linear solver server options", NULL);
     PetscCall(PetscOptionsViewer("-mpi_linear_solver_server_view", "View information about system solved with the server", "PCMPI", &viewer, &format, NULL));
@@ -683,7 +683,7 @@ PetscErrorCode PCMPIServerEnd(void)
       PetscBool isascii;
 
       PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-      if (isascii) {
+      if (isascii == PETSC_TRUE) {
         PetscMPIInt size;
         PetscMPIInt i;
 
@@ -698,7 +698,7 @@ PetscErrorCode PCMPIServerEnd(void)
             PetscCall(PetscViewerASCIIPrintf(viewer, "     %d               %" PetscInt_FMT "            %" PetscInt_FMT "           %" PetscInt_FMT "            %" PetscInt_FMT "            %" PetscInt_FMT "\n", i + 1, PCMPISolveCounts[i], PCMPIMatCounts[i], PCMPIKSPCounts[i], PCMPISizes[i] / PCMPISolveCounts[i], PCMPIIterations[i] / PCMPISolveCounts[i]));
           }
         }
-        PetscCall(PetscViewerASCIIPrintf(viewer, "MPI linear solver server %susing shared memory\n", PCMPIServerUseShmget ? "" : "not "));
+        PetscCall(PetscViewerASCIIPrintf(viewer, "MPI linear solver server %susing shared memory\n", PCMPIServerUseShmget == PETSC_TRUE ? "" : "not "));
       }
       PetscCall(PetscViewerDestroy(&viewer));
     }
@@ -823,8 +823,8 @@ static PetscErrorCode PCSetUp_MPI(PC pc)
   PetscCheck(rank == 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "PCMPI can only be used from 0th rank of MPI_COMM_WORLD. Perhaps a missing -mpi_linear_solver_server?");
   PetscCallMPI(MPI_Comm_size(MPI_COMM_WORLD, &size));
 
-  if (!pc->setupcalled) {
-    if (!km->alwaysuseserver) {
+  if (pc->setupcalled == PETSC_FALSE) {
+    if (km->alwaysuseserver == PETSC_FALSE) {
       PetscInt n;
       Mat      sA;
       /* short circuit for small systems */
@@ -846,7 +846,7 @@ static PetscErrorCode PCSetUp_MPI(PC pc)
   }
   if (pc->flag == DIFFERENT_NONZERO_PATTERN) newmatrix = PETSC_TRUE;
 
-  if (newmatrix) {
+  if (newmatrix == PETSC_TRUE) {
     PetscCall(PetscInfo(pc, "New matrix or matrix has changed nonzero structure\n"));
     PetscCall(PCMPIServerBroadcastRequest(PCMPI_SET_MAT));
     PetscCall(PCMPISetMat(pc));

@@ -14,10 +14,10 @@ int main(int argc, char **argv)
   PetscCall(PetscInitialize(&argc, &argv, NULL, help));
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-expl_type", expltype, sizeof(expltype), &flg));
-  if (flg) PetscCall(PetscStrallocpy(expltype, &etype));
+  if (flg == PETSC_TRUE) PetscCall(PetscStrallocpy(expltype, &etype));
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", filename, sizeof(filename), &flg));
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-bs", &bs, NULL));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     PetscInt  M = 13, N = 6;
     PetscBool sbaij;
 
@@ -27,7 +27,7 @@ int main(int argc, char **argv)
     PetscCall(MatSetBlockSize(A, bs));
     PetscCall(MatSetRandom(A, NULL));
     PetscCall(PetscStrcmp(etype, MATSBAIJ, &sbaij));
-    if (sbaij) {
+    if (sbaij == PETSC_TRUE) {
       Mat At;
       PetscCall(MatTranspose(A, MAT_INITIAL_MATRIX, &At));
       PetscCall(MatAXPY(A, 1.0, At, DIFFERENT_NONZERO_PATTERN));
@@ -51,7 +51,7 @@ int main(int argc, char **argv)
   PetscCall(MatViewFromOptions(Ae, NULL, "-view_expl"));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-check", &check, NULL));
-  if (check) {
+  if (check == PETSC_TRUE) {
     Mat       A2;
     PetscReal err, tol = PETSC_SMALL;
 

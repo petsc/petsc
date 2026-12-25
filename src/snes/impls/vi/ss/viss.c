@@ -226,7 +226,7 @@ static PetscErrorCode SNESSolve_VINEWTONSSLS(SNES snes)
 
   PetscCall(SNESVIProjectOntoBounds(snes, X));
   PetscCall(SNESComputeFunction(snes, X, vi->phi));
-  if (snes->functiondomainerror) { /* this is wrong because functiondomainerror is not collective */
+  if (snes->functiondomainerror == PETSC_TRUE) { /* this is wrong because functiondomainerror is not collective */
     snes->reason              = SNES_DIVERGED_FUNCTION_DOMAIN;
     snes->functiondomainerror = PETSC_FALSE;
     sdm->ops->computefunction = vi->computeuserfunction;
@@ -304,7 +304,7 @@ static PetscErrorCode SNESSolve_VINEWTONSSLS(SNES snes)
     PetscCall(SNESLineSearchGetNorms(snes->linesearch, &xnorm, &gnorm, &ynorm));
     PetscCall(PetscInfo(snes, "fnorm=%18.16e, gnorm=%18.16e, ynorm=%18.16e, lssucceed=%d\n", (double)vi->phinorm, (double)gnorm, (double)ynorm, (int)lssucceed));
     if (snes->reason == SNES_DIVERGED_FUNCTION_COUNT) break;
-    if (snes->functiondomainerror) {
+    if (snes->functiondomainerror == PETSC_TRUE) {
       snes->reason              = SNES_DIVERGED_FUNCTION_DOMAIN;
       snes->functiondomainerror = PETSC_FALSE;
       sdm->ops->computefunction = vi->computeuserfunction;
@@ -315,7 +315,7 @@ static PetscErrorCode SNESSolve_VINEWTONSSLS(SNES snes)
         PetscBool ismin;
         snes->reason = SNES_DIVERGED_LINE_SEARCH;
         PetscCall(SNESVICheckLocalMin_Private(snes, snes->jacobian, vi->phi, X, gnorm, &ismin));
-        if (ismin) snes->reason = SNES_DIVERGED_LOCAL_MIN;
+        if (ismin == PETSC_TRUE) snes->reason = SNES_DIVERGED_LOCAL_MIN;
         break;
       }
     }

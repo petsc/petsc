@@ -101,6 +101,6 @@ PetscErrorCode VecView_GLVis(Vec U, PetscViewer viewer)
     }
     PetscCall(PetscViewerGLVisRestoreWindow_Internal(viewer, i, &view));
   }
-  if (pause) PetscCall(PetscViewerGLVisPause_Internal(viewer));
+  if (pause == PETSC_TRUE) PetscCall(PetscViewerGLVisPause_Internal(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

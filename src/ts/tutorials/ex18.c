@@ -101,7 +101,7 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
   PetscCall(PetscOptionsReal("-inflow_state", "The inflow state", "ex18.c", options->inflowState, &options->inflowState, NULL));
   d = 2;
   PetscCall(PetscOptionsRealArray("-source_loc", "The source location", "ex18.c", options->source, &d, &flg));
-  PetscCheck(!flg || d == 2, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must give dim coordinates for the source location, not %" PetscInt_FMT, d);
+  PetscCheck(flg == PETSC_FALSE || d == 2, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must give dim coordinates for the source location, not %" PetscInt_FMT, d);
   PetscOptionsEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -121,7 +121,7 @@ static PetscErrorCode ProcessMonitorOptions(MPI_Comm comm, AppCtx *options)
       PetscBool match;
 
       PetscCall(PetscStrcasecmp(names[f], func->name, &match));
-      if (match) break;
+      if (match == PETSC_TRUE) break;
     }
     PetscCheck(func, comm, PETSC_ERR_USER, "No known functional '%s'", names[f]);
     options->monitorFuncs[f] = func;
@@ -656,10 +656,10 @@ static PetscErrorCode SetupBC(DM dm, AppCtx *user)
     PetscBool isImplicit = PETSC_FALSE;
 
     PetscCall(PetscOptionsHasName(NULL, "", "-use_implicit", &isImplicit));
-    if (user->velocityDist == VEL_CONSTANT && !isImplicit) user->initialGuess[0] = exactFuncs[0];
+    if (user->velocityDist == VEL_CONSTANT && isImplicit == PETSC_FALSE) user->initialGuess[0] = exactFuncs[0];
   }
   PetscCall(PetscOptionsHasName(NULL, NULL, "-dmts_check", &check));
-  if (check) {
+  if (check == PETSC_TRUE) {
     user->initialGuess[0] = exactFuncs[0];
     user->initialGuess[1] = exactFuncs[1];
   }
@@ -674,7 +674,7 @@ static PetscErrorCode SetupBC(DM dm, AppCtx *user)
     PetscCall(DMAddBoundary(dm, DM_BC_ESSENTIAL, "wall", label, 1, &id, 0, 0, NULL, (PetscVoidFn *)exactFuncs[0], NULL, user, NULL));
   }
   PetscCall(DMGetLabel(dm, "Face Sets", &label));
-  if (label && user->useFV) {
+  if (label && user->useFV == PETSC_TRUE) {
     const PetscInt inflowids[] = {100, 200, 300}, outflowids[] = {101};
 
     PetscCall(DMAddBoundary(dm, DM_BC_NATURAL_RIEMANN, "inflow", label, PETSC_STATIC_ARRAY_LENGTH(inflowids), inflowids, 1, 0, NULL, (PetscVoidFn *)advect_inflow, NULL, user, NULL));
@@ -764,7 +764,7 @@ static PetscErrorCode SetupDiscretization(DM dm, AppCtx *user)
   PetscCall(PetscFVSetQuadrature(fv, q));
 
   PetscCall(DMSetField(dm, 0, NULL, (PetscObject)fe[0]));
-  if (user->useFV) PetscCall(DMSetField(dm, 1, NULL, (PetscObject)fv));
+  if (user->useFV == PETSC_TRUE) PetscCall(DMSetField(dm, 1, NULL, (PetscObject)fv));
   else PetscCall(DMSetField(dm, 1, NULL, (PetscObject)fe[1]));
   PetscCall(DMCreateDS(dm));
   PetscCall(SetupProblem(dm, user));
@@ -789,7 +789,7 @@ static PetscErrorCode CreateDM(MPI_Comm comm, AppCtx *user, DM *dm)
   /* Handle refinement, etc. */
   PetscCall(DMSetFromOptions(*dm));
   /* Construct ghost cells */
-  if (user->useFV) {
+  if (user->useFV == PETSC_TRUE) {
     DM gdm;
 
     PetscCall(DMPlexConstructGhostCells(*dm, NULL, NULL, &gdm));
@@ -1028,11 +1028,11 @@ int main(int argc, char **argv)
 
   PetscCall(DMCreateGlobalVector(dm, &u));
   PetscCall(PetscObjectSetName((PetscObject)u, "solution"));
-  if (user.useFV) {
+  if (user.useFV == PETSC_TRUE) {
     PetscBool isImplicit = PETSC_FALSE;
 
     PetscCall(PetscOptionsHasName(NULL, "", "-use_implicit", &isImplicit));
-    if (isImplicit) {
+    if (isImplicit == PETSC_TRUE) {
       PetscCall(DMTSSetIFunctionLocal(dm, DMPlexTSComputeIFunctionFEM, &user));
       PetscCall(DMTSSetIJacobianLocal(dm, DMPlexTSComputeIJacobianFEM, &user));
     }
@@ -1043,7 +1043,7 @@ int main(int argc, char **argv)
     PetscCall(DMTSSetIFunctionLocal(dm, DMPlexTSComputeIFunctionFEM, &user));
     PetscCall(DMTSSetIJacobianLocal(dm, DMPlexTSComputeIJacobianFEM, &user));
   }
-  if (user.useFV) PetscCall(TSMonitorSet(ts, MonitorFunctionals, &user, NULL));
+  if (user.useFV == PETSC_TRUE) PetscCall(TSMonitorSet(ts, MonitorFunctionals, &user, NULL));
   PetscCall(TSSetMaxSteps(ts, 1));
   PetscCall(TSSetMaxTime(ts, 2.0));
   PetscCall(TSSetTimeStep(ts, 0.01));
@@ -1051,7 +1051,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetFromOptions(ts));
 
   PetscCall(DMProjectFunction(dm, 0.0, user.initialGuess, ctxs, INSERT_VALUES, u));
-  if (user.useFV) PetscCall(SetInitialConditionFVM(dm, u, 1, user.initialGuess[1], ctxs[1]));
+  if (user.useFV == PETSC_TRUE) PetscCall(SetInitialConditionFVM(dm, u, 1, user.initialGuess[1], ctxs[1]));
   PetscCall(VecViewFromOptions(u, NULL, "-init_vec_view"));
   PetscCall(TSGetTime(ts, &t));
   t0 = t;

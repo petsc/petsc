@@ -126,7 +126,7 @@ PETSC_INTERN PetscErrorCode MatConvert_MPIAIJ_MPIAIJCRL(Mat A, MatType type, Mat
   B->ops->mult        = MatMult_AIJCRL;
 
   /* If A has already been assembled, compute the permutation. */
-  if (A->assembled) PetscCall(MatMPIAIJCRL_create_aijcrl(B));
+  if (A->assembled == PETSC_TRUE) PetscCall(MatMPIAIJCRL_create_aijcrl(B));
   PetscCall(PetscObjectChangeTypeName((PetscObject)B, MATMPIAIJCRL));
   *newmat = B;
   PetscFunctionReturn(PETSC_SUCCESS);

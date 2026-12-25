@@ -20,17 +20,17 @@ static inline PetscErrorCode ISGetTypeID_Private(IS is, ISTypeID *id)
   PetscFunctionBegin;
   *id = IS_INVALID;
   PetscCall(PetscObjectTypeCompare((PetscObject)is, ISGENERAL, &same));
-  if (same) {
+  if (same == PETSC_TRUE) {
     *id = IS_GENERAL;
     goto functionend;
   }
   PetscCall(PetscObjectTypeCompare((PetscObject)is, ISBLOCK, &same));
-  if (same) {
+  if (same == PETSC_TRUE) {
     *id = IS_BLOCK;
     goto functionend;
   }
   PetscCall(PetscObjectTypeCompare((PetscObject)is, ISSTRIDE, &same));
-  if (same) {
+  if (same == PETSC_TRUE) {
     *id = IS_STRIDE;
     goto functionend;
   }
@@ -48,7 +48,7 @@ PetscErrorCode VecScatterSynchronizeKokkos_Private(VecScatter sf, Vec x, Vec y, 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompareAny((PetscObject)x, &xkokkos, VECSEQKOKKOS, VECMPIKOKKOS, ""));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)y, &ykokkos, VECSEQKOKKOS, VECMPIKOKKOS, ""));
-  if (xkokkos || ykokkos) PetscCall(PetscSFSynchronizeKokkos_Private(sf, before));
+  if (xkokkos == PETSC_TRUE || ykokkos == PETSC_TRUE) PetscCall(PetscSFSynchronizeKokkos_Private(sf, before));
 #else
   PetscFunctionBegin;
   (void)sf;
@@ -141,7 +141,7 @@ static PetscErrorCode VecScatterRemap_Internal(VecScatter sf, const PetscInt *to
         break;
       }
     }
-    if (ident) PetscFunctionReturn(PETSC_SUCCESS);
+    if (ident == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCheck(!frommap, PETSC_COMM_SELF, PETSC_ERR_SUP, "Unable to remap the FROM in scatters yet");
   if (!tomap) PetscFunctionReturn(PETSC_SUCCESS);
@@ -156,7 +156,7 @@ static PetscErrorCode VecScatterRemap_Internal(VecScatter sf, const PetscInt *to
   PetscCall(PetscSFGetType(sf, &type));
   PetscCall(PetscObjectTypeCompare((PetscObject)sf, PETSCSFBASIC, &isbasic));
   PetscCall(PetscObjectTypeCompare((PetscObject)sf, PETSCSFNEIGHBOR, &isneighbor));
-  PetscCheck(isbasic || isneighbor, PetscObjectComm((PetscObject)sf), PETSC_ERR_SUP, "VecScatterRemap on SF type %s is not supported", type);
+  PetscCheck(isbasic == PETSC_TRUE || isneighbor == PETSC_TRUE, PetscObjectComm((PetscObject)sf), PETSC_ERR_SUP, "VecScatterRemap on SF type %s is not supported", type);
 
   PetscCall(PetscSFSetUp(sf)); /* to build sf->irootloc if SetUp is not yet called */
 
@@ -224,7 +224,7 @@ PetscErrorCode VecScatterGetRemoteCount_Private(VecScatter sf, PetscBool send, P
      get info about which ranks this processor needs to send to. In other words, we need to call PetscSFGetLeafRanks().
      If send is false, we do the opposite, calling PetscSFGetRootRanks().
   */
-  if (send) PetscCall(PetscSFGetLeafRanks(sf, &nranks, &ranks, &offset, NULL));
+  if (send == PETSC_TRUE) PetscCall(PetscSFGetLeafRanks(sf, &nranks, &ranks, &offset, NULL));
   else PetscCall(PetscSFGetRootRanks(sf, &nranks, &ranks, &offset, NULL, NULL));
   if (nranks) {
     remote_start = (rank == ranks[0]) ? 1 : 0;
@@ -267,7 +267,7 @@ PetscErrorCode VecScatterGetRemote_Private(VecScatter sf, PetscBool send, PetscM
   PetscCall(PetscSFSetUp(sf));
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)sf), &rank));
 
-  if (send) PetscCall(PetscSFGetLeafRanks(sf, &nranks, &ranks, &offset, &location));
+  if (send == PETSC_TRUE) PetscCall(PetscSFGetLeafRanks(sf, &nranks, &ranks, &offset, &location));
   else PetscCall(PetscSFGetRootRanks(sf, &nranks, &ranks, &offset, &location, NULL));
 
   if (nranks) {
@@ -633,7 +633,7 @@ PetscErrorCode VecScatterSetFromOptions(VecScatter sf)
 
   sf->vscat.beginandendtogether = PETSC_FALSE;
   PetscCall(PetscOptionsBool("-vecscatter_merge", "Use combined (merged) vector scatter begin and end", "VecScatterCreate", sf->vscat.beginandendtogether, &sf->vscat.beginandendtogether, NULL));
-  if (sf->vscat.beginandendtogether) PetscCall(PetscInfo(sf, "Using combined (merged) vector scatter begin and end\n"));
+  if (sf->vscat.beginandendtogether == PETSC_TRUE) PetscCall(PetscInfo(sf, "Using combined (merged) vector scatter begin and end\n"));
   PetscOptionsEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -847,7 +847,7 @@ PetscErrorCode VecScatterCreate(Vec x, IS ix, Vec y, IS iy, VecScatter *newsf)
      xx is a little special. If x is seq, then xx is the concatenation of seq x's on ycomm. In this way,
      we can treat PtoP and StoP uniformly as PtoS.
    */
-  if (can_do_block_opt) {
+  if (can_do_block_opt == PETSC_TRUE) {
     const PetscInt *indices;
 
     /* Shrink x and ix */
@@ -1086,7 +1086,7 @@ PetscErrorCode VecScatterCreate(Vec x, IS ix, Vec y, IS iy, VecScatter *newsf)
   /* Free memory no longer needed */
   PetscCall(ISRestoreIndices(ixx, &xindices));
   PetscCall(ISRestoreIndices(iyy, &yindices));
-  if (can_do_block_opt) {
+  if (can_do_block_opt == PETSC_TRUE) {
     PetscCall(VecDestroy(&xx));
     PetscCall(VecDestroy(&yy));
     PetscCall(ISDestroy(&ixx));
@@ -1187,7 +1187,7 @@ PetscErrorCode VecScatterCreateToAll(Vec vin, VecScatter *ctx, Vec *vout)
   PetscCall(ISCreateStride(PETSC_COMM_SELF, N, 0, 1, &is));
   PetscCall(VecScatterCreate(vin, is, *tmpv, is, ctx));
   PetscCall(ISDestroy(&is));
-  if (tmpvout) PetscCall(VecDestroy(tmpv));
+  if (tmpvout == PETSC_TRUE) PetscCall(VecDestroy(tmpv));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1263,7 +1263,7 @@ PetscErrorCode VecScatterCreateToZero(Vec vin, VecScatter *ctx, Vec *vout)
   PetscCall(ISCreateStride(PETSC_COMM_SELF, N, 0, 1, &is));
   PetscCall(VecScatterCreate(vin, is, *tmpv, is, ctx));
   PetscCall(ISDestroy(&is));
-  if (tmpvout) PetscCall(VecDestroy(tmpv));
+  if (tmpvout == PETSC_TRUE) PetscCall(VecDestroy(tmpv));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1339,7 +1339,7 @@ PetscErrorCode VecScatterBegin(VecScatter sf, Vec x, Vec y, InsertMode addv, Sca
   sf->vscat.logging = PETSC_TRUE;
   PetscCall(PetscLogEventBegin(VEC_ScatterBegin, sf, x, y, 0));
   PetscCall(VecScatterBegin_Internal(sf, x, y, addv, mode));
-  if (sf->vscat.beginandendtogether) PetscCall(VecScatterEnd_Internal(sf, x, y, addv, mode));
+  if (sf->vscat.beginandendtogether == PETSC_TRUE) PetscCall(VecScatterEnd_Internal(sf, x, y, addv, mode));
   PetscCall(PetscLogEventEnd(VEC_ScatterBegin, sf, x, y, 0));
   sf->vscat.logging = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1373,7 +1373,7 @@ PetscErrorCode VecScatterEnd(VecScatter sf, Vec x, Vec y, InsertMode addv, Scatt
   PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 1);
   PetscValidHeaderSpecific(x, VEC_CLASSID, 2);
   PetscValidHeaderSpecific(y, VEC_CLASSID, 3);
-  if (!sf->vscat.beginandendtogether) {
+  if (sf->vscat.beginandendtogether == PETSC_FALSE) {
     sf->vscat.logging = PETSC_TRUE;
     PetscCall(PetscLogEventBegin(VEC_ScatterEnd, sf, x, y, 0));
     PetscCall(VecScatterEnd_Internal(sf, x, y, addv, mode));

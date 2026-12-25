@@ -312,7 +312,7 @@ PetscErrorCode RHSMatrixHeat(TS ts, PetscReal t, Vec U, Mat AA, Mat BB, PetscCtx
 
   PetscCall(DMDAGetCorners(da, &mstart, NULL, NULL, &xm, NULL, NULL));
   mend = mstart + xm;
-  if (!appctx->upwind) {
+  if (appctx->upwind == PETSC_FALSE) {
     /* advection -- centered differencing */
     v[0] = -.5 * appctx->a / (h);
     v[1] = .5 * appctx->a / (h);

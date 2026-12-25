@@ -67,7 +67,7 @@ PetscErrorCode ISSetType(IS is, ISType method)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(is, IS_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)is, method, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(ISRegisterAll());
   PetscCall(PetscFunctionListFind(ISList, method, &r));
@@ -103,7 +103,7 @@ PetscErrorCode ISGetType(IS is, ISType *type)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(is, IS_CLASSID, 1);
   PetscAssertPointer(type, 2);
-  if (!ISRegisterAllCalled) PetscCall(ISRegisterAll());
+  if (ISRegisterAllCalled == PETSC_FALSE) PetscCall(ISRegisterAll());
   *type = ((PetscObject)is)->type_name;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

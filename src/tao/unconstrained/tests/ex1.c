@@ -66,7 +66,7 @@ int main(int argc, char **argv)
   PetscCall(TaoSetFromOptions(tao));
   PetscCall(TaoSolve(tao));
 
-  if (test_quad_mat) {
+  if (test_quad_mat == PETSC_TRUE) {
     PetscReal   scale;
     TaoTerm     term;
     Vec         params;
@@ -78,13 +78,13 @@ int main(int argc, char **argv)
     PetscCall(TaoGetTerm(tao, &scale, &term, &params, &map));
     PetscCall(TaoTermGetType(term, &term_type));
     PetscCall(PetscStrcmp(term_type, TAOTERMQUADRATIC, &is_quad));
-    PetscCheck(is_quad, comm, PETSC_ERR_ARG_WRONG, "Term from TaoGetTerm is not a quadratic term");
+    PetscCheck(is_quad == PETSC_TRUE, comm, PETSC_ERR_ARG_WRONG, "Term from TaoGetTerm is not a quadratic term");
 
     PetscCall(TaoTermQuadraticGetMat(term, &quad_mat));
     PetscCheck(quad_mat != NULL, comm, PETSC_ERR_ARG_NULL, "Quadratic term matrix is NULL");
 
     PetscCall(MatEqual(W, quad_mat, &mat_equal));
-    PetscCheck(mat_equal, comm, PETSC_ERR_PLIB, "Quadratic term matrix does not match W matrix");
+    PetscCheck(mat_equal == PETSC_TRUE, comm, PETSC_ERR_PLIB, "Quadratic term matrix does not match W matrix");
     PetscCall(PetscPrintf(comm, "Test passed: Quadratic term matrix matches W matrix\n"));
   }
 

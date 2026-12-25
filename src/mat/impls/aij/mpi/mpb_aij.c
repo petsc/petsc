@@ -67,7 +67,7 @@ PetscErrorCode MatGetMultiProcBlock_MPIAIJ(Mat mat, MPI_Comm subComm, MatReuse s
   }
 
   /* Traverse aij->B and insert values into subMat */
-  if ((*subMat)->assembled) {
+  if ((*subMat)->assembled == PETSC_TRUE) {
     (*subMat)->was_assembled = PETSC_TRUE;
     (*subMat)->assembled     = PETSC_FALSE;
   }

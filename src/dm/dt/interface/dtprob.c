@@ -639,11 +639,11 @@ static PetscErrorCode KSViewerCreate(PetscObject obj, OutputType *outputType, Pe
   PetscCall(PetscObjectGetOptionsPrefix(obj, &prefix));
   PetscCall(PetscObjectGetOptions(obj, &options));
   PetscCall(PetscOptionsCreateViewer(comm, options, prefix, "-ks_monitor", viewer, &format, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscObjectTypeCompare((PetscObject)*viewer, PETSCVIEWERASCII, &flg));
-    if (flg) *outputType = ASCII;
+    if (flg == PETSC_TRUE) *outputType = ASCII;
     PetscCall(PetscObjectTypeCompare((PetscObject)*viewer, PETSCVIEWERDRAW, &flg));
-    if (flg) *outputType = DRAW;
+    if (flg == PETSC_TRUE) *outputType = DRAW;
     PetscCall(PetscViewerPushFormat(*viewer, format));
   }
   PetscFunctionReturn(PETSC_SUCCESS);

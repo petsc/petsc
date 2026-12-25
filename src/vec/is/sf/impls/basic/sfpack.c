@@ -420,11 +420,11 @@ DEF_DumbType(DumbInt, 1, 1) DEF_DumbType(DumbInt, 2, 1) DEF_DumbType(DumbInt, 4,
 
   PetscFunctionBegin;
   /* Destroy device-specific fields */
-  if (link->deviceinited) PetscCall((*link->Destroy)(sf, link));
+  if (link->deviceinited == PETSC_TRUE) PetscCall((*link->Destroy)(sf, link));
 
   /* Destroy host related fields */
-  if (!link->isbuiltin) PetscCallMPI(MPI_Type_free(&link->unit));
-  if (!link->use_nvshmem) {
+  if (link->isbuiltin == PETSC_FALSE) PetscCallMPI(MPI_Type_free(&link->unit));
+  if (link->use_nvshmem == PETSC_FALSE) {
     for (i = 0; i < nreqs; i++) { /* Persistent reqs must be freed. */
       if (link->reqs[i] != MPI_REQUEST_NULL) PetscCallMPI(MPI_Request_free(&link->reqs[i]));
     }
@@ -446,7 +446,7 @@ PetscErrorCode PetscSFLinkCreate(PetscSF sf, MPI_Datatype unit, PetscMemType roo
   {
     PetscBool use_nvshmem;
     PetscCall(PetscSFLinkNvshmemCheck(sf, rootmtype, rootdata, leafmtype, leafdata, &use_nvshmem));
-    if (use_nvshmem) {
+    if (use_nvshmem == PETSC_TRUE) {
       PetscCall(PetscSFLinkCreate_NVSHMEM(sf, unit, rootmtype, rootdata, leafmtype, leafdata, op, sfop, mylink));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -466,7 +466,7 @@ PetscErrorCode PetscSFLinkGetInUse(PetscSF sf, MPI_Datatype unit, const void *ro
   for (p = &bas->inuse; (link = *p); p = &link->next) {
     PetscBool match;
     PetscCall(MPIPetsc_Type_compare(unit, link->unit, &match));
-    if (match && (rootdata == link->rootdata) && (leafdata == link->leafdata)) {
+    if (match == PETSC_TRUE && (rootdata == link->rootdata) && (leafdata == link->leafdata)) {
       switch (cmode) {
       case PETSC_OWN_POINTER:
         *p = link->next;
@@ -490,7 +490,7 @@ PetscErrorCode PetscSFLinkReclaim(PetscSF sf, PetscSFLink *mylink)
 
   PetscFunctionBegin;
 #if PetscDefined(HAVE_DEVICE)
-  if (PetscMemTypeDevice(link->rootmtype) || PetscMemTypeDevice(link->leafmtype)) {
+  if (PetscMemTypeDevice(link->rootmtype) == PETSC_TRUE || PetscMemTypeDevice(link->leafmtype) == PETSC_TRUE) {
     PetscDeviceContext dctx;
     PetscStreamType    streamtype;
 
@@ -522,7 +522,7 @@ PetscErrorCode PetscSFSetErrorOnUnsupportedOverlap(PetscSF sf, MPI_Datatype unit
     if (rootdata || leafdata) {
       for (p = &bas->inuse; (link = *p); p = &link->next) {
         PetscCall(MPIPetsc_Type_compare(unit, link->unit, &match));
-        PetscCheck(!match || rootdata != link->rootdata || leafdata != link->leafdata, PETSC_COMM_SELF, PETSC_ERR_SUP, "Overlapped PetscSF with the same rootdata(%p), leafdata(%p) and data type. Undo the overlapping to avoid the error.", rootdata, leafdata);
+        PetscCheck(match == PETSC_FALSE || rootdata != link->rootdata || leafdata != link->leafdata, PETSC_COMM_SELF, PETSC_ERR_SUP, "Overlapped PetscSF with the same rootdata(%p), leafdata(%p) and data type. Undo the overlapping to avoid the error.", rootdata, leafdata);
       }
     }
   }
@@ -563,14 +563,14 @@ PetscErrorCode PetscSFLinkSetUp_Host(PetscSF sf, PetscSFLink link, MPI_Datatype 
   link->isbuiltin = (combiner == MPI_COMBINER_NAMED) ? PETSC_TRUE : PETSC_FALSE; /* unit is MPI builtin */
   link->bs        = 1;                                                           /* default */
 
-  if (is2Int) {
+  if (is2Int == PETSC_TRUE) {
     PackInit_PairType_int_int_1_1(link);
     link->bs        = 1;
     link->unitbytes = 2 * sizeof(int);
     link->isbuiltin = PETSC_TRUE; /* unit is PETSc builtin */
     link->basicunit = MPI_2INT;
     link->unit      = MPI_2INT;
-  } else if (is2PetscInt) { /* TODO: when is2PetscInt and nPetscInt=2, we don't know which path to take. The two paths support different ops. */
+  } else if (is2PetscInt == PETSC_TRUE) { /* TODO: when is2PetscInt and nPetscInt=2, we don't know which path to take. The two paths support different ops. */
     PackInit_PairType_PetscInt_PetscInt_1_1(link);
     link->bs        = 1;
     link->unitbytes = 2 * sizeof(PetscInt);
@@ -706,10 +706,10 @@ PetscErrorCode PetscSFLinkSetUp_Host(PetscSF sf, PetscSFLink link, MPI_Datatype 
       link->unitbytes = nbyte;
       link->basicunit = MPI_INT;
     }
-    if (link->isbuiltin) link->unit = unit;
+    if (link->isbuiltin == PETSC_TRUE) link->unit = unit;
   }
 
-  if (!link->isbuiltin) PetscCallMPI(MPI_Type_dup(unit, &link->unit));
+  if (link->isbuiltin == PETSC_FALSE) PetscCallMPI(MPI_Type_dup(unit, &link->unit));
 
   link->Memcpy = PetscSFLinkMemcpy_Host;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -719,7 +719,7 @@ PetscErrorCode PetscSFLinkGetUnpackAndOp(PetscSFLink link, PetscMemType mtype, M
 {
   PetscFunctionBegin;
   *UnpackAndOp = NULL;
-  if (PetscMemTypeHost(mtype)) {
+  if (PetscMemTypeHost(mtype) == PETSC_TRUE) {
     if (op == MPI_REPLACE) *UnpackAndOp = link->h_UnpackAndInsert;
     else if (op == MPI_SUM || op == MPIU_SUM) *UnpackAndOp = link->h_UnpackAndAdd;
     else if (op == MPI_PROD) *UnpackAndOp = link->h_UnpackAndMult;
@@ -735,7 +735,7 @@ PetscErrorCode PetscSFLinkGetUnpackAndOp(PetscSFLink link, PetscMemType mtype, M
     else if (op == MPI_MINLOC) *UnpackAndOp = link->h_UnpackAndMinloc;
   }
 #if PetscDefined(HAVE_DEVICE)
-  else if (PetscMemTypeDevice(mtype) && !atomic) {
+  else if (PetscMemTypeDevice(mtype) == PETSC_TRUE && atomic == PETSC_FALSE) {
     if (op == MPI_REPLACE) *UnpackAndOp = link->d_UnpackAndInsert;
     else if (op == MPI_SUM || op == MPIU_SUM) *UnpackAndOp = link->d_UnpackAndAdd;
     else if (op == MPI_PROD) *UnpackAndOp = link->d_UnpackAndMult;
@@ -749,7 +749,7 @@ PetscErrorCode PetscSFLinkGetUnpackAndOp(PetscSFLink link, PetscMemType mtype, M
     else if (op == MPI_BXOR) *UnpackAndOp = link->d_UnpackAndBXOR;
     else if (op == MPI_MAXLOC) *UnpackAndOp = link->d_UnpackAndMaxloc;
     else if (op == MPI_MINLOC) *UnpackAndOp = link->d_UnpackAndMinloc;
-  } else if (PetscMemTypeDevice(mtype) && atomic) {
+  } else if (PetscMemTypeDevice(mtype) == PETSC_TRUE && atomic == PETSC_TRUE) {
     if (op == MPI_REPLACE) *UnpackAndOp = link->da_UnpackAndInsert;
     else if (op == MPI_SUM || op == MPIU_SUM) *UnpackAndOp = link->da_UnpackAndAdd;
     else if (op == MPI_PROD) *UnpackAndOp = link->da_UnpackAndMult;
@@ -772,7 +772,7 @@ PetscErrorCode PetscSFLinkGetScatterAndOp(PetscSFLink link, PetscMemType mtype, 
 {
   PetscFunctionBegin;
   *ScatterAndOp = NULL;
-  if (PetscMemTypeHost(mtype)) {
+  if (PetscMemTypeHost(mtype) == PETSC_TRUE) {
     if (op == MPI_REPLACE) *ScatterAndOp = link->h_ScatterAndInsert;
     else if (op == MPI_SUM || op == MPIU_SUM) *ScatterAndOp = link->h_ScatterAndAdd;
     else if (op == MPI_PROD) *ScatterAndOp = link->h_ScatterAndMult;
@@ -788,7 +788,7 @@ PetscErrorCode PetscSFLinkGetScatterAndOp(PetscSFLink link, PetscMemType mtype, 
     else if (op == MPI_MINLOC) *ScatterAndOp = link->h_ScatterAndMinloc;
   }
 #if PetscDefined(HAVE_DEVICE)
-  else if (PetscMemTypeDevice(mtype) && !atomic) {
+  else if (PetscMemTypeDevice(mtype) == PETSC_TRUE && atomic == PETSC_FALSE) {
     if (op == MPI_REPLACE) *ScatterAndOp = link->d_ScatterAndInsert;
     else if (op == MPI_SUM || op == MPIU_SUM) *ScatterAndOp = link->d_ScatterAndAdd;
     else if (op == MPI_PROD) *ScatterAndOp = link->d_ScatterAndMult;
@@ -802,7 +802,7 @@ PetscErrorCode PetscSFLinkGetScatterAndOp(PetscSFLink link, PetscMemType mtype, 
     else if (op == MPI_BXOR) *ScatterAndOp = link->d_ScatterAndBXOR;
     else if (op == MPI_MAXLOC) *ScatterAndOp = link->d_ScatterAndMaxloc;
     else if (op == MPI_MINLOC) *ScatterAndOp = link->d_ScatterAndMinloc;
-  } else if (PetscMemTypeDevice(mtype) && atomic) {
+  } else if (PetscMemTypeDevice(mtype) == PETSC_TRUE && atomic == PETSC_TRUE) {
     if (op == MPI_REPLACE) *ScatterAndOp = link->da_ScatterAndInsert;
     else if (op == MPI_SUM || op == MPIU_SUM) *ScatterAndOp = link->da_ScatterAndAdd;
     else if (op == MPI_PROD) *ScatterAndOp = link->da_ScatterAndMult;
@@ -826,10 +826,10 @@ PetscErrorCode PetscSFLinkGetFetchAndOp(PetscSFLink link, PetscMemType mtype, MP
   PetscFunctionBegin;
   *FetchAndOp = NULL;
   PetscCheck(op == MPI_SUM || op == MPIU_SUM, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support for MPI_Op in FetchAndOp");
-  if (PetscMemTypeHost(mtype)) *FetchAndOp = link->h_FetchAndAdd;
+  if (PetscMemTypeHost(mtype) == PETSC_TRUE) *FetchAndOp = link->h_FetchAndAdd;
 #if PetscDefined(HAVE_DEVICE)
-  else if (PetscMemTypeDevice(mtype) && !atomic) *FetchAndOp = link->d_FetchAndAdd;
-  else if (PetscMemTypeDevice(mtype) && atomic) *FetchAndOp = link->da_FetchAndAdd;
+  else if (PetscMemTypeDevice(mtype) == PETSC_TRUE && atomic == PETSC_FALSE) *FetchAndOp = link->d_FetchAndAdd;
+  else if (PetscMemTypeDevice(mtype) == PETSC_TRUE && atomic == PETSC_TRUE) *FetchAndOp = link->da_FetchAndAdd;
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -839,10 +839,10 @@ PetscErrorCode PetscSFLinkGetFetchAndOpLocal(PetscSFLink link, PetscMemType mtyp
   PetscFunctionBegin;
   *FetchAndOpLocal = NULL;
   PetscCheck(op == MPI_SUM || op == MPIU_SUM, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support for MPI_Op in FetchAndOp");
-  if (PetscMemTypeHost(mtype)) *FetchAndOpLocal = link->h_FetchAndAddLocal;
+  if (PetscMemTypeHost(mtype) == PETSC_TRUE) *FetchAndOpLocal = link->h_FetchAndAddLocal;
 #if PetscDefined(HAVE_DEVICE)
-  else if (PetscMemTypeDevice(mtype) && !atomic) *FetchAndOpLocal = link->d_FetchAndAddLocal;
-  else if (PetscMemTypeDevice(mtype) && atomic) *FetchAndOpLocal = link->da_FetchAndAddLocal;
+  else if (PetscMemTypeDevice(mtype) == PETSC_TRUE && atomic == PETSC_FALSE) *FetchAndOpLocal = link->d_FetchAndAddLocal;
+  else if (PetscMemTypeDevice(mtype) == PETSC_TRUE && atomic == PETSC_TRUE) *FetchAndOpLocal = link->da_FetchAndAddLocal;
 #endif
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -854,7 +854,7 @@ static inline PetscErrorCode PetscSFLinkLogFlopsAfterUnpackRootData(PetscSF sf, 
   PetscFunctionBegin;
   if (op != MPI_REPLACE && link->basicunit == MPIU_SCALAR) { /* op is a reduction on PetscScalars */
 #if PetscDefined(HAVE_DEVICE)
-    if (PetscMemTypeDevice(link->rootmtype)) PetscCall(PetscLogGpuFlops(bas->rootbuflen[scope] * link->bs));
+    if (PetscMemTypeDevice(link->rootmtype) == PETSC_TRUE) PetscCall(PetscLogGpuFlops(bas->rootbuflen[scope] * link->bs));
     else
 #endif
       PetscCall(PetscLogFlops(bas->rootbuflen[scope] * link->bs)); /* # of roots in buffer x # of scalars in unit */
@@ -867,7 +867,7 @@ static inline PetscErrorCode PetscSFLinkLogFlopsAfterUnpackLeafData(PetscSF sf, 
   PetscFunctionBegin;
   if (op != MPI_REPLACE && link->basicunit == MPIU_SCALAR) { /* op is a reduction on PetscScalars */
 #if PetscDefined(HAVE_DEVICE)
-    if (PetscMemTypeDevice(link->leafmtype)) PetscCall(PetscLogGpuFlops(sf->leafbuflen[scope] * link->bs)); /* # of roots in buffer x # of scalars in unit */
+    if (PetscMemTypeDevice(link->leafmtype) == PETSC_TRUE) PetscCall(PetscLogGpuFlops(sf->leafbuflen[scope] * link->bs)); /* # of roots in buffer x # of scalars in unit */
     else
 #endif
       PetscCall(PetscLogFlops(sf->leafbuflen[scope] * link->bs));
@@ -956,7 +956,7 @@ static PetscErrorCode PetscSFLinkPackRootData_Private(PetscSF sf, PetscSFLink li
   PetscErrorCode (*Pack)(PetscSFLink, PetscInt, PetscInt, PetscSFPackOpt, const PetscInt *, const void *, void *) = NULL;
 
   PetscFunctionBegin;
-  if (!link->rootdirect[scope]) { /* If rootdata works directly as rootbuf, skip packing */
+  if (link->rootdirect[scope] == PETSC_FALSE) { /* If rootdata works directly as rootbuf, skip packing */
     PetscCall(PetscSFLinkGetRootPackOptAndIndices(sf, link, rootmtype, scope, &count, &start, &opt, &rootindices));
     PetscCall(PetscSFLinkGetPack(link, rootmtype, &Pack));
     PetscCall((*Pack)(link, count, start, opt, rootindices, rootdata, link->rootbuf[scope][rootmtype]));
@@ -974,7 +974,7 @@ static PetscErrorCode PetscSFLinkPackLeafData_Private(PetscSF sf, PetscSFLink li
   PetscErrorCode (*Pack)(PetscSFLink, PetscInt, PetscInt, PetscSFPackOpt, const PetscInt *, const void *, void *) = NULL;
 
   PetscFunctionBegin;
-  if (!link->leafdirect[scope]) { /* If leafdata works directly as rootbuf, skip packing */
+  if (link->leafdirect[scope] == PETSC_FALSE) { /* If leafdata works directly as rootbuf, skip packing */
     PetscCall(PetscSFLinkGetLeafPackOptAndIndices(sf, link, leafmtype, scope, &count, &start, &opt, &leafindices));
     PetscCall(PetscSFLinkGetPack(link, leafmtype, &Pack));
     PetscCall((*Pack)(link, count, start, opt, leafindices, leafdata, link->leafbuf[scope][leafmtype]));
@@ -989,7 +989,7 @@ PetscErrorCode PetscSFLinkPackRootData(PetscSF sf, PetscSFLink link, PetscSFScop
 
   PetscFunctionBegin;
   if (scope == PETSCSF_REMOTE) { /* Sync the device if rootdata is not on PETSc default stream */
-    if (PetscMemTypeDevice(link->rootmtype) && link->SyncDevice && sf->unknown_input_stream) PetscCall((*link->SyncDevice)(link));
+    if (PetscMemTypeDevice(link->rootmtype) == PETSC_TRUE && link->SyncDevice && sf->unknown_input_stream == PETSC_TRUE) PetscCall((*link->SyncDevice)(link));
     if (link->PrePack) PetscCall((*link->PrePack)(sf, link, PETSCSF_ROOT2LEAF)); /* Used by SF nvshmem */
   }
   PetscCall(PetscLogEventBegin(PETSCSF_Pack, sf, 0, 0, 0));
@@ -1002,7 +1002,7 @@ PetscErrorCode PetscSFLinkPackLeafData(PetscSF sf, PetscSFLink link, PetscSFScop
 {
   PetscFunctionBegin;
   if (scope == PETSCSF_REMOTE) {
-    if (PetscMemTypeDevice(link->leafmtype) && link->SyncDevice && sf->unknown_input_stream) PetscCall((*link->SyncDevice)(link));
+    if (PetscMemTypeDevice(link->leafmtype) == PETSC_TRUE && link->SyncDevice && sf->unknown_input_stream == PETSC_TRUE) PetscCall((*link->SyncDevice)(link));
     if (link->PrePack) PetscCall((*link->PrePack)(sf, link, PETSCSF_LEAF2ROOT)); /* Used by SF nvshmem */
   }
   PetscCall(PetscLogEventBegin(PETSCSF_Pack, sf, 0, 0, 0));
@@ -1021,7 +1021,7 @@ static PetscErrorCode PetscSFLinkUnpackRootData_Private(PetscSF sf, PetscSFLink 
   PetscErrorCode (*UnpackAndOp)(PetscSFLink, PetscInt, PetscInt, PetscSFPackOpt, const PetscInt *, void *, const void *) = NULL;
 
   PetscFunctionBegin;
-  if (!link->rootdirect[scope]) { /* If rootdata works directly as rootbuf, skip unpacking */
+  if (link->rootdirect[scope] == PETSC_FALSE) { /* If rootdata works directly as rootbuf, skip unpacking */
     PetscCall(PetscSFLinkGetUnpackAndOp(link, rootmtype, op, bas->rootdups[scope], &UnpackAndOp));
     if (UnpackAndOp) {
       PetscCall(PetscSFLinkGetRootPackOptAndIndices(sf, link, rootmtype, scope, &count, &start, &opt, &rootindices));
@@ -1044,7 +1044,7 @@ static PetscErrorCode PetscSFLinkUnpackLeafData_Private(PetscSF sf, PetscSFLink 
   PetscSFPackOpt opt                                                                                                     = NULL;
 
   PetscFunctionBegin;
-  if (!link->leafdirect[scope]) { /* If leafdata works directly as rootbuf, skip unpacking */
+  if (link->leafdirect[scope] == PETSC_FALSE) { /* If leafdata works directly as rootbuf, skip unpacking */
     PetscCall(PetscSFLinkGetUnpackAndOp(link, leafmtype, op, sf->leafdups[scope], &UnpackAndOp));
     if (UnpackAndOp) {
       PetscCall(PetscSFLinkGetLeafPackOptAndIndices(sf, link, leafmtype, scope, &count, &start, &opt, &leafindices));
@@ -1064,11 +1064,11 @@ PetscErrorCode PetscSFLinkUnpackRootData(PetscSF sf, PetscSFLink link, PetscSFSc
 
   PetscFunctionBegin;
   PetscCall(PetscLogEventBegin(PETSCSF_Unpack, sf, 0, 0, 0)); // call it even no data is unpacked so that -log_sync can be done collectively
-  if (bas->rootbuflen[scope] && !link->rootdirect[scope]) PetscCall(PetscSFLinkUnpackRootData_Private(sf, link, scope, rootdata, op));
+  if (bas->rootbuflen[scope] && link->rootdirect[scope] == PETSC_FALSE) PetscCall(PetscSFLinkUnpackRootData_Private(sf, link, scope, rootdata, op));
   PetscCall(PetscLogEventEnd(PETSCSF_Unpack, sf, 0, 0, 0));
   if (scope == PETSCSF_REMOTE) {
     if (link->PostUnpack) PetscCall((*link->PostUnpack)(sf, link, PETSCSF_LEAF2ROOT)); /* Used by SF nvshmem */
-    if (PetscMemTypeDevice(link->rootmtype) && link->SyncDevice && sf->unknown_input_stream) PetscCall((*link->SyncDevice)(link));
+    if (PetscMemTypeDevice(link->rootmtype) == PETSC_TRUE && link->SyncDevice && sf->unknown_input_stream == PETSC_TRUE) PetscCall((*link->SyncDevice)(link));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1078,11 +1078,11 @@ PetscErrorCode PetscSFLinkUnpackLeafData(PetscSF sf, PetscSFLink link, PetscSFSc
 {
   PetscFunctionBegin;
   PetscCall(PetscLogEventBegin(PETSCSF_Unpack, sf, 0, 0, 0));
-  if (sf->leafbuflen[scope] && !link->leafdirect[scope]) PetscCall(PetscSFLinkUnpackLeafData_Private(sf, link, scope, leafdata, op));
+  if (sf->leafbuflen[scope] && link->leafdirect[scope] == PETSC_FALSE) PetscCall(PetscSFLinkUnpackLeafData_Private(sf, link, scope, leafdata, op));
   PetscCall(PetscLogEventEnd(PETSCSF_Unpack, sf, 0, 0, 0));
   if (scope == PETSCSF_REMOTE) {
     if (link->PostUnpack) PetscCall((*link->PostUnpack)(sf, link, PETSCSF_ROOT2LEAF)); /* Used by SF nvshmem */
-    if (PetscMemTypeDevice(link->leafmtype) && link->SyncDevice && sf->unknown_input_stream) PetscCall((*link->SyncDevice)(link));
+    if (PetscMemTypeDevice(link->leafmtype) == PETSC_TRUE && link->SyncDevice && sf->unknown_input_stream == PETSC_TRUE) PetscCall((*link->SyncDevice)(link));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1140,7 +1140,7 @@ PetscErrorCode PetscSFLinkScatterLocal(PetscSF sf, PetscSFLink link, PetscSFDire
     }
     PetscCall((*link->Memcpy)(link, dstmtype, dstbuf, srcmtype, srcbuf, buflen * link->unitbytes));
     /* If above is a device to host copy, we have to sync the stream before accessing the buffer on host */
-    if (PetscMemTypeHost(dstmtype)) PetscCall((*link->SyncStream)(link));
+    if (PetscMemTypeHost(dstmtype) == PETSC_TRUE) PetscCall((*link->SyncStream)(link));
     if (direction == PETSCSF_ROOT2LEAF) {
       PetscCall(PetscSFLinkUnpackLeafData(sf, link, PETSCSF_LOCAL, leafdata, op));
     } else {
@@ -1283,7 +1283,7 @@ static PetscErrorCode PetscSFCreatePackOpt(PetscInt n, const PetscInt *offset, c
 
 finish:
   /* If not optimizable, free arrays to save memory */
-  if (!n || !optimizable) {
+  if (!n || optimizable == PETSC_FALSE) {
     PetscCall(PetscFree(opt->array));
     PetscCall(PetscFree(opt));
     *out = NULL;
@@ -1345,8 +1345,8 @@ PetscErrorCode PetscSFSetUpPackFields(PetscSF sf)
   }
 
   /* If not, see if we can have per-rank optimizations by doing index analysis */
-  if (!sf->leafcontig[0]) PetscCall(PetscSFCreatePackOpt(sf->ndranks, sf->roffset, sf->rmine, &sf->leafpackopt[0]));
-  if (!sf->leafcontig[1]) PetscCall(PetscSFCreatePackOpt(sf->nranks - sf->ndranks, sf->roffset + sf->ndranks, sf->rmine, &sf->leafpackopt[1]));
+  if (sf->leafcontig[0] == PETSC_FALSE) PetscCall(PetscSFCreatePackOpt(sf->ndranks, sf->roffset, sf->rmine, &sf->leafpackopt[0]));
+  if (sf->leafcontig[1] == PETSC_FALSE) PetscCall(PetscSFCreatePackOpt(sf->nranks - sf->ndranks, sf->roffset + sf->ndranks, sf->rmine, &sf->leafpackopt[1]));
 
   /* Are root indices for self and remote contiguous? */
   bas->rootbuflen[0] = bas->ioffset[bas->ndiranks];
@@ -1368,16 +1368,16 @@ PetscErrorCode PetscSFSetUpPackFields(PetscSF sf)
     }
   }
 
-  if (!bas->rootcontig[0]) PetscCall(PetscSFCreatePackOpt(bas->ndiranks, bas->ioffset, bas->irootloc, &bas->rootpackopt[0]));
-  if (!bas->rootcontig[1]) PetscCall(PetscSFCreatePackOpt(bas->niranks - bas->ndiranks, bas->ioffset + bas->ndiranks, bas->irootloc, &bas->rootpackopt[1]));
+  if (bas->rootcontig[0] == PETSC_FALSE) PetscCall(PetscSFCreatePackOpt(bas->ndiranks, bas->ioffset, bas->irootloc, &bas->rootpackopt[0]));
+  if (bas->rootcontig[1] == PETSC_FALSE) PetscCall(PetscSFCreatePackOpt(bas->niranks - bas->ndiranks, bas->ioffset + bas->ndiranks, bas->irootloc, &bas->rootpackopt[1]));
 
   /* Check dups in indices so that CUDA unpacking kernels can use cheaper regular instructions instead of atomics when they know there are no data race chances */
   if (PetscDefined(HAVE_DEVICE)) {
     PetscBool ismulti = (sf->multi == sf) ? PETSC_TRUE : PETSC_FALSE;
-    if (!sf->leafcontig[0] && !ismulti) PetscCall(PetscCheckDupsInt(sf->leafbuflen[0], sf->rmine, &sf->leafdups[0]));
-    if (!sf->leafcontig[1] && !ismulti) PetscCall(PetscCheckDupsInt(sf->leafbuflen[1], sf->rmine + sf->roffset[sf->ndranks], &sf->leafdups[1]));
-    if (!bas->rootcontig[0] && !ismulti) PetscCall(PetscCheckDupsInt(bas->rootbuflen[0], bas->irootloc, &bas->rootdups[0]));
-    if (!bas->rootcontig[1] && !ismulti) PetscCall(PetscCheckDupsInt(bas->rootbuflen[1], bas->irootloc + bas->ioffset[bas->ndiranks], &bas->rootdups[1]));
+    if (sf->leafcontig[0] == PETSC_FALSE && ismulti == PETSC_FALSE) PetscCall(PetscCheckDupsInt(sf->leafbuflen[0], sf->rmine, &sf->leafdups[0]));
+    if (sf->leafcontig[1] == PETSC_FALSE && ismulti == PETSC_FALSE) PetscCall(PetscCheckDupsInt(sf->leafbuflen[1], sf->rmine + sf->roffset[sf->ndranks], &sf->leafdups[1]));
+    if (bas->rootcontig[0] == PETSC_FALSE && ismulti == PETSC_FALSE) PetscCall(PetscCheckDupsInt(bas->rootbuflen[0], bas->irootloc, &bas->rootdups[0]));
+    if (bas->rootcontig[1] == PETSC_FALSE && ismulti == PETSC_FALSE) PetscCall(PetscCheckDupsInt(bas->rootbuflen[1], bas->irootloc + bas->ioffset[bas->ndiranks], &bas->rootdups[1]));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

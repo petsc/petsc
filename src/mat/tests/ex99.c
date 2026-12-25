@@ -131,7 +131,7 @@ int main(int argc, char *argv[])
   PetscCall(VecDuplicate(left, &Y1));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-random", &random, NULL));
-  if (random) {
+  if (random == PETSC_TRUE) {
     PetscCall(VecSetRandom(right, NULL));
     PetscCall(VecSetRandom(left, NULL));
     PetscCall(VecSetRandom(X, NULL));

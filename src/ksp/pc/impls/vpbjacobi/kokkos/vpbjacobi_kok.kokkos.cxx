@@ -77,7 +77,7 @@ static PetscErrorCode PCApplyOrTranspose_VPBJacobi_Kokkos(PC pc, Vec x, Vec y)
   PetscIntKokkosView         bs     = pckok->bs_dual.view_device();
   PetscIntKokkosView         bs2    = pckok->bs2_dual.view_device();
   PetscIntKokkosView         blkMap = pckok->blkMap_dual.view_device();
-  const char                *label  = transpose ? "PCApplyTranspose_VPBJacobi" : "PCApply_VPBJacobi";
+  const char                *label  = transpose == PETSC_TRUE ? "PCApplyTranspose_VPBJacobi" : "PCApply_VPBJacobi";
 
   PetscFunctionBegin;
   PetscCall(PetscLogGpuTimeBegin());
@@ -96,7 +96,7 @@ static PetscErrorCode PCApplyOrTranspose_VPBJacobi_Kokkos(PC pc, Vec x, Vec y)
       const auto        &B    = Kokkos::View<const PetscScalar **, Kokkos::LayoutLeft>(bbuf, n, n); // wrap it in a 2D view in column-major order
       const auto        &x1   = ConstPetscScalarKokkosView(xbuf, n);
       const auto        &y1   = PetscScalarKokkosView(ybuf, n);
-      if (transpose) {
+      if (transpose == PETSC_TRUE) {
         KokkosBlas::TeamGemv<KokkosTeamMemberType, KokkosBlas::Trans::Transpose>::invoke(team, 1., B, x1, 0., y1); // y1 = 0.0 * y1 + 1.0 * B^T * x1
       } else {
         KokkosBlas::TeamGemv<KokkosTeamMemberType, KokkosBlas::Trans::NoTranspose>::invoke(team, 1., B, x1, 0., y1); // y1 = 0.0 * y1 + 1.0 * B * x1
@@ -109,17 +109,17 @@ static PetscErrorCode PCApplyOrTranspose_VPBJacobi_Kokkos(PC pc, Vec x, Vec y)
       PetscScalar       *yp;
       PetscInt           i, j, k, m;
 
-      k  = blkMap(row);                             /* k-th block/matrix */
-      m  = bs(k + 1) - bs(k);                       /* block size of the k-th block */
-      i  = row - bs(k);                             /* i-th row of the block */
-      Bp = &diag(bs2(k) + i * (transpose ? m : 1)); /* Bp points to the first entry of i-th row/column */
+      k  = blkMap(row);                                           /* k-th block/matrix */
+      m  = bs(k + 1) - bs(k);                                     /* block size of the k-th block */
+      i  = row - bs(k);                                           /* i-th row of the block */
+      Bp = &diag(bs2(k) + i * (transpose == PETSC_TRUE ? m : 1)); /* Bp points to the first entry of i-th row/column */
       xp = &xv(bs(k));
       yp = &yv(bs(k));
 
       yp[i] = 0.0;
       for (j = 0; j < m; j++) {
         yp[i] += Bp[0] * xp[j];
-        Bp += transpose ? 1 : m;
+        Bp += transpose == PETSC_TRUE ? 1 : m;
       }
     }));
 #endif
@@ -184,10 +184,10 @@ PETSC_INTERN PetscErrorCode PCSetUp_VPBJacobi_Kokkos(PC pc, Mat diagVPB)
   const auto &blkMap = pckok->blkMap_dual.view_device();
   if (diagVPB) { // If caller provided a matrix made of the diagonal blocks, use it
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)diagVPB, MATMPIAIJ, &ismpi));
-    A = ismpi ? static_cast<Mat_MPIAIJ *>(diagVPB->data)->A : diagVPB;
+    A = ismpi == PETSC_TRUE ? static_cast<Mat_MPIAIJ *>(diagVPB->data)->A : diagVPB;
   } else {
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)pc->pmat, MATMPIAIJ, &ismpi));
-    A = ismpi ? static_cast<Mat_MPIAIJ *>(pc->pmat->data)->A : pc->pmat;
+    A = ismpi == PETSC_TRUE ? static_cast<Mat_MPIAIJ *>(pc->pmat->data)->A : pc->pmat;
   }
   PetscCall(MatInvertVariableBlockDiagonal_SeqAIJKokkos(A, bs, bs2, blkMap, pckok->work, pckok->diag));
   pc->ops->apply          = PCApplyOrTranspose_VPBJacobi_Kokkos<PETSC_FALSE>;

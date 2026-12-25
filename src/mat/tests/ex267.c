@@ -24,8 +24,8 @@ PetscErrorCode TestMatrix(const char *test, Mat A, PetscInt nrhs, PetscBool inpl
   PetscCall(VecSet(y, v2));
 
   PetscCall(MatGetOrdering(A, MATORDERINGND, &perm, &iperm));
-  if (!inplace) {
-    if (!chol) {
+  if (inplace == PETSC_FALSE) {
+    if (chol == PETSC_FALSE) {
       PetscCall(MatGetFactor(A, MATSOLVERPETSC, MAT_FACTOR_LU, &F));
       PetscCall(MatLUFactorSymbolic(F, A, perm, iperm, NULL));
       PetscCall(MatLUFactorNumeric(F, A, NULL));
@@ -36,7 +36,7 @@ PetscErrorCode TestMatrix(const char *test, Mat A, PetscInt nrhs, PetscBool inpl
     }
   } else { /* Test inplace factorization */
     PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &F));
-    if (!chol) PetscCall(MatLUFactor(F, perm, iperm, NULL));
+    if (chol == PETSC_FALSE) PetscCall(MatLUFactor(F, perm, iperm, NULL));
     else PetscCall(MatCholeskyFactor(F, perm, NULL));
   }
 
@@ -48,7 +48,7 @@ PetscErrorCode TestMatrix(const char *test, Mat A, PetscInt nrhs, PetscBool inpl
   if (norm > tol) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%12s MatSolve              : Error of norm %g\n", test, (double)norm));
 
   /* MatSolveTranspose */
-  if (!ht) {
+  if (ht == PETSC_FALSE) {
     PetscCall(MatSolveTranspose(F, b, x));
     PetscCall(MatMultTranspose(A, x, f));
     PetscCall(VecAXPY(f, -1.0, b));
@@ -66,7 +66,7 @@ PetscErrorCode TestMatrix(const char *test, Mat A, PetscInt nrhs, PetscBool inpl
   if (norm > tol) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%12s MatSolveAdd           : Error of norm %g\n", test, (double)norm));
 
   /* MatSolveTransposeAdd */
-  if (!ht) {
+  if (ht == PETSC_FALSE) {
     PetscCall(MatSolveTransposeAdd(F, b, y, x));
     PetscCall(MatMultTranspose(A, y, f));
     PetscCall(VecScale(f, -1.0));
@@ -87,7 +87,7 @@ PetscErrorCode TestMatrix(const char *test, Mat A, PetscInt nrhs, PetscBool inpl
   PetscCall(MatAssemblyEnd(RHS, MAT_FINAL_ASSEMBLY));
   PetscCall(MatDuplicate(RHS, MAT_DO_NOT_COPY_VALUES, &X));
 
-  if (!ht) {
+  if (ht == PETSC_FALSE) {
     PetscCall(MatMatSolve(F, RHS, X));
     PetscCall(MatMatMult(A, X, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C1));
     PetscCall(MatAXPY(C1, -1.0, RHS, SAME_NONZERO_PATTERN));
@@ -155,7 +155,7 @@ int main(int argc, char **args)
 
   PetscCall(TestMatrix("LU T", At, nrhs, inplace, PETSC_FALSE));
   PetscCall(TestMatrix("LU HT", Aht, nrhs, inplace, PETSC_FALSE));
-  if (!aij) {
+  if (aij == PETSC_FALSE) {
     PetscCall(TestMatrix("Chol T", At, nrhs, inplace, PETSC_TRUE));
     PetscCall(TestMatrix("Chol HT", Aht, nrhs, inplace, PETSC_TRUE));
   }

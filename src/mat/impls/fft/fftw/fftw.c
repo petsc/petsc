@@ -1377,7 +1377,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_FFTW(Mat A)
   /* get runtime options */
   PetscOptionsBegin(PetscObjectComm((PetscObject)A), ((PetscObject)A)->prefix, "FFTW Options", "Mat");
   PetscCall(PetscOptionsEList("-mat_fftw_plannerflags", "Planner Flags", "None", plans, 4, plans[0], &p_flag, &flg));
-  if (flg) fftw->p_flag = iplans[p_flag];
+  if (flg == PETSC_TRUE) fftw->p_flag = iplans[p_flag];
   PetscOptionsEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }

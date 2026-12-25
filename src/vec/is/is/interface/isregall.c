@@ -15,7 +15,7 @@ PETSC_INTERN PetscErrorCode ISCreate_Block(IS);
 PetscErrorCode ISRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (ISRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (ISRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   ISRegisterAllCalled = PETSC_TRUE;
 
   PetscCall(ISRegister(ISGENERAL, ISCreate_General));

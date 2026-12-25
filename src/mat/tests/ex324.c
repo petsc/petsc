@@ -20,7 +20,7 @@ static PetscErrorCode WriteValues(Mat A, PetscDeviceType type, PetscDeviceContex
 #if PetscDefined(HAVE_CUDA)
   if (type == PETSC_DEVICE_CUDA) {
     PetscCall(MatSeqAIJCUSPARSEGetArray(A, &a));
-    if (delay) PetscCall(PetscDeviceContextDelay(dctx, 0.05));
+    if (delay == PETSC_TRUE) PetscCall(PetscDeviceContextDelay(dctx, 0.05));
     PetscCallCUDA(cudaMemcpyAsync(a, input, 4 * sizeof(*a), cudaMemcpyHostToDevice, *(cudaStream_t *)stream));
     PetscCall(MatSeqAIJCUSPARSERestoreArray(A, &a));
   }
@@ -28,7 +28,7 @@ static PetscErrorCode WriteValues(Mat A, PetscDeviceType type, PetscDeviceContex
 #if PetscDefined(HAVE_HIP)
   if (type == PETSC_DEVICE_HIP) {
     PetscCall(MatSeqAIJHIPSPARSEGetArray(A, &a));
-    if (delay) PetscCall(PetscDeviceContextDelay(dctx, 0.05));
+    if (delay == PETSC_TRUE) PetscCall(PetscDeviceContextDelay(dctx, 0.05));
     PetscCallHIP(hipMemcpyAsync(a, input, 4 * sizeof(*a), hipMemcpyHostToDevice, *(hipStream_t *)stream));
     PetscCall(MatSeqAIJHIPSPARSERestoreArray(A, &a));
   }
@@ -68,7 +68,7 @@ static PetscErrorCode TestCopies(Mat A, PetscDeviceType type, PetscDeviceContext
         PetscBool idle;
 
         PetscCall(PetscDeviceContextQueryIdle(dctx, &idle));
-        PetscCheck(idle, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Subarray copy returned with work pending on a barrier context");
+        PetscCheck(idle == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Subarray copy returned with work pending on a barrier context");
       }
       if (d) {
         PetscCall(PetscDeviceArrayCopy(dctx, host, device, 4));
@@ -105,7 +105,7 @@ static PetscErrorCode TestGetDiagonal(Mat A, PetscDeviceType type, PetscDeviceCo
     PetscBool idle;
 
     PetscCall(PetscDeviceContextQueryIdle(dctx, &idle));
-    PetscCheck(idle, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatGetDiagonal() returned with work pending on a barrier context");
+    PetscCheck(idle == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatGetDiagonal() returned with work pending on a barrier context");
   }
   PetscCall(PetscDeviceContextSynchronize(dctx));
   PetscCall(VecGetArrayRead(diag, &a));
@@ -139,7 +139,7 @@ static PetscErrorCode TestDiagonalScale(Mat A, PetscDeviceType type, PetscDevice
       PetscBool idle;
 
       PetscCall(PetscDeviceContextQueryIdle(dctx, &idle));
-      PetscCheck(idle, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatDiagonalScale() mode %" PetscInt_FMT " returned with work pending on a barrier context", mode);
+      PetscCheck(idle == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatDiagonalScale() mode %" PetscInt_FMT " returned with work pending on a barrier context", mode);
     }
     PetscCall(PetscDeviceContextSynchronize(dctx));
     PetscCall(MatSeqAIJGetArrayRead(A, &a));
@@ -190,7 +190,7 @@ static PetscErrorCode TestGetIJ(PetscDeviceType type, PetscDeviceContext dctx)
   if (type == PETSC_DEVICE_HIP) PetscCall(MatSeqAIJHIPSPARSEGetIJ(A, PETSC_FALSE, &i, &j));
 #endif
   PetscCall(PetscDeviceContextQueryIdle(dctx, &idle));
-  PetscCheck(idle, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatSeqAIJGetIJ() returned before its current-context upload completed");
+  PetscCheck(idle == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatSeqAIJGetIJ() returned before its current-context upload completed");
 #if PetscDefined(HAVE_CUDA)
   if (type == PETSC_DEVICE_CUDA) {
     PetscCallCUDA(cudaMemcpyAsync(rows, i, 5 * sizeof(*rows), cudaMemcpyDeviceToHost, *(cudaStream_t *)stream));
@@ -224,10 +224,10 @@ static PetscErrorCode SparsePointerMode(PetscDeviceType type, PetscDeviceContext
 #if PetscDefined(HAVE_CUDA)
   if (type == PETSC_DEVICE_CUDA) {
     cusparseHandle_t      handle;
-    cusparsePointerMode_t mode = device_mode ? CUSPARSE_POINTER_MODE_DEVICE : CUSPARSE_POINTER_MODE_HOST;
+    cusparsePointerMode_t mode = device_mode == PETSC_TRUE ? CUSPARSE_POINTER_MODE_DEVICE : CUSPARSE_POINTER_MODE_HOST;
 
     PetscCall(PetscDeviceContextGetSPARSEHandle_Internal(dctx, &handle));
-    if (set) PetscCallCUSPARSE(cusparseSetPointerMode(handle, mode));
+    if (set == PETSC_TRUE) PetscCallCUSPARSE(cusparseSetPointerMode(handle, mode));
     else {
       cusparsePointerMode_t actual;
 
@@ -239,10 +239,10 @@ static PetscErrorCode SparsePointerMode(PetscDeviceType type, PetscDeviceContext
 #if PetscDefined(HAVE_HIP)
   if (type == PETSC_DEVICE_HIP) {
     hipsparseHandle_t      handle;
-    hipsparsePointerMode_t mode = device_mode ? HIPSPARSE_POINTER_MODE_DEVICE : HIPSPARSE_POINTER_MODE_HOST;
+    hipsparsePointerMode_t mode = device_mode == PETSC_TRUE ? HIPSPARSE_POINTER_MODE_DEVICE : HIPSPARSE_POINTER_MODE_HOST;
 
     PetscCall(PetscDeviceContextGetSPARSEHandle_Internal(dctx, &handle));
-    if (set) PetscCallHIPSPARSE(hipsparseSetPointerMode(handle, mode));
+    if (set == PETSC_TRUE) PetscCallHIPSPARSE(hipsparseSetPointerMode(handle, mode));
     else {
       hipsparsePointerMode_t actual;
 
@@ -277,7 +277,7 @@ static PetscErrorCode TestSparseOperations(Mat A, PetscDeviceType type, PetscDev
   PetscCall(MatMult(A, x, y));
   if (streamtype == PETSC_STREAM_NONBLOCKING_WITH_BARRIER) {
     PetscCall(PetscDeviceContextQueryIdle(dctx, &idle));
-    PetscCheck(idle, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatMult() returned with work pending on a barrier context");
+    PetscCheck(idle == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatMult() returned with work pending on a barrier context");
   }
   PetscCall(PetscDeviceContextSynchronize(dctx));
   PetscCall(VecGetArrayRead(y, &a));
@@ -294,7 +294,7 @@ static PetscErrorCode TestSparseOperations(Mat A, PetscDeviceType type, PetscDev
   PetscCall(MatMultTranspose(A, x, y));
   if (streamtype == PETSC_STREAM_NONBLOCKING_WITH_BARRIER) {
     PetscCall(PetscDeviceContextQueryIdle(dctx, &idle));
-    PetscCheck(idle, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatMultTranspose() returned with work pending on a barrier context");
+    PetscCheck(idle == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatMultTranspose() returned with work pending on a barrier context");
   }
   PetscCall(PetscDeviceContextSynchronize(dctx));
   PetscCall(VecGetArrayRead(y, &a));
@@ -304,7 +304,7 @@ static PetscErrorCode TestSparseOperations(Mat A, PetscDeviceType type, PetscDev
   PetscCall(MatMultTranspose(A, x, y));
   if (streamtype == PETSC_STREAM_NONBLOCKING_WITH_BARRIER) {
     PetscCall(PetscDeviceContextQueryIdle(dctx, &idle));
-    PetscCheck(idle, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatMultTranspose() returned with a stale transpose update pending on a barrier context");
+    PetscCheck(idle == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatMultTranspose() returned with a stale transpose update pending on a barrier context");
   }
   PetscCall(PetscDeviceContextSynchronize(dctx));
   PetscCall(VecGetArrayRead(y, &a));
@@ -323,7 +323,7 @@ static PetscErrorCode TestSparseOperations(Mat A, PetscDeviceType type, PetscDev
   PetscCall(SparsePointerMode(type, dctx, PETSC_FALSE, PETSC_FALSE));
   if (streamtype == PETSC_STREAM_NONBLOCKING_WITH_BARRIER) {
     PetscCall(PetscDeviceContextQueryIdle(dctx, &idle));
-    PetscCheck(idle, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatMatMult() returned with work pending on a barrier context");
+    PetscCheck(idle == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatMatMult() returned with work pending on a barrier context");
   }
   PetscCall(PetscDeviceContextSynchronize(dctx));
   PetscCall(MatSeqAIJGetArrayRead(C, &a));
@@ -387,7 +387,7 @@ static PetscErrorCode TestSparseSolve(PetscDeviceType type, PetscDeviceContext s
       PetscCall(SparsePointerMode(type, dctx, PETSC_TRUE, PETSC_FALSE));
       if (streamtype == PETSC_STREAM_NONBLOCKING_WITH_BARRIER) {
         PetscCall(PetscDeviceContextQueryIdle(dctx, &idle));
-        PetscCheck(idle, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatSolve() returned with work pending on a barrier context");
+        PetscCheck(idle == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatSolve() returned with work pending on a barrier context");
       }
       PetscCall(PetscDeviceContextSynchronize(dctx));
       PetscCall(VecGetArrayRead(x, &a));
@@ -413,7 +413,7 @@ static PetscErrorCode WriteVector(Vec x, PetscDeviceType type, PetscDeviceContex
   PetscFunctionBeginUser;
   PetscCall(VecGetLocalSize(x, &n));
   PetscCall(VecGetArrayWriteAndMemType(x, &a, &mtype));
-  PetscCheck(PetscMemTypeDevice(mtype), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Expected a device array");
+  PetscCheck(PetscMemTypeDevice(mtype) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Expected a device array");
   PetscCall(PetscDeviceContextGetStreamHandle(dctx, &stream));
   PetscCall(PetscDeviceContextDelay(dctx, 0.05));
 #if PetscDefined(HAVE_CUDA)
@@ -435,7 +435,7 @@ static PetscErrorCode CheckBarrier(PetscDeviceContext dctx)
   PetscCall(PetscDeviceContextGetStreamType(dctx, &streamtype));
   if (streamtype == PETSC_STREAM_NONBLOCKING_WITH_BARRIER) {
     PetscCall(PetscDeviceContextQueryIdle(dctx, &idle));
-    PetscCheck(idle, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Operation returned with work pending on a barrier context");
+    PetscCheck(idle == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Operation returned with work pending on a barrier context");
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -865,7 +865,7 @@ int main(int argc, char **argv)
       PetscBool idle;
 
       PetscCall(PetscDeviceContextQueryIdle(current, &idle));
-      PetscCheck(idle, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatScale() returned with work pending on a barrier context");
+      PetscCheck(idle == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatScale() returned with work pending on a barrier context");
     }
     PetscCall(PetscDeviceContextSynchronize(current));
     PetscCall(MatSeqAIJGetArrayRead(A, &a));
@@ -884,7 +884,7 @@ int main(int argc, char **argv)
       PetscBool idle;
 
       PetscCall(PetscDeviceContextQueryIdle(current, &idle));
-      PetscCheck(idle, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatAXPY() returned with work pending on a barrier context");
+      PetscCheck(idle == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "MatAXPY() returned with work pending on a barrier context");
     }
     PetscCall(PetscDeviceContextSynchronize(current));
     PetscCall(MatSeqAIJGetArrayRead(A, &a));

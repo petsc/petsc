@@ -54,7 +54,7 @@ int main(int argc, char **args)
 
   /* View evals */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-eig_view", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_SELF, " %d evals: \n", nevs));
     for (i = 0; i < nevs; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT "  %g\n", i, (double)evals[i]));
   }

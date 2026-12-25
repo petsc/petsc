@@ -92,7 +92,7 @@ static PetscErrorCode DMLabelMakeValid_Private(DMLabel label, PetscInt v)
   PetscInt off = 0, *pointArray, p;
 
   PetscFunctionBegin;
-  if ((PetscLikely(v >= 0 && v < label->numStrata) && label->validIS[v]) || label->readonly) PetscFunctionReturn(PETSC_SUCCESS);
+  if ((PetscLikely(v >= 0 && v < label->numStrata) && label->validIS[v] == PETSC_TRUE) || label->readonly == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCheck(v >= 0 && v < label->numStrata, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Trying to access invalid stratum %" PetscInt_FMT " in DMLabelMakeValid_Private", v);
   PetscCall(PetscHSetIGetSize(label->ht[v], &label->stratumSizes[v]));
   PetscCall(PetscMalloc1(label->stratumSizes[v], &pointArray));
@@ -165,7 +165,7 @@ static PetscErrorCode DMLabelMakeInvalid_Private(DMLabel label, PetscInt v)
   const PetscInt *points;
 
   PetscFunctionBegin;
-  if ((PetscLikely(v >= 0 && v < label->numStrata) && !label->validIS[v]) || label->readonly) PetscFunctionReturn(PETSC_SUCCESS);
+  if ((PetscLikely(v >= 0 && v < label->numStrata) && label->validIS[v] == PETSC_FALSE) || label->readonly == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCheck(v >= 0 && v < label->numStrata, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Trying to access invalid stratum %" PetscInt_FMT " in DMLabelMakeInvalid_Private", v);
   if (label->points[v]) {
     PetscCall(ISGetIndices(label->points[v], &points));
@@ -196,7 +196,7 @@ PetscErrorCode DMLabelLookupStratum(DMLabel label, PetscInt value, PetscInt *ind
 
   PetscFunctionBegin;
   *index = -1;
-  if (label->numStrata <= DMLABEL_LOOKUP_THRESHOLD || label->readonly) {
+  if (label->numStrata <= DMLABEL_LOOKUP_THRESHOLD || label->readonly == PETSC_TRUE) {
     for (v = 0; v < label->numStrata; ++v)
       if (label->stratumValues[v] == value) {
         *index = v;
@@ -205,7 +205,7 @@ PetscErrorCode DMLabelLookupStratum(DMLabel label, PetscInt value, PetscInt *ind
   } else {
     PetscCall(PetscHMapIGet(label->hmap, value, index));
   }
-  if (PetscDefined(USE_DEBUG) && !label->readonly) { /* Check strata hash map consistency */
+  if (PetscDefined(USE_DEBUG) && label->readonly == PETSC_FALSE) { /* Check strata hash map consistency */
     PetscInt len, loc = -1;
     PetscCall(PetscHMapIGetSize(label->hmap, &len));
     PetscCheck(len == label->numStrata, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Inconsistent strata hash map size");
@@ -338,7 +338,7 @@ PetscErrorCode DMLabelGetStratumSize_Private(DMLabel label, PetscInt v, PetscInt
   PetscFunctionBegin;
   *size = 0;
   if (v < 0) PetscFunctionReturn(PETSC_SUCCESS);
-  if (label->readonly || label->validIS[v]) {
+  if (label->readonly == PETSC_TRUE || label->validIS[v] == PETSC_TRUE) {
     *size = label->stratumSizes[v];
   } else {
     PetscCall(PetscHSetIGetSize(label->ht[v], size));
@@ -363,7 +363,7 @@ PetscErrorCode DMLabelAddStratum(DMLabel label, PetscInt value)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
-  PetscCheck(!label->readonly, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
+  PetscCheck(label->readonly == PETSC_FALSE, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
   PetscCall(DMLabelLookupAddStratum(label, value, &v));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -389,7 +389,7 @@ PetscErrorCode DMLabelAddStrata(DMLabel label, PetscInt numStrata, const PetscIn
   PetscFunctionBegin;
   PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
   if (numStrata) PetscAssertPointer(stratumValues, 3);
-  PetscCheck(!label->readonly, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
+  PetscCheck(label->readonly == PETSC_FALSE, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
   PetscCall(PetscMalloc1(numStrata, &values));
   PetscCall(PetscArraycpy(values, stratumValues, numStrata));
   PetscCall(PetscSortRemoveDupsInt(&numStrata, values));
@@ -425,7 +425,7 @@ PetscErrorCode DMLabelAddStrataIS(DMLabel label, IS valueIS)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
   PetscValidHeaderSpecific(valueIS, IS_CLASSID, 2);
-  PetscCheck(!label->readonly, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
+  PetscCheck(label->readonly == PETSC_FALSE, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
   PetscCall(ISGetLocalSize(valueIS, &numStrata));
   PetscCall(ISGetIndices(valueIS, &stratumValues));
   PetscCall(DMLabelAddStrata(label, numStrata, stratumValues));
@@ -466,7 +466,7 @@ static PetscErrorCode DMLabelView_Concrete(DMLabel label, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(DMLabelView_Concrete_Ascii(label, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(DMLabelView_Concrete_Ascii(label, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -697,9 +697,9 @@ PetscErrorCode DMLabelCompare(MPI_Comm comm, DMLabel l0, DMLabel l1, PetscBool *
     PetscCall(DMLabelGetDefaultValue(l0, &v0));
     PetscCall(DMLabelGetDefaultValue(l1, &v1));
     eq = (PetscBool)(v0 == v1);
-    if (!eq) PetscCall(PetscSNPrintf(msg, sizeof(msg), "Default value of DMLabel l0 \"%s\" = %" PetscInt_FMT " != %" PetscInt_FMT " = Default value of DMLabel l1 \"%s\"", name0, v0, v1, name1));
+    if (eq == PETSC_FALSE) PetscCall(PetscSNPrintf(msg, sizeof(msg), "Default value of DMLabel l0 \"%s\" = %" PetscInt_FMT " != %" PetscInt_FMT " = Default value of DMLabel l1 \"%s\"", name0, v0, v1, name1));
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &eq, 1, MPI_C_BOOL, MPI_LAND, comm));
-    if (!eq) goto finish;
+    if (eq == PETSC_FALSE) goto finish;
   }
   {
     IS is0, is1;
@@ -709,9 +709,9 @@ PetscErrorCode DMLabelCompare(MPI_Comm comm, DMLabel l0, DMLabel l1, PetscBool *
     PetscCall(ISEqual(is0, is1, &eq));
     PetscCall(ISDestroy(&is0));
     PetscCall(ISDestroy(&is1));
-    if (!eq) PetscCall(PetscSNPrintf(msg, sizeof(msg), "Stratum values in DMLabel l0 \"%s\" are different than in DMLabel l1 \"%s\"", name0, name1));
+    if (eq == PETSC_FALSE) PetscCall(PetscSNPrintf(msg, sizeof(msg), "Stratum values in DMLabel l0 \"%s\" are different than in DMLabel l1 \"%s\"", name0, name1));
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &eq, 1, MPI_C_BOOL, MPI_LAND, comm));
-    if (!eq) goto finish;
+    if (eq == PETSC_FALSE) goto finish;
   }
   {
     PetscInt nValues;
@@ -729,7 +729,7 @@ PetscErrorCode DMLabelCompare(MPI_Comm comm, DMLabel l0, DMLabel l1, PetscBool *
       PetscCall(ISEqualUnsorted(is0, is1, &eq));
       PetscCall(ISDestroy(&is0));
       PetscCall(ISDestroy(&is1));
-      if (!eq) {
+      if (eq == PETSC_FALSE) {
         PetscCall(PetscSNPrintf(msg, sizeof(msg), "Stratum #%" PetscInt_FMT " with value %" PetscInt_FMT " contains different points in DMLabel l0 \"%s\" and DMLabel l1 \"%s\"", i, v, name0, name1));
         break;
       }
@@ -747,7 +747,7 @@ finish:
   }
   /* If same output arg not ser and labels are not equal, throw error */
   if (equal) *equal = eq;
-  else PetscCheck(eq, comm, PETSC_ERR_ARG_INCOMP, "DMLabels l0 \"%s\" and l1 \"%s\" are not equal", name0, name1);
+  else PetscCheck(eq == PETSC_TRUE, comm, PETSC_ERR_ARG_INCOMP, "DMLabels l0 \"%s\" and l1 \"%s\" are not equal", name0, name1);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -980,7 +980,7 @@ PetscErrorCode DMLabelStratumHasPoint(DMLabel label, PetscInt value, PetscInt po
 
     PetscCall(DMLabelLookupStratum(label, value, &v));
     if (v >= 0) {
-      if (label->validIS[v] || label->readonly) {
+      if (label->validIS[v] == PETSC_TRUE || label->readonly == PETSC_TRUE) {
         IS       is;
         PetscInt i;
 
@@ -1076,7 +1076,7 @@ PetscErrorCode DMLabelGetValue(DMLabel label, PetscInt point, PetscInt *value)
   PetscAssertPointer(value, 3);
   *value = label->defaultValue;
   for (v = 0; v < label->numStrata; ++v) {
-    if (label->validIS[v] || label->readonly) {
+    if (label->validIS[v] == PETSC_TRUE || label->readonly == PETSC_TRUE) {
       IS       is;
       PetscInt i;
 
@@ -1091,7 +1091,7 @@ PetscErrorCode DMLabelGetValue(DMLabel label, PetscInt point, PetscInt *value)
       PetscBool has;
 
       PetscCall(PetscHSetIHas(label->ht[v], point, &has));
-      if (has) {
+      if (has == PETSC_TRUE) {
         *value = label->stratumValues[v];
         break;
       }
@@ -1123,7 +1123,7 @@ PetscErrorCode DMLabelSetValue(DMLabel label, PetscInt point, PetscInt value)
   PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
   /* Find label value, add new entry if needed */
   if (value == label->defaultValue) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCheck(!label->readonly, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
+  PetscCheck(label->readonly == PETSC_FALSE, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
   PetscCall(DMLabelLookupAddStratum(label, value, &v));
   /* Set key */
   PetscCall(DMLabelMakeInvalid_Private(label, v));
@@ -1205,7 +1205,7 @@ PetscErrorCode DMLabelSetValues(DMLabel label, PetscInt pStart, PetscInt pEnd, c
   PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
   if (pEnd <= pStart) PetscFunctionReturn(PETSC_SUCCESS);
   PetscAssertPointer(values, 4);
-  PetscCheck(!label->readonly, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
+  PetscCheck(label->readonly == PETSC_FALSE, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
   // Create the missing strata in order of first appearance, as DMLabelSetValue() would
   PetscCall(PetscHSetICreate(&added));
   PetscCall(PetscMalloc1(pEnd - pStart, &newValues));
@@ -1218,7 +1218,7 @@ PetscErrorCode DMLabelSetValues(DMLabel label, PetscInt pStart, PetscInt pEnd, c
     PetscCall(PetscHMapIGet(label->hmap, value, &v));
     if (v >= 0) continue;
     PetscCall(PetscHSetIQueryAdd(added, value, &missing));
-    if (missing) newValues[numNew++] = value;
+    if (missing == PETSC_TRUE) newValues[numNew++] = value;
   }
   PetscCall(DMLabelAppendStrata_Private(label, numNew, newValues));
   PetscCall(PetscFree(newValues));
@@ -1254,7 +1254,7 @@ PetscErrorCode DMLabelClearValue(DMLabel label, PetscInt point, PetscInt value)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
-  PetscCheck(!label->readonly, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
+  PetscCheck(label->readonly == PETSC_FALSE, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
   /* Find label value */
   PetscCall(DMLabelLookupStratum(label, value, &v));
   if (v < 0) PetscFunctionReturn(PETSC_SUCCESS);
@@ -1291,7 +1291,7 @@ PetscErrorCode DMLabelInsertIS(DMLabel label, IS is, PetscInt value)
   PetscValidHeaderSpecific(is, IS_CLASSID, 2);
   /* Find label value, add new entry if needed */
   if (value == label->defaultValue) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCheck(!label->readonly, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
+  PetscCheck(label->readonly == PETSC_FALSE, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
   PetscCall(DMLabelLookupAddStratum(label, value, &v));
   /* Set keys */
   PetscCall(DMLabelMakeInvalid_Private(label, v));
@@ -1480,7 +1480,7 @@ PetscErrorCode DMLabelGetValueISGlobal(MPI_Comm comm, DMLabel label, PetscBool g
   PetscAssertPointer(values, 4);
 
   if (label) {
-    if (get_nonempty) PetscCall(DMLabelGetNonEmptyStratumValuesIS(label, &is_values));
+    if (get_nonempty == PETSC_TRUE) PetscCall(DMLabelGetNonEmptyStratumValuesIS(label, &is_values));
     else PetscCall(DMLabelGetValueIS(label, &is_values));
     PetscCall(ISGetIndices(is_values, &values_local));
     PetscCall(ISGetLocalSize(is_values, &num_values_local));
@@ -1722,7 +1722,7 @@ PetscErrorCode DMLabelSetStratumIS(DMLabel label, PetscInt value, IS is)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
   PetscValidHeaderSpecific(is, IS_CLASSID, 3);
-  PetscCheck(!label->readonly, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
+  PetscCheck(label->readonly == PETSC_FALSE, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
   PetscCall(DMLabelLookupAddStratum(label, value, &v));
   if (is == label->points[v]) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(DMLabelClearStratum(label, value));
@@ -1765,10 +1765,10 @@ PetscErrorCode DMLabelClearStratum(DMLabel label, PetscInt value)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
-  PetscCheck(!label->readonly, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
+  PetscCheck(label->readonly == PETSC_FALSE, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
   PetscCall(DMLabelLookupStratum(label, value, &v));
   if (v < 0) PetscFunctionReturn(PETSC_SUCCESS);
-  if (label->validIS[v]) {
+  if (label->validIS[v] == PETSC_TRUE) {
     if (label->bt) {
       const PetscInt *points;
 
@@ -1875,7 +1875,7 @@ PetscErrorCode DMLabelFilter(DMLabel label, PetscInt start, PetscInt end)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
-  PetscCheck(!label->readonly, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
+  PetscCheck(label->readonly == PETSC_FALSE, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
   PetscCall(DMLabelDestroyIndex(label));
   PetscCall(DMLabelMakeAllValid_Private(label));
   for (v = 0; v < label->numStrata; ++v) {
@@ -1910,7 +1910,7 @@ PetscErrorCode DMLabelPermute(DMLabel label, IS permutation, DMLabel *labelNew)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
   PetscValidHeaderSpecific(permutation, IS_CLASSID, 2);
-  PetscCheck(!label->readonly, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
+  PetscCheck(label->readonly == PETSC_FALSE, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
   PetscCall(DMLabelMakeAllValid_Private(label));
   PetscCall(DMLabelDuplicate(label, labelNew));
   PetscCall(DMLabelGetNumValues(*labelNew, &numValues));
@@ -1980,7 +1980,7 @@ PetscErrorCode DMLabelPermuteValues(DMLabel label, IS permutation)
   if (PetscDefined(USE_DEBUG)) {
     PetscBool flg;
     PetscCall(ISGetInfo(permutation, IS_PERMUTATION, IS_LOCAL, PETSC_TRUE, &flg));
-    PetscCheck(flg, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "IS is not a permutation");
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "IS is not a permutation");
   }
   PetscCall(DMLabelRewriteValues(label, permutation));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2118,7 +2118,7 @@ PetscErrorCode DMLabelDistribute(DMLabel label, PetscSF sf, DMLabel *labelNew)
   PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 2);
   if (label) {
     PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
-    PetscCheck(!label->readonly, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
+    PetscCheck(label->readonly == PETSC_FALSE, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
     PetscCall(DMLabelMakeAllValid_Private(label));
   }
   PetscCall(PetscObjectGetComm((PetscObject)sf, &comm));
@@ -2236,7 +2236,7 @@ PetscErrorCode DMLabelGather(DMLabel label, PetscSF sf, DMLabel *labelNew)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
   PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 2);
-  PetscCheck(!label->readonly, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
+  PetscCheck(label->readonly == PETSC_FALSE, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
   PetscCall(PetscObjectGetComm((PetscObject)sf, &comm));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCallMPI(MPI_Comm_size(comm, &size));
@@ -2376,7 +2376,7 @@ PetscErrorCode DMLabelPropagateBegin(DMLabel label, PetscSF sf)
   PetscMPIInt size;
 
   PetscFunctionBegin;
-  PetscCheck(!label->readonly, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
+  PetscCheck(label->readonly == PETSC_FALSE, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)sf), &size));
   if (size > 1) {
     PetscCall(DMLabelGetDefaultValue(label, &defVal));
@@ -2403,7 +2403,7 @@ PetscErrorCode DMLabelPropagateBegin(DMLabel label, PetscSF sf)
 PetscErrorCode DMLabelPropagateEnd(DMLabel label, PetscSF pointSF)
 {
   PetscFunctionBegin;
-  PetscCheck(!label->readonly, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
+  PetscCheck(label->readonly == PETSC_FALSE, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
   PetscCall(PetscFree(label->propArray));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2436,7 +2436,7 @@ PetscErrorCode DMLabelPropagatePush(DMLabel label, PetscSF pointSF, MPI_Op merge
   PetscMPIInt size;
 
   PetscFunctionBegin;
-  PetscCheck(!label->readonly, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
+  PetscCheck(label->readonly == PETSC_FALSE, PetscObjectComm((PetscObject)label), PETSC_ERR_ARG_WRONG, "Read-only labels cannot be altered");
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)pointSF), &size));
   PetscCall(PetscSFGetGraph(pointSF, &Nr, NULL, NULL, NULL));
   if (size > 1 && Nr >= 0) {
@@ -2582,7 +2582,7 @@ PETSC_EXTERN PetscErrorCode DMLabelCreate_Ephemeral(DMLabel);
 PetscErrorCode DMLabelRegisterAll(void)
 {
   PetscFunctionBegin;
-  if (DMLabelRegisterAllCalled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (DMLabelRegisterAllCalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   DMLabelRegisterAllCalled = PETSC_TRUE;
 
   PetscCall(DMLabelRegister(DMLABELCONCRETE, DMLabelCreate_Concrete));
@@ -2629,7 +2629,7 @@ PetscErrorCode DMLabelSetType(DMLabel label, DMLabelType method)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(label, DMLABEL_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)label, method, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(DMLabelRegisterAll());
   PetscCall(PetscFunctionListFind(DMLabelList, method, &r));
@@ -2738,7 +2738,7 @@ PetscErrorCode PetscSectionCreateGlobalSectionLabel(PetscSection s, PetscSF sf, 
     PetscCall(PetscSectionGetDof(s, p, &dof));
     PetscCall(PetscSectionSetDof(*gsection, p, dof));
     PetscCall(PetscSectionGetConstraintDof(s, p, &cdof));
-    if (!includeConstraints && cdof > 0) PetscCall(PetscSectionSetConstraintDof(*gsection, p, cdof));
+    if (includeConstraints == PETSC_FALSE && cdof > 0) PetscCall(PetscSectionSetConstraintDof(*gsection, p, cdof));
     if (neg) neg[p] = -(dof + 1);
   }
   PetscCall(PetscSectionSetUpBC(*gsection));
@@ -2753,7 +2753,7 @@ PetscErrorCode PetscSectionCreateGlobalSectionLabel(PetscSection s, PetscSF sf, 
   }
   /* Calculate new sizes, get process offset, and calculate point offsets */
   for (p = 0, off = 0; p < pEnd - pStart; ++p) {
-    cdof                     = (!includeConstraints && s->bc) ? s->bc->atlasDof[p] : 0;
+    cdof                     = (includeConstraints == PETSC_FALSE && s->bc) ? s->bc->atlasDof[p] : 0;
     (*gsection)->atlasOff[p] = off;
     off += (*gsection)->atlasDof[p] > 0 ? (*gsection)->atlasDof[p] - cdof : 0;
   }
@@ -2835,7 +2835,7 @@ static PetscErrorCode PetscSectionSymView_Label(PetscSectionSym sym, PetscViewer
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isAscii));
-  if (isAscii) {
+  if (isAscii == PETSC_TRUE) {
     PetscInt          i, j, k;
     PetscViewerFormat format;
 
@@ -3087,7 +3087,7 @@ static PetscErrorCode PetscSectionSymGetPoints_Label(PetscSectionSym sym, PetscS
     PetscInt ornt  = points[2 * i + 1];
 
     for (j = 0; j < numStrata; j++) {
-      if (label->validIS[j]) {
+      if (label->validIS[j] == PETSC_TRUE) {
         PetscInt k;
 
         PetscCall(ISLocate(label->points[j], point, &k));
@@ -3096,7 +3096,7 @@ static PetscErrorCode PetscSectionSymGetPoints_Label(PetscSectionSym sym, PetscS
         PetscBool has;
 
         PetscCall(PetscHSetIHas(label->ht[j], point, &has));
-        if (has) break;
+        if (has == PETSC_TRUE) break;
       }
     }
     PetscCheck(!(sl->minMaxOrients[j][1] > sl->minMaxOrients[j][0]) || !(ornt < sl->minMaxOrients[j][0] || ornt >= sl->minMaxOrients[j][1]), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "point %" PetscInt_FMT " orientation %" PetscInt_FMT " not in range [%" PetscInt_FMT ", %" PetscInt_FMT ") for stratum %" PetscInt_FMT, point, ornt, sl->minMaxOrients[j][0], sl->minMaxOrients[j][1],

@@ -27,7 +27,7 @@ int main(int argc, char **args)
 
   /* Determine files from which we read the linear systems. */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-f", file, sizeof(file), &flg));
-  PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
+  PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Must indicate binary file with the -f option");
 
   /* Open binary file.  Note that we use FILE_MODE_READ to indicate
      reading from this file. */
@@ -86,7 +86,7 @@ int main(int argc, char **args)
   /* investigate matcoloring for Asp */
   PetscBool Asp_coloring = PETSC_FALSE;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-Asp_color", &Asp_coloring));
-  if (Asp_coloring) {
+  if (Asp_coloring == PETSC_TRUE) {
     MatColoring   mc;
     ISColoring    iscoloring;
     MatFDColoring matfdcoloring;
@@ -107,7 +107,7 @@ int main(int argc, char **args)
   /* Write Asp in binary for study - see ~petsc/src/mat/tests/ex124.c */
   PetscBool Asp_write = PETSC_FALSE;
   PetscCall(PetscOptionsHasName(NULL, NULL, "-Asp_write", &Asp_write));
-  if (Asp_write) {
+  if (Asp_write == PETSC_TRUE) {
     PetscViewer viewer;
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Write Asp into file Asp.dat ...\n"));
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, "Asp.dat", FILE_MODE_WRITE, &viewer));

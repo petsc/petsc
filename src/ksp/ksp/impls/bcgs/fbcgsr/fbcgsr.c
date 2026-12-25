@@ -28,7 +28,7 @@ static PetscErrorCode KSPSolve_FBCGSR(KSP ksp)
   Mat         mat;
 
   PetscFunctionBegin;
-  PetscCheck(ksp->vec_rhs->petscnative, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Only coded for PETSc vectors");
+  PetscCheck(ksp->vec_rhs->petscnative == PETSC_TRUE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Only coded for PETSc vectors");
   PetscCall(VecGetLocalSize(ksp->vec_sol, &N));
 
   X  = ksp->vec_sol;
@@ -64,7 +64,7 @@ static PetscErrorCode KSPSolve_FBCGSR(KSP ksp)
   /* Compute initial residual */
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PCGetOperators(pc, &mat, NULL));
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, mat, X, P2)); /* P2 is used as temporary storage */
     PetscCall(VecCopy(B, R));
     PetscCall(VecAXPY(R, -1.0, P2));
@@ -153,7 +153,7 @@ static PetscErrorCode KSPSolve_FBCGSR(KSP ksp)
 
     /* test denominator */
     if (xi3 == 0.0 || sigma == 0.0) {
-      PetscCheck(!ksp->errorifnotconverged, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has failed due to zero inner product");
+      PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "KSPSolve has failed due to zero inner product");
       ksp->reason = KSP_DIVERGED_BREAKDOWN;
       PetscCall(PetscInfo(ksp, "KSPSolve has failed due to zero inner product\n"));
       break;

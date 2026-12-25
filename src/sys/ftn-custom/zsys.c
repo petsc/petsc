@@ -12,7 +12,7 @@
 
 PETSC_EXTERN void petsccienabledportableerroroutput_(PetscMPIInt *cienabled)
 {
-  *cienabled = PetscCIEnabledPortableErrorOutput ? 1 : 0;
+  *cienabled = PetscCIEnabledPortableErrorOutput == PETSC_TRUE ? 1 : 0;
 }
 
 PETSC_EXTERN void petscobjectstateincrease_(PetscObject *obj, PetscErrorCode *ierr)

@@ -1059,7 +1059,7 @@ static PetscErrorCode DMCreateAffineCoordinates_Internal(DM dm, PetscBool locali
   PetscInt       dim, dE, height, cStart, cEnd, gct;
 
   PetscFunctionBegin;
-  if (!localized) {
+  if (localized == PETSC_FALSE) {
     PetscCall(DMGetCoordinateDM(dm, &cdm));
   } else {
     PetscCall(DMGetCellCoordinateDM(dm, &cdm));
@@ -1078,7 +1078,7 @@ static PetscErrorCode DMCreateAffineCoordinates_Internal(DM dm, PetscBool locali
   //   Can be seen in plex_tutorials-ex10_1
   if (ct != DM_POLYTOPE_SEG_PRISM_TENSOR && ct != DM_POLYTOPE_TRI_PRISM_TENSOR && ct != DM_POLYTOPE_QUAD_PRISM_TENSOR) {
     PetscCall(PetscFECreateLagrangeByCell(PETSC_COMM_SELF, dim, dE, ct, 1, -1, &feLinear));
-    if (localized) {
+    if (localized == PETSC_TRUE) {
       PetscFE dgfe = NULL;
 
       PetscCall(PetscFECreateBrokenElement(feLinear, &dgfe));
@@ -1150,7 +1150,7 @@ PetscErrorCode DMSetCoordinateDisc(DM dm, PetscFE disc, PetscBool localized, Pet
   if (disc) PetscValidHeaderSpecific(disc, PETSCFE_CLASSID, 2);
 
   /* Note that plexgmsh.c can pass DG element with localized = PETSC_FALSE. */
-  if (!localized) {
+  if (localized == PETSC_FALSE) {
     PetscCall(DMGetCoordinateDM(dm, &cdmOld));
   } else {
     PetscCall(DMGetCellCoordinateDM(dm, &cdmOld));
@@ -1205,8 +1205,8 @@ PetscErrorCode DMSetCoordinateDisc(DM dm, PetscFE disc, PetscBool localized, Pet
     cdmNew->periodic.setup = cdmOld->periodic.setup;
     PetscCall(cdmNew->periodic.setup(cdmNew));
   }
-  if (dm->setfromoptionscalled) PetscCall(DMSetFromOptions(cdmNew));
-  if (project) {
+  if (dm->setfromoptionscalled == PETSC_TRUE) PetscCall(DMSetFromOptions(cdmNew));
+  if (project == PETSC_TRUE) {
     Vec      coordsOld, coordsNew;
     PetscInt num_face_sfs = 0;
 
@@ -1215,7 +1215,7 @@ PetscErrorCode DMSetCoordinateDisc(DM dm, PetscFE disc, PetscBool localized, Pet
       PetscCall(DMGetCoordinatesLocal(dm, &coordsOld));
       PetscCall(DMCreateLocalVector(cdmNew, &coordsNew));
       PetscCall(PetscObjectSetName((PetscObject)coordsNew, "coordinates"));
-      if (same_space) {
+      if (same_space == PETSC_TRUE) {
         // Need to copy so that the new vector has the right dm
         PetscCall(VecCopy(coordsOld, coordsNew));
       } else {
@@ -1236,7 +1236,7 @@ PetscErrorCode DMSetCoordinateDisc(DM dm, PetscFE disc, PetscBool localized, Pet
     } else {
       PetscCall(DMGetCoordinates(dm, &coordsOld));
       PetscCall(DMCreateGlobalVector(cdmNew, &coordsNew));
-      if (same_space) {
+      if (same_space == PETSC_TRUE) {
         // Need to copy so that the new vector has the right dm
         PetscCall(VecCopy(coordsOld, coordsNew));
       } else {
@@ -1251,7 +1251,7 @@ PetscErrorCode DMSetCoordinateDisc(DM dm, PetscFE disc, PetscBool localized, Pet
     }
   }
   /* Set new coordinate structures */
-  if (!localized) {
+  if (localized == PETSC_FALSE) {
     PetscCall(DMSetCoordinateField(dm, NULL));
     PetscCall(DMSetCoordinateDM(dm, cdmNew));
   } else {

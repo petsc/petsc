@@ -12,11 +12,11 @@ static PetscErrorCode MatFDColoringMarkHost_AIJ(Mat J)
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)J, MATMPIAIJ, &ismpiAIJ));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)J, MATSEQAIJ, &isseqAIJ));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)J, &issell, MATSEQSELLCUDA, MATMPISELLCUDA, ""));
-  PetscCheck(!issell, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not coded for %s. Send an email to petsc-dev@mcs.anl.gov to request this feature", ((PetscObject)J)->type_name);
-  if (isseqAIJ) {
+  PetscCheck(issell == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not coded for %s. Send an email to petsc-dev@mcs.anl.gov to request this feature", ((PetscObject)J)->type_name);
+  if (isseqAIJ == PETSC_TRUE) {
     PetscCall(MatSeqAIJGetArrayWrite(J, &v));
     PetscCall(MatSeqAIJRestoreArrayWrite(J, &v));
-  } else if (ismpiAIJ) {
+  } else if (ismpiAIJ == PETSC_TRUE) {
     Mat dJ, oJ;
 
     PetscCall(MatMPIAIJGetSeqAIJ(J, &dJ, &oJ, NULL));
@@ -48,7 +48,7 @@ PetscErrorCode MatFDColoringApply_BAIJ(Mat J, MatFDColoring coloring, Vec x1, vo
   PetscFunctionBegin;
   PetscCall(VecBindToCPU(x1, PETSC_TRUE));
   /* (1) Set w1 = F(x1) */
-  if (!coloring->fset) {
+  if (coloring->fset == PETSC_FALSE) {
     PetscCall(PetscLogEventBegin(MAT_FDColoringFunction, coloring, 0, 0, 0));
     PetscCall((*f)(sctx, x1, w1, fctx));
     PetscCall(PetscLogEventEnd(MAT_FDColoringFunction, coloring, 0, 0, 0));
@@ -202,7 +202,7 @@ PetscErrorCode MatFDColoringApply_AIJ(Mat J, MatFDColoring coloring, Vec x1, voi
   PetscCall(VecBindToCPU(x1, PETSC_TRUE));
   PetscCheck(!(ctype == IS_COLORING_LOCAL) || !(J->ops->fdcoloringapply == MatFDColoringApply_AIJ), PetscObjectComm((PetscObject)J), PETSC_ERR_SUP, "Must call MatColoringUseDM() with IS_COLORING_LOCAL");
   /* (1) Set w1 = F(x1) */
-  if (!coloring->fset) {
+  if (coloring->fset == PETSC_FALSE) {
     PetscCall(PetscLogEventBegin(MAT_FDColoringFunction, 0, 0, 0, 0));
     PetscCall((*f)(sctx, x1, w1, fctx));
     PetscCall(PetscLogEventEnd(MAT_FDColoringFunction, 0, 0, 0, 0));
@@ -396,7 +396,7 @@ PetscErrorCode MatFDColoringApply_AIJ(Mat J, MatFDColoring coloring, Vec x1, voi
   PetscCall(MatAssemblyEnd(J, MAT_FINAL_ASSEMBLY));
   if (vscale) PetscCall(VecRestoreArray(vscale, &vscale_array));
   coloring->currentcolor = -1;
-  if (!alreadyboundtocpu) PetscCall(VecBindToCPU(x1, PETSC_FALSE));
+  if (alreadyboundtocpu == PETSC_FALSE) PetscCall(VecBindToCPU(x1, PETSC_FALSE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -429,7 +429,7 @@ PetscErrorCode MatFDColoringSetUp_MPIXAIJ(Mat mat, ISColoring iscoloring, MatFDC
   PetscCall(MatGetBlockSize(mat, &bs));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)mat, MATMPIBAIJ, &isBAIJ));
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATMPISELL, &isSELL));
-  if (isBAIJ) {
+  if (isBAIJ == PETSC_TRUE) {
     Mat_MPIBAIJ *baij = (Mat_MPIBAIJ *)mat->data;
     Mat_SeqBAIJ *spA, *spB;
     A     = baij->A;
@@ -454,7 +454,7 @@ PetscErrorCode MatFDColoringSetUp_MPIXAIJ(Mat mat, ISColoring iscoloring, MatFDC
       PetscCall(VecBindToCPU(c->vscale, PETSC_TRUE));
       PetscCall(PetscFree(garray));
     }
-  } else if (isSELL) {
+  } else if (isSELL == PETSC_TRUE) {
     Mat_MPISELL *sell = (Mat_MPISELL *)mat->data;
     Mat_SeqSELL *spA, *spB;
     A     = sell->A;
@@ -635,11 +635,11 @@ PetscErrorCode MatFDColoringSetUp_MPIXAIJ(Mat mat, ISColoring iscoloring, MatFDC
     PetscCall(MatFDColoringSetUpBlocked_AIJ_Private(mat, c, nz));
   }
 
-  if (isBAIJ) {
+  if (isBAIJ == PETSC_TRUE) {
     PetscCall(MatRestoreColumnIJ_SeqBAIJ_Color(A, 0, PETSC_FALSE, PETSC_FALSE, &ncols, &A_ci, &A_cj, &spidxA, NULL));
     PetscCall(MatRestoreColumnIJ_SeqBAIJ_Color(B, 0, PETSC_FALSE, PETSC_FALSE, &ncols, &B_ci, &B_cj, &spidxB, NULL));
     PetscCall(PetscMalloc1(bs * mat->rmap->n, &c->dy));
-  } else if (isSELL) {
+  } else if (isSELL == PETSC_TRUE) {
     PetscCall(MatRestoreColumnIJ_SeqSELL_Color(A, 0, PETSC_FALSE, PETSC_FALSE, &ncols, &A_ci, &A_cj, &spidxA, NULL));
     PetscCall(MatRestoreColumnIJ_SeqSELL_Color(B, 0, PETSC_FALSE, PETSC_FALSE, &ncols, &B_ci, &B_cj, &spidxB, NULL));
   } else {
@@ -666,10 +666,10 @@ PetscErrorCode MatFDColoringCreate_MPIXAIJ(Mat mat, ISColoring iscoloring, MatFD
   PetscCall(MatGetBlockSize(mat, &bs));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)mat, MATMPIBAIJ, &isBAIJ));
   PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATMPISELL, &isSELL));
-  if (isBAIJ || m == 0) {
+  if (isBAIJ == PETSC_TRUE || m == 0) {
     c->brows = m;
     c->bcols = 1;
-  } else if (isSELL) {
+  } else if (isSELL == PETSC_TRUE) {
     /* bcols is chosen s.t. dy-array takes 50% of local memory space as mat */
     Mat_MPISELL *sell = (Mat_MPISELL *)mat->data;
     Mat_SeqSELL *spA, *spB;
@@ -754,7 +754,7 @@ PetscErrorCode MatFDColoringSetValues(Mat J, MatFDColoring coloring, const Petsc
   PetscValidHeaderSpecific(J, MAT_CLASSID, 1);
   PetscValidHeaderSpecific(coloring, MAT_FDCOLORING_CLASSID, 2);
   PetscCall(PetscObjectCompareId((PetscObject)J, coloring->matid, &eq));
-  PetscCheck(eq, PetscObjectComm((PetscObject)J), PETSC_ERR_ARG_WRONG, "Matrix used with MatFDColoringSetValues() must be that used with MatFDColoringCreate()");
+  PetscCheck(eq == PETSC_TRUE, PetscObjectComm((PetscObject)J), PETSC_ERR_ARG_WRONG, "Matrix used with MatFDColoringSetValues() must be that used with MatFDColoringCreate()");
   Jentry2 = coloring->matentry2;
   nrows   = coloring->nrows;
   ncolors = coloring->ncolors;

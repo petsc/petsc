@@ -100,7 +100,7 @@ public:
 
     PetscFunctionBegin;
     PetscCall(query(dctx, &idle));
-    if (!idle) PetscCallCXX(dci->queue.wait());
+    if (idle == PETSC_FALSE) PetscCallCXX(dci->queue.wait());
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
@@ -117,7 +117,7 @@ public:
 
     PetscFunctionBegin;
 #if PetscDefined(USE_DEBUG)
-    PetscCheck(!dci->timerInUse, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Forgot to call PetscLogGpuTimeEnd()?");
+    PetscCheck(dci->timerInUse == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Forgot to call PetscLogGpuTimeEnd()?");
     dci->timerInUse = PETSC_TRUE;
 #endif
     // It is not a good approach to time SYCL kernels because the timer starts at the kernel launch time at host,
@@ -146,7 +146,7 @@ public:
 
     PetscFunctionBegin;
 #if PetscDefined(USE_DEBUG)
-    PetscCheck(dci->timerInUse, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Forgot to call PetscLogGpuTimeBegin()?");
+    PetscCheck(dci->timerInUse == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Forgot to call PetscLogGpuTimeBegin()?");
     dci->timerInUse = PETSC_FALSE;
 #endif
     PetscCallCXX(dci->queue.wait());

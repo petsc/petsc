@@ -57,7 +57,7 @@ int main(int argc, char **args)
 
   /* Compare C and AtA */
   PetscCall(MatMultEqual(C, AtA, 20, &equal));
-  PetscCheck(equal, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "A^T*A != At*A");
+  PetscCheck(equal == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "A^T*A != At*A");
   PetscCall(MatDestroy(&AtA));
 
   PetscCall(MatDestroy(&C));

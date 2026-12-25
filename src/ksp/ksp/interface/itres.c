@@ -44,7 +44,7 @@ PetscErrorCode KSPInitialResidual(KSP ksp, Vec vsoln, Vec vt1, Vec vt2, Vec vres
   PetscValidHeaderSpecific(vres, VEC_CLASSID, 5);
   PetscValidHeaderSpecific(vb, VEC_CLASSID, 6);
   PetscCall(PCGetOperators(ksp->pc, &Amat, NULL));
-  if (!ksp->guess_zero) {
+  if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, vsoln, vt1));
     PetscCall(VecWAXPY(vt2, -1.0, vt1, vb));
   } else PetscCall(VecCopy(vb, vt2));

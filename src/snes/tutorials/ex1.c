@@ -73,7 +73,7 @@ int main(int argc, char **argv)
   PetscCall(MatSetUp(J));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-hard", &flg));
-  if (!flg) {
+  if (flg == PETSC_FALSE) {
     /*
      Set function evaluation routine and vector.
     */
@@ -113,7 +113,7 @@ int main(int argc, char **argv)
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
      Evaluate initial guess; then solve nonlinear system
    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-  if (!flg) PetscCall(VecSet(x, pfive));
+  if (flg == PETSC_FALSE) PetscCall(VecSet(x, pfive));
   else {
     PetscCall(VecGetArray(x, &xx));
     xx[0] = 2.0;
@@ -128,7 +128,7 @@ int main(int argc, char **argv)
   */
 
   PetscCall(SNESSolve(snes, NULL, x));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Vec f;
     PetscCall(VecView(x, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(SNESGetFunction(snes, &f, NULL, NULL));

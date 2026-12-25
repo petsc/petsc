@@ -9,7 +9,7 @@ static PetscErrorCode TaoDestroy_LCL(Tao tao)
   TAO_LCL *lclP = (TAO_LCL *)tao->data;
 
   PetscFunctionBegin;
-  if (tao->setupcalled) {
+  if (tao->setupcalled == PETSC_TRUE) {
     PetscCall(MatDestroy(&lclP->R));
     PetscCall(VecDestroy(&lclP->lambda));
     PetscCall(VecDestroy(&lclP->lambda0));
@@ -205,19 +205,19 @@ static PetscErrorCode TaoSolve_LCL(Tao tao)
   } else {
     pset = pflag = PETSC_TRUE;
   }
-  if (set && pset && flag && pflag) symmetric = PETSC_TRUE;
+  if (set == PETSC_TRUE && pset == PETSC_TRUE && flag == PETSC_TRUE && pflag == PETSC_TRUE) symmetric = PETSC_TRUE;
   else symmetric = PETSC_FALSE;
 
   lclP->solve_type = LCL_ADJOINT2;
   if (tao->jacobian_state_inv) {
-    if (symmetric) {
+    if (symmetric == PETSC_TRUE) {
       PetscCall(MatMult(tao->jacobian_state_inv, lclP->GU, lclP->lambda));
     } else {
       PetscCall(MatMultTranspose(tao->jacobian_state_inv, lclP->GU, lclP->lambda));
     }
   } else {
     PetscCall(KSPSetOperators(tao->ksp, tao->jacobian_state, tao->jacobian_state_pre));
-    if (symmetric) {
+    if (symmetric == PETSC_TRUE) {
       PetscCall(KSPSolve(tao->ksp, lclP->GU, lclP->lambda));
     } else {
       PetscCall(KSPSolveTranspose(tao->ksp, lclP->GU, lclP->lambda));
@@ -291,7 +291,7 @@ static PetscErrorCode TaoSolve_LCL(Tao tao)
     */
 
     /* Compute WU= Ak' * con */
-    if (symmetric) {
+    if (symmetric == PETSC_TRUE) {
       PetscCall(MatMult(tao->jacobian_state, tao->constraints, lclP->WU));
     } else {
       PetscCall(MatMultTranspose(tao->jacobian_state, tao->constraints, lclP->WU));
@@ -306,7 +306,7 @@ static PetscErrorCode TaoSolve_LCL(Tao tao)
 
     if (rWU < adec) {
       PetscCall(PetscInfo(tao, "Newton direction not descent for constraint, feasibility phase required\n"));
-      if (lclP->verbose) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Newton direction not descent for constraint: %g -- using steepest descent\n", (double)descent));
+      if (lclP->verbose == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Newton direction not descent for constraint: %g -- using steepest descent\n", (double)descent));
 
       PetscCall(PetscInfo(tao, "Using steepest descent direction instead.\n"));
       PetscCall(VecSet(lclP->r, 0.0));
@@ -332,11 +332,11 @@ static PetscErrorCode TaoSolve_LCL(Tao tao)
     PetscCall(VecDot(lclP->r, lclP->GL_U, &rGL_U));
     aldescent = rGL_U - lclP->rho * rWU;
     if (aldescent > -adec) {
-      if (lclP->verbose) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " Newton direction not descent for augmented Lagrangian: %g", (double)aldescent));
+      if (lclP->verbose == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, " Newton direction not descent for augmented Lagrangian: %g", (double)aldescent));
       PetscCall(PetscInfo(tao, "Newton direction not descent for augmented Lagrangian: %g\n", (double)aldescent));
       lclP->rho = (rGL_U - adec) / rWU;
       PetscCheck(lclP->rho <= lclP->rhomax, PETSC_COMM_WORLD, PETSC_ERR_SUP, "rho=%g > rhomax, case not implemented.  Increase rhomax (-tao_lcl_rhomax)", (double)lclP->rho);
-      if (lclP->verbose) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Increasing penalty parameter to %g\n", (double)lclP->rho));
+      if (lclP->verbose == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Increasing penalty parameter to %g\n", (double)lclP->rho));
       PetscCall(PetscInfo(tao, "  Increasing penalty parameter to %g\n", (double)lclP->rho));
     }
 
@@ -357,7 +357,7 @@ static PetscErrorCode TaoSolve_LCL(Tao tao)
     PetscCall(TaoLineSearchSetType(tao->linesearch, TAOLINESEARCHMT));
     PetscCall(TaoLineSearchSetFromOptions(tao->linesearch));
     PetscCall(TaoLineSearchApply(tao->linesearch, tao->solution, &lclP->aug, lclP->GAugL, tao->stepdirection, &step, &ls_reason));
-    if (lclP->verbose) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Steplength = %g\n", (double)step));
+    if (lclP->verbose == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Steplength = %g\n", (double)step));
 
     PetscCall(LCLScatter(lclP, tao->solution, lclP->U, lclP->V));
     PetscCall(TaoComputeObjectiveAndGradient(tao, tao->solution, &f, tao->gradient));
@@ -402,17 +402,17 @@ static PetscErrorCode TaoSolve_LCL(Tao tao)
       } else {
         pset = pflag = PETSC_TRUE;
       }
-      if (set && pset && flag && pflag) symmetric = PETSC_TRUE;
+      if (set == PETSC_TRUE && pset == PETSC_TRUE && flag == PETSC_TRUE && pflag == PETSC_TRUE) symmetric = PETSC_TRUE;
       else symmetric = PETSC_FALSE;
 
       if (tao->jacobian_state_inv) {
-        if (symmetric) {
+        if (symmetric == PETSC_TRUE) {
           PetscCall(MatMult(tao->jacobian_state_inv, lclP->GAugL_U, lclP->lambda));
         } else {
           PetscCall(MatMultTranspose(tao->jacobian_state_inv, lclP->GAugL_U, lclP->lambda));
         }
       } else {
-        if (symmetric) {
+        if (symmetric == PETSC_TRUE) {
           PetscCall(KSPSolve(tao->ksp, lclP->GAugL_U, lclP->lambda));
         } else {
           PetscCall(KSPSolveTranspose(tao->ksp, lclP->GAugL_U, lclP->lambda));
@@ -429,7 +429,7 @@ static PetscErrorCode TaoSolve_LCL(Tao tao)
         PetscCall(MatSolve(lclP->R, lclP->g1, lclP->s));
         PetscCall(VecDot(lclP->s, lclP->g1, &descent));
         if (descent <= 0) {
-          if (lclP->verbose) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Reduced-space direction not descent: %g\n", (double)descent));
+          if (lclP->verbose == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Reduced-space direction not descent: %g\n", (double)descent));
           PetscCall(VecCopy(lclP->g1, lclP->s));
         }
       } else {
@@ -460,7 +460,7 @@ static PetscErrorCode TaoSolve_LCL(Tao tao)
       PetscCall(TaoLineSearchSetType(tao->linesearch, TAOLINESEARCHMT));
       PetscCall(TaoLineSearchSetFromOptions(tao->linesearch));
       PetscCall(TaoLineSearchApply(tao->linesearch, tao->solution, &lclP->aug, lclP->GAugL, tao->stepdirection, &step, &ls_reason));
-      if (lclP->verbose) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Reduced-space steplength =  %g\n", (double)step));
+      if (lclP->verbose == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Reduced-space steplength =  %g\n", (double)step));
 
       PetscCall(LCLScatter(lclP, tao->solution, lclP->U, lclP->V));
       PetscCall(LCLScatter(lclP, lclP->GL, lclP->GL_U, lclP->GL_V));
@@ -487,18 +487,18 @@ static PetscErrorCode TaoSolve_LCL(Tao tao)
       } else {
         pset = pflag = PETSC_TRUE;
       }
-      if (set && pset && flag && pflag) symmetric = PETSC_TRUE;
+      if (set == PETSC_TRUE && pset == PETSC_TRUE && flag == PETSC_TRUE && pflag == PETSC_TRUE) symmetric = PETSC_TRUE;
       else symmetric = PETSC_FALSE;
 
       lclP->solve_type = LCL_ADJOINT2;
       if (tao->jacobian_state_inv) {
-        if (symmetric) {
+        if (symmetric == PETSC_TRUE) {
           PetscCall(MatMult(tao->jacobian_state_inv, lclP->GU, lclP->lambda));
         } else {
           PetscCall(MatMultTranspose(tao->jacobian_state_inv, lclP->GU, lclP->lambda));
         }
       } else {
-        if (symmetric) {
+        if (symmetric == PETSC_TRUE) {
           PetscCall(KSPSolve(tao->ksp, lclP->GU, lclP->lambda));
         } else {
           PetscCall(KSPSolveTranspose(tao->ksp, lclP->GU, lclP->lambda));
@@ -618,7 +618,7 @@ static PetscErrorCode LCLComputeLagrangianAndGradient(TaoLineSearch ls, Vec X, P
   PetscFunctionBegin;
   PetscCall(TaoComputeObjectiveAndGradient(tao, X, f, G));
   PetscCall(LCLScatter(lclP, G, lclP->GU, lclP->GV));
-  if (lclP->recompute_jacobian_flag) {
+  if (lclP->recompute_jacobian_flag == PETSC_TRUE) {
     PetscCall(TaoComputeJacobianState(tao, X, tao->jacobian_state, tao->jacobian_state_pre, tao->jacobian_state_inv));
     PetscCall(TaoComputeJacobianDesign(tao, X, tao->jacobian_design));
   }
@@ -629,7 +629,7 @@ static PetscErrorCode LCLComputeLagrangianAndGradient(TaoLineSearch ls, Vec X, P
   } else {
     pset = pflag = PETSC_TRUE;
   }
-  if (set && pset && flag && pflag) symmetric = PETSC_TRUE;
+  if (set == PETSC_TRUE && pset == PETSC_TRUE && flag == PETSC_TRUE && pflag == PETSC_TRUE) symmetric = PETSC_TRUE;
   else symmetric = PETSC_FALSE;
 
   PetscCall(VecDot(lclP->lambda0, tao->constraints, &cdotl));
@@ -638,7 +638,7 @@ static PetscErrorCode LCLComputeLagrangianAndGradient(TaoLineSearch ls, Vec X, P
   /* Gradient of Lagrangian GL = G - J' * lambda */
   /*      WU = A' * WL
           WV = B' * WL */
-  if (symmetric) {
+  if (symmetric == PETSC_TRUE) {
     PetscCall(MatMult(tao->jacobian_state, lclP->lambda0, lclP->GL_U));
   } else {
     PetscCall(MatMultTranspose(tao->jacobian_state, lclP->lambda0, lclP->GL_U));
@@ -677,10 +677,10 @@ static PetscErrorCode LCLComputeAugmentedLagrangianAndGradient(TaoLineSearch ls,
   } else {
     pset = pflag = PETSC_TRUE;
   }
-  if (set && pset && flag && pflag) symmetric = PETSC_TRUE;
+  if (set == PETSC_TRUE && pset == PETSC_TRUE && flag == PETSC_TRUE && pflag == PETSC_TRUE) symmetric = PETSC_TRUE;
   else symmetric = PETSC_FALSE;
 
-  if (symmetric) {
+  if (symmetric == PETSC_TRUE) {
     PetscCall(MatMult(tao->jacobian_state, tao->constraints, lclP->GAugL_U));
   } else {
     PetscCall(MatMultTranspose(tao->jacobian_state, tao->constraints, lclP->GAugL_U));

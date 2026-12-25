@@ -56,7 +56,7 @@ static PetscErrorCode CheckMultiStrataLabels(DM forest)
   PetscCall(DMGetLabel(forest, "multi", &multi));
   PetscCall(DMGetLabel(forest, "single", &single));
   PetscCall(DMLabelCompare(PetscObjectComm((PetscObject)forest), multi, single, &same, NULL));
-  PetscCall(PetscPrintf(PetscObjectComm((PetscObject)forest), "Label transfer %s.\n", same ? "passes" : "fails"));
+  PetscCall(PetscPrintf(PetscObjectComm((PetscObject)forest), "Label transfer %s.\n", same == PETSC_TRUE ? "passes" : "fails"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -149,7 +149,7 @@ static PetscErrorCode IdentifyBadPoints(DM dm, Vec vec, PetscReal tol)
         break;
       }
     }
-    if (!bad) continue;
+    if (bad == PETSC_FALSE) continue;
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "Bad point %" PetscInt_FMT "\n", p));
     PetscCall(DMLabelGetValue(depthLabel, p, &s));
     PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Depth %" PetscInt_FMT "\n", s));
@@ -219,8 +219,8 @@ int main(int argc, char **argv)
   PetscCall(AddIdentityLabel(base));
   PetscCall(DMGetDimension(base, &dim));
 
-  if (linear) funcs[0] = LinearFunction;
-  if (coords) {
+  if (linear == PETSC_TRUE) funcs[0] = LinearFunction;
+  if (coords == PETSC_TRUE) {
     funcs[0] = CoordsFunction;
     Nf       = dim;
   }
@@ -230,7 +230,7 @@ int main(int argc, char **argv)
   bcCtx.Nf   = Nf;
   bcCtx.ctx  = NULL;
 
-  if (useFV) {
+  if (useFV == PETSC_TRUE) {
     PetscFV      fv;
     PetscLimiter limiter;
     DM           baseFV;
@@ -259,12 +259,12 @@ int main(int argc, char **argv)
   }
   PetscCall(DMCreateDS(base));
 
-  if (use_bcs) {
+  if (use_bcs == PETSC_TRUE) {
     PetscInt ids[] = {1, 2, 3, 4, 5, 6};
     DMLabel  label;
 
     PetscCall(DMGetLabel(base, "marker", &label));
-    PetscCall(DMAddBoundary(base, DM_BC_ESSENTIAL, "bc", label, 2 * dim, ids, 0, 0, NULL, useFV ? (PetscVoidFn *)bc_func_fv : (PetscVoidFn *)funcs[0], NULL, useFV ? (void *)&bcCtx : NULL, NULL));
+    PetscCall(DMAddBoundary(base, DM_BC_ESSENTIAL, "bc", label, 2 * dim, ids, 0, 0, NULL, useFV == PETSC_TRUE ? (PetscVoidFn *)bc_func_fv : (PetscVoidFn *)funcs[0], NULL, useFV == PETSC_TRUE ? (void *)&bcCtx : NULL, NULL));
   }
   PetscCall(DMViewFromOptions(base, NULL, "-dm_base_view"));
 
@@ -278,7 +278,7 @@ int main(int argc, char **argv)
   PetscCall(DMSetFromOptions(preForest));
   PetscCall(DMSetUp(preForest));
   PetscCall(DMViewFromOptions(preForest, NULL, "-dm_pre_view"));
-  if (test_labels) PetscCall(AddMultiStrataLabels(preForest));
+  if (test_labels == PETSC_TRUE) PetscCall(AddMultiStrataLabels(preForest));
 
   /* the pre adaptivity field */
   PetscCall(DMCreateGlobalVector(preForest, &preVec));
@@ -286,7 +286,7 @@ int main(int argc, char **argv)
   PetscCall(VecViewFromOptions(preVec, NULL, "-vec_pre_view"));
 
   /* communicate between base and pre adaptivity forest */
-  if (transfer_from_base[0]) {
+  if (transfer_from_base[0] == PETSC_TRUE) {
     Vec baseVec, baseVecMapped;
 
     PetscCall(DMGetGlobalVector(base, &baseVec));
@@ -315,7 +315,7 @@ int main(int argc, char **argv)
   }
 
   for (step = 0; step < adaptSteps; ++step) {
-    if (!transfer_from_base[1]) PetscCall(PetscObjectGetReference((PetscObject)preForest, &preCount));
+    if (transfer_from_base[1] == PETSC_FALSE) PetscCall(PetscObjectGetReference((PetscObject)preForest, &preCount));
 
     /* adapt */
     PetscCall(CreateAdaptivityLabel(preForest, &adaptLabel));
@@ -324,7 +324,7 @@ int main(int argc, char **argv)
     PetscCall(DMLabelDestroy(&adaptLabel));
     PetscCall(DMSetUp(postForest));
     PetscCall(DMViewFromOptions(postForest, NULL, "-dm_post_view"));
-    if (test_labels) PetscCall(CheckMultiStrataLabels(postForest));
+    if (test_labels == PETSC_TRUE) PetscCall(CheckMultiStrataLabels(postForest));
 
     /* transfer */
     PetscCall(DMCreateGlobalVector(postForest, &postVecTransfer));
@@ -351,13 +351,13 @@ int main(int argc, char **argv)
     PetscCall(VecDestroy(&postVecExact));
 
     /* disconnect preForest from postForest if we don't test the transfer throughout the entire refinement process */
-    if (!transfer_from_base[1]) {
+    if (transfer_from_base[1] == PETSC_FALSE) {
       PetscCall(DMForestSetAdaptivityForest(postForest, NULL));
       PetscCall(PetscObjectGetReference((PetscObject)preForest, &postCount));
       PetscCheck(postCount == preCount, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Adaptation not memory neutral: reference count increase from %" PetscInt_FMT " to %" PetscInt_FMT, preCount, postCount);
     }
 
-    if (conv) {
+    if (conv == PETSC_TRUE) {
       DM dmConv;
 
       PetscCall(DMConvert(postForest, DMPLEX, &dmConv));
@@ -373,7 +373,7 @@ int main(int argc, char **argv)
     preForest = postForest;
   }
 
-  if (transfer_from_base[1]) {
+  if (transfer_from_base[1] == PETSC_TRUE) {
     Vec baseVec, baseVecMapped;
 
     /* communicate between base and last adapted forest */

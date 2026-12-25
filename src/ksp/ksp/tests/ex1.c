@@ -55,7 +55,7 @@ int main(int argc, char **args)
 
   /* test proper handling of convergence test by KSPLSQR */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_lsqr", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     char                 *type;
     char                  convtestname[16];
     PetscBool             islsqr;
@@ -76,7 +76,7 @@ int main(int argc, char **args)
     PetscCall(KSPGetConvergenceTest(ksp, &converged1, &ctx1, &destroy1));
     PetscCheck(converged1 == KSPLSQRConvergedDefault, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "convergence test should be KSPLSQRConvergedDefault");
     PetscCheck(destroy1 == KSPConvergedDefaultDestroy, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "convergence test destroy function should be KSPConvergedDefaultDestroy");
-    if (islsqr) {
+    if (islsqr == PETSC_TRUE) {
       PetscCheck(converged1 == converged, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "convergence test should be kept");
       PetscCheck(destroy1 == destroy, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "convergence test destroy function should be kept");
       PetscCheck(ctx1 == ctx, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "convergence test context should be kept");

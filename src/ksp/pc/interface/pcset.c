@@ -53,7 +53,7 @@ PetscErrorCode PCSetType(PC pc, PCType type)
   PetscAssertPointer(type, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, type, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(PetscFunctionListFind(PCList, type, &r));
   PetscCheck(r, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unable to find requested PC type %s", type);
@@ -146,11 +146,11 @@ PetscErrorCode PCSetFromOptions(PC pc)
   PetscObjectOptionsBegin((PetscObject)pc);
 
   PetscCall(PetscOptionsFList("-pc_type", "Preconditioner", "PCSetType", PCList, def, type, sizeof(type), &flg));
-  if (flg) PetscCall(PCSetType(pc, type));
+  if (flg == PETSC_TRUE) PetscCall(PCSetType(pc, type));
   else if (!((PetscObject)pc)->type_name && def) PetscCall(PCSetType(pc, def));
 
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCNONE, &flg));
-  if (flg) goto skipoptions;
+  if (flg == PETSC_TRUE) goto skipoptions;
 
   PetscCall(PetscOptionsBool("-pc_use_amat", "use Amat (instead of Pmat) to define preconditioner in nested inner solves", "PCSetUseAmat", pc->useAmat, &pc->useAmat, NULL));
 

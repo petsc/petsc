@@ -190,7 +190,7 @@ static PetscErrorCode VecView_MPI_ASCII(Vec xin, PetscViewer viewer)
       PetscCall(PetscObjectQuery((PetscObject)viewer, "_glvis_info_container", (PetscObject *)&glvis_container));
       PetscCheck(glvis_container, PetscObjectComm((PetscObject)viewer), PETSC_ERR_PLIB, "Missing GLVis container");
       PetscCall(PetscContainerGetPointer(glvis_container, &glvis_info));
-      if (glvis_info->enabled) {
+      if (glvis_info->enabled == PETSC_TRUE) {
         PetscCall(VecGetLocalSize(xin, &n));
         PetscCall(VecGetArrayRead(xin, &array));
         for (i = 0; i < n; i++) {
@@ -267,7 +267,7 @@ PetscErrorCode VecView_MPI_Draw_LG(Vec xin, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
   PetscCall(PetscDrawIsNull(draw, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)xin), &rank));
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)xin), &size));
   PetscCall(PetscMPIIntCast(xin->map->n, &n));
@@ -321,7 +321,7 @@ PETSC_INTERN PetscErrorCode VecView_MPI_Draw(Vec xin, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
   PetscCall(PetscDrawIsNull(draw, &isnull));
-  if (isnull) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isnull == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)xin), &size));
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)xin), &rank));
 
@@ -452,7 +452,7 @@ PetscErrorCode VecView_MPI_HDF5(Vec xin, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscViewerHDF5OpenGroup(viewer, NULL, &file_id, &group));
   PetscCall(PetscViewerHDF5IsTimestepping(viewer, &timestepping));
-  if (timestepping) PetscCall(PetscViewerHDF5GetTimestep(viewer, &timestep));
+  if (timestepping == PETSC_TRUE) PetscCall(PetscViewerHDF5GetTimestep(viewer, &timestep));
   PetscCall(PetscViewerHDF5GetBaseDimension2(viewer, &dim2));
   PetscCall(PetscViewerHDF5GetSPOutput(viewer, &spoutput));
 
@@ -481,7 +481,7 @@ PetscErrorCode VecView_MPI_HDF5(Vec xin, PetscViewer viewer)
   chunkDims[dim] = PetscMax(1, dims[dim]);
   chunksize *= chunkDims[dim];
   ++dim;
-  if (bs > 1 || dim2) {
+  if (bs > 1 || dim2 == PETSC_TRUE) {
     dims[dim]      = bs;
     maxDims[dim]   = dims[dim];
     chunkDims[dim] = PetscMax(1, dims[dim]);
@@ -495,7 +495,7 @@ PetscErrorCode VecView_MPI_HDF5(Vec xin, PetscViewer viewer)
   chunksize *= chunkDims[dim];
   /* hdf5 chunks must be less than 4GB */
   if (chunksize > PETSC_HDF5_MAX_CHUNKSIZE / 64) {
-    if (bs > 1 || dim2) {
+    if (bs > 1 || dim2 == PETSC_TRUE) {
       if (chunkDims[dim - 2] > (hsize_t)PetscSqrtReal((PetscReal)(PETSC_HDF5_MAX_CHUNKSIZE / 128))) chunkDims[dim - 2] = (hsize_t)PetscSqrtReal((PetscReal)(PETSC_HDF5_MAX_CHUNKSIZE / 128));
       if (chunkDims[dim - 1] > (hsize_t)PetscSqrtReal((PetscReal)(PETSC_HDF5_MAX_CHUNKSIZE / 128))) chunkDims[dim - 1] = (hsize_t)PetscSqrtReal((PetscReal)(PETSC_HDF5_MAX_CHUNKSIZE / 128));
     } else {
@@ -506,7 +506,7 @@ PetscErrorCode VecView_MPI_HDF5(Vec xin, PetscViewer viewer)
   #else
   /* hdf5 chunks must be less than 4GB */
   if (chunksize > PETSC_HDF5_MAX_CHUNKSIZE / 64) {
-    if (bs > 1 || dim2) {
+    if (bs > 1 || dim2 == PETSC_TRUE) {
       if (chunkDims[dim - 2] > (hsize_t)PetscSqrtReal((PetscReal)(PETSC_HDF5_MAX_CHUNKSIZE / 64))) chunkDims[dim - 2] = (hsize_t)PetscSqrtReal((PetscReal)(PETSC_HDF5_MAX_CHUNKSIZE / 64));
       if (chunkDims[dim - 1] > (hsize_t)PetscSqrtReal((PetscReal)(PETSC_HDF5_MAX_CHUNKSIZE / 64))) chunkDims[dim - 1] = (hsize_t)PetscSqrtReal((PetscReal)(PETSC_HDF5_MAX_CHUNKSIZE / 64));
     } else {
@@ -555,7 +555,7 @@ PetscErrorCode VecView_MPI_HDF5(Vec xin, PetscViewer viewer)
   }
   PetscCall(PetscHDF5IntCast(xin->map->n / bs, count + dim));
   ++dim;
-  if (bs > 1 || dim2) {
+  if (bs > 1 || dim2 == PETSC_TRUE) {
     count[dim] = bs;
     ++dim;
   }
@@ -576,7 +576,7 @@ PetscErrorCode VecView_MPI_HDF5(Vec xin, PetscViewer viewer)
   }
   PetscCall(PetscHDF5IntCast(low / bs, offset + dim));
   ++dim;
-  if (bs > 1 || dim2) {
+  if (bs > 1 || dim2 == PETSC_TRUE) {
     offset[dim] = 0;
     ++dim;
   }
@@ -604,7 +604,7 @@ PetscErrorCode VecView_MPI_HDF5(Vec xin, PetscViewer viewer)
     PetscBool tru = PETSC_TRUE;
     PetscCall(PetscViewerHDF5WriteObjectAttribute(viewer, (PetscObject)xin, "complex", PETSC_BOOL, &tru));
   }
-  if (timestepping) PetscCall(PetscViewerHDF5WriteObjectAttribute(viewer, (PetscObject)xin, "timestepping", PETSC_BOOL, &timestepping));
+  if (timestepping == PETSC_TRUE) PetscCall(PetscViewerHDF5WriteObjectAttribute(viewer, (PetscObject)xin, "timestepping", PETSC_BOOL, &timestepping));
   PetscCall(PetscInfo(xin, "Wrote Vec object with name %s\n", vecname));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -638,11 +638,11 @@ PetscErrorCode VecView_MPI(Vec xin, PetscViewer viewer)
 #if PetscDefined(HAVE_ADIOS)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERADIOS, &isadios));
 #endif
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(VecView_MPI_ASCII(xin, viewer));
-  } else if (isbinary) {
+  } else if (isbinary == PETSC_TRUE) {
     PetscCall(VecView_MPI_Binary(xin, viewer));
-  } else if (isdraw) {
+  } else if (isdraw == PETSC_TRUE) {
     PetscViewerFormat format;
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_DRAW_LG) {
@@ -651,18 +651,18 @@ PetscErrorCode VecView_MPI(Vec xin, PetscViewer viewer)
       PetscCall(VecView_MPI_Draw(xin, viewer));
     }
 #if PetscDefined(HAVE_HDF5)
-  } else if (ishdf5) {
+  } else if (ishdf5 == PETSC_TRUE) {
     PetscCall(VecView_MPI_HDF5(xin, viewer));
 #endif
 #if PetscDefined(HAVE_ADIOS)
-  } else if (isadios) {
+  } else if (isadios == PETSC_TRUE) {
     PetscCall(VecView_MPI_ADIOS(xin, viewer));
 #endif
 #if PetscDefined(HAVE_MATLAB)
-  } else if (ismatlab) {
+  } else if (ismatlab == PETSC_TRUE) {
     PetscCall(VecView_MPI_Matlab(xin, viewer));
 #endif
-  } else if (isglvis) PetscCall(VecView_GLVis(xin, viewer));
+  } else if (isglvis == PETSC_TRUE) PetscCall(VecView_GLVis(xin, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -681,7 +681,7 @@ PetscErrorCode VecGetValues_MPI(Vec xin, PetscInt ni, const PetscInt ix[], Petsc
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(xin, &xx));
   for (PetscInt i = 0; i < ni; i++) {
-    if (xin->stash.ignorenegidx && ix[i] < 0) continue;
+    if (xin->stash.ignorenegidx == PETSC_TRUE && ix[i] < 0) continue;
     const PetscInt tmp = ix[i] - start;
 
     PetscCheck(tmp >= 0 && tmp < xin->map->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Can only get local values, trying %" PetscInt_FMT, ix[i]);
@@ -711,7 +711,7 @@ PetscErrorCode VecSetValues_MPI(Vec xin, PetscInt ni, const PetscInt ix[], const
     PetscInt    row;
     PetscScalar yv = y ? y[i] : 0;
 
-    if (ignorenegidx && ix[i] < 0) continue;
+    if (ignorenegidx == PETSC_TRUE && ix[i] < 0) continue;
     PetscCheck(ix[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Out of range index value %" PetscInt_FMT " cannot be negative", ix[i]);
     if ((row = ix[i]) >= start && row < end) {
       if (addv == INSERT_VALUES) {
@@ -719,7 +719,7 @@ PetscErrorCode VecSetValues_MPI(Vec xin, PetscInt ni, const PetscInt ix[], const
       } else {
         xx[row - start] += yv;
       }
-    } else if (!donotstash) {
+    } else if (donotstash == PETSC_FALSE) {
       PetscCheck(ix[i] < xin->map->N, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Out of range index value %" PetscInt_FMT ", should be less than %" PetscInt_FMT, ix[i], xin->map->N);
       PetscCall(VecStashValue_Private(&xin->stash, row, yv));
     }
@@ -747,7 +747,7 @@ PetscErrorCode VecSetValuesBlocked_MPI(Vec xin, PetscInt ni, const PetscInt ix[]
     for (i = 0; i < ni; i++) {
       if ((row = bs * ix[i]) >= start && row < end) {
         for (j = 0; j < bs; j++) xx[row - start + j] = y ? y[j] : 0.0;
-      } else if (!xin->stash.donotstash) {
+      } else if (xin->stash.donotstash == PETSC_FALSE) {
         if (ix[i] < 0) {
           if (y) y += bs;
           continue;
@@ -761,7 +761,7 @@ PetscErrorCode VecSetValuesBlocked_MPI(Vec xin, PetscInt ni, const PetscInt ix[]
     for (i = 0; i < ni; i++) {
       if ((row = bs * ix[i]) >= start && row < end) {
         for (j = 0; j < bs; j++) xx[row - start + j] += y ? y[j] : 0.0;
-      } else if (!xin->stash.donotstash) {
+      } else if (xin->stash.donotstash == PETSC_FALSE) {
         if (ix[i] < 0) {
           if (y) y += bs;
           continue;
@@ -789,7 +789,7 @@ PetscErrorCode VecAssemblyBegin_MPI(Vec xin)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)xin, &comm));
-  if (xin->stash.donotstash) PetscFunctionReturn(PETSC_SUCCESS);
+  if (xin->stash.donotstash == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCallMPI(MPIU_Allreduce((PetscEnum *)&xin->stash.insertmode, (PetscEnum *)&addv, 1, MPIU_ENUM, MPI_BOR, comm));
   PetscCheck(addv != (ADD_VALUES | INSERT_VALUES), comm, PETSC_ERR_ARG_NOTSAMETYPE, "Some processors inserted values while others added");
@@ -820,7 +820,7 @@ PetscErrorCode VecAssemblyEnd_MPI(Vec vec)
   PetscScalar *val, *vv, *array, *xarray;
 
   PetscFunctionBegin;
-  if (!vec->stash.donotstash) {
+  if (vec->stash.donotstash == PETSC_FALSE) {
     PetscCall(VecGetArray(vec, &xarray));
     PetscCall(VecGetBlockSize(vec, &bs));
     base = vec->map->range[vec->stash.rank];
@@ -891,13 +891,13 @@ PetscErrorCode VecSetPreallocationCOO_MPI(Vec x, PetscCount coo_n, const PetscIn
   */
   for (k = 0; k < n1; k++) {
     if (i1[k] < 0) {
-      if (x->stash.ignorenegidx) i1[k] = PETSC_INT_MIN; /* e.g., -2^31, minimal to move them ahead */
+      if (x->stash.ignorenegidx == PETSC_TRUE) i1[k] = PETSC_INT_MIN; /* e.g., -2^31, minimal to move them ahead */
       else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Found a negative index in VecSetPreallocateCOO() but VEC_IGNORE_NEGATIVE_INDICES was not set");
     } else if (i1[k] >= rstart && i1[k] < rend) {
       i1[k] -= PETSC_INT_MAX; /* e.g., minus 2^31-1 to shift local rows to range of [-PETSC_INT_MAX, -1] */
     } else {
       PetscCheck(i1[k] < M, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Found index %" PetscInt_FMT " in VecSetPreallocateCOO() larger than the global size %" PetscInt_FMT, i1[k], M);
-      if (x->stash.donotstash) i1[k] = PETSC_INT_MIN; /* Ignore off-proc indices as if they were negative */
+      if (x->stash.donotstash == PETSC_TRUE) i1[k] = PETSC_INT_MIN; /* Ignore off-proc indices as if they were negative */
     }
   }
 

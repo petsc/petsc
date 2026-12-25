@@ -26,14 +26,14 @@ int main(int argc, char **args)
      Compute the matrices that define the eigensystem, Ax=kBx
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-fA", file[0], sizeof(file[0]), &loadA));
-  if (loadA) {
+  if (loadA == PETSC_TRUE) {
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file[0], FILE_MODE_READ, &viewer));
     PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
     PetscCall(MatLoad(A, viewer));
     PetscCall(PetscViewerDestroy(&viewer));
 
     PetscCall(PetscOptionsGetString(NULL, NULL, "-fB", file[1], sizeof(file[1]), &loadB));
-    if (loadB) {
+    if (loadB == PETSC_TRUE) {
       /* load B to get A = A + sigma*B */
       PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file[1], FILE_MODE_READ, &viewer));
       PetscCall(MatCreate(PETSC_COMM_WORLD, &B));
@@ -42,10 +42,10 @@ int main(int argc, char **args)
     }
   }
 
-  if (!loadA) { /* Matrix A is copied from slepc-3.0.0-p6/src/examples/ex13.c. */
+  if (loadA == PETSC_FALSE) { /* Matrix A is copied from slepc-3.0.0-p6/src/examples/ex13.c. */
     PetscCall(PetscOptionsGetInt(NULL, NULL, "-n", &n, NULL));
     PetscCall(PetscOptionsGetInt(NULL, NULL, "-m", &m, &flag));
-    if (!flag) m = n;
+    if (flag == PETSC_FALSE) m = n;
     N = n * m;
     PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
     PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, N, N));
@@ -81,7 +81,7 @@ int main(int argc, char **args)
   }
   /* PetscCall(MatView(A,PETSC_VIEWER_STDOUT_WORLD)); */
 
-  if (!loadB) {
+  if (loadB == PETSC_FALSE) {
     PetscCall(MatGetLocalSize(A, &m, &n));
     PetscCall(MatCreate(PETSC_COMM_WORLD, &B));
     PetscCall(MatSetSizes(B, m, n, PETSC_DECIDE, PETSC_DECIDE));
@@ -100,7 +100,7 @@ int main(int argc, char **args)
 
   /* Set a shift: A = A - sigma*B */
   PetscCall(PetscOptionsGetScalar(NULL, NULL, "-sigma", &sigma, &flag));
-  if (flag) {
+  if (flag == PETSC_TRUE) {
     sigma = -1.0 * sigma;
     PetscCall(MatAXPY(A, sigma, B, DIFFERENT_NONZERO_PATTERN)); /* A <- A - sigma*B */
     /* PetscCall(MatView(A,PETSC_VIEWER_STDOUT_WORLD)); */

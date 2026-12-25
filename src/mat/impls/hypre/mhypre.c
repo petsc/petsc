@@ -41,7 +41,7 @@ static PetscErrorCode MatHYPRE_IJMatrixPreallocate(Mat A_d, Mat A_o, HYPRE_IJMat
   PetscFunctionBegin;
   if (A_d) { /* determine number of nonzero entries in local diagonal part */
     PetscCall(MatGetRowIJ(A_d, 0, PETSC_FALSE, PETSC_FALSE, &n_d, &ia_d, NULL, &done_d));
-    if (done_d) {
+    if (done_d == PETSC_TRUE) {
       PetscCall(PetscMalloc1(n_d, &nnz_d));
       for (i = 0; i < n_d; i++) nnz_d[i] = (HYPRE_Int)(ia_d[i + 1] - ia_d[i]);
     }
@@ -49,14 +49,14 @@ static PetscErrorCode MatHYPRE_IJMatrixPreallocate(Mat A_d, Mat A_o, HYPRE_IJMat
   }
   if (A_o) { /* determine number of nonzero entries in local off-diagonal part */
     PetscCall(MatGetRowIJ(A_o, 0, PETSC_FALSE, PETSC_FALSE, &n_o, &ia_o, NULL, &done_o));
-    if (done_o) {
+    if (done_o == PETSC_TRUE) {
       PetscCall(PetscMalloc1(n_o, &nnz_o));
       for (i = 0; i < n_o; i++) nnz_o[i] = (HYPRE_Int)(ia_o[i + 1] - ia_o[i]);
     }
     PetscCall(MatRestoreRowIJ(A_o, 0, PETSC_FALSE, PETSC_FALSE, &n_o, &ia_o, NULL, &done_o));
   }
-  if (done_d) {    /* set number of nonzeros in HYPRE IJ matrix */
-    if (!done_o) { /* only diagonal part */
+  if (done_d == PETSC_TRUE) {    /* set number of nonzeros in HYPRE IJ matrix */
+    if (done_o == PETSC_FALSE) { /* only diagonal part */
       PetscCall(PetscCalloc1(n_d, &nnz_o));
     }
 #if PETSC_PKG_HYPRE_VERSION_GE(2, 16, 0)
@@ -94,7 +94,7 @@ static PetscErrorCode MatHYPRE_CreateFromMat(Mat A, Mat_HYPRE *hA)
   cend   = A->cmap->rend;
   PetscCall(PetscHYPREInitialize());
   if (hA->ij) {
-    if (!hA->inner_free) hypre_IJMatrixObject(hA->ij) = NULL;
+    if (hA->inner_free == PETSC_FALSE) hypre_IJMatrixObject(hA->ij) = NULL;
     PetscCallHYPRE(HYPRE_IJMatrixDestroy(hA->ij));
   }
   PetscCallHYPRE(HYPRE_IJMatrixCreate(hA->comm, rstart, rend - 1, cstart, cend - 1, &hA->ij));
@@ -104,24 +104,24 @@ static PetscErrorCode MatHYPRE_CreateFromMat(Mat A, Mat_HYPRE *hA)
     Mat             A_d, A_o;
     const PetscInt *colmap;
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIAIJ, &same));
-    if (same) {
+    if (same == PETSC_TRUE) {
       PetscCall(MatMPIAIJGetSeqAIJ(A, &A_d, &A_o, &colmap));
       PetscCall(MatHYPRE_IJMatrixPreallocate(A_d, A_o, hA->ij));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIBAIJ, &same));
-    if (same) {
+    if (same == PETSC_TRUE) {
       PetscCall(MatMPIBAIJGetSeqBAIJ(A, &A_d, &A_o, &colmap));
       PetscCall(MatHYPRE_IJMatrixPreallocate(A_d, A_o, hA->ij));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQAIJ, &same));
-    if (same) {
+    if (same == PETSC_TRUE) {
       PetscCall(MatHYPRE_IJMatrixPreallocate(A, NULL, hA->ij));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQBAIJ, &same));
-    if (same) {
+    if (same == PETSC_TRUE) {
       PetscCall(MatHYPRE_IJMatrixPreallocate(A, NULL, hA->ij));
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -140,12 +140,12 @@ static PetscErrorCode MatHYPRE_IJMatrixCopyIJ(Mat A, HYPRE_IJMatrix ij)
   PetscCallHYPRE(HYPRE_IJMatrixInitialize_v2(ij, HYPRE_MEMORY_HOST));
 #endif
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIAIJ, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatHYPRE_IJMatrixCopyIJ_MPIAIJ(A, ij));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQAIJ, &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(MatHYPRE_IJMatrixCopyIJ_SeqAIJ(A, ij));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -170,7 +170,7 @@ static PetscErrorCode MatHYPRE_IJMatrixCopyIJ_SeqAIJ(Mat A, HYPRE_IJMatrix ij)
   /*
        this is the Hack part where we monkey directly with the hypre datastructures
   */
-  if (sameint) {
+  if (sameint == PETSC_TRUE) {
     PetscCall(PetscArraycpy(hdiag->i, pdiag->i, A->rmap->n + 1));
     PetscCall(PetscArraycpy(hdiag->j, pdiag->j, pdiag->nz));
   } else {
@@ -208,7 +208,7 @@ static PetscErrorCode MatHYPRE_IJMatrixCopyIJ_MPIAIJ(Mat A, HYPRE_IJMatrix ij)
   hdiag = hypre_ParCSRMatrixDiag(par_matrix);
   hoffd = hypre_ParCSRMatrixOffd(par_matrix);
 
-  if (sameint) {
+  if (sameint == PETSC_TRUE) {
     PetscCall(PetscArraycpy(hdiag->i, pdiag->i, pA->A->rmap->n + 1));
   } else {
     for (i = 0; i < pA->A->rmap->n + 1; i++) hdiag->i[i] = (HYPRE_Int)pdiag->i[i];
@@ -221,7 +221,7 @@ static PetscErrorCode MatHYPRE_IJMatrixCopyIJ_MPIAIJ(Mat A, HYPRE_IJMatrix ij)
 #else
   for (i = 0; i < pdiag->nz; i++) hjj[i] = cstart + pjj[i];
 #endif
-  if (sameint) {
+  if (sameint == PETSC_TRUE) {
     PetscCall(PetscArraycpy(hoffd->i, poffd->i, pA->A->rmap->n + 1));
   } else {
     for (i = 0; i < pA->A->rmap->n + 1; i++) hoffd->i[i] = (HYPRE_Int)poffd->i[i];
@@ -366,7 +366,7 @@ static PetscErrorCode MatConvert_HYPRE_IS(Mat A, MatType mtype, MatReuse reuse, 
   PetscCall(MatAssemblyBegin(*B, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(*B, MAT_FINAL_ASSEMBLY));
   if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, B));
-  if (freeparcsr) PetscCallHYPRE(hypre_ParCSRMatrixDestroy(hA));
+  if (freeparcsr == PETSC_TRUE) PetscCallHYPRE(hypre_ParCSRMatrixDestroy(hA));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -377,7 +377,7 @@ static PetscErrorCode MatHYPRE_DestroyCOOMat(Mat mat)
   PetscFunctionBegin;
   if (hA->cooMat) { /* If cooMat is present we need to destroy the column indices */
     PetscCall(MatDestroy(&hA->cooMat));
-    if (hA->cooMatAttached) {
+    if (hA->cooMatAttached == PETSC_TRUE) {
       hypre_CSRMatrix     *csr;
       hypre_ParCSRMatrix  *parcsr;
       HYPRE_MemoryLocation mem;
@@ -420,7 +420,7 @@ static PetscErrorCode MatHYPRE_CreateCOOMat(Mat mat)
   PetscCall(MatGetLayouts(mat, &rmap, &cmap));
 
 #if PetscDefined(HAVE_HYPRE_DEVICE)
-  if (!mat->boundtocpu) { /* mat will be on device, so will cooMat */
+  if (mat->boundtocpu == PETSC_FALSE) { /* mat will be on device, so will cooMat */
   #if defined(HYPRE_USING_HIP)
     matType = MATAIJHIPSPARSE;
   #elif defined(HYPRE_USING_CUDA)
@@ -466,8 +466,8 @@ static PetscErrorCode MatHYPRE_AttachCOOMat(Mat mat)
 
   PetscFunctionBegin;
   PetscCheck(hmat->cooMat, PetscObjectComm((PetscObject)mat), PETSC_ERR_PLIB, "HYPRE COO delegate matrix has not been created yet");
-  if (hmat->cooMatAttached) PetscFunctionReturn(PETSC_SUCCESS);
-  PetscCheck(hmat->cooMat->preallocated, PetscObjectComm((PetscObject)mat), PETSC_ERR_PLIB, "HYPRE COO delegate matrix is not preallocated");
+  if (hmat->cooMatAttached == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
+  PetscCheck(hmat->cooMat->preallocated == PETSC_TRUE, PetscObjectComm((PetscObject)mat), PETSC_ERR_PLIB, "HYPRE COO delegate matrix is not preallocated");
   PetscCall(PetscObjectSetName((PetscObject)hmat->cooMat, "_internal_COO_mat_for_hypre"));
   PetscCall(PetscObjectGetComm((PetscObject)mat, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
@@ -483,7 +483,7 @@ static PetscErrorCode MatHYPRE_AttachCOOMat(Mat mat)
   PetscCall(PetscObjectSetName((PetscObject)A, "_internal_COO_mat_for_hypre"));
   hmem = hypre_CSRMatrixMemoryLocation(diag);
   PetscCall(MatSeqAIJGetCSRAndMemType(A, NULL, NULL, &a, &pmem));
-  PetscAssert((PetscMemTypeHost(pmem) && hmem == HYPRE_MEMORY_HOST) || (PetscMemTypeDevice(pmem) && hmem == HYPRE_MEMORY_DEVICE), comm, PETSC_ERR_PLIB, "PETSc and hypre's memory types mismatch");
+  PetscAssert((PetscMemTypeHost(pmem) == PETSC_TRUE && hmem == HYPRE_MEMORY_HOST) || (PetscMemTypeDevice(pmem) == PETSC_TRUE && hmem == HYPRE_MEMORY_DEVICE), comm, PETSC_ERR_PLIB, "PETSc and hypre's memory types mismatch");
   PetscCallExternalVoid("hypre_TFree", hypre_TFree(hypre_CSRMatrixData(diag), hmem));
   hypre_CSRMatrixData(diag)     = (HYPRE_Complex *)a;
   hypre_CSRMatrixOwnsData(diag) = 0; /* Take ownership of (j,a) away from hypre. As a result, we need to free them on our own */
@@ -491,7 +491,7 @@ static PetscErrorCode MatHYPRE_AttachCOOMat(Mat mat)
   if (B) {
     hmem = hypre_CSRMatrixMemoryLocation(offd);
     PetscCall(MatSeqAIJGetCSRAndMemType(B, NULL, NULL, &a, &pmem));
-    PetscAssert((PetscMemTypeHost(pmem) && hmem == HYPRE_MEMORY_HOST) || (PetscMemTypeDevice(pmem) && hmem == HYPRE_MEMORY_DEVICE), comm, PETSC_ERR_PLIB, "PETSc and hypre's memory types mismatch");
+    PetscAssert((PetscMemTypeHost(pmem) == PETSC_TRUE && hmem == HYPRE_MEMORY_HOST) || (PetscMemTypeDevice(pmem) == PETSC_TRUE && hmem == HYPRE_MEMORY_DEVICE), comm, PETSC_ERR_PLIB, "PETSc and hypre's memory types mismatch");
     PetscCallExternalVoid("hypre_TFree", hypre_TFree(hypre_CSRMatrixData(offd), hmem));
     hypre_CSRMatrixData(offd)     = (HYPRE_Complex *)a;
     hypre_CSRMatrixOwnsData(offd) = 0;
@@ -543,10 +543,10 @@ static PetscErrorCode MatSeqAIJGetCOO_Private(Mat A, PetscCount *ncoo, PetscInt 
 
   PetscFunctionBegin;
   PetscCall(MatGetRowIJ(A, 0, PETSC_FALSE, PETSC_FALSE, &n, &ii, &jj, &done));
-  PetscCheck(done, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Failure for MatGetRowIJ");
+  PetscCheck(done == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Failure for MatGetRowIJ");
   PetscCall(CSRtoCOO_Private(n, ii, jj, ncoo, coo_i, coo_j));
   PetscCall(MatRestoreRowIJ(A, 0, PETSC_FALSE, PETSC_FALSE, &n, &ii, &jj, &done));
-  PetscCheck(done, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Failure for MatRestoreRowIJ");
+  PetscCheck(done == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "Failure for MatRestoreRowIJ");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -588,7 +588,7 @@ static PetscErrorCode MatSetValuesCOOFromCSRMatrix_Private(Mat A, hypre_CSRMatri
   mem = hypre_CSRMatrixMemoryLocation(H);
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQAIJ, &iscpu));
 #endif
-  if (iscpu && mem != HYPRE_MEMORY_HOST) {
+  if (iscpu == PETSC_TRUE && mem != HYPRE_MEMORY_HOST) {
     PetscCount nnz = hypre_CSRMatrixNumNonzeros(H);
     PetscCall(PetscMalloc1(nnz, &a));
     hypre_TMemcpy(a, hypre_CSRMatrixData(H), PetscScalar, nnz, HYPRE_MEMORY_HOST, mem);
@@ -596,7 +596,7 @@ static PetscErrorCode MatSetValuesCOOFromCSRMatrix_Private(Mat A, hypre_CSRMatri
     a = (PetscScalar *)hypre_CSRMatrixData(H);
   }
   PetscCall(MatSetValuesCOO(A, a, INSERT_VALUES));
-  if (iscpu && mem != HYPRE_MEMORY_HOST) PetscCall(PetscFree(a));
+  if (iscpu == PETSC_TRUE && mem != HYPRE_MEMORY_HOST) PetscCall(PetscFree(a));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -612,18 +612,18 @@ PETSC_INTERN PetscErrorCode MatConvert_AIJ_HYPRE(Mat A, MatType type, MatReuse r
   if (PetscDefined(HAVE_HYPRE_DEVICE)) {
     PetscCall(MatGetCurrentMemType(A, &memtype));
     PetscCall(PetscHYPREInitialize());
-    boundtocpu = PetscMemTypeHost(memtype) ? PETSC_TRUE : PETSC_FALSE;
-    PetscCallHYPRE(HYPRE_SetMemoryLocation(boundtocpu ? HYPRE_MEMORY_HOST : HYPRE_MEMORY_DEVICE));
+    boundtocpu = PetscMemTypeHost(memtype) == PETSC_TRUE ? PETSC_TRUE : PETSC_FALSE;
+    PetscCallHYPRE(HYPRE_SetMemoryLocation(boundtocpu == PETSC_TRUE ? HYPRE_MEMORY_HOST : HYPRE_MEMORY_DEVICE));
   }
 
   PetscCall(PetscObjectTypeCompareAny((PetscObject)A, &issbaij, MATSEQSBAIJ, MATMPIBAIJ, ""));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)A, &isbaij, MATSEQBAIJ, MATMPIBAIJ, ""));
-  if (isbaij || issbaij) { /* handle BAIJ and SBAIJ */
+  if (isbaij == PETSC_TRUE || issbaij == PETSC_TRUE) { /* handle BAIJ and SBAIJ */
     PetscBool ismpi;
     MatType   newtype;
 
     PetscCall(PetscObjectTypeCompareAny((PetscObject)A, &ismpi, MATMPISBAIJ, MATMPIBAIJ, ""));
-    newtype = ismpi ? MATMPIAIJ : MATSEQAIJ;
+    newtype = ismpi == PETSC_TRUE ? MATMPIAIJ : MATSEQAIJ;
     if (reuse == MAT_REUSE_MATRIX) {
       PetscCall(MatConvert(*B, newtype, MAT_INPLACE_MATRIX, B));
       PetscCall(MatConvert(A, newtype, MAT_REUSE_MATRIX, B));
@@ -643,7 +643,7 @@ PETSC_INTERN PetscErrorCode MatConvert_AIJ_HYPRE(Mat A, MatType type, MatReuse r
 
   dA = A;
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIAIJ, &ismpiaij));
-  if (ismpiaij) PetscCall(MatMPIAIJGetSeqAIJ(A, &dA, &oA, NULL));
+  if (ismpiaij == PETSC_TRUE) PetscCall(MatMPIAIJGetSeqAIJ(A, &dA, &oA, NULL));
 
   if (reuse != MAT_REUSE_MATRIX) {
     PetscCount coo_n;
@@ -663,7 +663,7 @@ PETSC_INTERN PetscErrorCode MatConvert_AIJ_HYPRE(Mat A, MatType type, MatReuse r
 
     dH = hA->cooMat;
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)hA->cooMat, MATMPIAIJ, &ismpiaij));
-    if (ismpiaij) PetscCall(MatMPIAIJGetSeqAIJ(hA->cooMat, &dH, &oH, NULL));
+    if (ismpiaij == PETSC_TRUE) PetscCall(MatMPIAIJGetSeqAIJ(hA->cooMat, &dH, &oH, NULL));
 
     PetscCall(PetscObjectSetName((PetscObject)dH, "_internal_COO_mat_for_hypre"));
     PetscCall(MatSeqAIJGetCOO_Private(dA, &coo_n, &coo_i, &coo_j));
@@ -691,7 +691,7 @@ PETSC_INTERN PetscErrorCode MatConvert_AIJ_HYPRE(Mat A, MatType type, MatReuse r
 
   dH = hA->cooMat;
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)hA->cooMat, MATMPIAIJ, &ismpiaij));
-  if (ismpiaij) PetscCall(MatMPIAIJGetSeqAIJ(hA->cooMat, &dH, &oH, NULL));
+  if (ismpiaij == PETSC_TRUE) PetscCall(MatMPIAIJGetSeqAIJ(hA->cooMat, &dH, &oH, NULL));
 
   PetscScalar *a;
   PetscCall(MatSeqAIJGetCSRAndMemType(dA, NULL, NULL, &a, NULL));
@@ -721,7 +721,7 @@ static PetscErrorCode MatConvert_HYPRE_AIJ(Mat A, MatType mtype, MatReuse reuse,
   if (reuse == MAT_REUSE_MATRIX) {
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)*B, MATMPIAIJ, &ismpiaij));
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)*B, MATSEQAIJ, &isseqaij));
-    PetscCheck(ismpiaij || isseqaij, comm, PETSC_ERR_SUP, "Only MATMPIAIJ or MATSEQAIJ base types are supported");
+    PetscCheck(ismpiaij == PETSC_TRUE || isseqaij == PETSC_TRUE, comm, PETSC_ERR_SUP, "Only MATMPIAIJ or MATSEQAIJ base types are supported");
   }
   PetscCall(MatHYPREGetParCSR(A, &parcsr));
 #if PetscDefined(HAVE_HYPRE_DEVICE)
@@ -729,7 +729,7 @@ static PetscErrorCode MatConvert_HYPRE_AIJ(Mat A, MatType mtype, MatReuse reuse,
     PetscBool isaij;
 
     PetscCall(PetscStrcmp(mtype, MATAIJ, &isaij));
-    if (isaij) {
+    if (isaij == PETSC_TRUE) {
       PetscMPIInt size;
 
       PetscCallMPI(MPI_Comm_size(comm, &size));
@@ -756,12 +756,12 @@ static PetscErrorCode MatConvert_HYPRE_AIJ(Mat A, MatType mtype, MatReuse reuse,
 
     dA = M;
     PetscCall(PetscObjectBaseTypeCompare((PetscObject)M, MATMPIAIJ, &ismpiaij));
-    if (ismpiaij) PetscCall(MatMPIAIJGetSeqAIJ(M, &dA, &oA, NULL));
+    if (ismpiaij == PETSC_TRUE) PetscCall(MatMPIAIJGetSeqAIJ(M, &dA, &oA, NULL));
 
     PetscCall(hypreCSRMatrixGetCOO_Private(dH, &coo_n, &coo_i, &coo_j));
     PetscCall(MatSetPreallocationCOO(dA, coo_n, coo_i, coo_j));
     PetscCall(PetscFree2(coo_i, coo_j));
-    if (ismpiaij) {
+    if (ismpiaij == PETSC_TRUE) {
       HYPRE_Int nc = hypre_CSRMatrixNumCols(oH);
 
       PetscCall(PetscLayoutDestroy(&oA->cmap));
@@ -786,7 +786,7 @@ static PetscErrorCode MatConvert_HYPRE_AIJ(Mat A, MatType mtype, MatReuse reuse,
 
   dA = M;
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)M, MATMPIAIJ, &ismpiaij));
-  if (ismpiaij) PetscCall(MatMPIAIJGetSeqAIJ(M, &dA, &oA, NULL));
+  if (ismpiaij == PETSC_TRUE) PetscCall(MatMPIAIJGetSeqAIJ(M, &dA, &oA, NULL));
   PetscCall(MatSetValuesCOOFromCSRMatrix_Private(dA, dH));
   if (oA) PetscCall(MatSetValuesCOOFromCSRMatrix_Private(oA, oH));
   M->assembled = PETSC_TRUE;
@@ -861,16 +861,16 @@ static PetscErrorCode MatAIJGetParCSR_Private(Mat A, hypre_ParCSRMatrix **hA)
   PetscFunctionBegin;
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIAIJ, &ismpiaij));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQAIJ, &isseqaij));
-  PetscCheck(ismpiaij || isseqaij, comm, PETSC_ERR_SUP, "Unsupported type %s", ((PetscObject)A)->type_name);
+  PetscCheck(ismpiaij == PETSC_TRUE || isseqaij == PETSC_TRUE, comm, PETSC_ERR_SUP, "Unsupported type %s", ((PetscObject)A)->type_name);
   PetscCall(PetscObjectTypeCompareAny((PetscObject)A, &ishost, MATSEQAIJ, MATMPIAIJ, ""));
-  if (ishost) boundtocpu = PETSC_TRUE;
+  if (ishost == PETSC_TRUE) boundtocpu = PETSC_TRUE;
   PetscCall(PetscHYPREInitialize());
-  if (ismpiaij) {
+  if (ismpiaij == PETSC_TRUE) {
     Mat_MPIAIJ *a = (Mat_MPIAIJ *)A->data;
 
     diag = (Mat_SeqAIJ *)a->A->data;
     offd = (Mat_SeqAIJ *)a->B->data;
-    if (!boundtocpu) {
+    if (boundtocpu == PETSC_FALSE) {
       PetscCall(MatSeqAIJGetCSRAndMemType(a->A, &pdi, &pdj, NULL, NULL));
       PetscCall(MatSeqAIJGetCSRAndMemType(a->B, &poi, &poj, NULL, NULL));
     } else {
@@ -888,7 +888,7 @@ static PetscErrorCode MatAIJGetParCSR_Private(Mat A, hypre_ParCSRMatrix **hA)
   } else {
     diag = (Mat_SeqAIJ *)A->data;
     offd = NULL;
-    if (!boundtocpu) {
+    if (boundtocpu == PETSC_FALSE) {
       PetscCall(MatSeqAIJGetCSRAndMemType(A, &pdi, &pdj, NULL, NULL));
     } else {
       pdi = diag->i;
@@ -923,10 +923,10 @@ static PetscErrorCode MatAIJGetParCSR_Private(Mat A, hypre_ParCSRMatrix **hA)
   hdiag = hypre_ParCSRMatrixDiag(tA);
   // Only check the biggest numbers; Using PetscHypreIntCast() would be too expensive in the loops
   PetscCheck(sizeof(PetscInt) <= sizeof(HYPRE_Int) || (dnnz <= (PetscInt)HYPRE_INT_MAX && dN <= (PetscInt)HYPRE_INT_MAX), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "%" PetscInt_FMT " or %" PetscInt_FMT " is too big for HYPRE_Int, you may need to configure hypre with --enable-bigint", dnnz, dN);
-  if (sameint) {
+  if (sameint == PETSC_TRUE) {
     hdi = (HYPRE_Int *)pdi;
     hdj = (HYPRE_Int *)pdj;
-  } else if (!boundtocpu) { // Array-cast PetscInt to HYPRE_Int
+  } else if (boundtocpu == PETSC_FALSE) { // Array-cast PetscInt to HYPRE_Int
     PetscCall(MatHypreDeviceMalloc_Private(sizeof(HYPRE_Int) * (A->rmap->n + 1), (void **)&hdi));
     PetscCall(MatHypreDeviceMalloc_Private(sizeof(HYPRE_Int) * dnnz, (void **)&hdj));
     PetscCall(PetscHypreIntCastArray_Device(A->rmap->n + 1, pdi, hdi));
@@ -947,10 +947,10 @@ static PetscErrorCode MatAIJGetParCSR_Private(Mat A, hypre_ParCSRMatrix **hA)
   if (offd) {
     // Only check the biggest numbers; Using PetscHypreIntCast() would be too expensive in the loops
     PetscCheck(sizeof(PetscInt) <= sizeof(HYPRE_Int) || (onnz <= (PetscInt)HYPRE_INT_MAX && oN <= (PetscInt)HYPRE_INT_MAX), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "%" PetscInt_FMT " or %" PetscInt_FMT " is too big for HYPRE_Int, you may need to configure hypre with --enable-bigint", onnz, oN);
-    if (sameint) {
+    if (sameint == PETSC_TRUE) {
       hoi = (HYPRE_Int *)poi;
       hoj = (HYPRE_Int *)poj;
-    } else if (!boundtocpu) {
+    } else if (boundtocpu == PETSC_FALSE) {
       PetscCall(MatHypreDeviceMalloc_Private(sizeof(HYPRE_Int) * (A->rmap->n + 1), (void **)&hoi));
       PetscCall(MatHypreDeviceMalloc_Private(sizeof(HYPRE_Int) * onnz, (void **)&hoj));
       PetscCall(PetscHypreIntCastArray_Device(A->rmap->n + 1, poi, hoi));
@@ -967,7 +967,7 @@ static PetscErrorCode MatAIJGetParCSR_Private(Mat A, hypre_ParCSRMatrix **hA)
     hypre_CSRMatrixSetDataOwner(hoffd, 0);
   }
 #if PetscDefined(HAVE_HYPRE_DEVICE)
-  PetscCallHYPRE(hypre_ParCSRMatrixInitialize_v2(tA, !boundtocpu ? HYPRE_MEMORY_DEVICE : HYPRE_MEMORY_HOST));
+  PetscCallHYPRE(hypre_ParCSRMatrixInitialize_v2(tA, boundtocpu == PETSC_FALSE ? HYPRE_MEMORY_DEVICE : HYPRE_MEMORY_HOST));
 #else
   #if PETSC_PKG_HYPRE_VERSION_LT(2, 18, 0)
   PetscCallHYPRE(hypre_ParCSRMatrixInitialize(tA));
@@ -1001,27 +1001,27 @@ static PetscErrorCode MatAIJRestoreParCSR_Private(Mat A, hypre_ParCSRMatrix **hA
   PetscFunctionBegin;
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIAIJ, &ismpiaij));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)A, &ishost, MATSEQAIJ, MATMPIAIJ, ""));
-  if (ishost) boundtocpu = PETSC_TRUE;
+  if (ishost == PETSC_TRUE) boundtocpu = PETSC_TRUE;
   hdiag = hypre_ParCSRMatrixDiag(*hA);
   hoffd = hypre_ParCSRMatrixOffd(*hA);
   /* free temporary memory allocated by PETSc
      set pointers to NULL before destroying tA */
-  if (!sameint) {
+  if (sameint == PETSC_FALSE) {
     HYPRE_Int *hi, *hj;
 
     hi = hypre_CSRMatrixI(hdiag);
     hj = hypre_CSRMatrixJ(hdiag);
 
-    if (!boundtocpu) {
+    if (boundtocpu == PETSC_FALSE) {
       PetscCall(MatHypreDeviceFree_Private(hi));
       PetscCall(MatHypreDeviceFree_Private(hj));
     } else PetscCall(PetscFree2(hi, hj));
 
-    if (ismpiaij) {
+    if (ismpiaij == PETSC_TRUE) {
       hi = hypre_CSRMatrixI(hoffd);
       hj = hypre_CSRMatrixJ(hoffd);
 
-      if (!boundtocpu) {
+      if (boundtocpu == PETSC_FALSE) {
         PetscCall(MatHypreDeviceFree_Private(hi));
         PetscCall(MatHypreDeviceFree_Private(hj));
       } else PetscCall(PetscFree2(hi, hj));
@@ -1030,7 +1030,7 @@ static PetscErrorCode MatAIJRestoreParCSR_Private(Mat A, hypre_ParCSRMatrix **hA
   hypre_CSRMatrixI(hdiag)    = NULL;
   hypre_CSRMatrixJ(hdiag)    = NULL;
   hypre_CSRMatrixData(hdiag) = NULL;
-  if (ismpiaij) {
+  if (ismpiaij == PETSC_TRUE) {
     hypre_CSRMatrixI(hoffd)    = NULL;
     hypre_CSRMatrixJ(hoffd)    = NULL;
     hypre_CSRMatrixData(hoffd) = NULL;
@@ -1114,7 +1114,7 @@ static PetscErrorCode MatPtAPNumeric_AIJ_HYPRE(Mat A, Mat P, Mat C)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)P, MATHYPRE, &ishypre));
-  PetscCheck(ishypre, comm, PETSC_ERR_USER, "P should be of type %s", MATHYPRE);
+  PetscCheck(ishypre == PETSC_TRUE, comm, PETSC_ERR_USER, "P should be of type %s", MATHYPRE);
   hP = (Mat_HYPRE *)P->data;
   PetscCallHYPRE(HYPRE_IJMatrixGetObjectType(hP->ij, &type));
   PetscCheck(type == HYPRE_PARCSR, comm, PETSC_ERR_SUP, "Only HYPRE_PARCSR is supported");
@@ -1140,9 +1140,9 @@ static PetscErrorCode MatPtAPNumeric_HYPRE_HYPRE(Mat A, Mat P, Mat C)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)P, MATHYPRE, &ishypre));
-  PetscCheck(ishypre, PetscObjectComm((PetscObject)P), PETSC_ERR_USER, "P should be of type %s", MATHYPRE);
+  PetscCheck(ishypre == PETSC_TRUE, PetscObjectComm((PetscObject)P), PETSC_ERR_USER, "P should be of type %s", MATHYPRE);
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATHYPRE, &ishypre));
-  PetscCheck(ishypre, PetscObjectComm((PetscObject)A), PETSC_ERR_USER, "A should be of type %s", MATHYPRE);
+  PetscCheck(ishypre == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_USER, "A should be of type %s", MATHYPRE);
   hA = (Mat_HYPRE *)A->data;
   hP = (Mat_HYPRE *)P->data;
   PetscCallHYPRE(HYPRE_IJMatrixGetObjectType(hA->ij, &type));
@@ -1216,9 +1216,9 @@ static PetscErrorCode MatMatMultNumeric_HYPRE_HYPRE(Mat A, Mat B, Mat C)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)B, MATHYPRE, &ishypre));
-  PetscCheck(ishypre, PetscObjectComm((PetscObject)B), PETSC_ERR_USER, "B should be of type %s", MATHYPRE);
+  PetscCheck(ishypre == PETSC_TRUE, PetscObjectComm((PetscObject)B), PETSC_ERR_USER, "B should be of type %s", MATHYPRE);
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATHYPRE, &ishypre));
-  PetscCheck(ishypre, PetscObjectComm((PetscObject)A), PETSC_ERR_USER, "A should be of type %s", MATHYPRE);
+  PetscCheck(ishypre == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_USER, "A should be of type %s", MATHYPRE);
   hA = (Mat_HYPRE *)A->data;
   hB = (Mat_HYPRE *)B->data;
   PetscCallHYPRE(HYPRE_IJMatrixGetObjectType(hA->ij, &type));
@@ -1279,7 +1279,7 @@ static PetscErrorCode MatProductSetFromOptions_HYPRE_AB(Mat C)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)product->A, MATHYPRE, &Ahypre));
-  if (Ahypre) { /* A is a Hypre matrix */
+  if (Ahypre == PETSC_TRUE) { /* A is a Hypre matrix */
     PetscCall(MatSetType(C, MATHYPRE));
     C->ops->productsymbolic = MatProductSymbolic_AB_HYPRE;
     C->ops->matmultnumeric  = MatMatMultNumeric_HYPRE_HYPRE;
@@ -1307,7 +1307,7 @@ static PetscErrorCode MatProductSetFromOptions_HYPRE_PtAP(Mat C)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATHYPRE, &Ahypre));
-  if (Ahypre) { /* A is a Hypre matrix */
+  if (Ahypre == PETSC_TRUE) { /* A is a Hypre matrix */
     PetscCall(MatSetType(C, MATHYPRE));
     C->ops->productsymbolic = MatProductSymbolic_PtAP_HYPRE;
     C->ops->ptapnumeric     = MatPtAPNumeric_HYPRE_HYPRE;
@@ -1316,7 +1316,7 @@ static PetscErrorCode MatProductSetFromOptions_HYPRE_PtAP(Mat C)
 
   /* A is AIJ, P is Hypre, C = PtAP can be either AIJ or Hypre format */
   /* Get runtime option */
-  if (product->api_user) {
+  if (product->api_user == PETSC_TRUE) {
     PetscOptionsBegin(PetscObjectComm((PetscObject)C), ((PetscObject)C)->prefix, "MatPtAP_HYPRE", "Mat");
     PetscCall(PetscOptionsEList("-matptap_hypre_outtype", "MatPtAP outtype", "MatPtAP outtype", outTypes, ntype, outTypes[type], &type, &flg));
     PetscOptionsEnd();
@@ -1392,7 +1392,7 @@ static PetscErrorCode MatHYPRE_MultKernel_Private(Mat A, HYPRE_Complex a, Vec x,
   hypre_ParVector    *hx, *hy;
 
   PetscFunctionBegin;
-  if (trans) {
+  if (trans == PETSC_TRUE) {
     PetscCall(VecHYPRE_IJVectorPushVecRead(hA->b, x));
     if (b != 0.0) PetscCall(VecHYPRE_IJVectorPushVec(hA->x, y));
     else PetscCall(VecHYPRE_IJVectorPushVecWrite(hA->x, y));
@@ -1406,7 +1406,7 @@ static PetscErrorCode MatHYPRE_MultKernel_Private(Mat A, HYPRE_Complex a, Vec x,
     PetscCallHYPRE(HYPRE_IJVectorGetObject(hA->b->ij, (void **)&hy));
   }
   PetscCallHYPRE(HYPRE_IJMatrixGetObject(hA->ij, (void **)&parcsr));
-  if (trans) {
+  if (trans == PETSC_TRUE) {
     PetscCallHYPRE(hypre_ParCSRMatrixMatvecT(a, parcsr, hx, b, hy));
   } else {
     PetscCallHYPRE(hypre_ParCSRMatrixMatvec(a, parcsr, hx, b, hy));
@@ -1425,7 +1425,7 @@ static PetscErrorCode MatDestroy_HYPRE(Mat A)
   PetscCall(VecHYPRE_IJVectorDestroy(&hA->b));
   PetscCall(MatHYPRE_DestroyCOOMat(A)); /* must be called before destroying the individual CSR */
   if (hA->ij) {
-    if (!hA->inner_free) hypre_IJMatrixObject(hA->ij) = NULL;
+    if (hA->inner_free == PETSC_FALSE) hypre_IJMatrixObject(hA->ij) = NULL;
     PetscCallHYPRE(HYPRE_IJMatrixDestroy(hA->ij));
   }
   if (hA->comm) PetscCall(PetscCommRestoreComm(PetscObjectComm((PetscObject)A), &hA->comm));
@@ -1453,7 +1453,7 @@ static PetscErrorCode MatDestroy_HYPRE(Mat A)
 static PetscErrorCode MatSetUp_HYPRE(Mat A)
 {
   PetscFunctionBegin;
-  if (!A->preallocated) PetscCall(MatHYPRESetPreallocation(A, PETSC_DEFAULT, NULL, PETSC_DEFAULT, NULL));
+  if (A->preallocated == PETSC_FALSE) PetscCall(MatHYPRESetPreallocation(A, PETSC_DEFAULT, NULL, PETSC_DEFAULT, NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1462,7 +1462,7 @@ static PetscErrorCode MatSetUp_HYPRE(Mat A)
 static PetscErrorCode MatBindToCPU_HYPRE(Mat A, PetscBool bind)
 {
   Mat_HYPRE           *hA   = (Mat_HYPRE *)A->data;
-  HYPRE_MemoryLocation hmem = bind ? HYPRE_MEMORY_HOST : HYPRE_MEMORY_DEVICE;
+  HYPRE_MemoryLocation hmem = bind == PETSC_TRUE ? HYPRE_MEMORY_HOST : HYPRE_MEMORY_DEVICE;
 
   PetscFunctionBegin;
   A->boundtocpu = bind;
@@ -1493,7 +1493,7 @@ static PetscErrorCode MatAssemblyEnd_HYPRE(Mat A, MatAssemblyType mode)
   PetscFunctionBegin;
   PetscCheck(mode != MAT_FLUSH_ASSEMBLY, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "MAT_FLUSH_ASSEMBLY currently not supported with MATHYPRE");
 
-  if (!A->nooffprocentries) {
+  if (A->nooffprocentries == PETSC_FALSE) {
     while (1) {
       PetscCall(MatStashScatterGetMesg_Private(&A->stash, &n, &row, &col, &val, &flg));
       if (!flg) break;
@@ -1517,7 +1517,7 @@ static PetscErrorCode MatAssemblyEnd_HYPRE(Mat A, MatAssemblyType mode)
   PetscCallHYPRE(HYPRE_IJMatrixAssemble(hA->ij));
   /* The assembly routine destroys the aux_matrix, we recreate it here by calling HYPRE_IJMatrixInitialize */
   /* If the option MAT_SORTED_FULL is set to true, the indices and values can be passed to hypre directly, so we don't need the aux_matrix */
-  if (!A->sortedfull) {
+  if (A->sortedfull == PETSC_FALSE) {
     hypre_AuxParCSRMatrix *aux_matrix;
 
     /* call destroy just to make sure we do not leak anything */
@@ -1556,7 +1556,7 @@ static PetscErrorCode MatGetArray_HYPRE(Mat A, PetscInt size, void **array)
   Mat_HYPRE *hA = (Mat_HYPRE *)A->data;
 
   PetscFunctionBegin;
-  PetscCheck(hA->array_available, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Temporary space is in use");
+  PetscCheck(hA->array_available == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Temporary space is in use");
 
   if (hA->array_size >= size) {
     *array = hA->array;
@@ -1624,8 +1624,8 @@ static PetscErrorCode MatSetValues_HYPRE(Mat A, PetscInt nr, const PetscInt rows
         if (!nzc) continue;
         /* nonlocal values */
         if (rows[i] < rst || rows[i] >= ren) {
-          PetscCheck(!A->nooffprocentries, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Setting off process row %" PetscInt_FMT " even though MatSetOption(,MAT_NO_OFF_PROC_ENTRIES,PETSC_TRUE) was set", rows[i]);
-          if (hA->donotstash) continue;
+          PetscCheck(A->nooffprocentries == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Setting off process row %" PetscInt_FMT " even though MatSetOption(,MAT_NO_OFF_PROC_ENTRIES,PETSC_TRUE) was set", rows[i]);
+          if (hA->donotstash == PETSC_TRUE) continue;
         }
         PetscCheck((PetscInt)hnc == nzc, PETSC_COMM_SELF, PETSC_ERR_SUP, "Hypre overflow! number of columns %" PetscInt_FMT " for row %" PetscInt_FMT, nzc, rows[i]);
         for (PetscInt j = 0; j < nzc; j++) PetscCall(PetscHYPREScalarCast(vals[cscr[1][j]], &sscr[j]));
@@ -1643,8 +1643,8 @@ static PetscErrorCode MatSetValues_HYPRE(Mat A, PetscInt nr, const PetscInt rows
         for (PetscInt j = 0; j < nzc; j++) PetscCall(PetscHYPREScalarCast(vals[cscr[1][j]], &sscr[j]));
         /* nonlocal values */
         if (rows[i] < rst || rows[i] >= ren) {
-          PetscCheck(!A->nooffprocentries, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Setting off process row %" PetscInt_FMT " even though MatSetOption(,MAT_NO_OFF_PROC_ENTRIES,PETSC_TRUE) was set", rows[i]);
-          if (!hA->donotstash) PetscCall(MatStashValuesRow_Private(&A->stash, rows[i], nzc, cscr[0], (PetscScalar *)sscr, PETSC_FALSE));
+          PetscCheck(A->nooffprocentries == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Setting off process row %" PetscInt_FMT " even though MatSetOption(,MAT_NO_OFF_PROC_ENTRIES,PETSC_TRUE) was set", rows[i]);
+          if (hA->donotstash == PETSC_FALSE) PetscCall(MatStashValuesRow_Private(&A->stash, rows[i], nzc, cscr[0], (PetscScalar *)sscr, PETSC_FALSE));
         }
         /* local values */
         else
@@ -1711,7 +1711,7 @@ static PetscErrorCode MatHYPRESetPreallocation_HYPRE(Mat A, PetscInt dnz, const 
     hypre_IJMatrixTranslator(hA->ij) = NULL;
     PetscCallHYPRE(HYPRE_IJMatrixSetDiagOffdSizes(hA->ij, hdnnz, honnz));
     aux_matrix                               = (hypre_AuxParCSRMatrix *)hypre_IJMatrixTranslator(hA->ij);
-    hypre_AuxParCSRMatrixNeedAux(aux_matrix) = !A->sortedfull;
+    hypre_AuxParCSRMatrixNeedAux(aux_matrix) = A->sortedfull == PETSC_FALSE;
   } else {
     honnz = NULL;
     PetscCallHYPRE(HYPRE_IJMatrixSetRowSizes(hA->ij, hdnnz));
@@ -1804,9 +1804,9 @@ PETSC_EXTERN PetscErrorCode MatCreateFromParCSR(hypre_ParCSRMatrix *parcsr, MatT
   PetscCall(PetscStrcmp(mtype, MATAIJ, &isaij));
   PetscCall(PetscStrcmp(mtype, MATHYPRE, &ishyp));
   PetscCall(PetscStrcmp(mtype, MATIS, &isis));
-  isaij = (PetscBool)(isseqaij || isseqaijmkl || ismpiaij || isaij);
+  isaij = (PetscBool)(isseqaij == PETSC_TRUE || isseqaijmkl == PETSC_TRUE || ismpiaij == PETSC_TRUE || isaij == PETSC_TRUE);
   /* TODO */
-  PetscCheck(isaij || ishyp || isis, comm, PETSC_ERR_SUP, "Unsupported MatType %s! Supported types are %s, %s, %s, %s, %s, and %s", mtype, MATAIJ, MATSEQAIJ, MATSEQAIJMKL, MATMPIAIJ, MATIS, MATHYPRE);
+  PetscCheck(isaij == PETSC_TRUE || ishyp == PETSC_TRUE || isis == PETSC_TRUE, comm, PETSC_ERR_SUP, "Unsupported MatType %s! Supported types are %s, %s, %s, %s, %s, and %s", mtype, MATAIJ, MATSEQAIJ, MATSEQAIJMKL, MATMPIAIJ, MATIS, MATHYPRE);
   /* access ParCSRMatrix */
   rstart = hypre_ParCSRMatrixFirstRowIndex(parcsr);
   rend   = hypre_ParCSRMatrixLastRowIndex(parcsr);
@@ -1826,7 +1826,7 @@ PETSC_EXTERN PetscErrorCode MatCreateFromParCSR(hypre_ParCSRMatrix *parcsr, MatT
   PetscCallHYPRE(HYPRE_IJMatrixSetObjectType(hA->ij, HYPRE_PARCSR));
 
   /* create new ParCSR object if needed */
-  if (ishyp && copymode == PETSC_COPY_VALUES) {
+  if (ishyp == PETSC_TRUE && copymode == PETSC_COPY_VALUES) {
     hypre_ParCSRMatrix *new_parcsr;
 #if PETSC_PKG_HYPRE_VERSION_LT(2, 18, 0)
     hypre_CSRMatrix *hdiag, *hoffd, *ndiag, *noffd;
@@ -1854,7 +1854,7 @@ PETSC_EXTERN PetscErrorCode MatCreateFromParCSR(hypre_ParCSRMatrix *parcsr, MatT
 #if 0
   PetscCallHYPRE(HYPRE_IJMatrixInitialize(hA->ij));
 #endif
-  if (ishyp) {
+  if (ishyp == PETSC_TRUE) {
     PetscMPIInt myid = 0;
 
     /* make sure we always have row_starts and col_starts available */
@@ -1881,7 +1881,7 @@ PETSC_EXTERN PetscErrorCode MatCreateFromParCSR(hypre_ParCSRMatrix *parcsr, MatT
     PetscCall(MatSetOption(*A, MAT_SORTED_FULL, PETSC_TRUE));
     PetscCall(MatAssemblyBegin(*A, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(*A, MAT_FINAL_ASSEMBLY));
-  } else if (isaij) {
+  } else if (isaij == PETSC_TRUE) {
     if (copymode != PETSC_OWN_POINTER) {
       /* prevent from freeing the pointer */
       hA->inner_free = PETSC_FALSE;
@@ -1891,7 +1891,7 @@ PETSC_EXTERN PetscErrorCode MatCreateFromParCSR(hypre_ParCSRMatrix *parcsr, MatT
       PetscCall(MatConvert_HYPRE_AIJ(T, MATAIJ, MAT_INPLACE_MATRIX, &T));
       *A = T;
     }
-  } else if (isis) {
+  } else if (isis == PETSC_TRUE) {
     PetscCall(MatConvert_HYPRE_IS(T, MATIS, MAT_INITIAL_MATRIX, A));
     if (copymode != PETSC_OWN_POINTER) hA->inner_free = PETSC_FALSE;
     PetscCall(MatDestroy(&T));
@@ -2113,7 +2113,7 @@ static PetscErrorCode MatZeroRows_HYPRE(Mat A, PetscInt N, const PetscInt rows[]
 static PetscErrorCode MatAssemblyBegin_HYPRE(Mat mat, MatAssemblyType mode)
 {
   PetscFunctionBegin;
-  if (mat->nooffprocentries) PetscFunctionReturn(PETSC_SUCCESS);
+  if (mat->nooffprocentries == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCall(MatStashScatterBegin_Private(mat, &mat->stash, mat->rmap->range));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2293,13 +2293,13 @@ static PetscErrorCode MatSetOption_HYPRE(Mat A, MatOption op, PetscBool flg)
   PetscFunctionBegin;
   switch (op) {
   case MAT_NO_OFF_PROC_ENTRIES:
-    if (flg) PetscCallHYPRE(HYPRE_IJMatrixSetMaxOffProcElmts(hA->ij, 0));
+    if (flg == PETSC_TRUE) PetscCallHYPRE(HYPRE_IJMatrixSetMaxOffProcElmts(hA->ij, 0));
     break;
   case MAT_IGNORE_OFF_PROC_ENTRIES:
     hA->donotstash = flg;
     break;
   case MAT_ROW_ORIENTED:
-    PetscCheck(flg, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "No support for column oriented MatSetValues()/MatGetValues() access");
+    PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "No support for column oriented MatSetValues()/MatGetValues() access");
     break;
   default:
     break;
@@ -2333,7 +2333,7 @@ static PetscErrorCode MatView_HYPRE(Mat A, PetscViewer view)
 
     /* HYPRE uses only text files */
     PetscCall(PetscObjectTypeCompare((PetscObject)view, PETSCVIEWERASCII, &isascii));
-    PetscCheck(isascii, PetscObjectComm((PetscObject)view), PETSC_ERR_SUP, "PetscViewerType %s: native HYPRE format needs PETSCVIEWERASCII", ((PetscObject)view)->type_name);
+    PetscCheck(isascii == PETSC_TRUE, PetscObjectComm((PetscObject)view), PETSC_ERR_SUP, "PetscViewerType %s: native HYPRE format needs PETSCVIEWERASCII", ((PetscObject)view)->type_name);
     PetscCall(PetscViewerFileGetName(view, &filename));
     PetscCallHYPRE(HYPRE_IJMatrixPrint(hA->ij, filename));
     PetscCallMPI(MPI_Comm_size(hA->comm, &size));
@@ -2374,14 +2374,14 @@ static PetscErrorCode MatGetDiagonal_HYPRE(Mat A, Vec d)
 
   PetscFunctionBegin;
   PetscCall(MatHasCongruentLayouts(A, &cong));
-  PetscCheck(cong, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Only for square matrices with same local distributions of rows and columns");
+  PetscCheck(cong == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Only for square matrices with same local distributions of rows and columns");
   PetscCall(MatHYPREGetParCSR_HYPRE(A, &parcsr));
 #if PetscDefined(HAVE_HYPRE_DEVICE)
   mem = hypre_ParCSRMatrixMemoryLocation(parcsr);
 #endif
   if (mem != HYPRE_MEMORY_HOST) {
     PetscCall(VecGetArrayWriteAndMemType(d, (PetscScalar **)&a, &mtype));
-    PetscCheck(PetscMemTypeDevice(mtype), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Vector must provide device memory for a MATHYPRE matrix on the device");
+    PetscCheck(PetscMemTypeDevice(mtype) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Vector must provide device memory for a MATHYPRE matrix on the device");
   } else PetscCall(VecGetArrayWrite(d, (PetscScalar **)&a));
   hypre_CSRMatrixExtractDiagonal(hypre_ParCSRMatrixDiag(parcsr), a, 0);
   if (mem != HYPRE_MEMORY_HOST) PetscCall(VecRestoreArrayWriteAndMemType(d, (PetscScalar **)&a));
@@ -2410,7 +2410,7 @@ static PetscErrorCode MatGetRowSumAbs_HYPRE(Mat A, Vec v)
     PetscMemType mtype;
 
     PetscCall(VecGetArrayAndMemType(v, (PetscScalar **)&a, &mtype));
-    PetscCheck(PetscMemTypeDevice(mtype), PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Vector must provide device memory for a MATHYPRE matrix on the device");
+    PetscCheck(PetscMemTypeDevice(mtype) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Vector must provide device memory for a MATHYPRE matrix on the device");
   } else PetscCall(VecGetArray(v, (PetscScalar **)&a));
   hypre_CSRMatrixComputeRowSum(hypre_ParCSRMatrixDiag(parcsr), NULL, NULL, a, 1, 1.0, "add");
   hypre_CSRMatrixComputeRowSum(hypre_ParCSRMatrixOffd(parcsr), NULL, NULL, a, 1, 1.0, "add");
@@ -2572,7 +2572,7 @@ static PetscErrorCode MatGetCurrentMemType_HYPRE(Mat A, PetscMemType *m)
 
   PetscFunctionBegin;
   PetscCall(MatBoundToCPU(A, &petsconcpu));
-  *m = petsconcpu ? PETSC_MEMTYPE_HOST : PETSC_MEMTYPE_DEVICE;
+  *m = petsconcpu == PETSC_TRUE ? PETSC_MEMTYPE_HOST : PETSC_MEMTYPE_DEVICE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

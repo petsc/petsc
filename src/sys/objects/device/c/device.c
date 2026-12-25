@@ -197,7 +197,7 @@ PetscErrorCode PetscDeviceContextSynchronize(PETSC_UNUSED PetscDeviceContext dct
 PetscErrorCode PetscDeviceContextDelay(PETSC_UNUSED PetscDeviceContext dctx, PetscReal seconds)
 {
   PetscFunctionBegin;
-  PetscCheck(seconds >= 0 && !PetscIsInfOrNanReal(seconds), PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Delay must be finite and nonnegative, got %g", (double)seconds);
+  PetscCheck(seconds >= 0 && PetscIsInfOrNanReal(seconds) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Delay must be finite and nonnegative, got %g", (double)seconds);
   if (seconds) PetscCall(PetscSleep(seconds));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -298,7 +298,7 @@ PetscErrorCode PetscDeviceGetDefaultForType_Internal(PETSC_UNUSED PetscDeviceTyp
 PetscErrorCode PetscDeviceRegisterMemory(const void *PETSC_RESTRICT ptr, PetscMemType mtype, PETSC_UNUSED size_t size)
 {
   PetscFunctionBegin;
-  if (PetscMemTypeHost(mtype)) PetscAssertPointer(ptr, 1);
+  if (PetscMemTypeHost(mtype) == PETSC_TRUE) PetscAssertPointer(ptr, 1);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

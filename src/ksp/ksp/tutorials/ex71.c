@@ -159,7 +159,7 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
   PetscOptionsEnd();
 
   for (n = options->dim; n < 3; n++) options->cells[n] = 0;
-  if (options->per[0]) options->dirbc = PETSC_FALSE;
+  if (options->per[0] == PETSC_TRUE) options->dirbc = PETSC_FALSE;
 
   /* element matrices */
   switch (options->pde) {
@@ -223,17 +223,18 @@ int main(int argc, char **args)
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   PetscCall(ProcessOptions(PETSC_COMM_WORLD, &user));
-  for (i = 0; i < 3; i++) nodes[i] = user.cells[i] + !user.per[i];
+  for (i = 0; i < 3; i++) nodes[i] = user.cells[i] + (user.per[i] == PETSC_FALSE);
   switch (user.dim) {
   case 3:
-    PetscCall(DMDACreate3d(PETSC_COMM_WORLD, user.per[0] ? DM_BOUNDARY_PERIODIC : DM_BOUNDARY_NONE, user.per[1] ? DM_BOUNDARY_PERIODIC : DM_BOUNDARY_NONE, user.per[2] ? DM_BOUNDARY_PERIODIC : DM_BOUNDARY_NONE, DMDA_STENCIL_BOX, nodes[0], nodes[1], nodes[2], PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE,
+    PetscCall(DMDACreate3d(PETSC_COMM_WORLD, user.per[0] == PETSC_TRUE ? DM_BOUNDARY_PERIODIC : DM_BOUNDARY_NONE, user.per[1] == PETSC_TRUE ? DM_BOUNDARY_PERIODIC : DM_BOUNDARY_NONE, user.per[2] == PETSC_TRUE ? DM_BOUNDARY_PERIODIC : DM_BOUNDARY_NONE, DMDA_STENCIL_BOX, nodes[0], nodes[1], nodes[2], PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE,
                            user.dof, 1, NULL, NULL, NULL, &da));
     break;
   case 2:
-    PetscCall(DMDACreate2d(PETSC_COMM_WORLD, user.per[0] ? DM_BOUNDARY_PERIODIC : DM_BOUNDARY_NONE, user.per[1] ? DM_BOUNDARY_PERIODIC : DM_BOUNDARY_NONE, DMDA_STENCIL_BOX, nodes[0], nodes[1], PETSC_DECIDE, PETSC_DECIDE, user.dof, 1, NULL, NULL, &da));
+    PetscCall(
+      DMDACreate2d(PETSC_COMM_WORLD, user.per[0] == PETSC_TRUE ? DM_BOUNDARY_PERIODIC : DM_BOUNDARY_NONE, user.per[1] == PETSC_TRUE ? DM_BOUNDARY_PERIODIC : DM_BOUNDARY_NONE, DMDA_STENCIL_BOX, nodes[0], nodes[1], PETSC_DECIDE, PETSC_DECIDE, user.dof, 1, NULL, NULL, &da));
     break;
   case 1:
-    PetscCall(DMDACreate1d(PETSC_COMM_WORLD, user.per[0] ? DM_BOUNDARY_PERIODIC : DM_BOUNDARY_NONE, nodes[0], user.dof, 1, NULL, &da));
+    PetscCall(DMDACreate1d(PETSC_COMM_WORLD, user.per[0] == PETSC_TRUE ? DM_BOUNDARY_PERIODIC : DM_BOUNDARY_NONE, nodes[0], user.dof, 1, NULL, &da));
     break;
   default:
     SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Unsupported dimension %" PetscInt_FMT, user.dim);
@@ -251,11 +252,11 @@ int main(int argc, char **args)
     PetscCall(DMDAGetInfo(da, NULL, &M, &N, &P, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
     switch (user.dim) {
     case 3:
-      user.cells[2] = P - !user.per[2]; /* fall through */
+      user.cells[2] = P - (user.per[2] == PETSC_FALSE); /* fall through */
     case 2:
-      user.cells[1] = N - !user.per[1]; /* fall through */
+      user.cells[1] = N - (user.per[1] == PETSC_FALSE); /* fall through */
     case 1:
-      user.cells[0] = M - !user.per[0];
+      user.cells[0] = M - (user.per[0] == PETSC_FALSE);
       break;
     default:
       SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Unsupported dimension %" PetscInt_FMT, user.dim);
@@ -268,12 +269,12 @@ int main(int argc, char **args)
   PetscCall(MatSetFromOptions(A));
   PetscCall(DMGetLocalToGlobalMapping(da, &map));
   PetscCall(DMDAGetElements(da, &nel, &nen, &e_loc));
-  if (user.useglobal) {
+  if (user.useglobal == PETSC_TRUE) {
     PetscCall(PetscMalloc1(nel * nen, &e_glo));
     PetscCall(ISLocalToGlobalMappingApplyBlock(map, nen * nel, e_loc, e_glo));
   }
 
-  if (user.multi_element) {
+  if (user.multi_element == PETSC_TRUE) {
     ISLocalToGlobalMapping mapn;
     PetscInt              *el_glo = NULL, m, n, M, N, *el_sizes;
     Mat                    lA;
@@ -316,8 +317,8 @@ int main(int argc, char **args)
     PetscInt j, idxs[8];
 
     PetscCheck(nen <= 8, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Not coded");
-    if (!user.useglobal) {
-      if (user.multi_element) {
+    if (user.useglobal == PETSC_FALSE) {
+      if (user.multi_element == PETSC_TRUE) {
         for (j = 0; j < nen; j++) idxs[j] = i * nen + ord[j];
       } else {
         for (j = 0; j < nen; j++) idxs[j] = e_loc[i * nen + ord[j]];
@@ -337,7 +338,7 @@ int main(int argc, char **args)
 
   /* Boundary conditions */
   zero = NULL;
-  if (user.dirbc) { /* fix one side of DMDA */
+  if (user.dirbc == PETSC_TRUE) { /* fix one side of DMDA */
     Vec          nat, glob;
     PetscScalar *vals;
     PetscInt     n, *idx, j, st;
@@ -395,7 +396,7 @@ int main(int argc, char **args)
   }
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-assembled_view", &flg));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     Mat AA;
 
     PetscCall(MatConvert(A, MATAIJ, MAT_INITIAL_MATRIX, &AA));
@@ -415,7 +416,7 @@ int main(int argc, char **args)
   /* we may want to use MG for the local solvers: attach local nearnullspace to the local matrices */
   PetscCall(DMGetCoordinatesLocal(da, &xcoorl));
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATIS, &ismatis));
-  if (ismatis) {
+  if (ismatis == PETSC_TRUE) {
     MatNullSpace lnullsp = NULL;
     Mat          lA;
 
@@ -462,8 +463,8 @@ int main(int argc, char **args)
   PetscCall(KSPSetOperators(ksp, A, A));
   PetscCall(KSPSetType(ksp, KSPCG));
   PetscCall(KSPGetPC(ksp, &pc));
-  if (ismatis) {
-    if (user.use_composite_pc) {
+  if (ismatis == PETSC_TRUE) {
+    if (user.use_composite_pc == PETSC_TRUE) {
       PC  pcksp, pcjacobi;
       KSP ksprich;
       PetscCall(PCSetType(pc, PCCOMPOSITE));
@@ -494,7 +495,7 @@ int main(int argc, char **args)
   PetscCall(PetscLogStagePush(stages[0]));
   PetscCall(KSPSetUp(ksp));
   PetscCall(PetscLogStagePop());
-  if (user.test_reuse) {
+  if (user.test_reuse == PETSC_TRUE) {
     PetscCall(MatScale(A, 2.0));
     PetscCall(KSPSetUp(ksp));
   }
@@ -510,7 +511,7 @@ int main(int argc, char **args)
     PetscCall(PCBDDCGetPrimalVerticesIS(pc, &stored));
     PetscCheck(stored, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Global user primal vertices were lost during setup");
     PetscCall(ISEqual(test_primal, stored, &flg));
-    PetscCheck(flg, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Global user primal vertices changed during setup");
+    PetscCheck(flg == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Global user primal vertices changed during setup");
     PetscCall(ISDestroy(&test_primal));
     PetscCall(PCBDDCGetPrimalVerticesLocalIS(pc, &stored));
     PetscCheck(stored, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Missing local primal vertices");
@@ -542,18 +543,18 @@ int main(int argc, char **args)
   }
 
   PetscCall(MatCreateVecs(A, &x, &b));
-  if (user.random_initial_guess) {
+  if (user.random_initial_guess == PETSC_TRUE) {
     /* Solving A x = 0 with random initial guess allows Arnoldi to run for more iterations, thereby yielding a more
      * complete Hessenberg matrix and more accurate eigenvalues. */
     PetscCall(VecSetRandom(x, NULL));
-    if (user.random_real) PetscCall(VecRealPart(x));
+    if (user.random_real == PETSC_TRUE) PetscCall(VecRealPart(x));
     if (nullsp) PetscCall(MatNullSpaceRemove(nullsp, x));
     PetscCall(KSPSetInitialGuessNonzero(ksp, PETSC_TRUE));
     PetscCall(KSPSetComputeEigenvalues(ksp, PETSC_TRUE));
     PetscCall(KSPGMRESSetRestart(ksp, 100));
   } else {
     PetscCall(VecSetRandom(b, NULL));
-    if (user.random_real) PetscCall(VecRealPart(x));
+    if (user.random_real == PETSC_TRUE) PetscCall(VecRealPart(x));
     if (nullsp) PetscCall(MatNullSpaceRemove(nullsp, b));
   }
   PetscCall(PetscLogStagePush(stages[1]));

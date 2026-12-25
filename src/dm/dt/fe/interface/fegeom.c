@@ -168,7 +168,7 @@ PetscErrorCode PetscFEGeomGetPoint(PetscFEGeom *geom, PetscInt c, PetscInt p, co
   pgeom->dim      = dim;
   pgeom->dimEmbed = dE;
   //pgeom->isAffine = geom->isAffine;
-  if (geom->isAffine) {
+  if (geom->isAffine == PETSC_TRUE) {
     if (!p) {
       pgeom->xi   = geom->xi;
       pgeom->J    = &geom->J[c * Np * dE * dE];
@@ -213,7 +213,7 @@ PetscErrorCode PetscFEGeomGetPoint(PetscFEGeom *geom, PetscInt c, PetscInt p, co
 PetscErrorCode PetscFEGeomGetCellPoint(PetscFEGeom *geom, PetscInt c, PetscInt p, PetscFEGeom *pgeom)
 {
   const PetscBool bd  = geom->mode == PETSC_FEGEOM_BOUNDARY ? PETSC_TRUE : PETSC_FALSE;
-  const PetscInt  dim = bd ? geom->dimEmbed : geom->dim;
+  const PetscInt  dim = bd == PETSC_TRUE ? geom->dimEmbed : geom->dim;
   const PetscInt  dE  = geom->dimEmbed;
   const PetscInt  Np  = geom->numPoints;
 
@@ -236,7 +236,7 @@ PetscErrorCode PetscFEGeomGetCellPoint(PetscFEGeom *geom, PetscInt c, PetscInt p
       pgeom->detJ = &geom->detJ[c * Np];
     }
   } else {
-    if (bd) {
+    if (bd == PETSC_TRUE) {
       pgeom->J    = &geom->suppJ[0][(c * Np + p) * dE * dE];
       pgeom->invJ = &geom->suppInvJ[0][(c * Np + p) * dE * dE];
       pgeom->detJ = &geom->suppDetJ[0][c * Np + p];

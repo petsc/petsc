@@ -42,7 +42,7 @@ int main(int argc, char **args)
             PetscCall(PetscRandomGetValue(rctx, &v));
             if (Ii == J) v = PetscRealPart(v + 3 * n * bs);
             PetscCall(MatSetValue(A, Ii, J, v, INSERT_VALUES));
-            if (test_hermitian) {
+            if (test_hermitian == PETSC_TRUE) {
               PetscCall(MatSetValue(A, J, Ii, PetscConj(v), INSERT_VALUES));
             } else {
               PetscCall(MatSetValue(A, J, Ii, v, INSERT_VALUES));
@@ -60,7 +60,7 @@ int main(int argc, char **args)
      - CHOLMOD only supports Hermitian matrices
      - SUPERLU_DIST seems supporting both
   */
-  if (test_hermitian) {
+  if (test_hermitian == PETSC_TRUE) {
     PetscCall(MatSetOption(A, MAT_HERMITIAN, PETSC_TRUE));
     PetscCall(MatSetOption(A, MAT_SYMMETRIC, PETSC_FALSE));
   }
@@ -73,7 +73,7 @@ int main(int argc, char **args)
   }
 
   A2 = NULL;
-  if (convert) PetscCall(MatConvert(A, MATAIJ, MAT_INITIAL_MATRIX, &A2));
+  if (convert == PETSC_TRUE) PetscCall(MatConvert(A, MATAIJ, MAT_INITIAL_MATRIX, &A2));
 
   PetscCall(VecCreate(PETSC_COMM_SELF, &u));
   PetscCall(VecSetSizes(u, PETSC_DECIDE, n * bs));

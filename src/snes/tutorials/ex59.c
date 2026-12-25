@@ -138,7 +138,7 @@ PetscErrorCode FormFunction(SNES snes, Vec x, Vec f, void *dummy)
   d  = (PetscReal)(n - 1);
   d2 = d * d;
 
-  if (second_order) ff[0] = d * (0.5 * d * (-xx[2] + 4. * xx[1] - 3. * xx[0]) - X0DOT);
+  if (second_order == PETSC_TRUE) ff[0] = d * (0.5 * d * (-xx[2] + 4. * xx[1] - 3. * xx[0]) - X0DOT);
   else ff[0] = d * (d * (xx[1] - xx[0]) - X0DOT);
 
   for (i = 1; i < n - 1; i++) ff[i] = d2 * (xx[i - 1] - 2. * xx[i] + xx[i + 1]) + xx[i] * xx[i] - FF[i];
@@ -163,7 +163,7 @@ PetscErrorCode FormJacobian(SNES snes, Vec x, Mat jac, Mat prejac, void *dummy)
   d2 = d * d;
 
   i = 0;
-  if (second_order) {
+  if (second_order == PETSC_TRUE) {
     j[0] = 0;
     j[1] = 1;
     j[2] = 2;

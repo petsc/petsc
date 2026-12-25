@@ -9,7 +9,7 @@ const char help[] = "Tests properties of probability distributions";
 static PetscErrorCode VerifyDistribution(const char name[], PetscBool pos, PetscProbFn *pdf, PetscProbFn *cdf)
 {
   const PetscInt digits = 14;
-  PetscReal      lower = pos ? 0. : -10., upper = 10.;
+  PetscReal      lower = pos == PETSC_TRUE ? 0. : -10., upper = 10.;
   PetscReal      integral, integral2;
   PetscInt       i;
 

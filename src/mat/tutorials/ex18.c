@@ -168,10 +168,10 @@ int main(int argc, char **args)
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQAIJKOKKOS, &is_kokkos));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQAIJCUSPARSE, &is_cuda));
 #if PetscDefined(HAVE_KOKKOS)
-  if (is_kokkos) PetscCall(FillMatrixKokkosCOO(&fe, A));
+  if (is_kokkos == PETSC_TRUE) PetscCall(FillMatrixKokkosCOO(&fe, A));
 #endif
 #if PetscDefined(HAVE_CUDA)
-  if (is_cuda) PetscCall(FillMatrixCUDACOO(&fe, A));
+  if (is_cuda == PETSC_TRUE) PetscCall(FillMatrixCUDACOO(&fe, A));
 #endif
   PetscCall(MatView(A, PETSC_VIEWER_STDOUT_WORLD));
 

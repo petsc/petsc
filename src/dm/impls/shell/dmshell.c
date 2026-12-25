@@ -254,7 +254,7 @@ PetscErrorCode DMShellSetDestroyContext(DM dm, PetscCtxDestroyFn *destroyctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  if (!isshell) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isshell == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   shell->destroyctx = destroyctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -280,7 +280,7 @@ PetscErrorCode DMShellSetContext(DM dm, PetscCtx ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  if (!isshell) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isshell == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   shell->ctx = ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -314,7 +314,7 @@ PetscErrorCode DMShellGetContext(DM dm, PetscCtxRt ctx)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  PetscCheck(isshell, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Can only use with DMSHELL type DMs");
+  PetscCheck(isshell == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Can only use with DMSHELL type DMs");
   *(void **)ctx = shell->ctx;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -345,7 +345,7 @@ PetscErrorCode DMShellSetMatrix(DM dm, Mat J)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(J, MAT_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  if (!isshell) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isshell == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   if (J == shell->A) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(MatGetDM(J, &mdm));
   PetscCall(PetscObjectReference((PetscObject)J));
@@ -405,7 +405,7 @@ PetscErrorCode DMShellSetGlobalVector(DM dm, Vec X)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(X, VEC_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  if (!isshell) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isshell == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(VecGetDM(X, &vdm));
   /*
       if the vector proposed as the new base global vector for the DM is a DM vector associated
@@ -448,7 +448,7 @@ PetscErrorCode DMShellGetGlobalVector(DM dm, Vec *X)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscAssertPointer(X, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  if (!isshell) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isshell == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   *X = shell->Xglobal;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -501,7 +501,7 @@ PetscErrorCode DMShellSetLocalVector(DM dm, Vec X)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(X, VEC_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  if (!isshell) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isshell == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(VecGetDM(X, &vdm));
   /*
       if the vector proposed as the new base global vector for the DM is a DM vector associated
@@ -767,7 +767,7 @@ PetscErrorCode DMShellSetCoarsen(DM dm, PetscErrorCode (*coarsen)(DM fine, MPI_C
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  if (!isshell) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isshell == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   dm->ops->coarsen = coarsen;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -799,7 +799,7 @@ PetscErrorCode DMShellGetCoarsen(DM dm, PetscErrorCode (**coarsen)(DM fine, MPI_
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  PetscCheck(isshell, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Can only use with DMSHELL type DMs");
+  PetscCheck(isshell == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Can only use with DMSHELL type DMs");
   *coarsen = dm->ops->coarsen;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -829,7 +829,7 @@ PetscErrorCode DMShellSetRefine(DM dm, PetscErrorCode (*refine)(DM coarse, MPI_C
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  if (!isshell) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isshell == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   dm->ops->refine = refine;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -861,7 +861,7 @@ PetscErrorCode DMShellGetRefine(DM dm, PetscErrorCode (**refine)(DM coarse, MPI_
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  PetscCheck(isshell, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Can only use with DMSHELL type DMs");
+  PetscCheck(isshell == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Can only use with DMSHELL type DMs");
   *refine = dm->ops->refine;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -892,7 +892,7 @@ PetscErrorCode DMShellSetCreateInterpolation(DM dm, PetscErrorCode (*interp)(DM 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  if (!isshell) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isshell == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   dm->ops->createinterpolation = interp;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -925,7 +925,7 @@ PetscErrorCode DMShellGetCreateInterpolation(DM dm, PetscErrorCode (**interp)(DM
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  PetscCheck(isshell, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Can only use with DMSHELL type DMs");
+  PetscCheck(isshell == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Can only use with DMSHELL type DMs");
   *interp = dm->ops->createinterpolation;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -955,7 +955,7 @@ PetscErrorCode DMShellSetCreateRestriction(DM dm, PetscErrorCode (*restriction)(
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  if (!isshell) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isshell == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   dm->ops->createrestriction = restriction;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -987,7 +987,7 @@ PetscErrorCode DMShellGetCreateRestriction(DM dm, PetscErrorCode (**restriction)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  PetscCheck(isshell, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Can only use with DMSHELL type DMs");
+  PetscCheck(isshell == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Can only use with DMSHELL type DMs");
   *restriction = dm->ops->createrestriction;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1017,7 +1017,7 @@ PetscErrorCode DMShellSetCreateInjection(DM dm, PetscErrorCode (*inject)(DM fine
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  if (!isshell) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isshell == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   dm->ops->createinjection = inject;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1049,7 +1049,7 @@ PetscErrorCode DMShellGetCreateInjection(DM dm, PetscErrorCode (**inject)(DM fin
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  PetscCheck(isshell, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Can only use with DMSHELL type DMs");
+  PetscCheck(isshell == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Can only use with DMSHELL type DMs");
   *inject = dm->ops->createinjection;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1081,7 +1081,7 @@ PetscErrorCode DMShellSetCreateFieldDecomposition(DM dm, PetscErrorCode (*decomp
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  if (!isshell) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isshell == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   dm->ops->createfielddecomposition = decomp;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1114,7 +1114,7 @@ PetscErrorCode DMShellSetCreateDomainDecomposition(DM dm, PetscErrorCode (*decom
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  if (!isshell) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isshell == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   dm->ops->createdomaindecomposition = decomp;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1147,7 +1147,7 @@ PetscErrorCode DMShellSetCreateDomainDecompositionScatters(DM dm, PetscErrorCode
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  if (!isshell) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isshell == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   dm->ops->createddscatters = scatter;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1179,7 +1179,7 @@ PetscErrorCode DMShellSetCreateSubDM(DM dm, PetscErrorCode (*subdm)(DM dm, Petsc
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  if (!isshell) PetscFunctionReturn(PETSC_SUCCESS);
+  if (isshell == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
   dm->ops->createsubdm = subdm;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1213,7 +1213,7 @@ PetscErrorCode DMShellGetCreateSubDM(DM dm, PetscErrorCode (**subdm)(DM dm, Pets
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMSHELL, &isshell));
-  PetscCheck(isshell, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Can only use with DMSHELL type DMs");
+  PetscCheck(isshell == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Can only use with DMSHELL type DMs");
   *subdm = dm->ops->createsubdm;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

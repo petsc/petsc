@@ -60,7 +60,7 @@ static PetscErrorCode VecTaggerComputeBoxes_And(VecTagger tagger, Vec vec, Petsc
   PetscCall(PetscMalloc2(nsubs, &numSubBoxes, nsubs, &subBoxes));
   for (i = 0; i < nsubs; i++) {
     PetscCall(VecTaggerComputeBoxes(subs[i], vec, &numSubBoxes[i], &subBoxes[i], &sublisted));
-    if (!sublisted) {
+    if (sublisted == PETSC_FALSE) {
       PetscInt j;
 
       for (j = 0; j < i; j++) PetscCall(PetscFree(subBoxes[j]));
@@ -95,14 +95,14 @@ static PetscErrorCode VecTaggerComputeBoxes_And(VecTagger tagger, Vec vec, Petsc
         VecTaggerBox *prevBox = &bxs[bs * k];
 
         PetscCall(VecTaggerAndOrIntersect_Private(bs, prevBox, subBox, &isect[l * bs], &isEmpty));
-        if (isEmpty) continue;
+        if (isEmpty == PETSC_TRUE) continue;
         for (m = 0; m < l; m++) {
           PetscBool isSub = PETSC_FALSE;
 
           PetscCall(VecTaggerAndOrIsSubBox_Private(bs, &isect[m * bs], &isect[l * bs], &isSub));
-          if (isSub) break;
+          if (isSub == PETSC_TRUE) break;
           PetscCall(VecTaggerAndOrIsSubBox_Private(bs, &isect[l * bs], &isect[m * bs], &isSub));
-          if (isSub) {
+          if (isSub == PETSC_TRUE) {
             for (PetscInt r = 0; r < bs; r++) isect[m * bs + r] = isect[l * bs + r];
             break;
           }
@@ -131,7 +131,7 @@ static PetscErrorCode VecTaggerComputeIS_And(VecTagger tagger, Vec vec, IS *is, 
 
   PetscFunctionBegin;
   PetscCall(VecTaggerComputeIS_FromBoxes(tagger, vec, is, &boxlisted));
-  if (boxlisted) {
+  if (boxlisted == PETSC_TRUE) {
     if (listed) *listed = PETSC_TRUE;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -141,12 +141,12 @@ static PetscErrorCode VecTaggerComputeIS_And(VecTagger tagger, Vec vec, IS *is, 
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(VecTaggerComputeIS(subs[0], vec, &isectIS, &boxlisted));
-  PetscCheck(boxlisted, PetscObjectComm((PetscObject)tagger), PETSC_ERR_SUP, "Does not support VecTaggerComputeIS()");
+  PetscCheck(boxlisted == PETSC_TRUE, PetscObjectComm((PetscObject)tagger), PETSC_ERR_SUP, "Does not support VecTaggerComputeIS()");
   for (PetscInt i = 1; i < nsubs; i++) {
     IS subIS, newIsectIS;
 
     PetscCall(VecTaggerComputeIS(subs[i], vec, &subIS, &boxlisted));
-    PetscCheck(boxlisted, PetscObjectComm((PetscObject)tagger), PETSC_ERR_SUP, "Does not support VecTaggerComputeIS()");
+    PetscCheck(boxlisted == PETSC_TRUE, PetscObjectComm((PetscObject)tagger), PETSC_ERR_SUP, "Does not support VecTaggerComputeIS()");
     PetscCall(ISIntersect(isectIS, subIS, &newIsectIS));
     PetscCall(ISDestroy(&isectIS));
     PetscCall(ISDestroy(&subIS));

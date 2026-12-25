@@ -46,7 +46,7 @@ int main(int argc, char **argv)
   PetscCall(DMCreate(PETSC_COMM_WORLD, &dm));
   PetscCall(DMSetType(dm, DMPLEX));
   PetscCall(DMSetFromOptions(dm));
-  if (project) {
+  if (project == PETSC_TRUE) {
     PetscFE  fe_coords;
     PetscInt cdim;
     PetscCall(DMGetCoordinateDim(dm, &cdim));
@@ -71,7 +71,7 @@ int main(int argc, char **argv)
     }
   }
   PetscCall(DMCreateDS(dm));
-  if (tensor) PetscCall(DMPlexSetClosurePermutationTensor(dm, PETSC_DETERMINE, NULL));
+  if (tensor == PETSC_TRUE) PetscCall(DMPlexSetClosurePermutationTensor(dm, PETSC_DETERMINE, NULL));
   PetscCall(DMGetLocalSection(dm, &section));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
   for (c = cStart; c < cEnd; c++) {
@@ -127,7 +127,7 @@ int main(int argc, char **argv)
     PetscCall(ISRestoreIndices(valueIS, &values));
     PetscCall(ISDestroy(&valueIS));
   }
-  if (view_coord) {
+  if (view_coord == PETSC_TRUE) {
     DM        cdm, cell_dm;
     Vec       X;
     PetscInt  cdim;
@@ -137,7 +137,7 @@ int main(int argc, char **argv)
     PetscCall(DMGetCoordinateDim(dm, &cdim));
     PetscCall(DMGetCoordinateDM(dm, &cdm));
     PetscCall(PetscObjectSetName((PetscObject)cdm, "coords"));
-    if (tensor) PetscCall(DMPlexSetClosurePermutationTensor(cdm, PETSC_DETERMINE, NULL));
+    if (tensor == PETSC_TRUE) PetscCall(DMPlexSetClosurePermutationTensor(cdm, PETSC_DETERMINE, NULL));
     PetscCall(DMLocalizeCoordinates(dm));
     PetscCall(DMGetSparseLocalize(dm, &sparseLocalize));
     for (c = cStart; c < cEnd; ++c) {
@@ -157,7 +157,7 @@ int main(int argc, char **argv)
     PetscCall(ViewOffsets(cdm, X));
     PetscCall(DMGetCellCoordinateDM(dm, &cell_dm));
     PetscCall(PetscObjectSetName((PetscObject)cell_dm, "cell coords"));
-    if (cell_dm && !sparseLocalize) {
+    if (cell_dm && sparseLocalize == PETSC_FALSE) {
       PetscCall(DMGetCellCoordinatesLocal(dm, &X));
       PetscCall(ViewOffsets(cell_dm, X));
     }

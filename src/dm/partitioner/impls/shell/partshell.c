@@ -29,7 +29,7 @@ static PetscErrorCode PetscPartitionerView_Shell_ASCII(PetscPartitioner part, Pe
   PetscPartitioner_Shell *p = (PetscPartitioner_Shell *)part->data;
 
   PetscFunctionBegin;
-  if (p->random) {
+  if (p->random == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "using random partition\n"));
     PetscCall(PetscViewerASCIIPopTab(viewer));
@@ -45,7 +45,7 @@ static PetscErrorCode PetscPartitionerView_Shell(PetscPartitioner part, PetscVie
   PetscValidHeaderSpecific(part, PETSCPARTITIONER_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscPartitionerView_Shell_ASCII(part, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscPartitionerView_Shell_ASCII(part, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -61,11 +61,11 @@ static PetscErrorCode PetscPartitionerSetFromOptions_Shell(PetscPartitioner part
   PetscOptionsHeadBegin(PetscOptionsObject, "PetscPartitioner Shell Options");
   PetscCall(PetscPartitionerShellGetRandom(part, &random));
   PetscCall(PetscOptionsBool("-petscpartitioner_shell_random", "Use a random partition", "PetscPartitionerView", PETSC_FALSE, &random, &set));
-  if (set) PetscCall(PetscPartitionerShellSetRandom(part, random));
+  if (set == PETSC_TRUE) PetscCall(PetscPartitionerShellSetRandom(part, random));
   PetscCall(PetscOptionsIntArray("-petscpartitioner_shell_sizes", "The size of each partition on rank 0", "PetscPartitionerShellSetPartition", sizes, &Npart, &flgSizes));
   PetscCall(PetscOptionsIntArray("-petscpartitioner_shell_points", "The points in each partition on rank 0", "PetscPartitionerShellSetPartition", points, &Npoints, &flgPoints));
   PetscCheck(!(flgSizes ^ flgPoints), PetscObjectComm((PetscObject)part), PETSC_ERR_ARG_WRONG, "Must specify both the partition sizes and points");
-  if (flgSizes) {
+  if (flgSizes == PETSC_TRUE) {
     PetscInt Np = 0;
 
     for (PetscInt i = 0; i < Npart; ++i) Np += sizes[i];
@@ -86,7 +86,7 @@ static PetscErrorCode PetscPartitionerPartition_Shell(PetscPartitioner part, Pet
   PetscInt                np;
 
   PetscFunctionBegin;
-  if (p->random) {
+  if (p->random == PETSC_TRUE) {
     PetscRandom r;
     PetscInt   *sizes, *points, v, p;
     PetscMPIInt rank;

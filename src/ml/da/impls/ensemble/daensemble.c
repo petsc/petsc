@@ -767,7 +767,7 @@ PetscErrorCode PetscDAEnsembleComputeAnomalies(PetscDA da, Vec mean_in, Mat *ano
   }
   /* Transfer ownership to output and clean up temporary resources */
   *anomalies_out = anomalies;
-  if (mean_created) PetscCall(VecDestroy(&mean));
+  if (mean_created == PETSC_TRUE) PetscCall(VecDestroy(&mean));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -855,9 +855,9 @@ PetscErrorCode PetscDAView_Ensemble(PetscDA da, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &iascii));
-  if (iascii) {
+  if (iascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Ensemble size: %" PetscInt_FMT "\n", en->size));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  Assembled: %s\n", en->assembled ? "true" : "false"));
+    PetscCall(PetscViewerASCIIPrintf(viewer, "  Assembled: %s\n", en->assembled == PETSC_TRUE ? "true" : "false"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Inflation: %g\n", (double)en->inflation));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -869,7 +869,7 @@ PetscErrorCode PetscDASetUp_Ensemble(PetscDA da)
   MPI_Comm          comm;
 
   PetscFunctionBegin;
-  if (en->assembled) PetscFunctionReturn(PETSC_SUCCESS);
+  if (en->assembled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscCheck(da->state_size > 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ORDER, "Must set state size before calling PetscDASetUp()");
   PetscCheck(da->obs_size > 0, PetscObjectComm((PetscObject)da), PETSC_ERR_ORDER, "Must set observation size before calling PetscDASetUp()");
@@ -912,7 +912,7 @@ PetscErrorCode PetscDAEnsembleSetSize(PetscDA da, PetscInt ensemble_size)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(da, PETSCDA_CLASSID, 1);
   PetscValidLogicalCollectiveInt(da, ensemble_size, 2);
-  PetscCheck(!en->assembled, PetscObjectComm((PetscObject)da), PETSC_ERR_ORDER, "Cannot change sizes after PetscDASetUp() has been called");
+  PetscCheck(en->assembled == PETSC_FALSE, PetscObjectComm((PetscObject)da), PETSC_ERR_ORDER, "Cannot change sizes after PetscDASetUp() has been called");
   PetscCheck(ensemble_size > 1, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_SIZ, "Ensemble size must be at least two");
   en->size = ensemble_size;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -956,10 +956,10 @@ PetscErrorCode PetscDASetFromOptions_Ensemble(PetscDA da, PetscOptionItems *Pets
   PetscOptionsHeadBegin(PetscOptionsObject, "PetscDA Ensemble Options");
 
   PetscCall(PetscOptionsReal("-petscda_ensemble_inflation", "Inflation factor", "PetscDAEnsembleSetInflation", en->inflation, &inflation_val, &inflation_set));
-  if (inflation_set) PetscCall(PetscDAEnsembleSetInflation(da, inflation_val));
+  if (inflation_set == PETSC_TRUE) PetscCall(PetscDAEnsembleSetInflation(da, inflation_val));
 
   PetscCall(PetscOptionsInt("-petscda_ensemble_size", "Number of ensemble members", "PetscDAEnsembleSetSize", en->size, &ensemble_size, &flg));
-  if (flg) PetscCall(PetscDAEnsembleSetSize(da, ensemble_size));
+  if (flg == PETSC_TRUE) PetscCall(PetscDAEnsembleSetSize(da, ensemble_size));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }

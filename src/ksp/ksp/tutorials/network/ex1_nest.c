@@ -195,7 +195,7 @@ PetscErrorCode FormOperator(DM networkdm, Mat A, Vec b)
     /* from node */
     PetscCall(DMNetworkGetComponent(networkdm, cone[0], 0, &key, (void **)&node, NULL));
 
-    if (!node->gr) {
+    if (node->gr == PETSC_FALSE) {
       row[0] = lofst_fr;
       col[0] = lofst;
       val[0] = 1;
@@ -205,7 +205,7 @@ PetscErrorCode FormOperator(DM networkdm, Mat A, Vec b)
     /* to node */
     PetscCall(DMNetworkGetComponent(networkdm, cone[1], 0, &key, (void **)&node, NULL));
 
-    if (!node->gr) {
+    if (node->gr == PETSC_FALSE) {
       row[0] = lofst_to;
       col[0] = lofst;
       val[0] = -1;
@@ -219,11 +219,11 @@ PetscErrorCode FormOperator(DM networkdm, Mat A, Vec b)
 
   for (v = vStart; v < vEnd; v++) {
     PetscCall(DMNetworkIsGhostVertex(networkdm, v, &ghost));
-    if (!ghost) {
+    if (ghost == PETSC_FALSE) {
       PetscCall(DMNetworkGetComponent(networkdm, v, 0, &key, (void **)&node, NULL));
       PetscCall(DMNetworkGetVertexOffset(networkdm, v, &lofst));
 
-      if (node->gr) {
+      if (node->gr == PETSC_TRUE) {
         row[0] = lofst;
         col[0] = lofst;
         val[0] = 1;

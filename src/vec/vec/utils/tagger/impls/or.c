@@ -60,7 +60,7 @@ static PetscErrorCode VecTaggerComputeBoxes_Or(VecTagger tagger, Vec vec, PetscI
   PetscCall(PetscMalloc2(nsubs, &numSubBoxes, nsubs, &subBoxes));
   for (i = 0, total = 0; i < nsubs; i++) {
     PetscCall(VecTaggerComputeBoxes(subs[i], vec, &numSubBoxes[i], &subBoxes[i], &boxlisted));
-    if (!boxlisted) { /* no support, clean up and exit */
+    if (boxlisted == PETSC_FALSE) { /* no support, clean up and exit */
       for (PetscInt j = 0; j < i; j++) PetscCall(PetscFree(subBoxes[j]));
       PetscCall(PetscFree2(numSubBoxes, subBoxes));
       if (listed) *listed = PETSC_FALSE;
@@ -78,9 +78,9 @@ static PetscErrorCode VecTaggerComputeBoxes_Or(VecTagger tagger, Vec vec, PetscI
 
         VecTaggerBox *prevBox = &bxs[bs * k];
         PetscCall(VecTaggerAndOrIsSubBox_Private(bs, prevBox, subBox, &isSub));
-        if (isSub) break;
+        if (isSub == PETSC_TRUE) break;
         PetscCall(VecTaggerAndOrIsSubBox_Private(bs, subBox, prevBox, &isSub));
-        if (isSub) {
+        if (isSub == PETSC_TRUE) {
           for (PetscInt l = 0; l < bs; l++) prevBox[l] = subBox[l];
           break;
         }
@@ -107,7 +107,7 @@ static PetscErrorCode VecTaggerComputeIS_Or(VecTagger tagger, Vec vec, IS *is, P
 
   PetscFunctionBegin;
   PetscCall(VecTaggerComputeIS_FromBoxes(tagger, vec, is, &boxlisted));
-  if (boxlisted) {
+  if (boxlisted == PETSC_TRUE) {
     if (listed) *listed = PETSC_TRUE;
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -117,7 +117,7 @@ static PetscErrorCode VecTaggerComputeIS_Or(VecTagger tagger, Vec vec, IS *is, P
     IS subIS, newUnionIS;
 
     PetscCall(VecTaggerComputeIS(subs[i], vec, &subIS, &boxlisted));
-    PetscCheck(boxlisted, PetscObjectComm((PetscObject)tagger), PETSC_ERR_SUP, "Tagger cannot VecTaggerComputeIS()");
+    PetscCheck(boxlisted == PETSC_TRUE, PetscObjectComm((PetscObject)tagger), PETSC_ERR_SUP, "Tagger cannot VecTaggerComputeIS()");
     PetscCall(ISExpand(unionIS, subIS, &newUnionIS));
     PetscCall(ISSort(newUnionIS));
     PetscCall(ISDestroy(&unionIS));

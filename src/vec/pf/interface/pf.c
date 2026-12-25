@@ -159,7 +159,7 @@ PetscErrorCode PFApplyVec(PF pf, Vec x, Vec y)
     PetscCall(VecRestoreArrayRead(x, &xx));
     PetscCall(VecRestoreArray(y, &yy));
   }
-  if (nox) PetscCall(VecDestroy(&x));
+  if (nox == PETSC_TRUE) PetscCall(VecDestroy(&x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -259,7 +259,7 @@ PetscErrorCode PFView(PF pf, PetscViewer viewer)
   PetscCheckSameComm(pf, 1, viewer, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerGetFormat(viewer, &format));
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)pf, viewer));
     if (pf->ops->view) {
@@ -364,7 +364,7 @@ PetscErrorCode PFSetType(PF pf, PFType type, PetscCtx ctx)
   PetscAssertPointer(type, 2);
 
   PetscCall(PetscObjectTypeCompare((PetscObject)pf, type, &match));
-  if (match) PetscFunctionReturn(PETSC_SUCCESS);
+  if (match == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
 
   PetscTryTypeMethod(pf, destroy);
   pf->data = NULL;
@@ -410,7 +410,7 @@ PetscErrorCode PFSetFromOptions(PF pf)
 
   PetscObjectOptionsBegin((PetscObject)pf);
   PetscCall(PetscOptionsFList("-pf_type", "Type of function", "PFSetType", PFList, NULL, type, sizeof(type), &flg));
-  if (flg) PetscCall(PFSetType(pf, type, NULL));
+  if (flg == PETSC_TRUE) PetscCall(PFSetType(pf, type, NULL));
   PetscTryTypeMethod(pf, setfromoptions, PetscOptionsObject);
 
   /* process any options handlers added with PetscObjectAddOptionsHandler() */
@@ -453,7 +453,7 @@ PetscErrorCode PFInitializePackage(void)
   PetscBool opt, pkg;
 
   PetscFunctionBegin;
-  if (PFPackageInitialized) PetscFunctionReturn(PETSC_SUCCESS);
+  if (PFPackageInitialized == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   PFPackageInitialized = PETSC_TRUE;
   /* Register Classes */
   PetscCall(PetscClassIdRegister("PointFunction", &PF_CLASSID));
@@ -468,9 +468,9 @@ PetscErrorCode PFInitializePackage(void)
   }
   /* Process summary exclusions */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-log_exclude", logList, sizeof(logList), &opt));
-  if (opt) {
+  if (opt == PETSC_TRUE) {
     PetscCall(PetscStrInList("pf", logList, ',', &pkg));
-    if (pkg) PetscCall(PetscLogEventExcludeClass(PF_CLASSID));
+    if (pkg == PETSC_TRUE) PetscCall(PetscLogEventExcludeClass(PF_CLASSID));
   }
   /* Register package finalizer */
   PetscCall(PetscRegisterFinalize(PFFinalizePackage));

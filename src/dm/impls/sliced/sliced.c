@@ -31,8 +31,8 @@ static PetscErrorCode DMCreateMatrix_Sliced(DM dm, Mat *J)
   /* In general, we have to do extra work to preallocate for scalar (AIJ) matrices so we check whether it will do any
   * good before going on with it. */
   PetscCall(PetscObjectHasFunction((PetscObject)*J, "MatMPIAIJSetPreallocation_C", &aij));
-  if (!aij) PetscCall(PetscObjectHasFunction((PetscObject)*J, "MatSeqAIJSetPreallocation_C", &aij));
-  if (aij) {
+  if (aij == PETSC_FALSE) PetscCall(PetscObjectHasFunction((PetscObject)*J, "MatSeqAIJSetPreallocation_C", &aij));
+  if (aij == PETSC_TRUE) {
     if (bs == 1) {
       PetscCall(MatSeqAIJSetPreallocation(*J, slice->d_nz, slice->d_nnz));
       PetscCall(MatMPIAIJSetPreallocation(*J, slice->d_nz, slice->d_nnz, slice->o_nz, slice->o_nnz));
@@ -225,7 +225,7 @@ static PetscErrorCode DMGlobalToLocalBegin_Sliced(DM da, Vec g, InsertMode mode,
 
   PetscFunctionBegin;
   PetscCall(VecGhostIsLocalForm(g, l, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONG, "Local vector is not local form of global vector");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONG, "Local vector is not local form of global vector");
   PetscCall(VecGhostUpdateEnd(g, mode, SCATTER_FORWARD));
   PetscCall(VecGhostUpdateBegin(g, mode, SCATTER_FORWARD));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -237,7 +237,7 @@ static PetscErrorCode DMGlobalToLocalEnd_Sliced(DM da, Vec g, InsertMode mode, V
 
   PetscFunctionBegin;
   PetscCall(VecGhostIsLocalForm(g, l, &flg));
-  PetscCheck(flg, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONG, "Local vector is not local form of global vector");
+  PetscCheck(flg == PETSC_TRUE, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONG, "Local vector is not local form of global vector");
   PetscCall(VecGhostUpdateEnd(g, mode, SCATTER_FORWARD));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

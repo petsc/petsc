@@ -158,7 +158,7 @@ PetscErrorCode SNESVICheckLocalMin_Private(SNES snes, Mat A, Vec F, Vec W, Petsc
   PetscFunctionBegin;
   *ismin = PETSC_FALSE;
   PetscCall(MatHasOperation(A, MATOP_MULT_TRANSPOSE, &hastranspose));
-  if (hastranspose) {
+  if (hastranspose == PETSC_TRUE) {
     /* Compute || J^T F|| */
     PetscCall(MatMultTranspose(A, F, W));
     PetscCall(VecNorm(W, NORM_2, &a1));
@@ -205,7 +205,7 @@ PetscErrorCode SNESConvergedDefault_VI(SNES snes, PetscInt it, PetscReal xnorm, 
   if (fnorm != fnorm) {
     PetscCall(PetscInfo(snes, "Failed to converged, function norm is NaN\n"));
     *reason = SNES_DIVERGED_FUNCTION_NANORINF;
-  } else if (fnorm < snes->abstol && (it || !snes->forceiteration)) {
+  } else if (fnorm < snes->abstol && (it || snes->forceiteration == PETSC_FALSE)) {
     PetscCall(PetscInfo(snes, "Converged due to function norm %g < %g\n", (double)fnorm, (double)snes->abstol));
     *reason = SNES_CONVERGED_FNORM_ABS;
   } else if (snes->nfuncs >= snes->max_funcs && snes->max_funcs >= 0) {
@@ -437,9 +437,9 @@ PetscErrorCode SNESSetUp_VI(SNES snes)
   if (!snes->ops->computevariablebounds && snes->dm) {
     PetscBool flag;
     PetscCall(DMHasVariableBounds(snes->dm, &flag));
-    if (flag) snes->ops->computevariablebounds = SNESVIDMComputeVariableBounds;
+    if (flag == PETSC_TRUE) snes->ops->computevariablebounds = SNESVIDMComputeVariableBounds;
   }
-  if (!snes->usersetbounds) {
+  if (snes->usersetbounds == PETSC_FALSE) {
     if (snes->ops->computevariablebounds) {
       if (!snes->xl) PetscCall(VecDuplicate(snes->work[0], &snes->xl));
       if (!snes->xu) PetscCall(VecDuplicate(snes->work[0], &snes->xu));
@@ -584,7 +584,7 @@ PetscErrorCode SNESVISetVariableBounds_VI(SNES snes, Vec xl, Vec xu)
 PetscErrorCode SNESVIGetVariableBounds(SNES snes, Vec *xl, Vec *xu)
 {
   PetscFunctionBegin;
-  PetscCheck(snes->usersetbounds, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must set SNESVI bounds before calling SNESVIGetVariableBounds()");
+  PetscCheck(snes->usersetbounds == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must set SNESVI bounds before calling SNESVIGetVariableBounds()");
   if (xl) *xl = snes->xl;
   if (xu) *xu = snes->xu;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -598,7 +598,7 @@ PetscErrorCode SNESSetFromOptions_VI(SNES snes, PetscOptionItems PetscOptionsObj
   PetscOptionsHeadBegin(PetscOptionsObject, "SNES VI options");
   PetscCall(PetscOptionsReal("-snes_vi_zero_tolerance", "Tolerance for considering x[] value to be on a bound", "None", snes->vizerotolerance, &snes->vizerotolerance, NULL));
   PetscCall(PetscOptionsBool("-snes_vi_monitor", "Monitor all non-active variables", "SNESMonitorResidual", flg, &flg, NULL));
-  if (flg) PetscCall(SNESMonitorSet(snes, SNESMonitorVI, PETSC_VIEWER_STDOUT_(PetscObjectComm((PetscObject)snes)), NULL));
+  if (flg == PETSC_TRUE) PetscCall(SNESMonitorSet(snes, SNESMonitorVI, PETSC_VIEWER_STDOUT_(PetscObjectComm((PetscObject)snes)), NULL));
   flg = PETSC_FALSE;
   PetscCall(SNESMonitorSetFromOptions(snes, "-snes_vi_monitor_residual", "View residual at each iteration, using zero for active constraints", "SNESVIMonitorResidual", SNESVIMonitorResidual, NULL));
   PetscCall(SNESMonitorSetFromOptions(snes, "-snes_vi_monitor_active", "View active set at each iteration, using zero for inactive dofs", "SNESVIMonitorActive", SNESVIMonitorActive, NULL));

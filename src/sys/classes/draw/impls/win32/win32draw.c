@@ -189,7 +189,7 @@ static PetscErrorCode PetscDrawRectangle_Win32(PetscDraw draw, PetscReal xl, Pet
   else AverageColorRectangle_Win32(draw, c1, c2, c3, c4);
   hbrush = CreateSolidBrush(windraw->currentcolor);
 
-  if (windraw->node->DoubleBuffered) hdc = windraw->node->DoubleBuffer;
+  if (windraw->node->DoubleBuffered == PETSC_TRUE) hdc = windraw->node->DoubleBuffer;
   else hdc = windraw->node->Buffer;
 
   FillRect(hdc, &rect, hbrush);
@@ -213,7 +213,7 @@ static PetscErrorCode PetscDrawLine_Win32(PetscDraw draw, PetscReal xl, PetscRea
   yone = YTRANS(draw, windraw, yl);
   y2   = YTRANS(draw, windraw, yr);
   hpen = CreatePen(PS_SOLID, windraw->linewidth, windraw->currentcolor);
-  if (windraw->node->DoubleBuffered) hdc = windraw->node->DoubleBuffer;
+  if (windraw->node->DoubleBuffered == PETSC_TRUE) hdc = windraw->node->DoubleBuffer;
   else hdc = windraw->node->Buffer;
 
   SelectPen(hdc, hpen);
@@ -264,7 +264,7 @@ static PetscErrorCode PetscDrawPoint_Win32(PetscDraw draw, PetscReal x, PetscRea
   x1     = XTRANS(draw, windraw, x);
   yone   = YTRANS(draw, windraw, y);
   hbrush = CreateSolidBrush(windraw->currentcolor);
-  if (windraw->node->DoubleBuffered) hdc = windraw->node->DoubleBuffer;
+  if (windraw->node->DoubleBuffered == PETSC_TRUE) hdc = windraw->node->DoubleBuffer;
   else hdc = windraw->node->Buffer;
 
   /* desired size is one logical pixel so just turn it on */
@@ -329,7 +329,7 @@ static PetscErrorCode PetscDrawString_Win32(PetscDraw draw, PetscReal x, PetscRe
 
   hfont = CreateFontIndirect(&logfont);
   TranslateColor_Win32(draw, color);
-  if (windraw->node->DoubleBuffered) hdc = windraw->node->DoubleBuffer;
+  if (windraw->node->DoubleBuffered == PETSC_TRUE) hdc = windraw->node->DoubleBuffer;
   else hdc = windraw->node->Buffer;
 
   SelectFont(hdc, hfont);
@@ -375,7 +375,7 @@ static PetscErrorCode PetscDrawStringVertical_Win32(PetscDraw draw, PetscReal x,
 
   hfont = CreateFontIndirect(&logfont);
   TranslateColor_Win32(draw, color);
-  if (windraw->node->DoubleBuffered) hdc = windraw->node->DoubleBuffer;
+  if (windraw->node->DoubleBuffered == PETSC_TRUE) hdc = windraw->node->DoubleBuffer;
   else hdc = windraw->node->Buffer;
 
   SelectFont(hdc, hfont);
@@ -427,7 +427,7 @@ static PetscErrorCode PetscDrawResizeWindow_Win32(PetscDraw draw, int w, int h)
   windraw->node->bitwidth = windraw->w = draw->w = w;
   /* set up graphic buffers with the new size of window */
   SetBitmapDimensionEx(windraw->node->BufferBit, w, h, NULL);
-  if (windraw->node->DoubleBuffered) SetBitmapDimensionEx(windraw->node->DoubleBufferBit, w, h, NULL);
+  if (windraw->node->DoubleBuffered == PETSC_TRUE) SetBitmapDimensionEx(windraw->node->DoubleBufferBit, w, h, NULL);
   windraw->haveresized = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -458,7 +458,7 @@ static PetscErrorCode PetscDrawClear_Win32(PetscDraw draw)
   /* clear primary buffer */
   ExtFloodFill(windraw->node->Buffer, 0, 0, COLOR_WINDOW, FLOODFILLBORDER);
   /* if exists clear secondary buffer */
-  if (windraw->node->DoubleBuffered) ExtFloodFill(windraw->node->DoubleBuffer, 0, 0, COLOR_WINDOW, FLOODFILLBORDER);
+  if (windraw->node->DoubleBuffered == PETSC_TRUE) ExtFloodFill(windraw->node->DoubleBuffer, 0, 0, COLOR_WINDOW, FLOODFILLBORDER);
 
   /* force WM_PAINT message so cleared buffer will show */
   InvalidateRect(windraw->hWnd, NULL, TRUE);
@@ -485,7 +485,7 @@ static PetscErrorCode PetscDrawTriangle_Win32(PetscDraw draw, PetscReal x1, Pets
   p2y    = YTRANS(draw, windraw, y2);
   p3y    = YTRANS(draw, windraw, y3);
 
-  if (windraw->node->DoubleBuffered) bit = windraw->node->DoubleBuffer;
+  if (windraw->node->DoubleBuffered == PETSC_TRUE) bit = windraw->node->DoubleBuffer;
   else bit = windraw->node->Buffer;
 
   BeginPath(bit);
@@ -508,7 +508,7 @@ static PetscErrorCode PetscDrawSetVisible_Win32(PetscDraw draw, PetscBool visibl
   PetscDraw_Win32 *windraw = (PetscDraw_Win32 *)draw->data;
 
   PetscFunctionBegin;
-  ShowWindow(windraw->hWnd, visible ? SW_SHOWNA : SW_HIDE);
+  ShowWindow(windraw->hWnd, visible == PETSC_TRUE ? SW_SHOWNA : SW_HIDE);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -577,7 +577,7 @@ static PetscErrorCode PetscDrawGetPopup_Win32(PetscDraw draw, PetscDraw *popup)
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsGetBool(((PetscObject)draw)->options, ((PetscObject)draw)->prefix, "-draw_popup", &flg, NULL));
-  if (flg) {
+  if (flg == PETSC_TRUE) {
     PetscCall(PetscDrawCreate(PetscObjectComm((PetscObject)draw), NULL, NULL, win->x, win->y + win->h + 36, 220, 220, popup));
     PetscCall(PetscDrawSetType(*popup, PETSC_DRAW_WIN32));
     draw->popup = *popup;

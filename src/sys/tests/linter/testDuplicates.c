@@ -90,7 +90,7 @@ PetscErrorCode testDuplicatesNoChangesSwitch(PetscInt *a, PetscScalar *b, PetscB
 
 PetscErrorCode testNoDuplicatesIfElse(PetscInt *a, PetscScalar *b, PetscBool cond)
 {
-  if (cond) {
+  if (cond == PETSC_TRUE) {
     /* no remove */
     PetscAssertPointer(a, 1);
     PetscAssertPointer(b, 2);
@@ -107,7 +107,7 @@ PetscErrorCode testDuplicatesIfElse(PetscInt *a, PetscScalar *b, PetscBool cond)
   /* no remove */
   PetscAssertPointer(a, 1);
   PetscAssertPointer(b, 2);
-  if (cond) {
+  if (cond == PETSC_TRUE) {
     /* remove */
     PetscAssertPointer(a, 1);
     PetscAssertPointer(b, 2);
@@ -121,11 +121,11 @@ PetscErrorCode testDuplicatesIfElse(PetscInt *a, PetscScalar *b, PetscBool cond)
 
 PetscErrorCode testNoDuplicatesIfElseIfElse(PetscInt *a, PetscScalar *b, PetscBool cond)
 {
-  if (cond) {
+  if (cond == PETSC_TRUE) {
     /* no remove */
     PetscAssertPointer(a, 1);
     PetscAssertPointer(b, 2);
-  } else if (!cond) {
+  } else if (cond == PETSC_FALSE) {
     /* no remove */
     PetscAssertPointer(a, 1);
     PetscAssertPointer(b, 2);

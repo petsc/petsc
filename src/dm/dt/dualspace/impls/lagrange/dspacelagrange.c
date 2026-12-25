@@ -87,7 +87,7 @@ static PetscErrorCode Petsc1DNodeFamilyGetNodeSets(Petsc1DNodeFamily f, PetscInt
       } else {
         switch (f->nodeFamily) {
         case PETSCDTNODES_EQUISPACED:
-          if (f->endpoints) {
+          if (f->endpoints == PETSC_TRUE) {
             for (j = 0; j <= i; j++) f->nodesets[i][j] = (PetscReal)j / (PetscReal)i;
           } else {
             /* these nodes are at the centroids of the small simplices created by the equispaced nodes that include
@@ -96,7 +96,7 @@ static PetscErrorCode Petsc1DNodeFamilyGetNodeSets(Petsc1DNodeFamily f, PetscInt
           }
           break;
         case PETSCDTNODES_GAUSSJACOBI:
-          if (f->endpoints) {
+          if (f->endpoints == PETSC_TRUE) {
             PetscCall(PetscDTGaussLobattoJacobiQuadrature(i + 1, 0., 1., f->gaussJacobiExp, f->gaussJacobiExp, f->nodesets[i], w));
           } else {
             PetscCall(PetscDTGaussJacobiQuadrature(i + 1, 0., 1., f->gaussJacobiExp, f->gaussJacobiExp, f->nodesets[i], w));
@@ -165,7 +165,7 @@ static PetscErrorCode Petsc1DNodeFamilyComputeSimplexNodes(Petsc1DNodeFamily f, 
     switch (f->nodeFamily) {
     case PETSCDTNODES_EQUISPACED:
       /* compute equispaces nodes on the unit reference triangle */
-      if (f->endpoints) {
+      if (f->endpoints == PETSC_TRUE) {
         PetscCheck(degree > 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Must have positive degree");
         for (PetscInt i = 0; i < dim; i++) points[dim * k + i] = (PetscReal)tup[i + 1] / (PetscReal)degree;
       } else {
@@ -392,7 +392,7 @@ static PetscErrorCode PetscLagNodeIndicesComputeVertexOrder(DM dm, PetscLagNodeI
   PetscCall(PetscMalloc1(nVerts, &closureOrder));
   PetscCall(PetscMalloc1(nVerts, &invClosureOrder));
   PetscCall(PetscMalloc1(nVerts, &revlexOrder));
-  if (sortIdx) { /* bubble sort nodeIdx into revlex order */
+  if (sortIdx == PETSC_TRUE) { /* bubble sort nodeIdx into revlex order */
     PetscInt  nodeIdxDim = ni->nodeIdxDim;
     PetscInt *idxOrder;
 
@@ -897,7 +897,7 @@ static PetscErrorCode PetscDualSpaceLagrangeView_Ascii(PetscDualSpace sp, PetscV
   PetscDualSpace_Lag *lag = (PetscDualSpace_Lag *)sp->data;
 
   PetscFunctionBegin;
-  PetscCall(PetscViewerASCIIPrintf(viewer, "%s %s%sLagrange dual space\n", lag->continuous ? "Continuous" : "Discontinuous", lag->tensorSpace ? "tensor " : "", lag->trimmed ? "trimmed " : ""));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "%s %s%sLagrange dual space\n", lag->continuous == PETSC_TRUE ? "Continuous" : "Discontinuous", lag->tensorSpace == PETSC_TRUE ? "tensor " : "", lag->trimmed == PETSC_TRUE ? "trimmed " : ""));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -909,7 +909,7 @@ static PetscErrorCode PetscDualSpaceView_Lagrange(PetscDualSpace sp, PetscViewer
   PetscValidHeaderSpecific(sp, PETSCDUALSPACE_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(PetscDualSpaceLagrangeView_Ascii(sp, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(PetscDualSpaceLagrangeView_Ascii(sp, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -931,20 +931,20 @@ static PetscErrorCode PetscDualSpaceSetFromOptions_Lagrange(PetscDualSpace sp, P
   PetscCall(PetscDualSpaceLagrangeGetMomentOrder(sp, &momentOrder));
   PetscOptionsHeadBegin(PetscOptionsObject, "PetscDualSpace Lagrange Options");
   PetscCall(PetscOptionsBool("-petscdualspace_lagrange_continuity", "Flag for continuous element", "PetscDualSpaceLagrangeSetContinuity", continuous, &continuous, &flg));
-  if (flg) PetscCall(PetscDualSpaceLagrangeSetContinuity(sp, continuous));
+  if (flg == PETSC_TRUE) PetscCall(PetscDualSpaceLagrangeSetContinuity(sp, continuous));
   PetscCall(PetscOptionsBool("-petscdualspace_lagrange_tensor", "Flag for tensor dual space", "PetscDualSpaceLagrangeSetTensor", tensor, &tensor, &flg));
-  if (flg) PetscCall(PetscDualSpaceLagrangeSetTensor(sp, tensor));
+  if (flg == PETSC_TRUE) PetscCall(PetscDualSpaceLagrangeSetTensor(sp, tensor));
   PetscCall(PetscOptionsBool("-petscdualspace_lagrange_trimmed", "Flag for trimmed dual space", "PetscDualSpaceLagrangeSetTrimmed", trimmed, &trimmed, &flg));
-  if (flg) PetscCall(PetscDualSpaceLagrangeSetTrimmed(sp, trimmed));
+  if (flg == PETSC_TRUE) PetscCall(PetscDualSpaceLagrangeSetTrimmed(sp, trimmed));
   PetscCall(PetscOptionsEnum("-petscdualspace_lagrange_node_type", "Lagrange node location type", "PetscDualSpaceLagrangeSetNodeType", PetscDTNodeTypes, (PetscEnum)nodeType, (PetscEnum *)&nodeType, &flg));
   PetscCall(PetscOptionsBool("-petscdualspace_lagrange_node_endpoints", "Flag for nodes that include endpoints", "PetscDualSpaceLagrangeSetNodeType", nodeEndpoints, &nodeEndpoints, &flg2));
   flg3 = PETSC_FALSE;
   if (nodeType == PETSCDTNODES_GAUSSJACOBI) PetscCall(PetscOptionsReal("-petscdualspace_lagrange_node_exponent", "Gauss-Jacobi weight function exponent", "PetscDualSpaceLagrangeSetNodeType", nodeExponent, &nodeExponent, &flg3));
-  if (flg || flg2 || flg3) PetscCall(PetscDualSpaceLagrangeSetNodeType(sp, nodeType, nodeEndpoints, nodeExponent));
+  if (flg == PETSC_TRUE || flg2 == PETSC_TRUE || flg3 == PETSC_TRUE) PetscCall(PetscDualSpaceLagrangeSetNodeType(sp, nodeType, nodeEndpoints, nodeExponent));
   PetscCall(PetscOptionsBool("-petscdualspace_lagrange_use_moments", "Use moments (where appropriate) for functionals", "PetscDualSpaceLagrangeSetUseMoments", useMoments, &useMoments, &flg));
-  if (flg) PetscCall(PetscDualSpaceLagrangeSetUseMoments(sp, useMoments));
+  if (flg == PETSC_TRUE) PetscCall(PetscDualSpaceLagrangeSetUseMoments(sp, useMoments));
   PetscCall(PetscOptionsInt("-petscdualspace_lagrange_moment_order", "Quadrature order for moment functionals", "PetscDualSpaceLagrangeSetMomentOrder", momentOrder, &momentOrder, &flg));
-  if (flg) PetscCall(PetscDualSpaceLagrangeSetMomentOrder(sp, momentOrder));
+  if (flg == PETSC_TRUE) PetscCall(PetscDualSpaceLagrangeSetMomentOrder(sp, momentOrder));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1649,7 +1649,7 @@ static PetscErrorCode PetscDualSpaceComputeFunctionalsFromAllData_Moments(PetscD
   PetscCall(PetscMalloc1(nDofs, &sp->functional));
   PetscCall(PetscDualSpaceLagrangeGetMomentOrder(sp, &momentOrder));
   PetscCall(PetscDualSpaceLagrangeGetTensor(sp, &tensor));
-  if (!tensor) PetscCall(PetscDTStroudConicalQuadrature(dim, Nc, PetscMax(momentOrder + 1, 1), -1.0, 1.0, &sp->functional[0]));
+  if (tensor == PETSC_FALSE) PetscCall(PetscDTStroudConicalQuadrature(dim, Nc, PetscMax(momentOrder + 1, 1), -1.0, 1.0, &sp->functional[0]));
   else PetscCall(PetscDTGaussTensorQuadrature(dim, Nc, PetscMax(momentOrder + 1, 1), -1.0, 1.0, &sp->functional[0]));
   /* Need to replace allNodes and allMat */
   PetscCall(PetscObjectReference((PetscObject)sp->functional[0]));
@@ -1794,7 +1794,7 @@ static PetscErrorCode DMPlexPointIsTensor_Internal_Given(DM dm, PetscInt p, Pets
     /* if the whole cell is a tensor with the segment, then this
      * facet should be a tensor with the segment */
     PetscCall(DMPlexPointIsTensor_Internal_Given(dm, t, d, d2, &tIsTensor));
-    if (!tIsTensor) {
+    if (tIsTensor == PETSC_FALSE) {
       *isTensor = PETSC_FALSE;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
@@ -1834,7 +1834,7 @@ static PetscErrorCode DMPlexPointIsTensor_Internal(DM dm, PetscInt p, PetscBool 
       if (f2ConeSize != coneSize - 2) continue;
 
       PetscCall(DMPlexPointIsTensor_Internal_Given(dm, p, f, f2, &isTensorff2));
-      if (isTensorff2) {
+      if (isTensorff2 == PETSC_TRUE) {
         if (isTensor) *isTensor = PETSC_TRUE;
         if (endA) *endA = f;
         if (endB) *endB = f2;
@@ -1985,7 +1985,7 @@ static PetscErrorCode PetscDualSpaceSetUp_Lagrange(PetscDualSpace sp)
   PetscCall(PetscObjectGetComm((PetscObject)sp, &comm));
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(PetscObjectTypeCompare((PetscObject)sp, PETSCDUALSPACEBDM, &isbdm));
-  if (isbdm) {
+  if (isbdm == PETSC_TRUE) {
     sp->k = -(dim - 1); /* form degree of H-div */
     PetscCall(PetscObjectChangeTypeName((PetscObject)sp, PETSCDUALSPACELAGRANGE));
   }
@@ -2001,19 +2001,19 @@ static PetscErrorCode PetscDualSpaceSetUp_Lagrange(PetscDualSpace sp)
   if (!dim) sp->order = 0;
   order   = sp->order;
   uniform = sp->uniform;
-  PetscCheck(uniform, PETSC_COMM_SELF, PETSC_ERR_SUP, "Variable order not supported yet");
-  if (lag->trimmed && !formDegree) lag->trimmed = PETSC_FALSE; /* trimmed spaces are the same as full spaces for 0-forms */
+  PetscCheck(uniform == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Variable order not supported yet");
+  if (lag->trimmed == PETSC_TRUE && !formDegree) lag->trimmed = PETSC_FALSE; /* trimmed spaces are the same as full spaces for 0-forms */
   if (lag->nodeType == PETSCDTNODES_DEFAULT) {
     lag->nodeType     = PETSCDTNODES_GAUSSJACOBI;
     lag->nodeExponent = 0.;
     /* trimmed spaces don't include corner vertices, so don't use end nodes by default */
-    lag->endNodes = lag->trimmed ? PETSC_FALSE : PETSC_TRUE;
+    lag->endNodes = lag->trimmed == PETSC_TRUE ? PETSC_FALSE : PETSC_TRUE;
   }
   /* If a trimmed space and the user did choose nodes with endpoints, skip them by default */
-  if (lag->numNodeSkip < 0) lag->numNodeSkip = (lag->trimmed && lag->endNodes) ? 1 : 0;
+  if (lag->numNodeSkip < 0) lag->numNodeSkip = (lag->trimmed == PETSC_TRUE && lag->endNodes == PETSC_TRUE) ? 1 : 0;
   numNodeSkip = lag->numNodeSkip;
-  PetscCheck(!lag->trimmed || order, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Cannot have zeroth order trimmed elements");
-  if (lag->trimmed && PetscAbsInt(formDegree) == dim) { /* convert trimmed n-forms to untrimmed of one polynomial order less */
+  PetscCheck(lag->trimmed == PETSC_FALSE || order, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Cannot have zeroth order trimmed elements");
+  if (lag->trimmed == PETSC_TRUE && PetscAbsInt(formDegree) == dim) { /* convert trimmed n-forms to untrimmed of one polynomial order less */
     sp->order--;
     order--;
     lag->trimmed = PETSC_FALSE;
@@ -2036,11 +2036,11 @@ static PetscErrorCode PetscDualSpaceSetUp_Lagrange(PetscDualSpace sp)
   tensorCell = PETSC_FALSE;
   if (dim > 1) PetscCall(DMPlexPointIsTensor(dmint, 0, &tensorCell, &tensorf, &tensorf2));
   lag->tensorCell = tensorCell;
-  if (dim < 2 || !lag->tensorCell) lag->tensorSpace = PETSC_FALSE;
+  if (dim < 2 || lag->tensorCell == PETSC_FALSE) lag->tensorSpace = PETSC_FALSE;
   tensorSpace = lag->tensorSpace;
   if (!lag->nodeFamily) PetscCall(Petsc1DNodeFamilyCreate(lag->nodeType, lag->nodeExponent, lag->endNodes, &lag->nodeFamily));
   nodeFamily = lag->nodeFamily;
-  PetscCheck(interpolated == DMPLEX_INTERPOLATED_FULL || !continuous || (PetscAbsInt(formDegree) <= 0 && order <= 1), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Reference element won't support all boundary nodes");
+  PetscCheck(interpolated == DMPLEX_INTERPOLATED_FULL || continuous == PETSC_FALSE || (PetscAbsInt(formDegree) <= 0 && order <= 1), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Reference element won't support all boundary nodes");
 
   if (Ncopies > 1) {
     PetscDualSpace scalarsp;
@@ -2067,7 +2067,7 @@ static PetscErrorCode PetscDualSpaceSetUp_Lagrange(PetscDualSpace sp)
   for (d = 0; d <= depth; ++d) PetscCall(DMPlexGetDepthStratum(dm, d, &pStratStart[d], &pStratEnd[d]));
   PetscCall(PetscDualSpaceSectionCreate_Internal(sp, &section));
   sp->pointSection = section;
-  if (continuous && !lag->interiorOnly) {
+  if (continuous == PETSC_TRUE && lag->interiorOnly == PETSC_FALSE) {
     for (p = pStratStart[depth - 1]; p < pStratEnd[depth - 1]; p++) { /* calculate the facet dual spaces */
       PetscReal      v0[3];
       DMPolytopeType ptype;
@@ -2136,7 +2136,7 @@ static PetscErrorCode PetscDualSpaceSetUp_Lagrange(PetscDualSpace sp)
     }
   }
 
-  if (trimmed && !continuous) {
+  if (trimmed == PETSC_TRUE && continuous == PETSC_FALSE) {
     /* the dofs of a trimmed space don't have a nice tensor/lattice structure:
      * just construct the continuous dual space and copy all of the data over,
      * allocating it all to the cell instead of splitting it up between the boundaries */
@@ -2182,10 +2182,10 @@ static PetscErrorCode PetscDualSpaceSetUp_Lagrange(PetscDualSpace sp)
   }
 
   /* step 3: construct intNodes, and intMat, and combine it with boundray data to make allNodes and allMat */
-  if (!tensorSpace) {
-    if (!tensorCell) PetscCall(PetscLagNodeIndicesCreateSimplexVertices(dm, &lag->vertIndices));
+  if (tensorSpace == PETSC_FALSE) {
+    if (tensorCell == PETSC_FALSE) PetscCall(PetscLagNodeIndicesCreateSimplexVertices(dm, &lag->vertIndices));
 
-    if (trimmed) {
+    if (trimmed == PETSC_TRUE) {
       /* there is one dof in the interior of the a trimmed element for each full polynomial of with degree at most
        * order + k - dim - 1 */
       if (order + PetscAbsInt(formDegree) > dim) {
@@ -2200,7 +2200,7 @@ static PetscErrorCode PetscDualSpaceSetUp_Lagrange(PetscDualSpace sp)
       PetscCall(PetscDualSpaceCreateAllDataFromInteriorData(sp));
       PetscCall(PetscDualSpaceLagrangeCreateAllNodeIdx(sp));
     } else {
-      if (!continuous) {
+      if (continuous == PETSC_FALSE) {
         /* if discontinuous just construct one node for each set of dofs (a set of dofs is a basis for the k-form
          * space) */
         PetscInt sum = order;
@@ -2387,7 +2387,7 @@ static PetscErrorCode PetscDualSpaceSetUp_Lagrange(PetscDualSpace sp)
           intNodes       = merged;
           intMat         = matMerged;
           intNodeIndices = intNodeIndicesMerged;
-          if (!trimmed) {
+          if (trimmed == PETSC_FALSE) {
             /* I think users expect that, when a node has a full basis for the k-forms,
              * they should be consecutive dofs.  That isn't the case for trimmed spaces,
              * but is for some of the nodes in untrimmed spaces, so in that case we
@@ -2415,7 +2415,7 @@ static PetscErrorCode PetscDualSpaceSetUp_Lagrange(PetscDualSpace sp)
       PetscCall(PetscSectionSetDof(section, 0, nDofs));
     }
     PetscCall(PetscDualSpaceSectionSetUp_Internal(sp, section));
-    if (continuous) {
+    if (continuous == PETSC_TRUE) {
       PetscCall(PetscDualSpaceCreateAllDataFromInteriorData(sp));
       PetscCall(PetscDualSpaceLagrangeCreateAllNodeIdx(sp));
     } else {
@@ -2430,7 +2430,7 @@ static PetscErrorCode PetscDualSpaceSetUp_Lagrange(PetscDualSpace sp)
   PetscCall(PetscSectionGetStorageSize(section, &sp->spdim));
   PetscCall(PetscSectionGetConstrainedStorageSize(section, &sp->spintdim));
   // TODO: fix this, computing functionals from moments should be no different for nodal vs modal
-  if (lag->useMoments) {
+  if (lag->useMoments == PETSC_TRUE) {
     PetscCall(PetscDualSpaceComputeFunctionalsFromAllData_Moments(sp));
   } else {
     PetscCall(PetscDualSpaceComputeFunctionalsFromAllData(sp));
@@ -2650,7 +2650,7 @@ static PetscErrorCode PetscDualSpaceGetSymmetries_Lagrange(PetscDualSpace sp, co
   PetscCall(PetscDualSpaceGetOrder(sp, &order));
   PetscCall(PetscDualSpaceGetNumComponents(sp, &Nc));
   PetscCall(DMGetDimension(sp->dm, &dim));
-  if (!lag->symComputed) { /* store symmetries */
+  if (lag->symComputed == PETSC_FALSE) { /* store symmetries */
     PetscInt       pStart, pEnd, p;
     PetscInt       numPoints;
     PetscInt       numFaces;
@@ -2709,7 +2709,7 @@ static PetscErrorCode PetscDualSpaceGetSymmetries_Lagrange(PetscDualSpace sp, co
           PetscCall(MatGetRow(symMat, i, &ncols, &cols, &vals));
           for (PetscInt j = 0; j < ncols; j++) {
             if (PetscAbsScalar(vals[j]) > PETSC_SMALL) {
-              PetscCheck(!nz_seen, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "This dual space has symmetries that can't be described as a permutation + sign flips");
+              PetscCheck(nz_seen == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "This dual space has symmetries that can't be described as a permutation + sign flips");
               nz_seen = PETSC_TRUE;
               PetscCheck(PetscAbsReal(PetscAbsScalar(vals[j]) - PetscRealConstant(1.)) <= PETSC_SMALL, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "This dual space has symmetries that can't be described as a permutation + sign flips");
               PetscCheck(PetscAbsReal(PetscImaginaryPart(vals[j])) <= PETSC_SMALL, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "This dual space has symmetries that can't be described as a permutation + sign flips");

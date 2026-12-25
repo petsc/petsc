@@ -138,7 +138,7 @@ static PetscErrorCode BFGSCompactDenseProductsUpdate(Mat B, MatLMVMMode mode)
     PetscCall(LMProductsGetLocalMatrix(StB0S, &StB0S_local, NULL, NULL));
     PetscCall(LMProductsGetLocalMatrix(YtS, &YtS_local, NULL, NULL));
     PetscCall(LMProductsGetLocalDiagonal(D, &D_local));
-    if (local_is_nonempty) {
+    if (local_is_nonempty == PETSC_TRUE) {
       Vec invD;
       Mat stril_StY;
 
@@ -202,7 +202,7 @@ PETSC_INTERN PetscErrorCode BFGSKernel_CompactDense(Mat B, MatLMVMMode mode, Vec
 
     PetscCall(LMBasisGEMVH(Y, oldest, next, 1.0, X, 0.0, YtX));
     PetscCall(SymBroydenCompactDenseKernelUseB0S(B, mode, X, &use_B0S));
-    if (use_B0S) PetscCall(MatLMVMBasisGEMVH(B, B0S_t, oldest, next, 1.0, X, 0.0, StB0X));
+    if (use_B0S == PETSC_TRUE) PetscCall(MatLMVMBasisGEMVH(B, B0S_t, oldest, next, 1.0, X, 0.0, StB0X));
     else PetscCall(LMBasisGEMVH(S, oldest, next, 1.0, BX, 0.0, StB0X));
 
     PetscCall(LMProductsSolve(D, oldest, next, YtX, YtX, /* ^H */ PETSC_FALSE));

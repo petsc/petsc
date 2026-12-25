@@ -42,7 +42,7 @@ int main(int argc, char **args)
      allocated until PCSetUp(). Querying them here must raise an error rather
      than hand back a null array. */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-before_setup", &before_setup, NULL));
-  if (before_setup) PetscCall(PCASMGetSubKSP(pc, &nlocal, NULL, &subksp));
+  if (before_setup == PETSC_TRUE) PetscCall(PCASMGetSubKSP(pc, &nlocal, NULL, &subksp));
 
   /* After setup the sub-KSPs exist. */
   PetscCall(PCSetFromOptions(pc));

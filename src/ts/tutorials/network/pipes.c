@@ -149,7 +149,7 @@ PetscErrorCode WASHIFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, PetscCt
   PetscCall(DMNetworkGetVertexRange(networkdm, &vStart, &vEnd));
   for (v = vStart; v < vEnd; v++) {
     PetscCall(DMNetworkIsGhostVertex(networkdm, v, &ghost));
-    if (ghost) continue;
+    if (ghost == PETSC_TRUE) continue;
 
     PetscCall(DMNetworkGetComponent(networkdm, v, 0, &type, (void **)&junction, NULL));
     PetscCall(DMNetworkGetLocalVecOffset(networkdm, v, ALL_COMPONENTS, &varoffset));
@@ -594,7 +594,7 @@ PetscErrorCode WashNetworkCreate(MPI_Comm comm, PetscInt pipesCase, Wash *wash_p
 
   /* Distribute edgelist to other processors */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-wash_distribute", &washdist, NULL));
-  if (washdist) {
+  if (washdist == PETSC_TRUE) {
     /*
      PetscCall(PetscPrintf(PETSC_COMM_WORLD," Distribute sequential wash ...\n"));
      */
@@ -642,7 +642,7 @@ int main(int argc, char **argv)
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   PetscCallMPI(MPI_Comm_size(comm, &size));
 
-  if (size == 1 && monipipes) PetscCall(DMNetworkMonitorCreate(networkdm, &monitor));
+  if (size == 1 && monipipes == PETSC_TRUE) PetscCall(DMNetworkMonitorCreate(networkdm, &monitor));
 
   /* Register the components in the network */
   PetscCall(DMNetworkRegisterComponent(networkdm, "junctionstruct", sizeof(struct _n_Junction), &KeyJunction));
@@ -676,7 +676,7 @@ int main(int argc, char **argv)
     pipes[e - eStart].nnodes = nnodes;
     PetscCall(DMNetworkAddComponent(networkdm, e, KeyPipe, &pipes[e - eStart], 2 * pipes[e - eStart].nnodes));
 
-    if (size == 1 && monipipes) { /* Add monitor -- show Q_{pipes[e-eStart].id}? */
+    if (size == 1 && monipipes == PETSC_TRUE) { /* Add monitor -- show Q_{pipes[e-eStart].id}? */
       pipes[e - eStart].length = 600.0;
       PetscCall(DMNetworkMonitorAdd(monitor, "Pipe Q", e, pipes[e - eStart].nnodes, 0, 2, 0.0, pipes[e - eStart].length, -0.8, 0.8, PETSC_TRUE));
       PetscCall(DMNetworkMonitorAdd(monitor, "Pipe H", e, pipes[e - eStart].nnodes, 1, 2, 0.0, pipes[e - eStart].length, -400.0, 800.0, PETSC_TRUE));
@@ -697,7 +697,7 @@ int main(int argc, char **argv)
 
   /* Set up DM for use */
   PetscCall(DMSetUp(networkdm));
-  if (viewdm) {
+  if (viewdm == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nOriginal networkdm, DMView:\n"));
     PetscCall(DMView(networkdm, PETSC_VIEWER_STDOUT_WORLD));
   }
@@ -718,7 +718,7 @@ int main(int argc, char **argv)
 
   /* Network partitioning and distribution of data */
   PetscCall(DMNetworkDistribute(&networkdm, 0));
-  if (viewdm) {
+  if (viewdm == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nAfter DMNetworkDistribute, DMView:\n"));
     PetscCall(DMView(networkdm, PETSC_VIEWER_STDOUT_WORLD));
   }
@@ -745,7 +745,7 @@ int main(int argc, char **argv)
                                 0.018));     /* friction */
     PetscCall(PipeSetUp(pipe));
 
-    if (userJac) {
+    if (userJac == PETSC_TRUE) {
       /* Create Jacobian matrix nonzero structures for a Pipe */
       Mat *J;
       PetscCall(PipeCreateJacobian(pipe, NULL, &J));
@@ -753,7 +753,7 @@ int main(int argc, char **argv)
     }
   }
 
-  if (userJac) {
+  if (userJac == PETSC_TRUE) {
     PetscCall(DMNetworkGetVertexRange(networkdm, &vStart, &vEnd));
     for (v = vStart; v < vEnd; v++) {
       Mat *J;
@@ -776,7 +776,7 @@ int main(int argc, char **argv)
   PetscCall(TSSetExactFinalTime(ts, TS_EXACTFINALTIME_STEPOVER));
   PetscCall(TSSetTimeStep(ts, 0.1));
   PetscCall(TSSetType(ts, TSBEULER));
-  if (size == 1 && monipipes) PetscCall(TSMonitorSet(ts, TSDMNetworkMonitor, monitor, NULL));
+  if (size == 1 && monipipes == PETSC_TRUE) PetscCall(TSMonitorSet(ts, TSDMNetworkMonitor, monitor, NULL));
   PetscCall(TSSetFromOptions(ts));
 
   PetscCall(WASHSetInitialSolution(networkdm, X, wash));
@@ -787,11 +787,11 @@ int main(int argc, char **argv)
   PetscCall(TSGetStepNumber(ts, &steps));
   PetscCall(TSGetConvergedReason(ts, &reason));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%s at time %g after %" PetscInt_FMT " steps\n", TSConvergedReasons[reason], (double)ftime, steps));
-  if (viewX) PetscCall(VecView(X, PETSC_VIEWER_STDOUT_WORLD));
+  if (viewX == PETSC_TRUE) PetscCall(VecView(X, PETSC_VIEWER_STDOUT_WORLD));
 
   viewpipes = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-Jac_view", &viewpipes, NULL));
-  if (viewpipes) {
+  if (viewpipes == PETSC_TRUE) {
     SNES snes;
     Mat  Jac;
     PetscCall(TSGetSNES(ts, &snes));
@@ -803,12 +803,12 @@ int main(int argc, char **argv)
   /* -------------- */
   viewpipes = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-pipe_view", &viewpipes, NULL));
-  if (viewpipes) PetscCall(PipesView(networkdm, KeyPipe, X));
+  if (viewpipes == PETSC_TRUE) PetscCall(PipesView(networkdm, KeyPipe, X));
 
   /* Test IS */
   viewjuncs = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-isjunc_view", &viewjuncs, NULL));
-  if (viewjuncs) PetscCall(ISJunctionsView(networkdm, KeyJunction));
+  if (viewjuncs == PETSC_TRUE) PetscCall(ISJunctionsView(networkdm, KeyJunction));
 
   /* Free spaces */
   /* ----------- */
@@ -823,14 +823,14 @@ int main(int argc, char **argv)
     PetscCall(DMNetworkGetComponent(networkdm, i, 0, &key, (void **)&pipe, NULL));
     PetscCall(PipeDestroy(&pipe));
   }
-  if (userJac) {
+  if (userJac == PETSC_TRUE) {
     for (v = vStart; v < vEnd; v++) {
       PetscCall(DMNetworkGetComponent(networkdm, v, 0, &vkey, (void **)&junction, NULL));
       PetscCall(JunctionDestroyJacobian(networkdm, v, junction));
     }
   }
 
-  if (size == 1 && monipipes) PetscCall(DMNetworkMonitorDestroy(&monitor));
+  if (size == 1 && monipipes == PETSC_TRUE) PetscCall(DMNetworkMonitorDestroy(&monitor));
   PetscCall(DMDestroy(&networkdm));
   PetscCall(PetscFree(wash));
 

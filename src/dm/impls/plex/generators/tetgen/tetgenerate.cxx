@@ -61,7 +61,7 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
   PetscCall(DMUniversalLabelCreate(boundary, &universal));
   PetscCall(DMLabelGetDefaultValue(universal->label, &defVal));
   PetscCall(PetscOptionsGetString(((PetscObject)boundary)->options, ((PetscObject)boundary)->prefix, "-dm_plex_generate_tetgen_opts", opts, sizeof(opts), &flg));
-  if (flg) PetscCall(DMPlexTetgenSetOptions(boundary, opts));
+  if (flg == PETSC_TRUE) PetscCall(DMPlexTetgenSetOptions(boundary, opts));
 
   PetscCall(DMPlexGetDepthStratum(boundary, 0, &vStart, &vEnd));
   in.numberofpoints = vEnd - vStart;
@@ -197,7 +197,7 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
     for (v = 0; v < numVertices; ++v) {
       if (out.pointmarkerlist[v]) PetscCall(DMUniversalLabelSetLabelValue(universal, *dm, PETSC_TRUE, v + numCells, out.pointmarkerlist[v]));
     }
-    if (interpolate) {
+    if (interpolate == PETSC_TRUE) {
       PetscInt e;
 
       for (e = 0; e < out.numberofedges; e++) {
@@ -266,7 +266,7 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
         PetscInt  b;
 
         /* Determine what body the cell's centroid is located in */
-        if (!interpolate) {
+        if (interpolate == PETSC_FALSE) {
           PetscSection coordSection;
           Vec          coordinates;
           PetscScalar *coords = nullptr;
@@ -280,7 +280,7 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
           PetscCall(DMPlexVecRestoreClosure(*dm, coordSection, coordinates, c, &coordSize, &coords));
         } else PetscCall(DMPlexComputeCellGeometryFVM(*dm, c, nullptr, centroid, nullptr));
         for (b = 0; b < Nb; ++b) {
-          if (islite) {
+          if (islite == PETSC_TRUE) {
             if (EGlite_inTopology(bodies[b], centroid) == EGADS_SUCCESS) break;
           } else {
             if (EG_inTopology(bodies[b], centroid) == EGADS_SUCCESS) break;
@@ -478,7 +478,7 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Tetgen(DM dm, double *maxVolumes, DM *d
     for (v = 0; v < numVertices; ++v) {
       if (out.pointmarkerlist[v]) PetscCall(DMUniversalLabelSetLabelValue(universal, *dmRefined, PETSC_TRUE, v + numCells, out.pointmarkerlist[v]));
     }
-    if (interpolate) {
+    if (interpolate == PETSC_TRUE) {
       PetscInt e, f;
 
       for (e = 0; e < out.numberofedges; ++e) {
@@ -545,7 +545,7 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Tetgen(DM dm, double *maxVolumes, DM *d
         PetscInt  b;
 
         /* Determine what body the cell's centroid is located in */
-        if (!interpolate) {
+        if (interpolate == PETSC_FALSE) {
           PetscSection coordSection;
           Vec          coordinates;
           PetscScalar *coords = nullptr;
@@ -559,7 +559,7 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Tetgen(DM dm, double *maxVolumes, DM *d
           PetscCall(DMPlexVecRestoreClosure(*dmRefined, coordSection, coordinates, c, &coordSize, &coords));
         } else PetscCall(DMPlexComputeCellGeometryFVM(*dmRefined, c, nullptr, centroid, nullptr));
         for (b = 0; b < Nb; ++b) {
-          if (islite) {
+          if (islite == PETSC_TRUE) {
             if (EGlite_inTopology(bodies[b], centroid) == EGADS_SUCCESS) break;
           } else {
             if (EG_inTopology(bodies[b], centroid) == EGADS_SUCCESS) break;

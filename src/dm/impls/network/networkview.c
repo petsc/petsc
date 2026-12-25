@@ -153,9 +153,9 @@ static PetscErrorCode DMView_Network_Matplotlib(DM dm, PetscViewer viewer)
     // Mkstemp requires us to explicitly specify part of the path, but some systems may not like putting files in /tmp/ so have an option for it
     PetscCall(PetscOptionsGetString(NULL, NULL, "-dmnetwork_view_tmpdir", filename, sizeof(filename), &isTmpOverridden));
     // If not specified by option try using a shared tmp on the system
-    if (!isTmpOverridden) {
+    if (isTmpOverridden == PETSC_FALSE) {
       // Validate that if tmp is not overridden it is at least shared
-      PetscCheck(isSharedTmp, comm, PETSC_ERR_SUP_SYS, "Temporary file directory is not shared between ranks, try using -dmnetwork_view_tmpdir to specify a shared directory");
+      PetscCheck(isSharedTmp == PETSC_TRUE, comm, PETSC_ERR_SUP_SYS, "Temporary file directory is not shared between ranks, try using -dmnetwork_view_tmpdir to specify a shared directory");
       PetscCall(PetscGetTmp(PETSC_COMM_SELF, filename, sizeof(filename)));
     }
     // Make sure the filename ends with a '/'
@@ -188,7 +188,7 @@ static PetscErrorCode DMView_Network_Matplotlib(DM dm, PetscViewer viewer)
   // Generate options string
   PetscCall(PetscMemzero(options, sizeof(options)));
   // If the draw is null run as a "test execute" ie. do nothing just test that the script was called correctly
-  PetscCall(PetscStrlcat(options, isnull ? " -tx " : " ", sizeof(options) - 1));
+  PetscCall(PetscStrlcat(options, isnull == PETSC_TRUE ? " -tx " : " ", sizeof(options) - 1));
   PetscCall(PetscDrawGetPause(draw, &drawPause));
   if (drawPause > 0) {
     char pausebuffer[64];
@@ -196,13 +196,13 @@ static PetscErrorCode DMView_Network_Matplotlib(DM dm, PetscViewer viewer)
     PetscCall(PetscStrlcat(options, " -dt ", sizeof(options)));
     PetscCall(PetscStrlcat(options, pausebuffer, sizeof(options)));
   }
-  if (optionShowRanks || optionRankIsSet) {
+  if (optionShowRanks == PETSC_TRUE || optionRankIsSet == PETSC_TRUE) {
     // Show all ranks only if the option is set in code or by the user AND not showing specific ranks AND there is more than one process
-    if (optionShowRanks && !optionRankIsSet && size != 1) PetscCall(PetscStrlcat(options, " -dar ", sizeof(options)));
+    if (optionShowRanks == PETSC_TRUE && optionRankIsSet == PETSC_FALSE && size != 1) PetscCall(PetscStrlcat(options, " -dar ", sizeof(options)));
     // Do not show the global plot if the user requests it OR if one specific rank is requested
-    if (network->vieweroptions.dontshowglobal || optionRankIsSet) PetscCall(PetscStrlcat(options, " -ncp ", sizeof(options)));
+    if (network->vieweroptions.dontshowglobal == PETSC_TRUE || optionRankIsSet == PETSC_TRUE) PetscCall(PetscStrlcat(options, " -ncp ", sizeof(options)));
 
-    if (optionRankIsSet) {
+    if (optionRankIsSet == PETSC_TRUE) {
       // If a range of ranks to draw is specified append it
       PetscCall(PetscStrlcat(options, " -drr ", sizeof(options)));
       PetscCall(PetscStrlcat(options, buffer, sizeof(options)));
@@ -223,13 +223,13 @@ static PetscErrorCode DMView_Network_Matplotlib(DM dm, PetscViewer viewer)
       } // if not provided an IS of viewing ranks, skip viewing
     }
   }
-  if (optionShowVertices) {
+  if (optionShowVertices == PETSC_TRUE) {
     // Pass vertices to focus on if defined
     PetscCall(PetscStrlcat(options, " -vsv ", sizeof(options)));
     PetscCall(PetscStrlcat(options, buffer2, sizeof(options)));
     optionViewPadding = PETSC_TRUE;
     // Pass padding if set
-    if (optionViewPadding) {
+    if (optionViewPadding == PETSC_TRUE) {
       PetscCall(PetscSNPrintf(buffer2, sizeof(buffer2), "%f", (double)viewPadding));
       PetscCall(PetscStrlcat(options, " -vp ", sizeof(options)));
       PetscCall(PetscStrlcat(options, buffer2, sizeof(options)));
@@ -237,8 +237,8 @@ static PetscErrorCode DMView_Network_Matplotlib(DM dm, PetscViewer viewer)
   }
 
   // Check for options for visibility...
-  if (showNoNodes) PetscCall(PetscStrlcat(options, " -nn ", sizeof(options)));
-  if (showNoNumbering) PetscCall(PetscStrlcat(options, " -nnl -nel ", sizeof(options)));
+  if (showNoNodes == PETSC_TRUE) PetscCall(PetscStrlcat(options, " -nn ", sizeof(options)));
+  if (showNoNumbering == PETSC_TRUE) PetscCall(PetscStrlcat(options, " -nnl -nel ", sizeof(options)));
 
   // Get the value of $PETSC_DIR
   PetscCall(PetscStrreplace(comm, "${PETSC_DIR}/share/petsc/bin/dmnetwork_view.py", scriptFile, sizeof(scriptFile)));
@@ -276,13 +276,13 @@ PetscErrorCode DMView_Network(DM dm, PetscViewer viewer)
   PetscCall(PetscViewerGetFormat(viewer, &format));
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
-  if (isdraw) {
+  if (isdraw == PETSC_TRUE) {
     PetscCall(DMView_Network_Matplotlib(dm, viewer));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) {
+  if (isascii == PETSC_TRUE) {
     const PetscInt *cone, *vtx, *edges;
     PetscInt        vfrom, vto, i, j, nv, ne, nsv, p, nsubnet;
     DM_Network     *network = (DM_Network *)dm->data;
@@ -329,7 +329,7 @@ PetscErrorCode DMView_Network(DM dm, PetscViewer viewer)
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "     SharedVertices:\n"));
       for (i = 0; i < nsv; i++) {
         PetscCall(DMNetworkIsGhostVertex(dm, vtx[i], &ghost));
-        if (ghost) continue;
+        if (ghost == PETSC_TRUE) continue;
 
         PetscCall(DMNetworkSharedVertexGetInfo(dm, vtx[i], &gidx, &nv, &sv));
         PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "       svtx %" PetscInt_FMT ": global index %" PetscInt_FMT ", subnet[%" PetscInt_FMT "].%" PetscInt_FMT " ---->\n", i, gidx, sv[0], sv[1]));
@@ -338,7 +338,7 @@ PetscErrorCode DMView_Network(DM dm, PetscViewer viewer)
     }
     PetscCall(PetscViewerFlush(viewer));
     PetscCall(PetscViewerASCIIPopSynchronized(viewer));
-  } else PetscCheck(isascii, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMNetwork writing", ((PetscObject)viewer)->type_name);
+  } else PetscCheck(isascii == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMNetwork writing", ((PetscObject)viewer)->type_name);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -388,7 +388,7 @@ PetscErrorCode DMNetworkViewSetShowGlobal(DM dm, PetscBool showglobal)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMNETWORK);
-  network->vieweroptions.dontshowglobal = (PetscBool)(!showglobal);
+  network->vieweroptions.dontshowglobal = (PetscBool)(showglobal == PETSC_FALSE);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -413,7 +413,7 @@ PetscErrorCode DMNetworkViewSetShowVertices(DM dm, PetscBool showvertices)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMNETWORK);
-  network->vieweroptions.shownovertices = (PetscBool)(!showvertices);
+  network->vieweroptions.shownovertices = (PetscBool)(showvertices == PETSC_FALSE);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -438,7 +438,7 @@ PetscErrorCode DMNetworkViewSetShowNumbering(DM dm, PetscBool shownumbering)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecificType(dm, DM_CLASSID, 1, DMNETWORK);
-  network->vieweroptions.shownonumbering = (PetscBool)(!shownumbering);
+  network->vieweroptions.shownonumbering = (PetscBool)(shownumbering == PETSC_FALSE);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

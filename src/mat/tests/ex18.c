@@ -62,8 +62,8 @@ int main(int argc, char **args)
           PetscCall(MatSetValues(A, 1, &Ii, 1, &J, &v, ADD_VALUES));
         }
         v = 4.0;
-        if (!missingdiag || Ii != m * n * bs - 1) PetscCall(MatSetValues(A, 1, &Ii, 1, &Ii, &v, ADD_VALUES));
-        if (upwind) {
+        if (missingdiag == PETSC_FALSE || Ii != m * n * bs - 1) PetscCall(MatSetValues(A, 1, &Ii, 1, &Ii, &v, ADD_VALUES));
+        if (upwind == PETSC_TRUE) {
           /* now add a 2nd order upwind advection term to add a little asymmetry */
           if (j > 2) {
             J  = Ii - 2 * bs;
@@ -102,7 +102,7 @@ int main(int argc, char **args)
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
 
-  if (convert) { /* Test different Mat implementations */
+  if (convert == PETSC_TRUE) { /* Test different Mat implementations */
     Mat B;
 
     PetscCall(MatConvert(A, convname, MAT_INITIAL_MATRIX, &B));
@@ -111,14 +111,14 @@ int main(int argc, char **args)
   }
 
   /* the diagonal shift is only inserted where the diagonal entry is already allocated, so it must not need new nonzeros */
-  if (missingdiag) PetscCall(MatSetOption(A, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_TRUE));
+  if (missingdiag == PETSC_TRUE) PetscCall(MatSetOption(A, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_TRUE));
 
   PetscCall(VecAssemblyBegin(rhs));
   PetscCall(VecAssemblyEnd(rhs));
   /* set rhs to zero to simplify */
-  if (zerorhs) PetscCall(VecZeroEntries(rhs));
+  if (zerorhs == PETSC_TRUE) PetscCall(VecZeroEntries(rhs));
 
-  if (nonlocalBC) {
+  if (nonlocalBC == PETSC_TRUE) {
     /*version where boundary conditions are set by processes that don't necessarily own the nodes */
     if (rank == 0) {
       nboundary_nodes = size > m ? nlocal : m - size + nlocal;

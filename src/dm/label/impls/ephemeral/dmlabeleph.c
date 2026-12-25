@@ -156,7 +156,7 @@ static PetscErrorCode DMLabelView_Ephemeral(DMLabel label, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii) PetscCall(DMLabelView_Ephemeral_Ascii(label, viewer));
+  if (isascii == PETSC_TRUE) PetscCall(DMLabelView_Ephemeral_Ascii(label, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
