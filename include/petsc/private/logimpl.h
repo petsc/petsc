@@ -190,7 +190,7 @@ PETSC_INTERN PetscInt  PetscLogNumViewersCreated;
 PETSC_INTERN PetscInt  PetscLogNumViewersDestroyed;
 
 #if PetscDefined(USE_LOG)
-PETSC_INTERN PetscErrorCode PetscLogTypeBegin(PetscLogHandlerType type);
+PETSC_INTERN PetscErrorCode PetscLogTypeBegin(PetscLogHandlerType);
 #else
   #define PetscLogTypeBegin(t) ((void)(t), PETSC_SUCCESS)
 #endif

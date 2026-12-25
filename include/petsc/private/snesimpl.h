@@ -286,7 +286,7 @@ PETSC_INTERN PetscErrorCode                                 SNESReset_VI(SNES);
 PETSC_INTERN PetscErrorCode                                 SNESDestroy_VI(SNES);
 PETSC_INTERN PetscErrorCode                                 SNESSetFromOptions_VI(SNES, PetscOptionItems);
 PETSC_INTERN PetscErrorCode                                 SNESSetUp_VI(SNES);
-PETSC_EXTERN_TYPEDEF typedef PetscErrorCode                 SNESVIComputeVariableBoundsFn(SNES, Vec, Vec);
+PETSC_EXTERN_TYPEDEF typedef PetscErrorCode                 SNESVIComputeVariableBoundsFn(SNES snes, Vec lower, Vec higher);
 PETSC_EXTERN_TYPEDEF typedef SNESVIComputeVariableBoundsFn *SNESVIComputeVariableBoundsFunction; // deprecated version
 PETSC_INTERN PetscErrorCode                                 SNESVISetComputeVariableBounds_VI(SNES, SNESVIComputeVariableBoundsFn);
 PETSC_INTERN PetscErrorCode                                 SNESVISetVariableBounds_VI(SNES, Vec, Vec);

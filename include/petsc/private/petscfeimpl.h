@@ -134,7 +134,7 @@ typedef struct _n_Petsc1DNodeFamily   *Petsc1DNodeFamily;
 typedef struct _n_PetscLagNodeIndices *PetscLagNodeIndices;
 
 PETSC_EXTERN PetscErrorCode PetscLagNodeIndicesGetData_Internal(PetscLagNodeIndices, PetscInt *, PetscInt *, PetscInt *, const PetscInt *[], const PetscReal *[]);
-PETSC_EXTERN PetscErrorCode PetscDualSpaceCreateInteriorSymmetryMatrix_Lagrange(PetscDualSpace sp, PetscInt ornt, Mat *symMat);
+PETSC_EXTERN PetscErrorCode PetscDualSpaceCreateInteriorSymmetryMatrix_Lagrange(PetscDualSpace, PetscInt, Mat *);
 
 typedef struct {
   /* these describe the types of dual spaces implemented */

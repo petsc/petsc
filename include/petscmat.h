@@ -255,7 +255,7 @@ PETSC_EXTERN PetscErrorCode MatSetFactorType(Mat, MatFactorType);
 
 .seealso: `Mat`, `MatGetFactor()`, `MatSolverType`, `MatFactorType`, `MatSolverTypeRegister()`, `MatSolverTypeGet()`
 S*/
-PETSC_EXTERN_TYPEDEF typedef PetscErrorCode MatSolverFn(Mat, MatFactorType, Mat *);
+PETSC_EXTERN_TYPEDEF typedef PetscErrorCode MatSolverFn(Mat A, MatFactorType ftype, Mat *F);
 PETSC_EXTERN_TYPEDEF typedef MatSolverFn   *MatSolverFunction PETSC_DEPRECATED_TYPEDEF(3, 26, 0, "MatSolverFn*", );
 
 PETSC_EXTERN PetscErrorCode MatSolverTypeRegister(MatSolverType, MatType, MatFactorType, MatSolverFn *);
@@ -1037,7 +1037,7 @@ PETSC_EXTERN PetscErrorCode MatFindZeroDiagonals(Mat, IS *);
 PETSC_EXTERN PetscErrorCode MatFindOffBlockDiagonalEntries(Mat, IS *);
 PETSC_EXTERN PetscErrorCode MatCreateMPIMatConcatenateSeqMat(MPI_Comm, Mat, PetscInt, MatReuse, Mat *);
 
-PETSC_EXTERN PetscErrorCode MatCopyHashToXAIJ(Mat A, Mat B);
+PETSC_EXTERN PetscErrorCode MatCopyHashToXAIJ(Mat, Mat);
 /*@
   MatSetValue - Set a single entry into a matrix.
 
@@ -1787,7 +1787,7 @@ PETSC_EXTERN PetscErrorCode MatColoringRegister(const char[], PetscErrorCode (*)
 PETSC_EXTERN PetscErrorCode MatColoringPatch(Mat, PetscInt, PetscInt, ISColoringValue[], ISColoring *);
 PETSC_EXTERN PetscErrorCode MatColoringSetWeightType(MatColoring, MatColoringWeightType);
 PETSC_EXTERN PetscErrorCode MatColoringSetWeights(MatColoring, PetscReal *, PetscInt *);
-PETSC_EXTERN PetscErrorCode MatColoringCreateWeights(MatColoring, PetscReal **, PetscInt **lperm);
+PETSC_EXTERN PetscErrorCode MatColoringCreateWeights(MatColoring, PetscReal **, PetscInt **);
 PETSC_EXTERN PetscErrorCode MatColoringTest(MatColoring, ISColoring);
 PETSC_DEPRECATED_FUNCTION(3, 10, 0, "MatColoringTest()", ) static inline PetscErrorCode MatColoringTestValid(MatColoring matcoloring, ISColoring iscoloring)
 {
@@ -2568,7 +2568,7 @@ PETSC_EXTERN PetscErrorCode MatH2OpusLowRankUpdate(Mat, Mat, Mat, PetscScalar);
 
 .seealso: `Mat`, `MATHTOOL`, `MatCreateHtoolFromKernel()`, `MatHtoolSetKernel()`
 S*/
-PETSC_EXTERN_TYPEDEF typedef PetscErrorCode    MatHtoolKernelFn(PetscInt, PetscInt, PetscInt, const PetscInt *, const PetscInt *, PetscScalar *, void *);
+PETSC_EXTERN_TYPEDEF typedef PetscErrorCode    MatHtoolKernelFn(PetscInt sdim, PetscInt M, PetscInt N, const PetscInt *J, const PetscInt *K, PetscScalar *ptr, void *ctx);
 PETSC_EXTERN_TYPEDEF typedef MatHtoolKernelFn *MatHtoolKernel PETSC_DEPRECATED_TYPEDEF(3, 26, 0, "MatHtoolKernelFn*", );
 
 PETSC_EXTERN PetscErrorCode MatCreateHtoolFromKernel(MPI_Comm, PetscInt, PetscInt, PetscInt, PetscInt, PetscInt, const PetscReal[], const PetscReal[], MatHtoolKernelFn *, void *, Mat *);

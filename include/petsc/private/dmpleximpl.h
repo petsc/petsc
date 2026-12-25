@@ -820,27 +820,26 @@ PETSC_INTERN PetscErrorCode DMPlexMarkSubmesh_Interpolated(DM, DMLabel, PetscInt
 PETSC_INTERN PetscErrorCode DMPeriodicCoordinateSetUp_Internal(DM);
 
 /* Functions in the vtable */
-PETSC_INTERN PetscErrorCode DMCreateInterpolation_Plex(DM dmCoarse, DM dmFine, Mat *interpolation, Vec *scaling);
-PETSC_INTERN PetscErrorCode DMCreateInjection_Plex(DM dmCoarse, DM dmFine, Mat *mat);
-PETSC_INTERN PetscErrorCode DMCreateMassMatrix_Plex(DM dmCoarse, DM dmFine, Mat *mat);
+PETSC_INTERN PetscErrorCode DMCreateInterpolation_Plex(DM, DM, Mat *, Vec *);
+PETSC_INTERN PetscErrorCode DMCreateInjection_Plex(DM, DM, Mat *);
+PETSC_INTERN PetscErrorCode DMCreateMassMatrix_Plex(DM, DM, Mat *);
 PETSC_INTERN PetscErrorCode DMCreateMassMatrixLumped_Plex(DM, Vec *, Vec *);
-PETSC_INTERN PetscErrorCode DMCreateGradientMatrix_Plex(DM dmCoarse, DM dmFine, Mat *mat);
-PETSC_INTERN PetscErrorCode DMCreateLocalSection_Plex(DM dm);
-PETSC_INTERN PetscErrorCode DMCreateDefaultConstraints_Plex(DM dm);
-PETSC_INTERN PetscErrorCode DMCreateMatrix_Plex(DM dm, Mat *J);
-PETSC_INTERN PetscErrorCode DMCreateCoordinateDM_Plex(DM dm, DM *cdm);
-PETSC_INTERN PetscErrorCode DMCreateCellCoordinateDM_Plex(DM dm, DM *cdm);
-PETSC_INTERN PetscErrorCode DMCreateCoordinateField_Plex(DM dm, DMField *field);
-PETSC_INTERN PetscErrorCode DMClone_Plex(DM dm, DM *newdm);
-PETSC_INTERN PetscErrorCode DMSetUp_Plex(DM dm);
-PETSC_INTERN PetscErrorCode DMDestroy_Plex(DM dm);
-PETSC_INTERN PetscErrorCode DMView_Plex(DM dm, PetscViewer viewer);
-PETSC_INTERN PetscErrorCode DMLoad_Plex(DM dm, PetscViewer viewer);
-PETSC_INTERN PetscErrorCode DMCreateSubDM_Plex(DM dm, PetscInt numFields, const PetscInt fields[], IS *is, DM *subdm);
-PETSC_INTERN PetscErrorCode DMCreateSuperDM_Plex(DM dms[], PetscInt len, IS **is, DM *superdm);
+PETSC_INTERN PetscErrorCode DMCreateGradientMatrix_Plex(DM, DM, Mat *);
+PETSC_INTERN PetscErrorCode DMCreateLocalSection_Plex(DM);
+PETSC_INTERN PetscErrorCode DMCreateDefaultConstraints_Plex(DM);
+PETSC_INTERN PetscErrorCode DMCreateCoordinateDM_Plex(DM, DM *);
+PETSC_INTERN PetscErrorCode DMCreateCellCoordinateDM_Plex(DM, DM *);
+PETSC_INTERN PetscErrorCode DMCreateCoordinateField_Plex(DM, DMField *);
+PETSC_INTERN PetscErrorCode DMClone_Plex(DM, DM *);
+PETSC_INTERN PetscErrorCode DMSetUp_Plex(DM);
+PETSC_INTERN PetscErrorCode DMDestroy_Plex(DM);
+PETSC_INTERN PetscErrorCode DMView_Plex(DM, PetscViewer);
+PETSC_INTERN PetscErrorCode DMLoad_Plex(DM, PetscViewer);
+PETSC_INTERN PetscErrorCode DMCreateSubDM_Plex(DM, PetscInt, const PetscInt[], IS *, DM *);
+PETSC_INTERN PetscErrorCode DMCreateSuperDM_Plex(DM[], PetscInt, IS **, DM *);
 PETSC_INTERN PetscErrorCode DMCreateDomainDecompositionScatters_Plex(DM, PetscInt, DM *, VecScatter **, VecScatter **, VecScatter **);
 PETSC_INTERN PetscErrorCode DMCreateDomainDecomposition_Plex(DM, PetscInt *, char ***, IS **, IS **, DM **);
-PETSC_INTERN PetscErrorCode DMCreateSectionPermutation_Plex(DM dm, IS *permutation, PetscBT *blockStarts);
+PETSC_INTERN PetscErrorCode DMCreateSectionPermutation_Plex(DM, IS *, PetscBT *);
 PETSC_INTERN PetscErrorCode DMPlexCellUnsplitVertices_Internal(DM, PetscInt, DMPolytopeType, PetscInt *);
 
 // Coordinate mapping functions

@@ -526,7 +526,7 @@ PETSC_INTERN PetscErrorCode DMViewSectionFromOptions_Internal(DM, const char[]);
 
 PETSC_INTERN PetscErrorCode DMGetCoordinateDegree_Internal(DM, PetscInt *);
 PETSC_INTERN PetscErrorCode DMGetLocalBoundingBox_Coordinates(DM, PetscReal[], PetscReal[], PetscInt[], PetscInt[]);
-PETSC_INTERN PetscErrorCode DMGetIsoperiodicPointSF_Internal(DM dm, PetscSF *sf);
+PETSC_INTERN PetscErrorCode DMGetIsoperiodicPointSF_Internal(DM, PetscSF *);
 
 PETSC_INTERN PetscErrorCode DMGetBasisTransformDM_Internal(DM, DM *);
 PETSC_INTERN PetscErrorCode DMGetBasisTransformVec_Internal(DM, Vec *);
@@ -538,7 +538,7 @@ PETSC_INTERN PetscErrorCode DMSetField_Internal(DM, PetscInt, DMLabel, PetscObje
 PETSC_INTERN PetscErrorCode DMSetLabelValue_Fast(DM, DMLabel *, const char[], PetscInt, PetscInt);
 PETSC_INTERN PetscErrorCode DMGetPoints_Internal(DM, DMLabel, PetscInt, PetscInt, IS *);
 
-PETSC_INTERN PetscErrorCode DMCompleteBCLabels_Internal(DM dm);
+PETSC_INTERN PetscErrorCode DMCompleteBCLabels_Internal(DM);
 PETSC_EXTERN PetscErrorCode DMUniversalLabelCreate(DM, DMUniversalLabel *);
 PETSC_EXTERN PetscErrorCode DMUniversalLabelDestroy(DMUniversalLabel *);
 PETSC_EXTERN PetscErrorCode DMUniversalLabelGetLabel(DMUniversalLabel, DMLabel *);

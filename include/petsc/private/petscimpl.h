@@ -356,7 +356,7 @@ M*/
 PETSC_EXTERN PetscErrorCode PetscHeaderCreate_Function(PetscErrorCode, PetscObject *, PetscClassId, const char[], const char[], const char[], MPI_Comm, PetscObjectDestroyFn *, PetscObjectViewFn *);
 PETSC_EXTERN PetscErrorCode PetscHeaderCreate_Private(PetscObject, PetscClassId, const char[], const char[], const char[], MPI_Comm, PetscObjectDestroyFn *, PetscObjectViewFn *);
 PETSC_EXTERN PetscErrorCode PetscHeaderDestroy_Function(PetscObject *);
-PETSC_EXTERN PetscErrorCode PetscComposedQuantitiesDestroy(PetscObject obj);
+PETSC_EXTERN PetscErrorCode PetscComposedQuantitiesDestroy(PetscObject);
 PETSC_INTERN PetscObjectId  PetscObjectNewId_Internal(void);
 
 /*MC

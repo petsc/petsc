@@ -227,8 +227,8 @@ PETSC_EXTERN PetscLogEvent VEC_HIPCopyFromGPU;
 
 PETSC_SINGLE_LIBRARY_INTERN PetscErrorCode VecView_Seq(Vec, PetscViewer);
 #if PetscDefined(HAVE_VIENNACL)
-PETSC_EXTERN PetscErrorCode VecViennaCLAllocateCheckHost(Vec v);
-PETSC_EXTERN PetscErrorCode VecViennaCLCopyFromGPU(Vec v);
+PETSC_EXTERN PetscErrorCode VecViennaCLAllocateCheckHost(Vec);
+PETSC_EXTERN PetscErrorCode VecViennaCLCopyFromGPU(Vec);
 #endif
 
 /*
