@@ -137,13 +137,14 @@ PetscErrorCode VecStrideNorm(Vec v, PetscInt start, NormType ntype, PetscReal *n
     *nrm = 0.0;
     for (i = start; i < n; i += bs) *nrm += PetscAbsScalar(x[i]);
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, nrm, 1, MPIU_REAL, MPIU_SUM, PetscObjectComm((PetscObject)v)));
-  } else if (ntype == NORM_INFINITY) {
+  } else {
+    PetscCheck(ntype == NORM_INFINITY, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
     *nrm = 0.0;
     for (i = start; i < n; i += bs) {
       if (PetscAbsScalar(x[i]) > *nrm) *nrm = PetscAbsScalar(x[i]);
     }
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, nrm, 1, MPIU_REAL, MPIU_MAX, PetscObjectComm((PetscObject)v)));
-  } else SETERRQ(PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
+  }
   PetscCall(VecRestoreArrayRead(v, &x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -503,8 +504,10 @@ PetscErrorCode VecStrideNormAll(Vec v, NormType ntype, PetscReal nrm[])
     }
 
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, nrm, ibs, MPIU_REAL, MPIU_SUM, comm));
-  } else if (ntype == NORM_INFINITY) {
+  } else {
     PetscReal tmp;
+
+    PetscCheck(ntype == NORM_INFINITY, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
     for (j = 0; j < bs; j++) nrm[j] = 0.0;
 
     for (i = 0; i < n; i += bs) {
@@ -518,7 +521,7 @@ PetscErrorCode VecStrideNormAll(Vec v, NormType ntype, PetscReal nrm[])
       }
     }
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, nrm, ibs, MPIU_REAL, MPIU_MAX, comm));
-  } else SETERRQ(PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
+  }
   PetscCall(VecRestoreArrayRead(v, &x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -772,8 +775,9 @@ PetscErrorCode VecStrideGatherAll(Vec v, Vec s[], InsertMode addv)
       }
       jj += bss[j];
     }
+  } else {
+    PetscCheck(!PetscDefined(USE_COMPLEX) && addv == MAX_VALUES, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
 #if !PetscDefined(USE_COMPLEX)
-  } else if (addv == MAX_VALUES) {
     for (j = 0; j < nv; j++) {
       for (k = 0; k < bss[j]; k++) {
         for (i = 0; i < n; i++) y[j][i * bss[j] + k] = PetscMax(y[j][i * bss[j] + k], x[bs * i + jj + k]);
@@ -781,7 +785,7 @@ PetscErrorCode VecStrideGatherAll(Vec v, Vec s[], InsertMode addv)
       jj += bss[j];
     }
 #endif
-  } else SETERRQ(PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
+  }
 
   PetscCall(VecRestoreArrayRead(v, &x));
   for (i = 0; i < nv; i++) PetscCall(VecRestoreArray(s[i], &y[i]));
@@ -862,8 +866,9 @@ PetscErrorCode VecStrideScatterAll(Vec s[], Vec v, InsertMode addv)
       }
       jj += bss[j];
     }
+  } else {
+    PetscCheck(!PetscDefined(USE_COMPLEX) && addv == MAX_VALUES, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
 #if !PetscDefined(USE_COMPLEX)
-  } else if (addv == MAX_VALUES) {
     for (j = 0; j < nv; j++) {
       for (k = 0; k < bss[j]; k++) {
         for (i = 0; i < n; i++) x[bs * i + jj + k] = PetscMax(x[bs * i + jj + k], y[j][i * bss[j] + k]);
@@ -871,7 +876,7 @@ PetscErrorCode VecStrideScatterAll(Vec s[], Vec v, InsertMode addv)
       jj += bss[j];
     }
 #endif
-  } else SETERRQ(PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
+  }
 
   PetscCall(VecRestoreArray(v, &x));
   for (i = 0; i < nv; i++) PetscCall(VecRestoreArrayRead(s[i], &y[i]));
@@ -1059,13 +1064,14 @@ PetscErrorCode VecStrideGather_Default(Vec v, PetscInt start, Vec s, InsertMode 
 
   if (addv == INSERT_VALUES)
     for (i = 0; i < n; i++) y[i] = x[bs * i];
-  else if (addv == ADD_VALUES) {
+  else if (addv == ADD_VALUES)
     for (i = 0; i < n; i++) y[i] += x[bs * i];
+  else {
+    PetscCheck(!PetscDefined(USE_COMPLEX) && addv == MAX_VALUES, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
 #if !PetscDefined(USE_COMPLEX)
-  } else if (addv == MAX_VALUES) {
     for (i = 0; i < n; i++) y[i] = PetscMax(y[i], x[bs * i]);
 #endif
-  } else SETERRQ(PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
+  }
 
   PetscCall(VecRestoreArrayRead(v, &x));
   PetscCall(VecRestoreArray(s, &y));
@@ -1091,13 +1097,14 @@ PetscErrorCode VecStrideScatter_Default(Vec s, PetscInt start, Vec v, InsertMode
 
   if (addv == INSERT_VALUES)
     for (i = 0; i < n; i++) x[bs * i] = y[i];
-  else if (addv == ADD_VALUES) {
+  else if (addv == ADD_VALUES)
     for (i = 0; i < n; i++) x[bs * i] += y[i];
+  else {
+    PetscCheck(!PetscDefined(USE_COMPLEX) && addv == MAX_VALUES, PetscObjectComm((PetscObject)s), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
 #if !PetscDefined(USE_COMPLEX)
-  } else if (addv == MAX_VALUES) {
     for (i = 0; i < n; i++) x[bs * i] = PetscMax(y[i], x[bs * i]);
 #endif
-  } else SETERRQ(PetscObjectComm((PetscObject)s), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
+  }
 
   PetscCall(VecRestoreArray(v, &x));
   PetscCall(VecRestoreArrayRead(s, &y));
@@ -1149,8 +1156,9 @@ PetscErrorCode VecStrideSubSetGather_Default(Vec v, PetscInt nidx, const PetscIn
         for (j = 0; j < bss; j++) y[bss * i + idxs[j]] += x[bs * i + idxv[j]];
       }
     }
+  } else {
+    PetscCheck(!PetscDefined(USE_COMPLEX) && addv == MAX_VALUES, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
 #if !PetscDefined(USE_COMPLEX)
-  } else if (addv == MAX_VALUES) {
     if (idxs == NULL) {
       for (i = 0; i < n; i++) {
         for (j = 0; j < bss; j++) y[bss * i + j] = PetscMax(y[bss * i + j], x[bs * i + idxv[j]]);
@@ -1161,7 +1169,7 @@ PetscErrorCode VecStrideSubSetGather_Default(Vec v, PetscInt nidx, const PetscIn
       }
     }
 #endif
-  } else SETERRQ(PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
+  }
 
   PetscCall(VecRestoreArrayRead(v, &x));
   PetscCall(VecRestoreArray(s, &y));
@@ -1215,8 +1223,9 @@ PetscErrorCode VecStrideSubSetScatter_Default(Vec s, PetscInt nidx, const PetscI
         for (j = 0; j < bss; j++) x[bs * i + idxv[j]] += y[bss * i + idxs[j]];
       }
     }
+  } else {
+    PetscCheck(!PetscDefined(USE_COMPLEX) && addv == MAX_VALUES, PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
 #if !PetscDefined(USE_COMPLEX)
-  } else if (addv == MAX_VALUES) {
     if (idxs == NULL) {
       for (i = 0; i < n; i++) {
         for (j = 0; j < bss; j++) x[bs * i + idxv[j]] = PetscMax(y[bss * i + j], x[bs * i + idxv[j]]);
@@ -1227,7 +1236,7 @@ PetscErrorCode VecStrideSubSetScatter_Default(Vec s, PetscInt nidx, const PetscI
       }
     }
 #endif
-  } else SETERRQ(PetscObjectComm((PetscObject)v), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown norm type");
+  }
 
   PetscCall(VecRestoreArray(v, &x));
   PetscCall(VecRestoreArrayRead(s, &y));

@@ -386,10 +386,12 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
     ne            = n;
     nedfieldlocal = NULL;
     global        = PETSC_TRUE;
-  } else if (field == PETSC_DECIDE) {
-    PetscInt  rst, ren, *idx;
+  } else {
+    PetscInt  rst, ren;
+    PetscInt *idx;
     PetscBool congruent;
 
+    PetscCheck(field == PETSC_DECIDE, comm, PETSC_ERR_USER, "The Nedelec field has to be specified when multiple fields are present");
     PetscCheck(global == PETSC_TRUE, comm, PETSC_ERR_ARG_INCOMP, "Automatic Nedelec field detection requires the discrete gradient in the global ordering for all dofs");
     PetscCall(PetscLayoutCompare(pcbddc->discretegradient->rmap, pc->pmat->rmap, &congruent));
     PetscCheck(congruent == PETSC_TRUE, comm, PETSC_ERR_ARG_INCOMP, "The discrete gradient and preconditioning matrix must have congruent row layouts for automatic Nedelec field detection");
@@ -409,7 +411,7 @@ PetscErrorCode PCBDDCNedelecSupport(PC pc)
     for (i = 0, ne = 0; i < n; i++)
       if (matis->sf_leafdata[i]) idx[ne++] = i;
     PetscCall(ISCreateGeneral(comm, ne, idx, PETSC_OWN_POINTER, &nedfieldlocal));
-  } else SETERRQ(comm, PETSC_ERR_USER, "The Nedelec field has to be specified when multiple fields are present");
+  }
 
   /* Sanity checks */
   PetscCheck(order || conforming == PETSC_TRUE, comm, PETSC_ERR_SUP, "Variable order and non-conforming spaces are not supported at the same time");
@@ -5819,11 +5821,8 @@ PetscErrorCode PCBDDCComputeLocalMatrix(PC pc, Mat ChangeOfBasisMatrix)
       PetscCall(VecRestoreArrayRead(matis->counter, &v));
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, &error, 1, MPIU_REAL, MPIU_MAX, PetscObjectComm((PetscObject)pc)));
       if (error > PETSC_SMALL) {
-        if (pcbddc->user_ChangeOfBasisMatrix == NULL || pcbddc->current_level) {
-          SETERRQ(PetscObjectComm((PetscObject)pc), PETSC_ERR_PLIB, "Error global vs local change on I: %1.6e", (double)error);
-        } else {
-          SETERRQ(PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "Error global vs local change on I: %1.6e", (double)error);
-        }
+        PetscCheck(pcbddc->user_ChangeOfBasisMatrix != NULL && !pcbddc->current_level, PetscObjectComm((PetscObject)pc), PETSC_ERR_PLIB, "Error global vs local change on I: %1.6e", (double)error);
+        SETERRQ(PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "Error global vs local change on I: %1.6e", (double)error);
       }
     }
     PetscCall(VecScatterBegin(matis->rctx, matis->y, x, INSERT_VALUES, SCATTER_REVERSE));
@@ -5831,11 +5830,8 @@ PetscErrorCode PCBDDCComputeLocalMatrix(PC pc, Mat ChangeOfBasisMatrix)
     PetscCall(VecAXPY(x, -1.0, x_change));
     PetscCall(VecNorm(x, NORM_INFINITY, &error));
     if (error > PETSC_SMALL) {
-      if (pcbddc->user_ChangeOfBasisMatrix == NULL || pcbddc->current_level) {
-        SETERRQ(PetscObjectComm((PetscObject)pc), PETSC_ERR_PLIB, "Error global vs local change on N: %1.6e", (double)error);
-      } else {
-        SETERRQ(PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "Error global vs local change on N: %1.6e", (double)error);
-      }
+      PetscCheck(pcbddc->user_ChangeOfBasisMatrix != NULL && !pcbddc->current_level, PetscObjectComm((PetscObject)pc), PETSC_ERR_PLIB, "Error global vs local change on N: %1.6e", (double)error);
+      SETERRQ(PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "Error global vs local change on N: %1.6e", (double)error);
     }
     PetscCall(VecDestroy(&x));
     PetscCall(VecDestroy(&x_change));

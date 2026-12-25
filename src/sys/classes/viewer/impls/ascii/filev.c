@@ -1223,7 +1223,6 @@ PetscErrorCode PetscViewerASCIIRead(PetscViewer viewer, void *data, PetscInt num
     else if (dtype == PETSC_LONG) ret = fscanf(fd, "%ld", &((long *)data)[i]);
     else if (dtype == PETSC_COUNT) ret = fscanf(fd, "%" PetscCount_FMT, &((PetscCount *)data)[i]);
     else if (dtype == PETSC_FLOAT) ret = fscanf(fd, "%f", &((float *)data)[i]);
-    else if (dtype == PETSC_DOUBLE) ret = fscanf(fd, "%lg", &((double *)data)[i]);
 #if PetscDefined(USE_REAL___FLOAT128)
     else if (dtype == PETSC___FLOAT128) {
       double tmp;
@@ -1231,8 +1230,10 @@ PetscErrorCode PetscViewerASCIIRead(PetscViewer viewer, void *data, PetscInt num
       ((__float128 *)data)[i] = tmp;
     }
 #endif
-    else
-      SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Data type %d not supported", (int)dtype);
+    else {
+      PetscCheck(dtype == PETSC_DOUBLE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Data type %d not supported", (int)dtype);
+      ret = fscanf(fd, "%lg", &((double *)data)[i]);
+    }
     PetscCheck(ret, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Conversion error for data type %d", (int)dtype);
     if (ret < 0) break; /* Proxy for EOF, need to check for it in configure */
   }

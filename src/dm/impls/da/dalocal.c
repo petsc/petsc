@@ -291,11 +291,12 @@ PetscErrorCode DMDAGetHeightStratum(DM dm, PetscInt height, PeOp PetscInt *pStar
     /* Vertices */
     if (pStart != NULL) *pStart = nC;
     if (pEnd != NULL) *pEnd = nC + nV;
-  } else if (height < 0) {
+  } else {
+    PetscCheck(height < 0, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "No points of height %" PetscInt_FMT " in the DA", height);
     /* All points */
     if (pStart != NULL) *pStart = 0;
     if (pEnd != NULL) *pEnd = nC + nV + nXF + nYF + nZF;
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "No points of height %" PetscInt_FMT " in the DA", height);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -343,11 +344,12 @@ PetscErrorCode DMDAGetDepthStratum(DM dm, PetscInt depth, PeOp PetscInt *pStart,
     /* Vertices */
     if (pStart != NULL) *pStart = nC;
     if (pEnd != NULL) *pEnd = nC + nV;
-  } else if (depth < 0) {
+  } else {
+    PetscCheck(depth < 0, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "No points of depth %" PetscInt_FMT " in the DA", depth);
     /* All points */
     if (pStart != NULL) *pStart = 0;
     if (pEnd != NULL) *pEnd = nC + nV + nXF + nYF + nZF;
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "No points of depth %" PetscInt_FMT " in the DA", depth);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

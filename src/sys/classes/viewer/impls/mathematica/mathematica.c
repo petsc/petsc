@@ -166,8 +166,10 @@ static PetscErrorCode PetscViewerMathematicaParseLinkMode(char *modename, LinkMo
   PetscCall(PetscStrcasecmp(modename, "Launch", &isLaunch));
   if (isCreate == PETSC_TRUE) *mode = MATHEMATICA_LINK_CREATE;
   else if (isConnect == PETSC_TRUE) *mode = MATHEMATICA_LINK_CONNECT;
-  else if (isLaunch == PETSC_TRUE) *mode = MATHEMATICA_LINK_LAUNCH;
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid Mathematica link mode: %s", modename);
+  else {
+    PetscCheck(isLaunch == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid Mathematica link mode: %s", modename);
+    *mode = MATHEMATICA_LINK_LAUNCH;
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

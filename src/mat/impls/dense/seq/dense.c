@@ -50,7 +50,8 @@ PetscErrorCode MatSeqDenseInvertFactors_Private(Mat A)
     PetscCallBLAS("LAPACKgetri", LAPACKgetri_(&n, mat->v, &mat->lda, mat->pivots, mat->fwork, &mat->lfwork, &info));
     PetscCall(PetscFPTrapPop());
     PetscCall(PetscLogFlops((1.0 * A->cmap->n * A->cmap->n * A->cmap->n) / 3.0));
-  } else if (A->factortype == MAT_FACTOR_CHOLESKY) {
+  } else {
+    PetscCheck(A->factortype == MAT_FACTOR_CHOLESKY, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix must be factored to solve");
     if (A->spd == PETSC_BOOL3_TRUE) {
       PetscCall(PetscFPTrapPush(PETSC_FP_TRAP_OFF));
       PetscCallBLAS("LAPACKpotri", LAPACKpotri_("L", &n, mat->v, &mat->lda, &info));
@@ -76,7 +77,7 @@ PetscErrorCode MatSeqDenseInvertFactors_Private(Mat A)
     PetscCheck(info >= 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in LAPACK argument %" PetscBLASInt_FMT, -info);
     PetscCheck(info <= 0, PETSC_COMM_SELF, PETSC_ERR_MAT_CH_ZRPVT, "Bad Inversion: zero pivot in row %" PetscBLASInt_FMT, info - 1);
     PetscCall(PetscLogFlops((1.0 * A->cmap->n * A->cmap->n * A->cmap->n) / 3.0));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix must be factored to solve");
+  }
 
   A->ops->solve             = NULL;
   A->ops->matsolve          = NULL;
@@ -467,28 +468,27 @@ static PetscErrorCode MatSolveTranspose_SeqDense_Internal_QR(Mat A, PetscScalar 
   Mat_SeqDense *mat = (Mat_SeqDense *)A->data;
 
   PetscFunctionBegin;
-  if (A->rmap->n == A->cmap->n && mat->rank == A->rmap->n) {
-    PetscCall(PetscFPTrapPush(PETSC_FP_TRAP_OFF));
-    PetscCallLAPACKInfo("LAPACKtrtrs", LAPACKtrtrs_("U", "T", "N", &m, &nrhs, mat->v, &mat->lda, x, &ldx, &info));
-    PetscCall(PetscFPTrapPop());
-    if (PetscDefined(USE_COMPLEX)) PetscCall(MatConjugate_SeqDense(A));
-    { /* lwork depends on the number of right-hand sides */
-      PetscBLASInt nlfwork, lfwork = -1;
-      PetscScalar  fwork;
+  PetscCheck(A->rmap->n == A->cmap->n && mat->rank == A->rmap->n, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "QR factored matrix cannot be used for transpose solve");
+  PetscCall(PetscFPTrapPush(PETSC_FP_TRAP_OFF));
+  PetscCallLAPACKInfo("LAPACKtrtrs", LAPACKtrtrs_("U", "T", "N", &m, &nrhs, mat->v, &mat->lda, x, &ldx, &info));
+  PetscCall(PetscFPTrapPop());
+  if (PetscDefined(USE_COMPLEX)) PetscCall(MatConjugate_SeqDense(A));
+  { /* lwork depends on the number of right-hand sides */
+    PetscBLASInt nlfwork, lfwork = -1;
+    PetscScalar  fwork;
 
-      PetscCallLAPACKInfo("LAPACKormqr", LAPACKormqr_("L", "N", &m, &nrhs, &mat->rank, mat->v, &mat->lda, mat->tau, x, &ldx, &fwork, &lfwork, &info));
-      nlfwork = (PetscBLASInt)PetscRealPart(fwork);
-      if (nlfwork > mat->lfwork) {
-        mat->lfwork = nlfwork;
-        PetscCall(PetscFree(mat->fwork));
-        PetscCall(PetscMalloc1(mat->lfwork, &mat->fwork));
-      }
+    PetscCallLAPACKInfo("LAPACKormqr", LAPACKormqr_("L", "N", &m, &nrhs, &mat->rank, mat->v, &mat->lda, mat->tau, x, &ldx, &fwork, &lfwork, &info));
+    nlfwork = (PetscBLASInt)PetscRealPart(fwork);
+    if (nlfwork > mat->lfwork) {
+      mat->lfwork = nlfwork;
+      PetscCall(PetscFree(mat->fwork));
+      PetscCall(PetscMalloc1(mat->lfwork, &mat->fwork));
     }
-    PetscCall(PetscFPTrapPush(PETSC_FP_TRAP_OFF));
-    PetscCallLAPACKInfo("LAPACKormqr", LAPACKormqr_("L", "N", &m, &nrhs, &mat->rank, mat->v, &mat->lda, mat->tau, x, &ldx, mat->fwork, &mat->lfwork, &info));
-    PetscCall(PetscFPTrapPop());
-    if (PetscDefined(USE_COMPLEX)) PetscCall(MatConjugate_SeqDense(A));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "QR factored matrix cannot be used for transpose solve");
+  }
+  PetscCall(PetscFPTrapPush(PETSC_FP_TRAP_OFF));
+  PetscCallLAPACKInfo("LAPACKormqr", LAPACKormqr_("L", "N", &m, &nrhs, &mat->rank, mat->v, &mat->lda, mat->tau, x, &ldx, mat->fwork, &mat->lfwork, &info));
+  PetscCall(PetscFPTrapPop());
+  if (PetscDefined(USE_COMPLEX)) PetscCall(MatConjugate_SeqDense(A));
   PetscCall(PetscLogFlops(nrhs * (4.0 * m * mat->rank - PetscSqr(mat->rank))));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1411,13 +1411,14 @@ static PetscErrorCode MatLoad_SeqDense(Mat newMat, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
   if (isbinary == PETSC_TRUE) PetscCall(MatLoad_Dense_Binary(newMat, viewer));
-  else if (ishdf5 == PETSC_TRUE) {
+  else {
+    PetscCheck(ishdf5 == PETSC_TRUE, PetscObjectComm((PetscObject)newMat), PETSC_ERR_SUP, "Viewer type %s not yet supported for reading %s matrices", ((PetscObject)viewer)->type_name, ((PetscObject)newMat)->type_name);
 #if PetscDefined(HAVE_HDF5)
     PetscCall(MatLoad_Dense_HDF5(newMat, viewer));
 #else
     SETERRQ(PetscObjectComm((PetscObject)newMat), PETSC_ERR_SUP, "HDF5 not supported in this build.\nPlease reconfigure using --download-hdf5");
 #endif
-  } else SETERRQ(PetscObjectComm((PetscObject)newMat), PETSC_ERR_SUP, "Viewer type %s not yet supported for reading %s matrices", ((PetscObject)viewer)->type_name, ((PetscObject)newMat)->type_name);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1929,10 +1930,11 @@ PetscErrorCode MatNorm_SeqDense(Mat A, NormType type, PetscReal *nrm)
       if (sum > *nrm) *nrm = sum;
     }
     PetscCall(PetscLogFlops(1.0 * A->cmap->n * A->rmap->n));
-  } else if (type == NORM_2) {
+  } else {
     PetscReal   *s;
     PetscBLASInt bm, bn, blda, min, lwork;
 
+    PetscCheck(type == NORM_2, PETSC_COMM_SELF, PETSC_ERR_SUP, "Unsupported norm type %s", NormTypes[type]);
     PetscCall(PetscBLASIntCast(A->rmap->n, &bm));
     PetscCall(PetscBLASIntCast(A->cmap->n, &bn));
     PetscCall(PetscBLASIntCast(PetscMax(A->rmap->n, 1), &blda));
@@ -1971,7 +1973,7 @@ PetscErrorCode MatNorm_SeqDense(Mat A, NormType type, PetscReal *nrm)
     *nrm = s[0];
     PetscCall(PetscFree(work));
     PetscCall(PetscFree2(av, s));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Unsupported norm type %s", NormTypes[type]);
+  }
   PetscCall(MatDenseRestoreArrayRead(A, (const PetscScalar **)&vv));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3002,12 +3004,13 @@ PETSC_INTERN PetscErrorCode MatGetColumnReductions_SeqDense(Mat A, PetscInt type
       for (j = 0; j < m; j++) reductions[i] += PetscRealPart(a[j]);
       a = PetscSafePointerPlusOffset(a, m);
     }
-  } else if (type == REDUCTION_SUM_IMAGINARYPART || type == REDUCTION_MEAN_IMAGINARYPART) {
+  } else {
+    PetscCheck(type == REDUCTION_SUM_IMAGINARYPART || type == REDUCTION_MEAN_IMAGINARYPART, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Unknown reduction type");
     for (i = 0; i < n; i++) {
       for (j = 0; j < m; j++) reductions[i] += PetscImaginaryPart(a[j]);
       a = PetscSafePointerPlusOffset(a, m);
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Unknown reduction type");
+  }
   PetscCall(MatDenseRestoreArrayRead(A, &a));
   if (type == NORM_2)
     for (i = 0; i < n; i++) reductions[i] = PetscSqrtReal(reductions[i]);

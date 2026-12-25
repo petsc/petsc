@@ -770,13 +770,14 @@ PetscErrorCode PetscDTJacobiNorm(PetscReal alpha, PetscReal beta, PetscInt n, Pe
         gr /= (alpha + beta + 1.);
       } else
         for (i = 0; i < alphai; i++) gr *= (n + i + 1.) / (n + beta + i + 1.);
-    } else if ((PetscReal)betai == beta) {
+    } else {
+      PetscCheck((PetscReal)betai == beta, PETSC_COMM_SELF, PETSC_ERR_SUP, "lgamma() - math routine is unavailable.");
       if (!n) {
         for (i = 0; i < betai; i++) gr *= (i + 1.) / (alpha + i + 2.);
         gr /= (alpha + beta + 1.);
       } else
         for (i = 0; i < betai; i++) gr *= (n + i + 1.) / (n + alpha + i + 1.);
-    } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "lgamma() - math routine is unavailable.");
+    }
   }
 #endif
   *norm = PetscSqrtReal(twoab1 * gr);
@@ -1561,9 +1562,11 @@ static PetscErrorCode PetscDTGaussJacobiQuadrature_Newton_Internal(PetscInt npoi
     gf = 1.;
     if (ia == a && ia >= 0) /* compute ratio of rising factorals wrt a */
       for (PetscInt k = 0; k < ia; k++) gf *= (npoints + 1. + k) / (npoints + b + 1. + k);
-    else if (b == b && ib >= 0) { /* compute ratio of rising factorials wrt b */
+    else {
+      PetscCheck(b == b && ib >= 0, PETSC_COMM_SELF, PETSC_ERR_SUP, "lgamma() - math routine is unavailable.");
+      /* compute ratio of rising factorials wrt b */
       for (PetscInt k = 0; k < ib; k++) gf *= (npoints + 1. + k) / (npoints + a + 1. + k);
-    } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "lgamma() - math routine is unavailable.");
+    }
   }
 #endif
 

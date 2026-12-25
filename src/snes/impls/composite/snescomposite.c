@@ -714,8 +714,10 @@ static PetscErrorCode SNESSolve_Composite(SNES snes)
 
     if (comp->type == SNES_COMPOSITE_ADDITIVE) PetscCall(SNESCompositeApply_Additive(snes, X, B, F, &fnorm));
     else if (comp->type == SNES_COMPOSITE_MULTIPLICATIVE) PetscCall(SNESCompositeApply_Multiplicative(snes, X, B, F, &fnorm));
-    else if (comp->type == SNES_COMPOSITE_ADDITIVEOPTIMAL) PetscCall(SNESCompositeApply_AdditiveOptimal(snes, X, B, F, &fnorm));
-    else SETERRQ(PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Unsupported SNESComposite type");
+    else {
+      PetscCheck(comp->type == SNES_COMPOSITE_ADDITIVEOPTIMAL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Unsupported SNESComposite type");
+      PetscCall(SNESCompositeApply_AdditiveOptimal(snes, X, B, F, &fnorm));
+    }
     if (snes->reason < 0) break;
 
     /* Compute the solution update for convergence testing */

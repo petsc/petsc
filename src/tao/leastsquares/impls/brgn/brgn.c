@@ -684,10 +684,9 @@ static PetscErrorCode TaoBRGNSetRegularizerHessianRoutine_BRGN(Tao tao, Mat Hreg
   TAO_BRGN *gn = (TAO_BRGN *)tao->data;
 
   PetscFunctionBegin;
-  if (Hreg != NULL) {
-    PetscValidHeaderSpecific(Hreg, MAT_CLASSID, 2);
-    PetscCheckSameComm(tao, 1, Hreg, 2);
-  } else SETERRQ(PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONG, "NULL Hessian detected! User must provide valid Hessian for the regularizer.");
+  PetscCheck(Hreg != NULL, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONG, "NULL Hessian detected! User must provide valid Hessian for the regularizer.");
+  PetscValidHeaderSpecific(Hreg, MAT_CLASSID, 2);
+  PetscCheckSameComm(tao, 1, Hreg, 2);
   if (ctx != NULL) gn->reg_hess_ctx = ctx;
   if (func != NULL) gn->regularizerhessian = func;
   if (Hreg != NULL) {

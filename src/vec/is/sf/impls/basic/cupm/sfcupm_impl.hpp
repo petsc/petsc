@@ -594,10 +594,11 @@ inline PetscErrorCode SfInterface<T>::Malloc(PetscMemType mtype, size_t size, vo
 {
   PetscFunctionBegin;
   if (PetscMemTypeHost(mtype) == PETSC_TRUE) PetscCall(PetscMalloc(size, ptr));
-  else if (PetscMemTypeDevice(mtype) == PETSC_TRUE) {
+  else {
+    PetscCheck(PetscMemTypeDevice(mtype) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Wrong PetscMemType %d", (int)mtype);
     PetscCall(PetscDeviceInitialize(PETSC_DEVICE_CUPM()));
     PetscCallCUPM(cupmMalloc(ptr, size));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Wrong PetscMemType %d", (int)mtype);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -606,11 +607,12 @@ inline PetscErrorCode SfInterface<T>::Free(PetscMemType mtype, void *ptr) noexce
 {
   PetscFunctionBegin;
   if (PetscMemTypeHost(mtype) == PETSC_TRUE) PetscCall(PetscFree(ptr));
-  else if (PetscMemTypeDevice(mtype) == PETSC_TRUE) {
+  else {
+    PetscCheck(PetscMemTypeDevice(mtype) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Wrong PetscMemType %d", (int)mtype);
     if (ptr == nullptr) PetscFunctionReturn(PETSC_SUCCESS);
     // Metadata is shared by links on different streams, so bypass the asynchronous cupmFree() wrapper.
     PetscCallCUPM(device::cupm::impl::InterfaceImpl<T>::cupmFree(ptr));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Wrong PetscMemType %d", (int)mtype);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

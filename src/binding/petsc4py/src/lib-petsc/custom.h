@@ -437,19 +437,12 @@ PetscErrorCode SNESSetUseMFFD(SNES snes,PetscBool flag)
   PetscCall(SNESGetUseMFFD(snes,&flg));
   if (flg == PETSC_TRUE  &&  flag == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   if (flg == PETSC_FALSE && flag == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
-  if (flg == PETSC_TRUE  && flag == PETSC_FALSE) {
-    SETERRQ(PETSC_COMM_SELF,PETSC_ERR_ARG_WRONGSTATE,
-            "cannot change matrix-free once it is set");
-    PetscFunctionReturn(PETSC_ERR_ARG_WRONGSTATE);
-  }
+  PetscCheck(flg == PETSC_FALSE || flag == PETSC_TRUE,PETSC_COMM_SELF,PETSC_ERR_ARG_WRONGSTATE,"cannot change matrix-free once it is set");
 
   PetscCall(SNESGetOptionsPrefix(snes,&prefix));
   PetscCall(SNESGetFunction(snes,&r,0,&funP));
   PetscCall(SNESGetJacobian(snes,&A,&B,0,&jacP));
-  if (r == NULL) {
-    SETERRQ(PETSC_COMM_SELF,PETSC_ERR_ARG_WRONGSTATE,"SNESSetFunction() must be called first");
-    PetscFunctionReturn(PETSC_ERR_ARG_WRONGSTATE);
-  }
+  PetscCheck(r != NULL,PETSC_COMM_SELF,PETSC_ERR_ARG_WRONGSTATE,"SNESSetFunction() must be called first");
   PetscCall(MatCreateSNESMF(snes,&J));
   PetscCall(MatSetOptionsPrefix(J,prefix));
   PetscCall(MatMFFDSetOptionsPrefix(J,prefix));
@@ -508,11 +501,7 @@ PetscErrorCode SNESSetUseFDColoring(SNES snes,PetscBool flag)
   PetscCall(SNESGetUseFDColoring(snes,&flg));
   if (flg == PETSC_TRUE  &&  flag == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   if (flg == PETSC_FALSE && flag == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
-  if (flg == PETSC_TRUE  && flag == PETSC_FALSE) {
-    SETERRQ(PETSC_COMM_SELF,PETSC_ERR_ARG_WRONGSTATE,
-            "cannot change colored finite differences once it is set");
-    PetscFunctionReturn(PETSC_ERR_ARG_WRONGSTATE);
-  }
+  PetscCheck(flg == PETSC_FALSE || flag == PETSC_TRUE,PETSC_COMM_SELF,PETSC_ERR_ARG_WRONGSTATE,"cannot change colored finite differences once it is set");
 
   PetscCall(SNESGetFunction(snes,NULL,&fun,&funP));
   PetscCall(SNESGetJacobian(snes,&A,&B,&jac,&jacP));

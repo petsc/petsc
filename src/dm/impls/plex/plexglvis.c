@@ -92,106 +92,103 @@ PetscErrorCode DMSetUpGLVisViewer_Plex(PetscObject odm, PetscViewer viewer)
   PetscCall(PetscNew(&ctx));
   PetscCall(PetscCalloc1(maxfields, &ctx->scctx));
   PetscCall(DMGetDS(dm, &ds));
-  if (ds != NULL) {
-    for (f = 0; f < nfields; f++) {
-      const char *fname;
-      char        name[256];
-      PetscObject disc;
-      size_t      len;
+  PetscCheck(ds != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Needs a DS attached to the DM");
+  for (f = 0; f < nfields; f++) {
+    const char  *fname;
+    char         name[256], fec[64];
+    PetscObject  disc;
+    PetscClassId id;
+    PetscInt     Nc;
+    size_t       len;
 
-      PetscCall(PetscSectionGetFieldName(s, f, &fname));
-      PetscCall(PetscStrlen(fname, &len));
-      if (len) PetscCall(PetscStrncpy(name, fname, sizeof(name)));
-      else PetscCall(PetscSNPrintf(name, 256, "Field%" PetscInt_FMT, f));
-      PetscCall(PetscDSGetDiscretization(ds, f, &disc));
-      if (disc != NULL) {
-        PetscClassId id;
-        PetscInt     Nc;
-        char         fec[64];
+    PetscCall(PetscSectionGetFieldName(s, f, &fname));
+    PetscCall(PetscStrlen(fname, &len));
+    if (len) PetscCall(PetscStrncpy(name, fname, sizeof(name)));
+    else PetscCall(PetscSNPrintf(name, 256, "Field%" PetscInt_FMT, f));
+    PetscCall(PetscDSGetDiscretization(ds, f, &disc));
+    PetscCheck(disc != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Missing discretization for field %" PetscInt_FMT, f);
+    PetscCall(PetscObjectGetClassId(disc, &id));
+    if (id == PETSCFE_CLASSID) {
+      PetscFE            fem = (PetscFE)disc;
+      PetscDualSpace     sp;
+      PetscDualSpaceType spname;
+      PetscInt           order;
+      PetscBool          islag, continuous, H1 = PETSC_TRUE;
 
-        PetscCall(PetscObjectGetClassId(disc, &id));
-        if (id == PETSCFE_CLASSID) {
-          PetscFE            fem = (PetscFE)disc;
-          PetscDualSpace     sp;
-          PetscDualSpaceType spname;
-          PetscInt           order;
-          PetscBool          islag, continuous, H1 = PETSC_TRUE;
+      PetscCall(PetscFEGetNumComponents(fem, &Nc));
+      PetscCall(PetscFEGetDualSpace(fem, &sp));
+      PetscCall(PetscDualSpaceGetType(sp, &spname));
+      PetscCall(PetscStrcmp(spname, PETSCDUALSPACELAGRANGE, &islag));
+      PetscCheck(islag == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported dual space");
+      PetscCall(PetscDualSpaceLagrangeGetContinuity(sp, &continuous));
+      PetscCall(PetscDualSpaceGetOrder(sp, &order));
+      if (continuous == PETSC_TRUE && order > 0) { /* no support for high-order viz, still have to figure out the numbering */
+        PetscCall(PetscSNPrintf(fec, 64, "FiniteElementCollection: H1_%" PetscInt_FMT "D_P1", dim));
+      } else {
+        PetscCheck(continuous == PETSC_TRUE || !order, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Discontinuous space visualization currently unsupported for order %" PetscInt_FMT, order);
+        H1 = PETSC_FALSE;
+        PetscCall(PetscSNPrintf(fec, 64, "FiniteElementCollection: L2_%" PetscInt_FMT "D_P%" PetscInt_FMT, dim, order));
+      }
+      PetscCall(PetscStrallocpy(name, &fieldname[ctx->nf]));
+      bs[ctx->nf]   = Nc;
+      dims[ctx->nf] = dim;
+      if (H1 == PETSC_TRUE) {
+        nlocal[ctx->nf] = Nc * Nv;
+        PetscCall(PetscStrallocpy(fec, &fec_type[ctx->nf]));
+        PetscCall(VecCreateSeq(PETSC_COMM_SELF, Nv * Nc, &xfield));
+        for (i = 0, cum = 0; i < vEnd - vStart; i++) {
+          PetscInt off;
 
-          PetscCall(PetscFEGetNumComponents(fem, &Nc));
-          PetscCall(PetscFEGetDualSpace(fem, &sp));
-          PetscCall(PetscDualSpaceGetType(sp, &spname));
-          PetscCall(PetscStrcmp(spname, PETSCDUALSPACELAGRANGE, &islag));
-          PetscCheck(islag == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported dual space");
-          PetscCall(PetscDualSpaceLagrangeGetContinuity(sp, &continuous));
-          PetscCall(PetscDualSpaceGetOrder(sp, &order));
-          if (continuous == PETSC_TRUE && order > 0) { /* no support for high-order viz, still have to figure out the numbering */
-            PetscCall(PetscSNPrintf(fec, 64, "FiniteElementCollection: H1_%" PetscInt_FMT "D_P1", dim));
-          } else {
-            PetscCheck(continuous == PETSC_TRUE || !order, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Discontinuous space visualization currently unsupported for order %" PetscInt_FMT, order);
-            H1 = PETSC_FALSE;
-            PetscCall(PetscSNPrintf(fec, 64, "FiniteElementCollection: L2_%" PetscInt_FMT "D_P%" PetscInt_FMT, dim, order));
-          }
-          PetscCall(PetscStrallocpy(name, &fieldname[ctx->nf]));
-          bs[ctx->nf]   = Nc;
-          dims[ctx->nf] = dim;
-          if (H1 == PETSC_TRUE) {
-            nlocal[ctx->nf] = Nc * Nv;
-            PetscCall(PetscStrallocpy(fec, &fec_type[ctx->nf]));
-            PetscCall(VecCreateSeq(PETSC_COMM_SELF, Nv * Nc, &xfield));
-            for (i = 0, cum = 0; i < vEnd - vStart; i++) {
-              PetscInt off;
+          if (PetscUnlikely(!PetscBTLookup(vown, i))) continue;
+          PetscCall(PetscSectionGetFieldOffset(s, i + vStart, f, &off));
+          for (PetscInt j = 0; j < Nc; j++) idxs[cum++] = off + j;
+        }
+        PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)xlocal), Nv * Nc, idxs, PETSC_USE_POINTER, &isfield));
+      } else {
+        nlocal[ctx->nf] = Nc * totc;
+        PetscCall(PetscStrallocpy(fec, &fec_type[ctx->nf]));
+        PetscCall(VecCreateSeq(PETSC_COMM_SELF, Nc * totc, &xfield));
+        for (i = 0, cum = 0; i < cEnd - cStart; i++) {
+          PetscInt off;
 
-              if (PetscUnlikely(!PetscBTLookup(vown, i))) continue;
-              PetscCall(PetscSectionGetFieldOffset(s, i + vStart, f, &off));
-              for (PetscInt j = 0; j < Nc; j++) idxs[cum++] = off + j;
-            }
-            PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)xlocal), Nv * Nc, idxs, PETSC_USE_POINTER, &isfield));
-          } else {
-            nlocal[ctx->nf] = Nc * totc;
-            PetscCall(PetscStrallocpy(fec, &fec_type[ctx->nf]));
-            PetscCall(VecCreateSeq(PETSC_COMM_SELF, Nc * totc, &xfield));
-            for (i = 0, cum = 0; i < cEnd - cStart; i++) {
-              PetscInt off;
+          if (PetscUnlikely(gNum[i] < 0)) continue;
+          PetscCall(PetscSectionGetFieldOffset(s, i + cStart, f, &off));
+          for (PetscInt j = 0; j < Nc; j++) idxs[cum++] = off + j;
+        }
+        PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)xlocal), totc * Nc, idxs, PETSC_USE_POINTER, &isfield));
+      }
+      PetscCall(VecScatterCreate(xlocal, isfield, xfield, NULL, &ctx->scctx[ctx->nf]));
+      PetscCall(VecDestroy(&xfield));
+      PetscCall(ISDestroy(&isfield));
+      ctx->nf++;
+    } else {
+      PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
+      PetscCall(PetscFVGetNumComponents((PetscFV)disc, &Nc));
+      PetscCall(PetscSNPrintf(fec, 64, "FiniteElementCollection: L2_%" PetscInt_FMT "D_P0", dim));
+      for (PetscInt c = 0; c < Nc; c++) {
+        char comp[256];
+        PetscCall(PetscSNPrintf(comp, 256, "%s-Comp%" PetscInt_FMT, name, c));
+        PetscCall(PetscStrallocpy(comp, &fieldname[ctx->nf]));
+        bs[ctx->nf]     = 1; /* Does PetscFV support components with different block size? */
+        nlocal[ctx->nf] = totc;
+        dims[ctx->nf]   = dim;
+        PetscCall(PetscStrallocpy(fec, &fec_type[ctx->nf]));
+        PetscCall(VecCreateSeq(PETSC_COMM_SELF, totc, &xfield));
+        for (i = 0, cum = 0; i < cEnd - cStart; i++) {
+          PetscInt off;
 
-              if (PetscUnlikely(gNum[i] < 0)) continue;
-              PetscCall(PetscSectionGetFieldOffset(s, i + cStart, f, &off));
-              for (PetscInt j = 0; j < Nc; j++) idxs[cum++] = off + j;
-            }
-            PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)xlocal), totc * Nc, idxs, PETSC_USE_POINTER, &isfield));
-          }
-          PetscCall(VecScatterCreate(xlocal, isfield, xfield, NULL, &ctx->scctx[ctx->nf]));
-          PetscCall(VecDestroy(&xfield));
-          PetscCall(ISDestroy(&isfield));
-          ctx->nf++;
-        } else if (id == PETSCFV_CLASSID) {
-          PetscCall(PetscFVGetNumComponents((PetscFV)disc, &Nc));
-          PetscCall(PetscSNPrintf(fec, 64, "FiniteElementCollection: L2_%" PetscInt_FMT "D_P0", dim));
-          for (PetscInt c = 0; c < Nc; c++) {
-            char comp[256];
-            PetscCall(PetscSNPrintf(comp, 256, "%s-Comp%" PetscInt_FMT, name, c));
-            PetscCall(PetscStrallocpy(comp, &fieldname[ctx->nf]));
-            bs[ctx->nf]     = 1; /* Does PetscFV support components with different block size? */
-            nlocal[ctx->nf] = totc;
-            dims[ctx->nf]   = dim;
-            PetscCall(PetscStrallocpy(fec, &fec_type[ctx->nf]));
-            PetscCall(VecCreateSeq(PETSC_COMM_SELF, totc, &xfield));
-            for (i = 0, cum = 0; i < cEnd - cStart; i++) {
-              PetscInt off;
-
-              if (PetscUnlikely(gNum[i]) < 0) continue;
-              PetscCall(PetscSectionGetFieldOffset(s, i + cStart, f, &off));
-              idxs[cum++] = off + c;
-            }
-            PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)xlocal), totc, idxs, PETSC_USE_POINTER, &isfield));
-            PetscCall(VecScatterCreate(xlocal, isfield, xfield, NULL, &ctx->scctx[ctx->nf]));
-            PetscCall(VecDestroy(&xfield));
-            PetscCall(ISDestroy(&isfield));
-            ctx->nf++;
-          }
-        } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
-      } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Missing discretization for field %" PetscInt_FMT, f);
+          if (PetscUnlikely(gNum[i]) < 0) continue;
+          PetscCall(PetscSectionGetFieldOffset(s, i + cStart, f, &off));
+          idxs[cum++] = off + c;
+        }
+        PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)xlocal), totc, idxs, PETSC_USE_POINTER, &isfield));
+        PetscCall(VecScatterCreate(xlocal, isfield, xfield, NULL, &ctx->scctx[ctx->nf]));
+        PetscCall(VecDestroy(&xfield));
+        PetscCall(ISDestroy(&isfield));
+        ctx->nf++;
+      }
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Needs a DS attached to the DM");
+  }
   PetscCall(PetscBTDestroy(&vown));
   PetscCall(VecDestroy(&xlocal));
   PetscCall(ISRestoreIndices(globalNum, &gNum));

@@ -116,10 +116,12 @@ static PetscErrorCode CheckOffsets(DM dm, AppCtx *user, const char *domain_name,
       PetscCall(PetscObjectSetName((PetscObject)offIS, name));
       PetscCall(ISViewFromOptions(offIS, NULL, "-offsets_view"));
       PetscCall(ISDestroy(&offIS));
-    } else if (id == PETSCFV_CLASSID) {
+    } else {
       IS        offIS;
-      PetscInt *offsets, *offsetsNeg, *offsetsPos, Nface, Nc, n, i = 0;
+      PetscInt *offsets, *offsetsNeg, *offsetsPos;
+      PetscInt  Nface, Nc, n, i = 0;
 
+      PetscCheck(id == PETSCFV_CLASSID, PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unrecognized type for DM field %" PetscInt_FMT, f);
       PetscCall(DMPlexGetLocalOffsetsSupport(dm, domain_label, label_value, &Nface, &Nc, &n, &offsetsNeg, &offsetsPos));
       PetscCall(PetscMalloc1(Nface * Nc * 2, &offsets));
       for (PetscInt f = 0; f < Nface; ++f) {
@@ -134,7 +136,7 @@ static PetscErrorCode CheckOffsets(DM dm, AppCtx *user, const char *domain_name,
       PetscCall(PetscObjectSetName((PetscObject)offIS, name));
       PetscCall(ISViewFromOptions(offIS, NULL, "-offsets_view"));
       PetscCall(ISDestroy(&offIS));
-    } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_PLIB, "Unrecognized type for DM field %" PetscInt_FMT, f);
+    }
   }
   PetscCall(DMGetLocalToGlobalMapping(dm, &ltog));
   PetscCall(ISLocalToGlobalMappingViewFromOptions(ltog, NULL, "-ltog_view"));

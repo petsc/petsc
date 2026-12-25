@@ -14,12 +14,9 @@ int main(int argc, char **args)
   PetscScalar v;
   Vec         u;
   PetscViewer viewer;
-  PetscBool   vstage2, vstage3, mpiio_use, isbinary = PETSC_FALSE;
+  PetscBool   vstage2, vstage3, mpiio_use, isbinary = PETSC_FALSE, isadios = PETSC_FALSE;
 #if PetscDefined(HAVE_HDF5)
   PetscBool ishdf5 = PETSC_FALSE;
-#endif
-#if PetscDefined(HAVE_ADIOS)
-  PetscBool isadios = PETSC_FALSE;
 #endif
   PetscScalar const *values;
   PetscLogEvent      VECTOR_GENERATE, VECTOR_READ;
@@ -71,12 +68,13 @@ int main(int argc, char **args)
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "writing vector in hdf5 to vector.dat ...\n"));
     PetscCall(PetscViewerHDF5Open(PETSC_COMM_WORLD, "vector.dat", FILE_MODE_WRITE, &viewer));
 #endif
+  } else {
+    PetscCheck(PetscDefined(HAVE_ADIOS) && isadios == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_SUP, "No data format specified, run with one of -binary -hdf5 -adios options");
 #if PetscDefined(HAVE_ADIOS)
-  } else if (isadios == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "writing vector in adios to vector.dat ...\n"));
     PetscCall(PetscViewerADIOSOpen(PETSC_COMM_WORLD, "vector.dat", FILE_MODE_WRITE, &viewer));
 #endif
-  } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "No data format specified, run with one of -binary -hdf5 -adios options");
+  }
   PetscCall(VecView(u, viewer));
   PetscCall(PetscViewerDestroy(&viewer));
   PetscCall(VecDestroy(&u));

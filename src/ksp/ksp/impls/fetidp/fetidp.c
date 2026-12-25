@@ -645,7 +645,8 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
           }
           PetscCall(ISConcatenate(PETSC_COMM_SELF, nfp, tis, &lPall));
           ploc = PETSC_TRUE;
-        } else if (pcbddc->n_ISForDofs) {
+        } else {
+          PetscCheck(pcbddc->n_ISForDofs, PetscObjectComm((PetscObject)ksp), PETSC_ERR_USER, "Cannot detect pressure field! Use KSPFETIDPGetInnerBDDC() + PCBDDCSetDofsSplitting or PCBDDCSetDofsSplittingLocal");
           for (PetscInt i = 0; i < nfp; i++) {
             PetscInt fid = fidp[i];
 
@@ -655,7 +656,7 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
           }
           PetscCall(ISConcatenate(PetscObjectComm((PetscObject)ksp), nfp, tis, &Pall));
           PetscCall(ISSort(Pall));
-        } else SETERRQ(PetscObjectComm((PetscObject)ksp), PETSC_ERR_USER, "Cannot detect pressure field! Use KSPFETIDPGetInnerBDDC() + PCBDDCSetDofsSplitting or PCBDDCSetDofsSplittingLocal");
+        }
         for (PetscInt i = 0; i < nfp; i++) PetscCall(ISDestroy(&tis[i]));
         PetscCall(PetscFree(tis));
       }
@@ -931,10 +932,13 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
 
     /* Operators for pressure preconditioner */
     if (totP) {
+      Mat      C;
+      IS       Pall;
+      PetscInt AM, PAM, PAN, pam, pan, am, an, pl, pIl, pAg, pIg;
+
       /* Extract pressure block if needed */
       if (pisz == PETSC_FALSE) {
-        Mat C;
-        IS  nzrows = NULL;
+        IS nzrows = NULL;
 
         PetscCall(MatCreateSubMatrix(A, fetidp->pP, fetidp->pP, MAT_INITIAL_MATRIX, &C));
         PetscCall(MatFindNonzeroRows(C, &nzrows));
@@ -992,8 +996,6 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
 
       /* PPmat not present, use some default choice */
       if (PPmat == NULL) {
-        Mat C;
-
         PetscCall(PetscObjectQuery((PetscObject)fetidp->innerbddc, "__KSPFETIDP_C", (PetscObject *)&C));
         if (schp == PETSC_FALSE && C != NULL) { /* non-zero pressure block, most likely Almost Incompressible Elasticity */
           PetscCall(KSPFETIDPSetPressureOperator(ksp, C));
@@ -1024,49 +1026,46 @@ static PetscErrorCode KSPFETIDPSetUpOperators(KSP ksp)
 
       /* Preconditioned operator for the pressure block */
       PetscCall(PetscObjectQuery((PetscObject)fetidp->innerbddc, "__KSPFETIDP_PPmat", (PetscObject *)&PPmat));
-      if (PPmat != NULL) {
-        Mat      C;
-        IS       Pall;
-        PetscInt AM, PAM, PAN, pam, pan, am, an, pl, pIl, pAg, pIg;
+      PetscCheck(PPmat != NULL, PetscObjectComm((PetscObject)ksp), PETSC_ERR_PLIB, "Missing Pmat for pressure block");
+      PetscCall(PetscObjectQuery((PetscObject)fetidp->innerbddc, "__KSPFETIDP_aP", (PetscObject *)&Pall));
+      PetscCall(MatGetSize(A, &AM, NULL));
+      PetscCall(MatGetSize(PPmat, &PAM, &PAN));
+      PetscCall(ISGetSize(Pall, &pAg));
+      PetscCall(ISGetSize(fetidp->pP, &pIg));
+      PetscCall(MatGetLocalSize(PPmat, &pam, &pan));
+      PetscCall(MatGetLocalSize(A, &am, &an));
+      PetscCall(ISGetLocalSize(Pall, &pIl));
+      PetscCall(ISGetLocalSize(fetidp->pP, &pl));
+      PetscCheck(PAM == PAN, PetscObjectComm((PetscObject)ksp), PETSC_ERR_USER, "Pressure matrix must be square, unsupported %" PetscInt_FMT " x %" PetscInt_FMT, PAM, PAN);
+      PetscCheck(pam == pan, PetscObjectComm((PetscObject)ksp), PETSC_ERR_USER, "Local sizes of pressure matrix must be equal, unsupported %" PetscInt_FMT " x %" PetscInt_FMT, pam, pan);
+      PetscCheck(pam == am || pam == pl || pam == pIl, PETSC_COMM_SELF, PETSC_ERR_USER, "Invalid number of local rows %" PetscInt_FMT " for pressure matrix! Supported are %" PetscInt_FMT ", %" PetscInt_FMT " or %" PetscInt_FMT, pam, am, pl, pIl);
+      PetscCheck(pan == an || pan == pl || pan == pIl, PETSC_COMM_SELF, PETSC_ERR_USER, "Invalid number of local columns %" PetscInt_FMT " for pressure matrix! Supported are %" PetscInt_FMT ", %" PetscInt_FMT " or %" PetscInt_FMT, pan, an, pl, pIl);
+      if (PAM == AM) { /* monolithic ordering, restrict to pressure */
+        if (schp == PETSC_TRUE) {
+          PetscCall(MatCreateSubMatrix(PPmat, Pall, Pall, MAT_INITIAL_MATRIX, &C));
+          PetscCall(MatNullSpacePropagateAny_Private(PPmat, Pall, C));
+        } else PetscCall(MatCreateSubMatrix(PPmat, fetidp->pP, fetidp->pP, MAT_INITIAL_MATRIX, &C));
+      } else if (pAg == PAM) {                            /* global ordering for pressure only */
+        if (allp == PETSC_FALSE && schp == PETSC_FALSE) { /* solving for interface pressure only */
+          IS restr;
 
-        PetscCall(PetscObjectQuery((PetscObject)fetidp->innerbddc, "__KSPFETIDP_aP", (PetscObject *)&Pall));
-        PetscCall(MatGetSize(A, &AM, NULL));
-        PetscCall(MatGetSize(PPmat, &PAM, &PAN));
-        PetscCall(ISGetSize(Pall, &pAg));
-        PetscCall(ISGetSize(fetidp->pP, &pIg));
-        PetscCall(MatGetLocalSize(PPmat, &pam, &pan));
-        PetscCall(MatGetLocalSize(A, &am, &an));
-        PetscCall(ISGetLocalSize(Pall, &pIl));
-        PetscCall(ISGetLocalSize(fetidp->pP, &pl));
-        PetscCheck(PAM == PAN, PetscObjectComm((PetscObject)ksp), PETSC_ERR_USER, "Pressure matrix must be square, unsupported %" PetscInt_FMT " x %" PetscInt_FMT, PAM, PAN);
-        PetscCheck(pam == pan, PetscObjectComm((PetscObject)ksp), PETSC_ERR_USER, "Local sizes of pressure matrix must be equal, unsupported %" PetscInt_FMT " x %" PetscInt_FMT, pam, pan);
-        PetscCheck(pam == am || pam == pl || pam == pIl, PETSC_COMM_SELF, PETSC_ERR_USER, "Invalid number of local rows %" PetscInt_FMT " for pressure matrix! Supported are %" PetscInt_FMT ", %" PetscInt_FMT " or %" PetscInt_FMT, pam, am, pl, pIl);
-        PetscCheck(pan == an || pan == pl || pan == pIl, PETSC_COMM_SELF, PETSC_ERR_USER, "Invalid number of local columns %" PetscInt_FMT " for pressure matrix! Supported are %" PetscInt_FMT ", %" PetscInt_FMT " or %" PetscInt_FMT, pan, an, pl, pIl);
-        if (PAM == AM) { /* monolithic ordering, restrict to pressure */
-          if (schp == PETSC_TRUE) {
-            PetscCall(MatCreateSubMatrix(PPmat, Pall, Pall, MAT_INITIAL_MATRIX, &C));
-            PetscCall(MatNullSpacePropagateAny_Private(PPmat, Pall, C));
-          } else PetscCall(MatCreateSubMatrix(PPmat, fetidp->pP, fetidp->pP, MAT_INITIAL_MATRIX, &C));
-        } else if (pAg == PAM) {                            /* global ordering for pressure only */
-          if (allp == PETSC_FALSE && schp == PETSC_FALSE) { /* solving for interface pressure only */
-            IS restr;
-
-            PetscCall(ISRenumber(fetidp->pP, NULL, NULL, &restr));
-            PetscCall(MatCreateSubMatrix(PPmat, restr, restr, MAT_INITIAL_MATRIX, &C));
-            PetscCall(ISDestroy(&restr));
-          } else {
-            PetscCall(PetscObjectReference((PetscObject)PPmat));
-            C = PPmat;
-          }
-        } else if (pIg == PAM) { /* global ordering for selected pressure only */
-          PetscCheck(schp == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_PLIB, "Need the entire matrix");
+          PetscCall(ISRenumber(fetidp->pP, NULL, NULL, &restr));
+          PetscCall(MatCreateSubMatrix(PPmat, restr, restr, MAT_INITIAL_MATRIX, &C));
+          PetscCall(ISDestroy(&restr));
+        } else {
           PetscCall(PetscObjectReference((PetscObject)PPmat));
           C = PPmat;
-        } else SETERRQ(PetscObjectComm((PetscObject)ksp), PETSC_ERR_USER, "Unable to use the pressure matrix");
+        }
+      } else {
+        PetscCheck(pIg == PAM, PetscObjectComm((PetscObject)ksp), PETSC_ERR_USER, "Unable to use the pressure matrix");
+        /* global ordering for selected pressure only */
+        PetscCheck(schp == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_PLIB, "Need the entire matrix");
+        PetscCall(PetscObjectReference((PetscObject)PPmat));
+        C = PPmat;
+      }
 
-        PetscCall(KSPFETIDPSetPressureOperator(ksp, C));
-        PetscCall(MatDestroy(&C));
-      } else SETERRQ(PetscObjectComm((PetscObject)ksp), PETSC_ERR_PLIB, "Missing Pmat for pressure block");
+      PetscCall(KSPFETIDPSetPressureOperator(ksp, C));
+      PetscCall(MatDestroy(&C));
     } else { /* totP == 0 */
       PetscCall(PetscObjectCompose((PetscObject)fetidp->innerbddc, "__KSPFETIDP_pP", NULL));
     }

@@ -893,11 +893,10 @@ PetscErrorCode VecView_Plex_Native(Vec originalv, PetscViewer viewer)
 #else
     SETERRQ(comm, PETSC_ERR_SUP, "HDF5 not supported in this build.\nPlease reconfigure using --download-hdf5");
 #endif
-  } else if (isvtk == PETSC_TRUE) {
-    SETERRQ(comm, PETSC_ERR_SUP, "VTK format does not support viewing in natural order. Please switch to HDF5.");
   } else {
     PetscBool isseq;
 
+    PetscCheck(isvtk == PETSC_FALSE, comm, PETSC_ERR_SUP, "VTK format does not support viewing in natural order. Please switch to HDF5.");
     PetscCall(PetscObjectTypeCompare((PetscObject)v, VECSEQ, &isseq));
     if (isseq == PETSC_TRUE) PetscCall(VecView_Seq(v, viewer));
     else PetscCall(VecView_MPI(v, viewer));
@@ -979,22 +978,21 @@ PetscErrorCode VecLoad_Plex_Native(Vec originalv, PetscViewer viewer)
   if (format == PETSC_VIEWER_NATIVE) {
     if (dm->useNatural == PETSC_TRUE) {
       if (dm->sfNatural != NULL) {
-        if (ishdf5 == PETSC_TRUE) {
+        PetscCheck(ishdf5 == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Reading in natural order is not supported for anything but HDF5.");
 #if PetscDefined(HAVE_HDF5)
-          Vec         v;
-          const char *vecname;
+        Vec         v;
+        const char *vecname;
 
-          PetscCall(DMPlexCreateNaturalVector(dm, &v));
-          PetscCall(PetscObjectGetName((PetscObject)originalv, &vecname));
-          PetscCall(PetscObjectSetName((PetscObject)v, vecname));
-          PetscCall(VecLoad_Plex_HDF5_Native_Internal(v, viewer));
-          PetscCall(DMPlexNaturalToGlobalBegin(dm, v, originalv));
-          PetscCall(DMPlexNaturalToGlobalEnd(dm, v, originalv));
-          PetscCall(VecDestroy(&v));
+        PetscCall(DMPlexCreateNaturalVector(dm, &v));
+        PetscCall(PetscObjectGetName((PetscObject)originalv, &vecname));
+        PetscCall(PetscObjectSetName((PetscObject)v, vecname));
+        PetscCall(VecLoad_Plex_HDF5_Native_Internal(v, viewer));
+        PetscCall(DMPlexNaturalToGlobalBegin(dm, v, originalv));
+        PetscCall(DMPlexNaturalToGlobalEnd(dm, v, originalv));
+        PetscCall(VecDestroy(&v));
 #else
-          SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "HDF5 not supported in this build.\nPlease reconfigure using --download-hdf5");
+        SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "HDF5 not supported in this build.\nPlease reconfigure using --download-hdf5");
 #endif
-        } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Reading in natural order is not supported for anything but HDF5.");
       }
     } else PetscCall(VecLoad_Default(originalv, viewer));
   }
@@ -2215,8 +2213,10 @@ PetscErrorCode DMView_Plex(DM dm, PetscViewer viewer)
   } else if (iscgns == PETSC_TRUE) {
     PetscCall(DMView_PlexCGNS(dm, viewer));
 #endif
-  } else if (ispython == PETSC_TRUE) PetscCall(PetscViewerPythonViewObject(viewer, (PetscObject)dm));
-  else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlex writing", ((PetscObject)viewer)->type_name);
+  } else {
+    PetscCheck(ispython == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlex writing", ((PetscObject)viewer)->type_name);
+    PetscCall(PetscViewerPythonViewObject(viewer, (PetscObject)dm));
+  }
   /* Optionally view the partition */
   PetscCall(PetscOptionsHasName(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_partition_view", &flg));
   if (flg == PETSC_TRUE) {
@@ -2559,18 +2559,19 @@ PetscErrorCode DMLoad_Plex(DM dm, PetscViewer viewer)
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
-  if (ishdf5 == PETSC_TRUE) {
+  PetscCheck(ishdf5 == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlex loading", ((PetscObject)viewer)->type_name);
 #if PetscDefined(HAVE_HDF5)
-    PetscViewerFormat format;
-    PetscCall(PetscViewerGetFormat(viewer, &format));
-    if (format == PETSC_VIEWER_HDF5_XDMF || format == PETSC_VIEWER_HDF5_VIZ) PetscCall(DMPlexLoad_HDF5_Xdmf_Internal(dm, viewer));
-    else if (format == PETSC_VIEWER_HDF5_PETSC || format == PETSC_VIEWER_DEFAULT || format == PETSC_VIEWER_NATIVE) PetscCall(DMPlexLoad_HDF5_Internal(dm, viewer));
-    else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "PetscViewerFormat %s not supported for HDF5 input.", PetscViewerFormats[format]);
-    PetscFunctionReturn(PETSC_SUCCESS);
+  PetscViewerFormat format;
+  PetscCall(PetscViewerGetFormat(viewer, &format));
+  if (format == PETSC_VIEWER_HDF5_XDMF || format == PETSC_VIEWER_HDF5_VIZ) PetscCall(DMPlexLoad_HDF5_Xdmf_Internal(dm, viewer));
+  else {
+    PetscCheck(format == PETSC_VIEWER_HDF5_PETSC || format == PETSC_VIEWER_DEFAULT || format == PETSC_VIEWER_NATIVE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "PetscViewerFormat %s not supported for HDF5 input.", PetscViewerFormats[format]);
+    PetscCall(DMPlexLoad_HDF5_Internal(dm, viewer));
+  }
+  PetscFunctionReturn(PETSC_SUCCESS);
 #else
-    SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "HDF5 not supported in this build.\nPlease reconfigure using --download-hdf5");
+  SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "HDF5 not supported in this build.\nPlease reconfigure using --download-hdf5");
 #endif
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlex loading", ((PetscObject)viewer)->type_name);
 }
 
 /*@
@@ -6258,11 +6259,13 @@ PetscErrorCode DMPlexSetClosurePermutationTensor(DM dm, PetscInt point, PetscSec
 
     PetscCall(DMPlexGetCone(dm, point, &cone));
     if (dim == 2) eStart = cone[0];
-    else if (dim == 3) {
+    else {
       const PetscInt *cone2;
+
+      PetscCheck(dim == 3, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Point %" PetscInt_FMT " of depth %" PetscInt_FMT " cannot be used to bootstrap spectral ordering for dim %" PetscInt_FMT, point, depth, dim);
       PetscCall(DMPlexGetCone(dm, cone[0], &cone2));
       eStart = cone2[0];
-    } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Point %" PetscInt_FMT " of depth %" PetscInt_FMT " cannot be used to bootstrap spectral ordering for dim %" PetscInt_FMT, point, depth, dim);
+    }
   } else PetscCheck(depth < 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Point %" PetscInt_FMT " of depth %" PetscInt_FMT " cannot be used to bootstrap spectral ordering for dim %" PetscInt_FMT, point, depth, dim);
 
   PetscCall(PetscSectionGetNumFields(section, &Nf));
@@ -6599,11 +6602,13 @@ PetscErrorCode DMPlexSetClosurePermutationLexicographic(DM dm, PetscInt point, P
 
     PetscCall(DMPlexGetCone(dm, point, &cone));
     if (dim == 2) eStart = cone[0];
-    else if (dim == 3) {
+    else {
       const PetscInt *cone2;
+
+      PetscCheck(dim == 3, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Point %" PetscInt_FMT " of depth %" PetscInt_FMT " cannot be used to bootstrap spectral ordering for dim %" PetscInt_FMT, point, depth, dim);
       PetscCall(DMPlexGetCone(dm, cone[0], &cone2));
       eStart = cone2[0];
-    } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Point %" PetscInt_FMT " of depth %" PetscInt_FMT " cannot be used to bootstrap spectral ordering for dim %" PetscInt_FMT, point, depth, dim);
+    }
   } else PetscCheck(depth < 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Point %" PetscInt_FMT " of depth %" PetscInt_FMT " cannot be used to bootstrap spectral ordering for dim %" PetscInt_FMT, point, depth, dim);
 
   PetscCall(PetscSectionGetNumFields(section, &Nf));
@@ -11610,28 +11615,26 @@ PetscErrorCode DMCreateSubDomainDM_Plex(DM dm, DMLabel label, PetscInt value, IS
 @*/
 PetscErrorCode DMPlexMonitorThroughput(DM dm, void *unused)
 {
-  PetscLogHandler default_handler;
+  PetscLogHandler    default_handler;
+  PetscLogEvent      event;
+  PetscEventPerfInfo eventInfo;
+  PetscLogDouble     cellRate, flopRate;
+  PetscInt           cStart, cEnd, Nf, N;
+  const char        *name;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(dm, DM_CLASSID, 1);
   PetscCall(PetscLogGetDefaultHandler(&default_handler));
-  if (default_handler != NULL) {
-    PetscLogEvent      event;
-    PetscEventPerfInfo eventInfo;
-    PetscLogDouble     cellRate, flopRate;
-    PetscInt           cStart, cEnd, Nf, N;
-    const char        *name;
-
-    PetscCall(PetscObjectGetName((PetscObject)dm, &name));
-    PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
-    PetscCall(DMGetNumFields(dm, &Nf));
-    PetscCall(PetscLogEventGetId("DMPlexResidualFE", &event));
-    PetscCall(PetscLogEventGetPerfInfo(PETSC_DEFAULT, event, &eventInfo));
-    N        = (cEnd - cStart) * Nf * eventInfo.count;
-    flopRate = eventInfo.flops / eventInfo.time;
-    cellRate = N / eventInfo.time;
-    PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "DM (%s) FE Residual Integration: %" PetscInt_FMT " integrals %d reps\n  Cell rate: %.2g/s flop rate: %.2g MF/s\n", name != NULL ? name : "unknown", N, eventInfo.count, cellRate, flopRate / 1.e6));
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Plex Throughput Monitor is not supported if logging is turned off or the default log handler is not running. Reconfigure using --with-log and run with -log_view.");
+  PetscCheck(default_handler != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Plex Throughput Monitor is not supported if logging is turned off or the default log handler is not running. Reconfigure using --with-log and run with -log_view.");
+  PetscCall(PetscObjectGetName((PetscObject)dm, &name));
+  PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
+  PetscCall(DMGetNumFields(dm, &Nf));
+  PetscCall(PetscLogEventGetId("DMPlexResidualFE", &event));
+  PetscCall(PetscLogEventGetPerfInfo(PETSC_DEFAULT, event, &eventInfo));
+  N        = (cEnd - cStart) * Nf * eventInfo.count;
+  flopRate = eventInfo.flops / eventInfo.time;
+  cellRate = N / eventInfo.time;
+  PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "DM (%s) FE Residual Integration: %" PetscInt_FMT " integrals %d reps\n  Cell rate: %.2g/s flop rate: %.2g MF/s\n", name != NULL ? name : "unknown", N, eventInfo.count, cellRate, flopRate / 1.e6));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

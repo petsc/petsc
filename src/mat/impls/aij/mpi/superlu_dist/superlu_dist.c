@@ -473,10 +473,11 @@ static PetscErrorCode MatLUFactorNumeric_SuperLU_DIST(Mat F, Mat A, const MatFac
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQAIJ, &isseqaij));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIAIJ, &ismpiaij));
   if (ismpiaij == PETSC_TRUE) PetscCall(MatMPIAIJGetLocalMat(A, MAT_INITIAL_MATRIX, &Aloc));
-  else if (isseqaij == PETSC_TRUE) {
+  else {
+    PetscCheck(isseqaij == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not for type %s", ((PetscObject)A)->type_name);
     PetscCall(PetscObjectReference((PetscObject)A));
     Aloc = A;
-  } else SETERRQ(PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not for type %s", ((PetscObject)A)->type_name);
+  }
 
   PetscCall(MatGetRowIJ(Aloc, 0, PETSC_FALSE, PETSC_FALSE, &unused, &ai, &aj, &flg));
   PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "GetRowIJ failed");
@@ -514,7 +515,8 @@ static PetscErrorCode MatLUFactorNumeric_SuperLU_DIST(Mat F, Mat A, const MatFac
 #endif
         PetscCallExternalVoid("SuperLU_DIST:Destroy_LU", Destroy_LU(A->rmap->N, &lu->grid, &lu->LUstruct));
       lu->options.Fact = SamePattern;
-    } else if (lu->FactPattern == DOFACT) {
+    } else {
+      PetscCheck(lu->FactPattern == DOFACT, PETSC_COMM_SELF, PETSC_ERR_SUP, "options.Fact must be one of SamePattern SamePattern_SameRowPerm DOFACT");
       PetscCallExternalVoid("SuperLU_DIST:Destroy_CompRowLoc_Matrix_dist", Destroy_CompRowLoc_Matrix_dist(&lu->A_sup));
 #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
       if (lu->singleprecision == PETSC_TRUE) PetscCallExternalVoid("SuperLU_DIST:Destroy_LU", sDestroy_LU(A->rmap->N, &lu->grid, &lu->sLUstruct));
@@ -527,7 +529,7 @@ static PetscErrorCode MatLUFactorNumeric_SuperLU_DIST(Mat F, Mat A, const MatFac
       else
 #endif
         PetscCallExternalVoid("SuperLU_DIST:allocateA_dist", allocateA_dist(Aloc->rmap->n, nz, CASTDOUBLECOMPLEXSTAR & lu->val, &lu->col, &lu->row));
-    } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "options.Fact must be one of SamePattern SamePattern_SameRowPerm DOFACT");
+    }
   }
 
   /* Copy AIJ matrix to superlu_dist matrix */
@@ -893,8 +895,10 @@ static PetscErrorCode MatView_Info_SuperLU_DIST(Mat A, PetscViewer viewer)
 
   if (lu->FactPattern == SamePattern) PetscCall(PetscViewerASCIIPrintf(viewer, "  Repeated factorization SamePattern\n"));
   else if (lu->FactPattern == SamePattern_SameRowPerm) PetscCall(PetscViewerASCIIPrintf(viewer, "  Repeated factorization SamePattern_SameRowPerm\n"));
-  else if (lu->FactPattern == DOFACT) PetscCall(PetscViewerASCIIPrintf(viewer, "  Repeated factorization DOFACT\n"));
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unknown factorization pattern");
+  else {
+    PetscCheck(lu->FactPattern == DOFACT, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unknown factorization pattern");
+    PetscCall(PetscViewerASCIIPrintf(viewer, "  Repeated factorization DOFACT\n"));
+  }
 #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
   if (lu->singleprecision == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using SuperLU_DIST in single precision\n"));
 #endif

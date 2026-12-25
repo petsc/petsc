@@ -3223,8 +3223,10 @@ PetscErrorCode PetscSectionSetClosurePermutation_Internal(PetscSection section, 
   if (mode == PETSC_COPY_VALUES) {
     PetscCall(PetscMalloc1(clSize, &val->perm));
     PetscCall(PetscArraycpy(val->perm, clPerm, clSize));
-  } else if (mode == PETSC_OWN_POINTER) val->perm = clPerm;
-  else SETERRQ(PetscObjectComm(obj), PETSC_ERR_SUP, "Do not support borrowed arrays");
+  } else {
+    PetscCheck(mode == PETSC_OWN_POINTER, PetscObjectComm(obj), PETSC_ERR_SUP, "Do not support borrowed arrays");
+    val->perm = clPerm;
+  }
   PetscCall(PetscMalloc1(clSize, &val->invPerm));
   for (PetscInt i = 0; i < clSize; ++i) val->invPerm[clPerm[i]] = i;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -4021,8 +4023,10 @@ PetscErrorCode PetscSectionExtractDofsFromArray(PetscSection origSection, MPI_Da
   if (newArray != NULL) {
     if (dataType == MPIU_INT) PetscSectionExpandPoints_Loop(PetscInt);
     else if (dataType == MPIU_SCALAR) PetscSectionExpandPoints_Loop(PetscScalar);
-    else if (dataType == MPIU_REAL) PetscSectionExpandPoints_Loop(PetscReal);
-    else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "not implemented for this MPI_Datatype");
+    else {
+      PetscCheck(dataType == MPIU_REAL, PETSC_COMM_SELF, PETSC_ERR_SUP, "not implemented for this MPI_Datatype");
+      PetscSectionExpandPoints_Loop(PetscReal);
+    }
   }
   if (newSection != NULL) *newSection = s;
   else PetscCall(PetscSectionDestroy(&s));

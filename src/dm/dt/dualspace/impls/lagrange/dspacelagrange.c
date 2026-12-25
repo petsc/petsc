@@ -1304,10 +1304,11 @@ static PetscErrorCode PetscDualSpaceCreateFacetSubspace_Lagrange(PetscDualSpace 
       pointDim = dim - 1;
       PetscCall(DMPlexGetCellType(dm, f, &ct));
       PetscCall(DMPlexCreateReferenceCell(PETSC_COMM_SELF, ct, &K));
-    } else if (depth == 1) {
+    } else {
+      PetscCheck(depth == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unsupported interpolation state of reference element");
       pointDim = 0;
       PetscCall(DMPlexCreateReferenceCell(PETSC_COMM_SELF, DM_POLYTOPE_POINT, &K));
-    } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unsupported interpolation state of reference element");
+    }
   } else {
     PetscCall(PetscObjectReference((PetscObject)K));
     PetscCall(DMGetDimension(K, &pointDim));

@@ -169,8 +169,10 @@ PetscErrorCode PetscSubcommSetType(PetscSubcomm psubcomm, PetscSubcommType subco
   PetscCheck(psubcomm->n >= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "number of subcommunicators %d is incorrect. Call PetscSubcommSetNumber()", psubcomm->n);
 
   if (subcommtype == PETSC_SUBCOMM_CONTIGUOUS) PetscCall(PetscSubcommCreate_contiguous(psubcomm));
-  else if (subcommtype == PETSC_SUBCOMM_INTERLACED) PetscCall(PetscSubcommCreate_interlaced(psubcomm));
-  else SETERRQ(psubcomm->parent, PETSC_ERR_SUP, "PetscSubcommType %s is not supported yet", PetscSubcommTypes[subcommtype]);
+  else {
+    PetscCheck(subcommtype == PETSC_SUBCOMM_INTERLACED, psubcomm->parent, PETSC_ERR_SUP, "PetscSubcommType %s is not supported yet", PetscSubcommTypes[subcommtype]);
+    PetscCall(PetscSubcommCreate_interlaced(psubcomm));
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

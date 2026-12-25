@@ -1834,8 +1834,10 @@ PetscErrorCode PetscDualSpaceGetDeRahm(PetscDualSpace dsp, PetscInt *k)
   dim = dsp->dm->dim;
   if (!dsp->k) *k = IDENTITY_TRANSFORM;
   else if (dsp->k == 1) *k = COVARIANT_PIOLA_TRANSFORM;
-  else if (dsp->k == -(dim - 1)) *k = CONTRAVARIANT_PIOLA_TRANSFORM;
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unsupported transformation");
+  else {
+    PetscCheck(dsp->k == -(dim - 1), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unsupported transformation");
+    *k = CONTRAVARIANT_PIOLA_TRANSFORM;
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

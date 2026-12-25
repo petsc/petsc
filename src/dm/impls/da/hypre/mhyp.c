@@ -39,8 +39,10 @@ static PetscErrorCode MatSetValuesLocal_HYPREStruct_3d(Mat mat, PetscInt nrow, c
       else if (stencil == -ex->gnx) entries[j] = 1;
       else if (stencil == ex->gnx) entries[j] = 5;
       else if (stencil == -ex->gnxgny) entries[j] = 0;
-      else if (stencil == ex->gnxgny) entries[j] = 6;
-      else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Local row %" PetscInt_FMT " local column %" PetscInt_FMT " have bad stencil %" PetscInt_FMT, irow[i], icol[j], stencil);
+      else {
+        PetscCheck(stencil == ex->gnxgny, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Local row %" PetscInt_FMT " local column %" PetscInt_FMT " have bad stencil %" PetscInt_FMT, irow[i], icol[j], stencil);
+        entries[j] = 6;
+      }
     }
     row      = ex->gindices[irow[i]] - ex->rstart;
     index[0] = (HYPRE_Int)(ex->xs + (row % ex->nx));
@@ -367,8 +369,10 @@ static PetscErrorCode MatSetValuesLocal_HYPRESStruct_3d(Mat mat, PetscInt nrow, 
         else if (stencil == -ex->gnx) entries[j] += 1;
         else if (stencil == ex->gnx) entries[j] += 5;
         else if (stencil == -ex->gnxgny) entries[j] += 0;
-        else if (stencil == ex->gnxgny) entries[j] += 6;
-        else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Local row %" PetscInt_FMT " local column %" PetscInt_FMT " have bad stencil %" PetscInt_FMT, irow[i], icol[j], stencil);
+        else {
+          PetscCheck(stencil == ex->gnxgny, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Local row %" PetscInt_FMT " local column %" PetscInt_FMT " have bad stencil %" PetscInt_FMT, irow[i], icol[j], stencil);
+          entries[j] += 6;
+        }
       }
 
       row      = ex->gindices[grid_rank] - ex->rstart;
@@ -399,8 +403,10 @@ static PetscErrorCode MatSetValuesLocal_HYPRESStruct_3d(Mat mat, PetscInt nrow, 
         else if (stencil == -ex->gnx) entries[j] += 1;
         else if (stencil == ex->gnx) entries[j] += 5;
         else if (stencil == -ex->gnxgny) entries[j] += 0;
-        else if (stencil == ex->gnxgny) entries[j] += 6;
-        else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Local row %" PetscInt_FMT " local column %" PetscInt_FMT " have bad stencil %" PetscInt_FMT, irow[i], icol[j], stencil);
+        else {
+          PetscCheck(stencil == ex->gnxgny, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Local row %" PetscInt_FMT " local column %" PetscInt_FMT " have bad stencil %" PetscInt_FMT, irow[i], icol[j], stencil);
+          entries[j] += 6;
+        }
       }
 
       row      = ex->gindices[grid_rank] - ex->rstart;

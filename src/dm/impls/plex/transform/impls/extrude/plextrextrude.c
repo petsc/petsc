@@ -6,29 +6,27 @@ static PetscErrorCode DMPlexTransformView_Extrude(DMPlexTransform tr, PetscViewe
 {
   DMPlexTransform_Extrude *ex = (DMPlexTransform_Extrude *)tr->data;
   PetscBool                isascii;
+  DM                       dm;
+  DMLabel                  active;
+  PetscInt                 dim;
+  const char              *name;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii == PETSC_TRUE) {
-    DM          dm;
-    DMLabel     active;
-    PetscInt    dim;
-    const char *name;
+  PetscCheck(isascii == PETSC_TRUE, PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
+  PetscCall(PetscObjectGetName((PetscObject)tr, &name));
+  PetscCall(DMPlexTransformGetDM(tr, &dm));
+  PetscCall(DMGetDimension(dm, &dim));
+  PetscCall(DMPlexTransformGetActive(tr, &active));
 
-    PetscCall(PetscObjectGetName((PetscObject)tr, &name));
-    PetscCall(DMPlexTransformGetDM(tr, &dm));
-    PetscCall(DMGetDimension(dm, &dim));
-    PetscCall(DMPlexTransformGetActive(tr, &active));
-
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Extrusion transformation %s\n", name != NULL ? name : ""));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  number of layers: %" PetscInt_FMT "\n", ex->layers));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  create tensor cells: %s\n", ex->useTensor == PETSC_TRUE ? "YES" : "NO"));
-    if (ex->periodic == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  periodic\n"));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  normal algorithm: %s\n", PlexNormalAlgs[ex->normalAlg]));
-    if (ex->normalFunc != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  normal modified by user function\n"));
-  } else SETERRQ(PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
+  PetscCall(PetscViewerASCIIPrintf(viewer, "Extrusion transformation %s\n", name != NULL ? name : ""));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "  number of layers: %" PetscInt_FMT "\n", ex->layers));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "  create tensor cells: %s\n", ex->useTensor == PETSC_TRUE ? "YES" : "NO"));
+  if (ex->periodic == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  periodic\n"));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "  normal algorithm: %s\n", PlexNormalAlgs[ex->normalAlg]));
+  if (ex->normalFunc != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  normal modified by user function\n"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

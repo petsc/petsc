@@ -1643,11 +1643,10 @@ PetscErrorCode MatSetValues(Mat mat, PetscInt m, const PetscInt idxm[], PetscInt
     if (v != NULL) {
       for (i = 0; i < m; i++) {
         for (j = 0; j < n; j++) {
-          if (mat->erroriffailure == PETSC_TRUE && PetscIsInfOrNanScalar(v[i * n + j]) == PETSC_TRUE)
 #if PetscDefined(USE_COMPLEX)
-            SETERRQ(PETSC_COMM_SELF, PETSC_ERR_FP, "Inserting %g+i%g at matrix entry (%" PetscInt_FMT ",%" PetscInt_FMT ")", (double)PetscRealPart(v[i * n + j]), (double)PetscImaginaryPart(v[i * n + j]), idxm[i], idxn[j]);
+          PetscCheck(mat->erroriffailure == PETSC_FALSE || PetscIsInfOrNanScalar(v[i * n + j]) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_FP, "Inserting %g+i%g at matrix entry (%" PetscInt_FMT ",%" PetscInt_FMT ")", (double)PetscRealPart(v[i * n + j]), (double)PetscImaginaryPart(v[i * n + j]), idxm[i], idxn[j]);
 #else
-            SETERRQ(PETSC_COMM_SELF, PETSC_ERR_FP, "Inserting %g at matrix entry (%" PetscInt_FMT ",%" PetscInt_FMT ")", (double)v[i * n + j], idxm[i], idxn[j]);
+          PetscCheck(mat->erroriffailure == PETSC_FALSE || PetscIsInfOrNanScalar(v[i * n + j]) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_FP, "Inserting %g at matrix entry (%" PetscInt_FMT ",%" PetscInt_FMT ")", (double)v[i * n + j], idxm[i], idxn[j]);
 #endif
         }
       }

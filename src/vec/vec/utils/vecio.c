@@ -190,12 +190,9 @@ static PetscErrorCode VecLoad_ADIOS(Vec xin, PetscViewer viewer)
 
 PetscErrorCode VecLoad_Default(Vec newvec, PetscViewer viewer)
 {
-  PetscBool isbinary;
+  PetscBool isbinary, isadios = PETSC_FALSE;
 #if PetscDefined(HAVE_HDF5)
   PetscBool ishdf5;
-#endif
-#if PetscDefined(HAVE_ADIOS)
-  PetscBool isadios;
 #endif
 
   PetscFunctionBegin;
@@ -217,15 +214,16 @@ PetscErrorCode VecLoad_Default(Vec newvec, PetscViewer viewer)
     }
     PetscCall(VecLoad_HDF5(newvec, viewer));
 #endif
+  } else {
+    PetscCheck(isadios == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Viewer type %s not supported for vector loading", ((PetscObject)viewer)->type_name);
 #if PetscDefined(HAVE_ADIOS)
-  } else if (isadios == PETSC_TRUE) {
     if (((PetscObject)newvec)->name == NULL) {
       PetscCall(PetscLogEventEnd(VEC_Load, viewer, 0, 0, 0));
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Since ADIOS format gives ASCII name for each object in file; must use VecLoad() after setting name of Vec with PetscObjectSetName()");
     }
     PetscCall(VecLoad_ADIOS(newvec, viewer));
 #endif
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Viewer type %s not supported for vector loading", ((PetscObject)viewer)->type_name);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

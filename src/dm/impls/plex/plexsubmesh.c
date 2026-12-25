@@ -3741,22 +3741,21 @@ static PetscErrorCode DMPlexGetFaceOrientation(DM dm, PetscInt cell, PetscInt nu
     PetscCheck(found == PETSC_TRUE, comm, PETSC_ERR_ARG_WRONG, "Invalid tet crossface");
     if (posOriented != NULL) *posOriented = PETSC_TRUE;
     PetscFunctionReturn(PETSC_SUCCESS);
-  } else if (cellDim == 3 && numCorners == 27) {
+  } else {
     /* Quadratic hexes (I hate this)
-       A hex is two oriented quads with the normal of the first
-       pointing up at the second.
+     A hex is two oriented quads with the normal of the first
+     pointing up at the second.
 
-         7---6
-        /|  /|
-       4---5 |
-       | 3-|-2
-       |/  |/
-       0---1
+       7---6
+      /|  /|
+     4---5 |
+     | 3-|-2
+     |/  |/
+     0---1
 
-       Faces are determined by the first 4 vertices (corners of faces) */
+     Faces are determined by the first 4 vertices (corners of faces) */
     const PetscInt faceSizeQuadHex = 9;
     PetscInt       sortedIndices[9], i, iFace;
-    PetscBool      found                         = PETSC_FALSE;
     PetscInt       faceVerticesQuadHexSorted[54] = {
       0, 1, 2, 3, 8,  9,  10, 11, 24, /* bottom */
       4, 5, 6, 7, 12, 13, 14, 15, 25, /* top */
@@ -3773,7 +3772,9 @@ static PetscErrorCode DMPlexGetFaceOrientation(DM dm, PetscInt cell, PetscInt nu
       2, 3, 7, 6, 10, 19, 14, 18, 23, /* back */
       3, 0, 4, 7, 11, 16, 15, 19, 20  /* left */
     };
+    PetscBool found = PETSC_FALSE;
 
+    PetscCheck(cellDim == 3 && numCorners == 27, comm, PETSC_ERR_ARG_WRONG, "Unknown cell type for faceOrientation().");
     for (i = 0; i < faceSizeQuadHex; ++i) sortedIndices[i] = indices[i];
     PetscCall(PetscSortInt(faceSizeQuadHex, sortedIndices));
     for (iFace = 0; iFace < 6; ++iFace) {
@@ -3795,7 +3796,7 @@ static PetscErrorCode DMPlexGetFaceOrientation(DM dm, PetscInt cell, PetscInt nu
     PetscCheck(found == PETSC_TRUE, comm, PETSC_ERR_ARG_WRONG, "Invalid hex crossface");
     if (posOriented != NULL) *posOriented = PETSC_TRUE;
     PetscFunctionReturn(PETSC_SUCCESS);
-  } else SETERRQ(comm, PETSC_ERR_ARG_WRONG, "Unknown cell type for faceOrientation().");
+  }
   if (posOrient == PETSC_FALSE) {
     if (debug) PetscCall(PetscPrintf(comm, "  Reversing initial face orientation\n"));
     for (f = 0; f < faceSize; ++f) faceVertices[f] = origVertices[faceSize - 1 - f];

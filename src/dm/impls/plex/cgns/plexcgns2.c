@@ -716,9 +716,10 @@ PetscErrorCode DMPlexCreateCGNS_Internal_Serial(MPI_Comm comm, PetscInt cgid, Pe
             if (gridloc == CGNS_ENUMV(Vertex)) PetscCall(DMLabelSetValue(label, c - vertStart[z - 1], 1));
             else PetscCall(DMLabelSetValue(label, c - cellStart[z - 1], 1));
           }
-        } else if (pointtype == CGNS_ENUMV(PointList)) {
+        } else {
           CGNS_ENUMT(GridLocation_t) gridloc;
 
+          PetscCheck(pointtype == CGNS_ENUMV(PointList), comm, PETSC_ERR_SUP, "Unsupported point set type %d", (int)pointtype);
           // List of points:
           PetscCallCGNS(cg_goto(cgid, 1, "Zone_t", z, "BC_t", bc, "end"));
           PetscCallCGNSRead(cg_gridlocation_read(&gridloc), *dm, 0);
@@ -726,7 +727,7 @@ PetscErrorCode DMPlexCreateCGNS_Internal_Serial(MPI_Comm comm, PetscInt cgid, Pe
             if (gridloc == CGNS_ENUMV(Vertex)) PetscCall(DMLabelSetValue(label, (PetscInt)points[c] - vertStart[z - 1], 1));
             else PetscCall(DMLabelSetValue(label, (PetscInt)points[c] - cellStart[z - 1], 1));
           }
-        } else SETERRQ(comm, PETSC_ERR_SUP, "Unsupported point set type %d", (int)pointtype);
+        }
         PetscCall(PetscFree2(points, normals));
       }
     }

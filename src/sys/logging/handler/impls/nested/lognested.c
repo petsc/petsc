@@ -392,8 +392,10 @@ static PetscErrorCode PetscLogHandlerView_Nested(PetscLogHandler handler, PetscV
   tree.nodes         = nodes;
   PetscCall(PetscViewerGetFormat(viewer, &format));
   if (format == PETSC_VIEWER_ASCII_XML) PetscCall(PetscLogHandlerView_Nested_XML(nested, &tree, viewer));
-  else if (format == PETSC_VIEWER_ASCII_FLAMEGRAPH) PetscCall(PetscLogHandlerView_Nested_Flamegraph(nested, &tree, viewer));
-  else SETERRQ(comm, PETSC_ERR_ARG_INCOMP, "No nested viewer for this format");
+  else {
+    PetscCheck(format == PETSC_VIEWER_ASCII_FLAMEGRAPH, comm, PETSC_ERR_ARG_INCOMP, "No nested viewer for this format");
+    PetscCall(PetscLogHandlerView_Nested_Flamegraph(nested, &tree, viewer));
+  }
   PetscCall(PetscLogGlobalNamesDestroy(&global_events));
   PetscCall(PetscFree(tree.nodes));
   PetscCall(PetscFree(tree.perf));

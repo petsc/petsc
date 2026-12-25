@@ -359,8 +359,10 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_1d(DM dm)
           }
         }
       }
-    } else if (stag->boundaryType[0] == DM_BOUNDARY_GHOSTED) {
+    } else {
       PetscInt count = 0, countAll = 0;
+
+      PetscCheck(stag->boundaryType[0] == DM_BOUNDARY_GHOSTED, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported x boundary type %s", DMBoundaryTypes[stag->boundaryType[0]]);
       /* Dummy elements on the left, on the first rank */
       if (stag->firstRank[0] == PETSC_TRUE) {
         for (iLocal = 0; iLocal < ghostOffsetStart; ++iLocal) {
@@ -404,7 +406,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_1d(DM dm)
           for (d = 0; d < stag->entriesPerElement; ++d, ++countAll) idxGlobalAll[countAll] = -1;
         }
       }
-    } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported x boundary type %s", DMBoundaryTypes[stag->boundaryType[0]]);
+    }
 
     /* Create Local IS (transferring pointer ownership) */
     PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)dm), entriesToTransferTotal, idxLocal, PETSC_OWN_POINTER, &isLocal));
@@ -555,56 +557,59 @@ PETSC_INTERN PetscErrorCode DMCreateMatrix_Stag_1D_AIJ_Assemble(DM dm, Mat A)
     }
     PetscCall(PetscFree(row_vertex));
     PetscCall(PetscFree(row_element));
-  } else if (stencil_type == DMSTAG_STENCIL_STAR || stencil_type == DMSTAG_STENCIL_BOX) {
-    DMStagStencil *col, *row;
-
-    PetscCall(PetscMalloc1(epe, &row));
+  } else {
+    PetscCheck(stencil_type == DMSTAG_STENCIL_STAR || stencil_type == DMSTAG_STENCIL_BOX, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Unsupported stencil type %s", DMStagStencilTypes[stencil_type]);
     {
-      PetscInt nrows = 0;
-      for (PetscInt c = 0; c < dof[0]; ++c) {
-        row[nrows].c   = c;
-        row[nrows].loc = DMSTAG_LEFT;
-        ++nrows;
-      }
-      for (PetscInt c = 0; c < dof[1]; ++c) {
-        row[nrows].c   = c;
-        row[nrows].loc = DMSTAG_ELEMENT;
-        ++nrows;
-      }
-    }
-    PetscCall(PetscMalloc1(epe, &col));
-    {
-      PetscInt ncols = 0;
-      for (PetscInt c = 0; c < dof[0]; ++c) {
-        col[ncols].c   = c;
-        col[ncols].loc = DMSTAG_LEFT;
-        ++ncols;
-      }
-      for (PetscInt c = 0; c < dof[1]; ++c) {
-        col[ncols].c   = c;
-        col[ncols].loc = DMSTAG_ELEMENT;
-        ++ncols;
-      }
-    }
-    for (PetscInt e = start; e < start + n + n_extra; ++e) {
-      for (PetscInt i = 0; i < epe; ++i) row[i].i = e;
-      for (PetscInt offset = -stencil_width; offset <= stencil_width; ++offset) {
-        const PetscInt e_offset = e + offset;
+      DMStagStencil *col, *row;
 
-        /* Only set values corresponding to elements which can have non-dummy entries,
+      PetscCall(PetscMalloc1(epe, &row));
+      {
+        PetscInt nrows = 0;
+        for (PetscInt c = 0; c < dof[0]; ++c) {
+          row[nrows].c   = c;
+          row[nrows].loc = DMSTAG_LEFT;
+          ++nrows;
+        }
+        for (PetscInt c = 0; c < dof[1]; ++c) {
+          row[nrows].c   = c;
+          row[nrows].loc = DMSTAG_ELEMENT;
+          ++nrows;
+        }
+      }
+      PetscCall(PetscMalloc1(epe, &col));
+      {
+        PetscInt ncols = 0;
+        for (PetscInt c = 0; c < dof[0]; ++c) {
+          col[ncols].c   = c;
+          col[ncols].loc = DMSTAG_LEFT;
+          ++ncols;
+        }
+        for (PetscInt c = 0; c < dof[1]; ++c) {
+          col[ncols].c   = c;
+          col[ncols].loc = DMSTAG_ELEMENT;
+          ++ncols;
+        }
+      }
+      for (PetscInt e = start; e < start + n + n_extra; ++e) {
+        for (PetscInt i = 0; i < epe; ++i) row[i].i = e;
+        for (PetscInt offset = -stencil_width; offset <= stencil_width; ++offset) {
+          const PetscInt e_offset = e + offset;
+
+          /* Only set values corresponding to elements which can have non-dummy entries,
            meaning those that map to unknowns in the global representation. In the periodic
            case, this is the entire stencil, but in all other cases, only includes a single
            "extra" element which is partially outside the physical domain (those points in the
            global representation */
-        if (boundary_type_x == DM_BOUNDARY_PERIODIC || (e_offset < N + 1 && e_offset >= 0)) {
-          for (PetscInt i = 0; i < epe; ++i) col[i].i = e_offset;
-          PetscCall(DMStagMatSetValuesStencil(dm, A, epe, row, epe, col, NULL, INSERT_VALUES));
+          if (boundary_type_x == DM_BOUNDARY_PERIODIC || (e_offset < N + 1 && e_offset >= 0)) {
+            for (PetscInt i = 0; i < epe; ++i) col[i].i = e_offset;
+            PetscCall(DMStagMatSetValuesStencil(dm, A, epe, row, epe, col, NULL, INSERT_VALUES));
+          }
         }
       }
+      PetscCall(PetscFree(row));
+      PetscCall(PetscFree(col));
     }
-    PetscCall(PetscFree(row));
-    PetscCall(PetscFree(col));
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Unsupported stencil type %s", DMStagStencilTypes[stencil_type]);
+  }
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
   PetscFunctionReturn(PETSC_SUCCESS);

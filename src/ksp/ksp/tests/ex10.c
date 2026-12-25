@@ -331,7 +331,8 @@ PetscErrorCode paulsetup20(void)
     w[0] = 0.555555555555555;
     w[1] = 0.888888888888888;
     w[2] = 0.555555555555555;
-  } else if (n_int == 4) {
+  } else {
+    PetscCheck(n_int == 4, PETSC_COMM_SELF, PETSC_ERR_SUP, "Value for n_int not supported");
     x[0] = (-0.861136311594053);
     x[1] = (-0.339981043584856);
     x[2] = 0.339981043584856;
@@ -340,7 +341,7 @@ PetscErrorCode paulsetup20(void)
     w[1] = 0.652145154862546;
     w[2] = 0.652145154862546;
     w[3] = 0.347854845137454;
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Value for n_int not supported");
+  }
 
   /* rst[][i] contains the location of the i-th integration point
       in the canonical (r,s,t) coordinate system.  weight[i] contains

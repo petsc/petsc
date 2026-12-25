@@ -519,8 +519,10 @@ static PetscErrorCode PhysicsSolution_Euler(Model mod, PetscReal time, const Pet
       uu->r = 1.;
       uu->E = 1. / (gamma - 1.);
     }
-  } else if (eu->type == EULER_LINEAR_WAVE) initLinearWave(uu, gamma, x, mod->bounds[1] - mod->bounds[0]);
-  else SETERRQ(mod->comm, PETSC_ERR_SUP, "Unknown type %d", eu->type);
+  } else {
+    PetscCheck(eu->type == EULER_LINEAR_WAVE, mod->comm, PETSC_ERR_SUP, "Unknown type %d", eu->type);
+    initLinearWave(uu, gamma, x, mod->bounds[1] - mod->bounds[0]);
+  }
 
   /* set phys->maxspeed: (mod->maxspeed = phys->maxspeed) in main; */
   PetscCall(SpeedOfSound_PG(gamma, uu, &c));

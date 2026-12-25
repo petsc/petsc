@@ -31,18 +31,16 @@ static PetscErrorCode DMPlexTransformView_Cohesive(DMPlexTransform tr, PetscView
 {
   DMPlexTransform_Cohesive *ex = (DMPlexTransform_Cohesive *)tr->data;
   PetscBool                 isascii;
+  const char               *name;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii == PETSC_TRUE) {
-    const char *name;
-
-    PetscCall(PetscObjectGetName((PetscObject)tr, &name));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Cohesive extrusion transformation %s\n", name != NULL ? name : ""));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  create tensor cells: %s\n", ex->useTensor == PETSC_TRUE ? "YES" : "NO"));
-  } else SETERRQ(PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
+  PetscCheck(isascii == PETSC_TRUE, PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
+  PetscCall(PetscObjectGetName((PetscObject)tr, &name));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "Cohesive extrusion transformation %s\n", name != NULL ? name : ""));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "  create tensor cells: %s\n", ex->useTensor == PETSC_TRUE ? "YES" : "NO"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

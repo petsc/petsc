@@ -467,12 +467,13 @@ static PetscErrorCode InterpolateGradient(DM dm, Vec locX, Vec locC)
 
       PetscCall(PetscFEGetQuadrature(fe, &quad));
       PetscCall(PetscFEGetNumComponents(fe, &Nc));
-    } else if (id == PETSCFV_CLASSID) {
+    } else {
       PetscFV fv = (PetscFV)obj;
 
+      PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
       PetscCall(PetscFVGetQuadrature(fv, &quad));
       PetscCall(PetscFVGetNumComponents(fv, &Nc));
-    } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
+    }
     numComponents += Nc;
   }
   PetscCall(PetscQuadratureGetData(quad, NULL, &qNc, &Nq, &quadPoints, &quadWeights));
@@ -505,14 +506,15 @@ static PetscErrorCode InterpolateGradient(DM dm, Vec locX, Vec locC)
         if (id == PETSCFE_CLASSID) {
           PetscCall(PetscFEGetNumComponents((PetscFE)obj, &Nc));
           PetscCall(PetscFEGetDimension((PetscFE)obj, &Nb));
-        } else if (id == PETSCFV_CLASSID) {
+        } else {
+          PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
           PetscCall(PetscFVGetNumComponents((PetscFV)obj, &Nc));
           Nb = 1;
-        } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
+        }
         for (q = 0; q < Nq; ++q) {
           PetscCheck(fegeom.detJ[q] > 0.0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Invalid determinant %g for element %" PetscInt_FMT ", quadrature points %" PetscInt_FMT, (double)fegeom.detJ[q], cell, q);
-          if (id == PETSCFE_CLASSID) PetscCall(PetscFEInterpolateGradient_Static((PetscFE)obj, 1, &x[fieldOffset], &fegeom, q, interpolant));
-          else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
+          PetscCheck(id == PETSCFE_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
+          PetscCall(PetscFEInterpolateGradient_Static((PetscFE)obj, 1, &x[fieldOffset], &fegeom, q, interpolant));
           for (fc = 0; fc < Nc; ++fc) {
             const PetscReal wt = quadWeights[q * qNc + qc + fc];
 

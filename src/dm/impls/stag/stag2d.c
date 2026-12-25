@@ -1371,90 +1371,93 @@ PETSC_INTERN PetscErrorCode DMCreateMatrix_Stag_2D_AIJ_Assemble(DM dm, Mat A)
     PetscCall(PetscFree(row_face_left));
     PetscCall(PetscFree(row_face_down));
     PetscCall(PetscFree(row_element));
-  } else if (stencil_type == DMSTAG_STENCIL_STAR || stencil_type == DMSTAG_STENCIL_BOX) {
-    DMStagStencil *col, *row;
-
-    PetscCall(PetscMalloc1(epe, &row));
+  } else {
+    PetscCheck(stencil_type == DMSTAG_STENCIL_STAR || stencil_type == DMSTAG_STENCIL_BOX, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Unsupported stencil type %s", DMStagStencilTypes[stencil_type]);
     {
-      PetscInt nrows = 0;
+      DMStagStencil *col, *row;
 
-      for (PetscInt c = 0; c < dof[0]; ++c) {
-        row[nrows].c   = c;
-        row[nrows].loc = DMSTAG_DOWN_LEFT;
-        ++nrows;
-      }
-      for (PetscInt c = 0; c < dof[1]; ++c) {
-        row[nrows].c   = c;
-        row[nrows].loc = DMSTAG_LEFT;
-        ++nrows;
-      }
-      for (PetscInt c = 0; c < dof[1]; ++c) {
-        row[nrows].c   = c;
-        row[nrows].loc = DMSTAG_DOWN;
-        ++nrows;
-      }
-      for (PetscInt c = 0; c < dof[2]; ++c) {
-        row[nrows].c   = c;
-        row[nrows].loc = DMSTAG_ELEMENT;
-        ++nrows;
-      }
-    }
+      PetscCall(PetscMalloc1(epe, &row));
+      {
+        PetscInt nrows = 0;
 
-    PetscCall(PetscMalloc1(epe, &col));
-    {
-      PetscInt ncols = 0;
-
-      for (PetscInt c = 0; c < dof[0]; ++c) {
-        col[ncols].c   = c;
-        col[ncols].loc = DMSTAG_DOWN_LEFT;
-        ++ncols;
-      }
-      for (PetscInt c = 0; c < dof[1]; ++c) {
-        col[ncols].c   = c;
-        col[ncols].loc = DMSTAG_LEFT;
-        ++ncols;
-      }
-      for (PetscInt c = 0; c < dof[1]; ++c) {
-        col[ncols].c   = c;
-        col[ncols].loc = DMSTAG_DOWN;
-        ++ncols;
-      }
-      for (PetscInt c = 0; c < dof[2]; ++c) {
-        col[ncols].c   = c;
-        col[ncols].loc = DMSTAG_ELEMENT;
-        ++ncols;
-      }
-    }
-
-    for (PetscInt ey = start[1]; ey < start[1] + n[1] + n_extra[1]; ++ey) {
-      for (PetscInt ex = start[0]; ex < start[0] + n[0] + n_extra[0]; ++ex) {
-        for (PetscInt i = 0; i < epe; ++i) {
-          row[i].i = ex;
-          row[i].j = ey;
+        for (PetscInt c = 0; c < dof[0]; ++c) {
+          row[nrows].c   = c;
+          row[nrows].loc = DMSTAG_DOWN_LEFT;
+          ++nrows;
         }
-        for (PetscInt offset_y = -stencil_width; offset_y <= stencil_width; ++offset_y) {
-          const PetscInt ey_offset = ey + offset_y;
-          for (PetscInt offset_x = -stencil_width; offset_x <= stencil_width; ++offset_x) {
-            const PetscInt ex_offset = ex + offset_x;
-            /* Only set values corresponding to elements which can have non-dummy entries,
+        for (PetscInt c = 0; c < dof[1]; ++c) {
+          row[nrows].c   = c;
+          row[nrows].loc = DMSTAG_LEFT;
+          ++nrows;
+        }
+        for (PetscInt c = 0; c < dof[1]; ++c) {
+          row[nrows].c   = c;
+          row[nrows].loc = DMSTAG_DOWN;
+          ++nrows;
+        }
+        for (PetscInt c = 0; c < dof[2]; ++c) {
+          row[nrows].c   = c;
+          row[nrows].loc = DMSTAG_ELEMENT;
+          ++nrows;
+        }
+      }
+
+      PetscCall(PetscMalloc1(epe, &col));
+      {
+        PetscInt ncols = 0;
+
+        for (PetscInt c = 0; c < dof[0]; ++c) {
+          col[ncols].c   = c;
+          col[ncols].loc = DMSTAG_DOWN_LEFT;
+          ++ncols;
+        }
+        for (PetscInt c = 0; c < dof[1]; ++c) {
+          col[ncols].c   = c;
+          col[ncols].loc = DMSTAG_LEFT;
+          ++ncols;
+        }
+        for (PetscInt c = 0; c < dof[1]; ++c) {
+          col[ncols].c   = c;
+          col[ncols].loc = DMSTAG_DOWN;
+          ++ncols;
+        }
+        for (PetscInt c = 0; c < dof[2]; ++c) {
+          col[ncols].c   = c;
+          col[ncols].loc = DMSTAG_ELEMENT;
+          ++ncols;
+        }
+      }
+
+      for (PetscInt ey = start[1]; ey < start[1] + n[1] + n_extra[1]; ++ey) {
+        for (PetscInt ex = start[0]; ex < start[0] + n[0] + n_extra[0]; ++ex) {
+          for (PetscInt i = 0; i < epe; ++i) {
+            row[i].i = ex;
+            row[i].j = ey;
+          }
+          for (PetscInt offset_y = -stencil_width; offset_y <= stencil_width; ++offset_y) {
+            const PetscInt ey_offset = ey + offset_y;
+            for (PetscInt offset_x = -stencil_width; offset_x <= stencil_width; ++offset_x) {
+              const PetscInt ex_offset = ex + offset_x;
+              /* Only set values corresponding to elements which can have non-dummy entries,
                meaning those that map to unknowns in the global representation. In the periodic
                case, this is the entire stencil, but in all other cases, only includes a single
                "extra" element which is partially outside the physical domain (those points in the
                global representation */
-            if ((stencil_type == DMSTAG_STENCIL_BOX || offset_x == 0 || offset_y == 0) && (boundary_type[0] == DM_BOUNDARY_PERIODIC || (ex_offset < N[0] + 1 && ex_offset >= 0)) && (boundary_type[1] == DM_BOUNDARY_PERIODIC || (ey_offset < N[1] + 1 && ey_offset >= 0))) {
-              for (PetscInt i = 0; i < epe; ++i) {
-                col[i].i = ex_offset;
-                col[i].j = ey_offset;
+              if ((stencil_type == DMSTAG_STENCIL_BOX || offset_x == 0 || offset_y == 0) && (boundary_type[0] == DM_BOUNDARY_PERIODIC || (ex_offset < N[0] + 1 && ex_offset >= 0)) && (boundary_type[1] == DM_BOUNDARY_PERIODIC || (ey_offset < N[1] + 1 && ey_offset >= 0))) {
+                for (PetscInt i = 0; i < epe; ++i) {
+                  col[i].i = ex_offset;
+                  col[i].j = ey_offset;
+                }
+                PetscCall(DMStagMatSetValuesStencil(dm, A, epe, row, epe, col, NULL, INSERT_VALUES));
               }
-              PetscCall(DMStagMatSetValuesStencil(dm, A, epe, row, epe, col, NULL, INSERT_VALUES));
             }
           }
         }
       }
+      PetscCall(PetscFree(row));
+      PetscCall(PetscFree(col));
     }
-    PetscCall(PetscFree(row));
-    PetscCall(PetscFree(col));
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Unsupported stencil type %s", DMStagStencilTypes[stencil_type]);
+  }
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
   PetscFunctionReturn(PETSC_SUCCESS);

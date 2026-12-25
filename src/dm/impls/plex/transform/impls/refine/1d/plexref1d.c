@@ -100,21 +100,19 @@ static PetscErrorCode DMPlexTransformSetFromOptions_1D(DMPlexTransform tr, Petsc
 
 static PetscErrorCode DMPlexTransformView_1D(DMPlexTransform tr, PetscViewer viewer)
 {
-  PetscBool isascii;
+  PetscBool         isascii;
+  PetscViewerFormat format;
+  const char       *name;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tr, DMPLEXTRANSFORM_CLASSID, 1);
   PetscValidHeaderSpecific(viewer, PETSC_VIEWER_CLASSID, 2);
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isascii == PETSC_TRUE) {
-    PetscViewerFormat format;
-    const char       *name;
-
-    PetscCall(PetscObjectGetName((PetscObject)tr, &name));
-    PetscCall(PetscViewerASCIIPrintf(viewer, "1D refinement %s\n", name != NULL ? name : ""));
-    PetscCall(PetscViewerGetFormat(viewer, &format));
-    if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) PetscCall(DMLabelView(tr->trType, viewer));
-  } else SETERRQ(PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
+  PetscCheck(isascii == PETSC_TRUE, PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
+  PetscCall(PetscObjectGetName((PetscObject)tr, &name));
+  PetscCall(PetscViewerASCIIPrintf(viewer, "1D refinement %s\n", name != NULL ? name : ""));
+  PetscCall(PetscViewerGetFormat(viewer, &format));
+  if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) PetscCall(DMLabelView(tr->trType, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

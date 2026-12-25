@@ -21,13 +21,7 @@ static PetscErrorCode PetscDrawXiOpenDisplay(PetscDraw_X *XiWin, const char disp
 {
   PetscFunctionBegin;
   XiWin->disp = XOpenDisplay(display);
-  if (XiWin->disp == NULL) {
-    SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, "Unable to open display on %s\n\
-    Make sure your COMPUTE NODES are authorized to connect \n\
-    to this X server and either your DISPLAY variable\n\
-    is set or you use the -display name option\n",
-            display);
-  }
+  PetscCheck(XiWin->disp != NULL, PETSC_COMM_SELF, PETSC_ERR_LIB, "Unable to open display on %s. Check that the compute nodes are authorized to connect to the X server. Set DISPLAY or use -display name", display);
   XiWin->screen     = DefaultScreen(XiWin->disp);
   XiWin->vis        = DefaultVisual(XiWin->disp, XiWin->screen);
   XiWin->depth      = DefaultDepth(XiWin->disp, XiWin->screen);

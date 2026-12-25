@@ -112,9 +112,10 @@ PetscErrorCode VecGhostIsLocalForm(Vec g, Vec l, PetscBool *flg)
   if (ismpi == PETSC_TRUE) {
     Vec_MPI *v = (Vec_MPI *)g->data;
     if (l == v->localrep) *flg = PETSC_TRUE;
-  } else if (isseq == PETSC_TRUE) {
+  } else {
+    PetscCheck(isseq == PETSC_TRUE, PetscObjectComm((PetscObject)g), PETSC_ERR_ARG_WRONG, "Global vector is not ghosted");
     if (l == g) *flg = PETSC_TRUE;
-  } else SETERRQ(PetscObjectComm((PetscObject)g), PETSC_ERR_ARG_WRONG, "Global vector is not ghosted");
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

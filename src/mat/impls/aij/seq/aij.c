@@ -46,9 +46,10 @@ static PetscErrorCode MatGetColumnReductions_SeqAIJ(Mat A, PetscInt type, PetscR
     for (i = 0; i < aij->i[m]; i++) reductions[aij->j[i]] = PetscMax(PetscAbsScalar(aij->a[i]), reductions[aij->j[i]]);
   else if (type == REDUCTION_SUM_REALPART || type == REDUCTION_MEAN_REALPART)
     for (i = 0; i < aij->i[m]; i++) reductions[aij->j[i]] += PetscRealPart(aij->a[i]);
-  else if (type == REDUCTION_SUM_IMAGINARYPART || type == REDUCTION_MEAN_IMAGINARYPART) {
+  else {
+    PetscCheck(type == REDUCTION_SUM_IMAGINARYPART || type == REDUCTION_MEAN_IMAGINARYPART, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Unknown reduction type");
     for (i = 0; i < aij->i[m]; i++) reductions[aij->j[i]] += PetscImaginaryPart(aij->a[i]);
-  } else SETERRQ(PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Unknown reduction type");
+  }
 
   if (type == NORM_2)
     for (i = 0; i < n; i++) reductions[i] = PetscSqrtReal(reductions[i]);
@@ -2176,7 +2177,8 @@ static PetscErrorCode MatNorm_SeqAIJ(Mat A, NormType type, PetscReal *nrm)
     }
     PetscCall(PetscFree(tmp));
     PetscCall(PetscLogFlops(a->nz));
-  } else if (type == NORM_INFINITY) {
+  } else {
+    PetscCheck(type == NORM_INFINITY, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support for two norm");
     *nrm = 0.0;
     for (j = 0; j < A->rmap->n; j++) {
       const PetscScalar *v2 = PetscSafePointerPlusOffset(v, a->i[j]);
@@ -2188,7 +2190,7 @@ static PetscErrorCode MatNorm_SeqAIJ(Mat A, NormType type, PetscReal *nrm)
       if (sum > *nrm) *nrm = sum;
     }
     PetscCall(PetscLogFlops(a->nz));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "No support for two norm");
+  }
   PetscCall(MatSeqAIJRestoreArrayRead(A, &v));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -4904,13 +4906,14 @@ PetscErrorCode MatLoad_SeqAIJ(Mat newMat, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
   if (isbinary == PETSC_TRUE) PetscCall(MatLoad_SeqAIJ_Binary(newMat, viewer));
-  else if (ishdf5 == PETSC_TRUE) {
+  else {
+    PetscCheck(ishdf5 == PETSC_TRUE, PetscObjectComm((PetscObject)newMat), PETSC_ERR_SUP, "Viewer type %s not yet supported for reading %s matrices", ((PetscObject)viewer)->type_name, ((PetscObject)newMat)->type_name);
 #if PetscDefined(HAVE_HDF5)
     PetscCall(MatLoad_AIJ_HDF5(newMat, viewer));
 #else
     SETERRQ(PetscObjectComm((PetscObject)newMat), PETSC_ERR_SUP, "HDF5 not supported in this build.\nPlease reconfigure using --download-hdf5");
 #endif
-  } else SETERRQ(PetscObjectComm((PetscObject)newMat), PETSC_ERR_SUP, "Viewer type %s not yet supported for reading %s matrices", ((PetscObject)viewer)->type_name, ((PetscObject)newMat)->type_name);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

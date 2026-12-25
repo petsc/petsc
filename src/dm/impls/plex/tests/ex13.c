@@ -73,14 +73,15 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
         PetscCall(PetscMalloc2(3, &sizes, 8, &points));
         PetscCall(PetscArraycpy(sizes, triSizes_p3, 3));
         PetscCall(PetscArraycpy(points, triPoints_p3, 8));
-      } else if (dim == 2 && simplex == PETSC_FALSE && size == 2) {
+      } else {
         PetscInt quadSizes_p2[2]  = {2, 2};
         PetscInt quadPoints_p2[4] = {2, 3, 0, 1};
 
+        PetscCheck(dim == 2 && simplex == PETSC_FALSE && size == 2, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Could not find matching test partition");
         PetscCall(PetscMalloc2(2, &sizes, 4, &points));
         PetscCall(PetscArraycpy(sizes, quadSizes_p2, 2));
         PetscCall(PetscArraycpy(points, quadPoints_p2, 4));
-      } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Could not find matching test partition");
+      }
     }
     PetscCall(DMPlexGetPartitioner(*dm, &part));
     PetscCall(PetscPartitionerSetType(part, PETSCPARTITIONERSHELL));

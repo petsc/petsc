@@ -1357,11 +1357,13 @@ static PetscErrorCode solve_stokes_2d_coupled(PetscInt mx, PetscInt my)
             element_props[j][i].fy[p]  = -1.0;
           }
         }
-      } else if (coefficient_structure == 4) { /* subdomain jump */
+      } else {
+        /* subdomain jump */
         PetscReal opts_mag, opts_eta0;
         PetscInt  opts_nz, px, py;
         PetscBool jump;
 
+        PetscCheck(coefficient_structure == 4, PETSC_COMM_SELF, PETSC_ERR_USER, "Unknown coefficient_structure");
         opts_mag  = 1.0;
         opts_eta0 = 1.0;
         opts_nz   = 1;
@@ -1384,7 +1386,7 @@ static PetscErrorCode solve_stokes_2d_coupled(PetscInt mx, PetscInt my)
           element_props[j][i].fx[p]  = 0.0;
           element_props[j][i].fy[p]  = PetscSinReal(opts_nz * PETSC_PI * coord_y) * PetscCosReal(1.0 * PETSC_PI * coord_x);
         }
-      } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_USER, "Unknown coefficient_structure");
+      }
     }
   }
   PetscCall(DMDAVecRestoreArray(prop_cda, prop_coords, &_prop_coords));

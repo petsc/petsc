@@ -104,37 +104,35 @@ static PetscErrorCode SNESSetUp_NASM(SNES snes)
   Vec         F;
 
   PetscFunctionBegin;
-  if (nasm->subsnes == NULL) {
-    PetscCall(SNESGetDM(snes, &dm));
-    if (dm != NULL) {
-      nasm->usesdm = PETSC_TRUE;
-      PetscCall(DMCreateDomainDecomposition(dm, &nasm->n, NULL, NULL, NULL, &subdms));
-      PetscCheck(subdms != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM has no default decomposition defined.  Set subsolves manually with SNESNASMSetSubdomains().");
-      PetscCall(DMCreateDomainDecompositionScatters(dm, nasm->n, subdms, &nasm->iscatter, &nasm->oscatter, &nasm->gscatter));
-      PetscCall(PetscMalloc1(nasm->n, &nasm->oscatter_copy));
-      for (i = 0; i < nasm->n; i++) PetscCall(VecScatterCopy(nasm->oscatter[i], &nasm->oscatter_copy[i]));
+  PetscCheck(nasm->subsnes == NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Must set subproblems manually if there is no DM!");
+  PetscCall(SNESGetDM(snes, &dm));
+  PetscCheck(dm != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Cannot construct local problems automatically without a DM!");
+  nasm->usesdm = PETSC_TRUE;
+  PetscCall(DMCreateDomainDecomposition(dm, &nasm->n, NULL, NULL, NULL, &subdms));
+  PetscCheck(subdms != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "DM has no default decomposition defined.  Set subsolves manually with SNESNASMSetSubdomains().");
+  PetscCall(DMCreateDomainDecompositionScatters(dm, nasm->n, subdms, &nasm->iscatter, &nasm->oscatter, &nasm->gscatter));
+  PetscCall(PetscMalloc1(nasm->n, &nasm->oscatter_copy));
+  for (i = 0; i < nasm->n; i++) PetscCall(VecScatterCopy(nasm->oscatter[i], &nasm->oscatter_copy[i]));
 
-      PetscCall(SNESGetOptionsPrefix(snes, &optionsprefix));
-      PetscCall(PetscMalloc1(nasm->n, &nasm->subsnes));
-      for (i = 0; i < nasm->n; i++) {
-        PetscCall(SNESCreate(PetscObjectComm((PetscObject)subdms[i]), &nasm->subsnes[i]));
-        PetscCall(PetscObjectIncrementTabLevel((PetscObject)nasm->subsnes[i], (PetscObject)snes, 1));
-        PetscCall(SNESAppendOptionsPrefix(nasm->subsnes[i], optionsprefix));
-        PetscCall(SNESAppendOptionsPrefix(nasm->subsnes[i], "sub_"));
-        PetscCall(SNESSetDM(nasm->subsnes[i], subdms[i]));
-        if (snes->ops->ctxcompute != NULL) PetscCall(SNESSetComputeApplicationContext(nasm->subsnes[i], snes->ops->ctxcompute, snes->ops->ctxdestroy));
-        else {
-          PetscCtx ctx;
+  PetscCall(SNESGetOptionsPrefix(snes, &optionsprefix));
+  PetscCall(PetscMalloc1(nasm->n, &nasm->subsnes));
+  for (i = 0; i < nasm->n; i++) {
+    PetscCall(SNESCreate(PetscObjectComm((PetscObject)subdms[i]), &nasm->subsnes[i]));
+    PetscCall(PetscObjectIncrementTabLevel((PetscObject)nasm->subsnes[i], (PetscObject)snes, 1));
+    PetscCall(SNESAppendOptionsPrefix(nasm->subsnes[i], optionsprefix));
+    PetscCall(SNESAppendOptionsPrefix(nasm->subsnes[i], "sub_"));
+    PetscCall(SNESSetDM(nasm->subsnes[i], subdms[i]));
+    if (snes->ops->ctxcompute != NULL) PetscCall(SNESSetComputeApplicationContext(nasm->subsnes[i], snes->ops->ctxcompute, snes->ops->ctxdestroy));
+    else {
+      PetscCtx ctx;
 
-          PetscCall(SNESGetApplicationContext(snes, &ctx));
-          PetscCall(SNESSetApplicationContext(nasm->subsnes[i], ctx));
-        }
-        PetscCall(SNESSetFromOptions(nasm->subsnes[i]));
-        PetscCall(DMDestroy(&subdms[i]));
-      }
-      PetscCall(PetscFree(subdms));
-    } else SETERRQ(PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Cannot construct local problems automatically without a DM!");
-  } else SETERRQ(PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Must set subproblems manually if there is no DM!");
+      PetscCall(SNESGetApplicationContext(snes, &ctx));
+      PetscCall(SNESSetApplicationContext(nasm->subsnes[i], ctx));
+    }
+    PetscCall(SNESSetFromOptions(nasm->subsnes[i]));
+    PetscCall(DMDestroy(&subdms[i]));
+  }
+  PetscCall(PetscFree(subdms));
   /* allocate the global vectors */
   if (nasm->x == NULL) PetscCall(PetscCalloc1(nasm->n, &nasm->x));
   if (nasm->xl == NULL) PetscCall(PetscCalloc1(nasm->n, &nasm->xl));
@@ -646,10 +644,11 @@ static PetscErrorCode SNESNASMSolveLocal_Private(SNES snes, Vec B, Vec Y, Vec X)
     if (type == PC_ASM_BASIC) {
       PetscCall(VecScatterBegin(oscat, Yl, Y, ADD_VALUES, SCATTER_REVERSE));
       PetscCall(VecScatterEnd(oscat, Yl, Y, ADD_VALUES, SCATTER_REVERSE));
-    } else if (type == PC_ASM_RESTRICT) {
+    } else {
+      PetscCheck(type == PC_ASM_RESTRICT, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Only basic and restrict types are supported for SNESNASM");
       PetscCall(VecScatterBegin(iscat, Yl, Y, ADD_VALUES, SCATTER_REVERSE));
       PetscCall(VecScatterEnd(iscat, Yl, Y, ADD_VALUES, SCATTER_REVERSE));
-    } else SETERRQ(PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Only basic and restrict types are supported for SNESNASM");
+    }
   }
   if (nasm->eventsubsolve) PetscCall(PetscLogEventEnd(nasm->eventsubsolve, snes, 0, 0, 0));
   if (nasm->eventrestrictinterp) PetscCall(PetscLogEventBegin(nasm->eventrestrictinterp, snes, 0, 0, 0));

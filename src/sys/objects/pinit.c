@@ -1005,7 +1005,8 @@ PETSC_INTERN PetscErrorCode PetscInitialize_Common(const char *prog, const char 
 #if defined(PETSC_SIZEOF_LONG_LONG)
   else if (sizeof(size_t) == sizeof(unsigned long long)) MPIU_SIZE_T = MPI_UNSIGNED_LONG_LONG;
 #endif
-  else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP_SYS, "Could not find MPI type for size_t");
+  else MPIU_SIZE_T = MPI_DATATYPE_NULL;
+  PetscCheck(MPIU_SIZE_T != MPI_DATATYPE_NULL, PETSC_COMM_WORLD, PETSC_ERR_SUP_SYS, "Could not find MPI type for size_t");
 
   /*
      Initialized the global complex variable; this is because with

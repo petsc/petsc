@@ -404,9 +404,12 @@ PetscErrorCode DMStagStencilToIndexLocal(DM dm, PetscInt dim, PetscInt n, const 
 
       ix[idx] = eLocal * epe + stag->locationOffsets[pos[idx].loc] + pos[idx].c;
     }
-  } else if (dim == 3) {
-    const PetscInt epr = stag->nGhost[0];
-    const PetscInt epl = stag->nGhost[0] * stag->nGhost[1];
+  } else {
+    PetscInt epr, epl;
+
+    PetscCheck(dim == 3, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Unsupported dimension %" PetscInt_FMT, dim);
+    epr = stag->nGhost[0];
+    epl = stag->nGhost[0] * stag->nGhost[1];
 
     for (PetscInt idx = 0; idx < n; ++idx) {
       const PetscInt eLocalx = pos[idx].i - stag->startGhost[0];
@@ -416,7 +419,7 @@ PetscErrorCode DMStagStencilToIndexLocal(DM dm, PetscInt dim, PetscInt n, const 
 
       ix[idx] = eLocal * epe + stag->locationOffsets[pos[idx].loc] + pos[idx].c;
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Unsupported dimension %" PetscInt_FMT, dim);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

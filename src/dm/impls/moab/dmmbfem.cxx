@@ -147,7 +147,9 @@ static PetscErrorCode Compute_Lagrange_Basis_1D_Internal(const PetscInt nverts, 
         if (dphidx != nullptr) dphidx[i + offset] += dNi_dxi[i] * ijacobian[0];
       }
     }
-  } else if (nverts == 3) { /* Quadratic Edge */
+  } else {
+    PetscCheck(nverts == 3, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "The number of entity vertices are invalid. Currently only support EDGE2 and EDGE3 basis evaluations in 1-D : %" PetscInt_FMT, nverts);
+    /* Quadratic Edge */
 
     for (j = 0; j < npts; j++) {
       const PetscInt  offset = j * nverts;
@@ -176,7 +178,7 @@ static PetscErrorCode Compute_Lagrange_Basis_1D_Internal(const PetscInt nverts, 
         if (dphidx != nullptr) dphidx[i + offset] += dNi_dxi[i] * ijacobian[0];
       }
     }
-  } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "The number of entity vertices are invalid. Currently only support EDGE2 and EDGE3 basis evaluations in 1-D : %" PetscInt_FMT, nverts);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -277,8 +279,13 @@ static PetscErrorCode Compute_Lagrange_Basis_2D_Internal(const PetscInt nverts, 
         } /* for i=[0..nverts) */
       } /* if (dphidx) */
     }
-  } else if (nverts == 3) { /* Linear triangle */
-    const PetscReal x2 = coords[2 * 3 + 0], y2 = coords[2 * 3 + 1];
+  } else {
+    /* Linear triangle */
+    PetscReal x2, y2;
+
+    PetscCheck(nverts == 3, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "The number of entity vertices are invalid. Currently only support QUAD4 and TRI3 basis evaluations in 2-D : %" PetscInt_FMT, nverts);
+    x2 = coords[2 * 3 + 0];
+    y2 = coords[2 * 3 + 1];
 
     PetscCall(PetscArrayzero(jacobian, 4));
     PetscCall(PetscArrayzero(ijacobian, 4));
@@ -329,7 +336,7 @@ static PetscErrorCode Compute_Lagrange_Basis_2D_Internal(const PetscInt nverts, 
         dphidy[2 + offset] = Dy[2];
       }
     }
-  } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "The number of entity vertices are invalid. Currently only support QUAD4 and TRI3 basis evaluations in 2-D : %" PetscInt_FMT, nverts);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -448,9 +455,15 @@ static PetscErrorCode Compute_Lagrange_Basis_3D_Internal(const PetscInt nverts, 
         }
       }
     }
-  } else if (nverts == 4) { /* Linear Tetrahedra */
-    PetscReal       Dx[4] = {0, 0, 0, 0}, Dy[4] = {0, 0, 0, 0}, Dz[4] = {0, 0, 0, 0};
-    const PetscReal x0 = coords[/*0 * 3 +*/ 0], y0 = coords[/*0 * 3 +*/ 1], z0 = coords[/*0 * 3 +*/ 2];
+  } else {
+    /* Linear Tetrahedra */
+    PetscReal Dx[4] = {0, 0, 0, 0}, Dy[4] = {0, 0, 0, 0}, Dz[4] = {0, 0, 0, 0};
+    PetscReal x0, y0, z0;
+
+    PetscCheck(nverts == 4, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "The number of entity vertices are invalid. Currently only support HEX8 and TET4 basis evaluations in 3-D : %" PetscInt_FMT, nverts);
+    x0 = coords[/*0 * 3 +*/ 0];
+    y0 = coords[/*0 * 3 +*/ 1];
+    z0 = coords[/*0 * 3 +*/ 2];
 
     PetscCall(PetscArrayzero(jacobian, 9));
     PetscCall(PetscArrayzero(ijacobian, 9));
@@ -526,7 +539,7 @@ static PetscErrorCode Compute_Lagrange_Basis_3D_Internal(const PetscInt nverts, 
       }
 
     } /* Tetrahedra -- ends */
-  } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "The number of entity vertices are invalid. Currently only support HEX8 and TET4 basis evaluations in 3-D : %" PetscInt_FMT, nverts);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -623,7 +636,8 @@ PetscErrorCode DMMoabFEMCreateQuadratureDefault(const PetscInt dim, const PetscI
         x[0] = x[1] = x[2] = x[5] = 1.0 / 6.0;
         x[3] = x[4] = 2.0 / 3.0;
         w[0] = w[1] = w[2] = 1.0 / 3.0;
-      } else if (npoints == 6) {
+      } else {
+        PetscCheck(npoints == 6, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Triangle quadrature rules for points 3 and 6 supported; npoints : %" PetscInt_FMT, npoints);
         x[0] = x[1] = x[2] = 0.44594849091597;
         x[3] = x[4] = 0.10810301816807;
         x[5]        = 0.44594849091597;
@@ -632,7 +646,7 @@ PetscErrorCode DMMoabFEMCreateQuadratureDefault(const PetscInt dim, const PetscI
         x[11]        = 0.09157621350977;
         w[0] = w[1] = w[2] = 0.22338158967801;
         w[3] = w[4] = w[5] = 0.10995174365532;
-      } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Triangle quadrature rules for points 3 and 6 supported; npoints : %" PetscInt_FMT, npoints);
+      }
       PetscCall(PetscQuadratureCreate(PETSC_COMM_SELF, quadrature));
       PetscCall(PetscQuadratureSetOrder(*quadrature, order));
       PetscCall(PetscQuadratureSetData(*quadrature, dim, nc, npoints, x, w));
@@ -652,16 +666,19 @@ PetscErrorCode DMMoabFEMCreateQuadratureDefault(const PetscInt dim, const PetscI
 
         w[0] = w[1] = w[2] = w[3] = 1.0 / 24.0;
         order                     = 4;
-      } else if (npoints == 10) { /*  KEAST3, K3  N=10, O=10 */
+      } else {
+        /*  KEAST3, K3  N=10, O=10 */
         const PetscReal x_10[30] = {0.5684305841968444, 0.1438564719343852, 0.1438564719343852, 0.1438564719343852, 0.1438564719343852, 0.1438564719343852, 0.1438564719343852, 0.1438564719343852, 0.5684305841968444, 0.1438564719343852,
                                     0.5684305841968444, 0.1438564719343852, 0.0000000000000000, 0.5000000000000000, 0.5000000000000000, 0.5000000000000000, 0.0000000000000000, 0.5000000000000000, 0.5000000000000000, 0.5000000000000000,
                                     0.0000000000000000, 0.5000000000000000, 0.0000000000000000, 0.0000000000000000, 0.0000000000000000, 0.5000000000000000, 0.0000000000000000, 0.0000000000000000, 0.0000000000000000, 0.5000000000000000};
+
+        PetscCheck(npoints == 10, PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Tetrahedral quadrature rules for points 4 and 10 supported; npoints : %" PetscInt_FMT, npoints);
         PetscCall(PetscArraycpy(x, x_10, 30));
 
         w[0] = w[1] = w[2] = w[3] = 0.2177650698804054;
         w[4] = w[5] = w[6] = w[7] = w[8] = w[9] = 0.0214899534130631;
         order                                   = 10;
-      } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_ARG_OUTOFRANGE, "Tetrahedral quadrature rules for points 4 and 10 supported; npoints : %" PetscInt_FMT, npoints);
+      }
       PetscCall(PetscQuadratureCreate(PETSC_COMM_SELF, quadrature));
       PetscCall(PetscQuadratureSetOrder(*quadrature, order));
       PetscCall(PetscQuadratureSetData(*quadrature, dim, nc, npoints, x, w));

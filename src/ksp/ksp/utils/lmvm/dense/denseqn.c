@@ -169,12 +169,13 @@ static PetscErrorCode MatAllocate_LMVMDQN_Internal(Mat B)
         PetscCall(MatDuplicate(Sfull, MAT_SHARE_NONZERO_PATTERN, &lqn->HY));
         PetscCall(MatCreateVecs(lqn->YtS_triu, &lqn->diag_vec, &lqn->rwork1));
         PetscCall(MatCreateVecs(lqn->YtS_triu, &lqn->rwork2, &lqn->rwork3));
-      } else if (is_dbfgs == PETSC_TRUE) {
+      } else {
+        PetscCheck(is_dbfgs == PETSC_TRUE, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_INCOMP, "MatAllocate_LMVMDQN is only available for dense derived types. (DBFGS, DDFP, DQN");
         PetscCall(MatCreateDenseFromVecType(comm, vec_type, m, m, M, M, -1, NULL, &lqn->StY_triu));
         PetscCall(MatDuplicate(Sfull, MAT_SHARE_NONZERO_PATTERN, &lqn->BS));
         PetscCall(MatCreateVecs(lqn->StY_triu, &lqn->diag_vec, &lqn->rwork1));
         PetscCall(MatCreateVecs(lqn->StY_triu, &lqn->rwork2, &lqn->rwork3));
-      } else SETERRQ(PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_INCOMP, "MatAllocate_LMVMDQN is only available for dense derived types. (DBFGS, DDFP, DQN");
+      }
       /* initialize StY_triu and YtS_triu to identity, if they exist, so it is invertible */
       if (lqn->StY_triu != NULL) {
         PetscCall(MatZeroEntries(lqn->StY_triu));
@@ -231,10 +232,11 @@ static PetscErrorCode MatSetFromOptions_LMVMDQN(Mat B, PetscOptionItems PetscOpt
   else if (is_dbfgs == PETSC_TRUE) {
     PetscCall(PetscOptionsBool("-mat_lbfgs_recursive", "Use recursive formulation for MatMult_LMVMDBFGS, instead of Cholesky", "", lqn->use_recursive, &lqn->use_recursive, NULL));
     PetscCall(PetscOptionsEnum("-mat_lbfgs_type", "Implementation options for L-BFGS", "MatLMVMDenseType", MatLMVMDenseTypes, (PetscEnum)lqn->strategy, (PetscEnum *)&lqn->strategy, NULL));
-  } else if (is_ddfp == PETSC_TRUE) {
+  } else {
+    PetscCheck(is_ddfp == PETSC_TRUE, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_INCOMP, "MatSetFromOptions_LMVMDQN is only available for dense derived types. (DBFGS, DDFP, DQN");
     PetscCall(PetscOptionsBool("-mat_ldfp_recursive", "Use recursive formulation for MatSolve_LMVMDDFP, instead of Cholesky", "", lqn->use_recursive, &lqn->use_recursive, NULL));
     PetscCall(PetscOptionsEnum("-mat_ldfp_type", "Implementation options for L-DFP", "MatLMVMDenseType", MatLMVMDenseTypes, (PetscEnum)lqn->strategy, (PetscEnum *)&lqn->strategy, NULL));
-  } else SETERRQ(PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_INCOMP, "MatSetFromOptions_LMVMDQN is only available for dense derived types. (DBFGS, DDFP, DQN");
+  }
   PetscCall(SymBroydenRescaleSetFromOptions(B, lqn->rescale, PetscOptionsObject));
   PetscOptionsHeadEnd();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -308,8 +310,10 @@ static PetscErrorCode MatUpdate_LMVMDQN(Mat B, Vec X, Vec F)
           PetscCall(MatMove_LR3(B, lqn->StY_triu, m - 1));
           PetscCall(MatMove_LR3(B, lqn->YtS_triu, m - 1));
         } else if (is_dbfgs == PETSC_TRUE) PetscCall(MatMove_LR3(B, lqn->StY_triu, m - 1));
-        else if (is_ddfp == PETSC_TRUE) PetscCall(MatMove_LR3(B, lqn->YtS_triu, m - 1));
-        else SETERRQ(PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_INCOMP, "MatUpdate_LMVMDQN is only available for dense derived types. (DBFGS, DDFP, DQN");
+        else {
+          PetscCheck(is_ddfp == PETSC_TRUE, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_INCOMP, "MatUpdate_LMVMDQN is only available for dense derived types. (DBFGS, DDFP, DQN");
+          PetscCall(MatMove_LR3(B, lqn->YtS_triu, m - 1));
+        }
       }
 
       if (lqn->use_recursive == PETSC_TRUE && (is_dbfgs == PETSC_TRUE || is_ddfp == PETSC_TRUE)) lqn->yts[idx] = PetscRealPart(curvature);
@@ -372,8 +376,10 @@ static PetscErrorCode MatUpdate_LMVMDQN(Mat B, Vec X, Vec F)
       }
 
       if (is_dbfgs == PETSC_TRUE || is_dqn == PETSC_TRUE) PetscCall(MatGetDiagonal(lqn->StY_triu, lqn->diag_vec));
-      else if (is_ddfp == PETSC_TRUE) PetscCall(MatGetDiagonal(lqn->YtS_triu, lqn->diag_vec));
-      else SETERRQ(PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_INCOMP, "MatUpdate_LMVMDQN is only available for dense derived types. (DBFGS, DDFP, DQN");
+      else {
+        PetscCheck(is_ddfp == PETSC_TRUE, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_INCOMP, "MatUpdate_LMVMDQN is only available for dense derived types. (DBFGS, DDFP, DQN");
+        PetscCall(MatGetDiagonal(lqn->YtS_triu, lqn->diag_vec));
+      }
 
       if (lqn->strategy == MAT_LMVM_DENSE_REORDER) {
         if (lqn->diag_vec_recycle_order == NULL) PetscCall(VecDuplicate(lqn->diag_vec, &lqn->diag_vec_recycle_order));

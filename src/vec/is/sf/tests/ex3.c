@@ -29,10 +29,11 @@ int main(int argc, char **argv)
   if (isreplace == PETSC_TRUE) {
     op        = MPI_REPLACE;
     mpiopname = "MPI_REPLACE";
-  } else if (issum == PETSC_TRUE) {
+  } else {
+    PetscCheck(issum == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Unsupported argument (%s) to -op, which must be 'replace' or 'sum'", opname);
     op        = MPIU_SUM;
     mpiopname = "MPI_SUM";
-  } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Unsupported argument (%s) to -op, which must be 'replace' or 'sum'", opname);
+  }
 
   PetscCall(VecCreate(PETSC_COMM_WORLD, &x));
   PetscCall(VecSetFromOptions(x));

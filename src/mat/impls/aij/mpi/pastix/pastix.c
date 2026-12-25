@@ -74,8 +74,10 @@ static PetscErrorCode MatConvertToSPM(Mat A, MatReuse reuse, Mat_Pastix *pastix)
   else A_aij = A;
 
   if (ismpiaij == PETSC_TRUE || ismpisbaij == PETSC_TRUE) PetscCall(MatMPIAIJGetLocalMat(A_aij, MAT_INITIAL_MATRIX, &A_loc));
-  else if (isseqaij == PETSC_TRUE || isseqsbaij == PETSC_TRUE) A_loc = A_aij;
-  else SETERRQ(PetscObjectComm((PetscObject)A_aij), PETSC_ERR_SUP, "Not for type %s", ((PetscObject)A)->type_name);
+  else {
+    PetscCheck(isseqaij == PETSC_TRUE || isseqsbaij == PETSC_TRUE, PetscObjectComm((PetscObject)A_aij), PETSC_ERR_SUP, "Not for type %s", ((PetscObject)A)->type_name);
+    A_loc = A_aij;
+  }
 
   /* Use getRowIJ and the trick CSC/CSR instead of GetColumnIJ for performance */
   PetscCall(MatGetRowIJ(A_loc, 0, PETSC_FALSE, PETSC_FALSE, &n, &row, &col, &flag));

@@ -392,11 +392,8 @@ PetscErrorCode DMCoarsen_ShellDA(DM dm, MPI_Comm comm, DM *dmc)
   PetscFunctionBeginUser;
   *dmc = NULL;
   PetscCall(DMGetCoarseDM(dm, dmc));
-  if (*dmc == NULL) {
-    SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "The coarse DM should never be NULL. The DM hierarchy should have already been defined");
-  } else {
-    PetscCall(PetscObjectReference((PetscObject)*dmc));
-  }
+  PetscCheck(*dmc != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "The coarse DM should never be NULL. The DM hierarchy should have already been defined");
+  PetscCall(PetscObjectReference((PetscObject)*dmc));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -508,8 +505,10 @@ PetscErrorCode DMFieldScatter_ShellDA(DM dmf_shell, Vec x, ScatterMode mode, DM 
   PetscCall(DMShellGetContext(dmf_shell, &dmf));
   if (dmc_shell != NULL) PetscCall(DMShellGetContext(dmc_shell, &dmc));
   if (mode == SCATTER_FORWARD) PetscCall(DMShellDAFieldScatter_Forward(dmf, x, dmc, xc));
-  else if (mode == SCATTER_REVERSE) PetscCall(DMShellDAFieldScatter_Reverse(dmf, x, dmc, xc));
-  else SETERRQ(PetscObjectComm((PetscObject)dmf_shell), PETSC_ERR_SUP, "Only mode = SCATTER_FORWARD, SCATTER_REVERSE supported");
+  else {
+    PetscCheck(mode == SCATTER_REVERSE, PetscObjectComm((PetscObject)dmf_shell), PETSC_ERR_SUP, "Only mode = SCATTER_FORWARD, SCATTER_REVERSE supported");
+    PetscCall(DMShellDAFieldScatter_Reverse(dmf, x, dmc, xc));
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -521,8 +520,7 @@ PetscErrorCode DMStateScatter_ShellDA(DM dmf_shell, ScatterMode mode, DM dmc_she
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dmf_shell), &size_f));
   if (dmc_shell != NULL) PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dmc_shell), &size_c));
   if (mode == SCATTER_FORWARD) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dmf_shell), "User supplied state scatter (fine [size %d]-> coarse [size %d])\n", (int)size_f, (int)size_c));
-  else if (mode == SCATTER_REVERSE) {
-  } else SETERRQ(PetscObjectComm((PetscObject)dmf_shell), PETSC_ERR_SUP, "Only mode = SCATTER_FORWARD, SCATTER_REVERSE supported");
+  else PetscCheck(mode == SCATTER_REVERSE, PetscObjectComm((PetscObject)dmf_shell), PETSC_ERR_SUP, "Only mode = SCATTER_FORWARD, SCATTER_REVERSE supported");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

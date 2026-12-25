@@ -28,8 +28,10 @@ static PetscErrorCode PetscTestOwnership(const char fname[], char mode, uid_t fu
   PetscFunctionBegin;
   if (mode == 'r') m = R_OK;
   else if (mode == 'w') m = W_OK;
-  else if (mode == 'x') m = X_OK;
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Mode must be one of r, w, or x");
+  else {
+    PetscCheck(mode == 'x', PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Mode must be one of r, w, or x");
+    m = X_OK;
+  }
   #if PetscDefined(HAVE_ACCESS)
   if (!access(fname, m)) {
     PetscCall(PetscInfo(NULL, "System call access() succeeded on file %s\n", fname));

@@ -136,27 +136,26 @@ static PetscErrorCode MatMKLPardiso_Convert_seqbaij(Mat A, PetscBool sym, MatReu
   PetscInt     bs = A->rmap->bs, i;
 
   PetscFunctionBegin;
-  if (sym == PETSC_FALSE) {
-    *v = aa->a;
-    if (bs == 1) { /* already in the correct format */
-      /* though PetscInt and INT_TYPE are of the same size since they are defined differently the Intel compiler requires a cast */
-      *r    = (INT_TYPE *)aa->i;
-      *c    = (INT_TYPE *)aa->j;
-      *nnz  = (INT_TYPE)aa->nz;
-      *free = PETSC_FALSE;
-      PetscFunctionReturn(PETSC_SUCCESS);
-    } else if (reuse == MAT_INITIAL_MATRIX) {
-      PetscInt  m = A->rmap->n, nz = aa->nz;
-      PetscInt *row, *col;
-      PetscCall(PetscMalloc2(m + 1, &row, nz, &col));
-      for (i = 0; i < m + 1; i++) row[i] = aa->i[i] + 1;
-      for (i = 0; i < nz; i++) col[i] = aa->j[i] + 1;
-      *r   = (INT_TYPE *)row;
-      *c   = (INT_TYPE *)col;
-      *nnz = (INT_TYPE)nz;
-    }
-    *free = PETSC_TRUE;
-  } else SETERRQ(PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "This should not happen");
+  PetscCheck(sym == PETSC_FALSE, PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "This should not happen");
+  *v = aa->a;
+  if (bs == 1) { /* already in the correct format */
+    /* though PetscInt and INT_TYPE are of the same size since they are defined differently the Intel compiler requires a cast */
+    *r    = (INT_TYPE *)aa->i;
+    *c    = (INT_TYPE *)aa->j;
+    *nnz  = (INT_TYPE)aa->nz;
+    *free = PETSC_FALSE;
+    PetscFunctionReturn(PETSC_SUCCESS);
+  } else if (reuse == MAT_INITIAL_MATRIX) {
+    PetscInt  m = A->rmap->n, nz = aa->nz;
+    PetscInt *row, *col;
+    PetscCall(PetscMalloc2(m + 1, &row, nz, &col));
+    for (i = 0; i < m + 1; i++) row[i] = aa->i[i] + 1;
+    for (i = 0; i < nz; i++) col[i] = aa->j[i] + 1;
+    *r   = (INT_TYPE *)row;
+    *c   = (INT_TYPE *)col;
+    *nnz = (INT_TYPE)nz;
+  }
+  *free = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1003,8 +1002,10 @@ PETSC_EXTERN PetscErrorCode MatGetFactor_aij_mkl_pardiso(Mat A, MatFactorType ft
     B->factortype                  = MAT_FACTOR_CHOLESKY;
     if (isSeqAIJ == PETSC_TRUE) mat_mkl_pardiso->Convert = MatMKLPardiso_Convert_seqaij;
     else if (isSeqBAIJ == PETSC_TRUE) mat_mkl_pardiso->Convert = MatMKLPardiso_Convert_seqbaij;
-    else if (isSeqSBAIJ == PETSC_TRUE) mat_mkl_pardiso->Convert = MatMKLPardiso_Convert_seqsbaij;
-    else SETERRQ(PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "No support for PARDISO CHOLESKY with %s format", ((PetscObject)A)->type_name);
+    else {
+      PetscCheck(isSeqSBAIJ == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "No support for PARDISO CHOLESKY with %s format", ((PetscObject)A)->type_name);
+      mat_mkl_pardiso->Convert = MatMKLPardiso_Convert_seqsbaij;
+    }
 
     mat_mkl_pardiso->needsym = PETSC_TRUE;
 #if !PetscDefined(USE_COMPLEX)

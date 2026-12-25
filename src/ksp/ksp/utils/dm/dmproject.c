@@ -729,13 +729,14 @@ PetscErrorCode DMSwarmProjectFields(DM sw, DM dm, PetscInt nfields, const char *
       PetscCheck(gfield[f]->bs == 1, comm, PETSC_ERR_SUP, "Projection only valid for fields with block size = 1");
     }
     PetscCall(DMSwarmProjectFields_DA_Internal(sw, dm, nfields, gfield, fields, mode));
-  } else if (isPlex == PETSC_TRUE) {
+  } else {
     PetscInt Nf;
 
+    PetscCheck(isPlex == PETSC_TRUE, PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Only supported for cell DMs of type DMDA and DMPLEX");
     PetscCall(DMGetNumFields(dm, &Nf));
     PetscCheck(Nf == nfields, comm, PETSC_ERR_ARG_WRONG, "Number of DM fields %" PetscInt_FMT " != %" PetscInt_FMT " number of requested Swarm fields", Nf, nfields);
     PetscCall(DMSwarmProjectFields_Plex_Internal(sw, dm, nfields, fieldnames, fields[0], mode));
-  } else SETERRQ(PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Only supported for cell DMs of type DMDA and DMPLEX");
+  }
 
   PetscCall(PetscFree(gfield));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -871,19 +872,17 @@ PetscErrorCode DMSwarmProjectGradientFields(DM sw, DM dm, PetscInt nfields, cons
 {
   PetscBool isPlex;
   MPI_Comm  comm;
+  PetscInt  Nf;
 
   PetscFunctionBegin;
   DMSWARMPICVALID(sw);
   PetscCall(PetscObjectGetComm((PetscObject)sw, &comm));
   if (dm == NULL) PetscCall(DMSwarmGetCellDM(sw, &dm));
   PetscCall(PetscObjectTypeCompare((PetscObject)dm, DMPLEX, &isPlex));
-  if (isPlex == PETSC_TRUE) {
-    PetscInt Nf;
-
-    PetscCall(DMGetNumFields(dm, &Nf));
-    PetscCheck(Nf == nfields, comm, PETSC_ERR_ARG_WRONG, "Number of DM fields %" PetscInt_FMT " != %" PetscInt_FMT " number of requested Swarm fields", Nf, nfields);
-    PetscCall(DMSwarmProjectGradientFields_Plex_Internal(sw, dm, nfields, fieldnames, fields[0], mode));
-  } else SETERRQ(PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Only supported for cell DMs of type DMPLEX");
+  PetscCheck(isPlex == PETSC_TRUE, PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Only supported for cell DMs of type DMPLEX");
+  PetscCall(DMGetNumFields(dm, &Nf));
+  PetscCheck(Nf == nfields, comm, PETSC_ERR_ARG_WRONG, "Number of DM fields %" PetscInt_FMT " != %" PetscInt_FMT " number of requested Swarm fields", Nf, nfields);
+  PetscCall(DMSwarmProjectGradientFields_Plex_Internal(sw, dm, nfields, fieldnames, fields[0], mode));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

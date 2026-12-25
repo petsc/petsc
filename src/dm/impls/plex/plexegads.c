@@ -869,10 +869,11 @@ PetscErrorCode DMPlexCreateGeom_Internal(MPI_Comm comm, ego context, ego model, 
         }
         if (Ner == 2) Nc = 2;
         else if (Ner == 3) Nc = 4;
-        else if (Ner == 4) {
+        else {
+          PetscCheck(Ner == 4, PETSC_COMM_SELF, PETSC_ERR_SUP, "Cannot support loop with %d edges", Ner);
           Nc = 8;
           ++numQuads;
-        } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Cannot support loop with %d edges", Ner);
+        }
         numCells += Nc;
         newCells += Nc - 1;
         maxCorners = PetscMax(Ner * 2 + 1, maxCorners);
@@ -1085,13 +1086,14 @@ PetscErrorCode DMPlexCreateGeom_Internal(MPI_Comm comm, ego context, ego model, 
               cone[nc - 1] = tmp;
               cone[nc++]   = points[1];
               if (cone[0] != points[2]) cone[nc++] = points[2];
-            } else if (cone[nc - 3] == points[2]) {
+            } else {
+              PetscCheck(cone[nc - 3] == points[2], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Edge %d does not match its predecessor", eid);
               tmp          = cone[nc - 3];
               cone[nc - 3] = cone[nc - 1];
               cone[nc - 1] = tmp;
               cone[nc++]   = points[1];
               if (cone[0] != points[0]) cone[nc++] = points[0];
-            } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Edge %d does not match its predecessor", eid);
+            }
           }
         }
         PetscCheck(nc == 2 * Ner, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Number of corners %" PetscInt_FMT " != %" PetscInt_FMT, nc, 2 * Ner);

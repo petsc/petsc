@@ -194,8 +194,10 @@ PetscErrorCode PCTFS_ivec_non_uniform(PetscInt *arg1, PetscInt *arg2, PetscInt n
     else if (type == GL_B_AND) PetscCall(PCTFS_ivec_and(arg1, arg2, j));
     else if (type == GL_L_XOR) PetscCall(PCTFS_ivec_lxor(arg1, arg2, j));
     else if (type == GL_L_OR) PetscCall(PCTFS_ivec_lor(arg1, arg2, j));
-    else if (type == GL_L_AND) PetscCall(PCTFS_ivec_land(arg1, arg2, j));
-    else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "unrecognized type passed to PCTFS_ivec_non_uniform()!");
+    else {
+      PetscCheck(type == GL_L_AND, PETSC_COMM_SELF, PETSC_ERR_PLIB, "unrecognized type passed to PCTFS_ivec_non_uniform()!");
+      PetscCall(PCTFS_ivec_land(arg1, arg2, j));
+    }
 
     arg1 += j;
     arg2 += j;
@@ -534,10 +536,11 @@ PetscErrorCode PCTFS_SMI_sort(void *ar1, void *ar2, PetscInt size, PetscInt type
   if (type == SORT_INTEGER) {
     if (ar2 != NULL) PetscCall(PCTFS_ivec_sort_companion((PetscInt *)ar1, (PetscInt *)ar2, size));
     else PetscCall(PCTFS_ivec_sort((PetscInt *)ar1, size));
-  } else if (type == SORT_INT_PTR) {
+  } else {
+    PetscCheck(type == SORT_INT_PTR, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCTFS_SMI_sort only does SORT_INTEGER!");
     if (ar2 != NULL) PetscCall(PCTFS_ivec_sort_companion_hack((PetscInt *)ar1, (PetscInt **)ar2, size));
     else PetscCall(PCTFS_ivec_sort((PetscInt *)ar1, size));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "PCTFS_SMI_sort only does SORT_INTEGER!");
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -706,8 +709,10 @@ static PetscErrorCode PCTFS_rvec_non_uniform(PetscScalar *arg1, PetscScalar *arg
     else if (type == GL_ADD) PetscCall(PCTFS_rvec_add(arg1, arg2, j));
     else if (type == GL_MAX_ABS) PetscCall(PCTFS_rvec_max_abs(arg1, arg2, j));
     else if (type == GL_MIN_ABS) PetscCall(PCTFS_rvec_min_abs(arg1, arg2, j));
-    else if (type == GL_EXISTS) PetscCall(PCTFS_rvec_exists(arg1, arg2, j));
-    else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "unrecognized type passed to PCTFS_rvec_non_uniform()!");
+    else {
+      PetscCheck(type == GL_EXISTS, PETSC_COMM_SELF, PETSC_ERR_PLIB, "unrecognized type passed to PCTFS_rvec_non_uniform()!");
+      PetscCall(PCTFS_rvec_exists(arg1, arg2, j));
+    }
 
     arg1 += j;
     arg2 += j;

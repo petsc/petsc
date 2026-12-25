@@ -249,8 +249,11 @@ static PetscErrorCode SNESLineSearchApply_BT(SNESLineSearch linesearch)
           if (a == 0.0) lambdatemp = -initslope / (2.0 * b);
           else lambdatemp = (-b + PetscSqrtReal(d)) / (3.0 * a);
         } else if (linesearch->order == SNES_LINESEARCH_ORDER_QUADRATIC) lambdatemp = -initslope * PetscSqr(lambda) / (2.0 * (g - f - lambda * initslope));
-        else if (linesearch->order == SNES_LINESEARCH_ORDER_LINEAR) /* Just backtrack */ lambdatemp = .5 * lambda;
-        else SETERRQ(PetscObjectComm((PetscObject)linesearch), PETSC_ERR_SUP, "Line search order %" PetscInt_FMT " for type bt", linesearch->order);
+        else {
+          PetscCheck(linesearch->order == SNES_LINESEARCH_ORDER_LINEAR, PetscObjectComm((PetscObject)linesearch), PETSC_ERR_SUP, "Line search order %" PetscInt_FMT " for type bt", linesearch->order);
+          /* Just backtrack */
+          lambdatemp = .5 * lambda;
+        }
         lambdaprev = lambda;
         gprev      = g;
 

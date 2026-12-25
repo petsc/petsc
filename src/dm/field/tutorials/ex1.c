@@ -301,9 +301,10 @@ int main(int argc, char **argv)
       PetscCall(DMFieldCreateDS(dm, 0, fieldvec, &field));
       PetscCall(VecDestroy(&fieldvec));
     }
-  } else if (isda == PETSC_TRUE) {
+  } else {
     PetscScalar *cv;
 
+    PetscCheck(isda == PETSC_TRUE, comm, PETSC_ERR_SUP, "This test does not run for DM type %s", type);
     switch (dim) {
     case 1:
       PetscCall(DMDACreate1d(comm, DM_BOUNDARY_NONE, 3, 1, 1, NULL, &dm));
@@ -327,7 +328,7 @@ int main(int argc, char **argv)
     PetscCall(DMFieldCreateDA(dm, nc, cv, &field));
     PetscCall(PetscFree(cv));
     PetscCall(PetscDTGaussTensorQuadrature(dim, 1, pointsPerEdge, -1.0, 1.0, &quad));
-  } else SETERRQ(comm, PETSC_ERR_SUP, "This test does not run for DM type %s", type);
+  }
 
   PetscCall(PetscObjectSetName((PetscObject)dm, "mesh"));
   PetscCall(DMViewFromOptions(dm, NULL, "-dm_view"));

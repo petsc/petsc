@@ -89,6 +89,7 @@ PETSC_EXTERN PetscErrorCode PetscViennaCLInit()
       PetscCall(PetscStrcasecmp(string, "opencl", &flg_opencl));
       PetscCall(PetscStrcasecmp(string, "openmp", &flg_openmp));
 
+      PetscCheck(flg_openmp == PETSC_TRUE || (PetscDefined(HAVE_CUDA) && flg_cuda == PETSC_TRUE) || (PetscDefined(HAVE_OPENCL) && flg_opencl == PETSC_TRUE), PETSC_COMM_SELF, PETSC_ERR_LIB, "Unknown or unavailable ViennaCL backend %s. Use -viennacl_view to list available backends", string);
       /* A default (sequential) CPU backend is always available - even if OpenMP is not enabled. */
       if (flg_openmp == PETSC_TRUE) viennacl::backend::default_memory_type(viennacl::MAIN_MEMORY);
 #if PetscDefined(HAVE_CUDA)
@@ -97,7 +98,6 @@ PETSC_EXTERN PetscErrorCode PetscViennaCLInit()
 #if PetscDefined(HAVE_OPENCL)
       else if (flg_opencl == PETSC_TRUE) viennacl::backend::default_memory_type(viennacl::OPENCL_MEMORY);
 #endif
-      else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, "ViennaCL error: Backend not recognized or available: %s.\n Pass -viennacl_view to see available backends for ViennaCL.", string);
     } catch (std::exception const &ex) {
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, "ViennaCL error: %s", ex.what());
     }

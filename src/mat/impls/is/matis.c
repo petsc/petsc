@@ -118,10 +118,11 @@ static PetscErrorCode MatGetNonzeroColumnsLocal_Private(Mat PT, IS *cis)
     Po     = NULL;
     garray = NULL;
   } else if (ismpiaij == PETSC_TRUE) PetscCall(MatMPIAIJGetSeqAIJ(PT, &Pd, &Po, &garray));
-  else if (ismpibaij == PETSC_TRUE) {
+  else {
+    PetscCheck(ismpibaij == PETSC_TRUE, comm, PETSC_ERR_SUP, "Not for matrix type %s", ((PetscObject)PT)->type_name);
     PetscCall(MatMPIBAIJGetSeqBAIJ(PT, &Pd, &Po, &garray));
     PetscCall(MatGetBlockSize(PT, &bs));
-  } else SETERRQ(comm, PETSC_ERR_SUP, "Not for matrix type %s", ((PetscObject)PT)->type_name);
+  }
 
   /* identify any null columns in Pd or Po */
   /* We use a tolerance comparison since it may happen that, with geometric multigrid,
@@ -587,8 +588,10 @@ static PetscErrorCode MatMPIXAIJComputeLocalToGlobalMapping_Private(Mat A, ISLoc
       if (*l2g != NULL) PetscFunctionReturn(PETSC_SUCCESS);
     }
     if (ismpiaij == PETSC_TRUE) PetscCall(MatMPIAIJGetSeqAIJ(A, &Ad, &Ao, &garray));
-    else if (ismpibaij == PETSC_TRUE) PetscCall(MatMPIBAIJGetSeqBAIJ(A, &Ad, &Ao, &garray));
-    else SETERRQ(comm, PETSC_ERR_SUP, "Type %s", ((PetscObject)A)->type_name);
+    else {
+      PetscCheck(ismpibaij == PETSC_TRUE, comm, PETSC_ERR_SUP, "Type %s", ((PetscObject)A)->type_name);
+      PetscCall(MatMPIBAIJGetSeqBAIJ(A, &Ad, &Ao, &garray));
+    }
     if (A->rmap->n) {
       PetscInt dc, oc, stc, *aux;
 
@@ -694,11 +697,12 @@ PETSC_INTERN PetscErrorCode MatConvert_XAIJ_IS(Mat A, MatType type, MatReuse reu
   if (ismpiaij == PETSC_TRUE) {
     cbs = 1; /* We cannot guarantee the off-process matrix will respect the column block size */
     PetscCall(MatMPIAIJGetSeqAIJ(A, &Ad, &Ao, &garray));
-  } else if (ismpibaij == PETSC_TRUE) {
+  } else {
+    PetscCheck(ismpibaij == PETSC_TRUE, comm, PETSC_ERR_SUP, "Type %s", ((PetscObject)A)->type_name);
     PetscCall(MatMPIBAIJGetSeqBAIJ(A, &Ad, &Ao, &garray));
     PetscCall(MatConvert(Ad, MATSEQAIJ, MAT_INITIAL_MATRIX, &Ad));
     PetscCall(MatConvert(Ao, MATSEQAIJ, MAT_INITIAL_MATRIX, &Ao));
-  } else SETERRQ(comm, PETSC_ERR_SUP, "Type %s", ((PetscObject)A)->type_name);
+  }
   PetscCall(MatSeqAIJGetArray(Ad, &dd));
   PetscCall(MatSeqAIJGetArray(Ao, &od));
 

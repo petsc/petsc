@@ -2396,8 +2396,10 @@ static PetscErrorCode DMPlexCreateHypercubicMesh_Internal(DM dm, PetscInt dim, c
         else if (rvert[d] < 0) rvert[d] = rvertices[d] - 1 + rvert[d];     // Wrap around at the bottom
         else if (rvert[d] >= edges[d]) rvert[d] = rvert[d] - edges[d] + 1; // Wrap around at the top
         else if (diff == -1) rvert[d] = rvertices[d] - 1 + (vert[d] - overlap);
-        else if (diff == 1) rvert[d] = (vertices[d] - vert[d] - 1) + overlap;
-        else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Process distance %" PetscInt_FMT " in direction %" PetscInt_FMT " should not be possible", diff, d);
+        else {
+          PetscCheck(diff == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Process distance %" PetscInt_FMT " in direction %" PetscInt_FMT " should not be possible", diff, d);
+          rvert[d] = (vertices[d] - vert[d] - 1) + overlap;
+        }
       }
       remotes[Nl2].index = TupleToIndex_Private(dim, rvertices, rvert) + rnumCells;
       if (debug) PetscCall(PetscSynchronizedPrintf(comm, "Shared Vertex %" PetscInt_FMT " (%" PetscInt_FMT ", %" PetscInt_FMT ")\n", leaves[Nl2], remotes[Nl2].rank, remotes[Nl2].index));
@@ -7586,8 +7588,10 @@ PetscErrorCode DMPlexCreateFromFile(MPI_Comm comm, const char filename[], const 
     }
   } else if (isCV == PETSC_TRUE) PetscCall(DMPlexCreateCellVertexFromFile(comm, filename, interpolate, dm));
   else if (isSTL == PETSC_TRUE) PetscCall(DMPlexCreateSTLFromFile(comm, filename, interpolate, dm));
-  else if (isSHP == PETSC_TRUE) PetscCall(DMPlexCreateShapefileFromFile(comm, filename, dm));
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot load file %s: unrecognized extension", filename);
+  else {
+    PetscCheck(isSHP == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot load file %s: unrecognized extension", filename);
+    PetscCall(DMPlexCreateShapefileFromFile(comm, filename, dm));
+  }
   PetscCall(PetscStrlen(plexname, &len));
   if (len) PetscCall(PetscObjectSetName((PetscObject)*dm, plexname));
   PetscCall(PetscLogEventEnd(DMPLEX_CreateFromFile, 0, 0, 0, 0));

@@ -821,11 +821,12 @@ PetscErrorCode MatCreateSchurComplementPmat(Mat A00, Mat A01, Mat A10, Mat A11, 
       PetscCall(VecReciprocal(diag));
       PetscCall(MatDiagonalScale(AdB, diag, NULL));
       PetscCall(VecDestroy(&diag));
-    } else if (ainvtype == MAT_SCHUR_COMPLEMENT_AINV_BLOCK_DIAG) {
+    } else {
       Mat      A00_inv;
       MatType  type;
       MPI_Comm comm;
 
+      PetscCheck(ainvtype == MAT_SCHUR_COMPLEMENT_AINV_BLOCK_DIAG, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unknown MatSchurComplementAinvType: %d", ainvtype);
       PetscCall(PetscObjectGetComm((PetscObject)A00, &comm));
       PetscCall(MatGetType(A00, &type));
       PetscCall(MatCreate(comm, &A00_inv));
@@ -833,7 +834,7 @@ PetscErrorCode MatCreateSchurComplementPmat(Mat A00, Mat A01, Mat A10, Mat A11, 
       PetscCall(MatInvertBlockDiagonalMat(A00, A00_inv));
       PetscCall(MatMatMult(A00_inv, A01, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &AdB));
       PetscCall(MatDestroy(&A00_inv));
-    } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unknown MatSchurComplementAinvType: %d", ainvtype);
+    }
     /* Cannot really reuse Sp in MatMatMult() because of MatAYPX() -->
          MatAXPY() --> MatHeaderReplace() --> MatDestroy_XXX_MatMatMult()  */
     if (preuse == MAT_REUSE_MATRIX) PetscCall(MatDestroy(Sp));

@@ -222,21 +222,20 @@ PetscErrorCode MatConvertFrom_Shell(Mat A, MatType newtype, MatReuse reuse, Mat 
   PetscFunctionBegin;
   PetscCall(PetscStrcmp(newtype, MATSHELL, &flg));
   PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only conversion to MATSHELL");
-  if (reuse == MAT_INITIAL_MATRIX) {
-    PetscCall(PetscObjectReference((PetscObject)A));
-    PetscCall(MatCreateShell(PetscObjectComm((PetscObject)A), A->rmap->n, A->cmap->n, A->rmap->N, A->cmap->N, A, &M));
-    PetscCall(MatSetBlockSizesFromMats(M, A, A));
-    PetscCall(MatShellSetOperation(M, MATOP_MULT, (PetscErrorCodeFn *)MatMult_CF));
-    PetscCall(MatShellSetOperation(M, MATOP_MULT_TRANSPOSE, (PetscErrorCodeFn *)MatMultTranspose_CF));
-    PetscCall(MatShellSetOperation(M, MATOP_GET_DIAGONAL, (PetscErrorCodeFn *)MatGetDiagonal_CF));
-    PetscCall(MatShellSetOperation(M, MATOP_DESTROY, (PetscErrorCodeFn *)MatDestroy_CF));
-    PetscCall(PetscObjectComposeFunction((PetscObject)M, "MatProductSetFromOptions_anytype_C", MatProductSetFromOptions_CF));
-    PetscCall(PetscFree(M->defaultvectype));
-    PetscCall(PetscStrallocpy(A->defaultvectype, &M->defaultvectype));
+  PetscCheck(reuse == MAT_INITIAL_MATRIX, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not implemented");
+  PetscCall(PetscObjectReference((PetscObject)A));
+  PetscCall(MatCreateShell(PetscObjectComm((PetscObject)A), A->rmap->n, A->cmap->n, A->rmap->N, A->cmap->N, A, &M));
+  PetscCall(MatSetBlockSizesFromMats(M, A, A));
+  PetscCall(MatShellSetOperation(M, MATOP_MULT, (PetscErrorCodeFn *)MatMult_CF));
+  PetscCall(MatShellSetOperation(M, MATOP_MULT_TRANSPOSE, (PetscErrorCodeFn *)MatMultTranspose_CF));
+  PetscCall(MatShellSetOperation(M, MATOP_GET_DIAGONAL, (PetscErrorCodeFn *)MatGetDiagonal_CF));
+  PetscCall(MatShellSetOperation(M, MATOP_DESTROY, (PetscErrorCodeFn *)MatDestroy_CF));
+  PetscCall(PetscObjectComposeFunction((PetscObject)M, "MatProductSetFromOptions_anytype_C", MatProductSetFromOptions_CF));
+  PetscCall(PetscFree(M->defaultvectype));
+  PetscCall(PetscStrallocpy(A->defaultvectype, &M->defaultvectype));
 #if PetscDefined(HAVE_DEVICE)
-    PetscCall(MatBindToCPU(M, A->boundtocpu));
+  PetscCall(MatBindToCPU(M, A->boundtocpu));
 #endif
-    *B = M;
-  } else SETERRQ(PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not implemented");
+  *B = M;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

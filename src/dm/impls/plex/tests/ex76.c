@@ -89,9 +89,7 @@ static PetscErrorCode SetConstantMetricVertices(DM dm, Vec metric, const PetscSc
       PetscInt t = 0;
       for (PetscInt i = 0; i < 3; i++)
         for (PetscInt j = 0; j < 3; j++) lptr[off + t++] = M[i][j];
-    } else if (dof > 0) {
-      SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected dof count %" PetscInt_FMT, dof);
-    }
+    } else PetscCheck(dof <= 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Unexpected dof count %" PetscInt_FMT, dof);
   }
 
   PetscCall(VecRestoreArray(loc, &lptr));

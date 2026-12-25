@@ -406,8 +406,10 @@ PetscErrorCode DMDAGetElements(DM dm, PetscInt *nel, PetscInt *nen, const PetscI
     *e   = NULL;
   } else if (dim == 1) PetscCall(DMDAGetElements_1D(dm, nel, nen, e));
   else if (dim == 2) PetscCall(DMDAGetElements_2D(dm, nel, nen, e));
-  else if (dim == 3) PetscCall(DMDAGetElements_3D(dm, nel, nen, e));
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "DMDA dimension not 1, 2, or 3, it is %" PetscInt_FMT, dim);
+  else {
+    PetscCheck(dim == 3, PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "DMDA dimension not 1, 2, or 3, it is %" PetscInt_FMT, dim);
+    PetscCall(DMDAGetElements_3D(dm, nel, nen, e));
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -130,6 +130,7 @@ static PetscErrorCode PetscSpaceView_Tensor(PetscSpace sp, PetscViewer viewer)
 static PetscErrorCode PetscSpaceSetUp_Tensor(PetscSpace sp)
 {
   PetscSpace_Tensor *tens = (PetscSpace_Tensor *)sp->data;
+  PetscSpace         s0   = NULL;
   PetscInt           Nc, Nv, Ns, deg, maxDeg, Ncprod;
   PetscBool          uniform = PETSC_TRUE;
 
@@ -142,94 +143,89 @@ static PetscErrorCode PetscSpaceSetUp_Tensor(PetscSpace sp)
     Ns = Nv;
     PetscCall(PetscSpaceTensorSetNumSubspaces(sp, Ns));
   }
-  if (!Ns) {
-    SETERRQ(PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_OUTOFRANGE, "Cannot have zero subspaces");
-  } else {
-    PetscSpace s0 = NULL;
+  PetscCheck(Ns, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_OUTOFRANGE, "Cannot have zero subspaces");
+  PetscCheck(Nv <= 0 || Ns <= Nv, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_OUTOFRANGE, "Cannot have a tensor space with %" PetscInt_FMT " subspaces over %" PetscInt_FMT " variables", Ns, Nv);
+  PetscCall(PetscSpaceTensorGetSubspace(sp, 0, &s0));
+  for (PetscInt i = 1; i < Ns; i++) {
+    PetscSpace si;
 
-    PetscCheck(Nv <= 0 || Ns <= Nv, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_OUTOFRANGE, "Cannot have a tensor space with %" PetscInt_FMT " subspaces over %" PetscInt_FMT " variables", Ns, Nv);
-    PetscCall(PetscSpaceTensorGetSubspace(sp, 0, &s0));
-    for (PetscInt i = 1; i < Ns; i++) {
-      PetscSpace si;
+    PetscCall(PetscSpaceTensorGetSubspace(sp, i, &si));
+    if (si != s0) {
+      uniform = PETSC_FALSE;
+      break;
+    }
+  }
+  if (uniform == PETSC_TRUE) {
+    PetscInt Nvs = Nv / Ns;
+    PetscInt Ncs;
+
+    PetscCheck(Nv % Ns == 0, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONG, "Cannot use %" PetscInt_FMT " uniform subspaces for %" PetscInt_FMT " variable space", Ns, Nv);
+    Ncs = (PetscInt)(PetscPowReal((PetscReal)Nc, 1. / Ns));
+    PetscCheck(Nc % PetscPowInt(Ncs, Ns) == 0, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONG, "Cannot use %" PetscInt_FMT " uniform subspaces for %" PetscInt_FMT " component space", Ns, Nc);
+    if (s0 == NULL) PetscCall(PetscSpaceTensorCreateSubspace(sp, Nvs, Ncs, &s0));
+    else PetscCall(PetscObjectReference((PetscObject)s0));
+    PetscCall(PetscSpaceSetUp(s0));
+    for (PetscInt i = 0; i < Ns; i++) PetscCall(PetscSpaceTensorSetSubspace(sp, i, s0));
+    PetscCall(PetscSpaceDestroy(&s0));
+    Ncprod = PetscPowInt(Ncs, Ns);
+  } else {
+    PetscInt Nvsum = 0;
+
+    Ncprod = 1;
+    for (PetscInt i = 0; i < Ns; i++) {
+      PetscInt   Nvs, Ncs;
+      PetscSpace si = NULL;
 
       PetscCall(PetscSpaceTensorGetSubspace(sp, i, &si));
-      if (si != s0) {
-        uniform = PETSC_FALSE;
-        break;
-      }
+      if (si == NULL) PetscCall(PetscSpaceTensorCreateSubspace(sp, 1, 1, &si));
+      else PetscCall(PetscObjectReference((PetscObject)si));
+      PetscCall(PetscSpaceSetUp(si));
+      PetscCall(PetscSpaceTensorSetSubspace(sp, i, si));
+      PetscCall(PetscSpaceGetNumVariables(si, &Nvs));
+      PetscCall(PetscSpaceGetNumComponents(si, &Ncs));
+      PetscCall(PetscSpaceDestroy(&si));
+
+      Nvsum += Nvs;
+      Ncprod *= Ncs;
     }
-    if (uniform == PETSC_TRUE) {
-      PetscInt Nvs = Nv / Ns;
-      PetscInt Ncs;
 
-      PetscCheck(Nv % Ns == 0, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONG, "Cannot use %" PetscInt_FMT " uniform subspaces for %" PetscInt_FMT " variable space", Ns, Nv);
-      Ncs = (PetscInt)(PetscPowReal((PetscReal)Nc, 1. / Ns));
-      PetscCheck(Nc % PetscPowInt(Ncs, Ns) == 0, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONG, "Cannot use %" PetscInt_FMT " uniform subspaces for %" PetscInt_FMT " component space", Ns, Nc);
-      if (s0 == NULL) PetscCall(PetscSpaceTensorCreateSubspace(sp, Nvs, Ncs, &s0));
-      else PetscCall(PetscObjectReference((PetscObject)s0));
-      PetscCall(PetscSpaceSetUp(s0));
-      for (PetscInt i = 0; i < Ns; i++) PetscCall(PetscSpaceTensorSetSubspace(sp, i, s0));
-      PetscCall(PetscSpaceDestroy(&s0));
-      Ncprod = PetscPowInt(Ncs, Ns);
-    } else {
-      PetscInt Nvsum = 0;
+    PetscCheck(Nvsum == Nv, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONG, "Sum of subspace variables %" PetscInt_FMT " does not equal the number of variables %" PetscInt_FMT, Nvsum, Nv);
+    PetscCheck(Nc % Ncprod == 0, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONG, "Product of subspace components %" PetscInt_FMT " does not divide the number of components %" PetscInt_FMT, Ncprod, Nc);
+  }
+  if (Ncprod != Nc) {
+    PetscInt    Ncopies = Nc / Ncprod;
+    PetscInt    Nv      = sp->Nv;
+    const char *prefix;
+    const char *name;
+    char        subname[PETSC_MAX_PATH_LEN];
+    PetscSpace  subsp;
 
-      Ncprod = 1;
-      for (PetscInt i = 0; i < Ns; i++) {
-        PetscInt   Nvs, Ncs;
-        PetscSpace si = NULL;
+    PetscCall(PetscSpaceCreate(PetscObjectComm((PetscObject)sp), &subsp));
+    PetscCall(PetscObjectGetOptionsPrefix((PetscObject)sp, &prefix));
+    PetscCall(PetscObjectSetOptionsPrefix((PetscObject)subsp, prefix));
+    PetscCall(PetscObjectAppendOptionsPrefix((PetscObject)subsp, "sumcomp_"));
+    if (((PetscObject)sp)->name != NULL) {
+      PetscCall(PetscObjectGetName((PetscObject)sp, &name));
+      PetscCall(PetscSNPrintf(subname, PETSC_MAX_PATH_LEN - 1, "%s sum component", name));
+      PetscCall(PetscObjectSetName((PetscObject)subsp, subname));
+    } else PetscCall(PetscObjectSetName((PetscObject)subsp, "sum component"));
+    PetscCall(PetscSpaceSetType(subsp, PETSCSPACETENSOR));
+    PetscCall(PetscSpaceSetNumVariables(subsp, Nv));
+    PetscCall(PetscSpaceSetNumComponents(subsp, Ncprod));
+    PetscCall(PetscSpaceTensorSetNumSubspaces(subsp, Ns));
+    for (PetscInt i = 0; i < Ns; i++) {
+      PetscSpace ssp;
 
-        PetscCall(PetscSpaceTensorGetSubspace(sp, i, &si));
-        if (si == NULL) PetscCall(PetscSpaceTensorCreateSubspace(sp, 1, 1, &si));
-        else PetscCall(PetscObjectReference((PetscObject)si));
-        PetscCall(PetscSpaceSetUp(si));
-        PetscCall(PetscSpaceTensorSetSubspace(sp, i, si));
-        PetscCall(PetscSpaceGetNumVariables(si, &Nvs));
-        PetscCall(PetscSpaceGetNumComponents(si, &Ncs));
-        PetscCall(PetscSpaceDestroy(&si));
-
-        Nvsum += Nvs;
-        Ncprod *= Ncs;
-      }
-
-      PetscCheck(Nvsum == Nv, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONG, "Sum of subspace variables %" PetscInt_FMT " does not equal the number of variables %" PetscInt_FMT, Nvsum, Nv);
-      PetscCheck(Nc % Ncprod == 0, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONG, "Product of subspace components %" PetscInt_FMT " does not divide the number of components %" PetscInt_FMT, Ncprod, Nc);
+      PetscCall(PetscSpaceTensorGetSubspace(sp, i, &ssp));
+      PetscCall(PetscSpaceTensorSetSubspace(subsp, i, ssp));
     }
-    if (Ncprod != Nc) {
-      PetscInt    Ncopies = Nc / Ncprod;
-      PetscInt    Nv      = sp->Nv;
-      const char *prefix;
-      const char *name;
-      char        subname[PETSC_MAX_PATH_LEN];
-      PetscSpace  subsp;
-
-      PetscCall(PetscSpaceCreate(PetscObjectComm((PetscObject)sp), &subsp));
-      PetscCall(PetscObjectGetOptionsPrefix((PetscObject)sp, &prefix));
-      PetscCall(PetscObjectSetOptionsPrefix((PetscObject)subsp, prefix));
-      PetscCall(PetscObjectAppendOptionsPrefix((PetscObject)subsp, "sumcomp_"));
-      if (((PetscObject)sp)->name != NULL) {
-        PetscCall(PetscObjectGetName((PetscObject)sp, &name));
-        PetscCall(PetscSNPrintf(subname, PETSC_MAX_PATH_LEN - 1, "%s sum component", name));
-        PetscCall(PetscObjectSetName((PetscObject)subsp, subname));
-      } else PetscCall(PetscObjectSetName((PetscObject)subsp, "sum component"));
-      PetscCall(PetscSpaceSetType(subsp, PETSCSPACETENSOR));
-      PetscCall(PetscSpaceSetNumVariables(subsp, Nv));
-      PetscCall(PetscSpaceSetNumComponents(subsp, Ncprod));
-      PetscCall(PetscSpaceTensorSetNumSubspaces(subsp, Ns));
-      for (PetscInt i = 0; i < Ns; i++) {
-        PetscSpace ssp;
-
-        PetscCall(PetscSpaceTensorGetSubspace(sp, i, &ssp));
-        PetscCall(PetscSpaceTensorSetSubspace(subsp, i, ssp));
-      }
-      PetscCall(PetscSpaceSetUp(subsp));
-      PetscCall(PetscSpaceSetType(sp, PETSCSPACESUM));
-      PetscCall(PetscSpaceSumSetNumSubspaces(sp, Ncopies));
-      for (PetscInt i = 0; i < Ncopies; i++) PetscCall(PetscSpaceSumSetSubspace(sp, i, subsp));
-      PetscCall(PetscSpaceDestroy(&subsp));
-      PetscCall(PetscSpaceSetUp(sp));
-      PetscFunctionReturn(PETSC_SUCCESS);
-    }
+    PetscCall(PetscSpaceSetUp(subsp));
+    PetscCall(PetscSpaceSetType(sp, PETSCSPACESUM));
+    PetscCall(PetscSpaceSumSetNumSubspaces(sp, Ncopies));
+    for (PetscInt i = 0; i < Ncopies; i++) PetscCall(PetscSpaceSumSetSubspace(sp, i, subsp));
+    PetscCall(PetscSpaceDestroy(&subsp));
+    PetscCall(PetscSpaceSetUp(sp));
+    PetscFunctionReturn(PETSC_SUCCESS);
   }
   deg    = PETSC_INT_MAX;
   maxDeg = 0;

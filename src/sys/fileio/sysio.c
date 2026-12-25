@@ -256,8 +256,10 @@ PetscErrorCode PetscByteSwap(void *data, PetscDataType pdtype, PetscCount count)
   else if (pdtype == PETSC_FLOAT) PetscCall(PetscByteSwapFloat((float *)data, count));
   else if (pdtype == PETSC_SHORT) PetscCall(PetscByteSwapShort((short *)data, count));
   else if (pdtype == PETSC_LONG) PetscCall(PetscByteSwapLong((long *)data, count));
-  else if (pdtype == PETSC_CHAR) PetscFunctionReturn(PETSC_SUCCESS);
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown type: %d", pdtype);
+  else {
+    PetscCheck(pdtype == PETSC_CHAR, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown type: %d", pdtype);
+    PetscFunctionReturn(PETSC_SUCCESS);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -465,8 +467,10 @@ PetscErrorCode PetscBinaryWrite(int fd, const void *p, PetscCount n, PetscDataTy
   else if (wtype == PETSC_BOOL) m *= sizeof(PetscBool);
   else if (wtype == PETSC_INT64) m *= sizeof(PetscInt64);
   else if (wtype == PETSC_INT32) m *= sizeof(PetscInt32);
-  else if (wtype == PETSC_BIT_LOGICAL) m = PetscBTLength(m) * sizeof(char);
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown type: %d", wtype);
+  else {
+    PetscCheck(wtype == PETSC_BIT_LOGICAL, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown type: %d", wtype);
+    m = PetscBTLength(m) * sizeof(char);
+  }
 
   if (PetscBinaryBigEndian() == PETSC_FALSE) PetscCall(PetscByteSwap((void *)ptmp, wtype, n));
 
@@ -571,8 +575,10 @@ PetscErrorCode PetscBinarySeek(int fd, off_t off, PetscBinarySeekType whence, of
   PetscFunctionBegin;
   if (whence == PETSC_BINARY_SEEK_SET) iwhence = SEEK_SET;
   else if (whence == PETSC_BINARY_SEEK_CUR) iwhence = SEEK_CUR;
-  else if (whence == PETSC_BINARY_SEEK_END) iwhence = SEEK_END;
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown seek location");
+  else {
+    PetscCheck(whence == PETSC_BINARY_SEEK_END, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown seek location");
+    iwhence = SEEK_END;
+  }
 #if PetscDefined(HAVE_LSEEK)
   *offset = lseek(fd, off, iwhence);
 #elif PetscDefined(HAVE__LSEEK)

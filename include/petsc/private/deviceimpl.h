@@ -63,13 +63,11 @@ extern void PetscCheckCompatibleDeviceContexts(T, int, U, int);
       PetscDeviceType pvdt_dtype_ = PetscDeviceTypeCast(dtype); \
       int             pvdt_argno_ = (int)(argno); \
       PetscCheck(((int)pvdt_dtype_ >= (int)PETSC_DEVICE_HOST) && ((int)pvdt_dtype_ <= (int)PETSC_DEVICE_MAX), PETSC_COMM_SELF, PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown PetscDeviceType '%d': Argument #%d", pvdt_dtype_, pvdt_argno_); \
-      if (PetscUnlikely(PetscDeviceConfiguredFor_Internal(pvdt_dtype_) == PETSC_FALSE)) { \
-        PetscCheck((int)pvdt_dtype_ != (int)PETSC_DEVICE_MAX, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Invalid PetscDeviceType '%s': Argument #%d", PetscDeviceTypes[pvdt_dtype_], pvdt_argno_); \
-        SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, \
-                "Not configured for PetscDeviceType '%s': Argument #%d;" \
-                " run configure --help %s for available options", \
-                PetscDeviceTypes[pvdt_dtype_], pvdt_argno_, PetscDeviceTypes[pvdt_dtype_]); \
-      } \
+      PetscCheck((int)pvdt_dtype_ != (int)PETSC_DEVICE_MAX, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Invalid PetscDeviceType '%s': Argument #%d", PetscDeviceTypes[pvdt_dtype_], pvdt_argno_); \
+      PetscCheck(PetscDeviceConfiguredFor_Internal(pvdt_dtype_) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, \
+                 "Not configured for PetscDeviceType '%s': Argument #%d;" \
+                 " run configure --help %s for available options", \
+                 PetscDeviceTypes[pvdt_dtype_], pvdt_argno_, PetscDeviceTypes[pvdt_dtype_]); \
     } while (0)
 
   #define PetscCheckCompatibleDeviceTypes(dtype1, argno1, dtype2, argno2) \

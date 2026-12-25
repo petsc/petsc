@@ -255,7 +255,8 @@ static PetscErrorCode CreateLame(Ctx *ctx)
         PetscCall(DMStagVecSetValuesStencil(ctx->dm_lame, ctx->lame, 1, &pos, &ctx->mu, INSERT_VALUES));
       }
     }
-  } else if (ctx->dim == 3) {
+  } else {
+    PetscCheck(ctx->dim == 3, PetscObjectComm((PetscObject)ctx->dm_velocity), PETSC_ERR_SUP, "Unsupported dim %" PetscInt_FMT, ctx->dim);
     /* Element values */
     for (ez = startz; ez < startz + nz; ++ez) {
       for (ey = starty; ey < starty + ny; ++ey) {
@@ -310,7 +311,7 @@ static PetscErrorCode CreateLame(Ctx *ctx)
         }
       }
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)ctx->dm_velocity), PETSC_ERR_SUP, "Unsupported dim %" PetscInt_FMT, ctx->dim);
+  }
   PetscCall(VecAssemblyBegin(ctx->lame));
   PetscCall(VecAssemblyEnd(ctx->lame));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -546,8 +547,10 @@ static PetscErrorCode UpdateVelocity(const Ctx *ctx, Vec velocity, Vec stress, V
 {
   PetscFunctionBeginUser;
   if (ctx->dim == 2) PetscCall(UpdateVelocity_2d(ctx, velocity, stress, buoyancy));
-  else if (ctx->dim == 3) PetscCall(UpdateVelocity_3d(ctx, velocity, stress, buoyancy));
-  else SETERRQ(PetscObjectComm((PetscObject)ctx->dm_velocity), PETSC_ERR_SUP, "Unsupported dim %" PetscInt_FMT, ctx->dim);
+  else {
+    PetscCheck(ctx->dim == 3, PetscObjectComm((PetscObject)ctx->dm_velocity), PETSC_ERR_SUP, "Unsupported dim %" PetscInt_FMT, ctx->dim);
+    PetscCall(UpdateVelocity_3d(ctx, velocity, stress, buoyancy));
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -816,9 +819,11 @@ static PetscErrorCode DumpVelocity(const Ctx *ctx, Vec velocity, PetscInt timest
   PetscInt ex, ey, ez, startx, starty, startz, nx, ny, nz;
 
   PetscFunctionBeginUser;
-  if (ctx->dim == 2) PetscCall(DMStagCreateCompatibleDMStag(ctx->dm_velocity, 0, 0, 2, 0, &dmVelAvg));      /* 2 dof per element */
-  else if (ctx->dim == 3) PetscCall(DMStagCreateCompatibleDMStag(ctx->dm_velocity, 0, 0, 0, 3, &dmVelAvg)); /* 3 dof per element */
-  else SETERRQ(PetscObjectComm((PetscObject)ctx->dm_velocity), PETSC_ERR_SUP, "Unsupported dim %" PetscInt_FMT, ctx->dim);
+  if (ctx->dim == 2) PetscCall(DMStagCreateCompatibleDMStag(ctx->dm_velocity, 0, 0, 2, 0, &dmVelAvg)); /* 2 dof per element */
+  else {
+    PetscCheck(ctx->dim == 3, PetscObjectComm((PetscObject)ctx->dm_velocity), PETSC_ERR_SUP, "Unsupported dim %" PetscInt_FMT, ctx->dim);
+    PetscCall(DMStagCreateCompatibleDMStag(ctx->dm_velocity, 0, 0, 0, 3, &dmVelAvg)); /* 3 dof per element */
+  }
   PetscCall(DMSetUp(dmVelAvg));
   PetscCall(DMStagSetUniformCoordinatesProduct(dmVelAvg, ctx->xmin, ctx->xmax, ctx->ymin, ctx->ymax, ctx->zmin, ctx->zmax));
   PetscCall(DMCreateGlobalVector(dmVelAvg, &velAvg));
@@ -861,7 +866,8 @@ static PetscErrorCode DumpVelocity(const Ctx *ctx, Vec velocity, PetscInt timest
         PetscCall(DMStagVecSetValuesStencil(dmVelAvg, velAvg, 2, to, valTo, INSERT_VALUES));
       }
     }
-  } else if (ctx->dim == 3) {
+  } else {
+    PetscCheck(ctx->dim == 3, PetscObjectComm((PetscObject)ctx->dm_velocity), PETSC_ERR_SUP, "Unsupported dim %" PetscInt_FMT, ctx->dim);
     for (ez = startz; ez < startz + nz; ++ez) {
       for (ey = starty; ey < starty + ny; ++ey) {
         for (ex = startx; ex < startx + nx; ++ex) {
@@ -921,7 +927,7 @@ static PetscErrorCode DumpVelocity(const Ctx *ctx, Vec velocity, PetscInt timest
         }
       }
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)ctx->dm_velocity), PETSC_ERR_SUP, "Unsupported dim %" PetscInt_FMT, ctx->dim);
+  }
   PetscCall(VecAssemblyBegin(velAvg));
   PetscCall(VecAssemblyEnd(velAvg));
   PetscCall(DMRestoreLocalVector(ctx->dm_velocity, &velocity_local));

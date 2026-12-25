@@ -1174,9 +1174,10 @@ static PetscErrorCode DMPlexComputeAnchorMatrix_Tree_Direct(DM dm, PetscSection 
       PetscCall(PetscFEGetDualSpace(fe, &dspace));
       PetscCall(PetscDualSpaceGetDimension(dspace, &fSize));
       PetscCall(PetscFEGetNumComponents(fe, &Nc));
-    } else if (id == PETSCFV_CLASSID) {
+    } else {
       PetscFV fv = (PetscFV)disc;
 
+      PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm(disc), PETSC_ERR_ARG_UNKNOWN_TYPE, "PetscDS discretization id %d not recognized.", id);
       PetscCall(PetscFVGetNumComponents(fv, &Nc));
       PetscCall(PetscSpaceCreate(PetscObjectComm((PetscObject)fv), &bspace));
       PetscCall(PetscSpaceSetType(bspace, PETSCSPACEPOLYNOMIAL));
@@ -1186,7 +1187,7 @@ static PetscErrorCode DMPlexComputeAnchorMatrix_Tree_Direct(DM dm, PetscSection 
       PetscCall(PetscSpaceSetUp(bspace));
       PetscCall(PetscFVGetDualSpace(fv, &dspace));
       PetscCall(PetscDualSpaceGetDimension(dspace, &fSize));
-    } else SETERRQ(PetscObjectComm(disc), PETSC_ERR_ARG_UNKNOWN_TYPE, "PetscDS discretization id %d not recognized.", id);
+    }
     PetscCall(PetscDualSpaceGetNumDof(dspace, &numDof));
     for (i = 0, maxDof = 0; i <= spdim; i++) maxDof = PetscMax(maxDof, numDof[i]);
     PetscCall(PetscDualSpaceGetSymmetries(dspace, &perms, &flips));

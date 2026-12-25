@@ -863,11 +863,15 @@ PetscErrorCode DMStagMigrateVec(DM dm, Vec vec, DM dmTo, Vec vecTo)
         }
       }
     }
-  } else if (dim == 3) {
-    const PetscInt epr   = stag->nGhost[0] * epe;
-    const PetscInt eprTo = stagTo->nGhost[0] * epeTo;
-    const PetscInt epl   = stag->nGhost[1] * epr;
-    const PetscInt eplTo = stagTo->nGhost[1] * eprTo;
+  } else {
+    PetscInt epr, eprTo, epl, eplTo;
+
+    PetscCheck(dim == 3, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Unsupported dimension %" PetscInt_FMT, dim);
+    epr   = stag->nGhost[0] * epe;
+    eprTo = stagTo->nGhost[0] * epeTo;
+    epl   = stag->nGhost[1] * epr;
+    eplTo = stagTo->nGhost[1] * eprTo;
+
     for (k = offset[2]; k < offset[2] + n[2] + nExtra[2]; ++k) {
       for (j = offset[1]; j < offset[1] + n[1] + nExtra[1]; ++j) {
         for (i = offset[0]; i < offset[0] + n[0] + nExtra[0]; ++i) {
@@ -885,7 +889,7 @@ PetscErrorCode DMStagMigrateVec(DM dm, Vec vec, DM dmTo, Vec vecTo)
         }
       }
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Unsupported dimension %" PetscInt_FMT, dim);
+  }
   PetscCall(VecRestoreArrayRead(vecLocal, &arr));
   PetscCall(VecRestoreArray(vecToLocal, &arrTo));
   PetscCall(DMRestoreLocalVector(dm, &vecLocal));
@@ -1390,8 +1394,10 @@ PetscErrorCode DMStagSetUniformCoordinates(DM dm, PetscReal xmin, PetscReal xmax
   PetscCall(PetscStrcmp(stag->coordinateDMType, DMSTAG, &flg_stag));
   PetscCall(PetscStrcmp(stag->coordinateDMType, DMPRODUCT, &flg_product));
   if (flg_stag == PETSC_TRUE) PetscCall(DMStagSetUniformCoordinatesExplicit(dm, xmin, xmax, ymin, ymax, zmin, zmax));
-  else if (flg_product == PETSC_TRUE) PetscCall(DMStagSetUniformCoordinatesProduct(dm, xmin, xmax, ymin, ymax, zmin, zmax));
-  else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported DM Type %s", stag->coordinateDMType);
+  else {
+    PetscCheck(flg_product == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported DM Type %s", stag->coordinateDMType);
+    PetscCall(DMStagSetUniformCoordinatesProduct(dm, xmin, xmax, ymin, ymax, zmin, zmax));
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

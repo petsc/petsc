@@ -1720,13 +1720,15 @@ static PetscErrorCode MatNorm_MPIAIJKokkos(Mat mat, NormType type, PetscReal *no
     PetscCall(VecNorm(col, NORM_INFINITY, norm));
     PetscCall(VecDestroy(&col));
     PetscCall(PetscLogGpuFlops(nz));
-  } else if (type == NORM_INFINITY) { // max row sum, where a row spans both A and B
+  } else {
+    PetscCheck(type == NORM_INFINITY, comm, PETSC_ERR_SUP, "No support for two norm");
+    // max row sum, where a row spans both A and B
     PetscCall(PetscLogGpuTimeBegin());
     PetscCall(MatSeqAIJKokkosGetMaxRowAbsSum_Private(aij->A, aij->B, norm));
     PetscCall(PetscLogGpuTimeEnd());
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, norm, 1, MPIU_REAL, MPIU_MAX, comm));
     PetscCall(PetscLogGpuFlops(PetscMax(nz - 1, 0)));
-  } else SETERRQ(comm, PETSC_ERR_SUP, "No support for two norm");
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

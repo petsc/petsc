@@ -469,8 +469,10 @@ PetscErrorCode SNESFASCreateCoarseVec(SNES snes, Vec *Xcoarse)
   PetscAssertPointer(Xcoarse, 2);
   fas = (SNES_FAS *)snes->data;
   if (fas->rscale != NULL) PetscCall(VecDuplicate(fas->rscale, Xcoarse));
-  else if (fas->interpolate != NULL) PetscCall(MatCreateVecs(fas->interpolate, Xcoarse, NULL));
-  else SETERRQ(PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Must set rscale or interpolation");
+  else {
+    PetscCheck(fas->interpolate != NULL, PetscObjectComm((PetscObject)snes), PETSC_ERR_ARG_WRONGSTATE, "Must set rscale or interpolation");
+    PetscCall(MatCreateVecs(fas->interpolate, Xcoarse, NULL));
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

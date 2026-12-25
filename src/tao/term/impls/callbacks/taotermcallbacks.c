@@ -62,14 +62,15 @@ static PetscErrorCode TaoTermComputeObjective_Callbacks(TaoTerm term, Vec x, Vec
   PetscFunctionBegin;
   PetscCheckTaoTermCallbacksValid(term, tt, params);
   if (tt->objective != NULL) PetscCallBack(tt->obj_name, (*tt->objective)(tt->tao, x, value, tt->obj_ctx));
-  else if (tt->objectiveandgradient != NULL) {
+  else {
     Vec dummy;
 
+    PetscCheck(tt->objectiveandgradient != NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONGSTATE, "Objective routine not set: call %s", tt->set_obj_name);
     PetscCall(PetscInfo(term, "%s: Duplicating variable vector in order to call func/grad routine\n", ((PetscObject)term)->prefix));
     PetscCall(VecDuplicate(x, &dummy));
     PetscCallBack(tt->objgrad_name, (*tt->objectiveandgradient)(tt->tao, x, value, dummy, tt->objgrad_ctx));
     PetscCall(VecDestroy(&dummy));
-  } else SETERRQ(PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONGSTATE, "Objective routine not set: call %s", tt->set_obj_name);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -80,11 +81,12 @@ static PetscErrorCode TaoTermComputeGradient_Callbacks(TaoTerm term, Vec x, Vec 
   PetscFunctionBegin;
   PetscCheckTaoTermCallbacksValid(term, tt, params);
   if (tt->gradient != NULL) PetscCallBack(tt->grad_name, (*tt->gradient)(tt->tao, x, g, tt->grad_ctx));
-  else if (tt->objectiveandgradient != NULL) {
+  else {
     PetscReal dummy;
 
+    PetscCheck(tt->objectiveandgradient != NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONGSTATE, "Gradient routine not set: call %s", tt->set_grad_name);
     PetscCallBack(tt->objgrad_name, (*tt->objectiveandgradient)(tt->tao, x, &dummy, g, tt->objgrad_ctx));
-  } else SETERRQ(PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONGSTATE, "Gradient routine not set: call %s", tt->set_grad_name);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -95,10 +97,11 @@ static PetscErrorCode TaoTermComputeObjectiveAndGradient_Callbacks(TaoTerm term,
   PetscFunctionBegin;
   PetscCheckTaoTermCallbacksValid(term, tt, params);
   if (tt->objectiveandgradient != NULL) PetscCallBack(tt->objgrad_name, (*tt->objectiveandgradient)(tt->tao, x, value, g, tt->objgrad_ctx));
-  else if (tt->objective != NULL && tt->gradient != NULL) {
+  else {
+    PetscCheck(tt->objective != NULL && tt->gradient != NULL, PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONGSTATE, "Objective/gradient routine not set: call %s", tt->set_objgrad_name);
     PetscCallBack(tt->obj_name, (*tt->objective)(tt->tao, x, value, tt->obj_ctx));
     PetscCallBack(tt->grad_name, (*tt->gradient)(tt->tao, x, g, tt->grad_ctx));
-  } else SETERRQ(PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONGSTATE, "Objective/gradient routine not set: call %s", tt->set_objgrad_name);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

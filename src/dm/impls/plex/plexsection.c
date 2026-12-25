@@ -460,8 +460,10 @@ PetscErrorCode DMCreateLocalSection_Plex(DM dm)
     PetscCall(DMGetField(dm, f, NULL, &obj));
     PetscCall(PetscObjectGetClassId(obj, &id));
     if (id == PETSCFE_CLASSID) isFE[f] = PETSC_TRUE;
-    else if (id == PETSCFV_CLASSID) isFE[f] = PETSC_FALSE;
-    else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
+    else {
+      PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
+      isFE[f] = PETSC_FALSE;
+    }
   }
   /* Allocate boundary point storage for FEM boundaries */
   PetscCall(DMGetNumDS(dm, &Nds));

@@ -325,10 +325,11 @@ static PetscErrorCode PCCompositeSetType_Composite(PC pc, PCCompositeType type)
   } else if (type == PC_COMPOSITE_MULTIPLICATIVE || type == PC_COMPOSITE_SYMMETRIC_MULTIPLICATIVE) {
     pc->ops->apply          = PCApply_Composite_Multiplicative;
     pc->ops->applytranspose = PCApplyTranspose_Composite_Multiplicative;
-  } else if (type == PC_COMPOSITE_SPECIAL) {
+  } else {
+    PetscCheck(type == PC_COMPOSITE_SPECIAL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Unknown composite preconditioner type");
     pc->ops->apply          = PCApply_Composite_Special;
     pc->ops->applytranspose = NULL;
-  } else SETERRQ(PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Unknown composite preconditioner type");
+  }
   jac->type = type;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

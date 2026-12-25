@@ -99,7 +99,8 @@ int main(int argc, char **argv)
       v[p * dim]     = temp;
       v[p * dim + 1] = 0.;
     }
-  } else if (user.dim_inp == 2) {
+  } else {
+    PetscCheck(user.dim_inp == 2, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Do not support dimension %" PetscInt_FMT, dim);
     /*
      Use Box-Muller to sample a distribution of velocities for the maxwellian.
      https://en.wikipedia.org/wiki/Box%E2%80%93Muller_transform
@@ -140,7 +141,7 @@ int main(int argc, char **argv)
     PetscCall(VecDestroy(&subvecvx));
     PetscCall(VecDestroy(&subvecvy));
     PetscCall(VecDestroy(&randVec));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Do not support dimension %" PetscInt_FMT, dim);
+  }
 
   PetscCall(PetscDrawCreate(comm, NULL, "monitor_particle_positions", 0, 0, 400, 300, &positionDraw));
   PetscCall(PetscDrawSetFromOptions(positionDraw));

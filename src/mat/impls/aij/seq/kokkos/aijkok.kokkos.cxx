@@ -642,13 +642,14 @@ static PetscErrorCode MatTranspose_SeqAIJKokkos(Mat A, MatReuse reuse, Mat *B)
       bkok = static_cast<Mat_SeqAIJKokkos *>((*B)->spptr);
       PetscCallCXX(Kokkos::deep_copy(bkok->a_dual.view_device(), internT.values));
       PetscCall(MatSeqAIJKokkosModifyDevice(*B));
-    } else if ((*B)->preallocated == PETSC_TRUE) { /* It is ok for B to be only preallocated, as needed in MatTranspose_MPIAIJ */
-      Mat_SeqAIJ             *bseq = static_cast<Mat_SeqAIJ *>((*B)->data);
-      MatScalarKokkosViewHost a_h(bseq->a, internT.nnz()); /* bseq->nz = 0 if unassembled */
-      MatColIdxKokkosViewHost j_h(bseq->j, internT.nnz());
-      PetscCallCXX(Kokkos::deep_copy(a_h, internT.values));
-      PetscCallCXX(Kokkos::deep_copy(j_h, internT.graph.entries));
-    } else SETERRQ(PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "B must be assembled or preallocated");
+    } else {
+      Mat_SeqAIJ *bseq = static_cast<Mat_SeqAIJ *>((*B)->data);
+
+      PetscCheck((*B)->preallocated == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONGSTATE, "B must be assembled or preallocated");
+      // MatTranspose_MPIAIJ() can pass a preallocated B with bseq->nz equal to zero.
+      PetscCallCXX(Kokkos::deep_copy(MatScalarKokkosViewHost(bseq->a, internT.nnz()), internT.values));
+      PetscCallCXX(Kokkos::deep_copy(MatColIdxKokkosViewHost(bseq->j, internT.nnz()), internT.graph.entries));
+    }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1469,10 +1470,11 @@ static PetscErrorCode MatNorm_SeqAIJKokkos(Mat A, NormType type, PetscReal *nrm)
     *nrm = 0.0;
     if (n) PetscCallCXX(Kokkos::parallel_reduce(Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, n), KOKKOS_LAMBDA(const PetscInt j, PetscReal &update) { update = PetscMax(update, PetscRealPart(colsums(j))); }, Kokkos::Max<PetscReal>(*nrm)));
     PetscCall(PetscLogGpuFlops(nz));
-  } else if (type == NORM_INFINITY) {
+  } else {
+    PetscCheck(type == NORM_INFINITY, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support for two norm");
     PetscCall(MatSeqAIJKokkosGetMaxRowAbsSum_Private(A, NULL, nrm));
     PetscCall(PetscLogGpuFlops(nz));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "No support for two norm");
+  }
   PetscCall(PetscLogGpuTimeEnd());
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2661,12 +2663,13 @@ PETSC_EXTERN PetscErrorCode MatGetFactor_SeqAIJKokkos_Kokkos(Mat A, MatFactorTyp
     PetscCall(PetscStrallocpy(MATORDERINGND, (char **)&(*B)->preferredordering[MAT_FACTOR_LU]));
     PetscCall(PetscStrallocpy(MATORDERINGNATURAL, (char **)&(*B)->preferredordering[MAT_FACTOR_ILU]));
     PetscCall(PetscStrallocpy(MATORDERINGNATURAL, (char **)&(*B)->preferredordering[MAT_FACTOR_ILUDT]));
-  } else if (ftype == MAT_FACTOR_CHOLESKY || ftype == MAT_FACTOR_ICC) {
+  } else {
+    PetscCheck(ftype == MAT_FACTOR_CHOLESKY || ftype == MAT_FACTOR_ICC, comm, PETSC_ERR_SUP, "MatFactorType %s is not supported by MatType SeqAIJKokkos", MatFactorTypes[ftype]);
     (*B)->ops->iccfactorsymbolic      = MatICCFactorSymbolic_SeqAIJKokkos;
     (*B)->ops->choleskyfactorsymbolic = MatCholeskyFactorSymbolic_SeqAIJKokkos;
     PetscCall(PetscStrallocpy(MATORDERINGND, (char **)&(*B)->preferredordering[MAT_FACTOR_CHOLESKY]));
     PetscCall(PetscStrallocpy(MATORDERINGNATURAL, (char **)&(*B)->preferredordering[MAT_FACTOR_ICC]));
-  } else SETERRQ(comm, PETSC_ERR_SUP, "MatFactorType %s is not supported by MatType SeqAIJKokkos", MatFactorTypes[ftype]);
+  }
 
   // The factorization can use the ordering provided in MatLUFactorSymbolic(), MatCholeskyFactorSymbolic() etc, though we do it on host
   (*B)->canuseordering = PETSC_TRUE;

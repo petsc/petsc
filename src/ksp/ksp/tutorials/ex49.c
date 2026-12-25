@@ -903,12 +903,14 @@ static PetscErrorCode solve_elasticity_2d(PetscInt mx, PetscInt my)
           element_props[j][i].E[p]  = values_E[index];
           element_props[j][i].nu[p] = values_nu[index];
         }
-      } else if (coefficient_structure == 3) { /* sponge */
+      } else {
+        /* sponge */
         PetscScalar opts_E0, opts_nu0;
         PetscScalar opts_E1, opts_nu1;
         PetscInt    opts_t, opts_w;
         PetscInt    ii, jj, ci, cj;
 
+        PetscCheck(coefficient_structure == 3, PETSC_COMM_SELF, PETSC_ERR_USER, "Unknown coefficient_structure");
         opts_E0 = opts_E1 = 1.0;
         opts_nu0 = opts_nu1 = 0.333;
         PetscCall(PetscOptionsGetScalar(NULL, NULL, "-sponge_E0", &opts_E0, &flg));
@@ -938,7 +940,7 @@ static PetscErrorCode solve_elasticity_2d(PetscInt mx, PetscInt my)
             }
           }
         }
-      } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_USER, "Unknown coefficient_structure");
+      }
     }
   }
   PetscCall(DMDAVecRestoreArray(prop_cda, prop_coords, &_prop_coords));

@@ -442,8 +442,8 @@ static PetscErrorCode TaoTermMappingCreatePtAP(Mat unmapped_H, Mat map, Mat *H)
     PetscCall(MatProductSetType(*H, MATPRODUCT_PtAP));
     PetscCall(MatProductSetFromOptions(*H));
     // TODO Some other default fallback?
-    if ((*H)->ops->productsymbolic != NULL) PetscCall(MatProductSymbolic(*H));
-    else SETERRQ(PetscObjectComm((PetscObject)map), PETSC_ERR_SUP, "Currently does not support PtAP routines for given pair of matrices");
+    PetscCheck((*H)->ops->productsymbolic != NULL, PetscObjectComm((PetscObject)map), PETSC_ERR_SUP, "Currently does not support PtAP routines for given pair of matrices");
+    PetscCall(MatProductSymbolic(*H));
     PetscCall(MatProductNumeric(*H));
     PetscCall(MatZeroEntries(*H));
     PetscCall(MatAssemblyBegin(*H, MAT_FINAL_ASSEMBLY));

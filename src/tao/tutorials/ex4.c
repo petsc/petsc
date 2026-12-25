@@ -291,12 +291,13 @@ static PetscErrorCode GradientRegularization(Tao tao, Vec x, Vec V, void *_ctx)
 
   PetscFunctionBegin;
   if (ctx->p == NORM_2) PetscCall(VecCopy(x, V));
-  else if (ctx->p == NORM_1) {
+  else {
+    PetscCheck(ctx->p == NORM_1, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_OUTOFRANGE, "Example only works for NORM_1 and NORM_2");
     PetscCall(VecCopy(x, ctx->workRight[1]));
     PetscCall(VecAbs(ctx->workRight[1]));
     PetscCall(VecShift(ctx->workRight[1], eps));
     PetscCall(VecPointwiseDivide(V, x, ctx->workRight[1]));
-  } else SETERRQ(PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_OUTOFRANGE, "Example only works for NORM_1 and NORM_2");
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -317,7 +318,8 @@ static PetscErrorCode HessianRegularization(Tao tao, Vec x, Mat H, Mat Hpre, voi
       PetscCall(MatZeroEntries(Hpre));
       PetscCall(MatShift(Hpre, ctx->mu));
     }
-  } else if (ctx->p == NORM_1) {
+  } else {
+    PetscCheck(ctx->p == NORM_1, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_OUTOFRANGE, "Example only works for NORM_1 and NORM_2");
     /* 1/sqrt(x_i^2 + eps) * (1 - x_i^2/ABS(x_i^2+eps)) */
     copy1 = ctx->workRight[1];
     copy2 = ctx->workRight[2];
@@ -348,7 +350,7 @@ static PetscErrorCode HessianRegularization(Tao tao, Vec x, Mat H, Mat Hpre, voi
       PetscCall(MatZeroEntries(Hpre));
       PetscCall(MatDiagonalSet(Hpre, copy1, INSERT_VALUES));
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_OUTOFRANGE, "Example only works for NORM_1 and NORM_2");
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -412,11 +414,12 @@ static PetscErrorCode HessianRegularizationADMM(Tao tao, Vec x, Mat H, Mat Hpre,
       PetscCall(MatZeroEntries(Hpre));
       PetscCall(MatShift(Hpre, ctx->mu));
     }
-  } else if (ctx->p == NORM_1) {
+  } else {
+    PetscCheck(ctx->p == NORM_1, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_OUTOFRANGE, "Example only works for NORM_1 and NORM_2");
     PetscCall(HessianMisfit(tao, x, H, Hpre, (void *)ctx));
     PetscCall(MatShift(H, ctx->mu));
     if (Hpre != H) PetscCall(MatShift(Hpre, ctx->mu));
-  } else SETERRQ(PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_OUTOFRANGE, "Example only works for NORM_1 and NORM_2");
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

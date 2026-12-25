@@ -638,10 +638,11 @@ PetscErrorCode PetscSFMalloc_Kokkos(PetscMemType mtype, size_t size, void **ptr)
 {
   PetscFunctionBegin;
   if (PetscMemTypeHost(mtype) == PETSC_TRUE) PetscCall(PetscMalloc(size, ptr));
-  else if (PetscMemTypeDevice(mtype) == PETSC_TRUE) {
+  else {
+    PetscCheck(PetscMemTypeDevice(mtype) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Wrong PetscMemType %d", (int)mtype);
     if (PetscKokkosInitialized == PETSC_FALSE) PetscCall(PetscKokkosInitializeCheck());
     PetscCallCXX(*ptr = Kokkos::kokkos_malloc<DefaultMemorySpace>(size));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Wrong PetscMemType %d", (int)mtype);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -649,8 +650,10 @@ PetscErrorCode PetscSFFree_Kokkos(PetscMemType mtype, void *ptr)
 {
   PetscFunctionBegin;
   if (PetscMemTypeHost(mtype) == PETSC_TRUE) PetscCall(PetscFree(ptr));
-  else if (PetscMemTypeDevice(mtype) == PETSC_TRUE) PetscCallCXX(Kokkos::kokkos_free<DefaultMemorySpace>(ptr));
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Wrong PetscMemType %d", (int)mtype);
+  else {
+    PetscCheck(PetscMemTypeDevice(mtype) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Wrong PetscMemType %d", (int)mtype);
+    PetscCallCXX(Kokkos::kokkos_free<DefaultMemorySpace>(ptr));
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

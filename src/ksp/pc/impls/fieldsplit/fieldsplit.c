@@ -1655,7 +1655,8 @@ static PetscErrorCode PCApply_FieldSplit(PC pc, Vec x, Vec y)
     PetscCall(PetscLogEventEnd(ilink->event, ilink->ksp, ilink->x, ilink->y, NULL));
     PetscCall(VecScatterBegin(ilink->sctx, ilink->y, y, ADD_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterEnd(ilink->sctx, ilink->y, y, ADD_VALUES, SCATTER_REVERSE));
-  } else if (jac->type == PC_COMPOSITE_MULTIPLICATIVE || jac->type == PC_COMPOSITE_SYMMETRIC_MULTIPLICATIVE) {
+  } else {
+    PetscCheck(jac->type == PC_COMPOSITE_MULTIPLICATIVE || jac->type == PC_COMPOSITE_SYMMETRIC_MULTIPLICATIVE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Unsupported or unknown composition %d", (int)jac->type);
     if (jac->w1 == NULL) {
       PetscCall(VecDuplicate(x, &jac->w1));
       PetscCall(VecDuplicate(x, &jac->w2));
@@ -1694,7 +1695,7 @@ static PetscErrorCode PCApply_FieldSplit(PC pc, Vec x, Vec y)
         PetscCall(VecScatterEnd(ilink->sctx, ilink->y, y, ADD_VALUES, SCATTER_REVERSE));
       }
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "Unsupported or unknown composition %d", (int)jac->type);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1739,7 +1740,8 @@ static PetscErrorCode PCMatApply_FieldSplit(PC pc, Mat X, Mat Y)
     PetscCall(KSPCheckMatSolve(ilink->ksp, pc, Ysplit[1]));
     PetscCall(PetscLogEventEnd(ilink->event, ilink->ksp, Xsplit[1], Ysplit[1], NULL));
     PetscCall(MatDenseScatter_Private(ilink->sctx, Ysplit[1], Y, ADD_VALUES, SCATTER_REVERSE));
-  } else if (jac->type == PC_COMPOSITE_MULTIPLICATIVE || jac->type == PC_COMPOSITE_SYMMETRIC_MULTIPLICATIVE) {
+  } else {
+    PetscCheck(jac->type == PC_COMPOSITE_MULTIPLICATIVE || jac->type == PC_COMPOSITE_SYMMETRIC_MULTIPLICATIVE, PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "PCMatApply() not implemented for this fieldsplit type");
     /* general multiplicative with any number of splits */
     PetscCall(MatZeroEntries(Y));
     /* first split */
@@ -1779,7 +1781,7 @@ static PetscErrorCode PCMatApply_FieldSplit(PC pc, Mat X, Mat Y)
         PetscCall(MatDenseScatter_Private(ilink->sctx, Ysplit[cnt], Y, ADD_VALUES, SCATTER_REVERSE));
       }
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)pc), PETSC_ERR_SUP, "PCMatApply() not implemented for this fieldsplit type");
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

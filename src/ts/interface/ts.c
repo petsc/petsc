@@ -353,8 +353,10 @@ PetscErrorCode TSSetFromOptions(TS ts)
 
     PetscCheck(dir[1] == '=', PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONG, "Unknown ray %s", dir);
     if (dir[0] == 'x') ddir = DM_X;
-    else if (dir[0] == 'y') ddir = DM_Y;
-    else SETERRQ(PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONG, "Unknown ray %s", dir);
+    else {
+      PetscCheck(dir[0] == 'y', PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONG, "Unknown ray %s", dir);
+      ddir = DM_Y;
+    }
     sscanf(dir + 2, "%d", &ray);
 
     PetscCall(PetscInfo(ts, "Displaying DMDA ray %c = %d\n", dir[0], ray));
@@ -376,8 +378,10 @@ PetscErrorCode TSSetFromOptions(TS ts)
 
     PetscCheck(dir[1] == '=', PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONG, "Malformed ray %s", dir);
     if (dir[0] == 'x') ddir = DM_X;
-    else if (dir[0] == 'y') ddir = DM_Y;
-    else SETERRQ(PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONG, "Unknown ray direction %s", dir);
+    else {
+      PetscCheck(dir[0] == 'y', PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_WRONG, "Unknown ray direction %s", dir);
+      ddir = DM_Y;
+    }
     sscanf(dir + 2, "%d", &ray);
 
     PetscCall(PetscInfo(ts, "Displaying LG DMDA ray %c = %d\n", dir[0], ray));

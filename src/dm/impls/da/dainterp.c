@@ -1028,13 +1028,17 @@ PetscErrorCode DMCreateInterpolation_DA(DM dac, DM daf, Mat *A, Vec *scale)
   if (ddc->interptype == DMDA_Q1) {
     if (dimc == 1) PetscCall(DMCreateInterpolation_DA_1D_Q1(dac, daf, A));
     else if (dimc == 2) PetscCall(DMCreateInterpolation_DA_2D_Q1(dac, daf, A));
-    else if (dimc == 3) PetscCall(DMCreateInterpolation_DA_3D_Q1(dac, daf, A));
-    else SETERRQ(PetscObjectComm((PetscObject)daf), PETSC_ERR_SUP, "No support for this DMDA dimension %" PetscInt_FMT " for interpolation type %d", dimc, (int)ddc->interptype);
+    else {
+      PetscCheck(dimc == 3, PetscObjectComm((PetscObject)daf), PETSC_ERR_SUP, "No support for this DMDA dimension %" PetscInt_FMT " for interpolation type %d", dimc, (int)ddc->interptype);
+      PetscCall(DMCreateInterpolation_DA_3D_Q1(dac, daf, A));
+    }
   } else if (ddc->interptype == DMDA_Q0) {
     if (dimc == 1) PetscCall(DMCreateInterpolation_DA_1D_Q0(dac, daf, A));
     else if (dimc == 2) PetscCall(DMCreateInterpolation_DA_2D_Q0(dac, daf, A));
-    else if (dimc == 3) PetscCall(DMCreateInterpolation_DA_3D_Q0(dac, daf, A));
-    else SETERRQ(PetscObjectComm((PetscObject)daf), PETSC_ERR_SUP, "No support for this DMDA dimension %" PetscInt_FMT " for interpolation type %d", dimc, (int)ddc->interptype);
+    else {
+      PetscCheck(dimc == 3, PetscObjectComm((PetscObject)daf), PETSC_ERR_SUP, "No support for this DMDA dimension %" PetscInt_FMT " for interpolation type %d", dimc, (int)ddc->interptype);
+      PetscCall(DMCreateInterpolation_DA_3D_Q0(dac, daf, A));
+    }
   }
   if (scale != NULL) PetscCall(DMCreateInterpolationScale(dac, daf, *A, scale));
   PetscFunctionReturn(PETSC_SUCCESS);

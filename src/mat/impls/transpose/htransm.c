@@ -174,16 +174,14 @@ static PetscErrorCode MatProductSetFromOptions_HT(Mat D)
         ptype = MATPRODUCT_ABt;
       } else if (Atrans) { /* A * B */
         ptype = MATPRODUCT_AB;
-      } else { /* At * Bt we do not have support for this */
-        /* TODO custom implementation ? */
+      } else { /* At * Bt we do not have support for this */ /* TODO custom implementation ? */
       }
       break;
     case MATPRODUCT_ABt:
       if (Atrans && Btrans) { /* At * B */
         ptype = MATPRODUCT_AtB;
-      } else if (Atrans) { /* At * Bt we do not have support for this */
-        /* TODO custom implementation ? */
-      } else { /* A * B */
+      } else if (Atrans) { /* At * Bt we do not have support for this */ /* TODO custom implementation ? */
+      } else {                                                           /* A * B */
         ptype = MATPRODUCT_AB;
       }
       break;
@@ -417,11 +415,12 @@ static PetscErrorCode MatGetFactor_HT(Mat N, MatSolverType type, MatFactorType f
   PetscCall(MatGetFactor(A, type, ftype, &FA));
   PetscCall(MatCreateTranspose(FA, F));
   if (ftype == MAT_FACTOR_LU) PetscCall(MatShellSetOperation(*F, MATOP_LUFACTOR_SYMBOLIC, (PetscErrorCodeFn *)MatLUFactorSymbolic_HT));
-  else if (ftype == MAT_FACTOR_CHOLESKY) {
+  else {
+    PetscCheck(ftype == MAT_FACTOR_CHOLESKY, PetscObjectComm((PetscObject)N), PETSC_ERR_SUP, "Support for factor type %s not implemented in MATTRANSPOSEVIRTUAL", MatFactorTypes[ftype]);
     PetscCheck(!PetscDefined(USE_COMPLEX) || A->hermitian == PETSC_BOOL3_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Cholesky supported only if original matrix is Hermitian");
     PetscCall(MatPropagateSymmetryOptions(A, FA));
     PetscCall(MatShellSetOperation(*F, MATOP_CHOLESKY_FACTOR_SYMBOLIC, (PetscErrorCodeFn *)MatCholeskyFactorSymbolic_HT));
-  } else SETERRQ(PetscObjectComm((PetscObject)N), PETSC_ERR_SUP, "Support for factor type %s not implemented in MATTRANSPOSEVIRTUAL", MatFactorTypes[ftype]);
+  }
   (*F)->factortype = ftype;
   PetscCall(MatDestroy(&FA));
   PetscFunctionReturn(PETSC_SUCCESS);

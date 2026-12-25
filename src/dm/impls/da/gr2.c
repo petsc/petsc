@@ -650,8 +650,10 @@ PetscErrorCode VecView_MPI_DA(Vec xin, PetscViewer viewer)
   if (isdraw == PETSC_TRUE) {
     PetscCall(DMDAGetInfo(da, &dim, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
     if (dim == 1) PetscCall(VecView_MPI_Draw_DA1d(xin, viewer));
-    else if (dim == 2) PetscCall(VecView_MPI_Draw_DA2d(xin, viewer));
-    else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Cannot graphically view vector associated with this dimensional DMDA %" PetscInt_FMT, dim);
+    else {
+      PetscCheck(dim == 2, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Cannot graphically view vector associated with this dimensional DMDA %" PetscInt_FMT, dim);
+      PetscCall(VecView_MPI_Draw_DA2d(xin, viewer));
+    }
   } else if (isvtk == PETSC_TRUE) { /* Duplicate the Vec */
     Vec Y;
     PetscCall(VecDuplicate(xin, &Y));
@@ -899,10 +901,7 @@ static PetscErrorCode VecLoad_Binary_DA(Vec xin, PetscViewer viewer)
 PetscErrorCode VecLoad_Default_DA(Vec xin, PetscViewer viewer)
 {
   DM        da;
-  PetscBool isbinary;
-#if PetscDefined(HAVE_HDF5)
-  PetscBool ishdf5;
-#endif
+  PetscBool isbinary, ishdf5 = PETSC_FALSE;
 
   PetscFunctionBegin;
   PetscCall(VecGetDM(xin, &da));
@@ -913,12 +912,12 @@ PetscErrorCode VecLoad_Default_DA(Vec xin, PetscViewer viewer)
 #endif
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
 
-  if (isbinary == PETSC_TRUE) {
-    PetscCall(VecLoad_Binary_DA(xin, viewer));
+  if (isbinary == PETSC_TRUE) PetscCall(VecLoad_Binary_DA(xin, viewer));
+  else {
+    PetscCheck(ishdf5 == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Viewer type %s not supported for vector loading", ((PetscObject)viewer)->type_name);
 #if PetscDefined(HAVE_HDF5)
-  } else if (ishdf5 == PETSC_TRUE) {
     PetscCall(VecLoad_HDF5_DA(xin, viewer));
 #endif
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Viewer type %s not supported for vector loading", ((PetscObject)viewer)->type_name);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

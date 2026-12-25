@@ -238,16 +238,18 @@ PetscErrorCode FormTestMatrix(Mat A, PetscInt n, TestType type)
       PetscCall(MatSetValues(A, 1, &Ii, 1, &Ii, val, ADD_VALUES));
     }
     PetscCall(PetscRandomDestroy(&rctx));
-  } else if (type == HELMHOLTZ_2) {
+  } else {
     /* Problem domain: unit square: (0,1) x (0,1)
-       Solve Helmholtz equation:
-          -delta u - sigma1*u = f,
-           where delta = Laplace operator
-       Dirichlet b.c.'s on 3 sides
-       du/dn = i*alpha*u on (1,y), 0<y<1
-     */
+     Solve Helmholtz equation:
+        -delta u - sigma1*u = f,
+         where delta = Laplace operator
+     Dirichlet b.c.'s on 3 sides
+     du/dn = i*alpha*u on (1,y), 0<y<1
+    */
     PetscReal   h2, sigma1 = 200.0;
     PetscScalar alpha_h;
+
+    PetscCheck(type == HELMHOLTZ_2, PetscObjectComm((PetscObject)A), PETSC_ERR_USER_INPUT, "FormTestMatrix: unknown test matrix type");
     PetscCall(PetscOptionsGetReal(NULL, NULL, "-sigma1", &sigma1, NULL));
     h2      = 1.0 / ((n + 1) * (n + 1));
     alpha_h = (PETSC_i * 10.0) / (PetscReal)(n + 1); /* alpha_h = alpha * h */
@@ -275,7 +277,7 @@ PetscErrorCode FormTestMatrix(Mat A, PetscInt n, TestType type)
       if (!((Ii + 1) % n)) *val += alpha_h;
       PetscCall(MatSetValues(A, 1, &Ii, 1, &Ii, val, ADD_VALUES));
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)A), PETSC_ERR_USER_INPUT, "FormTestMatrix: unknown test matrix type");
+  }
 
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));

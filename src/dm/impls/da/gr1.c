@@ -64,7 +64,8 @@ PetscErrorCode DMDASetUniformCoordinates(DM da, PetscReal xmin, PetscReal xmax, 
       }
     }
     PetscCall(VecRestoreArray(xcoor, &coors));
-  } else if (dim == 3) {
+  } else {
+    PetscCheck(dim == 3, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Cannot create uniform coordinates for this dimension %" PetscInt_FMT, dim);
     if (bx == DM_BOUNDARY_PERIODIC) hx = (xmax - xmin) / M;
     else hx = (xmax - xmin) / (M - 1);
     if (by == DM_BOUNDARY_PERIODIC) hy = (ymax - ymin) / N;
@@ -83,7 +84,7 @@ PetscErrorCode DMDASetUniformCoordinates(DM da, PetscReal xmin, PetscReal xmax, 
       }
     }
     PetscCall(VecRestoreArray(xcoor, &coors));
-  } else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Cannot create uniform coordinates for this dimension %" PetscInt_FMT, dim);
+  }
   PetscCall(DMSetCoordinates(da, xcoor));
   PetscCall(VecDestroy(&xcoor));
   // Handle periodicity

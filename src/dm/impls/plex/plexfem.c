@@ -1179,14 +1179,15 @@ PetscErrorCode DMPlexInsertBoundaryValues_Plex(DM dm, PetscBool insertEssential,
       default:
         break;
       }
-    } else if (id == PETSCFV_CLASSID) {
+    } else {
+      PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
       {
         PetscErrorCode (*func)(PetscReal, const PetscReal *, const PetscReal *, const PetscScalar *, PetscScalar *, void *) = (PetscErrorCode (*)(PetscReal, const PetscReal *, const PetscReal *, const PetscScalar *, PetscScalar *, void *))bvfunc;
 
         if (faceGeomFVM == NULL) continue;
         PetscCall(DMPlexInsertBoundaryValuesRiemann(dm, time, faceGeomFVM, cellGeomFVM, gradFVM, field, Nc, comps, label, numids, ids, func, ctx, locX));
       }
-    } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
+    }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1220,28 +1221,27 @@ PetscErrorCode DMPlexInsertTimeDerivativeBoundaryValues_Plex(DM dm, PetscBool in
     if (insertEssential != (type & DM_BC_ESSENTIAL)) continue;
     PetscCall(DMGetField(dm, field, NULL, &obj));
     PetscCall(PetscObjectGetClassId(obj, &id));
-    if (id == PETSCFE_CLASSID) {
-      switch (type) {
-        /* for FEM, there is no insertion to be done for non-essential boundary conditions */
-      case DM_BC_ESSENTIAL: {
-        PetscSimplePointFn *func_t = (PetscSimplePointFn *)bvfunc;
+    PetscCheck(id == PETSCFE_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
+    switch (type) {
+      /* for FEM, there is no insertion to be done for non-essential boundary conditions */
+    case DM_BC_ESSENTIAL: {
+      PetscSimplePointFn *func_t = (PetscSimplePointFn *)bvfunc;
 
-        if (isZero != NULL) func_t = zero;
-        PetscCall(DMPlexLabelAddCells(dm, label));
-        PetscCall(DMPlexInsertBoundaryValuesEssential(dm, time, field, Nc, comps, label, numids, ids, func_t, ctx, locX));
-        PetscCall(DMPlexLabelClearCells(dm, label));
-      } break;
-      case DM_BC_ESSENTIAL_FIELD: {
-        PetscPointFn *func_t = (PetscPointFn *)bvfunc;
+      if (isZero != NULL) func_t = zero;
+      PetscCall(DMPlexLabelAddCells(dm, label));
+      PetscCall(DMPlexInsertBoundaryValuesEssential(dm, time, field, Nc, comps, label, numids, ids, func_t, ctx, locX));
+      PetscCall(DMPlexLabelClearCells(dm, label));
+    } break;
+    case DM_BC_ESSENTIAL_FIELD: {
+      PetscPointFn *func_t = (PetscPointFn *)bvfunc;
 
-        PetscCall(DMPlexLabelAddCells(dm, label));
-        PetscCall(DMPlexInsertBoundaryValuesEssentialField(dm, time, locX, field, Nc, comps, label, numids, ids, func_t, ctx, locX));
-        PetscCall(DMPlexLabelClearCells(dm, label));
-      } break;
-      default:
-        break;
-      }
-    } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
+      PetscCall(DMPlexLabelAddCells(dm, label));
+      PetscCall(DMPlexInsertBoundaryValuesEssentialField(dm, time, locX, field, Nc, comps, label, numids, ids, func_t, ctx, locX));
+      PetscCall(DMPlexLabelClearCells(dm, label));
+    } break;
+    default:
+      break;
+    }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1504,12 +1504,13 @@ PetscErrorCode DMPlexComputeL2DiffLocal(DM dm, PetscReal time, PetscErrorCode (*
 
       PetscCall(PetscFEGetQuadrature(fe, &quad));
       PetscCall(PetscFEGetNumComponents(fe, &Nc));
-    } else if (id == PETSCFV_CLASSID) {
+    } else {
       PetscFV fv = (PetscFV)obj;
 
+      PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
       PetscCall(PetscFVGetQuadrature(fv, &quad));
       PetscCall(PetscFVGetNumComponents(fv, &Nc));
-    } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
+    }
     numComponents += Nc;
   }
   PetscCall(PetscQuadratureGetData(quad, NULL, &qNc, &Nq, NULL, &quadWeights));
@@ -1536,10 +1537,11 @@ PetscErrorCode DMPlexComputeL2DiffLocal(DM dm, PetscReal time, PetscErrorCode (*
       if (id == PETSCFE_CLASSID) {
         PetscCall(PetscFEGetNumComponents((PetscFE)obj, &Nc));
         PetscCall(PetscFEGetDimension((PetscFE)obj, &Nb));
-      } else if (id == PETSCFV_CLASSID) {
+      } else {
+        PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
         PetscCall(PetscFVGetNumComponents((PetscFV)obj, &Nc));
         Nb = 1;
-      } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
+      }
       if (debug) {
         char title[1024];
         PetscCall(PetscSNPrintf(title, 1023, "Solution for Field %" PetscInt_FMT, field));
@@ -1567,8 +1569,10 @@ PetscErrorCode DMPlexComputeL2DiffLocal(DM dm, PetscReal time, PetscErrorCode (*
         }
         if (transform == PETSC_TRUE) PetscCall(DMPlexBasisTransformApply_Internal(dm, &coords[coordDim * q], PETSC_FALSE, Nc, funcVal, funcVal, dm->transformCtx));
         if (id == PETSCFE_CLASSID) PetscCall(PetscFEInterpolate_Static((PetscFE)obj, &x[fieldOffset], &qgeom, q, interpolant));
-        else if (id == PETSCFV_CLASSID) PetscCall(PetscFVInterpolate_Static((PetscFV)obj, &x[fieldOffset], q, interpolant));
-        else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
+        else {
+          PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
+          PetscCall(PetscFVInterpolate_Static((PetscFV)obj, &x[fieldOffset], q, interpolant));
+        }
         for (fc = 0; fc < Nc; ++fc) {
           const PetscReal wt = quadWeights[q * qNc + (qNc == 1 ? 0 : qc + fc)];
           if (debug)
@@ -1788,10 +1792,11 @@ PetscErrorCode DMComputeL2FieldDiff_Plex(DM dm, PetscReal time, PetscErrorCode (
         if (id == PETSCFE_CLASSID) {
           PetscCall(PetscFEGetNumComponents((PetscFE)obj, &Nc));
           PetscCall(PetscFEGetDimension((PetscFE)obj, &Nb));
-        } else if (id == PETSCFV_CLASSID) {
+        } else {
+          PetscCheck(id == PETSCFV_CLASSID, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, fields[f]);
           PetscCall(PetscFVGetNumComponents((PetscFV)obj, &Nc));
           Nb = 1;
-        } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, fields[f]);
+        }
         if (isCohesive == PETSC_TRUE && cohesive == PETSC_FALSE) {
           fOff += Nb * 2;
           qc += Nc;
@@ -1825,8 +1830,10 @@ PetscErrorCode DMComputeL2FieldDiff_Plex(DM dm, PetscReal time, PetscErrorCode (
           if (transform == PETSC_TRUE) PetscCall(DMPlexBasisTransformApply_Internal(dm, &coords[dE * q], PETSC_FALSE, Nc, funcVal, funcVal, dm->transformCtx));
           /* Call once for each face, except for lagrange field */
           if (id == PETSCFE_CLASSID) PetscCall(PetscFEInterpolate_Static((PetscFE)obj, &x[fOff], &qgeom, q, interpolant));
-          else if (id == PETSCFV_CLASSID) PetscCall(PetscFVInterpolate_Static((PetscFV)obj, &x[fOff], q, interpolant));
-          else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, fields[f]);
+          else {
+            PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, fields[f]);
+            PetscCall(PetscFVInterpolate_Static((PetscFV)obj, &x[fOff], q, interpolant));
+          }
           for (fc = 0; fc < Nc; ++fc) {
             const PetscReal wt = quadWeights[q * qNc + (qNc == 1 ? 0 : qc + fc)];
             if (debug)
@@ -1907,12 +1914,13 @@ PetscErrorCode DMPlexComputeL2DiffVec(DM dm, PetscReal time, PetscErrorCode (**f
 
       PetscCall(PetscFEGetQuadrature(fe, &quad));
       PetscCall(PetscFEGetNumComponents(fe, &Nc));
-    } else if (id == PETSCFV_CLASSID) {
+    } else {
       PetscFV fv = (PetscFV)obj;
 
+      PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
       PetscCall(PetscFVGetQuadrature(fv, &quad));
       PetscCall(PetscFVGetNumComponents(fv, &Nc));
-    } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
+    }
     numComponents += Nc;
   }
   PetscCall(PetscQuadratureGetData(quad, NULL, &qNc, &Nq, &quadPoints, &quadWeights));
@@ -1938,10 +1946,11 @@ PetscErrorCode DMPlexComputeL2DiffVec(DM dm, PetscReal time, PetscErrorCode (**f
       if (id == PETSCFE_CLASSID) {
         PetscCall(PetscFEGetNumComponents((PetscFE)obj, &Nc));
         PetscCall(PetscFEGetDimension((PetscFE)obj, &Nb));
-      } else if (id == PETSCFV_CLASSID) {
+      } else {
+        PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
         PetscCall(PetscFVGetNumComponents((PetscFV)obj, &Nc));
         Nb = 1;
-      } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
+      }
       if (funcs[field] != NULL) {
         for (q = 0; q < Nq; ++q) {
           PetscFEGeom qgeom;
@@ -1960,8 +1969,10 @@ PetscErrorCode DMPlexComputeL2DiffVec(DM dm, PetscReal time, PetscErrorCode (**f
           }
 #endif
           if (id == PETSCFE_CLASSID) PetscCall(PetscFEInterpolate_Static((PetscFE)obj, &x[fieldOffset], &qgeom, q, interpolant));
-          else if (id == PETSCFV_CLASSID) PetscCall(PetscFVInterpolate_Static((PetscFV)obj, &x[fieldOffset], q, interpolant));
-          else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
+          else {
+            PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
+            PetscCall(PetscFVInterpolate_Static((PetscFV)obj, &x[fieldOffset], q, interpolant));
+          }
           for (fc = 0; fc < Nc; ++fc) {
             const PetscReal wt = quadWeights[q * qNc + (qNc == 1 ? 0 : qc + fc)];
             elemDiff += PetscSqr(PetscRealPart(interpolant[fc] - funcVal[fc])) * wt * fegeom.detJ[q];
@@ -2179,12 +2190,13 @@ PetscErrorCode DMPlexComputeClementInterpolant(DM dm, Vec locX, Vec locC)
 
       PetscCall(PetscFEGetQuadrature(fe, &quad));
       PetscCall(PetscFEGetNumComponents(fe, &fNc));
-    } else if (id == PETSCFV_CLASSID) {
+    } else {
       PetscFV fv = (PetscFV)obj;
 
+      PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
       PetscCall(PetscFVGetQuadrature(fv, &quad));
       PetscCall(PetscFVGetNumComponents(fv, &fNc));
-    } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
+    }
     Nc += fNc;
   }
   PetscCall(PetscQuadratureGetData(quad, NULL, &qNc, &Nq, &quadPoints, &quadWeights));
@@ -2220,10 +2232,11 @@ PetscErrorCode DMPlexComputeClementInterpolant(DM dm, Vec locX, Vec locC)
         if (id == PETSCFE_CLASSID) {
           PetscCall(PetscFEGetNumComponents((PetscFE)obj, &fNc));
           PetscCall(PetscFEGetDimension((PetscFE)obj, &Nb));
-        } else if (id == PETSCFV_CLASSID) {
+        } else {
+          PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
           PetscCall(PetscFVGetNumComponents((PetscFV)obj, &fNc));
           Nb = 1;
-        } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
+        }
         for (q = 0; q < Nq; ++q) {
           const PetscReal wt = quadWeights[q] * fegeom.detJ[q];
           PetscFEGeom     qgeom;
@@ -2312,12 +2325,13 @@ PetscErrorCode DMPlexComputeGradientClementInterpolant(DM dm, Vec locX, Vec locC
 
       PetscCall(PetscFEGetQuadrature(fe, &quad));
       PetscCall(PetscFEGetNumComponents(fe, &Nc));
-    } else if (id == PETSCFV_CLASSID) {
+    } else {
       PetscFV fv = (PetscFV)obj;
 
+      PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
       PetscCall(PetscFVGetQuadrature(fv, &quad));
       PetscCall(PetscFVGetNumComponents(fv, &Nc));
-    } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
+    }
     numComponents += Nc;
   }
   PetscCall(PetscQuadratureGetData(quad, NULL, &qNc, &Nq, &quadPoints, &quadWeights));
@@ -2353,10 +2367,11 @@ PetscErrorCode DMPlexComputeGradientClementInterpolant(DM dm, Vec locX, Vec locC
         if (id == PETSCFE_CLASSID) {
           PetscCall(PetscFEGetNumComponents((PetscFE)obj, &Nc));
           PetscCall(PetscFEGetDimension((PetscFE)obj, &Nb));
-        } else if (id == PETSCFV_CLASSID) {
+        } else {
+          PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
           PetscCall(PetscFVGetNumComponents((PetscFV)obj, &Nc));
           Nb = 1;
-        } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
+        }
         for (q = 0; q < Nq; ++q) {
           PetscFEGeom qgeom;
 
@@ -2549,10 +2564,11 @@ PetscErrorCode DMPlexComputeIntegral_Internal(DM dm, Vec locX, PetscInt cStart, 
       PetscCall(PetscFEIntegrate(prob, f, Nr, chunkGeom, PetscSafePointerPlusOffset(u, offset * totDim), probAux, PetscSafePointerPlusOffset(a, offset * totDimAux), PetscSafePointerPlusOffset(cintegral, offset * Nf)));
       PetscCall(PetscFEGeomRestoreChunk(cgeomFEM, offset, numCells, &chunkGeom));
       if (affineQuad == NULL) PetscCall(PetscFEGeomDestroy(&cgeomFEM));
-    } else if (id == PETSCFV_CLASSID) {
+    } else {
       PetscInt      foff;
       PetscPointFn *obj_func;
 
+      PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
       PetscCall(PetscDSGetObjective(prob, f, &obj_func));
       PetscCall(PetscDSGetFieldOffset(prob, f, &foff));
       if (obj_func != NULL) {
@@ -2565,7 +2581,7 @@ PetscErrorCode DMPlexComputeIntegral_Internal(DM dm, Vec locX, PetscInt cStart, 
           cintegral[c * Nf + f] += PetscRealPart(lint) * cgeomFVM[c].volume;
         }
       }
-    } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
+    }
   }
   /* Cleanup data arrays */
   if (useFVM == PETSC_TRUE) {
@@ -3305,12 +3321,13 @@ PetscErrorCode DMPlexComputeInterpolatorGeneral(DM dmc, DM dmf, Mat In, PetscCtx
         PetscCall(PetscFEGetDualSpace(fe, &Q));
         PetscCall(PetscFEGetNumComponents(fe, &Nc));
         if (s) PetscCall(PetscFECreateTabulation(fe, 1, 1, x, 0, &T));
-      } else if (id == PETSCFV_CLASSID) {
+      } else {
         PetscFV fv = (PetscFV)obj;
 
+        PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)dmc), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
         PetscCall(PetscFVGetDualSpace(fv, &Q));
         Nc = 1;
-      } else SETERRQ(PetscObjectComm((PetscObject)dmc), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, field);
+      }
       PetscCall(PetscDualSpaceGetDimension(Q, &fpdim));
       /* For each fine grid cell */
       for (cell = cStart; cell < cEnd; ++cell) {
@@ -4007,8 +4024,10 @@ static PetscErrorCode DMPlexGetHybridCellFields(DM dm, IS cellIS, Vec locX, Vec 
       PetscCall(DMPlexGetSupport(dm, face, &support));
       PetscCall(DMPlexGetSupportSize(dm, face, &ssize));
       if (support[0] == cell) ncell = support[1];
-      else if (support[1] == cell) ncell = support[0];
-      else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Face %" PetscInt_FMT " does not have cell %" PetscInt_FMT " in its support", face, cell);
+      else {
+        PetscCheck(support[1] == cell, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Face %" PetscInt_FMT " does not have cell %" PetscInt_FMT " in its support", face, cell);
+        ncell = support[0];
+      }
       // Get closure of both face and cell, stick in cell for normal fields and face for cohesive fields
       PetscCall(DMGetCellDS(dm, ncell, &dsC, NULL));
       PetscCall(DMPlexVecGetClosure(plex, section, locX, ncell, &Nxc, &xc));
@@ -4118,8 +4137,10 @@ static PetscErrorCode DMPlexGetHybridFields(DM dm, DM dmX[], PetscDS dsX[], IS c
         PetscCall(DMPlexGetSupportSize(dm, face, &ssize));
         PetscCheck(ssize == 2, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Face %" PetscInt_FMT " from cell %" PetscInt_FMT " has support size %" PetscInt_FMT " != 2", face, cell, ssize);
         if (support[0] == cell) point = support[1];
-        else if (support[1] == cell) point = support[0];
-        else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Face %" PetscInt_FMT " does not have cell %" PetscInt_FMT " in its support", face, cell);
+        else {
+          PetscCheck(support[1] == cell, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Face %" PetscInt_FMT " does not have cell %" PetscInt_FMT " in its support", face, cell);
+          point = support[0];
+        }
       }
       PetscCall(DMGetEnclosurePoint(plexX[s], dm, encX[s], point, &subpoint));
       PetscCall(DMPlexVecGetOrientedClosure(plexX[s], sectionX[s], PETSC_FALSE, locX[s], subpoint, ornt[s], &Nx, &closure));
@@ -4595,14 +4616,15 @@ PetscErrorCode DMPlexComputeResidual_Patch_Internal(DM dm, PetscSection section,
         PetscCall(PetscFEGeomGetChunk(geom, offset, numCells, &chunkGeom));
         PetscCall(PetscFEIntegrateResidual(prob, key, Nr, chunkGeom, &u[offset * totDim], PetscSafePointerPlusOffset(u_t, offset * totDim), probAux, &a[offset * totDimAux], t, &elemVec[offset * totDim]));
         PetscCall(PetscFEGeomRestoreChunk(geom, offset, numCells, &chunkGeom));
-      } else if (id == PETSCFV_CLASSID) {
+      } else {
         PetscFV fv = (PetscFV)obj;
 
+        PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
         Ne = numFaces;
         /* Riemann solve over faces (need fields at face centroids) */
         /*   We need to evaluate FE fields at those coordinates */
         PetscCall(PetscFVIntegrateRHSFunction(fv, prob, f, Ne, fgeom, vol, uL, uR, fluxL, fluxR));
-      } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
+      }
     }
     /* Loop over domain */
     if (useFEM == PETSC_TRUE) {
@@ -5420,14 +5442,15 @@ PetscErrorCode DMPlexComputeResidualByKey(DM dm, PetscFormKey key, IS cellIS, Pe
         PetscCall(PetscFEGeomGetChunk(geom, offset, numCells, &chunkGeom));
         PetscCall(PetscFEIntegrateResidual(ds, key, Nr, chunkGeom, &u[offset * totDim], PetscSafePointerPlusOffset(u_t, offset * totDim), dsAux, PetscSafePointerPlusOffset(a, offset * totDimAux), t, &elemVec[offset * totDim]));
         PetscCall(PetscFEGeomRestoreChunk(geom, offset, numCells, &chunkGeom));
-      } else if (id == PETSCFV_CLASSID) {
+      } else {
         PetscFV fv = (PetscFV)obj;
 
+        PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
         Ne = numFaces;
         /* Riemann solve over faces (need fields at face centroids) */
         /*   We need to evaluate FE fields at those coordinates */
         PetscCall(PetscFVIntegrateRHSFunction(fv, ds, f, Ne, fgeom, vol, uL, uR, fluxL, fluxR));
-      } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
+      }
     }
     /* Loop over domain */
     if (useFEM == PETSC_TRUE) {
@@ -5707,8 +5730,10 @@ PetscErrorCode DMPlexComputeResidualHybridByKey(DM dm, PetscFormKey key[], IS ce
         PetscCall(DMPlexGetSupportSize(dm, cone[c], &ssize));
         PetscCheck(ssize == 2, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Face %" PetscInt_FMT " from cell %" PetscInt_FMT " has support size %" PetscInt_FMT " != 2", cone[c], cellStart, ssize);
         if (support[0] == cellStart) s = 1;
-        else if (support[1] == cellStart) s = 0;
-        else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Face %" PetscInt_FMT " does not have cell %" PetscInt_FMT " in its support", cone[c], cellStart);
+        else {
+          PetscCheck(support[1] == cellStart, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Face %" PetscInt_FMT " does not have cell %" PetscInt_FMT " in its support", cone[c], cellStart);
+          s = 0;
+        }
         PetscCall(DMGetAuxiliaryVec(dm, key[c].label, key[c].value, key[c].part, &locA[c]));
         PetscCheck(locA[c] != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must have auxiliary vector for (%p, %" PetscInt_FMT ", %" PetscInt_FMT ")", (void *)key[c].label, key[c].value, key[c].part);
         if (locA[c] != NULL) PetscCall(VecGetDM(locA[c], &dmAux[c]));
@@ -5747,8 +5772,10 @@ PetscErrorCode DMPlexComputeResidualHybridByKey(DM dm, PetscFormKey key[], IS ce
         PetscCall(DMPlexGetSupportSize(dm, cone[c], &ssize));
         PetscCheck(ssize == 2, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Face %" PetscInt_FMT " from cell %" PetscInt_FMT " has support size %" PetscInt_FMT " != 2", cone[c], cellStart, ssize);
         if (support[0] == cellStart) s = 1;
-        else if (support[1] == cellStart) s = 0;
-        else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Face %" PetscInt_FMT " does not have cell %" PetscInt_FMT " in its support", cone[c], cellStart);
+        else {
+          PetscCheck(support[1] == cellStart, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Face %" PetscInt_FMT " does not have cell %" PetscInt_FMT " in its support", cone[c], cellStart);
+          s = 0;
+        }
         PetscCall(DMGetCellDS(dmScale[c], support[s], &dsScale[c], NULL));
         PetscCall(PetscDSGetTotalDimension(dsScale[c], &totDimScale[c]));
       }
@@ -6810,8 +6837,10 @@ PetscErrorCode DMPlexComputeJacobianHybridByKey(DM dm, PetscFormKey key[], IS ce
         PetscCall(DMPlexGetSupportSize(dm, cone[c], &ssize));
         PetscCheck(ssize == 2, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Face %" PetscInt_FMT " from cell %" PetscInt_FMT " has support size %" PetscInt_FMT " != 2", cone[c], cellStart, ssize);
         if (support[0] == cellStart) s = 1;
-        else if (support[1] == cellStart) s = 0;
-        else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Face %" PetscInt_FMT " does not have cell %" PetscInt_FMT " in its support", cone[c], cellStart);
+        else {
+          PetscCheck(support[1] == cellStart, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Face %" PetscInt_FMT " does not have cell %" PetscInt_FMT " in its support", cone[c], cellStart);
+          s = 0;
+        }
         PetscCall(DMGetAuxiliaryVec(dm, key[c].label, key[c].value, key[c].part, &locA[c]));
         if (locA[c] != NULL) PetscCall(VecGetDM(locA[c], &dmAux[c]));
         else dmAux[c] = dmAux[2];
@@ -6849,8 +6878,10 @@ PetscErrorCode DMPlexComputeJacobianHybridByKey(DM dm, PetscFormKey key[], IS ce
         PetscCall(DMPlexGetSupportSize(dm, cone[c], &ssize));
         PetscCheck(ssize == 2, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Face %" PetscInt_FMT " from cell %" PetscInt_FMT " has support size %" PetscInt_FMT " != 2", cone[c], cellStart, ssize);
         if (support[0] == cellStart) s = 1;
-        else if (support[1] == cellStart) s = 0;
-        else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Face %" PetscInt_FMT " does not have cell %" PetscInt_FMT " in its support", cone[c], cellStart);
+        else {
+          PetscCheck(support[1] == cellStart, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Face %" PetscInt_FMT " does not have cell %" PetscInt_FMT " in its support", cone[c], cellStart);
+          s = 0;
+        }
         PetscCall(DMGetCellDS(dmScale[c], support[s], &dsScale[c], NULL));
         PetscCall(PetscDSGetTotalDimension(dsScale[c], &totDimScale[c]));
       }

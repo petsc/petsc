@@ -797,9 +797,10 @@ PetscErrorCode VecAssemblyEnd_MPI(Vec vec)
       if (!flg) break;
       if (vec->stash.insertmode == ADD_VALUES)
         for (i = 0; i < n; i++) xarray[row[i] - base] += val[i];
-      else if (vec->stash.insertmode == INSERT_VALUES) {
+      else {
+        PetscCheck(vec->stash.insertmode == INSERT_VALUES, PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "Insert mode is not set correctly; corrupted vector");
         for (i = 0; i < n; i++) xarray[row[i] - base] = val[i];
-      } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "Insert mode is not set correctly; corrupted vector");
+      }
     }
     PetscCall(VecStashScatterEnd_Private(&vec->stash));
 
@@ -812,9 +813,10 @@ PetscErrorCode VecAssemblyEnd_MPI(Vec vec)
         vv    = val + i * bs;
         if (vec->stash.insertmode == ADD_VALUES)
           for (j = 0; j < bs; j++) array[j] += vv[j];
-        else if (vec->stash.insertmode == INSERT_VALUES) {
+        else {
+          PetscCheck(vec->stash.insertmode == INSERT_VALUES, PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "Insert mode is not set correctly; corrupted vector");
           for (j = 0; j < bs; j++) array[j] = vv[j];
-        } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "Insert mode is not set correctly; corrupted vector");
+        }
       }
     }
     PetscCall(VecStashScatterEnd_Private(&vec->bstash));
@@ -857,8 +859,8 @@ PetscErrorCode VecSetPreallocationCOO_MPI(Vec x, PetscCount coo_n, const PetscIn
   */
   for (k = 0; k < n1; k++) {
     if (i1[k] < 0) {
-      if (x->stash.ignorenegidx == PETSC_TRUE) i1[k] = PETSC_INT_MIN; /* e.g., -2^31, minimal to move them ahead */
-      else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Found a negative index in VecSetPreallocateCOO() but VEC_IGNORE_NEGATIVE_INDICES was not set");
+      PetscCheck(x->stash.ignorenegidx == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Found a negative index in VecSetPreallocateCOO() but VEC_IGNORE_NEGATIVE_INDICES was not set");
+      i1[k] = PETSC_INT_MIN;                                            /* e.g., -2^31, minimal to move them ahead */
     } else if (i1[k] >= rstart && i1[k] < rend) i1[k] -= PETSC_INT_MAX; /* e.g., minus 2^31-1 to shift local rows to range of [-PETSC_INT_MAX, -1] */
     else {
       PetscCheck(i1[k] < M, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Found index %" PetscInt_FMT " in VecSetPreallocateCOO() larger than the global size %" PetscInt_FMT, i1[k], M);

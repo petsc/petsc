@@ -561,9 +561,8 @@ PetscErrorCode DMSwarmDataBucketRemovePointAtIndex(const DMSwarmDataBucket db, c
 #endif
   PetscCall(DMSwarmDataBucketQueryForActiveFields(db, &any_active_fields));
   PetscCheck(any_active_fields == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_USER, "Cannot safely remove point as at least one DMSwarmDataField is currently being accessed");
-  if (index >= db->L) { /* this point is not in the list - no need to error, but I will anyway */
-    SETERRQ(PETSC_COMM_SELF, PETSC_ERR_USER, "You should not be trying to remove point at index=%" PetscInt_FMT " since it's < db->L = %" PetscInt_FMT, index, db->L);
-  }
+  /* this point is not in the list - no need to error, but I will anyway */
+  PetscCheck(index < db->L, PETSC_COMM_SELF, PETSC_ERR_USER, "You should not be trying to remove point at index=%" PetscInt_FMT " since it's < db->L = %" PetscInt_FMT, index, db->L);
   if (index != db->L - 1) { /* not last point in list */
     for (f = 0; f < db->nfields; ++f) {
       DMSwarmDataField field = db->field[f];

@@ -71,8 +71,10 @@ int main(int argc, char **argv)
      Create distributed array (DMDA) to manage parallel grid and vectors
   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   if (user.nstencilpts == 5) PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_STAR, 11, 11, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &da));
-  else if (user.nstencilpts == 9) PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_BOX, 11, 11, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &da));
-  else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "nstencilpts %" PetscInt_FMT " is not supported", user.nstencilpts);
+  else {
+    PetscCheck(user.nstencilpts == 9, PETSC_COMM_WORLD, PETSC_ERR_SUP, "nstencilpts %" PetscInt_FMT " is not supported", user.nstencilpts);
+    PetscCall(DMDACreate2d(PETSC_COMM_WORLD, DM_BOUNDARY_NONE, DM_BOUNDARY_NONE, DMDA_STENCIL_BOX, 11, 11, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &da));
+  }
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
   user.da = da;
@@ -117,9 +119,11 @@ int main(int argc, char **argv)
     PetscCall(MatCreateSNESMF(snes, &Jmf));
     if (Jtype == 1) { /* slow finite difference J; */
       PetscCall(SNESSetJacobian(snes, Jmf, J, SNESComputeJacobianDefault, NULL));
-    } else if (Jtype == 2) { /* Use coloring to compute  finite difference J efficiently */
+    } else {
+      PetscCheck(Jtype == 2, PETSC_COMM_SELF, PETSC_ERR_SUP, "Jtype is not supported");
+      /* Use coloring to compute  finite difference J efficiently */
       PetscCall(SNESSetJacobian(snes, Jmf, J, SNESComputeJacobianDefaultColor, NULL));
-    } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Jtype is not supported");
+    }
   }
 
   /*  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

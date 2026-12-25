@@ -118,8 +118,10 @@ static PetscErrorCode SNESMonitorVI(SNES snes, PetscInt its, PetscReal fgnorm, v
   for (i = 0; i < n; i++) {
     if ((PetscRealPart(x[i]) > PetscRealPart(xl[i]) + zerotolerance || (PetscRealPart(f[i]) <= 0.0)) && ((PetscRealPart(x[i]) < PetscRealPart(xu[i]) - zerotolerance) || PetscRealPart(f[i]) >= 0.0)) fnorm += PetscRealPart(PetscConj(f[i]) * f[i]);
     else if (PetscRealPart(x[i]) <= PetscRealPart(xl[i]) + zerotolerance && PetscRealPart(f[i]) > 0.0) fact[0]++;
-    else if (PetscRealPart(x[i]) >= PetscRealPart(xu[i]) - zerotolerance && PetscRealPart(f[i]) < 0.0) fact[1]++;
-    else SETERRQ(PetscObjectComm((PetscObject)snes), PETSC_ERR_PLIB, "Can never get here");
+    else {
+      PetscCheck(PetscRealPart(x[i]) >= PetscRealPart(xu[i]) - zerotolerance && PetscRealPart(f[i]) < 0.0, PetscObjectComm((PetscObject)snes), PETSC_ERR_PLIB, "Can never get here");
+      fact[1]++;
+    }
   }
 
   for (i = 0; i < n; i++) {
@@ -455,8 +457,7 @@ PetscErrorCode SNESSetUp_VI(SNES snes)
       PetscCall(VecGetOwnershipRange(snes->work[0], i_start, i_end));
       PetscCall(VecGetOwnershipRange(snes->xl, i_start + 1, i_end + 1));
       PetscCall(VecGetOwnershipRange(snes->xu, i_start + 2, i_end + 2));
-      if ((i_start[0] != i_start[1]) || (i_start[0] != i_start[2]) || (i_end[0] != i_end[1]) || (i_end[0] != i_end[2]))
-        SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Distribution of lower bound, upper bound and the solution vector should be identical across all the processors.");
+      PetscCheck(i_start[0] == i_start[1] && i_start[0] == i_start[2] && i_end[0] == i_end[1] && i_end[0] == i_end[2], PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Distribution of lower bound, upper bound and the solution vector should be identical across all the processors.");
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);

@@ -36,7 +36,8 @@ static PetscErrorCode MatView_Elemental(Mat A, PetscViewer viewer)
         PetscCall(PetscPrintf(PetscObjectComm((PetscObject)viewer), "test matview_elemental 2\n"));
       }
 
-    } else if (format == PETSC_VIEWER_DEFAULT) {
+    } else {
+      PetscCheck(format == PETSC_VIEWER_DEFAULT, PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Format");
       PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
       El::Print(*a->emat, "Elemental matrix (cyclic ordering)");
       PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_TRUE));
@@ -46,7 +47,7 @@ static PetscErrorCode MatView_Elemental(Mat A, PetscViewer viewer)
         PetscCall(MatView(Adense, viewer));
         PetscCall(MatDestroy(&Adense));
       }
-    } else SETERRQ(PetscObjectComm((PetscObject)viewer), PETSC_ERR_SUP, "Format");
+    }
   } else {
     /* convert to dense format and call MatView() */
     Mat Adense;

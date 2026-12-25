@@ -2069,9 +2069,11 @@ PetscErrorCode VecGetArray(Vec x, PetscScalar *a[])
   PetscCall(VecSetErrorIfLocked(x, 1));
   if (x->ops->getarray != NULL) { /* The if-else order matters! VECNEST, VECCUDA etc should have ops->getarray while VECCUDA etc are petscnative */
     PetscUseTypeMethod(x, getarray, a);
-  } else if (x->petscnative == PETSC_TRUE) { /* VECSTANDARD */
+  } else {
+    PetscCheck(x->petscnative == PETSC_TRUE, PetscObjectComm((PetscObject)x), PETSC_ERR_SUP, "Cannot get array for vector type \"%s\"", ((PetscObject)x)->type_name);
+    /* VECSTANDARD */
     *a = *((PetscScalar **)x->data);
-  } else SETERRQ(PetscObjectComm((PetscObject)x), PETSC_ERR_SUP, "Cannot get array for vector type \"%s\"", ((PetscObject)x)->type_name);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2143,10 +2145,11 @@ PetscErrorCode VecGetArrayRead(Vec x, const PetscScalar *a[])
     PetscCall(PetscObjectStateGet((PetscObject)x, &state));
     PetscUseTypeMethod(x, getarray, (PetscScalar **)a);
     PetscCall(PetscObjectStateSet((PetscObject)x, state));
-  } else if (x->petscnative == PETSC_TRUE) {
+  } else {
+    PetscCheck(x->petscnative == PETSC_TRUE, PetscObjectComm((PetscObject)x), PETSC_ERR_SUP, "Cannot get array read for vector type \"%s\"", ((PetscObject)x)->type_name);
     /* VECSTANDARD */
     *a = *((PetscScalar **)x->data);
-  } else SETERRQ(PetscObjectComm((PetscObject)x), PETSC_ERR_SUP, "Cannot get array read for vector type \"%s\"", ((PetscObject)x)->type_name);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2530,7 +2533,8 @@ PetscErrorCode VecRestoreArrayAndMemType(Vec x, PetscScalar *a[])
   } else {
     /* VECNEST, VECVIENNACL */
     PetscCall(VecRestoreArray(x, a));
-  } /* VECSTANDARD does nothing */
+  }
+  /* VECSTANDARD does nothing */
   if (a != NULL) *a = NULL;
   PetscCall(PetscObjectStateIncrease((PetscObject)x));
   PetscFunctionReturn(PETSC_SUCCESS);

@@ -342,10 +342,11 @@ PetscErrorCode DMSwarmViewFieldsXDMF(DM dm, const char filename[], PetscInt nfie
       PetscCall(PetscObjectSetName((PetscObject)dvec, field_name_list[f]));
       PetscCall(private_VecView_Swarm_XDMF(dvec, viewer));
       PetscCall(DMSwarmDestroyGlobalVectorFromField(dm, field_name_list[f], &dvec));
-    } else if (type == PETSC_INT) {
+    } else {
       IS              is;
       const PetscInt *idx;
 
+      PetscCheck(type == PETSC_INT, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Can only write PETSC_INT and PETSC_DOUBLE");
       PetscCall(DMSwarmGetField(dm, field_name_list[f], NULL, &type, &data));
       idx = (const PetscInt *)data;
 
@@ -354,7 +355,7 @@ PetscErrorCode DMSwarmViewFieldsXDMF(DM dm, const char filename[], PetscInt nfie
       PetscCall(private_ISView_Swarm_XDMF(is, viewer));
       PetscCall(ISDestroy(&is));
       PetscCall(DMSwarmRestoreField(dm, field_name_list[f], NULL, &type, &data));
-    } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Can only write PETSC_INT and PETSC_DOUBLE");
+    }
   }
   PetscCall(private_PetscViewerDestroy_XDMF(&viewer));
   PetscFunctionReturn(PETSC_SUCCESS);

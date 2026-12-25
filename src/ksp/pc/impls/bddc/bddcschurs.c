@@ -1476,13 +1476,13 @@ PetscErrorCode PCBDDCSubSchursSetUp(PCBDDCSubSchurs sub_schurs, Mat Ain, Mat Sin
           default:
             SETERRQ(PetscObjectComm((PetscObject)F), PETSC_ERR_SUP, "Unsupported factor type %s", MatFactorTypes[sub_schurs->mat_factor_type]);
           }
-          if (isdense == PETSC_TRUE) {
-            PetscCall(MatSeqDenseInvertFactors_Private(M));
+          if (isdense == PETSC_TRUE) PetscCall(MatSeqDenseInvertFactors_Private(M));
+          else {
+            PetscCheck(PetscDefined(HAVE_CUDA) && isdensecuda == PETSC_TRUE, PetscObjectComm((PetscObject)M), PETSC_ERR_SUP, "Not implemented for type %s", Stype);
 #if PetscDefined(HAVE_CUDA)
-          } else if (isdensecuda == PETSC_TRUE) {
             PetscCall(MatSeqDenseCUDAInvertFactors_Internal(M));
 #endif
-          } else SETERRQ(PetscObjectComm((PetscObject)M), PETSC_ERR_SUP, "Not implemented for type %s", Stype);
+          }
           PetscCall(MatDenseGetArrayRead(M, &vals));
           PetscCall(PetscArraycpy(SEjinv_arr, vals, subset_size * subset_size));
           PetscCall(MatDenseRestoreArrayRead(M, &vals));

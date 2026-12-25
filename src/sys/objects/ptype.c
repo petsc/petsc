@@ -44,13 +44,15 @@ PetscErrorCode PetscDataTypeToMPIDataType(PetscDataType ptype, MPI_Datatype *mty
   else if (ptype == PETSC_INT32) *mtype = MPIU_INT32;
   else if (ptype == PETSC_FLOAT) *mtype = MPI_FLOAT;
   else if (ptype == PETSC_CHAR) *mtype = MPI_CHAR;
-  else if (ptype == PETSC_BIT_LOGICAL) *mtype = MPI_BYTE;
 #if PetscDefined(USE_REAL___FLOAT128)
   else if (ptype == PETSC___FLOAT128) *mtype = MPIU___FLOAT128;
 #elif PetscDefined(USE_REAL___FP16)
   else if (ptype == PETSC___FP16) *mtype = MPIU___FP16;
 #endif
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown PETSc datatype");
+  else {
+    PetscCheck(ptype == PETSC_BIT_LOGICAL, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown PETSc datatype");
+    *mtype = MPI_BYTE;
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -91,13 +93,15 @@ PetscErrorCode PetscMPIDataTypeToPetscDataType(MPI_Datatype mtype, PetscDataType
   else if (mtype == MPI_SHORT) *ptype = PETSC_SHORT;
   else if (mtype == MPI_C_BOOL) *ptype = PETSC_BOOL;
   else if (mtype == MPI_FLOAT) *ptype = PETSC_FLOAT;
-  else if (mtype == MPI_CHAR) *ptype = PETSC_CHAR;
 #if PetscDefined(USE_REAL___FLOAT128)
   else if (mtype == MPIU___FLOAT128) *ptype = PETSC___FLOAT128;
 #elif PetscDefined(USE_REAL___FP16)
   else if (mtype == MPIU___FP16) *ptype = PETSC___FP16;
 #endif
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Unhandled MPI datatype");
+  else {
+    PetscCheck(mtype == MPI_CHAR, PETSC_COMM_SELF, PETSC_ERR_SUP, "Unhandled MPI datatype");
+    *ptype = PETSC_CHAR;
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -159,13 +163,15 @@ PetscErrorCode PetscDataTypeGetSize(PetscDataType ptype, size_t *size)
   else if (ptype == PETSC_INT64) *size = PETSC_INT64_SIZE;
   else if (ptype == PETSC_INT32) *size = PETSC_INT32_SIZE;
   else if (ptype == PETSC_COUNT) *size = PETSC_COUNT_SIZE;
-  else if (ptype == PETSC_BIT_LOGICAL) *size = PETSC_BIT_LOGICAL_SIZE;
 #if PetscDefined(USE_REAL___FLOAT128)
   else if (ptype == PETSC___FLOAT128) *size = PETSC___FLOAT128_SIZE;
 #elif PetscDefined(USE_REAL___FP16)
   else if (ptype == PETSC___FP16) *size = PETSC___FP16_SIZE;
 #endif
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown PETSc datatype");
+  else {
+    PetscCheck(ptype == PETSC_BIT_LOGICAL, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown PETSc datatype");
+    *size = PETSC_BIT_LOGICAL_SIZE;
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

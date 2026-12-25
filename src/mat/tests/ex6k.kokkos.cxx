@@ -88,8 +88,10 @@ int main(int argc, char **args)
   else if (isAtP == PETSC_TRUE) prodType = MATPRODUCT_AtB;
   else if (isAPt == PETSC_TRUE) prodType = MATPRODUCT_ABt;
   else if (isPtAP == PETSC_TRUE) prodType = MATPRODUCT_PtAP;
-  else if (isPAPt == PETSC_TRUE) prodType = MATPRODUCT_RARt;
-  else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_USER, "Unsupported product type %s", prodTypeStr);
+  else {
+    PetscCheck(isPAPt == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_USER, "Unsupported product type %s", prodTypeStr);
+    prodType = MATPRODUCT_RARt;
+  }
 
   /* Read the matrix file to A2 */
   PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, fileA, FILE_MODE_READ, &fdA));

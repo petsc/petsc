@@ -272,7 +272,9 @@ PetscErrorCode MatNorm_SMF(Mat mat, NormType type, PetscReal *norm)
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &ctx));
   if (type == NORM_FROBENIUS) *norm = 1.0;
-  else if (type == NORM_1 || type == NORM_INFINITY) *norm = 1.0;
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "No two norm");
+  else {
+    PetscCheck(type == NORM_1 || type == NORM_INFINITY, PETSC_COMM_SELF, PETSC_ERR_SUP, "No two norm");
+    *norm = 1.0;
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

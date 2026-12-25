@@ -214,7 +214,8 @@ static PetscErrorCode MatConvert_MPIAIJ_ML(Mat A, MatType newtype, MatReuse scal
     mat->free_ij = PETSC_TRUE;
 
     mat->nonew = 0;
-  } else if (scall == MAT_REUSE_MATRIX) {
+  } else {
+    PetscCheck(scall == MAT_REUSE_MATRIX, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Invalid MatReuse %d", (int)scall);
     mat = (Mat_SeqAIJ *)(*Aloc)->data;
     ci  = mat->i;
     cj  = mat->j;
@@ -227,7 +228,7 @@ static PetscErrorCode MatConvert_MPIAIJ_ML(Mat A, MatType newtype, MatReuse scal
       ncols = bi[i + 1] - bi[i];
       for (j = 0; j < ncols; j++) *ca++ = *ba++;
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Invalid MatReuse %d", (int)scall);
+  }
   PetscCall(MatSeqAIJRestoreArrayRead(mpimat->A, (const PetscScalar **)&aa));
   PetscCall(MatSeqAIJRestoreArrayRead(mpimat->B, (const PetscScalar **)&ba));
   PetscFunctionReturn(PETSC_SUCCESS);

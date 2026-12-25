@@ -213,10 +213,11 @@ PetscErrorCode MatFDColoringSetUp_SeqXAIJ(Mat mat, ISColoring iscoloring, MatFDC
   if (c->htype[0] == 'd') {
     PetscCall(PetscMalloc1(nz, &Jentry));
     c->matentry = Jentry;
-  } else if (c->htype[0] == 'w') {
+  } else {
+    PetscCheck(c->htype[0] == 'w', PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "htype is not supported");
     PetscCall(PetscMalloc1(nz, &Jentry2));
     c->matentry2 = Jentry2;
-  } else SETERRQ(PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "htype is not supported");
+  }
 
   if (isBAIJ == PETSC_TRUE) PetscCall(MatGetColumnIJ_SeqBAIJ_Color(mat, 0, PETSC_FALSE, PETSC_FALSE, &ncols, &ci, &cj, &spidx, NULL));
   else if (isSELL == PETSC_TRUE) PetscCall(MatGetColumnIJ_SeqSELL_Color(mat, 0, PETSC_FALSE, PETSC_FALSE, &ncols, &ci, &cj, &spidx, NULL));

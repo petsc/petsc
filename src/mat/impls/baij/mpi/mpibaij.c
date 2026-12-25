@@ -762,8 +762,11 @@ static PetscErrorCode MatNorm_MPIBAIJ(Mat mat, NormType type, PetscReal *nrm)
       PetscCall(VecAssemblyEnd(col));
       PetscCall(VecNorm(col, NORM_INFINITY, nrm));
       PetscCall(VecDestroy(&col));
-    } else if (type == NORM_INFINITY) { /* max row sum */
+    } else {
+      /* max row sum */
       PetscReal *sums;
+
+      PetscCheck(type == NORM_INFINITY, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "No support for this norm yet");
       PetscCall(PetscMalloc1(bs, &sums));
       sum = 0.0;
       for (j = 0; j < amat->mbs; j++) {
@@ -794,7 +797,7 @@ static PetscErrorCode MatNorm_MPIBAIJ(Mat mat, NormType type, PetscReal *nrm)
       }
       PetscCallMPI(MPIU_Allreduce(&sum, nrm, 1, MPIU_REAL, MPIU_MAX, PetscObjectComm((PetscObject)mat)));
       PetscCall(PetscFree(sums));
-    } else SETERRQ(PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "No support for this norm yet");
+    }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1379,7 +1382,8 @@ static PetscErrorCode MatGetInfo_MPIBAIJ(Mat matin, MatInfoType flag, MatInfo *i
     info->nz_unneeded  = irecv[2];
     info->memory       = irecv[3];
     info->mallocs      = irecv[4];
-  } else if (flag == MAT_GLOBAL_SUM) {
+  } else {
+    PetscCheck(flag == MAT_GLOBAL_SUM, PetscObjectComm((PetscObject)matin), PETSC_ERR_ARG_WRONG, "Unknown MatInfoType argument %d", (int)flag);
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, irecv, 5, MPIU_PETSCLOGDOUBLE, MPI_SUM, PetscObjectComm((PetscObject)matin)));
 
     info->nz_used      = irecv[0];
@@ -1387,7 +1391,7 @@ static PetscErrorCode MatGetInfo_MPIBAIJ(Mat matin, MatInfoType flag, MatInfo *i
     info->nz_unneeded  = irecv[2];
     info->memory       = irecv[3];
     info->mallocs      = irecv[4];
-  } else SETERRQ(PetscObjectComm((PetscObject)matin), PETSC_ERR_ARG_WRONG, "Unknown MatInfoType argument %d", (int)flag);
+  }
   info->fill_ratio_given  = 0; /* no parallel LU/ILU/Cholesky */
   info->fill_ratio_needed = 0;
   info->factor_mallocs    = 0;
@@ -2302,7 +2306,8 @@ static PetscErrorCode MatSOR_MPIBAIJ(Mat matin, Vec bb, PetscReal omega, MatSORT
       /* local sweep */
       PetscUseTypeMethod(mat->A, sor, bb1, omega, SOR_FORWARD_SWEEP, fshift, lits, 1, xx);
     }
-  } else if (flag & SOR_LOCAL_BACKWARD_SWEEP) {
+  } else {
+    PetscCheck(flag & SOR_LOCAL_BACKWARD_SWEEP, PetscObjectComm((PetscObject)matin), PETSC_ERR_SUP, "Parallel version of SOR requested not supported");
     if (flag & SOR_ZERO_INITIAL_GUESS) {
       PetscUseTypeMethod(mat->A, sor, bb, omega, flag, fshift, lits, 1, xx);
       its--;
@@ -2318,7 +2323,7 @@ static PetscErrorCode MatSOR_MPIBAIJ(Mat matin, Vec bb, PetscReal omega, MatSORT
       /* local sweep */
       PetscUseTypeMethod(mat->A, sor, bb1, omega, SOR_BACKWARD_SWEEP, fshift, lits, 1, xx);
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)matin), PETSC_ERR_SUP, "Parallel version of SOR requested not supported");
+  }
 
   PetscCall(VecDestroy(&bb1));
   PetscFunctionReturn(PETSC_SUCCESS);

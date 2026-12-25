@@ -376,8 +376,10 @@ static PetscErrorCode PCSetUp_HYPRE(PC pc)
       PetscCall(PetscStrcmp("cusparse", jac->spgemm_type, &flg_cusparse));
       PetscCall(PetscStrcmp("hypre", jac->spgemm_type, &flg_hypre));
       if (flg_cusparse == PETSC_TRUE) PetscCallHYPRE(HYPRE_SetSpGemmUseCusparse(1));
-      else if (flg_hypre == PETSC_TRUE) PetscCallHYPRE(HYPRE_SetSpGemmUseCusparse(0));
-      else SETERRQ(PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown HYPRE SpGEMM type %s; Choices are cusparse, hypre", jac->spgemm_type);
+      else {
+        PetscCheck(flg_hypre == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown HYPRE SpGEMM type %s; Choices are cusparse, hypre", jac->spgemm_type);
+        PetscCallHYPRE(HYPRE_SetSpGemmUseCusparse(0));
+      }
     }
 #endif
 #if PETSC_PKG_HYPRE_VERSION_GE(2, 18, 0)
@@ -486,10 +488,8 @@ static PetscErrorCode PCSetUp_HYPRE(PC pc)
   if (jac->setup == HYPRE_ADSSetup) {
     Mat_HYPRE         *hm;
     HYPRE_ParCSRMatrix parcsr;
-    if (jac->coords[0] == NULL && !((jac->RT_PiFull != NULL || (jac->RT_Pi[0] != NULL && jac->RT_Pi[1] != NULL)) && (jac->ND_PiFull != NULL || (jac->ND_Pi[0] != NULL && jac->ND_Pi[1] != NULL)))) {
-      SETERRQ(PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "HYPRE ADS preconditioner needs either the coordinate vectors via PCSetCoordinates() or the interpolation matrices via PCHYPRESetInterpolations");
-    } else
-      PetscCheck(jac->coords[1] != NULL && jac->coords[2] != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "HYPRE ADS preconditioner has been designed for three dimensional problems! For two dimensional problems, use HYPRE AMS instead");
+    PetscCheck(jac->coords[0] != NULL || ((jac->RT_PiFull != NULL || (jac->RT_Pi[0] != NULL && jac->RT_Pi[1] != NULL)) && (jac->ND_PiFull != NULL || (jac->ND_Pi[0] != NULL && jac->ND_Pi[1] != NULL))), PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "HYPRE ADS preconditioner needs either the coordinate vectors via PCSetCoordinates() or the interpolation matrices via PCHYPRESetInterpolations");
+    PetscCheck(jac->coords[1] != NULL && jac->coords[2] != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "HYPRE ADS preconditioner has been designed for three dimensional problems! For two dimensional problems, use HYPRE AMS instead");
     PetscCheck(jac->G != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "HYPRE ADS preconditioner needs the discrete gradient operator via PCHYPRESetDiscreteGradient");
     PetscCheck(jac->C != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_USER, "HYPRE ADS preconditioner needs the discrete curl operator via PCHYPRESetDiscreteGradient");
     if (jac->coords[0] != NULL) {
@@ -1519,8 +1519,10 @@ static PetscErrorCode PCView_HYPRE_ParaSails(PC pc, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "    print info to screen %s\n", PetscBools[jac->logging]));
     if (!jac->symt) symt = "nonsymmetric matrix and preconditioner";
     else if (jac->symt == 1) symt = "SPD matrix and preconditioner";
-    else if (jac->symt == 2) symt = "nonsymmetric matrix but SPD preconditioner";
-    else SETERRQ(PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Unknown HYPRE ParaSails symmetric option %" PetscInt_FMT, jac->symt);
+    else {
+      PetscCheck(jac->symt == 2, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Unknown HYPRE ParaSails symmetric option %" PetscInt_FMT, jac->symt);
+      symt = "nonsymmetric matrix but SPD preconditioner";
+    }
     PetscCall(PetscViewerASCIIPrintf(viewer, "    %s\n", symt));
   }
   PetscFunctionReturn(PETSC_SUCCESS);

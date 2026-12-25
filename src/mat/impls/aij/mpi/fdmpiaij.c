@@ -512,10 +512,11 @@ PetscErrorCode MatFDColoringSetUp_MPIXAIJ(Mat mat, ISColoring iscoloring, MatFDC
   if (c->htype[0] == 'd') {
     PetscCall(PetscMalloc1(nz, &Jentry));
     c->matentry = Jentry;
-  } else if (c->htype[0] == 'w') {
+  } else {
+    PetscCheck(c->htype[0] == 'w', PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "htype is not supported");
     PetscCall(PetscMalloc1(nz, &Jentry2));
     c->matentry2 = Jentry2;
-  } else SETERRQ(PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "htype is not supported");
+  }
 
   PetscCall(PetscMalloc2(m + 1, &rowhit, m + 1, &valaddrhit));
   nz = 0;
@@ -549,11 +550,12 @@ PetscErrorCode MatFDColoringSetUp_MPIXAIJ(Mat mat, ISColoring iscoloring, MatFDC
       PetscCall(PetscMalloc1(nctot + 1, &cols));
       PetscCall(PetscMPIIntCast(n, &in));
       PetscCallMPI(MPI_Allgatherv((void *)is, in, MPIU_INT, cols, ncolsonproc, disp, MPIU_INT, PetscObjectComm((PetscObject)mat)));
-    } else if (ctype == IS_COLORING_LOCAL) {
+    } else {
+      PetscCheck(ctype == IS_COLORING_LOCAL, PETSC_COMM_SELF, PETSC_ERR_SUP, "Not provided for this MatFDColoring type");
       /* Determine local number of columns of this color on this process, including ghost points */
       nctot = n;
       cols  = (PetscInt *)is;
-    } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Not provided for this MatFDColoring type");
+    }
 
     /* Mark all rows affect by these columns */
     PetscCall(PetscArrayzero(rowhit, m));

@@ -1045,10 +1045,12 @@ static PetscErrorCode MatNorm_MPIDense(Mat A, NormType type, PetscReal *nrm)
       }
       PetscCall(PetscFree(tmp));
       PetscCall(PetscLogFlops(A->cmap->n * A->rmap->n));
-    } else if (type == NORM_INFINITY) { /* max row norm */
+    } else {
+      PetscCheck(type == NORM_INFINITY, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Unsupported norm type %s", NormTypes[type]);
+      /* max row norm */
       PetscCall(MatNorm(mdn->A, type, nrm));
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, nrm, 1, MPIU_REAL, MPIU_MAX, PetscObjectComm((PetscObject)A)));
-    } else SETERRQ(PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Unsupported norm type %s", NormTypes[type]);
+    }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1992,10 +1994,7 @@ static PetscErrorCode MatDuplicate_MPIDense(Mat A, MatDuplicateOption cpvalues, 
 
 static PetscErrorCode MatLoad_MPIDense(Mat newMat, PetscViewer viewer)
 {
-  PetscBool isbinary;
-#if PetscDefined(HAVE_HDF5)
-  PetscBool ishdf5;
-#endif
+  PetscBool isbinary, ishdf5 = PETSC_FALSE;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(newMat, MAT_CLASSID, 1);
@@ -2006,13 +2005,13 @@ static PetscErrorCode MatLoad_MPIDense(Mat newMat, PetscViewer viewer)
 #if PetscDefined(HAVE_HDF5)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
 #endif
-  if (isbinary == PETSC_TRUE) {
-    PetscCall(MatLoad_Dense_Binary(newMat, viewer));
+  if (isbinary == PETSC_TRUE) PetscCall(MatLoad_Dense_Binary(newMat, viewer));
+  else {
+    PetscCheck(ishdf5 == PETSC_TRUE, PetscObjectComm((PetscObject)newMat), PETSC_ERR_SUP, "Viewer type %s not yet supported for reading %s matrices", ((PetscObject)viewer)->type_name, ((PetscObject)newMat)->type_name);
 #if PetscDefined(HAVE_HDF5)
-  } else if (ishdf5 == PETSC_TRUE) {
     PetscCall(MatLoad_Dense_HDF5(newMat, viewer));
 #endif
-  } else SETERRQ(PetscObjectComm((PetscObject)newMat), PETSC_ERR_SUP, "Viewer type %s not yet supported for reading %s matrices", ((PetscObject)viewer)->type_name, ((PetscObject)newMat)->type_name);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

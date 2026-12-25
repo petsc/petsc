@@ -57,11 +57,12 @@ PetscErrorCode MatKAIJGetA(Mat A, Mat *a)
     Mat_MPIKAIJ *b = (Mat_MPIKAIJ *)A->data;
 
     *a = b->A;
-  } else if (isseqkaij == PETSC_TRUE) {
+  } else {
     Mat_SeqKAIJ *b = (Mat_SeqKAIJ *)A->data;
 
+    PetscCheck(isseqkaij == PETSC_TRUE, PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Matrix passed in is not of type KAIJ");
     *a = b->AIJ;
-  } else SETERRQ(PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Matrix passed in is not of type KAIJ");
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

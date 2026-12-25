@@ -160,8 +160,10 @@ PetscErrorCode DMPlexCreatePLYFromFile(MPI_Comm comm, const char filename[], Pet
         } else if (vtype[p] == 'd') {
           PetscCall(PetscViewerRead(viewer, &ibuf, 1, NULL, PETSC_INT));
           if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(&ibuf, PETSC_INT, 1));
-        } else if (vtype[p] == 'c') PetscCall(PetscViewerRead(viewer, &ibuf, 1, NULL, PETSC_CHAR));
-        else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid vertex property type in PLY file");
+        } else {
+          PetscCheck(vtype[p] == 'c', PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid vertex property type in PLY file");
+          PetscCall(PetscViewerRead(viewer, &ibuf, 1, NULL, PETSC_CHAR));
+        }
       }
     }
   }

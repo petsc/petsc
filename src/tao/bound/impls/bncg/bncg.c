@@ -274,8 +274,10 @@ PetscErrorCode TaoBNCGComputeScalarScaling(PetscReal yty, PetscReal yts, PetscRe
     sig2 = (-b - PetscSqrtReal(b * b - 4.0 * a * c)) / (2.0 * a);
     /* accept the positive root as the scalar */
     if (sig1 > 0.0) *scale = sig1;
-    else if (sig2 > 0.0) *scale = sig2;
-    else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_CONV_FAILED, "Cannot find positive scalar");
+    else {
+      PetscCheck(sig2 > 0.0, PETSC_COMM_SELF, PETSC_ERR_CONV_FAILED, "Cannot find positive scalar");
+      *scale = sig2;
+    }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -678,8 +678,10 @@ PetscErrorCode DMSwarmInsertPointsUsingCellDM(DM dm, DMSwarmPICLayoutType layout
   PetscCall(PetscObjectTypeCompare((PetscObject)celldm, DMDA, &isDA));
   PetscCall(PetscObjectTypeCompare((PetscObject)celldm, DMPLEX, &isPLEX));
   if (isDA == PETSC_TRUE) PetscCall(private_DMSwarmInsertPointsUsingCellDM_DA(dm, celldm, layout_type, fill_param));
-  else if (isPLEX == PETSC_TRUE) PetscCall(private_DMSwarmInsertPointsUsingCellDM_PLEX(dm, celldm, layout_type, fill_param));
-  else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only supported for cell DMs of type DMDA and DMPLEX");
+  else {
+    PetscCheck(isPLEX == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only supported for cell DMs of type DMDA and DMPLEX");
+    PetscCall(private_DMSwarmInsertPointsUsingCellDM_PLEX(dm, celldm, layout_type, fill_param));
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -787,14 +789,14 @@ PetscErrorCode DMSwarmCreatePointPerCellCount(DM sw, PetscInt *ncells, PetscInt 
 
       PetscCall(DMPlexGetHeightStratum(dm, 0, &ps, &pe));
       nel = pe - ps;
-    } else if (isshell == PETSC_TRUE) {
+    } else {
       PetscErrorCode (*method_DMShellGetNumberOfCells)(DM, PetscInt *);
 
+      PetscCheck(isshell == PETSC_TRUE, PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Cannot determine the number of cells for a DM not of type DA, PLEX or SHELL");
       PetscCall(PetscObjectQueryFunction((PetscObject)dm, "DMGetNumberOfCells_C", &method_DMShellGetNumberOfCells));
-      if (method_DMShellGetNumberOfCells != NULL) PetscCall(method_DMShellGetNumberOfCells(dm, &nel));
-      else
-        SETERRQ(PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Cannot determine the number of cells for the DMSHELL object. User must provide a method via PetscObjectComposeFunction( (PetscObject)shelldm, \"DMGetNumberOfCells_C\", your_function_to_compute_number_of_cells);");
-    } else SETERRQ(PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Cannot determine the number of cells for a DM not of type DA, PLEX or SHELL");
+      PetscCheck(method_DMShellGetNumberOfCells != NULL, PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Cannot determine the number of cells for the DMSHELL object. User must provide a method via PetscObjectComposeFunction( (PetscObject)shelldm, \"DMGetNumberOfCells_C\", your_function_to_compute_number_of_cells);");
+      PetscCall(method_DMShellGetNumberOfCells(dm, &nel));
+    }
 
     PetscCall(PetscMalloc1(nel, &sum));
     PetscCall(PetscArrayzero(sum, nel));

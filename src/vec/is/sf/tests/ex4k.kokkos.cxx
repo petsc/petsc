@@ -66,8 +66,10 @@ int main(int argc, char **argv)
     PetscCall(PetscStrcasecmp(mstring, "host", &isHost));
     PetscCall(PetscStrcasecmp(mstring, "kokkos", &isKokkos));
     if (isHost == PETSC_TRUE) mtype = PETSC_MEMTYPE_HOST;
-    else if (isKokkos == PETSC_TRUE) mtype = PETSC_MEMTYPE_KOKKOS;
-    else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Unknown memory type: %s", mstring);
+    else {
+      PetscCheck(isKokkos == PETSC_TRUE, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Unknown memory type: %s", mstring);
+      mtype = PETSC_MEMTYPE_KOKKOS;
+    }
   }
 
   if (mtype == PETSC_MEMTYPE_HOST) PetscCall(PetscMalloc2(maxn, &rootdata, maxn, &leafdata));

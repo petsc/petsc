@@ -560,10 +560,11 @@ PetscErrorCode VecISCopy(Vec vfull, IS is, ScatterMode mode, Vec vreduced)
       y = PetscSafePointerPlusOffset(y, rstart);
       PetscCall(VecRestoreArrayRead(vreduced, &x));
       PetscCall(VecRestoreArray(vfull, &y));
-    } else if (mode == SCATTER_REVERSE) {
+    } else {
       PetscScalar       *x;
       const PetscScalar *y;
 
+      PetscCheck(mode == SCATTER_REVERSE, PetscObjectComm((PetscObject)vfull), PETSC_ERR_ARG_WRONG, "Only forward or reverse modes are legal");
       PetscCall(VecGetArrayRead(vfull, &y));
       PetscCall(VecGetArray(vreduced, &x));
       for (i = 0; i < n; ++i) {
@@ -573,7 +574,7 @@ PetscErrorCode VecISCopy(Vec vfull, IS is, ScatterMode mode, Vec vreduced)
       }
       PetscCall(VecRestoreArray(vreduced, &x));
       PetscCall(VecRestoreArrayRead(vfull, &y));
-    } else SETERRQ(PetscObjectComm((PetscObject)vfull), PETSC_ERR_ARG_WRONG, "Only forward or reverse modes are legal");
+    }
     PetscCall(ISRestoreIndices(is, &id));
   }
   PetscFunctionReturn(PETSC_SUCCESS);

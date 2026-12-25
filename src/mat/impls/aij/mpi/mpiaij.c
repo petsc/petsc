@@ -1412,9 +1412,10 @@ static PetscErrorCode MatSOR_MPIAIJ(Mat matin, Vec bb, PetscReal omega, MatSORTy
       /* local sweep */
       PetscUseTypeMethod(mat->A, sor, bb1, omega, SOR_BACKWARD_SWEEP, fshift, lits, 1, xx);
     }
-  } else if (flag & SOR_EISENSTAT) {
+  } else {
     Vec xx1;
 
+    PetscCheck(flag & SOR_EISENSTAT, PetscObjectComm((PetscObject)matin), PETSC_ERR_SUP, "Parallel SOR not supported");
     PetscCall(VecDuplicate(bb, &xx1));
     PetscUseTypeMethod(mat->A, sor, bb, omega, (MatSORType)(SOR_ZERO_INITIAL_GUESS | SOR_LOCAL_BACKWARD_SWEEP), fshift, lits, 1, xx);
 
@@ -1435,7 +1436,7 @@ static PetscErrorCode MatSOR_MPIAIJ(Mat matin, Vec bb, PetscReal omega, MatSORTy
     PetscUseTypeMethod(mat->A, sor, bb1, omega, (MatSORType)(SOR_ZERO_INITIAL_GUESS | SOR_LOCAL_FORWARD_SWEEP), fshift, lits, 1, xx1);
     PetscCall(VecAXPY(xx, 1.0, xx1));
     PetscCall(VecDestroy(&xx1));
-  } else SETERRQ(PetscObjectComm((PetscObject)matin), PETSC_ERR_SUP, "Parallel SOR not supported");
+  }
 
   PetscCall(VecDestroy(&bb1));
 
@@ -1827,7 +1828,9 @@ static PetscErrorCode MatNorm_MPIAIJ(Mat mat, NormType type, PetscReal *norm)
       PetscCall(VecAssemblyEnd(col));
       PetscCall(VecNorm(col, NORM_INFINITY, norm));
       PetscCall(VecDestroy(&col));
-    } else if (type == NORM_INFINITY) { /* max row norm */
+    } else {
+      PetscCheck(type == NORM_INFINITY, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "No support for two norm");
+      /* max row norm */
       *norm = 0.0;
       for (j = 0; j < aij->A->rmap->n; j++) {
         v   = PetscSafePointerPlusOffset(amata, amat->i[j]);
@@ -1845,7 +1848,7 @@ static PetscErrorCode MatNorm_MPIAIJ(Mat mat, NormType type, PetscReal *norm)
       }
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, norm, 1, MPIU_REAL, MPIU_MAX, PetscObjectComm((PetscObject)mat)));
       PetscCall(PetscLogFlops(PetscMax(amat->nz + bmat->nz - 1, 0)));
-    } else SETERRQ(PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "No support for two norm");
+    }
     PetscCall(MatSeqAIJRestoreArrayRead(aij->A, &amata));
     PetscCall(MatSeqAIJRestoreArrayRead(aij->B, &bmata));
   }
@@ -3029,13 +3032,14 @@ PetscErrorCode MatLoad_MPIAIJ(Mat newMat, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
   if (isbinary == PETSC_TRUE) PetscCall(MatLoad_MPIAIJ_Binary(newMat, viewer));
-  else if (ishdf5 == PETSC_TRUE) {
+  else {
+    PetscCheck(ishdf5 == PETSC_TRUE, PetscObjectComm((PetscObject)newMat), PETSC_ERR_SUP, "Viewer type %s not yet supported for reading %s matrices", ((PetscObject)viewer)->type_name, ((PetscObject)newMat)->type_name);
 #if PetscDefined(HAVE_HDF5)
     PetscCall(MatLoad_AIJ_HDF5(newMat, viewer));
 #else
     SETERRQ(PetscObjectComm((PetscObject)newMat), PETSC_ERR_SUP, "HDF5 not supported in this build.\nPlease reconfigure using --download-hdf5");
 #endif
-  } else SETERRQ(PetscObjectComm((PetscObject)newMat), PETSC_ERR_SUP, "Viewer type %s not yet supported for reading %s matrices", ((PetscObject)viewer)->type_name, ((PetscObject)newMat)->type_name);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -5216,7 +5220,8 @@ PetscErrorCode MatMPIAIJGetLocalMat_Private(Mat A, MatReuse scall, PetscBool str
     mat->free_a  = PETSC_TRUE;
     mat->free_ij = PETSC_TRUE;
     mat->nonew   = 0;
-  } else if (scall == MAT_REUSE_MATRIX) {
+  } else {
+    PetscCheck(scall == MAT_REUSE_MATRIX, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid MatReuse %d", (int)scall);
     mat = (Mat_SeqAIJ *)(*A_loc)->data;
     ci  = mat->i;
     cj  = mat->j;
@@ -5236,7 +5241,7 @@ PetscErrorCode MatMPIAIJGetLocalMat_Private(Mat A, MatReuse scall, PetscBool str
       for (j = jo; j < ncols_o; j++, bj++) *cam++ = *ba++;
     }
     PetscCall(MatSeqAIJRestoreArrayWrite(*A_loc, &cam));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid MatReuse %d", (int)scall);
+  }
   if (structure_only == PETSC_FALSE) {
     PetscCall(MatSeqAIJRestoreArrayRead(mpimat->A, &aav));
     PetscCall(MatSeqAIJRestoreArrayRead(mpimat->B, &bav));
@@ -5333,7 +5338,8 @@ PetscErrorCode MatMPIAIJGetLocalMatMerge(Mat A, MatReuse scall, IS *glob, Mat *A
       c->free_ij = PETSC_TRUE;
       c->nonew   = 0;
       PetscCall(MatSetType(*A_loc, ((PetscObject)Ad)->type_name));
-    } else if (scall == MAT_REUSE_MATRIX) {
+    } else {
+      PetscCheck(scall == MAT_REUSE_MATRIX, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid MatReuse %d", (int)scall);
       PetscCall(MatSeqAIJGetArrayWrite(*A_loc, &ca));
       for (i = 0; i < am; i++) {
         const PetscInt ncols_d = ai[i + 1] - ai[i];
@@ -5344,7 +5350,7 @@ PetscErrorCode MatMPIAIJGetLocalMatMerge(Mat A, MatReuse scall, IS *glob, Mat *A
         for (j = 0; j < ncols_o; j++) *ca++ = *ba++;
       }
       PetscCall(MatSeqAIJRestoreArrayWrite(*A_loc, &ca));
-    } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid MatReuse %d", (int)scall);
+    }
     PetscCall(MatSeqAIJRestoreArrayRead(Ad, &aa));
     PetscCall(MatSeqAIJRestoreArrayRead(Ao, &aa));
     if (glob != NULL) {
@@ -5655,12 +5661,11 @@ PetscErrorCode MatGetBrowsOfAcols_MPIXAIJ(Mat A, Mat P, PetscInt dof, MatReuse r
     PetscCall(PetscObjectCompose((PetscObject)*P_oth, "aoffdiagtopothmapping", (PetscObject)map));
     PetscCall(ISDestroy(&map));
     PetscCall(ISDestroy(&rows));
-  } else if (reuse == MAT_REUSE_MATRIX) {
-    /* If matrix was already created, we simply update values using SF objects
-     * that as attached to the matrix earlier.
-     */
+  } else {
     const PetscScalar *pd_a, *po_a;
 
+    PetscCheck(reuse == MAT_REUSE_MATRIX, comm, PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown reuse type");
+    // Update values with the SF objects attached to the matrix.
     PetscCall(PetscObjectQuery((PetscObject)*P_oth, "diagsf", (PetscObject *)&sf));
     PetscCall(PetscObjectQuery((PetscObject)*P_oth, "offdiagsf", (PetscObject *)&osf));
     PetscCheck(sf != NULL && osf != NULL, comm, PETSC_ERR_ARG_NULL, "Matrix is not initialized yet");
@@ -5674,7 +5679,7 @@ PetscErrorCode MatGetBrowsOfAcols_MPIXAIJ(Mat A, Mat P, PetscInt dof, MatReuse r
     PetscCall(PetscSFBcastEnd(osf, MPIU_SCALAR, po_a, p_oth->a, MPI_REPLACE));
     PetscCall(MatSeqAIJRestoreArrayRead(p->A, &pd_a));
     PetscCall(MatSeqAIJRestoreArrayRead(p->B, &po_a));
-  } else SETERRQ(comm, PETSC_ERR_ARG_UNKNOWN_TYPE, "Unknown reuse type");
+  }
   PetscCall(PetscLogEventEnd(MAT_GetBrowsOfAocols, A, P, 0, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -5914,12 +5919,13 @@ PetscErrorCode MatGetBrowsOfAoCols_MPIAIJ_Private(Mat A, Mat B, MatReuse scall, 
 
     /* recvs and sends of j-array are completed */
     if (nreqs) PetscCallMPI(MPI_Waitall(nreqs, reqs, MPI_STATUSES_IGNORE));
-  } else if (scall == MAT_REUSE_MATRIX) {
+  } else {
+    PetscCheck(scall == MAT_REUSE_MATRIX, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix P does not possess an object container");
     sstartsj = *startsj_s;
     rstartsj = *startsj_r;
     bufa     = *bufa_ptr;
     PetscCall(MatSeqAIJGetArrayWrite(*B_oth, &b_otha));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Matrix P does not possess an object container");
+  }
 
   if (structure_only == PETSC_FALSE) {
     /* a-array */
@@ -7951,23 +7957,24 @@ PETSC_INTERN PetscErrorCode MatCreateGraph_Simple_AIJ(Mat Amat, PetscBool symmet
         PetscCall(PetscMalloc3(max_d_nnz, &w0, max_d_nnz, &w1, max_d_nnz, &w2));
         for (Ii = 0, jj = 0; Ii < Iend; Ii += bs, jj++) PetscCall(MatCollapseRows(Amat, Ii, bs, w0, w1, w2, &d_nnz[jj], NULL));
         PetscCall(PetscFree3(w0, w1, w2));
-      } else if (ismpiaij == PETSC_TRUE) {
+      } else {
         Mat             Daij, Oaij;
         const PetscInt *garray;
         PetscInt        max_d_nnz;
 
+        PetscCheck(ismpiaij == PETSC_TRUE, comm, PETSC_ERR_USER, "Require AIJ matrix type");
         PetscCall(MatMPIAIJGetSeqAIJ(Amat, &Daij, &Oaij, &garray));
         /*
-         Determine exact preallocation count for diagonal block portion of scalar matrix
-         */
+               Determine exact preallocation count for diagonal block portion of scalar matrix
+               */
         PetscCall(MatSeqAIJGetMaxRowNonzeros(Daij, &max_d_nnz));
         max_d_nnz = PetscMin(nloc, bs * max_d_nnz);
         PetscCall(PetscMalloc3(max_d_nnz, &w0, max_d_nnz, &w1, max_d_nnz, &w2));
         for (Ii = 0, jj = 0; Ii < Iend - Istart; Ii += bs, jj++) PetscCall(MatCollapseRows(Daij, Ii, bs, w0, w1, w2, &d_nnz[jj], NULL));
         PetscCall(PetscFree3(w0, w1, w2));
         /*
-         Over estimate (usually grossly over), preallocation count for off-diagonal portion of scalar matrix
-         */
+               Over estimate (usually grossly over), preallocation count for off-diagonal portion of scalar matrix
+               */
         for (Ii = 0, jj = 0; Ii < Iend - Istart; Ii += bs, jj++) {
           o_nnz[jj] = 0;
           for (kk = 0; kk < bs; kk++) { /* rows that get collapsed to a single row */
@@ -7977,7 +7984,7 @@ PETSC_INTERN PetscErrorCode MatCreateGraph_Simple_AIJ(Mat Amat, PetscBool symmet
           }
           if (o_nnz[jj] > (NN / bs - nloc)) o_nnz[jj] = NN / bs - nloc;
         }
-      } else SETERRQ(comm, PETSC_ERR_USER, "Require AIJ matrix type");
+      }
       /* get scalar copy (norms) of matrix */
       PetscCall(MatSeqAIJSetPreallocation(Gmat, 0, d_nnz));
       PetscCall(MatMPIAIJSetPreallocation(Gmat, 0, d_nnz, 0, o_nnz));
@@ -8163,9 +8170,8 @@ PETSC_EXTERN void matsetvaluesmpiaij_(Mat *mmat, PetscInt *mm, const PetscInt im
             col = in[j] - cstart;
             MatSetValues_SeqAIJ_A_Private(row, col, value, addv, im[i], in[j]);
           } else if (in[j] < 0) continue;
-          else if (PetscUnlikelyDebug(in[j] >= mat->cmap->N)) {
-            SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Column too large: col %" PetscInt_FMT " max %" PetscInt_FMT, in[j], mat->cmap->N - 1);
-          } else {
+          else {
+            PetscAssert(in[j] < mat->cmap->N, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Column too large: col %" PetscInt_FMT " max %" PetscInt_FMT, in[j], mat->cmap->N - 1);
             if (mat->was_assembled == PETSC_TRUE) {
               if (aij->colmap == NULL) PetscCall(MatCreateColmap_MPIAIJ_Private(mat));
 #if PetscDefined(USE_CTABLE)

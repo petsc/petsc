@@ -134,8 +134,10 @@ PetscErrorCode PetscCommSplitReductionBegin(MPI_Comm comm)
       for (PetscMPIInt i = 0; i < numops; i++) {
         if (reducetype[i] == PETSC_SR_REDUCE_MAX) max_flg = 1;
         else if (reducetype[i] == PETSC_SR_REDUCE_SUM) sum_flg = 1;
-        else if (reducetype[i] == PETSC_SR_REDUCE_MIN) min_flg = 1;
-        else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in PetscSplitReduction() data structure, probably memory corruption");
+        else {
+          PetscCheck(reducetype[i] == PETSC_SR_REDUCE_MIN, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in PetscSplitReduction() data structure, probably memory corruption");
+          min_flg = 1;
+        }
       }
       PetscCheck(sum_flg + max_flg + min_flg <= 1 || sr->mix == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in PetscSplitReduction() data structure, probably memory corruption");
       if (sum_flg + max_flg + min_flg > 1) {
@@ -203,8 +205,10 @@ static PetscErrorCode PetscSplitReductionApply(PetscSplitReduction *sr)
     for (PetscMPIInt i = 0; i < numops; i++) {
       if (reducetype[i] == PETSC_SR_REDUCE_MAX) max_flg = 1;
       else if (reducetype[i] == PETSC_SR_REDUCE_SUM) sum_flg = 1;
-      else if (reducetype[i] == PETSC_SR_REDUCE_MIN) min_flg = 1;
-      else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in PetscSplitReduction() data structure, probably memory corruption");
+      else {
+        PetscCheck(reducetype[i] == PETSC_SR_REDUCE_MIN, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in PetscSplitReduction() data structure, probably memory corruption");
+        min_flg = 1;
+      }
     }
     if (sum_flg + max_flg + min_flg > 1) {
       PetscCheck(sr->mix == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Error in PetscSplitReduction() data structure, probably memory corruption");

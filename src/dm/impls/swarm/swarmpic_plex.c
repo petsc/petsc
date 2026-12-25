@@ -317,11 +317,12 @@ PetscErrorCode private_DMSwarmSetPointCoordinatesCellwise_PLEX(DM dm, DM dmc, Pe
       for (PetscInt d = 0; d < dim; d++) sum += xi[dim * p + d];
       PetscCheck(sum <= 0.0, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Points do not fail inside the simplex domain");
     }
-  } else if (is_tensorcell == PETSC_TRUE) {
+  } else {
+    PetscCheck(is_tensorcell == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only support for d-simplex and d-tensorcell");
     for (PetscInt p = 0; p < npoints; p++) {
       for (PetscInt d = 0; d < dim; d++) PetscCheck(PetscAbsReal(xi[dim * p + d]) <= 1.0, PetscObjectComm((PetscObject)dm), PETSC_ERR_USER, "Points do not fail inside the tensor domain [-1,1]^d");
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only support for d-simplex and d-tensorcell");
+  }
 
   PetscCall(DMPlexGetHeightStratum(dmc, 0, &ps, &pe));
   nel = pe - ps;

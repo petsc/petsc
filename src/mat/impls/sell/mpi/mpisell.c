@@ -1691,7 +1691,8 @@ PetscErrorCode MatSOR_MPISELL(Mat matin, Vec bb, PetscReal omega, MatSORType fla
       /* local sweep */
       PetscUseTypeMethod(mat->A, sor, bb1, omega, SOR_FORWARD_SWEEP, fshift, lits, 1, xx);
     }
-  } else if (flag & SOR_LOCAL_BACKWARD_SWEEP) {
+  } else {
+    PetscCheck(flag & SOR_LOCAL_BACKWARD_SWEEP, PetscObjectComm((PetscObject)matin), PETSC_ERR_SUP, "Parallel SOR not supported");
     if (flag & SOR_ZERO_INITIAL_GUESS) {
       PetscUseTypeMethod(mat->A, sor, bb, omega, flag, fshift, lits, 1, xx);
       its--;
@@ -1707,7 +1708,7 @@ PetscErrorCode MatSOR_MPISELL(Mat matin, Vec bb, PetscReal omega, MatSORType fla
       /* local sweep */
       PetscUseTypeMethod(mat->A, sor, bb1, omega, SOR_BACKWARD_SWEEP, fshift, lits, 1, xx);
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)matin), PETSC_ERR_SUP, "Parallel SOR not supported");
+  }
 
   PetscCall(VecDestroy(&bb1));
 

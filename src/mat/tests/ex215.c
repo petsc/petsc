@@ -111,8 +111,10 @@ int main(int argc, char **args)
   }
   if (ftyp == MAT_FACTOR_LU) PetscCall(MatLUFactor(F, NULL, NULL, NULL));
   else if (ftyp == MAT_FACTOR_CHOLESKY) PetscCall(MatCholeskyFactor(F, NULL, NULL));
-  else if (ftyp == MAT_FACTOR_QR) PetscCall(MatQRFactor(F, NULL, NULL));
-  else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Factorization %s not supported in this example", MatFactorTypes[ftyp]);
+  else {
+    PetscCheck(ftyp == MAT_FACTOR_QR, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Factorization %s not supported in this example", MatFactorTypes[ftyp]);
+    PetscCall(MatQRFactor(F, NULL, NULL));
+  }
 
   for (nsolve = 0; nsolve < 2; nsolve++) {
     PetscCall(VecSetRandom(x, rand));

@@ -1299,11 +1299,12 @@ static PetscErrorCode PCBDDCSetLocalAdjacencyGraph_BDDC(PC pc, PetscInt nvtxs, c
       mat_graph->xadj    = (PetscInt *)xadj;
       mat_graph->adjncy  = (PetscInt *)adjncy;
       mat_graph->freecsr = PETSC_TRUE;
-    } else if (copymode == PETSC_USE_POINTER) {
+    } else {
+      PetscCheck(copymode == PETSC_USE_POINTER, PETSC_COMM_SELF, PETSC_ERR_SUP, "Unsupported copy mode %d", copymode);
       mat_graph->xadj    = (PetscInt *)xadj;
       mat_graph->adjncy  = (PetscInt *)adjncy;
       mat_graph->freecsr = PETSC_FALSE;
-    } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Unsupported copy mode %d", copymode);
+    }
     mat_graph->nvtxs_csr         = nvtxs;
     pcbddc->recompute_topography = PETSC_TRUE;
   }

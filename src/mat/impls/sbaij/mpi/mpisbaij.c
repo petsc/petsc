@@ -707,14 +707,23 @@ static PetscErrorCode MatNorm_MPISBAIJ(Mat mat, NormType type, PetscReal *norm)
       sum[1] *= sum[1];
       PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, sum, 2, MPIU_REAL, MPIU_SUM, PetscObjectComm((PetscObject)mat)));
       *norm = PetscSqrtReal(sum[0] + 2 * sum[1]);
-    } else if (type == NORM_INFINITY || type == NORM_1) { /* max row/column sum */
-      Mat_SeqSBAIJ *amat = (Mat_SeqSBAIJ *)baij->A->data;
-      Mat_SeqBAIJ  *bmat = (Mat_SeqBAIJ *)baij->B->data;
-      PetscReal    *rsum, vabs;
-      PetscInt     *jj, *garray = baij->garray, rstart = baij->rstartbs, nz;
-      PetscInt      brow, bcol, col, bs = baij->A->rmap->bs, row, grow, gcol, mbs = amat->mbs;
+    } else {
+      /* max row/column sum */
+      Mat_SeqSBAIJ *amat;
+      Mat_SeqBAIJ  *bmat;
+      PetscReal    *rsum;
+      PetscReal     vabs;
+      PetscInt     *jj, *garray;
+      PetscInt      rstart, nz, brow, bcol, col, bs, row, grow, gcol, mbs;
       MatScalar    *v;
 
+      PetscCheck(type == NORM_INFINITY || type == NORM_1, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support for this norm yet");
+      amat   = (Mat_SeqSBAIJ *)baij->A->data;
+      bmat   = (Mat_SeqBAIJ *)baij->B->data;
+      garray = baij->garray;
+      rstart = baij->rstartbs;
+      bs     = baij->A->rmap->bs;
+      mbs    = amat->mbs;
       PetscCall(PetscCalloc1(mat->cmap->N, &rsum));
       /* Amat */
       v  = amat->a;
@@ -763,7 +772,7 @@ static PetscErrorCode MatNorm_MPISBAIJ(Mat mat, NormType type, PetscReal *norm)
         if (rsum[col] > *norm) *norm = rsum[col];
       }
       PetscCall(PetscFree(rsum));
-    } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "No support for this norm yet");
+    }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1368,7 +1377,8 @@ static PetscErrorCode MatGetInfo_MPISBAIJ(Mat matin, MatInfoType flag, MatInfo *
     info->nz_unneeded  = irecv[2];
     info->memory       = irecv[3];
     info->mallocs      = irecv[4];
-  } else if (flag == MAT_GLOBAL_SUM) {
+  } else {
+    PetscCheck(flag == MAT_GLOBAL_SUM, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unknown MatInfoType argument %d", (int)flag);
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, irecv, 5, MPIU_PETSCLOGDOUBLE, MPI_SUM, PetscObjectComm((PetscObject)matin)));
 
     info->nz_used      = irecv[0];
@@ -1376,7 +1386,7 @@ static PetscErrorCode MatGetInfo_MPISBAIJ(Mat matin, MatInfoType flag, MatInfo *
     info->nz_unneeded  = irecv[2];
     info->memory       = irecv[3];
     info->mallocs      = irecv[4];
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unknown MatInfoType argument %d", (int)flag);
+  }
   info->fill_ratio_given  = 0; /* no parallel LU/ILU/Cholesky */
   info->fill_ratio_needed = 0;
   info->factor_mallocs    = 0;
@@ -3093,13 +3103,16 @@ static PetscErrorCode MatSOR_MPISBAIJ(Mat matin, Vec bb, PetscReal omega, MatSOR
     PetscCall(VecDestroy(&bb1));
   } else if ((flag & SOR_LOCAL_FORWARD_SWEEP) && (its == 1) && (flag & SOR_ZERO_INITIAL_GUESS)) PetscUseTypeMethod(mat->A, sor, bb, omega, flag, fshift, lits, 1, xx);
   else if ((flag & SOR_LOCAL_BACKWARD_SWEEP) && (its == 1) && (flag & SOR_ZERO_INITIAL_GUESS)) PetscUseTypeMethod(mat->A, sor, bb, omega, flag, fshift, lits, 1, xx);
-  else if (flag & SOR_EISENSTAT) {
+  else {
     Vec                xx1;
     PetscBool          hasop;
     const PetscScalar *diag;
-    PetscScalar       *sl, scale = (omega - 2.0) / omega;
+    PetscScalar       *sl;
+    PetscScalar        scale;
     PetscInt           n;
 
+    PetscCheck(flag & SOR_EISENSTAT, PETSC_COMM_SELF, PETSC_ERR_SUP, "MatSORType is not supported for SBAIJ matrix format");
+    scale = (omega - 2.0) / omega;
     if (mat->xx1 == NULL) {
       PetscCall(VecDuplicate(bb, &mat->xx1));
       PetscCall(VecDuplicate(bb, &mat->bb1));
@@ -3121,10 +3134,10 @@ static PetscErrorCode MatSOR_MPISBAIJ(Mat matin, Vec bb, PetscReal omega, MatSOR
       PetscCall(VecAYPX(mat->slvec1a, scale, bb));
     } else {
       /*
-          These two lines are replaced by code that may be a bit faster for a good compiler
-      PetscCall(VecPointwiseMult(mat->slvec1a,mat->diag,xx));
-      PetscCall(VecAYPX(mat->slvec1a,scale,bb));
-      */
+        These two lines are replaced by code that may be a bit faster for a good compiler
+    PetscCall(VecPointwiseMult(mat->slvec1a,mat->diag,xx));
+    PetscCall(VecAYPX(mat->slvec1a,scale,bb));
+    */
       PetscCall(VecGetArray(mat->slvec1a, &sl));
       PetscCall(VecGetArrayRead(mat->diag, &diag));
       PetscCall(VecGetArrayRead(bb, &b));
@@ -3159,7 +3172,7 @@ static PetscErrorCode MatSOR_MPISBAIJ(Mat matin, Vec bb, PetscReal omega, MatSOR
     /* local sweep */
     PetscUseTypeMethod(mat->A, sor, mat->slvec1a, omega, (MatSORType)(SOR_ZERO_INITIAL_GUESS | SOR_LOCAL_FORWARD_SWEEP), fshift, lits, 1, xx1);
     PetscCall(VecAXPY(xx, 1.0, xx1));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "MatSORType is not supported for SBAIJ matrix format");
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

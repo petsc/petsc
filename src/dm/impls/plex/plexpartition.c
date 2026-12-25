@@ -740,6 +740,10 @@ PetscErrorCode PetscPartitionerDMPlexPartition(PetscPartitioner part, DM dm, Pet
   PetscMPIInt  size;
   PetscBool    isplex;
   PetscSection vertSection = NULL, edgeSection = NULL;
+  PetscInt     numVertices = 0;
+  PetscInt    *start       = NULL;
+  PetscInt    *adjacency   = NULL;
+  IS           globalNumbering;
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(part, PETSCPARTITIONER_CLASSID, 1);
@@ -764,116 +768,110 @@ PetscErrorCode PetscPartitionerDMPlexPartition(PetscPartitioner part, DM dm, Pet
     PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)part), cEnd - cStart, points, PETSC_OWN_POINTER, partition));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (part->height == 0) {
-    PetscInt  numVertices = 0;
-    PetscInt *start       = NULL;
-    PetscInt *adjacency   = NULL;
-    IS        globalNumbering;
+  PetscCheck(part->height == 0, PetscObjectComm((PetscObject)part), PETSC_ERR_ARG_OUTOFRANGE, "Invalid height %" PetscInt_FMT " for points to partition", part->height);
+  if (part->noGraph == PETSC_FALSE || part->viewerGraph != NULL) PetscCall(DMPlexCreatePartitionerGraph(dm, part->height, &numVertices, &start, &adjacency, &globalNumbering));
+  else {
+    // only compute the number of owned local vertices
+    const PetscInt *idxs;
+    PetscInt        p, pStart, pEnd;
 
-    if (part->noGraph == PETSC_FALSE || part->viewerGraph != NULL) PetscCall(DMPlexCreatePartitionerGraph(dm, part->height, &numVertices, &start, &adjacency, &globalNumbering));
-    else {
-      // only compute the number of owned local vertices
-      const PetscInt *idxs;
-      PetscInt        p, pStart, pEnd;
+    PetscCall(DMPlexGetHeightStratum(dm, part->height, &pStart, &pEnd));
+    PetscCall(DMPlexCreateNumbering_Plex(dm, pStart, pEnd, 0, NULL, dm->sf, &globalNumbering));
+    PetscCall(ISGetIndices(globalNumbering, &idxs));
+    for (p = 0; p < pEnd - pStart; p++) numVertices += idxs[p] < 0 ? 0 : 1;
+    PetscCall(ISRestoreIndices(globalNumbering, &idxs));
+  }
+  if (part->usevwgt == PETSC_TRUE) {
+    PetscSection    section = dm->localSection, clSection = NULL;
+    IS              clPoints = NULL;
+    const PetscInt *gid, *clIdx;
+    PetscInt        v, p, pStart, pEnd;
 
-      PetscCall(DMPlexGetHeightStratum(dm, part->height, &pStart, &pEnd));
-      PetscCall(DMPlexCreateNumbering_Plex(dm, pStart, pEnd, 0, NULL, dm->sf, &globalNumbering));
-      PetscCall(ISGetIndices(globalNumbering, &idxs));
-      for (p = 0; p < pEnd - pStart; p++) numVertices += idxs[p] < 0 ? 0 : 1;
-      PetscCall(ISRestoreIndices(globalNumbering, &idxs));
+    /* dm->localSection encodes degrees of freedom per point, not per cell. We need to get the closure index to properly specify cell weights (aka dofs) */
+    /* We do this only if the local section has been set */
+    if (section != NULL) {
+      PetscCall(PetscSectionGetClosureIndex(section, (PetscObject)dm, &clSection, NULL));
+      if (clSection == NULL) PetscCall(DMPlexCreateClosureIndex(dm, NULL));
+      PetscCall(PetscSectionGetClosureIndex(section, (PetscObject)dm, &clSection, &clPoints));
+      PetscCall(ISGetIndices(clPoints, &clIdx));
     }
-    if (part->usevwgt == PETSC_TRUE) {
-      PetscSection    section = dm->localSection, clSection = NULL;
-      IS              clPoints = NULL;
-      const PetscInt *gid, *clIdx;
-      PetscInt        v, p, pStart, pEnd;
+    PetscCall(DMPlexGetHeightStratum(dm, part->height, &pStart, &pEnd));
+    PetscCall(PetscSectionCreate(PETSC_COMM_SELF, &vertSection));
+    PetscCall(PetscSectionSetChart(vertSection, 0, numVertices));
+    if (globalNumbering != NULL) PetscCall(ISGetIndices(globalNumbering, &gid));
+    else gid = NULL;
+    for (p = pStart, v = 0; p < pEnd; ++p) {
+      PetscInt dof = 1;
 
-      /* dm->localSection encodes degrees of freedom per point, not per cell. We need to get the closure index to properly specify cell weights (aka dofs) */
-      /* We do this only if the local section has been set */
+      /* skip cells in the overlap */
+      if (gid != NULL && gid[p - pStart] < 0) continue;
+
       if (section != NULL) {
-        PetscCall(PetscSectionGetClosureIndex(section, (PetscObject)dm, &clSection, NULL));
-        if (clSection == NULL) PetscCall(DMPlexCreateClosureIndex(dm, NULL));
-        PetscCall(PetscSectionGetClosureIndex(section, (PetscObject)dm, &clSection, &clPoints));
-        PetscCall(ISGetIndices(clPoints, &clIdx));
-      }
-      PetscCall(DMPlexGetHeightStratum(dm, part->height, &pStart, &pEnd));
-      PetscCall(PetscSectionCreate(PETSC_COMM_SELF, &vertSection));
-      PetscCall(PetscSectionSetChart(vertSection, 0, numVertices));
-      if (globalNumbering != NULL) PetscCall(ISGetIndices(globalNumbering, &gid));
-      else gid = NULL;
-      for (p = pStart, v = 0; p < pEnd; ++p) {
-        PetscInt dof = 1;
+        PetscInt cl, clSize, clOff;
 
-        /* skip cells in the overlap */
-        if (gid != NULL && gid[p - pStart] < 0) continue;
+        dof = 0;
+        PetscCall(PetscSectionGetDof(clSection, p, &clSize));
+        PetscCall(PetscSectionGetOffset(clSection, p, &clOff));
+        for (cl = 0; cl < clSize; cl += 2) {
+          PetscInt clDof, clPoint = clIdx[clOff + cl]; /* odd indices are reserved for orientations */
 
-        if (section != NULL) {
-          PetscInt cl, clSize, clOff;
-
-          dof = 0;
-          PetscCall(PetscSectionGetDof(clSection, p, &clSize));
-          PetscCall(PetscSectionGetOffset(clSection, p, &clOff));
-          for (cl = 0; cl < clSize; cl += 2) {
-            PetscInt clDof, clPoint = clIdx[clOff + cl]; /* odd indices are reserved for orientations */
-
-            PetscCall(PetscSectionGetDof(section, clPoint, &clDof));
-            dof += clDof;
-          }
+          PetscCall(PetscSectionGetDof(section, clPoint, &clDof));
+          dof += clDof;
         }
-        PetscCheck(dof, PETSC_COMM_SELF, PETSC_ERR_SUP, "Number of dofs for point %" PetscInt_FMT " in the local section should be positive", p);
-        PetscCall(PetscSectionSetDof(vertSection, v, dof));
-        v++;
       }
-      if (globalNumbering != NULL) PetscCall(ISRestoreIndices(globalNumbering, &gid));
-      if (clPoints != NULL) PetscCall(ISRestoreIndices(clPoints, &clIdx));
-      PetscCall(PetscSectionSetUp(vertSection));
+      PetscCheck(dof, PETSC_COMM_SELF, PETSC_ERR_SUP, "Number of dofs for point %" PetscInt_FMT " in the local section should be positive", p);
+      PetscCall(PetscSectionSetDof(vertSection, v, dof));
+      v++;
     }
-    if (part->useewgt == PETSC_TRUE) {
-      const PetscInt numEdges = start[numVertices];
+    if (globalNumbering != NULL) PetscCall(ISRestoreIndices(globalNumbering, &gid));
+    if (clPoints != NULL) PetscCall(ISRestoreIndices(clPoints, &clIdx));
+    PetscCall(PetscSectionSetUp(vertSection));
+  }
+  if (part->useewgt == PETSC_TRUE) {
+    const PetscInt numEdges = start[numVertices];
 
-      PetscCall(PetscSectionCreate(PETSC_COMM_SELF, &edgeSection));
-      PetscCall(PetscSectionSetChart(edgeSection, 0, numEdges));
-      for (PetscInt e = 0; e < start[numVertices]; ++e) PetscCall(PetscSectionSetDof(edgeSection, e, 1));
-      for (PetscInt v = 0; v < numVertices; ++v) {
-        DMPolytopeType ct;
+    PetscCall(PetscSectionCreate(PETSC_COMM_SELF, &edgeSection));
+    PetscCall(PetscSectionSetChart(edgeSection, 0, numEdges));
+    for (PetscInt e = 0; e < start[numVertices]; ++e) PetscCall(PetscSectionSetDof(edgeSection, e, 1));
+    for (PetscInt v = 0; v < numVertices; ++v) {
+      DMPolytopeType ct;
 
-        // Assume v is the cell number
-        PetscCall(DMPlexGetCellType(dm, v, &ct));
-        if (ct != DM_POLYTOPE_POINT_PRISM_TENSOR && ct != DM_POLYTOPE_SEG_PRISM_TENSOR && ct != DM_POLYTOPE_TRI_PRISM_TENSOR && ct != DM_POLYTOPE_QUAD_PRISM_TENSOR) continue;
+      // Assume v is the cell number
+      PetscCall(DMPlexGetCellType(dm, v, &ct));
+      if (ct != DM_POLYTOPE_POINT_PRISM_TENSOR && ct != DM_POLYTOPE_SEG_PRISM_TENSOR && ct != DM_POLYTOPE_TRI_PRISM_TENSOR && ct != DM_POLYTOPE_QUAD_PRISM_TENSOR) continue;
 
-        for (PetscInt e = start[v]; e < start[v + 1]; ++e) PetscCall(PetscSectionSetDof(edgeSection, e, 3));
-      }
-      PetscCall(PetscSectionSetUp(edgeSection));
+      for (PetscInt e = start[v]; e < start[v + 1]; ++e) PetscCall(PetscSectionSetDof(edgeSection, e, 3));
     }
-    PetscCall(PetscPartitionerPartition(part, size, numVertices, start, adjacency, vertSection, edgeSection, targetSection, partSection, partition));
-    PetscCall(PetscFree(start));
-    PetscCall(PetscFree(adjacency));
-    if (globalNumbering != NULL) { /* partition is wrt global unique numbering: change this to be wrt local numbering */
-      const PetscInt *globalNum;
-      const PetscInt *partIdx;
-      PetscInt       *map, cStart, cEnd;
-      PetscInt       *adjusted, i, localSize, offset;
-      IS              newPartition;
+    PetscCall(PetscSectionSetUp(edgeSection));
+  }
+  PetscCall(PetscPartitionerPartition(part, size, numVertices, start, adjacency, vertSection, edgeSection, targetSection, partSection, partition));
+  PetscCall(PetscFree(start));
+  PetscCall(PetscFree(adjacency));
+  if (globalNumbering != NULL) { /* partition is wrt global unique numbering: change this to be wrt local numbering */
+    const PetscInt *globalNum;
+    const PetscInt *partIdx;
+    PetscInt       *map, cStart, cEnd;
+    PetscInt       *adjusted, i, localSize, offset;
+    IS              newPartition;
 
-      PetscCall(ISGetLocalSize(*partition, &localSize));
-      PetscCall(PetscMalloc1(localSize, &adjusted));
-      PetscCall(ISGetIndices(globalNumbering, &globalNum));
-      PetscCall(ISGetIndices(*partition, &partIdx));
-      PetscCall(PetscMalloc1(localSize, &map));
-      PetscCall(DMPlexGetHeightStratum(dm, part->height, &cStart, &cEnd));
-      for (i = cStart, offset = 0; i < cEnd; i++) {
-        if (globalNum[i - cStart] >= 0) map[offset++] = i;
-      }
-      for (i = 0; i < localSize; i++) adjusted[i] = map[partIdx[i]];
-      PetscCall(PetscFree(map));
-      PetscCall(ISRestoreIndices(*partition, &partIdx));
-      PetscCall(ISRestoreIndices(globalNumbering, &globalNum));
-      PetscCall(ISCreateGeneral(PETSC_COMM_SELF, localSize, adjusted, PETSC_OWN_POINTER, &newPartition));
-      PetscCall(ISDestroy(&globalNumbering));
-      PetscCall(ISDestroy(partition));
-      *partition = newPartition;
+    PetscCall(ISGetLocalSize(*partition, &localSize));
+    PetscCall(PetscMalloc1(localSize, &adjusted));
+    PetscCall(ISGetIndices(globalNumbering, &globalNum));
+    PetscCall(ISGetIndices(*partition, &partIdx));
+    PetscCall(PetscMalloc1(localSize, &map));
+    PetscCall(DMPlexGetHeightStratum(dm, part->height, &cStart, &cEnd));
+    for (i = cStart, offset = 0; i < cEnd; i++) {
+      if (globalNum[i - cStart] >= 0) map[offset++] = i;
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)part), PETSC_ERR_ARG_OUTOFRANGE, "Invalid height %" PetscInt_FMT " for points to partition", part->height);
+    for (i = 0; i < localSize; i++) adjusted[i] = map[partIdx[i]];
+    PetscCall(PetscFree(map));
+    PetscCall(ISRestoreIndices(*partition, &partIdx));
+    PetscCall(ISRestoreIndices(globalNumbering, &globalNum));
+    PetscCall(ISCreateGeneral(PETSC_COMM_SELF, localSize, adjusted, PETSC_OWN_POINTER, &newPartition));
+    PetscCall(ISDestroy(&globalNumbering));
+    PetscCall(ISDestroy(partition));
+    *partition = newPartition;
+  }
   PetscCall(PetscSectionDestroy(&vertSection));
   PetscCall(PetscSectionDestroy(&edgeSection));
   PetscFunctionReturn(PETSC_SUCCESS);

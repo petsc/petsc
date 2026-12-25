@@ -133,8 +133,10 @@ static PetscErrorCode MatTranspose_ADA(Mat mat, MatReuse reuse, Mat *B)
   if (reuse == MAT_REUSE_MATRIX) PetscCall(MatTransposeCheckNonzeroState_Private(mat, *B));
   PetscCall(MatShellGetContext(mat, &ctx));
   if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatDuplicate(mat, MAT_COPY_VALUES, B));
-  else if (reuse == MAT_REUSE_MATRIX) PetscCall(MatCopy(mat, *B, SAME_NONZERO_PATTERN));
-  else SETERRQ(PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Does not support inplace transpose");
+  else {
+    PetscCheck(reuse == MAT_REUSE_MATRIX, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Does not support inplace transpose");
+    PetscCall(MatCopy(mat, *B, SAME_NONZERO_PATTERN));
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -278,11 +280,12 @@ PETSC_INTERN PetscErrorCode MatConvert_ADA(Mat mat, MatType newtype, Mat *NewMat
     PetscCall(MatAssemblyBegin(*NewMat, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(*NewMat, MAT_FINAL_ASSEMBLY));
     PetscCall(VecDestroy(&X));
-  } else if (isseqdense == PETSC_TRUE && size == 1) {
+  } else {
     PetscInt           i, j, low, high, m, n, M, N;
     const PetscScalar *dptr;
     Vec                X;
 
+    PetscCheck(isseqdense == PETSC_TRUE && size == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "No support to convert objects to that type");
     PetscCall(VecDuplicate(ctx->D2, &X));
     PetscCall(MatGetSize(mat, &M, &N));
     PetscCall(MatGetLocalSize(mat, &m, &n));
@@ -297,7 +300,7 @@ PETSC_INTERN PetscErrorCode MatConvert_ADA(Mat mat, MatType newtype, Mat *NewMat
     PetscCall(MatAssemblyBegin(*NewMat, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(*NewMat, MAT_FINAL_ASSEMBLY));
     PetscCall(VecDestroy(&X));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "No support to convert objects to that type");
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -308,8 +311,10 @@ static PetscErrorCode MatNorm_ADA(Mat mat, NormType type, PetscReal *norm)
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &ctx));
   if (type == NORM_FROBENIUS) *norm = 1.0;
-  else if (type == NORM_1 || type == NORM_INFINITY) *norm = 1.0;
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "No two norm");
+  else {
+    PetscCheck(type == NORM_1 || type == NORM_INFINITY, PETSC_COMM_SELF, PETSC_ERR_SUP, "No two norm");
+    *norm = 1.0;
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

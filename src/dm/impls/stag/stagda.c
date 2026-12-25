@@ -255,8 +255,10 @@ static PetscErrorCode DMStagMigrateVecDMDA(DM dm, Vec vec, DMStagStencilLocation
       }
     }
     PetscCall(DMDAVecRestoreArrayDOF(dmTo, vecTo, &arrTo));
-  } else if (dim == 3) {
+  } else {
     PetscScalar ****arrTo;
+
+    PetscCheck(dim == 3, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported dimension %" PetscInt_FMT, dim);
     PetscCall(DMDAVecGetArrayDOF(dmTo, vecTo, &arrTo));
     if (c < 0) {
       const PetscInt dofTo = -c;
@@ -292,7 +294,7 @@ static PetscErrorCode DMStagMigrateVecDMDA(DM dm, Vec vec, DMStagStencilLocation
       }
     }
     PetscCall(DMDAVecRestoreArrayDOF(dmTo, vecTo, &arrTo));
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported dimension %" PetscInt_FMT, dim);
+  }
   PetscCall(DMRestoreLocalVector(dm, &vecLocal));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -337,12 +339,14 @@ static PetscErrorCode DMStagTransferCoordinatesToDMDA(DM dmstag, DMStagStencilLo
       PetscCall(DMStagVecGetArrayRead(dmstagCoord, stagCoord, &cArrStag));
       for (ex = start[0]; ex < start[0] + n[0] + extraPoint[0]; ++ex) cArrDa[ex][0] = cArrStag[ex][slot];
       PetscCall(DMStagVecRestoreArrayRead(dmstagCoord, stagCoord, &cArrStag));
-    } else if (daCoordIsProduct == PETSC_TRUE) {
+    } else {
       PetscScalar **cArrX;
+
+      PetscCheck(daCoordIsProduct == PETSC_TRUE, PetscObjectComm((PetscObject)dmstag), PETSC_ERR_SUP, "Stag to DA coordinate transfer only supported for DMStag coordinate DM of type DMstag or DMProduct");
       PetscCall(DMStagGetProductCoordinateArraysRead(dmstag, &cArrX, NULL, NULL));
       for (ex = start[0]; ex < start[0] + n[0] + extraPoint[0]; ++ex) cArrDa[ex][0] = cArrX[ex][0];
       PetscCall(DMStagRestoreProductCoordinateArraysRead(dmstag, &cArrX, NULL, NULL));
-    } else SETERRQ(PetscObjectComm((PetscObject)dmstag), PETSC_ERR_SUP, "Stag to DA coordinate transfer only supported for DMStag coordinate DM of type DMstag or DMProduct");
+    }
     PetscCall(DMDAVecRestoreArrayDOF(dmdaCoord, daCoord, &cArrDa));
   } else if (dim == 2) {
     PetscInt       ex, ey;
@@ -359,8 +363,10 @@ static PetscErrorCode DMStagTransferCoordinatesToDMDA(DM dmstag, DMStagStencilLo
         }
       }
       PetscCall(DMStagVecRestoreArrayRead(dmstagCoord, stagCoord, &cArrStag));
-    } else if (daCoordIsProduct == PETSC_TRUE) {
+    } else {
       PetscScalar **cArrX, **cArrY;
+
+      PetscCheck(daCoordIsProduct == PETSC_TRUE, PetscObjectComm((PetscObject)dmstag), PETSC_ERR_SUP, "Stag to DA coordinate transfer only supported for DMStag coordinate DM of type DMstag or DMProduct");
       PetscCall(DMStagGetProductCoordinateArraysRead(dmstag, &cArrX, &cArrY, NULL));
       for (ey = start[1]; ey < start[1] + n[1] + extraPoint[1]; ++ey) {
         for (ex = start[0]; ex < start[0] + n[0] + extraPoint[0]; ++ex) {
@@ -369,11 +375,13 @@ static PetscErrorCode DMStagTransferCoordinatesToDMDA(DM dmstag, DMStagStencilLo
         }
       }
       PetscCall(DMStagRestoreProductCoordinateArraysRead(dmstag, &cArrX, &cArrY, NULL));
-    } else SETERRQ(PetscObjectComm((PetscObject)dmstag), PETSC_ERR_SUP, "Stag to DA coordinate transfer only supported for DMStag coordinate DM of type DMstag or DMProduct");
+    }
     PetscCall(DMDAVecRestoreArrayDOF(dmdaCoord, daCoord, &cArrDa));
-  } else if (dim == 3) {
+  } else {
     PetscInt        ex, ey, ez;
     PetscScalar ****cArrDa;
+
+    PetscCheck(dim == 3, PetscObjectComm((PetscObject)dmstag), PETSC_ERR_SUP, "Unsupported dimension %" PetscInt_FMT, dim);
     PetscCall(DMDAVecGetArrayDOF(dmdaCoord, daCoord, &cArrDa));
     if (daCoordIsStag == PETSC_TRUE) {
       PetscInt        slot;
@@ -388,8 +396,10 @@ static PetscErrorCode DMStagTransferCoordinatesToDMDA(DM dmstag, DMStagStencilLo
         }
       }
       PetscCall(DMStagVecRestoreArrayRead(dmstagCoord, stagCoord, &cArrStag));
-    } else if (daCoordIsProduct == PETSC_TRUE) {
+    } else {
       PetscScalar **cArrX, **cArrY, **cArrZ;
+
+      PetscCheck(daCoordIsProduct == PETSC_TRUE, PetscObjectComm((PetscObject)dmstag), PETSC_ERR_SUP, "Stag to DA coordinate transfer only supported for DMStag coordinate DM of type DMstag or DMProduct");
       PetscCall(DMStagGetProductCoordinateArraysRead(dmstag, &cArrX, &cArrY, &cArrZ));
       for (ez = start[2]; ez < start[2] + n[2] + extraPoint[2]; ++ez) {
         for (ey = start[1]; ey < start[1] + n[1] + extraPoint[1]; ++ey) {
@@ -401,9 +411,9 @@ static PetscErrorCode DMStagTransferCoordinatesToDMDA(DM dmstag, DMStagStencilLo
         }
       }
       PetscCall(DMStagRestoreProductCoordinateArraysRead(dmstag, &cArrX, &cArrY, &cArrZ));
-    } else SETERRQ(PetscObjectComm((PetscObject)dmstag), PETSC_ERR_SUP, "Stag to DA coordinate transfer only supported for DMStag coordinate DM of type DMstag or DMProduct");
+    }
     PetscCall(DMDAVecRestoreArrayDOF(dmdaCoord, daCoord, &cArrDa));
-  } else SETERRQ(PetscObjectComm((PetscObject)dmstag), PETSC_ERR_SUP, "Unsupported dimension %" PetscInt_FMT, dim);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

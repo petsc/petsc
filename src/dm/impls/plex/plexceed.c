@@ -142,10 +142,14 @@ PetscErrorCode DMPlexGetLocalOffsets(DM dm, DMLabel domain_label, PetscInt label
       PetscInt ii = i;
       if (flip == PETSC_TRUE) {
         if (*cell_size == P) ii = *cell_size - 1 - i;
-        else if (*cell_size == P * P) {
-          PetscInt row = i / P, col = i % P;
-          ii = row + col * P;
-        } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "No support for flipping point with cell size %" PetscInt_FMT " != P (%" PetscInt_FMT ") or P^2", *cell_size, P);
+        else {
+          PetscInt row, col;
+
+          PetscCheck(*cell_size == P * P, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support for flipping point with cell size %" PetscInt_FMT " != P (%" PetscInt_FMT ") or P^2", *cell_size, P);
+          row = i / P;
+          col = i % P;
+          ii  = row + col * P;
+        }
       }
       // Essential boundary conditions are encoded as -(loc+1), but we don't care so we decode.
       PetscInt loc                 = indices[field_offsets[dm_field] + ii * (*num_comp)];

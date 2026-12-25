@@ -3141,7 +3141,9 @@ PetscErrorCode MatNorm_SeqBAIJ(Mat A, NormType type, PetscReal *norm)
     }
     PetscCall(PetscFree(tmp));
     PetscCall(PetscLogFlops(PetscMax(bs2 * nz - 1, 0)));
-  } else if (type == NORM_INFINITY) { /* maximum row sum */
+  } else {
+    PetscCheck(type == NORM_INFINITY, PETSC_COMM_SELF, PETSC_ERR_SUP, "No support for this norm yet");
+    /* maximum row sum */
     *norm = 0.0;
     for (k = 0; k < bs; k++) {
       for (j = 0; j < a->mbs; j++) {
@@ -3157,7 +3159,7 @@ PetscErrorCode MatNorm_SeqBAIJ(Mat A, NormType type, PetscReal *norm)
       }
     }
     PetscCall(PetscLogFlops(PetscMax(bs2 * nz - 1, 0)));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "No support for this norm yet");
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

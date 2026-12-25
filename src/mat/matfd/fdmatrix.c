@@ -349,8 +349,10 @@ PetscErrorCode MatFDColoringSetFromOptions(MatFDColoring matfd)
   PetscCall(PetscOptionsString("-mat_fd_type", "Algorithm to compute h, wp or ds", "MatFDColoringCreate", matfd->htype, value, sizeof(value), &flg));
   if (flg == PETSC_TRUE) {
     if (value[0] == 'w' && value[1] == 'p') matfd->htype = "wp";
-    else if (value[0] == 'd' && value[1] == 's') matfd->htype = "ds";
-    else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown finite differencing type %s", value);
+    else {
+      PetscCheck(value[0] == 'd' && value[1] == 's', PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown finite differencing type %s", value);
+      matfd->htype = "ds";
+    }
   }
   PetscCall(PetscOptionsInt("-mat_fd_coloring_brows", "Number of block rows", "MatFDColoringSetBlockSize", matfd->brows, &matfd->brows, NULL));
   PetscCall(PetscOptionsInt("-mat_fd_coloring_bcols", "Number of block columns", "MatFDColoringSetBlockSize", matfd->bcols, &matfd->bcols, &flg));
@@ -395,8 +397,10 @@ PetscErrorCode MatFDColoringSetType(MatFDColoring matfd, MatMFFDType type)
      and this function is being provided as patch for a release so it shouldn't change the implementation
   */
   if (type[0] == 'w' && type[1] == 'p') matfd->htype = "wp";
-  else if (type[0] == 'd' && type[1] == 's') matfd->htype = "ds";
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown finite differencing type %s", type);
+  else {
+    PetscCheck(type[0] == 'd' && type[1] == 's', PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown finite differencing type %s", type);
+    matfd->htype = "ds";
+  }
   PetscCall(PetscObjectChangeTypeName((PetscObject)matfd, type));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

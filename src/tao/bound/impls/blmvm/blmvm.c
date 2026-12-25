@@ -333,10 +333,11 @@ PetscErrorCode TaoLMVMGetH0(Tao tao, Mat *H0)
   if (is_lmvm == PETSC_TRUE) {
     lmP = (TAO_LMVM *)tao->data;
     M   = lmP->M;
-  } else if (is_blmvm == PETSC_TRUE) {
+  } else {
+    PetscCheck(is_blmvm == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONG, "This routine applies to TAO_LMVM and TAO_BLMVM.");
     blmP = (TAO_BLMVM *)tao->data;
     M    = blmP->M;
-  } else SETERRQ(PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONG, "This routine applies to TAO_LMVM and TAO_BLMVM.");
+  }
   PetscCall(MatLMVMGetJ0(M, H0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -367,10 +368,11 @@ PetscErrorCode TaoLMVMGetH0KSP(Tao tao, KSP *ksp)
   if (is_lmvm == PETSC_TRUE) {
     lmP = (TAO_LMVM *)tao->data;
     M   = lmP->M;
-  } else if (is_blmvm == PETSC_TRUE) {
+  } else {
+    PetscCheck(is_blmvm == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONG, "This routine applies to TAO_LMVM and TAO_BLMVM.");
     blmP = (TAO_BLMVM *)tao->data;
     M    = blmP->M;
-  } else SETERRQ(PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONG, "This routine applies to TAO_LMVM and TAO_BLMVM.");
+  }
   PetscCall(MatLMVMGetJ0KSP(M, ksp));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -646,8 +646,10 @@ PetscErrorCode PetscDataTypeToHDF5DataType(PetscDataType ptype, hid_t *htype)
   else if (ptype == PETSC_FLOAT) *htype = H5T_NATIVE_FLOAT;
   else if (ptype == PETSC_CHAR) *htype = H5T_NATIVE_CHAR;
   else if (ptype == PETSC_BIT_LOGICAL) *htype = H5T_NATIVE_UCHAR;
-  else if (ptype == PETSC_STRING) *htype = H5Tcopy(H5T_C_S1);
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unsupported PETSc datatype");
+  else {
+    PetscCheck(ptype == PETSC_STRING, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unsupported PETSc datatype");
+    *htype = H5Tcopy(H5T_C_S1);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -678,8 +680,10 @@ PetscErrorCode PetscHDF5DataTypeToPetscDataType(hid_t htype, PetscDataType *ptyp
   else if (htype == H5T_NATIVE_FLOAT) *ptype = PETSC_FLOAT;
   else if (htype == H5T_NATIVE_CHAR) *ptype = PETSC_CHAR;
   else if (htype == H5T_NATIVE_UCHAR) *ptype = PETSC_CHAR;
-  else if (htype == H5T_C_S1) *ptype = PETSC_STRING;
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unsupported HDF5 datatype");
+  else {
+    PetscCheck(htype == H5T_C_S1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unsupported HDF5 datatype");
+    *ptype = PETSC_STRING;
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -725,18 +729,17 @@ static PetscErrorCode PetscViewerHDF5ReadAttribute_HDF5(PetscViewer viewer, cons
   PetscCall(PetscViewerHDF5Traverse_Internal(viewer, parentAbsPath, PETSC_FALSE, &has, NULL));
   if (has == PETSC_TRUE) PetscCall(PetscViewerHDF5HasAttribute_Internal(viewer, parentAbsPath, name, &has));
   if (has == PETSC_FALSE) {
-    if (defaultValue != NULL) {
-      if (defaultValue != value) {
-        if (datatype == PETSC_STRING) PetscCall(PetscStrallocpy(*(char **)defaultValue, (char **)value));
-        else {
-          size_t len;
-          PetscCallHDF5ReturnNoCheck(len, H5Tget_size, dtype);
-          PetscCall(PetscMemcpy(value, defaultValue, len));
-        }
+    PetscCheck(defaultValue != NULL, PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "Attribute %s/%s does not exist and default value not provided", parentAbsPath, name);
+    if (defaultValue != value) {
+      if (datatype == PETSC_STRING) PetscCall(PetscStrallocpy(*(char **)defaultValue, (char **)value));
+      else {
+        size_t len;
+        PetscCallHDF5ReturnNoCheck(len, H5Tget_size, dtype);
+        PetscCall(PetscMemcpy(value, defaultValue, len));
       }
-      PetscCall(PetscFree(parentAbsPath));
-      PetscFunctionReturn(PETSC_SUCCESS);
-    } else SETERRQ(PetscObjectComm((PetscObject)viewer), PETSC_ERR_FILE_UNEXPECTED, "Attribute %s/%s does not exist and default value not provided", parentAbsPath, name);
+    }
+    PetscCall(PetscFree(parentAbsPath));
+    PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(PetscViewerHDF5GetFileId(viewer, &h5));
   PetscCallHDF5Return(obj, H5Oopen, h5, parentAbsPath, H5P_DEFAULT);

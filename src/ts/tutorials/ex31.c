@@ -57,8 +57,10 @@ PetscErrorCode GetSize(const char *p, PetscInt *sz)
   else if (!strcmp(p, "hull1972b2") || !strcmp(p, "hull1972b3") || !strcmp(p, "hull1972b4") || !strcmp(p, "hull1972b5")) *sz = 3;
   else if (!strcmp(p, "kulik2013i")) *sz = 4;
   else if (!strcmp(p, "hull1972c1") || !strcmp(p, "hull1972c2") || !strcmp(p, "hull1972c3")) *sz = 10;
-  else if (!strcmp(p, "hull1972c4")) *sz = 52;
-  else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Incorrect problem name %s", p);
+  else {
+    PetscCheck(!strcmp(p, "hull1972c4"), PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Incorrect problem name %s", p);
+    *sz = 52;
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

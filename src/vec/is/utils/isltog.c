@@ -715,8 +715,10 @@ PetscErrorCode ISLocalToGlobalMappingCreate(MPI_Comm comm, PetscInt bs, PetscInt
   } else if (mode == PETSC_OWN_POINTER) {
     (*mapping)->indices         = (PetscInt *)indices;
     (*mapping)->dealloc_indices = PETSC_TRUE;
-  } else if (mode == PETSC_USE_POINTER) (*mapping)->indices = (PetscInt *)indices;
-  else SETERRQ(comm, PETSC_ERR_ARG_OUTOFRANGE, "Invalid mode %d", mode);
+  } else {
+    PetscCheck(mode == PETSC_USE_POINTER, comm, PETSC_ERR_ARG_OUTOFRANGE, "Invalid mode %d", mode);
+    (*mapping)->indices = (PetscInt *)indices;
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

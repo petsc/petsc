@@ -475,31 +475,31 @@ static PetscErrorCode SNESSolve_Multiblock(SNES snes)
   if (snes->reason) PetscFunctionReturn(PETSC_SUCCESS);
 
   for (PetscInt i = 0; i < maxits; i++) {
+    BlockDesc blocks;
+
     /* Call general purpose update function */
     PetscTryTypeMethod(snes, update, snes->iter);
     /* Compute X^{new} from subsolves */
-    if (mb->type == PC_COMPOSITE_ADDITIVE) {
-      BlockDesc blocks = mb->blocks;
-
-      if (mb->defaultblocks == PETSC_TRUE) {
-        /*TODO: Make an array of Vecs for this */
-        /* PetscCall(VecStrideGatherAll(X, mb->x, INSERT_VALUES)); */
-        while (blocks != NULL) {
-          PetscCall(SNESSolve(blocks->snes, NULL, blocks->x));
-          blocks = blocks->next;
-        }
-        /* PetscCall(VecStrideScatterAll(mb->x, X, INSERT_VALUES)); */
-      } else {
-        while (blocks != NULL) {
-          PetscCall(VecScatterBegin(blocks->sctx, X, blocks->x, INSERT_VALUES, SCATTER_FORWARD));
-          PetscCall(VecScatterEnd(blocks->sctx, X, blocks->x, INSERT_VALUES, SCATTER_FORWARD));
-          PetscCall(SNESSolve(blocks->snes, NULL, blocks->x));
-          PetscCall(VecScatterBegin(blocks->sctx, blocks->x, X, INSERT_VALUES, SCATTER_REVERSE));
-          PetscCall(VecScatterEnd(blocks->sctx, blocks->x, X, INSERT_VALUES, SCATTER_REVERSE));
-          blocks = blocks->next;
-        }
+    PetscCheck(mb->type == PC_COMPOSITE_ADDITIVE, PetscObjectComm((PetscObject)snes), PETSC_ERR_SUP, "Unsupported or unknown composition %d", (int)mb->type);
+    blocks = mb->blocks;
+    if (mb->defaultblocks == PETSC_TRUE) {
+      /*TODO: Make an array of Vecs for this */
+      /* PetscCall(VecStrideGatherAll(X, mb->x, INSERT_VALUES)); */
+      while (blocks != NULL) {
+        PetscCall(SNESSolve(blocks->snes, NULL, blocks->x));
+        blocks = blocks->next;
       }
-    } else SETERRQ(PetscObjectComm((PetscObject)snes), PETSC_ERR_SUP, "Unsupported or unknown composition %d", (int)mb->type);
+      /* PetscCall(VecStrideScatterAll(mb->x, X, INSERT_VALUES)); */
+    } else {
+      while (blocks != NULL) {
+        PetscCall(VecScatterBegin(blocks->sctx, X, blocks->x, INSERT_VALUES, SCATTER_FORWARD));
+        PetscCall(VecScatterEnd(blocks->sctx, X, blocks->x, INSERT_VALUES, SCATTER_FORWARD));
+        PetscCall(SNESSolve(blocks->snes, NULL, blocks->x));
+        PetscCall(VecScatterBegin(blocks->sctx, blocks->x, X, INSERT_VALUES, SCATTER_REVERSE));
+        PetscCall(VecScatterEnd(blocks->sctx, blocks->x, X, INSERT_VALUES, SCATTER_REVERSE));
+        blocks = blocks->next;
+      }
+    }
     /* Compute F(X^{new}) */
     PetscCall(SNESComputeFunction(snes, X, F));
     PetscCall(VecNorm(F, NORM_2, &fnorm));

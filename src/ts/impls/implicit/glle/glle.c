@@ -1121,8 +1121,10 @@ static PetscErrorCode TSSetFromOptions_GLLE(TS ts, PetscOptionItems PetscOptions
       PetscCall(PetscStrcmp(completef, "rescale", &match1));
       PetscCall(PetscStrcmp(completef, "rescale-and-modify", &match2));
       if (match1 == PETSC_TRUE) gl->CompleteStep = TSGLLECompleteStep_Rescale;
-      else if (match2 == PETSC_TRUE) gl->CompleteStep = TSGLLECompleteStep_RescaleAndModify;
-      else SETERRQ(PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_UNKNOWN_TYPE, "%s", completef);
+      else {
+        PetscCheck(match2 == PETSC_TRUE, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_UNKNOWN_TYPE, "%s", completef);
+        gl->CompleteStep = TSGLLECompleteStep_RescaleAndModify;
+      }
     }
     {
       char type[256] = TSGLLEACCEPT_ALWAYS;

@@ -243,8 +243,10 @@ PetscErrorCode DMCreateColoring_DA(DM da, ISColoringType ctype, ISColoring *colo
   */
   if (dim == 1) PetscCall(DMCreateColoring_DA_1d_MPIAIJ(da, ctype, coloring));
   else if (dim == 2) PetscCall(DMCreateColoring_DA_2d_MPIAIJ(da, ctype, coloring));
-  else if (dim == 3) PetscCall(DMCreateColoring_DA_3d_MPIAIJ(da, ctype, coloring));
-  else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Not done for %" PetscInt_FMT " dimension, send us mail petsc-maint@mcs.anl.gov for code", dim);
+  else {
+    PetscCheck(dim == 3, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Not done for %" PetscInt_FMT " dimension, send us mail petsc-maint@mcs.anl.gov for code", dim);
+    PetscCall(DMCreateColoring_DA_3d_MPIAIJ(da, ctype, coloring));
+  }
   if (isBAIJ == PETSC_TRUE) {
     dd->w  = nc;
     dd->xs = dd->xs * nc;
@@ -293,7 +295,8 @@ PetscErrorCode DMCreateColoring_DA_2d_MPIAIJ(DM da, ISColoringType ctype, ISColo
         PetscCall(ISColoringCreate(comm, ncolors, nc * nx * ny, colors, PETSC_OWN_POINTER, &dd->localcoloring));
       }
       *coloring = dd->localcoloring;
-    } else if (ctype == IS_COLORING_LOCAL) {
+    } else {
+      PetscCheck(ctype == IS_COLORING_LOCAL, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONG, "Unknown ISColoringType %d", (int)ctype);
       if (dd->ghostedcoloring == NULL) {
         PetscCall(PetscMalloc1(nc * gnx * gny, &colors));
         ii = 0;
@@ -312,7 +315,7 @@ PetscErrorCode DMCreateColoring_DA_2d_MPIAIJ(DM da, ISColoringType ctype, ISColo
         PetscCall(ISColoringSetType(dd->ghostedcoloring, IS_COLORING_LOCAL));
       }
       *coloring = dd->ghostedcoloring;
-    } else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONG, "Unknown ISColoringType %d", (int)ctype);
+    }
   }
   PetscCall(ISColoringReference(*coloring));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -359,7 +362,8 @@ PetscErrorCode DMCreateColoring_DA_3d_MPIAIJ(DM da, ISColoringType ctype, ISColo
       PetscCall(ISColoringCreate(comm, ncolors, nc * nx * ny * nz, colors, PETSC_OWN_POINTER, &dd->localcoloring));
     }
     *coloring = dd->localcoloring;
-  } else if (ctype == IS_COLORING_LOCAL) {
+  } else {
+    PetscCheck(ctype == IS_COLORING_LOCAL, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONG, "Unknown ISColoringType %d", (int)ctype);
     if (dd->ghostedcoloring == NULL) {
       PetscCall(PetscMalloc1(nc * gnx * gny * gnz, &colors));
       ii = 0;
@@ -378,7 +382,7 @@ PetscErrorCode DMCreateColoring_DA_3d_MPIAIJ(DM da, ISColoringType ctype, ISColo
       PetscCall(ISColoringSetType(dd->ghostedcoloring, IS_COLORING_LOCAL));
     }
     *coloring = dd->ghostedcoloring;
-  } else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONG, "Unknown ISColoringType %d", (int)ctype);
+  }
   PetscCall(ISColoringReference(*coloring));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -429,7 +433,8 @@ PetscErrorCode DMCreateColoring_DA_1d_MPIAIJ(DM da, ISColoringType ctype, ISColo
       PetscCall(ISColoringCreate(comm, ncolors, nc * nx, colors, PETSC_OWN_POINTER, &dd->localcoloring));
     }
     *coloring = dd->localcoloring;
-  } else if (ctype == IS_COLORING_LOCAL) {
+  } else {
+    PetscCheck(ctype == IS_COLORING_LOCAL, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONG, "Unknown ISColoringType %d", (int)ctype);
     if (dd->ghostedcoloring == NULL) {
       PetscCall(PetscMalloc1(nc * gnx, &colors));
       i1 = 0;
@@ -444,7 +449,7 @@ PetscErrorCode DMCreateColoring_DA_1d_MPIAIJ(DM da, ISColoringType ctype, ISColo
       PetscCall(ISColoringSetType(dd->ghostedcoloring, IS_COLORING_LOCAL));
     }
     *coloring = dd->ghostedcoloring;
-  } else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONG, "Unknown ISColoringType %d", (int)ctype);
+  }
   PetscCall(ISColoringReference(*coloring));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -481,7 +486,8 @@ PetscErrorCode DMCreateColoring_DA_2d_5pt_MPIAIJ(DM da, ISColoringType ctype, IS
       PetscCall(ISColoringCreate(comm, ncolors, nc * nx * ny, colors, PETSC_OWN_POINTER, &dd->localcoloring));
     }
     *coloring = dd->localcoloring;
-  } else if (ctype == IS_COLORING_LOCAL) {
+  } else {
+    PetscCheck(ctype == IS_COLORING_LOCAL, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONG, "Unknown ISColoringType %d", (int)ctype);
     if (dd->ghostedcoloring == NULL) {
       PetscCall(PetscMalloc1(nc * gnx * gny, &colors));
       ii = 0;
@@ -495,7 +501,7 @@ PetscErrorCode DMCreateColoring_DA_2d_5pt_MPIAIJ(DM da, ISColoringType ctype, IS
       PetscCall(ISColoringSetType(dd->ghostedcoloring, IS_COLORING_LOCAL));
     }
     *coloring = dd->ghostedcoloring;
-  } else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_WRONG, "Unknown ISColoringType %d", (int)ctype);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -702,16 +708,22 @@ PetscErrorCode DMCreateMatrix_DA(DM da, Mat *J)
     }
   } else if (baij == PETSC_TRUE) {
     if (dim == 2) PetscCall(DMCreateMatrix_DA_2d_MPIBAIJ(da, A));
-    else if (dim == 3) PetscCall(DMCreateMatrix_DA_3d_MPIBAIJ(da, A));
-    else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Not implemented for %" PetscInt_FMT " dimension and Matrix Type: %s in %" PetscInt_FMT " dimension! Send mail to petsc-maint@mcs.anl.gov for code", dim, Atype, dim);
+    else {
+      PetscCheck(dim == 3, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Not implemented for %" PetscInt_FMT " dimension and Matrix Type: %s in %" PetscInt_FMT " dimension! Send mail to petsc-maint@mcs.anl.gov for code", dim, Atype, dim);
+      PetscCall(DMCreateMatrix_DA_3d_MPIBAIJ(da, A));
+    }
   } else if (sbaij == PETSC_TRUE) {
     if (dim == 2) PetscCall(DMCreateMatrix_DA_2d_MPISBAIJ(da, A));
-    else if (dim == 3) PetscCall(DMCreateMatrix_DA_3d_MPISBAIJ(da, A));
-    else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Not implemented for %" PetscInt_FMT " dimension and Matrix Type: %s in %" PetscInt_FMT " dimension! Send mail to petsc-maint@mcs.anl.gov for code", dim, Atype, dim);
+    else {
+      PetscCheck(dim == 3, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Not implemented for %" PetscInt_FMT " dimension and Matrix Type: %s in %" PetscInt_FMT " dimension! Send mail to petsc-maint@mcs.anl.gov for code", dim, Atype, dim);
+      PetscCall(DMCreateMatrix_DA_3d_MPISBAIJ(da, A));
+    }
   } else if (sell == PETSC_TRUE) {
     if (dim == 2) PetscCall(DMCreateMatrix_DA_2d_MPISELL(da, A));
-    else if (dim == 3) PetscCall(DMCreateMatrix_DA_3d_MPISELL(da, A));
-    else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Not implemented for %" PetscInt_FMT " dimension and Matrix Type: %s in %" PetscInt_FMT " dimension! Send mail to petsc-maint@mcs.anl.gov for code", dim, Atype, dim);
+    else {
+      PetscCheck(dim == 3, PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Not implemented for %" PetscInt_FMT " dimension and Matrix Type: %s in %" PetscInt_FMT " dimension! Send mail to petsc-maint@mcs.anl.gov for code", dim, Atype, dim);
+      PetscCall(DMCreateMatrix_DA_3d_MPISELL(da, A));
+    }
   } else if (is == PETSC_TRUE) PetscCall(DMCreateMatrix_DA_IS(da, A));
   else { // unknown type or da->prealloc_skip so structural information may be needed, but no prealloc
     ISLocalToGlobalMapping ltog;

@@ -136,11 +136,12 @@ static PetscErrorCode PetscDSView_Ascii(PetscDS ds, PetscViewer viewer)
       PetscCall(PetscFEGetNumComponents((PetscFE)obj, &Nc));
       PetscCall(PetscFEGetQuadrature((PetscFE)obj, &q));
       PetscCall(PetscViewerASCIIPrintf(viewer, " FEM"));
-    } else if (id == PETSCFV_CLASSID) {
+    } else {
+      PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)ds), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
       PetscCall(PetscFVGetNumComponents((PetscFV)obj, &Nc));
       PetscCall(PetscFVGetQuadrature((PetscFV)obj, &q));
       PetscCall(PetscViewerASCIIPrintf(viewer, " FVM"));
-    } else SETERRQ(PetscObjectComm((PetscObject)ds), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
+    }
     if (Nc > 1) PetscCall(PetscViewerASCIIPrintf(viewer, " %" PetscInt_FMT " components", Nc));
     else PetscCall(PetscViewerASCIIPrintf(viewer, " %" PetscInt_FMT " component ", Nc));
     if (ds->implicit[f] == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, " (implicit)"));
@@ -479,15 +480,16 @@ PetscErrorCode PetscDSSetUp(PetscDS prob)
         PetscCall(PetscFEGetNumComponents(fe, &Nc));
         PetscCall(PetscFEGetCellTabulation(fe, prob->jetDegree[f], &prob->T[f]));
         PetscCall(PetscFEGetFaceTabulation(fe, prob->jetDegree[f], &prob->Tf[f]));
-      } else if (id == PETSCFV_CLASSID) {
+      } else {
         PetscFV fv = (PetscFV)obj;
 
+        PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)prob), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
         PetscCall(PetscFVGetQuadrature(fv, &q));
         PetscCall(PetscFVGetNumComponents(fv, &Nc));
         Nb = Nc;
         PetscCall(PetscFVGetCellTabulation(fv, &prob->T[f]));
         /* TODO: should PetscFV also have face tabulation? Otherwise there will be a null pointer in prob->basisFace */
-      } else SETERRQ(PetscObjectComm((PetscObject)prob), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
+      }
     }
     prob->Nc[f]                    = Nc;
     prob->Nb[f]                    = Nb;
@@ -749,8 +751,10 @@ PetscErrorCode PetscDSGetSpatialDimension(PetscDS prob, PetscInt *dim)
     if (obj != NULL) {
       PetscCall(PetscObjectGetClassId(obj, &id));
       if (id == PETSCFE_CLASSID) PetscCall(PetscFEGetSpatialDimension((PetscFE)obj, dim));
-      else if (id == PETSCFV_CLASSID) PetscCall(PetscFVGetSpatialDimension((PetscFV)obj, dim));
-      else SETERRQ(PetscObjectComm((PetscObject)prob), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %d", 0);
+      else {
+        PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)prob), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %d", 0);
+        PetscCall(PetscFVGetSpatialDimension((PetscFV)obj, dim));
+      }
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1154,8 +1158,10 @@ PetscErrorCode PetscDSGetQuadrature(PetscDS prob, PetscQuadrature *q)
   PetscCall(PetscDSGetDiscretization(prob, 0, &obj));
   PetscCall(PetscObjectGetClassId(obj, &id));
   if (id == PETSCFE_CLASSID) PetscCall(PetscFEGetQuadrature((PetscFE)obj, q));
-  else if (id == PETSCFV_CLASSID) PetscCall(PetscFVGetQuadrature((PetscFV)obj, q));
-  else SETERRQ(PetscObjectComm((PetscObject)prob), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %d", 0);
+  else {
+    PetscCheck(id == PETSCFV_CLASSID, PetscObjectComm((PetscObject)prob), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %d", 0);
+    PetscCall(PetscFVGetQuadrature((PetscFV)obj, q));
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

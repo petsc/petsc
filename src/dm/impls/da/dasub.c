@@ -141,7 +141,8 @@ PetscErrorCode DMDAGetRay(DM da, DMDirection dir, PetscInt gp, Vec *newvec, VecS
         PetscCall(VecSetSizes(*newvec, dd->M * dd->w, PETSC_DETERMINE));
         PetscCall(VecSetType(*newvec, VECSEQ));
         PetscCall(ISCreateGeneral(PETSC_COMM_SELF, dd->w * dd->M, indices, PETSC_OWN_POINTER, &is));
-      } else if (dir == DM_X) {
+      } else {
+        PetscCheck(dir == DM_X, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown DMDirection");
         PetscCall(PetscMalloc1(dd->w * dd->N, &indices));
         indices[0] = dd->w * gp;
         for (j = 1; j < dd->w; j++) indices[j] = indices[j - 1] + 1;
@@ -155,7 +156,7 @@ PetscErrorCode DMDAGetRay(DM da, DMDirection dir, PetscInt gp, Vec *newvec, VecS
         PetscCall(VecSetSizes(*newvec, dd->N * dd->w, PETSC_DETERMINE));
         PetscCall(VecSetType(*newvec, VECSEQ));
         PetscCall(ISCreateGeneral(PETSC_COMM_SELF, dd->w * dd->N, indices, PETSC_OWN_POINTER, &is));
-      } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown DMDirection");
+      }
     }
   } else {
     PetscCall(VecCreateSeq(PETSC_COMM_SELF, 0, newvec));
@@ -217,10 +218,11 @@ PetscErrorCode DMDAGetProcessorSubset(DM da, DMDirection dir, PetscInt gp, MPI_C
     PetscCheck(da->dim != 1, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_OUTOFRANGE, "DM_Y invalid for DMDA dim = 1");
     PetscCheck(gp >= 0 && gp <= dd->N, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "invalid grid point");
     if (gp >= ys && gp < ys + ym) flag = 1;
-  } else if (dir == DM_X) {
+  } else {
+    PetscCheck(dir == DM_X, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_OUTOFRANGE, "Invalid direction");
     PetscCheck(gp >= 0 && gp <= dd->M, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "invalid grid point");
     if (gp >= xs && gp < xs + xm) flag = 1;
-  } else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_OUTOFRANGE, "Invalid direction");
+  }
 
   PetscCall(PetscMalloc2(size, &owners, size, &ranks));
   PetscCallMPI(MPI_Allgather(&flag, 1, MPIU_INT, owners, 1, MPIU_INT, PetscObjectComm((PetscObject)da)));
@@ -286,8 +288,10 @@ PetscErrorCode DMDAGetProcessorSubsets(DM da, DMDirection dir, MPI_Comm *subcomm
   } else if (dir == DM_Y) {
     PetscCheck(da->dim != 1, comm, PETSC_ERR_ARG_OUTOFRANGE, "DM_Y invalid for DMDA dim = 1");
     firstPoint = ys;
-  } else if (dir == DM_X) firstPoint = xs;
-  else SETERRQ(comm, PETSC_ERR_ARG_OUTOFRANGE, "Invalid direction");
+  } else {
+    PetscCheck(dir == DM_X, comm, PETSC_ERR_ARG_OUTOFRANGE, "Invalid direction");
+    firstPoint = xs;
+  }
 
   PetscCall(PetscMalloc2(size, &firstPoints, size, &subgroupRanks));
   PetscCallMPI(MPI_Allgather(&firstPoint, 1, MPIU_INT, firstPoints, 1, MPIU_INT, comm));

@@ -41,7 +41,8 @@ PetscErrorCode DMLocalToLocalCreate_DA(DM da)
     for (i = down; i < up; i++) {
       for (j = 0; j < dd->xe - dd->xs; j++) idx[count++] = left + i * (dd->Xe - dd->Xs) + j;
     }
-  } else if (dim == 3) {
+  } else {
+    PetscCheck(dim == 3, PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_CORRUPT, "DMDA has invalid dimension %" PetscInt_FMT, dim);
     left   = dd->xs - dd->Xs;
     bottom = dd->ys - dd->Ys;
     top    = bottom + dd->ye - dd->ys;
@@ -55,7 +56,7 @@ PetscErrorCode DMLocalToLocalCreate_DA(DM da)
         for (k = 0; k < dd->xe - dd->xs; k++) idx[count++] = (left + j * (dd->Xe - dd->Xs)) + i * (dd->Xe - dd->Xs) * (dd->Ye - dd->Ys) + k;
       }
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_ARG_CORRUPT, "DMDA has invalid dimension %" PetscInt_FMT, dim);
+  }
 
   PetscCall(VecScatterRemap(dd->ltol, idx, NULL));
   PetscCall(PetscFree(idx));

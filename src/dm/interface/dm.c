@@ -2593,8 +2593,10 @@ PetscErrorCode DMInterpolateSolution(DM coarse, DM fine, Mat interp, Vec coarseS
 
   PetscCall(PetscObjectQueryFunction((PetscObject)coarse, "DMInterpolateSolution_C", &interpsol));
   if (interpsol != NULL) PetscCall((*interpsol)(coarse, fine, interp, coarseSol, fineSol));
-  else if (interp != NULL) PetscCall(MatInterpolate(interp, coarseSol, fineSol));
-  else SETERRQ(PetscObjectComm((PetscObject)coarse), PETSC_ERR_SUP, "DM %s does not implement DMInterpolateSolution()", ((PetscObject)coarse)->type_name);
+  else {
+    PetscCheck(interp != NULL, PetscObjectComm((PetscObject)coarse), PETSC_ERR_SUP, "DM %s does not implement DMInterpolateSolution()", ((PetscObject)coarse)->type_name);
+    PetscCall(MatInterpolate(interp, coarseSol, fineSol));
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3236,10 +3238,11 @@ PetscErrorCode DMLocalToGlobalBegin(DM dm, Vec l, InsertMode mode, Vec g)
         if (!gcdof) {
           for (d = 0; d < dof; ++d) gArray[goff - gStart + d] = lArray[off + d];
           /* If constraints are enforced in the global vector */
-        } else if (cdof == gcdof) {
+        } else {
           const PetscInt *cdofs;
           PetscInt        cind = 0;
 
+          PetscCheck(cdof == gcdof, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Inconsistent sizes, p: %" PetscInt_FMT " dof: %" PetscInt_FMT " gdof: %" PetscInt_FMT " cdof: %" PetscInt_FMT " gcdof: %" PetscInt_FMT, p, dof, gdof, cdof, gcdof);
           PetscCall(PetscSectionGetConstraintIndices(s, p, &cdofs));
           for (d = 0, e = 0; d < dof; ++d) {
             if (cind < cdof && d == cdofs[cind]) {
@@ -3248,7 +3251,7 @@ PetscErrorCode DMLocalToGlobalBegin(DM dm, Vec l, InsertMode mode, Vec g)
             }
             gArray[goff - gStart + e++] = lArray[off + d];
           }
-        } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Inconsistent sizes, p: %" PetscInt_FMT " dof: %" PetscInt_FMT " gdof: %" PetscInt_FMT " cdof: %" PetscInt_FMT " gcdof: %" PetscInt_FMT, p, dof, gdof, cdof, gcdof);
+        }
       }
     }
     if (g_inplace == PETSC_TRUE) PetscCall(VecRestoreArrayAndMemType(g, &gArray));
@@ -4320,8 +4323,10 @@ PetscErrorCode DMLoad(DM newdm, PetscViewer viewer)
     PetscCall(PetscViewerBinaryRead(viewer, type, 256, NULL, PETSC_CHAR));
     PetscCall(DMSetType(newdm, type));
     PetscTryTypeMethod(newdm, load, viewer);
-  } else if (ishdf5 == PETSC_TRUE) PetscTryTypeMethod(newdm, load, viewer);
-  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid viewer; open viewer with PetscViewerBinaryOpen() or PetscViewerHDF5Open()");
+  } else {
+    PetscCheck(ishdf5 == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid viewer; open viewer with PetscViewerBinaryOpen() or PetscViewerHDF5Open()");
+    PetscTryTypeMethod(newdm, load, viewer);
+  }
   PetscCall(PetscLogEventEnd(DM_Load, viewer, 0, 0, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

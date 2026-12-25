@@ -98,11 +98,12 @@ PETSC_INTERN PetscErrorCode MatUpperTriangularSolveInPlace_Internal(MatLMVMDense
       PetscCall(PetscBLASIntCast(lda, &lda_blas));
       PetscCallBLAS("BLAStrsv", BLAStrsv_("U", hermitian_transpose == PETSC_TRUE ? "C" : "N", "NotUnitTriangular", &n, A, &lda_blas, x, &one));
       PetscCall(PetscLogFlops(1.0 * n * n));
+    } else {
+      PetscCheck(PetscDefined(HAVE_CUPM) && PetscMemTypeDevice(memtype) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Unsupported memtype");
 #if PetscDefined(HAVE_CUPM)
-    } else if (PetscMemTypeDevice(memtype) == PETSC_TRUE) {
       PetscCall(MatUpperTriangularSolveInPlace_CUPM(hermitian_transpose, N, A, lda, x, 1));
 #endif
-    } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Unsupported memtype");
+    }
     break;
   case MAT_LMVM_DENSE_INPLACE:
     if (PetscMemTypeHost(memtype) == PETSC_TRUE) {
@@ -124,11 +125,12 @@ PETSC_INTERN PetscErrorCode MatUpperTriangularSolveInPlace_Internal(MatLMVMDense
         if (n_new > 0) PetscCallBLAS("BLAStrsv", BLAStrsv_("U", "C", "NotUnitTriangular", &n_new, A, &lda_blas, x, &one));
       }
       PetscCall(PetscLogFlops(1.0 * N * N));
+    } else {
+      PetscCheck(PetscDefined(HAVE_CUPM) && PetscMemTypeDevice(memtype) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Unsupported memtype");
 #if PetscDefined(HAVE_CUPM)
-    } else if (PetscMemTypeDevice(memtype) == PETSC_TRUE) {
       PetscCall(MatUpperTriangularSolveInPlaceCyclic_CUPM(hermitian_transpose, m, oldest, next, A, lda, x, stride));
 #endif
-    } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Unsupported memtype");
+    }
     break;
   default:
     PetscUnreachable();

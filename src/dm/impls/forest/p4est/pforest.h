@@ -1494,8 +1494,10 @@ static PetscErrorCode DMView_pforest(DM dm, PetscViewer viewer)
   if (isascii == PETSC_TRUE) PetscCall(DMView_ASCII_pforest((PetscObject)dm, viewer));
   else if (isvtk == PETSC_TRUE) PetscCall(DMView_VTK_pforest((PetscObject)dm, viewer));
   else if (ishdf5 == PETSC_TRUE) PetscCall(DMView_HDF5_pforest(dm, viewer));
-  else if (isglvis == PETSC_TRUE) PetscCall(DMView_GLVis_pforest(dm, viewer));
-  else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Viewer not supported (not VTK, HDF5, or GLVis)");
+  else {
+    PetscCheck(isglvis == PETSC_TRUE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Viewer not supported (not VTK, HDF5, or GLVis)");
+    PetscCall(DMView_GLVis_pforest(dm, viewer));
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2033,7 +2035,7 @@ static PetscErrorCode DMReferenceTreeGetChildSymmetry_pforest(DM dm, PetscInt pa
   }
   if (childB != NULL) {
     /* assume that each child corresponds to a vertex, in the same order */
-    PetscInt        p, posA = -1, numChildren, i;
+    PetscInt        p, posA = -1, posB, childIdB, numChildren, i;
     const PetscInt *children;
 
     /* count which position the child is in */
@@ -2046,17 +2048,12 @@ static PetscErrorCode DMReferenceTreeGetChildSymmetry_pforest(DM dm, PetscInt pa
         break;
       }
     }
-    if (posA >= coneSize) {
-      SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Could not find childA in children of parent");
-    } else {
-      /* figure out position B by applying ABswapVert */
-      PetscInt posB, childIdB;
-
-      posB = (ABswapVert >= 0) ? ((ABswapVert + posA) % coneSize) : ((coneSize - (ABswapVert + 1) - posA) % coneSize);
-      if (dim == 1) childIdB = posB;
-      else childIdB = (posB & 2) ? (posB ^ 1) : posB; // 2D rotation to Morton
-      if (childB != NULL) *childB = children[childIdB];
-    }
+    PetscCheck(posA < coneSize, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Could not find childA in children of parent");
+    /* figure out position B by applying ABswapVert */
+    posB = (ABswapVert >= 0) ? ((ABswapVert + posA) % coneSize) : ((coneSize - (ABswapVert + 1) - posA) % coneSize);
+    if (dim == 1) childIdB = posB;
+    else childIdB = (posB & 2) ? (posB ^ 1) : posB; // 2D rotation to Morton
+    if (childB != NULL) *childB = children[childIdB];
   }
   if (childOrientB != NULL) *childOrientB = DihedralCompose(coneSize, childOrientA, ABswap);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -3134,8 +3131,8 @@ static PetscErrorCode DMPforestGetBasePoints(DM dm, DM plex, PetscInt basePoints
         for (i = 0; i < starSize; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  star[%" PetscInt_FMT "] = %" PetscInt_FMT ",%" PetscInt_FMT "\n", i, star[2 * i], star[2 * i + 1]));
       }
       PetscCall(DMPlexRestoreTransitiveClosure(plex, p, PETSC_FALSE, NULL, &star));
-      if (zerosupportpoint == PETSC_TRUE) continue;
-      else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_PLIB, "Failed to find cell with point %" PetscInt_FMT " in its closure. Rerun with -dm_forest_print_label_error for more information", p);
+      PetscCheck(zerosupportpoint == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Failed to find cell with point %" PetscInt_FMT " in its closure. Rerun with -dm_forest_print_label_error for more information", p);
+      continue;
     }
     PetscCall(DMPlexRestoreTransitiveClosure(plex, p, PETSC_FALSE, NULL, &star));
 
@@ -4100,13 +4097,13 @@ static PetscErrorCode DMConvert_pforest_plex(DM dm, DMType newtype, DM *plex)
     PetscCall(DMForestGetAdjacencyCodimension(dm, &adjCodim));
     PetscCall(DMGetCoordinateDim(dm, &coordDim));
     if (adjDim == 0) ctype = P4EST_CONNECT_FULL;
-    else if (adjCodim == 1) {
-      ctype = P4EST_CONNECT_FACE;
+    else if (adjCodim == 1) ctype = P4EST_CONNECT_FACE;
+    else {
+      PetscCheck(P4EST_DIM == 3 && adjDim == 1, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Invalid adjacency dimension %" PetscInt_FMT, adjDim);
   #if defined(P4_TO_P8)
-    } else if (adjDim == 1) {
       ctype = P8EST_CONNECT_EDGE;
   #endif
-    } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Invalid adjacency dimension %" PetscInt_FMT, adjDim);
+    }
     PetscCheck(ctype == P4EST_CONNECT_FULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Adjacency dimension %" PetscInt_FMT " / codimension %" PetscInt_FMT " not supported yet", adjDim, adjCodim);
     PetscCall(DMForestGetPartitionOverlap(dm, &overlap));
     PetscCall(DMPlexSetOverlap_Plex(newPlex, NULL, overlap));
@@ -4669,7 +4666,8 @@ static PetscErrorCode DMForestTransferVec_pforest(DM dmIn, Vec vecIn, DM dmOut, 
       PetscCall(PetscSFSetUp(inSF));
       PetscCall(PetscSFSetUp(outSF));
     }
-  } else if (forestAdaptIn == forestOut) {
+  } else {
+    PetscCheck(forestAdaptIn == forestOut, PetscObjectComm((PetscObject)dmIn), PETSC_ERR_SUP, "Only support transfer from pre-adaptivity to post-adaptivity right now");
     switch (purposeIn) {
     case DM_ADAPT_REFINE:
       PetscCall(DMPforestGetTransferSF_Internal(dmOut, dmIn, dofPerDim, &outSF, PETSC_TRUE, &inCids));
@@ -4686,7 +4684,7 @@ static PetscErrorCode DMForestTransferVec_pforest(DM dmIn, Vec vecIn, DM dmOut, 
       PetscCall(PetscSFSetUp(inSF));
       PetscCall(PetscSFSetUp(outSF));
     }
-  } else SETERRQ(PetscObjectComm((PetscObject)dmIn), PETSC_ERR_SUP, "Only support transfer from pre-adaptivity to post-adaptivity right now");
+  }
   PetscCall(DMPforestGetPlex(dmIn, &plexIn));
   PetscCall(DMPforestGetPlex(dmOut, &plexOut));
 

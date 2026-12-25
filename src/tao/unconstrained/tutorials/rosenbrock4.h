@@ -477,22 +477,25 @@ PetscErrorCode FormObjective(Tao tao, Vec X, PetscReal *f, void *ptr)
   if (memtype_x == PETSC_MEMTYPE_HOST) {
     PetscCall(RosenbrockObjective_Host(user->problem, x, o, f));
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, f, 1, MPI_DOUBLE, MPI_SUM, user->comm));
+  } else {
+    PetscCheck(PetscDefined(USING_CUPMCC) && memtype_x == PETSC_MEMTYPE_DEVICE, user->comm, PETSC_ERR_SUP, "Unsupported memtype %d", (int)memtype_x);
 #if PetscDefined(USING_CUPMCC)
-  } else if (memtype_x == PETSC_MEMTYPE_DEVICE) {
-    PetscScalar       *_fvec;
-    PetscScalar        f_scalar;
-    cupmStream_t      *stream;
-    PetscDeviceContext dctx;
+    {
+      PetscScalar       *_fvec;
+      PetscScalar        f_scalar;
+      cupmStream_t      *stream;
+      PetscDeviceContext dctx;
 
-    PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
-    PetscCall(PetscDeviceContextGetStreamHandle(dctx, (void **)&stream));
-    PetscCall(VecGetArrayWriteAndMemType(user->fvector, &_fvec, NULL));
-    PetscCall(RosenbrockObjective_Device(*stream, user->problem, x, o, _fvec));
-    PetscCall(VecRestoreArrayWriteAndMemType(user->fvector, &_fvec));
-    PetscCall(VecSum(user->fvector, &f_scalar));
-    *f = PetscRealPart(f_scalar);
+      PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
+      PetscCall(PetscDeviceContextGetStreamHandle(dctx, (void **)&stream));
+      PetscCall(VecGetArrayWriteAndMemType(user->fvector, &_fvec, NULL));
+      PetscCall(RosenbrockObjective_Device(*stream, user->problem, x, o, _fvec));
+      PetscCall(VecRestoreArrayWriteAndMemType(user->fvector, &_fvec));
+      PetscCall(VecSum(user->fvector, &f_scalar));
+      *f = PetscRealPart(f_scalar);
+    }
 #endif
-  } else SETERRQ(user->comm, PETSC_ERR_SUP, "Unsupported memtype %d", (int)memtype_x);
+  }
   PetscCall(VecRestoreArrayReadAndMemType(X, &x));
   PetscCall(VecRestoreArrayReadAndMemType(user->off_process_values, &o));
   PetscCall(PetscLogEventEnd(user->event_f, tao, NULL, NULL, NULL));
@@ -515,18 +518,20 @@ PetscErrorCode FormGradient(Tao tao, Vec X, Vec G, void *ptr)
   PetscCall(VecGetArrayReadAndMemType(X, &x, &memtype_x));
   PetscCall(VecGetArrayWriteAndMemType(user->gvalues, &g, &memtype_g));
   PetscAssert(memtype_x == memtype_g, user->comm, PETSC_ERR_ARG_INCOMP, "solution vector and gradient must have save memtype");
-  if (memtype_x == PETSC_MEMTYPE_HOST) {
-    PetscCall(RosenbrockGradient_Host(user->problem, x, o, g));
+  if (memtype_x == PETSC_MEMTYPE_HOST) PetscCall(RosenbrockGradient_Host(user->problem, x, o, g));
+  else {
+    PetscCheck(PetscDefined(USING_CUPMCC) && memtype_x == PETSC_MEMTYPE_DEVICE, user->comm, PETSC_ERR_SUP, "Unsupported memtype %d", (int)memtype_x);
 #if PetscDefined(USING_CUPMCC)
-  } else if (memtype_x == PETSC_MEMTYPE_DEVICE) {
-    cupmStream_t      *stream;
-    PetscDeviceContext dctx;
+    {
+      cupmStream_t      *stream;
+      PetscDeviceContext dctx;
 
-    PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
-    PetscCall(PetscDeviceContextGetStreamHandle(dctx, (void **)&stream));
-    PetscCall(RosenbrockGradient_Device(*stream, user->problem, x, o, g));
+      PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
+      PetscCall(PetscDeviceContextGetStreamHandle(dctx, (void **)&stream));
+      PetscCall(RosenbrockGradient_Device(*stream, user->problem, x, o, g));
+    }
 #endif
-  } else SETERRQ(user->comm, PETSC_ERR_SUP, "Unsupported memtype %d", (int)memtype_x);
+  }
   PetscCall(VecRestoreArrayWriteAndMemType(user->gvalues, &g));
   PetscCall(VecRestoreArrayReadAndMemType(X, &x));
   PetscCall(VecRestoreArrayReadAndMemType(user->off_process_values, &o));
@@ -573,22 +578,25 @@ PetscErrorCode FormObjectiveGradient(Tao tao, Vec X, PetscReal *f, Vec G, void *
   if (memtype_x == PETSC_MEMTYPE_HOST) {
     PetscCall(RosenbrockObjectiveGradient_Host(user->problem, x, o, f, g));
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, f, 1, MPI_DOUBLE, MPI_SUM, PETSC_COMM_WORLD));
+  } else {
+    PetscCheck(PetscDefined(USING_CUPMCC) && memtype_x == PETSC_MEMTYPE_DEVICE, user->comm, PETSC_ERR_SUP, "Unsupported memtype %d", (int)memtype_x);
 #if PetscDefined(USING_CUPMCC)
-  } else if (memtype_x == PETSC_MEMTYPE_DEVICE) {
-    PetscScalar       *_fvec;
-    PetscScalar        f_scalar;
-    cupmStream_t      *stream;
-    PetscDeviceContext dctx;
+    {
+      PetscScalar       *_fvec;
+      PetscScalar        f_scalar;
+      cupmStream_t      *stream;
+      PetscDeviceContext dctx;
 
-    PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
-    PetscCall(PetscDeviceContextGetStreamHandle(dctx, (void **)&stream));
-    PetscCall(VecGetArrayWriteAndMemType(user->fvector, &_fvec, NULL));
-    PetscCall(RosenbrockObjectiveGradient_Device(*stream, user->problem, x, o, _fvec, g));
-    PetscCall(VecRestoreArrayWriteAndMemType(user->fvector, &_fvec));
-    PetscCall(VecSum(user->fvector, &f_scalar));
-    *f = PetscRealPart(f_scalar);
+      PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
+      PetscCall(PetscDeviceContextGetStreamHandle(dctx, (void **)&stream));
+      PetscCall(VecGetArrayWriteAndMemType(user->fvector, &_fvec, NULL));
+      PetscCall(RosenbrockObjectiveGradient_Device(*stream, user->problem, x, o, _fvec, g));
+      PetscCall(VecRestoreArrayWriteAndMemType(user->fvector, &_fvec));
+      PetscCall(VecSum(user->fvector, &f_scalar));
+      *f = PetscRealPart(f_scalar);
+    }
 #endif
-  } else SETERRQ(user->comm, PETSC_ERR_SUP, "Unsupported memtype %d", (int)memtype_x);
+  }
 
   PetscCall(VecRestoreArrayWriteAndMemType(user->gvalues, &g));
   PetscCall(VecRestoreArrayReadAndMemType(X, &x));
@@ -615,18 +623,20 @@ static PetscErrorCode FormHessianSingle(Tao tao, Vec X, Mat H, void *ptr)
   PetscCall(VecGetArrayReadAndMemType(X, &x, &memtype_x));
   PetscCall(VecGetArrayWriteAndMemType(user->Hvalues, &h, &memtype_h));
   PetscAssert(memtype_x == memtype_h, user->comm, PETSC_ERR_ARG_INCOMP, "solution vector and hessian must have save memtype");
-  if (memtype_x == PETSC_MEMTYPE_HOST) {
-    PetscCall(RosenbrockHessian_Host(user->problem, x, o, h));
+  if (memtype_x == PETSC_MEMTYPE_HOST) PetscCall(RosenbrockHessian_Host(user->problem, x, o, h));
+  else {
+    PetscCheck(PetscDefined(USING_CUPMCC) && memtype_x == PETSC_MEMTYPE_DEVICE, user->comm, PETSC_ERR_SUP, "Unsupported memtype %d", (int)memtype_x);
 #if PetscDefined(USING_CUPMCC)
-  } else if (memtype_x == PETSC_MEMTYPE_DEVICE) {
-    cupmStream_t      *stream;
-    PetscDeviceContext dctx;
+    {
+      cupmStream_t      *stream;
+      PetscDeviceContext dctx;
 
-    PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
-    PetscCall(PetscDeviceContextGetStreamHandle(dctx, (void **)&stream));
-    PetscCall(RosenbrockHessian_Device(*stream, user->problem, x, o, h));
+      PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
+      PetscCall(PetscDeviceContextGetStreamHandle(dctx, (void **)&stream));
+      PetscCall(RosenbrockHessian_Device(*stream, user->problem, x, o, h));
+    }
 #endif
-  } else SETERRQ(user->comm, PETSC_ERR_SUP, "Unsupported memtype %d", (int)memtype_x);
+  }
 
   PetscCall(MatSetValuesCOO(H, h, INSERT_VALUES));
   PetscCall(VecRestoreArrayWriteAndMemType(user->Hvalues, &h));
