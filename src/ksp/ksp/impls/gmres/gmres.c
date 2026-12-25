@@ -303,9 +303,8 @@ static PetscErrorCode KSPGMRESBuildSoln(PetscScalar *nrs, Vec vs, Vec vdest, KSP
     PetscCall(VecCopy(vs, vdest)); /* VecCopy() is smart, exists immediately if vguess == vdest */
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (*HH(it, it) != 0.0) {
-    nrs[it] = *GRS(it) / *HH(it, it);
-  } else {
+  if (*HH(it, it) != 0.0) nrs[it] = *GRS(it) / *HH(it, it);
+  else {
     PetscCheck(ksp->errorifnotconverged == PETSC_FALSE, PetscObjectComm((PetscObject)ksp), PETSC_ERR_NOT_CONVERGED, "You reached the break down in GMRES; HH(it,it) = 0");
     ksp->reason = KSP_DIVERGED_BREAKDOWN;
 
@@ -454,17 +453,12 @@ PetscErrorCode KSPView_GMRES(KSP ksp, PetscViewer viewer)
     default:
       SETERRQ(PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_OUTOFRANGE, "Unknown orthogonalization");
     }
-  } else if (ksp->orthog == KSPOrthogonalizationModifiedGramSchmidt) {
-    cstr = "modified Gram-Schmidt orthogonalization";
-  } else {
-    cstr = "unknown orthogonalization";
-  }
+  } else if (ksp->orthog == KSPOrthogonalizationModifiedGramSchmidt) cstr = "modified Gram-Schmidt orthogonalization";
+  else cstr = "unknown orthogonalization";
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  restart=%" PetscInt_FMT ", using %s\n", gmres->restart_size, cstr));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  happy breakdown tolerance=%g\n", (double)gmres->haptol));
-  } else if (isstring == PETSC_TRUE) {
-    PetscCall(PetscViewerStringSPrintf(viewer, "%s restart %" PetscInt_FMT, cstr, gmres->restart_size));
-  }
+  } else if (isstring == PETSC_TRUE) PetscCall(PetscViewerStringSPrintf(viewer, "%s restart %" PetscInt_FMT, cstr, gmres->restart_size));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -579,9 +573,8 @@ PetscErrorCode KSPGMRESSetRestart_GMRES(KSP ksp, PetscInt restart_size)
 
   PetscFunctionBegin;
   PetscCheck(restart_size >= 1, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_OUTOFRANGE, "Restart must be positive");
-  if (!ksp->setupstage) {
-    gmres->restart_size = restart_size;
-  } else if (gmres->restart_size != restart_size) {
+  if (!ksp->setupstage) gmres->restart_size = restart_size;
+  else if (gmres->restart_size != restart_size) {
     gmres->restart_size = restart_size;
     ksp->setupstage     = KSP_SETUP_NEW;
     /* free the data structures, then create them again */

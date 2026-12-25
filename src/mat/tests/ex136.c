@@ -47,11 +47,8 @@ int main(int argc, char **args)
   PetscCall(PetscViewerDestroy(&fd));
 
   PetscCall(MatEqual(A, B, &flg));
-  if (flg == PETSC_TRUE) {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Matrices are equal\n"));
-  } else {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Matrices are not equal\n"));
-  }
+  if (flg == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Matrices are equal\n"));
+  else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Matrices are not equal\n"));
 
   PetscCall(MatDestroy(&A));
   PetscCall(MatDestroy(&B));

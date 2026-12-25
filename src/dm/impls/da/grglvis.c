@@ -106,9 +106,8 @@ static PetscErrorCode DMDASampleGLVisFields_Private(PetscObject oX, PetscInt nf,
   PetscCall(DMDAGetNumVerticesGhosted(da, &ien, &jen, &ken));
   PetscCall(DMDAGetGhostCorners(da, &gsx, &gsy, &gsz, &gm, &gn, &gp));
   PetscCall(DMDAGetCorners(da, &sx, &sy, &sz, NULL, NULL, NULL));
-  if (dactx->ll == PETSC_TRUE) {
-    kst = jst = ist = 0;
-  } else {
+  if (dactx->ll == PETSC_TRUE) kst = jst = ist = 0;
+  else {
     kst = gsz != sz ? 1 : 0;
     jst = gsy != sy ? 1 : 0;
     ist = gsx != sx ? 1 : 0;
@@ -162,11 +161,8 @@ PetscErrorCode DMSetUpGLVisViewer_DMDA(PetscObject oda, PetscViewer viewer)
     PetscCall(DMDAGetInfo(da, &dim, &M, &N, &P, &m, &n, &p, &dof, &s, NULL, NULL, NULL, NULL));
     PetscCall(DMDAGetOwnershipRanges(da, &lx, &ly, &lz));
     PetscCall(PetscObjectQuery((PetscObject)da, "_glvis_mesh_coords", (PetscObject *)&xcoor));
-    if (xcoor == NULL) {
-      PetscCall(DMGetCoordinates(da, &xcoor));
-    } else {
-      hashocoord = PETSC_TRUE;
-    }
+    if (xcoor == NULL) PetscCall(DMGetCoordinates(da, &xcoor));
+    else hashocoord = PETSC_TRUE;
     PetscCall(PetscInfo(da, "Creating auxiliary DMDA for managing GLVis graphics\n"));
     switch (dim) {
     case 1:
@@ -273,9 +269,8 @@ PetscErrorCode DMSetUpGLVisViewer_DMDA(PetscObject oda, PetscViewer viewer)
 
     for (i = 0, s = 0; i < nf; i++) {
       PetscCall(PetscStrallocpy(fec, &fec_type[i]));
-      if (bss[i] == 1) {
-        PetscCall(PetscStrallocpy(dafieldname[s], &fieldname[i]));
-      } else {
+      if (bss[i] == 1) PetscCall(PetscStrallocpy(dafieldname[s], &fieldname[i]));
+      else {
         const char     prefix[]   = "Vector-";
         const size_t   prefix_len = PETSC_STATIC_ARRAY_LENGTH(prefix);
         const PetscInt bss_i      = bss[i];
@@ -478,9 +473,8 @@ static PetscErrorCode DMDAView_GLVis_ASCII(DM dm, PetscViewer viewer)
       cdof = sdim;
       PetscCall(DMDAGetCorners(da, &sx, &sy, &sz, NULL, NULL, NULL));
       PetscCall(DMDAGetGhostCorners(da, &gsx, &gsy, &gsz, &gm, &gn, &gp));
-      if (dactx->ll == PETSC_TRUE) {
-        kst = jst = ist = 0;
-      } else {
+      if (dactx->ll == PETSC_TRUE) kst = jst = ist = 0;
+      else {
         kst = gsz != sz ? 1 : 0;
         jst = gsy != sy ? 1 : 0;
         ist = gsx != sx ? 1 : 0;

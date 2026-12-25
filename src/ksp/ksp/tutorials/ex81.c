@@ -32,13 +32,9 @@ int main(int argc, char **args)
   size = PetscMax(3, size);
   for (i = 0; i < Q * Q; ++i) array[i] = NULL;
   for (i = 0; i < Q; ++i) {
-    if (i == 0) {
-      PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, size, size, 1, NULL, 0, NULL, array + (Q + 1) * i));
-    } else if (i == 1 || i == 3) {
-      PetscCall(MatCreateSBAIJ(PETSC_COMM_WORLD, 2, PETSC_DECIDE, PETSC_DECIDE, size, size, 1, NULL, 0, NULL, array + (Q + 1) * i));
-    } else if (i == 2 || i == 4) {
-      PetscCall(MatCreateBAIJ(PETSC_COMM_WORLD, 2, PETSC_DECIDE, PETSC_DECIDE, size, size, 1, NULL, 0, NULL, array + (Q + 1) * i));
-    }
+    if (i == 0) PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, size, size, 1, NULL, 0, NULL, array + (Q + 1) * i));
+    else if (i == 1 || i == 3) PetscCall(MatCreateSBAIJ(PETSC_COMM_WORLD, 2, PETSC_DECIDE, PETSC_DECIDE, size, size, 1, NULL, 0, NULL, array + (Q + 1) * i));
+    else if (i == 2 || i == 4) PetscCall(MatCreateBAIJ(PETSC_COMM_WORLD, 2, PETSC_DECIDE, PETSC_DECIDE, size, size, 1, NULL, 0, NULL, array + (Q + 1) * i));
     PetscCall(MatAssemblyBegin(array[(Q + 1) * i], MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(array[(Q + 1) * i], MAT_FINAL_ASSEMBLY));
     PetscCall(MatShift(array[(Q + 1) * i], 100 + i + 1));
@@ -53,11 +49,8 @@ int main(int argc, char **args)
   PetscCall(MatGetSize(array[0], &M, NULL));
   for (i = 2; i < Q; ++i) {
     PetscCall(MatGetSize(array[(Q + 1) * i], NULL, &N));
-    if (i != Q - 1) {
-      PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, i == 3 ? N : M, i == 3 ? M : N, 0, NULL, 0, NULL, array + i));
-    } else {
-      PetscCall(MatCreateDense(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, M, N, NULL, array + i));
-    }
+    if (i != Q - 1) PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, i == 3 ? N : M, i == 3 ? M : N, 0, NULL, 0, NULL, array + i));
+    else PetscCall(MatCreateDense(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, M, N, NULL, array + i));
     PetscCall(MatAssemblyBegin(array[i], MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(array[i], MAT_FINAL_ASSEMBLY));
     PetscCall(MatSetRandom(array[i], rctx));
@@ -71,11 +64,8 @@ int main(int argc, char **args)
   PetscCall(MatGetSize(array[0], NULL, &N));
   for (i = 2; i < Q; i += 2) {
     PetscCall(MatGetSize(array[(Q + 1) * i], &M, NULL));
-    if (i != Q - 1) {
-      PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, M, N, 2, NULL, 2, NULL, array + Q * i));
-    } else {
-      PetscCall(MatCreateDense(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, N, M, NULL, array + Q * i));
-    }
+    if (i != Q - 1) PetscCall(MatCreateAIJ(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, M, N, 2, NULL, 2, NULL, array + Q * i));
+    else PetscCall(MatCreateDense(PETSC_COMM_WORLD, PETSC_DECIDE, PETSC_DECIDE, N, M, NULL, array + Q * i));
     PetscCall(MatAssemblyBegin(array[Q * i], MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(array[Q * i], MAT_FINAL_ASSEMBLY));
     PetscCall(MatSetRandom(array[Q * i], rctx));

@@ -430,9 +430,7 @@ inline PetscErrorCode ObjectPool<T, Constructor>::allocate(value_type **obj, Arg
   if (allocated_from_pool) {
     // if the allocation reused memory from the pool then this indicates the object is resettable.
     PetscCall(this->constructor().reset(*obj, std::forward<Args>(args)...));
-  } else {
-    PetscCall(this->constructor().construct(*obj, std::forward<Args>(args)...));
-  }
+  } else PetscCall(this->constructor().construct(*obj, std::forward<Args>(args)...));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

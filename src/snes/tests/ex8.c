@@ -151,11 +151,9 @@ PetscErrorCode constant(PetscInt dim, PetscReal time, const PetscReal coords[], 
   AppCtx  *user = (AppCtx *)ctx;
   PetscInt d    = user->dir;
 
-  if (Nc > 1) {
+  if (Nc > 1)
     for (d = 0; d < Nc; ++d) u[d] = user->constants[d];
-  } else {
-    u[0] = user->constants[d];
-  }
+  else u[0] = user->constants[d];
   return PETSC_SUCCESS;
 }
 PetscErrorCode constantDer(PetscInt dim, PetscReal time, const PetscReal coords[], const PetscReal n[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
@@ -163,11 +161,9 @@ PetscErrorCode constantDer(PetscInt dim, PetscReal time, const PetscReal coords[
   AppCtx  *user = (AppCtx *)ctx;
   PetscInt d    = user->dir;
 
-  if (Nc > 1) {
+  if (Nc > 1)
     for (d = 0; d < Nc; ++d) u[d] = 0.0;
-  } else {
-    u[0] = user->constants[d];
-  }
+  else u[0] = user->constants[d];
   return PETSC_SUCCESS;
 }
 
@@ -177,11 +173,9 @@ PetscErrorCode linear(PetscInt dim, PetscReal time, const PetscReal coords[], Pe
   AppCtx  *user = (AppCtx *)ctx;
   PetscInt d    = user->dir;
 
-  if (Nc > 1) {
+  if (Nc > 1)
     for (d = 0; d < Nc; ++d) u[d] = coords[d];
-  } else {
-    u[0] = coords[d];
-  }
+  else u[0] = coords[d];
   return PETSC_SUCCESS;
 }
 PetscErrorCode linearDer(PetscInt dim, PetscReal time, const PetscReal coords[], const PetscReal n[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
@@ -194,9 +188,7 @@ PetscErrorCode linearDer(PetscInt dim, PetscReal time, const PetscReal coords[],
       u[d] = 0.0;
       for (PetscInt e = 0; e < dim; ++e) u[d] += (d == e ? 1.0 : 0.0) * n[e];
     }
-  } else {
-    u[0] = n[d];
-  }
+  } else u[0] = n[d];
   return PETSC_SUCCESS;
 }
 
@@ -215,9 +207,7 @@ PetscErrorCode quadratic(PetscInt dim, PetscReal time, const PetscReal coords[],
       u[0] = coords[0] * coords[0];
       u[1] = coords[0] * coords[1];
     }
-  } else {
-    u[0] = coords[d] * coords[d];
-  }
+  } else u[0] = coords[d] * coords[d];
   return PETSC_SUCCESS;
 }
 PetscErrorCode quadraticDer(PetscInt dim, PetscReal time, const PetscReal coords[], const PetscReal n[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
@@ -234,9 +224,7 @@ PetscErrorCode quadraticDer(PetscInt dim, PetscReal time, const PetscReal coords
       u[0] = 2.0 * coords[0] * n[0];
       u[1] = coords[1] * n[0] + coords[0] * n[1];
     }
-  } else {
-    u[0] = 2.0 * coords[d] * n[d];
-  }
+  } else u[0] = 2.0 * coords[d] * n[d];
   return PETSC_SUCCESS;
 }
 
@@ -255,9 +243,7 @@ PetscErrorCode cubic(PetscInt dim, PetscReal time, const PetscReal coords[], Pet
       u[0] = coords[0] * coords[0] * coords[0];
       u[1] = coords[0] * coords[0] * coords[1];
     }
-  } else {
-    u[0] = coords[d] * coords[d] * coords[d];
-  }
+  } else u[0] = coords[d] * coords[d] * coords[d];
   return PETSC_SUCCESS;
 }
 PetscErrorCode cubicDer(PetscInt dim, PetscReal time, const PetscReal coords[], const PetscReal n[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
@@ -274,9 +260,7 @@ PetscErrorCode cubicDer(PetscInt dim, PetscReal time, const PetscReal coords[], 
       u[0] = 3.0 * coords[0] * coords[0] * n[0];
       u[1] = 2.0 * coords[0] * coords[1] * n[0] + coords[0] * coords[0] * n[1];
     }
-  } else {
-    u[0] = 3.0 * coords[d] * coords[d] * n[d];
-  }
+  } else u[0] = 3.0 * coords[d] * coords[d] * n[d];
   return PETSC_SUCCESS;
 }
 
@@ -295,9 +279,7 @@ PetscErrorCode quartic(PetscInt dim, PetscReal time, const PetscReal coords[], P
       u[0] = coords[0] * coords[0] * coords[0] * coords[0];
       u[1] = coords[0] * coords[0] * coords[1] * coords[1];
     }
-  } else {
-    u[0] = coords[d] * coords[d] * coords[d] * coords[d];
-  }
+  } else u[0] = coords[d] * coords[d] * coords[d] * coords[d];
   return PETSC_SUCCESS;
 }
 PetscErrorCode quarticDer(PetscInt dim, PetscReal time, const PetscReal coords[], const PetscReal n[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
@@ -314,9 +296,7 @@ PetscErrorCode quarticDer(PetscInt dim, PetscReal time, const PetscReal coords[]
       u[0] = 4.0 * coords[0] * coords[0] * coords[0] * n[0];
       u[1] = 2.0 * coords[0] * coords[1] * coords[1] * n[0] + 2.0 * coords[0] * coords[0] * coords[1] * n[1];
     }
-  } else {
-    u[0] = 4.0 * coords[d] * coords[d] * coords[d] * n[d];
-  }
+  } else u[0] = 4.0 * coords[d] * coords[d] * coords[d] * n[d];
   return PETSC_SUCCESS;
 }
 
@@ -325,11 +305,9 @@ PetscErrorCode mytanh(PetscInt dim, PetscReal time, const PetscReal coords[], Pe
   AppCtx  *user = (AppCtx *)ctx;
   PetscInt d    = user->dir;
 
-  if (Nc > 1) {
+  if (Nc > 1)
     for (d = 0; d < Nc; ++d) u[d] = PetscTanhReal(coords[d] - 0.5);
-  } else {
-    u[0] = PetscTanhReal(coords[d] - 0.5);
-  }
+  else u[0] = PetscTanhReal(coords[d] - 0.5);
   return PETSC_SUCCESS;
 }
 PetscErrorCode mytanhDer(PetscInt dim, PetscReal time, const PetscReal coords[], const PetscReal n[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
@@ -337,11 +315,9 @@ PetscErrorCode mytanhDer(PetscInt dim, PetscReal time, const PetscReal coords[],
   AppCtx  *user = (AppCtx *)ctx;
   PetscInt d    = user->dir;
 
-  if (Nc > 1) {
+  if (Nc > 1)
     for (d = 0; d < Nc; ++d) u[d] = 1.0 / PetscSqr(PetscCoshReal(coords[d] - 0.5)) * n[d];
-  } else {
-    u[0] = 1.0 / PetscSqr(PetscCoshReal(coords[d] - 0.5)) * n[d];
-  }
+  else u[0] = 1.0 / PetscSqr(PetscCoshReal(coords[d] - 0.5)) * n[d];
   return PETSC_SUCCESS;
 }
 
@@ -350,11 +326,9 @@ PetscErrorCode trig(PetscInt dim, PetscReal time, const PetscReal coords[], Pets
   AppCtx  *user = (AppCtx *)ctx;
   PetscInt m = user->m, d = user->dir;
 
-  if (Nc > 1) {
+  if (Nc > 1)
     for (d = 0; d < Nc; ++d) u[d] = PetscSinReal(PETSC_PI * m * coords[d]);
-  } else {
-    u[0] = PetscSinReal(PETSC_PI * m * coords[d]);
-  }
+  else u[0] = PetscSinReal(PETSC_PI * m * coords[d]);
   return PETSC_SUCCESS;
 }
 PetscErrorCode trigDer(PetscInt dim, PetscReal time, const PetscReal coords[], const PetscReal n[], PetscInt Nc, PetscScalar *u, PetscCtx ctx)
@@ -362,11 +336,9 @@ PetscErrorCode trigDer(PetscInt dim, PetscReal time, const PetscReal coords[], c
   AppCtx  *user = (AppCtx *)ctx;
   PetscInt m = user->m, d = user->dir;
 
-  if (Nc > 1) {
+  if (Nc > 1)
     for (d = 0; d < Nc; ++d) u[d] = PETSC_PI * m * PetscCosReal(PETSC_PI * m * coords[d]) * n[d];
-  } else {
-    u[0] = PETSC_PI * m * PetscCosReal(PETSC_PI * m * coords[d]) * n[d];
-  }
+  else u[0] = PETSC_PI * m * PetscCosReal(PETSC_PI * m * coords[d]) * n[d];
   return PETSC_SUCCESS;
 }
 

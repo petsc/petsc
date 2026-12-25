@@ -271,9 +271,7 @@ static PetscErrorCode CreateSystem(DM dm, Mat *pA, Vec *pRhs)
   if (pRhs != NULL) {
     PetscCall(DMCreateGlobalVector(dm, pRhs));
     rhs = *pRhs;
-  } else {
-    rhs = NULL;
-  }
+  } else rhs = NULL;
   PetscCall(DMStagGetCorners(dm, &startx, &starty, NULL, &nx, &ny, NULL, NULL, NULL, NULL));
   PetscCall(DMStagGetGlobalSizes(dm, &N[0], &N[1], NULL));
   PetscCall(DMStagGetIsLastRank(dm, &isLastRankx, &isLastRanky, NULL));
@@ -809,9 +807,8 @@ PetscErrorCode DMStagAnalysisKSPMonitor(KSP ksp, PetscInt it, PetscReal rnorm, v
   }
 
   /* Step */
-  if (ctx->solPrev == NULL) {
-    PetscCall(VecDuplicate(sol, &ctx->solPrev));
-  } else {
+  if (ctx->solPrev == NULL) PetscCall(VecDuplicate(sol, &ctx->solPrev));
+  else {
     Vec diff;
     PetscCall(VecDuplicate(sol, &diff));
     PetscCall(VecCopy(sol, diff));

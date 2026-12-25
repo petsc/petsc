@@ -41,13 +41,9 @@ static PetscErrorCode DMPlexLabelToVolumeConstraint(DM dm, DMLabel adaptLabel, P
       if (anyRefine == PETSC_TRUE) break;
     }
     PetscCall(DMPlexRestoreTransitiveClosure(dm, c, PETSC_TRUE, &closureSize, &closure));
-    if (anyRefine == PETSC_TRUE) {
-      maxVolumes[c - cStart] = vol / refRatio;
-    } else if (anyKeep == PETSC_TRUE) {
-      maxVolumes[c - cStart] = vol;
-    } else if (anyCoarsen == PETSC_TRUE) {
-      maxVolumes[c - cStart] = vol * refRatio;
-    }
+    if (anyRefine == PETSC_TRUE) maxVolumes[c - cStart] = vol / refRatio;
+    else if (anyKeep == PETSC_TRUE) maxVolumes[c - cStart] = vol;
+    else if (anyCoarsen == PETSC_TRUE) maxVolumes[c - cStart] = vol * refRatio;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -219,18 +215,16 @@ gotit:
     if (adapt != NULL) PetscCall((*adapt)(dm, NULL, adaptLabel, NULL, dmRefined));
     else {
       PetscCall(PetscMalloc1(cEnd - cStart, &maxVolumes));
-      if (adaptLabel != NULL) {
-        PetscCall(DMPlexLabelToVolumeConstraint(dm, adaptLabel, cStart, cEnd, PETSC_DEFAULT, maxVolumes));
-      } else if (refinementFunc != NULL) {
+      if (adaptLabel != NULL) PetscCall(DMPlexLabelToVolumeConstraint(dm, adaptLabel, cStart, cEnd, PETSC_DEFAULT, maxVolumes));
+      else if (refinementFunc != NULL) {
         for (c = cStart; c < cEnd; ++c) {
           PetscReal vol, centroid[3];
 
           PetscCall(DMPlexComputeCellGeometryFVM(dm, c, &vol, centroid, NULL));
           PetscCall((*refinementFunc)(centroid, &maxVolumes[c - cStart]));
         }
-      } else {
+      } else
         for (c = 0; c < cEnd - cStart; ++c) maxVolumes[c] = refinementLimit;
-      }
       PetscCall((*refine)(dm, maxVolumes, dmRefined));
       PetscCall(PetscFree(maxVolumes));
     }

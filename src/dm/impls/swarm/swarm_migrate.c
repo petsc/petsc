@@ -245,9 +245,8 @@ PetscErrorCode DMSwarmMigrate_CellDMScatter(DM dm, PetscBool remove_sent_points)
   PetscCall(DMSwarmRestoreField(dm, cellid, NULL, NULL, (void **)&p_cellid));
   PetscCall(PetscSFDestroy(&sfcell));
 
-  if (size > 1) {
-    PetscCall(DMSwarmMigrate_DMNeighborScatter(dm, dmcell, remove_sent_points, &npoints_prior_migration));
-  } else {
+  if (size > 1) PetscCall(DMSwarmMigrate_DMNeighborScatter(dm, dmcell, remove_sent_points, &npoints_prior_migration));
+  else {
     DMSwarmDataField PField;
     PetscInt         npoints_curr;
 
@@ -481,13 +480,9 @@ PETSC_EXTERN PetscErrorCode DMSwarmCollect_DMDABoundingBox(DM dm, PetscInt *glob
   PetscCall(DMSwarmDataExCreate(PetscObjectComm((PetscObject)dm), 0, &de));
   /* use DMDA neighbours */
   PetscCall(DMDAGetNeighbors(dmcell, &dmneighborranks));
-  if (dim == 1) {
-    neighbour_cells = 3;
-  } else if (dim == 2) {
-    neighbour_cells = 9;
-  } else {
-    neighbour_cells = 27;
-  }
+  if (dim == 1) neighbour_cells = 3;
+  else if (dim == 2) neighbour_cells = 9;
+  else neighbour_cells = 27;
   PetscCall(DMSwarmDataExTopologyInitialize(de));
   for (p = 0; p < neighbour_cells; p++) {
     if (dmneighborranks[p] >= 0 && dmneighborranks[p] != rank) PetscCall(DMSwarmDataExTopologyAddNeighbour(de, dmneighborranks[p]));

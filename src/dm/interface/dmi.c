@@ -20,9 +20,7 @@ PetscErrorCode DMCreateGlobalVector_Section_Private(DM dm, Vec *vec)
       if (blockSize < 0) {
         /* set blockSize */
         blockSize = dof - cdof;
-      } else {
-        blockSize = PetscGCD(dof - cdof, blockSize);
-      }
+      } else blockSize = PetscGCD(dof - cdof, blockSize);
     }
   }
 
@@ -31,9 +29,8 @@ PetscErrorCode DMCreateGlobalVector_Section_Private(DM dm, Vec *vec)
   out[1] = blockSize;
   PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, out, 2, MPIU_INT, MPI_MAX, PetscObjectComm((PetscObject)dm)));
   /* -out[0] = min(blockSize), out[1] = max(blockSize) */
-  if (-out[0] == out[1]) {
-    bs = out[1];
-  } else bs = 1;
+  if (-out[0] == out[1]) bs = out[1];
+  else bs = 1;
 
   if (bs < 0) { /* Everyone was empty */
     blockSize = 1;
@@ -137,9 +134,7 @@ static PetscErrorCode PetscSectionSelectFields_Private(PetscSection s, PetscSect
           }
           pSubSize += sfdof - sfcdof;
           off += numComps[f];
-        } else {
-          pSubSize += fdof - fcdof;
-        }
+        } else pSubSize += fdof - fcdof;
       }
       subSize += pSubSize;
       if (pSubSize && pSubSize % bs) {
@@ -491,11 +486,8 @@ PetscErrorCode DMCreateSectionSuperDM(DM dms[], PetscInt len, IS *is[], DM *supe
         PetscCall(PetscSectionGetConstraintDof(sections[i], p, &gcdof));
         gtdof = gdof - gcdof;
         if (gdof > 0 && gtdof) {
-          if (bs < 0) {
-            bs = gtdof;
-          } else if (bs != gtdof) {
-            bs = 1;
-          }
+          if (bs < 0) bs = gtdof;
+          else if (bs != gtdof) bs = 1;
           PetscCall(DMGetGlobalFieldOffset_Private(*superdm, p, startf, &start, &dummy));
           PetscCall(DMGetGlobalFieldOffset_Private(*superdm, p, startf + Nfs[i] - 1, &dummy, &end));
           PetscCheck(end - start == gtdof, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Invalid number of global dofs %" PetscInt_FMT " != %" PetscInt_FMT " for dm %" PetscInt_FMT " on point %" PetscInt_FMT, end - start, gtdof, i, p);
@@ -510,11 +502,8 @@ PetscErrorCode DMCreateSectionSuperDM(DM dms[], PetscInt len, IS *is[], DM *supe
         bsLocal[0] = bs < 0 ? PETSC_INT_MAX : bs;
         bsLocal[1] = bs;
         PetscCall(PetscGlobalMinMaxInt(comm, bsLocal, bsMinMax));
-        if (bsMinMax[0] != bsMinMax[1]) {
-          bs = 1;
-        } else {
-          bs = bsMinMax[0];
-        }
+        if (bsMinMax[0] != bsMinMax[1]) bs = 1;
+        else bs = bsMinMax[0];
         PetscCall(ISSetBlockSize((*is)[i], bs));
       }
     }

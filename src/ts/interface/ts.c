@@ -748,9 +748,8 @@ PetscErrorCode TSGetRHSMats_Private(TS ts, Mat *Arhs, Mat *Brhs)
   if (Brhs != NULL) {
     if (ts->Brhs == NULL) {
       if (A != B) {
-        if (ijacobian != NULL) {
-          PetscCall(MatDuplicate(B, MAT_DO_NOT_COPY_VALUES, &ts->Brhs));
-        } else {
+        if (ijacobian != NULL) PetscCall(MatDuplicate(B, MAT_DO_NOT_COPY_VALUES, &ts->Brhs));
+        else {
           ts->Brhs = B;
           PetscCall(PetscObjectReference((PetscObject)B));
         }
@@ -3114,9 +3113,8 @@ PetscErrorCode TSSetMaxSteps(TS ts, PetscInt maxsteps)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidLogicalCollectiveInt(ts, maxsteps, 2);
-  if (maxsteps == PETSC_DETERMINE) {
-    ts->max_steps = ts->default_max_steps;
-  } else {
+  if (maxsteps == PETSC_DETERMINE) ts->max_steps = ts->default_max_steps;
+  else {
     PetscCheck(maxsteps >= 0, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_OUTOFRANGE, "Maximum number of steps must be non-negative");
     ts->max_steps = maxsteps;
   }
@@ -3175,9 +3173,8 @@ PetscErrorCode TSSetRunSteps(TS ts, PetscInt runsteps)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidLogicalCollectiveInt(ts, runsteps, 2);
-  if (runsteps == PETSC_DETERMINE) {
-    ts->run_steps = PETSC_UNLIMITED;
-  } else {
+  if (runsteps == PETSC_DETERMINE) ts->run_steps = PETSC_UNLIMITED;
+  else {
     PetscCheck(runsteps >= 0, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_OUTOFRANGE, "Max number of steps to take in each call to TSSolve must be non-negative");
     ts->run_steps = runsteps;
   }
@@ -3237,11 +3234,8 @@ PetscErrorCode TSSetMaxTime(TS ts, PetscReal maxtime)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
   PetscValidLogicalCollectiveReal(ts, maxtime, 2);
-  if (maxtime == PETSC_DETERMINE) {
-    ts->max_time = ts->default_max_time;
-  } else {
-    ts->max_time = maxtime;
-  }
+  if (maxtime == PETSC_DETERMINE) ts->max_time = ts->default_max_time;
+  else ts->max_time = maxtime;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -5315,9 +5309,8 @@ PetscErrorCode TSSetMaxStepRejections(TS ts, PetscInt maxrejects)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
-  if (maxrejects == PETSC_UNLIMITED || maxrejects == -1) {
-    ts->max_reject = PETSC_UNLIMITED;
-  } else {
+  if (maxrejects == PETSC_UNLIMITED || maxrejects == -1) ts->max_reject = PETSC_UNLIMITED;
+  else {
     PetscCheck(maxrejects >= 0, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_OUTOFRANGE, "Cannot have a negative maximum number of rejections");
     ts->max_reject = maxrejects;
   }
@@ -5348,9 +5341,8 @@ PetscErrorCode TSSetMaxSNESFailures(TS ts, PetscInt fails)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ts, TS_CLASSID, 1);
-  if (fails == PETSC_UNLIMITED || fails == -1) {
-    ts->max_snes_failures = PETSC_UNLIMITED;
-  } else {
+  if (fails == PETSC_UNLIMITED || fails == -1) ts->max_snes_failures = PETSC_UNLIMITED;
+  else {
     PetscCheck(fails >= 0, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_OUTOFRANGE, "Cannot have a negative maximum number of failures");
     ts->max_snes_failures = fails;
   }
@@ -5446,9 +5438,8 @@ PetscErrorCode TSGetAdapt(TS ts, TSAdapt *adapt)
 PetscErrorCode TSSetTolerances(TS ts, PetscReal atol, Vec vatol, PetscReal rtol, Vec vrtol)
 {
   PetscFunctionBegin;
-  if (atol == (PetscReal)PETSC_DETERMINE) {
-    ts->atol = ts->default_atol;
-  } else if (atol != (PetscReal)PETSC_CURRENT) {
+  if (atol == (PetscReal)PETSC_DETERMINE) ts->atol = ts->default_atol;
+  else if (atol != (PetscReal)PETSC_CURRENT) {
     PetscCheck(atol >= 0.0, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_OUTOFRANGE, "Absolute tolerance %g must be non-negative", (double)atol);
     ts->atol = atol;
   }
@@ -5459,9 +5450,8 @@ PetscErrorCode TSSetTolerances(TS ts, PetscReal atol, Vec vatol, PetscReal rtol,
     ts->vatol = vatol;
   }
 
-  if (rtol == (PetscReal)PETSC_DETERMINE) {
-    ts->rtol = ts->default_rtol;
-  } else if (rtol != (PetscReal)PETSC_CURRENT) {
+  if (rtol == (PetscReal)PETSC_DETERMINE) ts->rtol = ts->default_rtol;
+  else if (rtol != (PetscReal)PETSC_CURRENT) {
     PetscCheck(rtol >= 0.0, PetscObjectComm((PetscObject)ts), PETSC_ERR_ARG_OUTOFRANGE, "Relative tolerance %g must be non-negative", (double)rtol);
     ts->rtol = rtol;
   }

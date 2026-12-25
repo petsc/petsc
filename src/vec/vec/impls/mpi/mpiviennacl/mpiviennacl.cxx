@@ -332,11 +332,8 @@ PetscErrorCode VecCreateMPIViennaCLWithArrays(MPI_Comm comm, PetscInt bs, PetscI
     Vec_MPI *s         = (Vec_MPI *)((*vv)->data);
     s->array           = (PetscScalar *)cpuarray;
     (*vv)->offloadmask = PETSC_OFFLOAD_CPU;
-  } else if (viennaclvec != nullptr) {
-    (*vv)->offloadmask = PETSC_OFFLOAD_GPU;
-  } else {
-    (*vv)->offloadmask = PETSC_OFFLOAD_UNALLOCATED;
-  }
+  } else if (viennaclvec != nullptr) (*vv)->offloadmask = PETSC_OFFLOAD_GPU;
+  else (*vv)->offloadmask = PETSC_OFFLOAD_UNALLOCATED;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

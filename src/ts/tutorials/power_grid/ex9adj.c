@@ -329,9 +329,7 @@ int main(int argc, char **argv)
       PetscCall(TSSetTimeStep(ts, .01));
       PetscCall(TSSolve(ts, U));
     }
-  } else {
-    PetscCall(TSSolve(ts, U));
-  }
+  } else PetscCall(TSSolve(ts, U));
   PetscCall(VecView(U, PETSC_VIEWER_STDOUT_WORLD));
   PetscCall(TSGetSolveTime(ts, &ftime));
   PetscCall(TSGetStepNumber(ts, &steps));

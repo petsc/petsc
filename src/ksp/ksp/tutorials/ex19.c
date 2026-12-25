@@ -78,11 +78,8 @@ int main(int argc, char **args)
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
   /* make explicit block matrix for batch solver */
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIAIJ, &ismpi));
-  if (ismpi == PETSC_FALSE) {
-    Aseq = A;
-  } else {
-    PetscCall(MatMPIAIJGetSeqAIJ(A, &Aseq, NULL, NULL));
-  }
+  if (ismpi == PETSC_FALSE) Aseq = A;
+  else PetscCall(MatMPIAIJGetSeqAIJ(A, &Aseq, NULL, NULL));
   PetscCall(PCASMCreateSubdomains(Aseq, nblocks, &loc_blocks)); // A
   Mat nest, array[10000];
   for (Ii = 0; Ii < 10000; Ii++) array[Ii] = NULL;
@@ -113,9 +110,7 @@ int main(int argc, char **args)
     PetscCheck(AAseq != NULL, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "No A mat");
     PetscCall(MatAXPY(AAseq, 1.0, AA, DIFFERENT_NONZERO_PATTERN));
     PetscCall(MatDestroy(&AA));
-  } else {
-    Pmat = AA;
-  }
+  } else Pmat = AA;
   PetscCall(MatViewFromOptions(Pmat, NULL, "-view_p"));
   PetscCall(MatViewFromOptions(A, NULL, "-view_a"));
 
@@ -183,9 +178,7 @@ int main(int argc, char **args)
     if (0) {
       for (PetscInt bid = 0; bid < nblocks; bid++) PetscCall(ISDestroy(&loc_blocks[bid]));
       PetscCall(PetscFree(loc_blocks));
-    } else {
-      PetscCall(PCASMDestroySubdomains(nblocks, &loc_blocks, NULL));
-    }
+    } else PetscCall(PCASMDestroySubdomains(nblocks, &loc_blocks, NULL));
   }
   PetscCall(VecDestroy(&u));
   PetscCall(VecDestroy(&x));

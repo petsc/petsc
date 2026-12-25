@@ -86,9 +86,8 @@ PETSC_INTERN PetscErrorCode PCSetUp_PBJacobi_Kokkos(PC pc, Mat diagPB)
   PetscFunctionBegin;
   PetscCall(PCSetUp_PBJacobi_Host(pc, diagPB)); /* Compute the inverse on host now. Might worth doing it on device directly */
   len = jac->bs * jac->bs * jac->mbs;
-  if (jac->spptr == nullptr) {
-    PetscCallCXX(jac->spptr = new PC_PBJacobi_Kokkos(len, const_cast<PetscScalar *>(jac->diag)));
-  } else {
+  if (jac->spptr == nullptr) PetscCallCXX(jac->spptr = new PC_PBJacobi_Kokkos(len, const_cast<PetscScalar *>(jac->diag)));
+  else {
     PC_PBJacobi_Kokkos *pckok = static_cast<PC_PBJacobi_Kokkos *>(jac->spptr);
     PetscCall(pckok->Update(jac->diag));
   }

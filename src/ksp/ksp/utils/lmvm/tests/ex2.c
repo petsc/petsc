@@ -51,9 +51,7 @@ int main(int argc, char **argv)
     PetscScalar i = PetscSqrtScalar(-1.0);
 
     PetscCall(PetscRandomSetInterval(rand, -1.0 - i, 1.0 + i));
-  } else {
-    PetscCall(PetscRandomSetInterval(rand, -1.0, 1.0));
-  }
+  } else PetscCall(PetscRandomSetInterval(rand, -1.0, 1.0));
 
   PetscCall(VecSetRandom(x, rand));
   PetscCall(VecSetRandom(g, rand));

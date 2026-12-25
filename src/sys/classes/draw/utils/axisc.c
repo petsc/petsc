@@ -481,11 +481,10 @@ PetscErrorCode PetscStripInitialZero(char *buf)
 
   PetscFunctionBegin;
   PetscCall(PetscStrlen(buf, &n));
-  if (buf[0] == '0') {
+  if (buf[0] == '0')
     for (i = 0; i < n; i++) buf[i] = buf[i + 1];
-  } else if (buf[0] == '-' && buf[1] == '0') {
+  else if (buf[0] == '-' && buf[1] == '0')
     for (i = 1; i < n; i++) buf[i] = buf[i + 1];
-  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

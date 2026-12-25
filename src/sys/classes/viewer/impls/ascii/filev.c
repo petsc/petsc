@@ -51,11 +51,8 @@ static PetscErrorCode PetscViewerDestroy_ASCII(PetscViewer viewer)
   PetscCallMPI(MPI_Comm_get_attr(PetscObjectComm((PetscObject)viewer), Petsc_Viewer_keyval, (void **)&vlink, &iflg));
   if (iflg) {
     if (vlink != NULL && vlink->viewer == viewer) {
-      if (vlink->next != NULL) {
-        PetscCallMPI(MPI_Comm_set_attr(PetscObjectComm((PetscObject)viewer), Petsc_Viewer_keyval, vlink->next));
-      } else {
-        PetscCallMPI(MPI_Comm_delete_attr(PetscObjectComm((PetscObject)viewer), Petsc_Viewer_keyval));
-      }
+      if (vlink->next != NULL) PetscCallMPI(MPI_Comm_set_attr(PetscObjectComm((PetscObject)viewer), Petsc_Viewer_keyval, vlink->next));
+      else PetscCallMPI(MPI_Comm_delete_attr(PetscObjectComm((PetscObject)viewer), Petsc_Viewer_keyval));
       PetscCall(PetscFree(vlink));
     } else {
       while (vlink != NULL && vlink->next != NULL) {
@@ -966,9 +963,7 @@ static PetscErrorCode PetscViewerFlush_ASCII(PetscViewer viewer)
         if (vascii->bviewer == NULL) {
           if (!vascii->fileunit) PetscCall(PetscFPrintf(comm, fd, "%s", next->string));
           else PetscCall(PetscFPrintfFortran(vascii->fileunit, next->string));
-        } else {
-          PetscCall(PetscViewerASCIISynchronizedPrintf(vascii->bviewer, "%s", next->string));
-        }
+        } else PetscCall(PetscViewerASCIISynchronizedPrintf(vascii->bviewer, "%s", next->string));
         previous = next;
         next     = next->next;
         PetscCall(PetscFree(previous->string));
@@ -989,9 +984,7 @@ static PetscErrorCode PetscViewerFlush_ASCII(PetscViewer viewer)
           if (vascii->bviewer == NULL) {
             if (!vascii->fileunit) PetscCall(PetscFPrintf(comm, fd, "%s", message));
             else PetscCall(PetscFPrintfFortran(vascii->fileunit, message));
-          } else {
-            PetscCall(PetscViewerASCIISynchronizedPrintf(vascii->bviewer, "%s", message));
-          }
+          } else PetscCall(PetscViewerASCIISynchronizedPrintf(vascii->bviewer, "%s", message));
           PetscCall(PetscFree(message));
         }
       }
@@ -1162,9 +1155,7 @@ PetscErrorCode PetscViewerASCIISynchronizedPrintf(PetscViewer viewer, const char
     if (vascii->petsc_printfqueue != NULL) {
       vascii->petsc_printfqueue->next = next;
       vascii->petsc_printfqueue       = next;
-    } else {
-      vascii->petsc_printfqueuebase = vascii->petsc_printfqueue = next;
-    }
+    } else vascii->petsc_printfqueuebase = vascii->petsc_printfqueue = next;
     vascii->petsc_printfqueuelength++;
     next->size = QUEUESTRINGSIZE;
     PetscCall(PetscCalloc1(next->size, &next->string));

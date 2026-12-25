@@ -42,11 +42,8 @@ int main(int argc, char **args)
             PetscCall(PetscRandomGetValue(rctx, &v));
             if (Ii == J) v = PetscRealPart(v + 3 * n * bs);
             PetscCall(MatSetValue(A, Ii, J, v, INSERT_VALUES));
-            if (test_hermitian == PETSC_TRUE) {
-              PetscCall(MatSetValue(A, J, Ii, PetscConj(v), INSERT_VALUES));
-            } else {
-              PetscCall(MatSetValue(A, J, Ii, v, INSERT_VALUES));
-            }
+            if (test_hermitian == PETSC_TRUE) PetscCall(MatSetValue(A, J, Ii, PetscConj(v), INSERT_VALUES));
+            else PetscCall(MatSetValue(A, J, Ii, v, INSERT_VALUES));
           }
         }
       }

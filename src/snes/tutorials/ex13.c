@@ -58,11 +58,8 @@ static void f0_trig_homogeneous_u(PetscInt dim, PetscInt Nf, PetscInt NfAux, con
   for (PetscInt d = 0; d < dim; ++d) {
     PetscScalar v = 1.;
     for (PetscInt e = 0; e < dim; e++) {
-      if (e == d) {
-        v *= -4.0 * PetscSqr(PETSC_PI) * PetscSinReal(2.0 * PETSC_PI * x[d]);
-      } else {
-        v *= PetscSinReal(2.0 * PETSC_PI * x[d]);
-      }
+      if (e == d) v *= -4.0 * PetscSqr(PETSC_PI) * PetscSinReal(2.0 * PETSC_PI * x[d]);
+      else v *= PetscSinReal(2.0 * PETSC_PI * x[d]);
     }
     f0[0] += v;
   }

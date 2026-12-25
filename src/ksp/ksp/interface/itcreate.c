@@ -128,21 +128,14 @@ PetscErrorCode KSPView(KSP ksp, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscTryTypeMethod(ksp, view, viewer);
     PetscCall(PetscViewerASCIIPopTab(viewer));
-    if (ksp->guess_zero == PETSC_TRUE) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  maximum iterations=%" PetscInt_FMT ", initial guess is zero\n", ksp->max_it));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  maximum iterations=%" PetscInt_FMT ", nonzero initial guess\n", ksp->max_it));
-    }
+    if (ksp->guess_zero == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  maximum iterations=%" PetscInt_FMT ", initial guess is zero\n", ksp->max_it));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "  maximum iterations=%" PetscInt_FMT ", nonzero initial guess\n", ksp->max_it));
     if (ksp->min_it) PetscCall(PetscViewerASCIIPrintf(viewer, "  minimum iterations=%" PetscInt_FMT "\n", ksp->min_it));
     if (ksp->guess_knoll == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  using preconditioner applied to right-hand side for initial guess\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  tolerances: relative=%g, absolute=%g, divergence=%g\n", (double)ksp->rtol, (double)ksp->abstol, (double)ksp->divtol));
-    if (ksp->pc_side == PC_RIGHT) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  right preconditioning\n"));
-    } else if (ksp->pc_side == PC_SYMMETRIC) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  symmetric preconditioning\n"));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  left preconditioning\n"));
-    }
+    if (ksp->pc_side == PC_RIGHT) PetscCall(PetscViewerASCIIPrintf(viewer, "  right preconditioning\n"));
+    else if (ksp->pc_side == PC_SYMMETRIC) PetscCall(PetscViewerASCIIPrintf(viewer, "  symmetric preconditioning\n"));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "  left preconditioning\n"));
     if (ksp->guess != NULL) {
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscCall(KSPGuessView(ksp->guess, viewer));
@@ -183,9 +176,7 @@ PetscErrorCode KSPView(KSP ksp, PetscViewer viewer)
       PetscCall(PetscStrlcat(str, ((PetscObject)ksp)->type_name, sizeof(str)));
       PetscCall(PetscDrawStringBoxed(draw, x, y, PETSC_DRAW_RED, PETSC_DRAW_BLACK, str, NULL, &h));
       bottom = y - h;
-    } else {
-      bottom = y;
-    }
+    } else bottom = y;
     PetscCall(PetscDrawPushCurrentPoint(draw, x, bottom));
 #if PetscDefined(HAVE_SAWS)
   } else if (issaws == PETSC_TRUE) {

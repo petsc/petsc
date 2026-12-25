@@ -40,11 +40,8 @@ PetscErrorCode PetscOptionsGetenv(MPI_Comm comm, const char name[], char env[], 
   PetscCall(PetscStrncmp(name, "PETSC_", 6, &spetsc));
 
   PetscCall(PetscStrncpy(work, "-", sizeof(work)));
-  if (spetsc == PETSC_TRUE) {
-    PetscCall(PetscStrlcat(work, name + 6, sizeof(work)));
-  } else {
-    PetscCall(PetscStrlcat(work, name, sizeof(work)));
-  }
+  if (spetsc == PETSC_TRUE) PetscCall(PetscStrlcat(work, name + 6, sizeof(work)));
+  else PetscCall(PetscStrlcat(work, name, sizeof(work)));
   PetscCall(PetscStrtolower(work));
   if (env != NULL) {
     PetscCall(PetscOptionsGetString(NULL, NULL, work, env, len, &flg));
@@ -63,9 +60,7 @@ PetscErrorCode PetscOptionsGetenv(MPI_Comm comm, const char name[], char env[], 
       PetscCallMPI(MPI_Bcast(env, (PetscMPIInt)len, MPI_CHAR, 0, comm));
       if (flag != NULL) *flag = flg;
     }
-  } else {
-    PetscCall(PetscOptionsHasName(NULL, NULL, work, flag));
-  }
+  } else PetscCall(PetscOptionsHasName(NULL, NULL, work, flag));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -138,9 +133,8 @@ PetscErrorCode PetscSetDisplay(void)
     str = ":15";
   }
 #endif
-  if (str[0] != ':' || singlehost == PETSC_TRUE) {
-    PetscCall(PetscStrncpy(display, str, sizeof(display)));
-  } else if (rank == 0) {
+  if (str[0] != ':' || singlehost == PETSC_TRUE) PetscCall(PetscStrncpy(display, str, sizeof(display)));
+  else if (rank == 0) {
     PetscCall(PetscGetHostName(display, sizeof(display)));
     PetscCall(PetscStrlcat(display, str, sizeof(display)));
   }

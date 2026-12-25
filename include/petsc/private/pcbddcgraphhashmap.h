@@ -10,9 +10,8 @@ static inline PetscHash_t PCBDDCGraphNodeHash(const PCBDDCGraphNode *node)
   hash = PetscHashCombine(hash, PetscHashInt(node->special_dof));
   for (PetscInt i = 0; i < node->count; i++) hash = PetscHashCombine(hash, PetscHashInt(node->neighbours_set[i]));
   hash = PetscHashCombine(hash, PetscHashInt(node->local_groups_count));
-  if (node->shared == PETSC_FALSE) {
+  if (node->shared == PETSC_FALSE)
     for (PetscInt i = 0; i < node->local_groups_count; i++) hash = PetscHashCombine(hash, PetscHashInt(node->local_groups[i]));
-  }
   return hash;
 }
 

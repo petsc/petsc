@@ -110,11 +110,8 @@ int main(int argc, char **argv)
     PetscCall(MatFDColoringSetFunction(matfdcoloring, (MatFDColoringFn *)FormGradient, (void *)&user));
     PetscCall(MatFDColoringSetFromOptions(matfdcoloring));
     PetscCall(TaoSetHessian(tao, user.H, user.H, TaoDefaultComputeHessianColor, (void *)matfdcoloring));
-  } else if (fddefault == PETSC_TRUE) {
-    PetscCall(TaoSetHessian(tao, user.H, user.H, TaoDefaultComputeHessian, (void *)NULL));
-  } else {
-    PetscCall(TaoSetHessian(tao, user.H, user.H, FormHessian, (void *)&user));
-  }
+  } else if (fddefault == PETSC_TRUE) PetscCall(TaoSetHessian(tao, user.H, user.H, TaoDefaultComputeHessian, (void *)NULL));
+  else PetscCall(TaoSetHessian(tao, user.H, user.H, FormHessian, (void *)&user));
 
   /*
      If my_monitor option is in command line, then use the user-provided
@@ -192,27 +189,19 @@ PetscErrorCode FormFunction(Tao tao, Vec X, PetscReal *fcn, void *userCtx)
 
       if (i == 0) { /* left side */
         xl = user->left[j - ys + 1];
-      } else {
-        xl = x[j][i - 1];
-      }
+      } else xl = x[j][i - 1];
 
       if (j == 0) { /* bottom side */
         xb = user->bottom[i - xs + 1];
-      } else {
-        xb = x[j - 1][i];
-      }
+      } else xb = x[j - 1][i];
 
       if (i + 1 == gxs + gxm) { /* right side */
         xr = user->right[j - ys + 1];
-      } else {
-        xr = x[j][i + 1];
-      }
+      } else xr = x[j][i + 1];
 
       if (j + 1 == gys + gym) { /* top side */
         xt = user->top[i - xs + 1];
-      } else {
-        xt = x[j + 1][i];
-      }
+      } else xt = x[j + 1][i];
 
       d1 = (xc - xl);
       d2 = (xc - xr);
@@ -330,30 +319,22 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *fcn, Vec G, void 
       if (i == 0) { /* left side */
         xl  = user->left[j - ys + 1];
         xlt = user->left[j - ys + 2];
-      } else {
-        xl = x[j][i - 1];
-      }
+      } else xl = x[j][i - 1];
 
       if (j == 0) { /* bottom side */
         xb  = user->bottom[i - xs + 1];
         xrb = user->bottom[i - xs + 2];
-      } else {
-        xb = x[j - 1][i];
-      }
+      } else xb = x[j - 1][i];
 
       if (i + 1 == gxs + gxm) { /* right side */
         xr  = user->right[j - ys + 1];
         xrb = user->right[j - ys];
-      } else {
-        xr = x[j][i + 1];
-      }
+      } else xr = x[j][i + 1];
 
       if (j + 1 == gys + gym) { /* top side */
         xt  = user->top[i - xs + 1];
         xlt = user->top[i - xs];
-      } else {
-        xt = x[j + 1][i];
-      }
+      } else xt = x[j + 1][i];
 
       if (i > gxs && j + 1 < gys + gym) xlt = x[j + 1][i - 1];
       if (j > gys && i + 1 < gxs + gxm) xrb = x[j - 1][i + 1];
@@ -544,30 +525,22 @@ PetscErrorCode QuadraticH(AppCtx *user, Vec X, Mat Hessian)
       if (i == 0) {
         xl  = user->left[j - ys + 1];
         xlt = user->left[j - ys + 2];
-      } else {
-        xl = x[j][i - 1];
-      }
+      } else xl = x[j][i - 1];
 
       if (j == 0) {
         xb  = user->bottom[i - xs + 1];
         xrb = user->bottom[i - xs + 2];
-      } else {
-        xb = x[j - 1][i];
-      }
+      } else xb = x[j - 1][i];
 
       if (i + 1 == mx) {
         xr  = user->right[j - ys + 1];
         xrb = user->right[j - ys];
-      } else {
-        xr = x[j][i + 1];
-      }
+      } else xr = x[j][i + 1];
 
       if (j + 1 == my) {
         xt  = user->top[i - xs + 1];
         xlt = user->top[i - xs];
-      } else {
-        xt = x[j + 1][i];
-      }
+      } else xt = x[j + 1][i];
 
       if (i > 0 && j + 1 < my) xlt = x[j + 1][i - 1];
       if (j > 0 && i + 1 < mx) xrb = x[j - 1][i + 1];
@@ -757,11 +730,8 @@ static PetscErrorCode MSA_BoundaryConditions(AppCtx *user)
       }
 
       boundary[i] = u1 * u1 - u2 * u2;
-      if (j == 0 || j == 1) {
-        xt = xt + hx;
-      } else { /*  if (j==2 || j==3) */
-        yt = yt + hy;
-      }
+      if (j == 0 || j == 1) xt = xt + hx;
+      else yt = yt + hy; // if (j==2 || j==3)
     }
   }
 
@@ -770,24 +740,20 @@ static PetscErrorCode MSA_BoundaryConditions(AppCtx *user)
     PetscReal scl = 1.0;
 
     PetscCall(PetscOptionsGetReal(NULL, NULL, "-bottom", &scl, &flg));
-    if (flg == PETSC_TRUE) {
+    if (flg == PETSC_TRUE)
       for (i = 0; i < bsize; i++) user->bottom[i] *= scl;
-    }
 
     PetscCall(PetscOptionsGetReal(NULL, NULL, "-top", &scl, &flg));
-    if (flg == PETSC_TRUE) {
+    if (flg == PETSC_TRUE)
       for (i = 0; i < tsize; i++) user->top[i] *= scl;
-    }
 
     PetscCall(PetscOptionsGetReal(NULL, NULL, "-right", &scl, &flg));
-    if (flg == PETSC_TRUE) {
+    if (flg == PETSC_TRUE)
       for (i = 0; i < rsize; i++) user->right[i] *= scl;
-    }
 
     PetscCall(PetscOptionsGetReal(NULL, NULL, "-left", &scl, &flg));
-    if (flg == PETSC_TRUE) {
+    if (flg == PETSC_TRUE)
       for (i = 0; i < lsize; i++) user->left[i] *= scl;
-    }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

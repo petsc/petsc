@@ -211,12 +211,10 @@ static PetscErrorCode FVRHSFunction(TS ts, PetscReal time, Vec X, Vec F, void *v
       }
       PetscCall((*ctx->physics.flux)(ctx->physics.user, u, ctx->flux, &maxspeed));
       ctx->cfl_idt = PetscMax(ctx->cfl_idt, PetscAbsScalar(maxspeed / hs));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hs;
-      }
-      if (i < xs + xm) {
+      if (i < xs + xm)
         for (j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hs;
-      }
     } else if (i == sf) {
       u        = &ctx->u[0];
       alpha[0] = hs * hf / (hs + hs) / (hs + hs + hf);
@@ -227,12 +225,10 @@ static PetscErrorCode FVRHSFunction(TS ts, PetscReal time, Vec X, Vec F, void *v
         u[j]   = x[(i - 1) * dof + j] + PetscMax(0, PetscMin(min[j], alpha[0] + gamma[0] * r[j])) * (x[(i - 1) * dof + j] - x[(i - 2) * dof + j]);
       }
       PetscCall((*ctx->physics.flux)(ctx->physics.user, u, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hs;
-      }
-      if (i < xs + xm) {
+      if (i < xs + xm)
         for (j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hf;
-      }
     } else if (i == sf + 1) {
       u        = &ctx->u[0];
       alpha[0] = hf * hf / (hs + hf) / (hs + hf + hf);
@@ -243,12 +239,10 @@ static PetscErrorCode FVRHSFunction(TS ts, PetscReal time, Vec X, Vec F, void *v
         u[j]   = x[(i - 1) * dof + j] + PetscMax(0, PetscMin(min[j], alpha[0] + gamma[0] * r[j])) * (x[(i - 1) * dof + j] - x[(i - 2) * dof + j]);
       }
       PetscCall((*ctx->physics.flux)(ctx->physics.user, u, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hf;
-      }
-      if (i < xs + xm) {
+      if (i < xs + xm)
         for (j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hf;
-      }
     } else if (i > sf + 1 && i < fs) {
       u        = &ctx->u[0];
       alpha[0] = 1.0 / 6.0;
@@ -259,12 +253,10 @@ static PetscErrorCode FVRHSFunction(TS ts, PetscReal time, Vec X, Vec F, void *v
         u[j]   = x[(i - 1) * dof + j] + PetscMax(0, PetscMin(min[j], alpha[0] + gamma[0] * r[j])) * (x[(i - 1) * dof + j] - x[(i - 2) * dof + j]);
       }
       PetscCall((*ctx->physics.flux)(ctx->physics.user, u, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hf;
-      }
-      if (i < xs + xm) {
+      if (i < xs + xm)
         for (j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hf;
-      }
     } else if (i == fs) {
       u        = &ctx->u[0];
       alpha[0] = hf * hs / (hf + hf) / (hf + hf + hs);
@@ -275,12 +267,10 @@ static PetscErrorCode FVRHSFunction(TS ts, PetscReal time, Vec X, Vec F, void *v
         u[j]   = x[(i - 1) * dof + j] + PetscMax(0, PetscMin(min[j], alpha[0] + gamma[0] * r[j])) * (x[(i - 1) * dof + j] - x[(i - 2) * dof + j]);
       }
       PetscCall((*ctx->physics.flux)(ctx->physics.user, u, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hf;
-      }
-      if (i < xs + xm) {
+      if (i < xs + xm)
         for (j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hs;
-      }
     } else if (i == fs + 1) {
       u        = &ctx->u[0];
       alpha[0] = hs * hs / (hf + hs) / (hf + hs + hs);
@@ -291,12 +281,10 @@ static PetscErrorCode FVRHSFunction(TS ts, PetscReal time, Vec X, Vec F, void *v
         u[j]   = x[(i - 1) * dof + j] + PetscMax(0, PetscMin(min[j], alpha[0] + gamma[0] * r[j])) * (x[(i - 1) * dof + j] - x[(i - 2) * dof + j]);
       }
       PetscCall((*ctx->physics.flux)(ctx->physics.user, u, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hs;
-      }
-      if (i < xs + xm) {
+      if (i < xs + xm)
         for (j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hs;
-      }
     }
   }
   PetscCall(DMDAVecRestoreArray(da, Xloc, &x));
@@ -359,9 +347,8 @@ static PetscErrorCode FVRHSFunctionslow(TS ts, PetscReal time, Vec X, Vec F, voi
         u[j]   = x[(i - 1) * dof + j] + PetscMax(0, PetscMin(min[j], alpha[0] + gamma[0] * r[j])) * (x[(i - 1) * dof + j] - x[(i - 2) * dof + j]);
       }
       PetscCall((*ctx->physics.flux)(ctx->physics.user, u, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(islow - 1) * dof + j] -= ctx->flux[j] / hs;
-      }
       if (i < xs + xm) {
         for (j = 0; j < dof; j++) f[islow * dof + j] += ctx->flux[j] / hs;
         islow++;
@@ -376,9 +363,8 @@ static PetscErrorCode FVRHSFunctionslow(TS ts, PetscReal time, Vec X, Vec F, voi
         u[j]   = x[(i - 1) * dof + j] + PetscMax(0, PetscMin(min[j], alpha[0] + gamma[0] * r[j])) * (x[(i - 1) * dof + j] - x[(i - 2) * dof + j]);
       }
       PetscCall((*ctx->physics.flux)(ctx->physics.user, u, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(islow - 1) * dof + j] -= ctx->flux[j] / hs;
-      }
     } else if (i == fs) {
       u        = &ctx->u[0];
       alpha[0] = hf * hs / (hf + hf) / (hf + hf + hs);
@@ -403,9 +389,8 @@ static PetscErrorCode FVRHSFunctionslow(TS ts, PetscReal time, Vec X, Vec F, voi
         u[j]   = x[(i - 1) * dof + j] + PetscMax(0, PetscMin(min[j], alpha[0] + gamma[0] * r[j])) * (x[(i - 1) * dof + j] - x[(i - 2) * dof + j]);
       }
       PetscCall((*ctx->physics.flux)(ctx->physics.user, u, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(islow - 1) * dof + j] -= ctx->flux[j] / hs;
-      }
       if (i < xs + xm) {
         for (j = 0; j < dof; j++) f[islow * dof + j] += ctx->flux[j] / hs;
         islow++;
@@ -420,9 +405,8 @@ static PetscErrorCode FVRHSFunctionslow(TS ts, PetscReal time, Vec X, Vec F, voi
         u[j]   = x[(i - 1) * dof + j] + PetscMax(0, PetscMin(min[j], alpha[0] + gamma[0] * r[j])) * (x[(i - 1) * dof + j] - x[(i - 2) * dof + j]);
       }
       PetscCall((*ctx->physics.flux)(ctx->physics.user, u, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(islow - 1) * dof + j] -= ctx->flux[j] / hs;
-      }
       if (i < xs + xm) {
         for (j = 0; j < dof; j++) f[islow * dof + j] += ctx->flux[j] / hs;
         islow++;
@@ -495,9 +479,8 @@ static PetscErrorCode FVRHSFunctionfast(TS ts, PetscReal time, Vec X, Vec F, voi
         u[j]   = x[(i - 1) * dof + j] + PetscMax(0, PetscMin(min[j], alpha[0] + gamma[0] * r[j])) * (x[(i - 1) * dof + j] - x[(i - 2) * dof + j]);
       }
       PetscCall((*ctx->physics.flux)(ctx->physics.user, u, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(ifast - 1) * dof + j] -= ctx->flux[j] / hf;
-      }
       if (i < xs + xm) {
         for (j = 0; j < dof; j++) f[ifast * dof + j] += ctx->flux[j] / hf;
         ifast++;
@@ -512,9 +495,8 @@ static PetscErrorCode FVRHSFunctionfast(TS ts, PetscReal time, Vec X, Vec F, voi
         u[j]   = x[(i - 1) * dof + j] + PetscMax(0, PetscMin(min[j], alpha[0] + gamma[0] * r[j])) * (x[(i - 1) * dof + j] - x[(i - 2) * dof + j]);
       }
       PetscCall((*ctx->physics.flux)(ctx->physics.user, u, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(ifast - 1) * dof + j] -= ctx->flux[j] / hf;
-      }
       if (i < xs + xm) {
         for (j = 0; j < dof; j++) f[ifast * dof + j] += ctx->flux[j] / hf;
         ifast++;
@@ -529,9 +511,8 @@ static PetscErrorCode FVRHSFunctionfast(TS ts, PetscReal time, Vec X, Vec F, voi
         u[j]   = x[(i - 1) * dof + j] + PetscMax(0, PetscMin(min[j], alpha[0] + gamma[0] * r[j])) * (x[(i - 1) * dof + j] - x[(i - 2) * dof + j]);
       }
       PetscCall((*ctx->physics.flux)(ctx->physics.user, u, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(ifast - 1) * dof + j] -= ctx->flux[j] / hf;
-      }
     }
   }
   PetscCall(DMDAVecRestoreArray(da, Xloc, &x));

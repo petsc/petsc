@@ -1087,11 +1087,8 @@ PetscErrorCode PetscDeviceContextView(PetscDeviceContext dctx, PetscViewer viewe
     if (const auto nchild = dctx->numChildren) {
       PetscCall(PetscViewerASCIIPushTab(sub));
       for (PetscInt i = 0; i < nchild; ++i) {
-        if (i == nchild - 1) {
-          PetscCall(PetscViewerASCIIPrintf(sub, "%" PetscInt64_FMT, dctx->childIDs[i]));
-        } else {
-          PetscCall(PetscViewerASCIIPrintf(sub, "%" PetscInt64_FMT ", ", dctx->childIDs[i]));
-        }
+        if (i == nchild - 1) PetscCall(PetscViewerASCIIPrintf(sub, "%" PetscInt64_FMT, dctx->childIDs[i]));
+        else PetscCall(PetscViewerASCIIPrintf(sub, "%" PetscInt64_FMT ", ", dctx->childIDs[i]));
       }
     }
     PetscCall(PetscViewerASCIIPopTab(sub));

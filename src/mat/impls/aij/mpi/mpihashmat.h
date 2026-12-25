@@ -42,11 +42,8 @@ static PetscErrorCode MatSetValues_MPI_Hash(Mat A, PetscInt m, const PetscInt *r
       PetscCheck(A->nooffprocentries == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Setting off process row %" PetscInt_FMT " even though MatSetOption(,MAT_NO_OFF_PROC_ENTRIES,PETSC_TRUE) was set", rows[r]);
       if (a->donotstash == PETSC_FALSE) {
         A->assembled = PETSC_FALSE;
-        if (a->roworiented == PETSC_TRUE) {
-          PetscCall(MatStashValuesRow_Private(&A->stash, rows[r], n, cols, PetscSafePointerPlusOffset(values, r * n), (PetscBool)(ignorezeroentries == PETSC_TRUE && addv == ADD_VALUES)));
-        } else {
-          PetscCall(MatStashValuesCol_Private(&A->stash, rows[r], n, cols, PetscSafePointerPlusOffset(values, r), m, (PetscBool)(ignorezeroentries == PETSC_TRUE && addv == ADD_VALUES)));
-        }
+        if (a->roworiented == PETSC_TRUE) PetscCall(MatStashValuesRow_Private(&A->stash, rows[r], n, cols, PetscSafePointerPlusOffset(values, r * n), (PetscBool)(ignorezeroentries == PETSC_TRUE && addv == ADD_VALUES)));
+        else PetscCall(MatStashValuesCol_Private(&A->stash, rows[r], n, cols, PetscSafePointerPlusOffset(values, r), m, (PetscBool)(ignorezeroentries == PETSC_TRUE && addv == ADD_VALUES)));
       }
     } else {
       for (PetscInt c = 0; c < n; ++c) {
@@ -57,12 +54,8 @@ static PetscErrorCode MatSetValues_MPI_Hash(Mat A, PetscInt m, const PetscInt *r
 #endif
         value = values != NULL && structure_only == PETSC_FALSE ? (a->roworiented == PETSC_TRUE ? values[r * n + c] : values[r + m * c]) : 0;
         if (ignorezeroentries == PETSC_TRUE && value == 0.0 && addv == ADD_VALUES && rows[r] != cols[c]) continue;
-        if (cols[c] >= cStart && cols[c] < cEnd) {
-          PetscCall(MatSetValue(a->A, rows[r] - rStart, cols[c] - cStart, value, addv));
-        } else if (ignorezeroentries == PETSC_FALSE || value != 0.0) {
-          /* MPIAIJ never inserts in B if it is 0 */
-          PetscCall(MatSetValue(a->B, rows[r] - rStart, cols[c], value, addv));
-        }
+        if (cols[c] >= cStart && cols[c] < cEnd) PetscCall(MatSetValue(a->A, rows[r] - rStart, cols[c] - cStart, value, addv));
+        else if (ignorezeroentries == PETSC_FALSE || value != 0.0) PetscCall(MatSetValue(a->B, rows[r] - rStart, cols[c], value, addv)); // MPIAIJ never inserts in B if it is 0
       }
     }
   }

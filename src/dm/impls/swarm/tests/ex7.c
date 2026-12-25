@@ -116,9 +116,7 @@ PetscErrorCode gridToParticles(const DM dm, DM sw, PetscReal *moments, Vec rhs, 
     if (is_bjac == PETSC_TRUE) {
       PetscCall(DMSwarmCreateMassMatrixSquare(sw, dm, &PM_p));
       PetscCall(KSPSetOperators(ksp, M_p, PM_p));
-    } else {
-      PetscCall(KSPSetOperators(ksp, M_p, M_p));
-    }
+    } else PetscCall(KSPSetOperators(ksp, M_p, M_p));
   }
   PetscCall(DMSwarmCreateGlobalVectorFromField(sw, "w_q", &ff)); // this grabs access !!!!!
   if (is_lsqr == PETSC_FALSE) {
@@ -130,9 +128,7 @@ PetscErrorCode gridToParticles(const DM dm, DM sw, PetscReal *moments, Vec rhs, 
     PetscCall(MatDestroy(&D));
     PetscCall(MatDestroy(&MtM));
     PetscCall(PetscFree(matshellctx));
-  } else {
-    PetscCall(KSPSolveTranspose(ksp, rhs, ff));
-  }
+  } else PetscCall(KSPSolveTranspose(ksp, rhs, ff));
   PetscCall(KSPDestroy(&ksp));
   /* Visualize particle field */
   PetscCall(DMSetOutputSequenceNumber(sw, timestep, time));

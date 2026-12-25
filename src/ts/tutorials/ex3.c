@@ -237,9 +237,8 @@ int main(int argc, char **argv)
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
   PetscCall(PetscPrintf(PETSC_COMM_SELF, "avg. error (2 norm) = %g, avg. error (max norm) = %g\n", (double)(appctx.norm_2 / steps), (double)(appctx.norm_max / steps)));
-  if (flg_string == PETSC_FALSE) {
-    PetscCall(TSView(ts, PETSC_VIEWER_STDOUT_SELF));
-  } else {
+  if (flg_string == PETSC_FALSE) PetscCall(TSView(ts, PETSC_VIEWER_STDOUT_SELF));
+  else {
     PetscViewer stringviewer;
     char        string[512];
     const char *outstring;

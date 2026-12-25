@@ -323,11 +323,8 @@ static PetscErrorCode MonitorParticles(TS ts, PetscInt step, PetscReal t, Vec U,
   PetscCall(DMSwarmGetField(sw, "w_q", NULL, NULL, (void **)&w));
   PetscCall(DMSwarmGetField(sw, "E_field", NULL, NULL, (void **)&E));
 
-  if (user->particle_monitor_prefix[0]) {
-    PetscCall(PetscSNPrintf(filename, sizeof(filename), "%s_step_%d.bin", user->particle_monitor_prefix, (int)step));
-  } else {
-    PetscCall(PetscSNPrintf(filename, sizeof(filename), "particles_step_%d.bin", (int)step));
-  }
+  if (user->particle_monitor_prefix[0]) PetscCall(PetscSNPrintf(filename, sizeof(filename), "%s_step_%d.bin", user->particle_monitor_prefix, (int)step));
+  else PetscCall(PetscSNPrintf(filename, sizeof(filename), "particles_step_%d.bin", (int)step));
   PetscCall(PetscViewerBinaryOpen(comm, filename, FILE_MODE_WRITE, &viewer));
 
   {
@@ -1611,13 +1608,9 @@ static PetscErrorCode MigrateParticles(TS ts)
       PetscCall(VecGetArray(gv, &v));
       for (PetscInt p = 0; p < Np; ++p) {
         for (PetscInt d = 0; d < dim; ++d) {
-          if (pos[p * dim + d] < lower[d]) {
-            x[p * dim + d] = pos[p * dim + d] + (upper[d] - lower[d]);
-          } else if (pos[p * dim + d] > upper[d]) {
-            x[p * dim + d] = pos[p * dim + d] - (upper[d] - lower[d]);
-          } else {
-            x[p * dim + d] = pos[p * dim + d];
-          }
+          if (pos[p * dim + d] < lower[d]) x[p * dim + d] = pos[p * dim + d] + (upper[d] - lower[d]);
+          else if (pos[p * dim + d] > upper[d]) x[p * dim + d] = pos[p * dim + d] - (upper[d] - lower[d]);
+          else x[p * dim + d] = pos[p * dim + d];
           PetscCheck(x[p * dim + d] >= lower[d] && x[p * dim + d] <= upper[d], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "p: %" PetscInt_FMT "x[%" PetscInt_FMT "] %g", p, d, (double)x[p * dim + d]);
           v[p * dim + d] = mom[p * dim + d];
         }

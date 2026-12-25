@@ -163,9 +163,7 @@ static PetscErrorCode CreateDiscretization(DM dm, AppCtx *user)
   if (user->divFree == PETSC_TRUE) {
     if (dim == 2) PetscCall(PetscDSSetExactSolution(ds, 0, solenoidal_totaldeg_2d, &user->degree));
     else PetscCall(PetscDSSetExactSolution(ds, 0, solenoidal_totaldeg_3d, &user->degree));
-  } else {
-    PetscCall(PetscDSSetExactSolution(ds, 0, source_totaldeg, &user->degree));
-  }
+  } else PetscCall(PetscDSSetExactSolution(ds, 0, source_totaldeg, &user->degree));
   PetscCall(PetscDSSetExactSolution(ds, 1, zero, &user->degree));
   PetscCall(DMGetLabel(dm, "marker", &label));
 

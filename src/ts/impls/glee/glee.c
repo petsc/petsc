@@ -409,9 +409,8 @@ PetscErrorCode TSGLEERegister(TSGLEEType name, PetscInt order, PetscInt s, Petsc
   PetscCall(PetscArraycpy(t->V, V, r * r));
   PetscCall(PetscArraycpy(t->S, S, r));
   PetscCall(PetscArraycpy(t->F, F, r));
-  if (c != NULL) {
-    PetscCall(PetscArraycpy(t->c, c, s));
-  } else {
+  if (c != NULL) PetscCall(PetscArraycpy(t->c, c, s));
+  else {
     for (i = 0; i < s; i++)
       for (j = 0, t->c[i] = 0; j < s; j++) t->c[i] += A[i * s + j];
   }
@@ -966,9 +965,7 @@ static PetscErrorCode TSGetTimeError_GLEE(TS ts, PetscInt n, Vec *X)
   if (n == 0) {
     for (i = 0; i < r; i++) wr[i] = F[i];
     PetscCall(VecMAXPY(*X, r, wr, Y));
-  } else if (n == -1) {
-    *X = glee->yGErr;
-  }
+  } else if (n == -1) *X = glee->yGErr;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -235,9 +235,8 @@ static inline PetscErrorCode PetscDTFactorialInt(PetscInt n, PetscInt *factorial
   PetscFunctionBegin;
   *factorial = -1;
   PetscCheck(n >= 0 && n <= PETSC_FACTORIAL_MAX, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of elements %" PetscInt_FMT " is not in supported range [0,%d]", n, PETSC_FACTORIAL_MAX);
-  if (n <= 12) {
-    *factorial = facLookup[n];
-  } else {
+  if (n <= 12) *factorial = facLookup[n];
+  else {
     PetscInt f = facLookup[12];
     PetscInt i;
 

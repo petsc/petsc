@@ -10,11 +10,8 @@ static PetscErrorCode CharacteristicView_DA(Characteristic c, PetscViewer viewer
   /* Pull out field names from DM */
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
-  if (isascii == PETSC_TRUE) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  DMDA: dummy=%" PetscInt_FMT "\n", da->dummy));
-  } else if (isstring == PETSC_TRUE) {
-    PetscCall(PetscViewerStringSPrintf(viewer, "dummy %" PetscInt_FMT, da->dummy));
-  }
+  if (isascii == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  DMDA: dummy=%" PetscInt_FMT "\n", da->dummy));
+  else if (isstring == PETSC_TRUE) PetscCall(PetscViewerStringSPrintf(viewer, "dummy %" PetscInt_FMT, da->dummy));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

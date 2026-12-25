@@ -76,9 +76,8 @@ static inline void Eigenvalues_Sym3x3(PetscReal a11, PetscReal a12, PetscReal a1
     const PetscReal s   = PetscSqrtReal(J2 / 3);
     const PetscReal tol = PETSC_MACHINE_EPSILON;
 
-    if (s < tol) {
-      x[0] = x[1] = x[2] = 0.0;
-    } else {
+    if (s < tol) x[0] = x[1] = x[2] = 0.0;
+    else {
       const PetscReal S[] = {a11 - I1 / 3, a12, a13, a22 - I1 / 3, a23, a33 - I1 / 3};
 
       /* T = S^2 */
@@ -205,9 +204,8 @@ static void JC_0_c0c0(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt 
   const PetscScalar eqss[] = {0.5, 1., 0.5};
 
   for (PetscInt k = 0; k < 3; k++) {
-    if (split == PETSC_FALSE) {
+    if (split == PETSC_FALSE)
       for (PetscInt j = 0; j < 3; j++) J[k * 3 + j] = eqss[k] * (alpha * dfnorm * dC[j] * u[uOff[C_FIELD_ID] + k]);
-    }
     J[k * 3 + k] += eqss[k] * (alpha * fnorm + u_tShift);
   }
 }
@@ -232,9 +230,8 @@ static void JC_0_c0c0_3d(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscI
   const PetscScalar eqss[] = {0.5, 1., 1., 0.5, 1., 0.5};
 
   for (PetscInt k = 0; k < 6; k++) {
-    if (split == PETSC_FALSE) {
+    if (split == PETSC_FALSE)
       for (PetscInt j = 0; j < 6; j++) J[k * 6 + j] = eqss[k] * (alpha * dfnorm * dC[j] * u[uOff[C_FIELD_ID] + k]);
-    }
     J[k * 6 + k] += eqss[k] * (alpha * fnorm + u_tShift);
   }
 }
@@ -1447,9 +1444,7 @@ static PetscErrorCode DMPlexTSComputeIFunctionFEM_Private(DM dm, PetscReal time,
     PetscCall(VecAXPY(locF, 1.0, work));
     PetscCall(DMRestoreLocalVector(dm, &work));
     PetscCall(DMRestoreLumpedMass(dm, PETSC_TRUE, &local_lumped_mass));
-  } else {
-    PetscCall(DMPlexTSComputeIFunctionFEM(dm, time, locX, locX_t, locF, user));
-  }
+  } else PetscCall(DMPlexTSComputeIFunctionFEM(dm, time, locX, locX_t, locF, user));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1467,9 +1462,7 @@ static PetscErrorCode DMPlexTSComputeIJacobianFEM_Private(DM dm, PetscReal time,
     PetscCall(MatDiagonalSet(JacP, work, ADD_VALUES));
     PetscCall(DMRestoreGlobalVector(dm, &work));
     PetscCall(DMRestoreLumpedMass(dm, PETSC_FALSE, &lumped_mass));
-  } else {
-    PetscCall(DMPlexTSComputeIJacobianFEM(dm, time, locX, locX_t, X_tShift, Jac, JacP, user));
-  }
+  } else PetscCall(DMPlexTSComputeIJacobianFEM(dm, time, locX, locX_t, X_tShift, Jac, JacP, user));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1908,9 +1901,7 @@ static PetscErrorCode ResizeSetUp(TS ts, PetscInt nstep, PetscReal time, Vec u, 
     PetscCall(DMRestoreGlobalVector(dm, &ellVec));
 #endif
     ctx->cnt++;
-  } else {
-    ctx->cnt = 0;
-  }
+  } else ctx->cnt = 0;
   PetscCall(VecDestroy(&ellVecCells));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2276,11 +2267,8 @@ static PetscErrorCode Run(MPI_Comm comm, AppCtx *ctx)
       const PetscReal  p  = ctx->source_ctx->p[i];
       const PetscReal  r  = ctx->source_ctx->r[i];
 
-      if (ctx->dim == 2) {
-        PetscCall(PetscPrintf(comm, "  x0   : (%g,%g)\n", (double)x0[0], (double)x0[1]));
-      } else {
-        PetscCall(PetscPrintf(comm, "  x0   : (%g,%g,%g)\n", (double)x0[0], (double)x0[1], (double)x0[2]));
-      }
+      if (ctx->dim == 2) PetscCall(PetscPrintf(comm, "  x0   : (%g,%g)\n", (double)x0[0], (double)x0[1]));
+      else PetscCall(PetscPrintf(comm, "  x0   : (%g,%g,%g)\n", (double)x0[0], (double)x0[1], (double)x0[2]));
       PetscCall(PetscPrintf(comm, "  scals: (%g,%g,%g,%g)\n", (double)w, (double)k, (double)p, (double)r));
     }
     PetscCall(PetscPrintf(comm, "----------------------------\n"));

@@ -57,11 +57,8 @@ PETSC_INTERN PetscErrorCode LMBasisRestoreVec(LMBasis basis, PetscInt idx, Petsc
   PetscFunctionBegin;
   PetscAssertPointer(basis, 1);
   PetscAssert(mode == PETSC_MEMORY_ACCESS_READ || mode == PETSC_MEMORY_ACCESS_WRITE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "READ_WRITE access not implemented");
-  if (mode == PETSC_MEMORY_ACCESS_READ) {
-    PetscCall(MatDenseRestoreColumnVecRead(basis->vecs, idx % basis->m, single));
-  } else {
-    PetscCall(MatDenseRestoreColumnVecWrite(basis->vecs, idx % basis->m, single));
-  }
+  if (mode == PETSC_MEMORY_ACCESS_READ) PetscCall(MatDenseRestoreColumnVecRead(basis->vecs, idx % basis->m, single));
+  else PetscCall(MatDenseRestoreColumnVecWrite(basis->vecs, idx % basis->m, single));
   *single = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

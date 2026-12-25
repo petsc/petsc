@@ -217,11 +217,8 @@ static PetscErrorCode PCView_GASM(PC pc, PetscViewer viewer)
           PetscCall(PetscViewerFlush(sviewer));
           PetscCall(PetscViewerASCIIPushTab(sviewer));
           if (view_subdomains == PETSC_TRUE) PetscCall(PCGASMSubdomainView_Private(pc, d, sviewer));
-          if (pc->setupcalled == PETSC_FALSE) {
-            PetscCall(PetscViewerASCIISynchronizedPrintf(sviewer, "  Solver not set up yet: PCSetUp() not yet called\n"));
-          } else {
-            PetscCall(KSPView(osm->ksp[d], sviewer));
-          }
+          if (pc->setupcalled == PETSC_FALSE) PetscCall(PetscViewerASCIISynchronizedPrintf(sviewer, "  Solver not set up yet: PCSetUp() not yet called\n"));
+          else PetscCall(KSPView(osm->ksp[d], sviewer));
           PetscCall(PetscViewerASCIIPopTab(sviewer));
           PetscCall(PetscViewerASCIIPrintf(sviewer, "  - - - - - - - - - - - - - - - - - -\n"));
           PetscCall(PetscViewerFlush(sviewer));
@@ -833,9 +830,8 @@ static PetscErrorCode PCReset_GASM(PC pc)
   PC_GASM *osm = (PC_GASM *)pc->data;
 
   PetscFunctionBegin;
-  if (osm->ksp != NULL) {
+  if (osm->ksp != NULL)
     for (PetscInt i = 0; i < osm->n_ksp; i++) PetscCall(KSPReset(osm->ksp[i]));
-  }
   if (osm->pmat != NULL) {
     if (osm->n > 0) {
       PetscMPIInt size;
@@ -1536,9 +1532,8 @@ PetscErrorCode PCGASMCreateLocalSubdomains(Mat A, PetscInt nloc, IS *iis[])
     /* Get node count in each partition */
     PetscCall(PetscMalloc1(nloc, &count));
     PetscCall(ISPartitioningCount(ispart, nloc, count));
-    if (isbaij == PETSC_TRUE && bs > 1) { /* adjust for the block-aij case */
+    if (isbaij == PETSC_TRUE && bs > 1) /* adjust for the block-aij case */
       for (i = 0; i < nloc; i++) count[i] *= bs;
-    }
     /* Build indices from node numbering */
     PetscCall(ISGetLocalSize(isnumb, &nidx));
     PetscCall(PetscMalloc1(nidx, &indices));
@@ -1621,9 +1616,7 @@ PetscErrorCode PCGASMCreateSubdomains(Mat A, PetscInt N, PetscInt *n, IS *iis[])
   if (N >= size) {
     *n = N / size + (N % size);
     PetscCall(PCGASMCreateLocalSubdomains(A, *n, iis));
-  } else {
-    PetscCall(PCGASMCreateStraddlingSubdomains(A, N, n, iis));
-  }
+  } else PetscCall(PCGASMCreateStraddlingSubdomains(A, N, n, iis));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

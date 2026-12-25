@@ -130,9 +130,7 @@ int main(int argc, char **args)
     }
     if (usezerorows == PETSC_TRUE) PetscCall(MatZeroRows(C, 4 * m, rows, 1.0, NULL, NULL));
     PetscCall(PetscFree(rows));
-  } else {
-    if (usezerorows == PETSC_TRUE) PetscCall(MatZeroRows(C, 0, NULL, 1.0, NULL, NULL));
-  }
+  } else if (usezerorows == PETSC_TRUE) PetscCall(MatZeroRows(C, 0, NULL, 1.0, NULL, NULL));
   PetscCall(VecAssemblyBegin(u));
   PetscCall(VecAssemblyEnd(u));
   PetscCall(VecAssemblyBegin(b));

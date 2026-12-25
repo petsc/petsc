@@ -202,9 +202,7 @@ PetscErrorCode SNESMSRegister(SNESMSType name, PetscInt nstages, PetscInt nregis
     PetscCheck(nregisters == 3, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only support for methods written in 3-register form");
     PetscAssertPointer(gamma, 5);
     PetscAssertPointer(delta, 6);
-  } else {
-    PetscCheck(nregisters == 1, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only support for methods written in 1-register form");
-  }
+  } else PetscCheck(nregisters == 1, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only support for methods written in 1-register form");
   PetscAssertPointer(betasub, 7);
 
   PetscCall(SNESMSInitializePackage());
@@ -285,11 +283,8 @@ static PetscErrorCode SNESMSStep_Step(SNES snes, Vec X, Vec F)
   SNESMSTableau tab = ms->tableau;
 
   PetscFunctionBegin;
-  if (tab->gamma != NULL && tab->delta != NULL) {
-    PetscCall(SNESMSStep_3Sstar(snes, X, F));
-  } else {
-    PetscCall(SNESMSStep_Basic(snes, X, F));
-  }
+  if (tab->gamma != NULL && tab->delta != NULL) PetscCall(SNESMSStep_3Sstar(snes, X, F));
+  else PetscCall(SNESMSStep_Basic(snes, X, F));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

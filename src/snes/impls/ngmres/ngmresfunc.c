@@ -83,9 +83,7 @@ PetscErrorCode SNESNGMRESFormCombinedSolution_Private(SNES snes, PetscInt ivec, 
       Q(window[i], ivec) = beta[i];
       Q(ivec, window[i]) = beta[i];
     }
-  } else {
-    Q(0, 0) = ngmres->fnorms[ivec] * ngmres->fnorms[ivec];
-  }
+  } else Q(0, 0) = ngmres->fnorms[ivec] * ngmres->fnorms[ivec];
 
   for (PetscInt i = 0; i < l; i++) beta[i] = nu - xi[i];
 

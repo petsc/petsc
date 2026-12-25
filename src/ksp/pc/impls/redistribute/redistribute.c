@@ -33,9 +33,8 @@ static PetscErrorCode PCFieldSplitSetIS_Redistribute(PC pc, const char splitname
   PetscFunctionBegin;
   while (*next != NULL) next = &(*next)->next;
   PetscCall(PetscNew(next));
-  if (splitname != NULL) {
-    PetscCall(PetscStrallocpy(splitname, &(*next)->splitname));
-  } else {
+  if (splitname != NULL) PetscCall(PetscStrallocpy(splitname, &(*next)->splitname));
+  else {
     PetscCall(PetscMalloc1(8, &(*next)->splitname));
     PetscCall(PetscSNPrintf((*next)->splitname, 7, "%" PetscInt_FMT, red->nsplits++));
   }

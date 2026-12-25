@@ -148,11 +148,8 @@ static PetscErrorCode MatMFFDSetBase_SNESMF(Mat J, Vec U, Vec F)
 static PetscErrorCode MatSNESMFSetReuseBase_SNESMF(Mat J, PetscBool use)
 {
   PetscFunctionBegin;
-  if (use == PETSC_TRUE) {
-    J->ops->assemblyend = MatAssemblyEnd_SNESMF_UseBase;
-  } else {
-    J->ops->assemblyend = MatAssemblyEnd_SNESMF;
-  }
+  if (use == PETSC_TRUE) J->ops->assemblyend = MatAssemblyEnd_SNESMF_UseBase;
+  else J->ops->assemblyend = MatAssemblyEnd_SNESMF;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -316,9 +313,8 @@ PetscErrorCode MatCreateSNESMF(SNES snes, Mat *J)
   mf->ctx              = snes;
   mf->checkdomainerror = MatMFFDCheckDomainError_SNESMF;
 
-  if (snes->npc != NULL && snes->npcside == PC_LEFT) {
-    PetscCall(MatMFFDSetFunction(*J, (PetscErrorCode (*)(void *, Vec, Vec))SNESComputeFunctionDefaultNPC, snes));
-  } else {
+  if (snes->npc != NULL && snes->npcside == PC_LEFT) PetscCall(MatMFFDSetFunction(*J, (PetscErrorCode (*)(void *, Vec, Vec))SNESComputeFunctionDefaultNPC, snes));
+  else {
     DM     dm;
     DMSNES dms;
 

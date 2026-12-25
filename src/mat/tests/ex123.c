@@ -83,9 +83,8 @@ int main(int argc, char **args)
   /* MatSetPreallocationCOOLocal maps the indices! */
   PetscCall(PetscMalloc2(PetscMax(n1, n2), &it, PetscMax(n1, n2), &jt));
   /* test with repeated entries */
-  if (localapi == PETSC_FALSE) {
-    PetscCall(MatSetPreallocationCOO(A, n1, i1, j1));
-  } else {
+  if (localapi == PETSC_FALSE) PetscCall(MatSetPreallocationCOO(A, n1, i1, j1));
+  else {
     PetscCall(PetscArraycpy(it, i1, n1));
     PetscCall(PetscArraycpy(jt, j1, n1));
     PetscCall(MatSetPreallocationCOOLocal(A, n1, it, jt));
@@ -120,11 +119,8 @@ int main(int argc, char **args)
   /* test with unique entries */
   PetscCall(PetscArraycpy(it, i2, n2));
   PetscCall(PetscArraycpy(jt, j2, n2));
-  if (localapi == PETSC_FALSE) {
-    PetscCall(MatSetPreallocationCOO(A, n2, it, jt));
-  } else {
-    PetscCall(MatSetPreallocationCOOLocal(A, n2, it, jt));
-  }
+  if (localapi == PETSC_FALSE) PetscCall(MatSetPreallocationCOO(A, n2, it, jt));
+  else PetscCall(MatSetPreallocationCOOLocal(A, n2, it, jt));
   PetscCall(MatSetValuesCOO(A, v1, ADD_VALUES));
   PetscCall(MatMult(A, x, y));
   PetscCall(MatView(A, NULL));
@@ -135,11 +131,8 @@ int main(int argc, char **args)
   PetscCall(VecView(z, NULL));
   PetscCall(PetscArraycpy(it, i2, n2));
   PetscCall(PetscArraycpy(jt, j2, n2));
-  if (localapi == PETSC_FALSE) {
-    PetscCall(MatSetPreallocationCOO(A, n2, it, jt));
-  } else {
-    PetscCall(MatSetPreallocationCOOLocal(A, n2, it, jt));
-  }
+  if (localapi == PETSC_FALSE) PetscCall(MatSetPreallocationCOO(A, n2, it, jt));
+  else PetscCall(MatSetPreallocationCOOLocal(A, n2, it, jt));
   PetscCall(MatSetValuesCOO(A, v1, INSERT_VALUES));
   PetscCall(MatMult(A, x, y));
   PetscCall(MatView(A, NULL));

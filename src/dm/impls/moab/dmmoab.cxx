@@ -799,9 +799,8 @@ PetscErrorCode DMMoabIsEntityOnBoundary(DM dm, const moab::EntityHandle ent, Pet
   edim = dmmoab->mbiface->dimension_from_handle(ent);
 
   *ent_on_boundary = PETSC_FALSE;
-  if (etype == moab::MBVERTEX && edim == 0) {
-    *ent_on_boundary = ((dmmoab->bndyvtx->index(ent) >= 0) ? PETSC_TRUE : PETSC_FALSE);
-  } else {
+  if (etype == moab::MBVERTEX && edim == 0) *ent_on_boundary = ((dmmoab->bndyvtx->index(ent) >= 0) ? PETSC_TRUE : PETSC_FALSE);
+  else {
     if (edim == dmmoab->dim) { /* check the higher-dimensional elements first */
       if (dmmoab->bndyelems->index(ent) >= 0) *ent_on_boundary = PETSC_TRUE;
     } else { /* next check the lower-dimensional faces */
@@ -1374,9 +1373,8 @@ static PetscErrorCode DMView_Moab(DM dm, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERVTK, &isvtk));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
-  if (isascii == PETSC_TRUE) {
-    PetscCall(DMMoabView_Ascii(dm, viewer));
-  } else if (ishdf5 == PETSC_TRUE) {
+  if (isascii == PETSC_TRUE) PetscCall(DMMoabView_Ascii(dm, viewer));
+  else if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5) && defined(MOAB_HAVE_HDF5)
     PetscCall(PetscViewerPushFormat(viewer, PETSC_VIEWER_HDF5_VIZ));
     PetscCall(DMMoabView_HDF5(dm, viewer));

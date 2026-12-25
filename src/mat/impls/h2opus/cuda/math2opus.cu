@@ -315,9 +315,7 @@ PETSC_EXTERN PetscErrorCode MatNorm_H2OPUS(Mat A, NormType normtype, PetscReal *
     nmax = a->norm_max_samples;
     mult = a->nativemult;
     PetscCall(MatH2OpusSetNativeMult(A, PETSC_TRUE));
-  } else {
-    PetscCall(PetscOptionsGetInt(((PetscObject)A)->options, ((PetscObject)A)->prefix, "-mat_approximate_norm_samples", &nmax, NULL));
-  }
+  } else PetscCall(PetscOptionsGetInt(((PetscObject)A)->options, ((PetscObject)A)->prefix, "-mat_approximate_norm_samples", &nmax, NULL));
   PetscCall(MatNormApproximate(A, normtype, nmax, n));
   if (a != nullptr) PetscCall(MatH2OpusSetNativeMult(A, mult));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -569,11 +567,8 @@ static PetscErrorCode MatMultKernel_H2OPUS(Mat A, Vec x, PetscScalar sy, Vec y, 
   else n = A->rmap->n;
   if (boundtocpu == PETSC_TRUE) {
     PetscCall(VecGetArrayRead(x, (const PetscScalar **)&xx));
-    if (sy == 0.0) {
-      PetscCall(VecGetArrayWrite(y, &yy));
-    } else {
-      PetscCall(VecGetArray(y, &yy));
-    }
+    if (sy == 0.0) PetscCall(VecGetArrayWrite(y, &yy));
+    else PetscCall(VecGetArray(y, &yy));
     if (usesf == PETSC_TRUE) {
       uxx = MatH2OpusGetThrustPointer(*h2opus->xx);
       uyy = MatH2OpusGetThrustPointer(*h2opus->yy);
@@ -603,19 +598,13 @@ static PetscErrorCode MatMultKernel_H2OPUS(Mat A, Vec x, PetscScalar sy, Vec y, 
       PetscCall(PetscSFReduceBegin(h2opus->sf, MPIU_SCALAR, uyy, yy, MPI_REPLACE));
       PetscCall(PetscSFReduceEnd(h2opus->sf, MPIU_SCALAR, uyy, yy, MPI_REPLACE));
     }
-    if (sy == 0.0) {
-      PetscCall(VecRestoreArrayWrite(y, &yy));
-    } else {
-      PetscCall(VecRestoreArray(y, &yy));
-    }
+    if (sy == 0.0) PetscCall(VecRestoreArrayWrite(y, &yy));
+    else PetscCall(VecRestoreArray(y, &yy));
   #if PetscDefined(H2OPUS_USE_GPU)
   } else {
     PetscCall(VecCUDAGetArrayRead(x, (const PetscScalar **)&xx));
-    if (sy == 0.0) {
-      PetscCall(VecCUDAGetArrayWrite(y, &yy));
-    } else {
-      PetscCall(VecCUDAGetArray(y, &yy));
-    }
+    if (sy == 0.0) PetscCall(VecCUDAGetArrayWrite(y, &yy));
+    else PetscCall(VecCUDAGetArray(y, &yy));
     if (usesf == PETSC_TRUE) {
       uxx = MatH2OpusGetThrustPointer(*h2opus->xx_gpu);
       uyy = MatH2OpusGetThrustPointer(*h2opus->yy_gpu);
@@ -647,11 +636,8 @@ static PetscErrorCode MatMultKernel_H2OPUS(Mat A, Vec x, PetscScalar sy, Vec y, 
       PetscCall(PetscSFReduceBegin(h2opus->sf, MPIU_SCALAR, uyy, yy, MPI_REPLACE));
       PetscCall(PetscSFReduceEnd(h2opus->sf, MPIU_SCALAR, uyy, yy, MPI_REPLACE));
     }
-    if (sy == 0.0) {
-      PetscCall(VecCUDARestoreArrayWrite(y, &yy));
-    } else {
-      PetscCall(VecCUDARestoreArray(y, &yy));
-    }
+    if (sy == 0.0) PetscCall(VecCUDARestoreArrayWrite(y, &yy));
+    else PetscCall(VecCUDARestoreArray(y, &yy));
   #endif
   }
   { /* log flops */
@@ -763,9 +749,8 @@ static PetscErrorCode MatH2OpusInferCoordinates_Private(Mat A)
 
     PetscCall(PetscObjectQuery((PetscObject)S, "__math2opus_coords", (PetscObject *)&c));
   }
-  if (c == nullptr) {
-    PetscCall(MatH2OpusSetCoords_H2OPUS(A, -1, NULL, PETSC_FALSE, NULL, NULL));
-  } else {
+  if (c == nullptr) PetscCall(MatH2OpusSetCoords_H2OPUS(A, -1, NULL, PETSC_FALSE, NULL, NULL));
+  else {
     PetscCall(VecGetArrayRead(c, &coords));
     PetscCall(VecGetBlockSize(c, &spacedim));
     PetscCall(MatH2OpusSetCoords_H2OPUS(A, spacedim, coords, PETSC_FALSE, NULL, NULL));
@@ -914,9 +899,7 @@ static PetscErrorCode MatAssemblyEnd_H2OPUS(Mat A, MatAssemblyType assemblytype)
   #if defined(H2OPUS_USE_MPI)
       buildDistributedHMatrix(*a->dist_hmatrix, a->ptcloud, adm, entry_gen, a->leafsize, a->basisord, a->handle);
   #endif
-    } else {
-      buildHMatrix(*a->hmatrix, a->ptcloud, adm, entry_gen, a->leafsize, a->basisord);
-    }
+    } else buildHMatrix(*a->hmatrix, a->ptcloud, adm, entry_gen, a->leafsize, a->basisord);
     kernel = PETSC_TRUE;
   } else {
     PetscCheck(size <= 1, comm, PETSC_ERR_SUP, "Construction from sampling not supported in parallel");
@@ -932,9 +915,7 @@ static PetscErrorCode MatAssemblyEnd_H2OPUS(Mat A, MatAssemblyType assemblytype)
     #if defined(H2OPUS_USE_MPI)
       a->dist_hmatrix_gpu = new DistributedHMatrix_GPU(*a->dist_hmatrix);
     #endif
-    } else {
-      a->hmatrix_gpu = new HMatrix_GPU(*a->hmatrix);
-    }
+    } else a->hmatrix_gpu = new HMatrix_GPU(*a->hmatrix);
   }
   #endif
   if (size == 1) {
@@ -1137,11 +1118,8 @@ static PetscErrorCode MatView_H2OPUS(Mat A, PetscViewer view)
       PetscCall(PetscViewerASCIIPrintf(view, "  H-Matrix constructed from %s\n", h2opus->kernel != nullptr ? "Kernel" : "Mat"));
       PetscCall(PetscViewerASCIIPrintf(view, "  PointCloud dim %" PetscInt_FMT "\n", h2opus->ptcloud != nullptr ? h2opus->ptcloud->getDimension() : 0));
       PetscCall(PetscViewerASCIIPrintf(view, "  Admissibility parameters: leaf size %" PetscInt_FMT ", eta %g\n", h2opus->leafsize, (double)h2opus->eta));
-      if (h2opus->kernel == nullptr) {
-        PetscCall(PetscViewerASCIIPrintf(view, "  Sampling parameters: max_rank %" PetscInt_FMT ", samples %" PetscInt_FMT ", tolerance %g\n", h2opus->max_rank, h2opus->bs, (double)h2opus->rtol));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(view, "  Off-diagonal blocks approximation order %" PetscInt_FMT "\n", h2opus->basisord));
-      }
+      if (h2opus->kernel == nullptr) PetscCall(PetscViewerASCIIPrintf(view, "  Sampling parameters: max_rank %" PetscInt_FMT ", samples %" PetscInt_FMT ", tolerance %g\n", h2opus->max_rank, h2opus->bs, (double)h2opus->rtol));
+      else PetscCall(PetscViewerASCIIPrintf(view, "  Off-diagonal blocks approximation order %" PetscInt_FMT "\n", h2opus->basisord));
       PetscCall(PetscViewerASCIIPrintf(view, "  Number of samples for norms %" PetscInt_FMT "\n", h2opus->norm_max_samples));
       if (size == 1) {
         double dense_mem_cpu = h2opus->hmatrix != nullptr ? h2opus->hmatrix->getDenseMemoryUsage() : 0;
@@ -1278,11 +1256,8 @@ static PetscErrorCode MatBindToCPU_H2OPUS(Mat A, PetscBool flg)
     A->offloadmask  = PETSC_OFFLOAD_GPU;
   }
   PetscCall(PetscFree(A->defaultvectype));
-  if (flg == PETSC_FALSE) {
-    PetscCall(PetscStrallocpy(VECCUDA, &A->defaultvectype));
-  } else {
-    PetscCall(PetscStrallocpy(VECSTANDARD, &A->defaultvectype));
-  }
+  if (flg == PETSC_FALSE) PetscCall(PetscStrallocpy(VECCUDA, &A->defaultvectype));
+  else PetscCall(PetscStrallocpy(VECSTANDARD, &A->defaultvectype));
   A->boundtocpu = flg;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

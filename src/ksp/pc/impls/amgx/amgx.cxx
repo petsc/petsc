@@ -228,22 +228,14 @@ static PetscErrorCode PCSetUp_AMGX(PC pc)
   // Non-sequential/MPI matrices must be adapted to extract the local matrix
   bool partial_setup_allowed = (pc->setupcalled == PETSC_TRUE && pc->flag != DIFFERENT_NONZERO_PATTERN);
   if (amgx->nranks > 1) {
-    if (partial_setup_allowed) {
-      PetscCall(MatMPIAIJGetLocalMat(Pmat, MAT_REUSE_MATRIX, &amgx->localA));
-    } else {
-      PetscCall(MatMPIAIJGetLocalMat(Pmat, MAT_INITIAL_MATRIX, &amgx->localA));
-    }
+    if (partial_setup_allowed) PetscCall(MatMPIAIJGetLocalMat(Pmat, MAT_REUSE_MATRIX, &amgx->localA));
+    else PetscCall(MatMPIAIJGetLocalMat(Pmat, MAT_INITIAL_MATRIX, &amgx->localA));
 
     if (is_dev_ptrs == PETSC_TRUE) PetscCall(MatConvert(amgx->localA, MATSEQAIJCUSPARSE, MAT_INPLACE_MATRIX, &amgx->localA));
-  } else {
-    amgx->localA = Pmat;
-  }
+  } else amgx->localA = Pmat;
 
-  if (is_dev_ptrs == PETSC_TRUE) {
-    PetscCall(MatSeqAIJCUSPARSEGetArrayRead(amgx->localA, &amgx->values));
-  } else {
-    PetscCall(MatSeqAIJGetArrayRead(amgx->localA, &amgx->values));
-  }
+  if (is_dev_ptrs == PETSC_TRUE) PetscCall(MatSeqAIJCUSPARSEGetArrayRead(amgx->localA, &amgx->values));
+  else PetscCall(MatSeqAIJGetArrayRead(amgx->localA, &amgx->values));
 
   if (!partial_setup_allowed) {
     // Initialise resources and matrices
@@ -269,11 +261,8 @@ static PetscErrorCode PCSetUp_AMGX(PC pc)
     PetscCheck(done == PETSC_TRUE, amgx->comm, PETSC_ERR_PLIB, "MatGetRowIJ was not successful");
     PetscCheck(amgx->nLocalRows < std::numeric_limits<int>::max(), PETSC_COMM_SELF, PETSC_ERR_PLIB, "AmgX restricted to int local rows but nLocalRows = %" PetscInt_FMT " > max<int>", amgx->nLocalRows);
 
-    if (is_dev_ptrs == PETSC_TRUE) {
-      PetscCallCUDA(cudaMemcpy(&amgx->nnz, &rowOffsets[amgx->nLocalRows], sizeof(int), cudaMemcpyDefault));
-    } else {
-      amgx->nnz = rowOffsets[amgx->nLocalRows];
-    }
+    if (is_dev_ptrs == PETSC_TRUE) PetscCallCUDA(cudaMemcpy(&amgx->nnz, &rowOffsets[amgx->nLocalRows], sizeof(int), cudaMemcpyDefault));
+    else amgx->nnz = rowOffsets[amgx->nLocalRows];
 
     PetscCheck(amgx->nnz < std::numeric_limits<int>::max(), PETSC_COMM_SELF, PETSC_ERR_PLIB, "Support for 64-bit integer nnz not yet implemented, nnz = %" PetscInt_FMT ".", amgx->nnz);
 
@@ -309,11 +298,8 @@ static PetscErrorCode PCSetUp_AMGX(PC pc)
     PetscCallAmgX(AMGX_solver_resetup(amgx->solver, amgx->A));
   }
 
-  if (is_dev_ptrs == PETSC_TRUE) {
-    PetscCall(MatSeqAIJCUSPARSERestoreArrayRead(amgx->localA, &amgx->values));
-  } else {
-    PetscCall(MatSeqAIJRestoreArrayRead(amgx->localA, &amgx->values));
-  }
+  if (is_dev_ptrs == PETSC_TRUE) PetscCall(MatSeqAIJCUSPARSERestoreArrayRead(amgx->localA, &amgx->values));
+  else PetscCall(MatSeqAIJRestoreArrayRead(amgx->localA, &amgx->values));
   PetscCall(amgx_output_messages(amgx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -410,9 +396,7 @@ static PetscErrorCode PCDestroy_AMGX(PC pc)
     PetscCallAmgX(AMGX_finalize_plugins());
     PetscCallAmgX(AMGX_finalize());
     PetscCallMPI(MPI_Comm_free(&amgx->comm));
-  } else {
-    PetscCallAmgX(AMGX_config_destroy(amgx->cfg));
-  }
+  } else PetscCallAmgX(AMGX_config_destroy(amgx->cfg));
   s_count -= 1;
   PetscCall(PetscFree(amgx));
   PetscFunctionReturn(PETSC_SUCCESS);

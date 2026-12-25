@@ -338,9 +338,8 @@ PetscErrorCode PetscPullJSONValue(const char buff[], const char key[], char valu
   PetscCall(PetscStrlcat(work, "\":", sizeof(work)));
   PetscCall(PetscStrstr(buff, work, &v));
   PetscCall(PetscStrlen(work, &len));
-  if (v != NULL) {
-    v += len;
-  } else {
+  if (v != NULL) v += len;
+  else {
     work[len++ - 1] = 0;
     PetscCall(PetscStrlcat(work, " :", sizeof(work)));
     PetscCall(PetscStrstr(buff, work, &v));

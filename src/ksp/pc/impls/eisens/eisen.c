@@ -166,11 +166,8 @@ static PetscErrorCode PCView_Eisenstat(PC pc, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  omega = %g\n", (double)eis->omega));
-    if (eis->usediag == PETSC_TRUE) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  Using diagonal scaling (default)\n"));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  Not using diagonal scaling\n"));
-    }
+    if (eis->usediag == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using diagonal scaling (default)\n"));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "  Not using diagonal scaling\n"));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

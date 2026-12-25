@@ -515,12 +515,10 @@ int main(int argc, char **argv)
 
       for (i = 0; i < nv; i++) {
         PetscCall(DMNetworkAddComponent(networkdm, vtx[i], componentkey[1], &pfdata1->bus[i], 2));
-        if (pfdata1->bus[i].ngen) {
+        if (pfdata1->bus[i].ngen)
           for (j = 0; j < pfdata1->bus[i].ngen; j++) PetscCall(DMNetworkAddComponent(networkdm, vtx[i], componentkey[2], &pfdata1->gen[genj++], 0));
-        }
-        if (pfdata1->bus[i].nload) {
+        if (pfdata1->bus[i].nload)
           for (j = 0; j < pfdata1->bus[i].nload; j++) PetscCall(DMNetworkAddComponent(networkdm, vtx[i], componentkey[3], &pfdata1->load[loadj++], 0));
-        }
       }
 
       genj  = 0;
@@ -533,12 +531,10 @@ int main(int argc, char **argv)
 
       for (i = 0; i < nv; i++) {
         PetscCall(DMNetworkAddComponent(networkdm, vtx[i], componentkey[1], &pfdata2->bus[i], 2));
-        if (pfdata2->bus[i].ngen) {
+        if (pfdata2->bus[i].ngen)
           for (j = 0; j < pfdata2->bus[i].ngen; j++) PetscCall(DMNetworkAddComponent(networkdm, vtx[i], componentkey[2], &pfdata2->gen[genj++], 0));
-        }
-        if (pfdata2->bus[i].nload) {
+        if (pfdata2->bus[i].nload)
           for (j = 0; j < pfdata2->bus[i].nload; j++) PetscCall(DMNetworkAddComponent(networkdm, vtx[i], componentkey[3], &pfdata2->load[loadj++], 0));
-        }
       }
     }
 

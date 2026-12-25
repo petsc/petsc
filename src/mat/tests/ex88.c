@@ -157,9 +157,7 @@ static PetscErrorCode TestMatrix(Mat A, Vec X, Vec Y, Vec Z)
     PetscCall(MatDiagonalSet(A, X, INSERT_VALUES));
     PetscCall(MatGetDiagonal(A, W1));
     PetscCall(VecView(W1, viewer));
-  } else {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "MatDiagonalSet not tested on MATSHELL\n"));
-  }
+  } else PetscCall(PetscViewerASCIIPrintf(viewer, "MatDiagonalSet not tested on MATSHELL\n"));
 
   PetscCall(MatDestroy(&E));
   PetscCall(VecDestroy(&W1));

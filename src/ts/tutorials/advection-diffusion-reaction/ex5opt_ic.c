@@ -270,13 +270,9 @@ int main(int argc, char **argv)
 
     PetscCall(PetscLogStageRegister("Optimization", &opt_stage));
     PetscCall(PetscLogStagePush(opt_stage));
-    if (perturbic == 1) {
-      PetscCall(PerturbedInitialConditions(da, appctx.U));
-    } else if (perturbic == 2) {
-      PetscCall(PerturbedInitialConditions2(da, appctx.U));
-    } else if (perturbic == 3) {
-      PetscCall(PerturbedInitialConditions3(da, appctx.U));
-    }
+    if (perturbic == 1) PetscCall(PerturbedInitialConditions(da, appctx.U));
+    else if (perturbic == 2) PetscCall(PerturbedInitialConditions2(da, appctx.U));
+    else if (perturbic == 3) PetscCall(PerturbedInitialConditions3(da, appctx.U));
 
     PetscCall(VecDuplicate(appctx.U, &lambda[0]));
     PetscCall(TSSetCostGradients(appctx.ts, 1, lambda, NULL));

@@ -160,9 +160,8 @@ PetscErrorCode DMMoabSetFieldNames(DM dm, PetscInt numFields, const char *fields
   /* now re-allocate and assign field names  */
   dmmoab->numFields = numFields;
   PetscCall(PetscMalloc1(numFields, &dmmoab->fieldNames));
-  if (fields != nullptr) {
+  if (fields != nullptr)
     for (i = 0; i < dmmoab->numFields; i++) PetscCall(PetscStrallocpy(fields[i], (char **)&dmmoab->fieldNames[i]));
-  }
   PetscCall(DMSetNumFields(dm, numFields));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -113,11 +113,8 @@ static PetscErrorCode QPIPSetInitialPoint(TAO_BQPIP *qp, Tao tao)
 
     qp->gap  = gap1 + gap2;
     qp->dobj = qp->pobj - qp->gap;
-    if (qp->m > 0) {
-      qp->mu = qp->gap / qp->m;
-    } else {
-      qp->mu = 0.0;
-    }
+    if (qp->m > 0) qp->mu = qp->gap / qp->m;
+    else qp->mu = 0.0;
     qp->rgap = qp->gap / (PetscAbsReal(qp->dobj) + PetscAbsReal(qp->pobj) + 1.0);
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -367,9 +364,7 @@ static PetscErrorCode TaoSolve_BQPIP(Tao tao)
       if (sigmamu < qp->mu) {
         sigmamu = sigmamu / qp->mu;
         sigmamu = sigmamu * sigmamu * sigmamu;
-      } else {
-        sigmamu = 1.0;
-      }
+      } else sigmamu = 1.0;
       sigmamu = sigmamu * qp->mu;
 
       /* Compute Corrector Step */

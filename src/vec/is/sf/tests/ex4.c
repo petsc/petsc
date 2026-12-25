@@ -45,11 +45,8 @@ int main(int argc, char **argv)
   for (PetscInt i = 0; i < nleavesA; i++) {
     iremoteA[i].rank  = 0;
     iremoteA[i].index = i;
-    if (flag == PETSC_TRUE) {
-      ilocalA[i] = (i + 1) % nleavesA;
-    } else {
-      ilocalA[i] = nleavesA - i - 1;
-    }
+    if (flag == PETSC_TRUE) ilocalA[i] = (i + 1) % nleavesA;
+    else ilocalA[i] = nleavesA - i - 1;
   }
 
   for (PetscInt i = 0; i < nleavesB; i++) {

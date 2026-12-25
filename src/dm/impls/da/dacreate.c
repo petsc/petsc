@@ -85,21 +85,18 @@ static PetscErrorCode DMSetFromOptions_DA(DM da, PetscOptionItems PetscOptionsOb
   PetscOptionsHeadEnd();
 
   while (refine--) {
-    if (dd->bx == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0) {
-      PetscCall(PetscIntMultError(dd->refine_x, dd->M, &dd->M));
-    } else {
+    if (dd->bx == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0) PetscCall(PetscIntMultError(dd->refine_x, dd->M, &dd->M));
+    else {
       PetscCall(PetscIntMultError(dd->refine_x, dd->M - 1, &dd->M));
       dd->M += 1;
     }
-    if (dim > 1 && (dd->by == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0)) {
-      PetscCall(PetscIntMultError(dd->refine_y, dd->N, &dd->N));
-    } else if (dim > 1) {
+    if (dim > 1 && (dd->by == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0)) PetscCall(PetscIntMultError(dd->refine_y, dd->N, &dd->N));
+    else if (dim > 1) {
       PetscCall(PetscIntMultError(dd->refine_y, dd->N - 1, &dd->N));
       dd->N += 1;
     }
-    if (dim > 2 && (dd->bz == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0)) {
-      PetscCall(PetscIntMultError(dd->refine_z, dd->P, &dd->P));
-    } else if (dim > 2) {
+    if (dim > 2 && (dd->bz == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0)) PetscCall(PetscIntMultError(dd->refine_z, dd->P, &dd->P));
+    else if (dim > 2) {
       PetscCall(PetscIntMultError(dd->refine_z, dd->P - 1, &dd->P));
       dd->P += 1;
     }
@@ -174,9 +171,8 @@ static PetscErrorCode DMCreateSubDM_DA(DM dm, PetscInt numFields, const PetscInt
     PetscCall(DMGetApplicationContext(dm, &ctx));
     PetscCall(DMSetApplicationContext(*subdm, ctx));
     PetscCall(DMGetCoordinatesLocal(dm, &coords));
-    if (coords != NULL) {
-      PetscCall(DMSetCoordinatesLocal(*subdm, coords));
-    } else {
+    if (coords != NULL) PetscCall(DMSetCoordinatesLocal(*subdm, coords));
+    else {
       PetscCall(DMGetCoordinates(dm, &coords));
       if (coords != NULL) PetscCall(DMSetCoordinates(*subdm, coords));
     }

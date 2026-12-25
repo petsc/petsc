@@ -151,9 +151,7 @@ PETSC_INTERN PetscErrorCode MatSeqAIJMKL_create_mkl_handle(Mat A)
     if (aijmkl->no_SpMV2 == PETSC_FALSE) PetscCallExternal(mkl_sparse_optimize, aijmkl->csrA);
     aijmkl->sparse_optimized = PETSC_TRUE;
     PetscCall(PetscObjectStateGet((PetscObject)A, &aijmkl->state));
-  } else {
-    aijmkl->csrA = NULL;
-  }
+  } else aijmkl->csrA = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 #endif
 }
@@ -184,9 +182,8 @@ static PetscErrorCode MatSeqAIJMKL_setup_structure_from_mkl_handle(MPI_Comm comm
    * from MKL; MKL developers tell us that modifying the arrays may cause unexpected results when using the MKL handle, and
    * they will be destroyed when the MKL handle is destroyed.
    * (In the interest of reducing memory consumption in future, can we figure out good ways to deal with this?) */
-  if (csrA != NULL) {
-    PetscCall(MatSeqAIJSetPreallocationCSR(A, ai, aj, NULL));
-  } else {
+  if (csrA != NULL) PetscCall(MatSeqAIJSetPreallocationCSR(A, ai, aj, NULL));
+  else {
     /* Since MatSeqAIJSetPreallocationCSR does initial set up and assembly begin/end, we must do that ourselves here. */
     PetscCall(MatSetUp(A));
     PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
@@ -283,11 +280,8 @@ PETSC_INTERN PetscErrorCode MatSeqAIJMKL_view_mkl_handle(Mat A, PetscViewer view
     PetscCall(PetscViewerASCIIPrintf(viewer, "row %" PetscInt_FMT ": ", i));
     nz = ai[i + 1] - ai[i];
     for (j = 0; j < nz; j++) {
-      if (aa != NULL) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT ", %g)  ", aj[k], PetscRealPart(aa[k])));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT ", NULL)", aj[k]));
-      }
+      if (aa != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT ", %g)  ", aj[k], PetscRealPart(aa[k])));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "(%" PetscInt_FMT ", NULL)", aj[k]));
       k++;
     }
     PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
@@ -699,11 +693,8 @@ static PetscErrorCode MatMatMultSymbolic_SeqAIJMKL_SeqAIJMKL_Private(Mat A, cons
   csrB                = b->csrA;
   descr_type_gen.type = SPARSE_MATRIX_TYPE_GENERAL;
 
-  if (csrA != NULL && csrB != NULL) {
-    PetscCallExternal(mkl_sparse_sp2m, transA, descr_type_gen, csrA, transB, descr_type_gen, csrB, SPARSE_STAGE_FULL_MULT_NO_VAL, &csrC);
-  } else {
-    csrC = NULL;
-  }
+  if (csrA != NULL && csrB != NULL) PetscCallExternal(mkl_sparse_sp2m, transA, descr_type_gen, csrA, transB, descr_type_gen, csrB, SPARSE_STAGE_FULL_MULT_NO_VAL, &csrC);
+  else csrC = NULL;
 
   PetscCall(MatSeqAIJMKL_setup_structure_from_mkl_handle(PETSC_COMM_SELF, csrC, nrows, ncols, C));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -726,11 +717,8 @@ PetscErrorCode MatMatMultNumeric_SeqAIJMKL_SeqAIJMKL_Private(Mat A, const sparse
   csrC                = c->csrA;
   descr_type_gen.type = SPARSE_MATRIX_TYPE_GENERAL;
 
-  if (csrA != NULL && csrB != NULL) {
-    PetscCallExternal(mkl_sparse_sp2m, transA, descr_type_gen, csrA, transB, descr_type_gen, csrB, SPARSE_STAGE_FINALIZE_MULT, &csrC);
-  } else {
-    csrC = NULL;
-  }
+  if (csrA != NULL && csrB != NULL) PetscCallExternal(mkl_sparse_sp2m, transA, descr_type_gen, csrA, transB, descr_type_gen, csrB, SPARSE_STAGE_FINALIZE_MULT, &csrC);
+  else csrC = NULL;
 
   /* Have to update the PETSc AIJ representation for matrix C from contents of MKL handle. */
   PetscCall(MatSeqAIJMKL_update_from_mkl_handle(C));
@@ -872,11 +860,8 @@ PetscErrorCode MatProductSymbolic_PtAP_SeqAIJMKL_SeqAIJMKL_SymmetricReal(Mat C)
   descr_type_sym.diag = SPARSE_DIAG_NON_UNIT;
 
   /* the call below won't work for complex matrices. (We protect this when pointers are assigned in MatConvert.) */
-  if (csrP != NULL && csrA != NULL) {
-    PetscCallExternal(mkl_sparse_sypr, SPARSE_OPERATION_TRANSPOSE, csrP, csrA, descr_type_sym, &csrC, SPARSE_STAGE_FULL_MULT_NO_VAL);
-  } else {
-    csrC = NULL;
-  }
+  if (csrP != NULL && csrA != NULL) PetscCallExternal(mkl_sparse_sypr, SPARSE_OPERATION_TRANSPOSE, csrP, csrA, descr_type_sym, &csrC, SPARSE_STAGE_FULL_MULT_NO_VAL);
+  else csrC = NULL;
 
   /* Update the I and J arrays of the PETSc AIJ representation for matrix C from contents of MKL handle.
    * Note that, because mkl_sparse_sypr() only computes one triangle of the symmetric matrix, this representation will only contain

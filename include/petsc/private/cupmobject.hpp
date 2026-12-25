@@ -407,9 +407,7 @@ inline PetscErrorCode CUPMObject<T>::CheckPointerMatchesMemType_(const void *ptr
       // generic "device" memory should only care if the actual memtype is also generically
       // "device"
       PetscCheck(managed == PETSC_TRUE || PetscMemTypeDevice(ptr_mtype) == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_POINTER, "Pointer %p declared as %s does not match actual memtype %s", ptr, PetscMemTypeToString(mtype), PetscMemTypeToString(ptr_mtype));
-    } else {
-      PetscCheck(mtype == ptr_mtype, PETSC_COMM_SELF, PETSC_ERR_POINTER, "Pointer %p declared as %s does not match actual memtype %s", ptr, PetscMemTypeToString(mtype), PetscMemTypeToString(ptr_mtype));
-    }
+    } else PetscCheck(mtype == ptr_mtype, PETSC_COMM_SELF, PETSC_ERR_POINTER, "Pointer %p declared as %s does not match actual memtype %s", ptr, PetscMemTypeToString(mtype), PetscMemTypeToString(ptr_mtype));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -265,9 +265,8 @@ int main(int argc, char **argv)
      use of the data attained via SNESSetConvergenceHistory().
   */
   PetscCall(PetscOptionsHasName(NULL, NULL, "-print_history", &flg));
-  if (flg == PETSC_TRUE) {
+  if (flg == PETSC_TRUE)
     for (i = 0; i < its + 1; i++) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "iteration %" PetscInt_FMT ": Linear iterations %" PetscInt_FMT " Function norm = %g\n", i, hist_its[i], (double)history[i]));
-  }
 
   /* Test NewtonTR API */
   PetscCall(SNESNewtonTRSetTolerances(snes, 1.0, 2.0, 3.0));

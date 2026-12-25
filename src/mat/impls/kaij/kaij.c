@@ -841,9 +841,8 @@ static PetscErrorCode MatView_KAIJ(Mat A, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "S and T have %" PetscInt_FMT " rows and %" PetscInt_FMT " columns\n", a->p, a->q));
 
     /* Print appropriate details for S. */
-    if (a->S == NULL) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "S is NULL\n"));
-    } else if (format == PETSC_VIEWER_ASCII_IMPL) {
+    if (a->S == NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "S is NULL\n"));
+    else if (format == PETSC_VIEWER_ASCII_IMPL) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "Entries of S are "));
       for (i = 0; i < (a->p * a->q); i++) {
         if (PetscDefined(USE_COMPLEX)) PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e %18.16e ", (double)PetscRealPart(a->S[i]), (double)PetscImaginaryPart(a->S[i])));
@@ -853,11 +852,9 @@ static PetscErrorCode MatView_KAIJ(Mat A, PetscViewer viewer)
     }
 
     /* Print appropriate details for T. */
-    if (a->isTI == PETSC_TRUE) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "T is the identity matrix\n"));
-    } else if (a->T == NULL) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "T is NULL\n"));
-    } else if (format == PETSC_VIEWER_ASCII_IMPL) {
+    if (a->isTI == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "T is the identity matrix\n"));
+    else if (a->T == NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "T is NULL\n"));
+    else if (format == PETSC_VIEWER_ASCII_IMPL) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "Entries of T are "));
       for (i = 0; i < (a->p * a->q); i++) {
         if (PetscDefined(USE_COMPLEX)) PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e %18.16e ", (double)PetscRealPart(a->T[i]), (double)PetscImaginaryPart(a->T[i])));
@@ -871,9 +868,7 @@ static PetscErrorCode MatView_KAIJ(Mat A, PetscViewer viewer)
     if (ismpikaij == PETSC_TRUE) {
       Mat_MPIKAIJ *b = (Mat_MPIKAIJ *)A->data;
       PetscCall(MatView(b->A, viewer));
-    } else {
-      PetscCall(MatView(a->AIJ, viewer));
-    }
+    } else PetscCall(MatView(a->AIJ, viewer));
 
     // Print appropriate details for the second operand B
     if (a->B == NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "B is the identity matrix\n"));
@@ -1145,9 +1140,7 @@ static PetscErrorCode MatConvert_KAIJ_AIJ(Mat A, MatType newtype, MatReuse reuse
         PetscCall(MatRestoreRow_SeqAIJ(OAIJ, i, &nz, NULL, NULL));
       }
       PetscCall(MatMPIAIJSetPreallocation(B, 0, d_nnz, 0, o_nnz));
-    } else {
-      PetscCall(MatSeqAIJSetPreallocation(B, 0, d_nnz));
-    }
+    } else PetscCall(MatSeqAIJSetPreallocation(B, 0, d_nnz));
     PetscCall(PetscFree(d_nnz));
     PetscCall(PetscFree(o_nnz));
   } else B = *newmat;
@@ -1221,9 +1214,7 @@ static PetscErrorCode MatSOR_SeqKAIJ(Mat A, Vec bb, PetscReal omega, MatSORType 
           for (j = 0; j < nz; j++) {
             for (k = 0; k < bs; k++) t[i2 + k] -= v[j] * x[vi[j] * bs + k];
           }
-        } else {
-          PetscCall(PetscArraycpy(t + i2, b + i2, bs));
-        }
+        } else PetscCall(PetscArraycpy(t + i2, b + i2, bs));
 
         PetscKernel_w_gets_Ar_times_v(bs, bs, t + i2, idiag, y);
         for (j = 0; j < bs; j++) x[i2 + j] = omega * y[j];

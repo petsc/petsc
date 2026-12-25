@@ -224,11 +224,8 @@ static PetscErrorCode VecTaggerComputeBox_CDF_SortedArray_Iterative(VecTagger ta
         PetscInt  thisInd = bounds[i][0] + j;
         PetscReal val     = cArray[thisInd];
         PetscInt  section;
-        if (!i) {
-          section = (val < absBox->min) ? 0 : 1;
-        } else {
-          section = (val <= absBox->max) ? 0 : 1;
-        }
+        if (!i) section = (val < absBox->min) ? 0 : 1;
+        else section = (val <= absBox->max) ? 0 : 1;
         stats[i][section].min = PetscMin(stats[i][section].min, val);
         stats[i][section].max = PetscMax(stats[i][section].max, val);
         stats[i][section].moment[0]++;

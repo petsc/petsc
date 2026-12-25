@@ -194,11 +194,8 @@ PetscErrorCode PetscRegressorSetFromOptions(PetscRegressor regressor)
   PetscObjectOptionsBegin((PetscObject)regressor);
   /* Check for type from options */
   PetscCall(PetscOptionsFList("-regressor_type", "PetscRegressor type", "PetscRegressorSetType", PetscRegressorList, default_type, type, sizeof(type), &flg));
-  if (flg == PETSC_TRUE) {
-    PetscCall(PetscRegressorSetType(regressor, type));
-  } else if (((PetscObject)regressor)->type_name == NULL) {
-    PetscCall(PetscRegressorSetType(regressor, default_type));
-  }
+  if (flg == PETSC_TRUE) PetscCall(PetscRegressorSetType(regressor, type));
+  else if (((PetscObject)regressor)->type_name == NULL) PetscCall(PetscRegressorSetType(regressor, default_type));
   PetscCall(PetscOptionsReal("-regressor_regularizer_weight", "Weight for the regularizer", "PetscRegressorSetRegularizerWeight", regressor->regularizer_weight, &regressor->regularizer_weight, &flg));
   if (flg == PETSC_TRUE) PetscCall(PetscRegressorSetRegularizerWeight(regressor, regressor->regularizer_weight));
   // The above is a little superfluous, because we have already set regressor->regularizer_weight above, but we also need to set the flag indicating that the user has set the weight!

@@ -337,9 +337,8 @@ PetscErrorCode FormJacobianState(Tao tao, Vec X, Mat J, Mat JPre, Mat JInv, void
   PetscCall(VecReciprocal(user->Swork));
   PetscCall(MatCopy(user->Div, user->Divwork, SAME_NONZERO_PATTERN));
   PetscCall(MatDiagonalScale(user->Divwork, NULL, user->Swork));
-  if (user->dsg_formed == PETSC_TRUE) {
-    PetscCall(MatProductNumeric(user->DSG));
-  } else {
+  if (user->dsg_formed == PETSC_TRUE) PetscCall(MatProductNumeric(user->DSG));
+  else {
     PetscCall(MatMatMult(user->Divwork, user->Grad, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &user->DSG));
     user->dsg_formed = PETSC_TRUE;
   }
@@ -513,9 +512,7 @@ PetscErrorCode StateMatInvMult(Mat J_shell, Vec X, Vec Y)
   if (Y == user->ytrue) {
     /* First solve is done with true solution to set up problem */
     PetscCall(KSPSetTolerances(user->solver, 1e-8, PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT));
-  } else {
-    PetscCall(KSPSetTolerances(user->solver, PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT));
-  }
+  } else PetscCall(KSPSetTolerances(user->solver, PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT));
 
   PetscCall(Scatter_i(X, user->yi, user->yi_scatter, user->nt));
   PetscCall(KSPSolve(user->solver, user->yi[0], user->yiwork[0]));
@@ -1030,9 +1027,8 @@ PetscErrorCode ParabolicInitialize(AppCtx *user)
   /* Next form DSG = Div*Grad */
   PetscCall(MatCopy(user->Div, user->Divwork, SAME_NONZERO_PATTERN));
   PetscCall(MatDiagonalScale(user->Divwork, NULL, user->Av_u));
-  if (user->dsg_formed == PETSC_TRUE) {
-    PetscCall(MatProductNumeric(user->DSG));
-  } else {
+  if (user->dsg_formed == PETSC_TRUE) PetscCall(MatProductNumeric(user->DSG));
+  else {
     PetscCall(MatMatMult(user->Div, user->Grad, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &user->DSG));
     user->dsg_formed = PETSC_TRUE;
   }
@@ -1054,9 +1050,8 @@ PetscErrorCode ParabolicInitialize(AppCtx *user)
   /* Next form DSG = Div*S*Grad */
   PetscCall(MatCopy(user->Div, user->Divwork, SAME_NONZERO_PATTERN));
   PetscCall(MatDiagonalScale(user->Divwork, NULL, user->Av_u));
-  if (user->dsg_formed == PETSC_TRUE) {
-    PetscCall(MatProductNumeric(user->DSG));
-  } else {
+  if (user->dsg_formed == PETSC_TRUE) PetscCall(MatProductNumeric(user->DSG));
+  else {
     PetscCall(MatMatMult(user->Div, user->Grad, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &user->DSG));
 
     user->dsg_formed = PETSC_TRUE;

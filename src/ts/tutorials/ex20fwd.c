@@ -189,9 +189,7 @@ int main(int argc, char **argv)
   if (user.combined == PETSC_TRUE) {
     PetscCall(MatZeroEntries(user.sp));
     PetscCall(MatShift(user.sp, 1.0));
-  } else {
-    PetscCall(MatZeroEntries(user.sp));
-  }
+  } else PetscCall(MatZeroEntries(user.sp));
   PetscCall(TSForwardSetSensitivities(ts, cols, user.sp));
   PetscCall(TSSetRHSJacobianP(ts, user.Jacp, RHSJacobianP, &user));
 
@@ -207,11 +205,8 @@ int main(int argc, char **argv)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n ode solution \n"));
   PetscCall(VecView(user.x, PETSC_VIEWER_STDOUT_WORLD));
 
-  if (user.combined == PETSC_TRUE) {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n forward sensitivity: d[y(tf) z(tf)]/d[y0 z0 mu]\n"));
-  } else {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n forward sensitivity: d[y(tf) z(tf)]/d[mu]\n"));
-  }
+  if (user.combined == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n forward sensitivity: d[y(tf) z(tf)]/d[y0 z0 mu]\n"));
+  else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n forward sensitivity: d[y(tf) z(tf)]/d[mu]\n"));
   PetscCall(MatView(user.sp, PETSC_VIEWER_STDOUT_WORLD));
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

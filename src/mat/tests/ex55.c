@@ -23,14 +23,9 @@ int main(int argc, char **args)
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-testseqaij", &flg));
   if (flg == PETSC_TRUE) {
-    if (size == 1) {
-      type[0] = MATSEQAIJ;
-    } else {
-      type[0] = MATMPIAIJ;
-    }
-  } else {
-    type[0] = MATAIJ;
-  }
+    if (size == 1) type[0] = MATSEQAIJ;
+    else type[0] = MATMPIAIJ;
+  } else type[0] = MATAIJ;
   if (size == 1) {
     ntypes  = 3;
     type[1] = MATSEQBAIJ;

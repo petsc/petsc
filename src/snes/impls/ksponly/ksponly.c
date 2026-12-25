@@ -43,11 +43,8 @@ static PetscErrorCode SNESSolve_KSPONLY(SNES snes)
   SNESCheckJacobianDomainError(snes);
 
   PetscCall(KSPSetOperators(snes->ksp, snes->jacobian, snes->jacobian_pre));
-  if (ksponly->transpose_solve == PETSC_TRUE) {
-    PetscCall(KSPSolveTranspose(snes->ksp, F, Y));
-  } else {
-    PetscCall(KSPSolve(snes->ksp, F, Y));
-  }
+  if (ksponly->transpose_solve == PETSC_TRUE) PetscCall(KSPSolveTranspose(snes->ksp, F, Y));
+  else PetscCall(KSPSolve(snes->ksp, F, Y));
   snes->reason = SNES_CONVERGED_ITS;
   SNESCheckKSPSolve(snes);
 

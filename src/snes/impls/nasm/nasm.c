@@ -122,9 +122,8 @@ static PetscErrorCode SNESSetUp_NASM(SNES snes)
         PetscCall(SNESAppendOptionsPrefix(nasm->subsnes[i], optionsprefix));
         PetscCall(SNESAppendOptionsPrefix(nasm->subsnes[i], "sub_"));
         PetscCall(SNESSetDM(nasm->subsnes[i], subdms[i]));
-        if (snes->ops->ctxcompute != NULL) {
-          PetscCall(SNESSetComputeApplicationContext(nasm->subsnes[i], snes->ops->ctxcompute, snes->ops->ctxdestroy));
-        } else {
+        if (snes->ops->ctxcompute != NULL) PetscCall(SNESSetComputeApplicationContext(nasm->subsnes[i], snes->ops->ctxcompute, snes->ops->ctxdestroy));
+        else {
           PetscCtx ctx;
 
           PetscCall(SNESGetApplicationContext(snes, &ctx));
@@ -353,15 +352,12 @@ static PetscErrorCode SNESNASMSetSubdomains_NASM(SNES snes, PetscInt n, SNES sub
   PetscCall(SNESReset(snes));
 
   nasm->n = n;
-  if (oscatter != NULL) {
+  if (oscatter != NULL)
     for (PetscInt i = 0; i < n; i++) PetscCall(PetscObjectReference((PetscObject)oscatter[i]));
-  }
-  if (iscatter != NULL) {
+  if (iscatter != NULL)
     for (PetscInt i = 0; i < n; i++) PetscCall(PetscObjectReference((PetscObject)iscatter[i]));
-  }
-  if (gscatter != NULL) {
+  if (gscatter != NULL)
     for (PetscInt i = 0; i < n; i++) PetscCall(PetscObjectReference((PetscObject)gscatter[i]));
-  }
   if (oscatter != NULL) {
     PetscCall(PetscMalloc1(n, &nasm->oscatter));
     PetscCall(PetscMalloc1(n, &nasm->oscatter_copy));

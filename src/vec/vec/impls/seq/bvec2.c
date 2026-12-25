@@ -78,11 +78,11 @@ PetscErrorCode VecPointwiseMult_Seq(Vec win, Vec xin, Vec yin)
   PetscCall(VecGetArrayRead(xin, (const PetscScalar **)&xx));
   PetscCall(VecGetArrayRead(yin, (const PetscScalar **)&yy));
   PetscCall(VecGetArray(win, &ww));
-  if (ww == xx) {
+  if (ww == xx)
     for (i = 0; i < n; i++) ww[i] *= yy[i];
-  } else if (ww == yy) {
+  else if (ww == yy)
     for (i = 0; i < n; i++) ww[i] *= xx[i];
-  } else {
+  else {
 #if PetscDefined(USE_FORTRAN_KERNEL_XTIMESY)
     fortranxtimesy_(xx, yy, ww, &n);
 #else
@@ -217,11 +217,8 @@ PetscErrorCode VecNorm_Seq(Vec xin, NormType type, PetscReal *z)
     PetscCall(VecGetArrayRead(xin, &xx));
     if (type == NORM_2 || type == NORM_FROBENIUS) {
     NORM_1_AND_2_DOING_NORM_2:
-      if (PetscDefined(USE_REAL___FP16)) {
-        PetscCallBLAS("BLASnrm2", ztmp[type == NORM_1_AND_2] = BLASnrm2_(&bn, xx, &one));
-      } else {
-        PetscCallBLAS("BLASdot", ztmp[type == NORM_1_AND_2] = PetscSqrtReal(PetscRealPart(BLASdot_(&bn, xx, &one, xx, &one))));
-      }
+      if (PetscDefined(USE_REAL___FP16)) PetscCallBLAS("BLASnrm2", ztmp[type == NORM_1_AND_2] = BLASnrm2_(&bn, xx, &one));
+      else PetscCallBLAS("BLASdot", ztmp[type == NORM_1_AND_2] = PetscSqrtReal(PetscRealPart(BLASdot_(&bn, xx, &one, xx, &one))));
       PetscCall(PetscLogFlops(2.0 * n - 1));
     } else if (type == NORM_INFINITY) {
       for (PetscInt i = 0; i < n; ++i) {
@@ -238,9 +235,7 @@ PetscErrorCode VecNorm_Seq(Vec xin, NormType type, PetscReal *z)
         // BLASasum() returns the nonstandard 1 norm of the 1 norm of the complex entries so we
         // provide a custom loop instead
         for (PetscInt i = 0; i < n; ++i) ztmp[0] += PetscAbsScalar(xx[i]);
-      } else {
-        PetscCallBLAS("BLASasum", ztmp[0] = BLASasum_(&bn, xx, &one));
-      }
+      } else PetscCallBLAS("BLASasum", ztmp[0] = BLASasum_(&bn, xx, &one));
       PetscCall(PetscLogFlops(n - 1.0));
       /* slight reshuffle so we can skip getting the array again (but still log the flops) if we
          do norm2 after this */
@@ -267,13 +262,9 @@ static PetscErrorCode VecView_Seq_ASCII(Vec xin, PetscViewer viewer)
     PetscCall(PetscObjectGetName((PetscObject)xin, &name));
     PetscCall(PetscViewerASCIIPrintf(viewer, "%s = [\n", name));
     for (i = 0; i < n; i++) {
-      if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) > 0.0) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e + %18.16ei\n", (double)PetscRealPart(xv[i]), (double)PetscImaginaryPart(xv[i])));
-      } else if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) < 0.0) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e - %18.16ei\n", (double)PetscRealPart(xv[i]), -(double)PetscImaginaryPart(xv[i])));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e\n", (double)PetscRealPart(xv[i])));
-      }
+      if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) > 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e + %18.16ei\n", (double)PetscRealPart(xv[i]), (double)PetscImaginaryPart(xv[i])));
+      else if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) < 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e - %18.16ei\n", (double)PetscRealPart(xv[i]), -(double)PetscImaginaryPart(xv[i])));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e\n", (double)PetscRealPart(xv[i])));
     }
     PetscCall(PetscViewerASCIIPrintf(viewer, "];\n"));
   } else if (format == PETSC_VIEWER_ASCII_SYMMODU) {
@@ -333,13 +324,9 @@ static PetscErrorCode VecView_Seq_ASCII(Vec xin, PetscViewer viewer)
   } else {
     for (i = 0; i < n; i++) {
       if (format == PETSC_VIEWER_ASCII_INDEX) PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT ": ", i));
-      if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) > 0.0) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "%g + %g i\n", (double)PetscRealPart(xv[i]), (double)PetscImaginaryPart(xv[i])));
-      } else if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) < 0.0) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "%g - %g i\n", (double)PetscRealPart(xv[i]), -(double)PetscImaginaryPart(xv[i])));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "%g\n", (double)PetscRealPart(xv[i])));
-      }
+      if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) > 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "%g + %g i\n", (double)PetscRealPart(xv[i]), (double)PetscImaginaryPart(xv[i])));
+      else if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) < 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "%g - %g i\n", (double)PetscRealPart(xv[i]), -(double)PetscImaginaryPart(xv[i])));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "%g\n", (double)PetscRealPart(xv[i])));
     }
   }
   PetscCall(PetscViewerFlush(viewer));
@@ -381,9 +368,8 @@ static PetscErrorCode VecView_Seq_Draw_LG(Vec xin, PetscViewer v)
       PetscCall(PetscDrawAxisGetLimits(axis, &xmin, &xmax, NULL, NULL));
       h = (xmax - xmin) / n;
       for (i = 0; i < n; i++) xx[i] = i * h + 0.5 * h; /* cell center */
-    } else {
+    } else
       for (i = 0; i < n; i++) xx[i] = (PetscReal)i;
-    }
     for (i = 0; i < n; i++) yy[i] = PetscRealPart(xv[c + i * bs]);
 
     PetscCall(PetscDrawLGAddPoints(lg, n, &xx, &yy));
@@ -462,11 +448,9 @@ PetscErrorCode VecView_Seq(Vec xin, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERADIOS, &isadios));
 #endif
 
-  if (isdraw == PETSC_TRUE) {
-    PetscCall(VecView_Seq_Draw(xin, viewer));
-  } else if (isascii == PETSC_TRUE) {
-    PetscCall(VecView_Seq_ASCII(xin, viewer));
-  } else if (isbinary == PETSC_TRUE) {
+  if (isdraw == PETSC_TRUE) PetscCall(VecView_Seq_Draw(xin, viewer));
+  else if (isascii == PETSC_TRUE) PetscCall(VecView_Seq_ASCII(xin, viewer));
+  else if (isbinary == PETSC_TRUE) {
     PetscCall(VecView_Seq_Binary(xin, viewer));
 #if PetscDefined(HAVE_HDF5)
   } else if (ishdf5 == PETSC_TRUE) {
@@ -520,11 +504,8 @@ PetscErrorCode VecSetValues_Seq(Vec xin, PetscInt ni, const PetscInt ix[], const
       PetscCheck(ix[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Out of range index value %" PetscInt_FMT " cannot be negative", ix[i]);
       PetscCheck(ix[i] < xin->map->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Out of range index value %" PetscInt_FMT ", should be less than %" PetscInt_FMT, ix[i], xin->map->n);
     }
-    if (m == INSERT_VALUES) {
-      xx[ix[i]] = yv;
-    } else {
-      xx[ix[i]] += yv;
-    }
+    if (m == INSERT_VALUES) xx[ix[i]] = yv;
+    else xx[ix[i]] += yv;
   }
   PetscCall(VecRestoreArray(xin, &xx));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -545,11 +526,8 @@ PetscErrorCode VecSetValuesBlocked_Seq(Vec xin, PetscInt ni, const PetscInt ix[]
     if (start < 0) continue;
     PetscCheck(start < xin->map->n, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Out of range index value %" PetscInt_FMT ", should be less than %" PetscInt_FMT, start, xin->map->n);
     for (PetscInt j = 0; j < bs; j++) {
-      if (m == INSERT_VALUES) {
-        xx[start + j] = yin != NULL ? yin[j] : 0.0;
-      } else {
-        xx[start + j] += yin != NULL ? yin[j] : 0.0;
-      }
+      if (m == INSERT_VALUES) xx[start + j] = yin != NULL ? yin[j] : 0.0;
+      else xx[start + j] += yin != NULL ? yin[j] : 0.0;
     }
   }
   PetscCall(VecRestoreArray(xin, &xx));

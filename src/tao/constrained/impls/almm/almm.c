@@ -521,9 +521,7 @@ static PetscErrorCode TaoALMMCombinePrimal_Private(Tao tao, Vec X, Vec S, Vec P)
     PetscCall(VecScatterEnd(auglag->Pscatter[0], X, P, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterBegin(auglag->Pscatter[1], S, P, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterEnd(auglag->Pscatter[1], S, P, INSERT_VALUES, SCATTER_REVERSE));
-  } else {
-    PetscCall(VecCopy(X, P));
-  }
+  } else PetscCall(VecCopy(X, P));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -538,12 +536,8 @@ static PetscErrorCode TaoALMMCombineDual_Private(Tao tao, Vec EQ, Vec IN, Vec Y)
       PetscCall(VecScatterEnd(auglag->Yscatter[0], EQ, Y, INSERT_VALUES, SCATTER_REVERSE));
       PetscCall(VecScatterBegin(auglag->Yscatter[1], IN, Y, INSERT_VALUES, SCATTER_REVERSE));
       PetscCall(VecScatterEnd(auglag->Yscatter[1], IN, Y, INSERT_VALUES, SCATTER_REVERSE));
-    } else {
-      PetscCall(VecCopy(EQ, Y));
-    }
-  } else {
-    PetscCall(VecCopy(IN, Y));
-  }
+    } else PetscCall(VecCopy(EQ, Y));
+  } else PetscCall(VecCopy(IN, Y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -557,9 +551,7 @@ static PetscErrorCode TaoALMMSplitPrimal_Private(Tao tao, Vec P, Vec X, Vec S)
     PetscCall(VecScatterEnd(auglag->Pscatter[0], P, X, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterBegin(auglag->Pscatter[1], P, S, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(auglag->Pscatter[1], P, S, INSERT_VALUES, SCATTER_FORWARD));
-  } else {
-    PetscCall(VecCopy(P, X));
-  }
+  } else PetscCall(VecCopy(P, X));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

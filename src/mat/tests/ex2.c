@@ -9,11 +9,8 @@ static PetscErrorCode TransposeAXPY(Mat C, PetscScalar alpha, Mat mat, PetscErro
 
   PetscFunctionBegin;
   PetscCall(MatGetType(mat, &mtype));
-  if (f == MatCreateTranspose) {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nMatAXPY:  (C^T)^T = (C^T)^T + alpha * A, C=A, SAME_NONZERO_PATTERN\n"));
-  } else {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nMatAXPY:  (C^H)^H = (C^H)^H + alpha * A, C=A, SAME_NONZERO_PATTERN\n"));
-  }
+  if (f == MatCreateTranspose) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nMatAXPY:  (C^T)^T = (C^T)^T + alpha * A, C=A, SAME_NONZERO_PATTERN\n"));
+  else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nMatAXPY:  (C^H)^H = (C^H)^H + alpha * A, C=A, SAME_NONZERO_PATTERN\n"));
   PetscCall(MatDuplicate(mat, MAT_COPY_VALUES, &C));
   PetscCall(f(C, &D));
   PetscCall(f(D, &E));
@@ -23,16 +20,10 @@ static PetscErrorCode TransposeAXPY(Mat C, PetscScalar alpha, Mat mat, PetscErro
   PetscCall(MatDestroy(&E));
   PetscCall(MatDestroy(&D));
   PetscCall(MatDestroy(&C));
-  if (f == MatCreateTranspose) {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatAXPY:  C = C + alpha * (A^T)^T, C=A, SAME_NONZERO_PATTERN\n"));
-  } else {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatAXPY:  C = C + alpha * (A^H)^H, C=A, SAME_NONZERO_PATTERN\n"));
-  }
-  if (f == MatCreateTranspose) {
-    PetscCall(MatTranspose(mat, MAT_INITIAL_MATRIX, &D));
-  } else {
-    PetscCall(MatHermitianTranspose(mat, MAT_INITIAL_MATRIX, &D));
-  }
+  if (f == MatCreateTranspose) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatAXPY:  C = C + alpha * (A^T)^T, C=A, SAME_NONZERO_PATTERN\n"));
+  else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatAXPY:  C = C + alpha * (A^H)^H, C=A, SAME_NONZERO_PATTERN\n"));
+  if (f == MatCreateTranspose) PetscCall(MatTranspose(mat, MAT_INITIAL_MATRIX, &D));
+  else PetscCall(MatHermitianTranspose(mat, MAT_INITIAL_MATRIX, &D));
   PetscCall(f(D, &E));
   PetscCall(MatDuplicate(mat, MAT_COPY_VALUES, &C));
   PetscCall(MatAXPY(C, alpha, E, SAME_NONZERO_PATTERN));
@@ -40,11 +31,8 @@ static PetscErrorCode TransposeAXPY(Mat C, PetscScalar alpha, Mat mat, PetscErro
   PetscCall(MatDestroy(&E));
   PetscCall(MatDestroy(&D));
   PetscCall(MatDestroy(&C));
-  if (f == MatCreateTranspose) {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatAXPY:  (C^T)^T = (C^T)^T + alpha * (A^T)^T, C=A, SAME_NONZERO_PATTERN\n"));
-  } else {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatAXPY:  (C^H)^H = (C^H)^H + alpha * (A^H)^H, C=A, SAME_NONZERO_PATTERN\n"));
-  }
+  if (f == MatCreateTranspose) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatAXPY:  (C^T)^T = (C^T)^T + alpha * (A^T)^T, C=A, SAME_NONZERO_PATTERN\n"));
+  else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatAXPY:  (C^H)^H = (C^H)^H + alpha * (A^H)^H, C=A, SAME_NONZERO_PATTERN\n"));
   PetscCall(MatDuplicate(mat, MAT_COPY_VALUES, &C));
   PetscCall(f(C, &D));
   PetscCall(f(D, &E));

@@ -142,11 +142,8 @@ PetscErrorCode CkEigenSolutions(PetscInt cklvl, Mat A, PetscInt il, PetscInt iu,
       PetscCall(VecCopy(evec[i], vt1));
       for (j = il; j < iu; j++) {
         PetscCall(VecDot(evec[j], vt1, &dot));
-        if (j == i) {
-          dot = PetscAbsScalar(dot - (PetscScalar)1.0);
-        } else {
-          dot = PetscAbsScalar(dot);
-        }
+        if (j == i) dot = PetscAbsScalar(dot - (PetscScalar)1.0);
+        else dot = PetscAbsScalar(dot);
         if (PetscAbsScalar(dot) > dot_max) dot_max = PetscAbsScalar(dot);
 #if defined(DEBUG_CkEigenSolutions)
         if (dot > tols[1]) {

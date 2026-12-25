@@ -202,9 +202,7 @@ PetscErrorCode MatILUFactorNumeric_SeqBAIJ_4_inplace(Mat C, Mat A, const MatFact
     if (pivotinblocks == PETSC_TRUE) {
       PetscCall(PetscKernel_A_gets_inverse_A_4(w, shift, allowzeropivot, &zeropivotdetected));
       if (zeropivotdetected == PETSC_TRUE) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
-    } else {
-      PetscCall(PetscKernel_A_gets_inverse_A_4_nopivot(w));
-    }
+    } else PetscCall(PetscKernel_A_gets_inverse_A_4_nopivot(w));
   }
 
   PetscCall(PetscFree(rtmp));
@@ -245,11 +243,8 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_4(Mat B, Mat A, const MatFactorInfo *i
   PetscCall(ISGetIndices(isrow, &r));
   PetscCall(ISGetIndices(isicol, &ic));
 
-  if (info->shifttype == (PetscReal)MAT_SHIFT_NONE) {
-    shift = 0;
-  } else { /* info->shifttype == MAT_SHIFT_INBLOCKS */
-    shift = info->shiftamount;
-  }
+  if (info->shifttype == (PetscReal)MAT_SHIFT_NONE) shift = 0;
+  else shift = info->shiftamount; // info->shifttype == MAT_SHIFT_INBLOCKS
 
   /* generate work space needed by the factorization */
   PetscCall(PetscMalloc2(bs2 * n, &rtmp, bs2, &mwork));
@@ -529,9 +524,7 @@ PetscErrorCode MatILUFactorNumeric_SeqBAIJ_4_NaturalOrdering_inplace(Mat C, Mat 
     if (pivotinblocks == PETSC_TRUE) {
       PetscCall(PetscKernel_A_gets_inverse_A_4(w, shift, allowzeropivot, &zeropivotdetected));
       if (zeropivotdetected == PETSC_TRUE) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
-    } else {
-      PetscCall(PetscKernel_A_gets_inverse_A_4_nopivot(w));
-    }
+    } else PetscCall(PetscKernel_A_gets_inverse_A_4_nopivot(w));
   }
 
   PetscCall(PetscFree(rtmp));
@@ -567,11 +560,8 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_4_NaturalOrdering(Mat B, Mat A, const 
   PetscCall(PetscMalloc2(bs2 * n, &rtmp, bs2, &mwork));
   PetscCall(PetscArrayzero(rtmp, bs2 * n));
 
-  if (info->shifttype == (PetscReal)MAT_SHIFT_NONE) {
-    shift = 0;
-  } else { /* info->shifttype == MAT_SHIFT_INBLOCKS */
-    shift = info->shiftamount;
-  }
+  if (info->shifttype == (PetscReal)MAT_SHIFT_NONE) shift = 0;
+  else shift = info->shiftamount; // info->shifttype == MAT_SHIFT_INBLOCKS
 
   for (i = 0; i < n; i++) {
     /* zero rtmp */

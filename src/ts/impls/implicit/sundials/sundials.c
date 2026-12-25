@@ -229,9 +229,7 @@ static PetscErrorCode TSInterpolate_Sundials(TS ts, PetscReal t, Vec X)
     PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
     PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "TSSUNDIALS only supports a dense solve in the serial case");
     y = N_VMake_Serial(locsize, (realtype *)x_data);
-  } else {
-    y = N_VMake_Parallel(cvode->comm_sundials, locsize, glosize, (realtype *)x_data);
-  }
+  } else y = N_VMake_Parallel(cvode->comm_sundials, locsize, glosize, (realtype *)x_data);
 
   PetscCheck(y != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Interpolated y is not allocated");
 
@@ -298,9 +296,7 @@ static PetscErrorCode TSSetUp_Sundials(TS ts)
     PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &size));
     PetscCheck(size == 1, PETSC_COMM_WORLD, PETSC_ERR_WRONG_MPI_SIZE, "TSSUNDIALS only supports a dense solve in the serial case");
     cvode->y = N_VNew_Serial(locsize);
-  } else {
-    cvode->y = N_VNew_Parallel(cvode->comm_sundials, locsize, glosize);
-  }
+  } else cvode->y = N_VNew_Parallel(cvode->comm_sundials, locsize, glosize);
   PetscCheck(cvode->y != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "cvode->y is not allocated");
 
   /* initialize N_Vec y: copy ts->vec_sol to cvode->y */
@@ -360,9 +356,8 @@ static PetscErrorCode TSSetUp_Sundials(TS ts)
     PetscCall(TSSundialsGetPC(ts, &pc));
     PetscCall(PCGetType(pc, &pctype));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCNONE, &pcnone));
-    if (pcnone == PETSC_TRUE) {
-      PetscCallExternal(CVSpgmr, cvode->mem, PREC_NONE, 0);
-    } else {
+    if (pcnone == PETSC_TRUE) PetscCallExternal(CVSpgmr, cvode->mem, PREC_NONE, 0);
+    else {
       PetscCallExternal(CVSpgmr, cvode->mem, PREC_LEFT, cvode->maxl);
 
       /* Set preconditioner and solve routines Precond and PSolve,
@@ -429,16 +424,12 @@ static PetscErrorCode TSView_Sundials(TS ts, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS integrator type %s\n", type));
     PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS maxord %" PetscInt_FMT "\n", cvode->maxord));
     PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS abs tol %g rel tol %g\n", (double)cvode->abstol, (double)cvode->reltol));
-    if (cvode->use_dense == PETSC_TRUE) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS integrator using a dense linear solve\n"));
-    } else {
+    if (cvode->use_dense == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS integrator using a dense linear solve\n"));
+    else {
       PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS linear solver tolerance factor %g\n", (double)cvode->linear_tol));
       PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS max dimension of Krylov subspace %" PetscInt_FMT "\n", cvode->maxl));
-      if (cvode->gtype == SUNDIALS_MODIFIED_GS) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS using modified Gram-Schmidt for orthogonalization in GMRES\n"));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS using unmodified (classical) Gram-Schmidt for orthogonalization in GMRES\n"));
-      }
+      if (cvode->gtype == SUNDIALS_MODIFIED_GS) PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS using modified Gram-Schmidt for orthogonalization in GMRES\n"));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS using unmodified (classical) Gram-Schmidt for orthogonalization in GMRES\n"));
     }
     if (cvode->mindt > 0) PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS minimum time step %g\n", (double)cvode->mindt));
     if (cvode->maxdt > 0) PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS maximum time step %g\n", (double)cvode->maxdt));
@@ -472,9 +463,7 @@ static PetscErrorCode TSView_Sundials(TS ts, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS no. of Jacobian-vector product evaluations %ld\n", itmp));
     PetscCallExternal(CVSpilsGetNumRhsEvals, cvode->mem, &itmp);
     PetscCall(PetscViewerASCIIPrintf(viewer, "SUNDIALS no. of rhs calls for finite diff. Jacobian-vector evals %ld\n", itmp));
-  } else if (isstring == PETSC_TRUE) {
-    PetscCall(PetscViewerStringSPrintf(viewer, "SUNDIALS type %s", type));
-  }
+  } else if (isstring == PETSC_TRUE) PetscCall(PetscViewerStringSPrintf(viewer, "SUNDIALS type %s", type));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

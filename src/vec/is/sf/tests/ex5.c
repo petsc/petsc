@@ -196,11 +196,8 @@ int main(int argc, char **argv)
   PetscCall(PetscSFViewFromOptions(sfAm, NULL, "-view"));
   if (test_vector == PETSC_TRUE) PetscCall(TestVector(sfAm, "sfAm"));
 
-  if (inverse == PETSC_FALSE) {
-    PetscCall(PetscSFComposeInverse(sfA, sfA, &sfAAm));
-  } else {
-    PetscCall(PetscSFCompose(sfA, sfAm, &sfAAm));
-  }
+  if (inverse == PETSC_FALSE) PetscCall(PetscSFComposeInverse(sfA, sfA, &sfAAm));
+  else PetscCall(PetscSFCompose(sfA, sfAm, &sfAAm));
   PetscCall(PetscSFSetFromOptions(sfAAm));
   PetscCall(PetscSFSetUp(sfAAm));
   PetscCall(PetscObjectSetName((PetscObject)sfAAm, "sfAAm"));
@@ -213,11 +210,8 @@ int main(int argc, char **argv)
   PetscCall(PetscSFViewFromOptions(sfBm, NULL, "-view"));
   if (test_vector == PETSC_TRUE) PetscCall(TestVector(sfBm, "sfBm"));
 
-  if (inverse == PETSC_FALSE) {
-    PetscCall(PetscSFComposeInverse(sfB, sfB, &sfBBm));
-  } else {
-    PetscCall(PetscSFCompose(sfB, sfBm, &sfBBm));
-  }
+  if (inverse == PETSC_FALSE) PetscCall(PetscSFComposeInverse(sfB, sfB, &sfBBm));
+  else PetscCall(PetscSFCompose(sfB, sfBm, &sfBBm));
   PetscCall(PetscSFSetFromOptions(sfBBm));
   PetscCall(PetscSFSetUp(sfBBm));
   PetscCall(PetscObjectSetName((PetscObject)sfBBm, "sfBBm"));

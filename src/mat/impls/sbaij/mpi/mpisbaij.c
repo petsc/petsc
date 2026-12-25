@@ -162,23 +162,17 @@ PETSC_INTERN PetscErrorCode MatConvert_MPISBAIJ_Basic(Mat A, MatType newtype, Ma
 
     PetscCall(MatGetRow(A, r, &ncols, &row, &vals));
     PetscCall(MatSetValues(B, 1, &r, ncols, row, vals, INSERT_VALUES));
-    if (PetscDefined(USE_COMPLEX) && A->hermitian == PETSC_BOOL3_TRUE) {
-      PetscInt i;
-      for (i = 0; i < ncols; i++) PetscCall(MatSetValue(B, row[i], r, PetscConj(vals[i]), INSERT_VALUES));
-    } else {
-      PetscCall(MatSetValues(B, ncols, row, 1, &r, vals, INSERT_VALUES));
-    }
+    if (PetscDefined(USE_COMPLEX) && A->hermitian == PETSC_BOOL3_TRUE)
+      for (PetscInt i = 0; i < ncols; i++) PetscCall(MatSetValue(B, row[i], r, PetscConj(vals[i]), INSERT_VALUES));
+    else PetscCall(MatSetValues(B, ncols, row, 1, &r, vals, INSERT_VALUES));
     PetscCall(MatRestoreRow(A, r, &ncols, &row, &vals));
   }
   PetscCall(MatRestoreRowUpperTriangular(A));
   PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
 
-  if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderReplace(A, &B));
-  } else {
-    *newmat = B;
-  }
+  if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, &B));
+  else *newmat = B;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -356,9 +350,8 @@ static PetscErrorCode MatSetValues_MPISBAIJ(Mat mat, PetscInt m, const PetscInt 
             else value = v[i + j * m];
           }
           MatSetValues_SeqSBAIJ_A_Private(row, col, value, addv, im[i], in[j]);
-        } else if (in[j] < 0) {
-          continue;
-        } else {
+        } else if (in[j] < 0) continue;
+        else {
           PetscCheck(in[j] < mat->cmap->N, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Column too large: col %" PetscInt_FMT " max %" PetscInt_FMT, in[j], mat->cmap->N - 1);
           /* off-diag entry (B) */
           if (mat->was_assembled == PETSC_TRUE) {
@@ -613,16 +606,11 @@ static PetscErrorCode MatSetValuesBlocked_MPISBAIJ(Mat mat, PetscInt m, const Pe
         }
         if (mat->structure_only == PETSC_FALSE) {
           /* If NumCol = 1 then a copy is not required */
-          if (roworiented == PETSC_TRUE && n == 1) {
-            barray = (MatScalar *)v + i * bs2;
-          } else if ((roworiented == PETSC_FALSE) && (m == 1)) {
-            barray = (MatScalar *)v + j * bs2;
-          } else { /* Here a copy is required */
-            if (roworiented == PETSC_TRUE) {
-              value = v + i * (stepval + bs) * bs + j * bs;
-            } else {
-              value = v + j * (stepval + bs) * bs + i * bs;
-            }
+          if (roworiented == PETSC_TRUE && n == 1) barray = (MatScalar *)v + i * bs2;
+          else if ((roworiented == PETSC_FALSE) && (m == 1)) barray = (MatScalar *)v + j * bs2;
+          else { /* Here a copy is required */
+            if (roworiented == PETSC_TRUE) value = v + i * (stepval + bs) * bs + j * bs;
+            else value = v + j * (stepval + bs) * bs + i * bs;
             for (ii = 0; ii < bs; ii++, value += stepval) {
               for (jj = 0; jj < bs; jj++) *barray++ = *value++;
             }
@@ -633,9 +621,8 @@ static PetscErrorCode MatSetValuesBlocked_MPISBAIJ(Mat mat, PetscInt m, const Pe
         if (in[j] >= cstart && in[j] < cend) {
           col = in[j] - cstart;
           PetscCall(MatSetValuesBlocked_SeqSBAIJ_Inlined(baij->A, row, col, barray, addv, im[i], in[j]));
-        } else if (in[j] < 0) {
-          continue;
-        } else {
+        } else if (in[j] < 0) continue;
+        else {
           PetscCheck(in[j] < baij->Nbs, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Block indexed column too large %" PetscInt_FMT " max %" PetscInt_FMT, in[j], baij->Nbs - 1);
           if (mat->was_assembled == PETSC_TRUE) {
             if (baij->colmap == NULL) PetscCall(MatCreateColmap_MPIBAIJ_Private(mat));
@@ -657,11 +644,8 @@ static PetscErrorCode MatSetValuesBlocked_MPISBAIJ(Mat mat, PetscInt m, const Pe
     } else {
       PetscCheck(mat->nooffprocentries == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Setting off process block indexed row %" PetscInt_FMT " even though MatSetOption(,MAT_NO_OFF_PROC_ENTRIES,PETSC_TRUE) was set", im[i]);
       if (baij->donotstash == PETSC_FALSE) {
-        if (roworiented == PETSC_TRUE) {
-          PetscCall(MatStashValuesRowBlocked_Private(&mat->bstash, im[i], n, in, v, m, n, i));
-        } else {
-          PetscCall(MatStashValuesColBlocked_Private(&mat->bstash, im[i], n, in, v, m, n, i));
-        }
+        if (roworiented == PETSC_TRUE) PetscCall(MatStashValuesRowBlocked_Private(&mat->bstash, im[i], n, in, v, m, n, i));
+        else PetscCall(MatStashValuesColBlocked_Private(&mat->bstash, im[i], n, in, v, m, n, i));
       }
     }
   }
@@ -714,9 +698,8 @@ static PetscErrorCode MatNorm_MPISBAIJ(Mat mat, NormType type, PetscReal *norm)
   PetscReal     sum[2];
 
   PetscFunctionBegin;
-  if (baij->size == 1) {
-    PetscCall(MatNorm(baij->A, type, norm));
-  } else {
+  if (baij->size == 1) PetscCall(MatNorm(baij->A, type, norm));
+  else {
     if (type == NORM_FROBENIUS) {
       PetscCall(MatNorm(baij->A, type, &sum[0]));
       sum[0] *= sum[0];
@@ -1254,11 +1237,8 @@ static PetscErrorCode ISEqual_private(IS isrow, IS iscol_local, PetscBool *flg)
   PetscCall(ISRestoreIndices(iscol_local, &ptr2));
   PetscCall(PetscFree(a1));
   PetscCall(PetscFree(a2));
-  if (nmatch < sz1) {
-    *flg = PETSC_FALSE;
-  } else {
-    *flg = PETSC_TRUE;
-  }
+  if (nmatch < sz1) *flg = PETSC_FALSE;
+  else *flg = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1470,11 +1450,8 @@ static PetscErrorCode MatTranspose_MPISBAIJ(Mat A, MatReuse reuse, Mat *B)
 {
   PetscFunctionBegin;
   if (reuse == MAT_REUSE_MATRIX) PetscCall(MatTransposeCheckNonzeroState_Private(A, *B));
-  if (reuse == MAT_INITIAL_MATRIX) {
-    PetscCall(MatDuplicate(A, MAT_COPY_VALUES, B));
-  } else if (reuse == MAT_REUSE_MATRIX) {
-    PetscCall(MatCopy(A, *B, SAME_NONZERO_PATTERN));
-  }
+  if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatDuplicate(A, MAT_COPY_VALUES, B));
+  else if (reuse == MAT_REUSE_MATRIX) PetscCall(MatCopy(A, *B, SAME_NONZERO_PATTERN));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3114,11 +3091,9 @@ static PetscErrorCode MatSOR_MPISBAIJ(Mat matin, Vec bb, PetscReal omega, MatSOR
       PetscUseTypeMethod(mat->A, sor, bb1, omega, SOR_SYMMETRIC_SWEEP, fshift, lits, lits, xx);
     }
     PetscCall(VecDestroy(&bb1));
-  } else if ((flag & SOR_LOCAL_FORWARD_SWEEP) && (its == 1) && (flag & SOR_ZERO_INITIAL_GUESS)) {
-    PetscUseTypeMethod(mat->A, sor, bb, omega, flag, fshift, lits, 1, xx);
-  } else if ((flag & SOR_LOCAL_BACKWARD_SWEEP) && (its == 1) && (flag & SOR_ZERO_INITIAL_GUESS)) {
-    PetscUseTypeMethod(mat->A, sor, bb, omega, flag, fshift, lits, 1, xx);
-  } else if (flag & SOR_EISENSTAT) {
+  } else if ((flag & SOR_LOCAL_FORWARD_SWEEP) && (its == 1) && (flag & SOR_ZERO_INITIAL_GUESS)) PetscUseTypeMethod(mat->A, sor, bb, omega, flag, fshift, lits, 1, xx);
+  else if ((flag & SOR_LOCAL_BACKWARD_SWEEP) && (its == 1) && (flag & SOR_ZERO_INITIAL_GUESS)) PetscUseTypeMethod(mat->A, sor, bb, omega, flag, fshift, lits, 1, xx);
+  else if (flag & SOR_EISENSTAT) {
     Vec                xx1;
     PetscBool          hasop;
     const PetscScalar *diag;

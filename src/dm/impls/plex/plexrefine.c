@@ -462,9 +462,7 @@ PetscErrorCode DMRefine_Plex(DM dm, MPI_Comm comm, DM *rdm)
     PetscCall(DMPlexGetSaveTransform(dm, &save));
     if (save == PETSC_TRUE) PetscCall(DMPlexSetTransform(*rdm, tr));
     PetscCall(DMPlexTransformDestroy(&tr));
-  } else {
-    PetscCall(DMPlexRefine_Internal(dm, NULL, NULL, NULL, rdm));
-  }
+  } else PetscCall(DMPlexRefine_Internal(dm, NULL, NULL, NULL, rdm));
   if (*rdm != NULL) {
     ((DM_Plex *)(*rdm)->data)->printFEM = ((DM_Plex *)dm->data)->printFEM;
     ((DM_Plex *)(*rdm)->data)->printL2  = ((DM_Plex *)dm->data)->printL2;

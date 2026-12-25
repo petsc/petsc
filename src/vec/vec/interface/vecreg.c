@@ -143,9 +143,7 @@ newvec:
     if (array != NULL) {                               /* record the old value if any before destroy */
       PetscCall(PetscMalloc1(vec->map->n, &oldValue)); /* no need to free since we'll drop it into vec */
       PetscCall(PetscArraycpy(oldValue, array, vec->map->n));
-    } else {
-      oldValue = NULL;
-    }
+    } else oldValue = NULL;
     PetscCall(VecRestoreArrayRead(vec, &array));
     PetscTryTypeMethod(vec, destroy);
     PetscCall(PetscMemzero(vec->ops, sizeof(struct _VecOps)));
@@ -156,9 +154,7 @@ newvec:
   if (vec->map->n < 0 && vec->map->N < 0) {
     vec->ops->create = r;
     vec->ops->load   = VecLoad_Default;
-  } else {
-    PetscCall((*r)(vec));
-  }
+  } else PetscCall((*r)(vec));
 
   /* drop in the old value */
   if (curType != NULL && vec->map->n) PetscCall(VecReplaceArray(vec, oldValue));
@@ -204,17 +200,11 @@ PetscErrorCode VecGetRootType_Private(Vec vec, VecType *vtype)
   PetscCall(PetscObjectTypeCompareAny((PetscObject)vec, &iship, VECHIP, VECMPIHIP, VECSEQHIP, ""));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)vec, &iskokkos, VECKOKKOS, VECMPIKOKKOS, VECSEQKOKKOS, ""));
   PetscCall(PetscObjectTypeCompareAny((PetscObject)vec, &isvcl, VECVIENNACL, VECMPIVIENNACL, VECSEQVIENNACL, ""));
-  if (iscuda == PETSC_TRUE) {
-    *vtype = VECCUDA;
-  } else if (iship == PETSC_TRUE) {
-    *vtype = VECHIP;
-  } else if (iskokkos == PETSC_TRUE) {
-    *vtype = VECKOKKOS;
-  } else if (isvcl == PETSC_TRUE) {
-    *vtype = VECVIENNACL;
-  } else {
-    *vtype = VECSTANDARD;
-  }
+  if (iscuda == PETSC_TRUE) *vtype = VECCUDA;
+  else if (iship == PETSC_TRUE) *vtype = VECHIP;
+  else if (iskokkos == PETSC_TRUE) *vtype = VECKOKKOS;
+  else if (isvcl == PETSC_TRUE) *vtype = VECVIENNACL;
+  else *vtype = VECSTANDARD;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

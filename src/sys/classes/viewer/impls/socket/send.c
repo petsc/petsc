@@ -433,9 +433,7 @@ PetscErrorCode PetscViewerSocketSetConnection(PetscViewer v, const char machine[
   if (machine == NULL) {
     PetscCall(PetscOptionsGetenv(PetscObjectComm((PetscObject)v), "PETSC_VIEWER_SOCKET_MACHINE", mach, sizeof(mach), &tflg));
     if (tflg == PETSC_FALSE) PetscCall(PetscGetHostName(mach, sizeof(mach)));
-  } else {
-    PetscCall(PetscStrncpy(mach, machine, sizeof(mach)));
-  }
+  } else PetscCall(PetscStrncpy(mach, machine, sizeof(mach)));
 
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)v), &rank));
   if (rank == 0) {

@@ -184,9 +184,7 @@ PetscErrorCode PetscVSNPrintf(char str[], size_t len, const char format[], size_
   if (newLength < sizeof(formatbuf)) {
     newformat = formatbuf;
     newLength = sizeof(formatbuf) - 1;
-  } else {
-    PetscCall(PetscMalloc1(newLength, &newformat));
-  }
+  } else PetscCall(PetscMalloc1(newLength, &newformat));
   PetscCall(PetscFormatConvert(format, newformat));
 #if PetscDefined(HAVE_VSNPRINTF)
   flen = vsnprintf(str, len, newformat, Argp);
@@ -216,9 +214,7 @@ PetscErrorCode PetscVSNPrintf(char str[], size_t len, const char format[], size_
               str[ncnt++] = str[cnt];
             }
           }
-        } else {
-          str[ncnt] = str[cnt];
-        }
+        } else str[ncnt] = str[cnt];
         ncnt++;
       }
       while (cnt < leng) {

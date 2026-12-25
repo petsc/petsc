@@ -169,15 +169,11 @@ PetscErrorCode MatEqual_SMF(Mat A, Mat B, PetscBool *flg)
   PetscCall(MatShellGetContext(B, &ctx2));
   PetscCall(ISEqual(ctx1->Rows, ctx2->Rows, &flg2));
   PetscCall(ISEqual(ctx1->Cols, ctx2->Cols, &flg3));
-  if (flg2 == PETSC_FALSE || flg3 == PETSC_FALSE) {
-    *flg = PETSC_FALSE;
-  } else {
+  if (flg2 == PETSC_FALSE || flg3 == PETSC_FALSE) *flg = PETSC_FALSE;
+  else {
     PetscCall(MatEqual(ctx1->A, ctx2->A, &flg1));
-    if (flg1 == PETSC_FALSE) {
-      *flg = PETSC_FALSE;
-    } else {
-      *flg = PETSC_TRUE;
-    }
+    if (flg1 == PETSC_FALSE) *flg = PETSC_FALSE;
+    else *flg = PETSC_TRUE;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -275,10 +271,8 @@ PetscErrorCode MatNorm_SMF(Mat mat, NormType type, PetscReal *norm)
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &ctx));
-  if (type == NORM_FROBENIUS) {
-    *norm = 1.0;
-  } else if (type == NORM_1 || type == NORM_INFINITY) {
-    *norm = 1.0;
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "No two norm");
+  if (type == NORM_FROBENIUS) *norm = 1.0;
+  else if (type == NORM_1 || type == NORM_INFINITY) *norm = 1.0;
+  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "No two norm");
   PetscFunctionReturn(PETSC_SUCCESS);
 }

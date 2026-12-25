@@ -217,9 +217,7 @@ static PetscErrorCode KSPSolve_MINRES(KSP ksp)
         ksp->reason = KSP_CONVERGED_NEG_CURVE;
         PetscCall(VecCopy(RN, X));
         break;
-      } else {
-        PetscCall(VecAXPBY(RN, -phi * cs, PetscSqr(sn), V));
-      }
+      } else PetscCall(VecAXPBY(RN, -phi * cs, PetscSqr(sn), V));
     }
 
     // Compute the current left plane rotation Q_k
@@ -301,11 +299,8 @@ static PetscErrorCode KSPSolve_MINRES(KSP ksp)
 
         PetscCall(VecMAXPY(W, nv, alphas, T));
       }
-      if (xnorm < minres->maxxnorm) {
-        PetscCall(VecAXPY(X, tau, W));
-      } else {
-        flag = 6;
-      }
+      if (xnorm < minres->maxxnorm) PetscCall(VecAXPY(X, tau, W));
+      else flag = 6;
     } else if (minres->qlp == PETSC_TRUE) { //MINRES-QLP updates
       QLPiter = QLPiter + 1;
       if (QLPiter == 1) {
@@ -509,9 +504,7 @@ static PetscErrorCode KSPSolve_MINRES_OLD(KSP ksp)
   if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, R)); /*     r <- b - A*x    */
     PetscCall(VecAYPX(R, -1.0, B));
-  } else {
-    PetscCall(VecCopy(B, R)); /*     r <- b (x is 0) */
-  }
+  } else PetscCall(VecCopy(B, R));    /*     r <- b (x is 0) */
   PetscCall(KSP_PCApply(ksp, R, Z));  /*     z  <- B*r       */
   PetscCall(VecNorm(Z, NORM_2, &np)); /*   np <- ||z||        */
   KSPCheckNorm(ksp, np);

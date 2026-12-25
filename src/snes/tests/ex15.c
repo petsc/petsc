@@ -237,11 +237,8 @@ static PetscErrorCode SetupPrimalProblem(DM dm, AppCtx *user)
   PetscCall(PetscDSGetWeakForm(ds, &wf));
   PetscCall(DMGetLabel(dm, "marker", &label));
   PetscCall(PetscDSSetResidual(ds, 0, f0_q, f1_q));
-  if (user->particleRHS == PETSC_TRUE) {
-    PetscCall(PetscDSSetResidual(ds, 1, f0_phi_backgroundCharge, NULL));
-  } else {
-    PetscCall(PetscDSSetResidual(ds, 1, f0_phi, NULL));
-  }
+  if (user->particleRHS == PETSC_TRUE) PetscCall(PetscDSSetResidual(ds, 1, f0_phi_backgroundCharge, NULL));
+  else PetscCall(PetscDSSetResidual(ds, 1, f0_phi, NULL));
   PetscCall(PetscDSSetJacobian(ds, 0, 0, g0_qq, NULL, NULL, NULL));
   PetscCall(PetscDSSetJacobian(ds, 0, 1, NULL, NULL, g2_qphi, NULL));
   PetscCall(PetscDSSetJacobian(ds, 1, 0, NULL, g1_phiq, NULL, NULL));
@@ -497,9 +494,7 @@ int main(int argc, char **argv)
 
     PetscCall(SNESSolve(snes, rho, u));
     PetscCall(DMRestoreGlobalVector(dm, &rho));
-  } else {
-    PetscCall(SNESSolve(snes, NULL, u));
-  }
+  } else PetscCall(SNESSolve(snes, NULL, u));
   PetscCall(VecDestroy(&u));
   PetscCall(SNESDestroy(&snes));
   PetscCall(DMDestroy(&dm));

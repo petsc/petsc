@@ -11,37 +11,27 @@ static PetscErrorCode PetscParallelSortInt_Bitonic_Merge(MPI_Comm comm, PetscMPI
   diff = rankEnd - rankStart;
   if (diff <= 0) PetscFunctionReturn(PETSC_SUCCESS);
   if (diff == 1) {
-    if (forward == PETSC_TRUE) {
-      PetscCall(PetscSortInt(n, keys));
-    } else {
-      PetscCall(PetscSortReverseInt(n, keys));
-    }
+    if (forward == PETSC_TRUE) PetscCall(PetscSortInt(n, keys));
+    else PetscCall(PetscSortReverseInt(n, keys));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   split = 1;
   while (2 * split < diff) split *= 2;
   mid = rankStart + split;
-  if (rank < mid) {
-    partner = rank + split;
-  } else {
-    partner = rank - split;
-  }
+  if (rank < mid) partner = rank + split;
+  else partner = rank - split;
   if (partner < rankEnd) {
     PetscMPIInt i;
 
     PetscCallMPI(MPI_Sendrecv(keys, n, MPIU_INT, partner, tag, buffer, n, MPIU_INT, partner, tag, comm, MPI_STATUS_IGNORE));
-    if ((rank < partner) == (forward == PETSC_TRUE)) {
+    if ((rank < partner) == (forward == PETSC_TRUE))
       for (i = 0; i < n; i++) keys[i] = (keys[i] <= buffer[i]) ? keys[i] : buffer[i];
-    } else {
+    else
       for (i = 0; i < n; i++) keys[i] = (keys[i] > buffer[i]) ? keys[i] : buffer[i];
-    }
   }
   /* divide and conquer */
-  if (rank < mid) {
-    PetscCall(PetscParallelSortInt_Bitonic_Merge(comm, tag, rankStart, mid, rank, n, keys, buffer, forward));
-  } else {
-    PetscCall(PetscParallelSortInt_Bitonic_Merge(comm, tag, mid, rankEnd, rank, n, keys, buffer, forward));
-  }
+  if (rank < mid) PetscCall(PetscParallelSortInt_Bitonic_Merge(comm, tag, rankStart, mid, rank, n, keys, buffer, forward));
+  else PetscCall(PetscParallelSortInt_Bitonic_Merge(comm, tag, mid, rankEnd, rank, n, keys, buffer, forward));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -54,20 +44,14 @@ static PetscErrorCode PetscParallelSortInt_Bitonic_Recursive(MPI_Comm comm, Pets
   diff = rankEnd - rankStart;
   if (diff <= 0) PetscFunctionReturn(PETSC_SUCCESS);
   if (diff == 1) {
-    if (forward == PETSC_TRUE) {
-      PetscCall(PetscSortInt(n, keys));
-    } else {
-      PetscCall(PetscSortReverseInt(n, keys));
-    }
+    if (forward == PETSC_TRUE) PetscCall(PetscSortInt(n, keys));
+    else PetscCall(PetscSortReverseInt(n, keys));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   mid = rankStart + diff / 2;
   /* divide and conquer */
-  if (rank < mid) {
-    PetscCall(PetscParallelSortInt_Bitonic_Recursive(comm, tag, rankStart, mid, rank, n, keys, buffer, (PetscBool)(forward == PETSC_FALSE)));
-  } else {
-    PetscCall(PetscParallelSortInt_Bitonic_Recursive(comm, tag, mid, rankEnd, rank, n, keys, buffer, forward));
-  }
+  if (rank < mid) PetscCall(PetscParallelSortInt_Bitonic_Recursive(comm, tag, rankStart, mid, rank, n, keys, buffer, (PetscBool)(forward == PETSC_FALSE)));
+  else PetscCall(PetscParallelSortInt_Bitonic_Recursive(comm, tag, mid, rankEnd, rank, n, keys, buffer, forward));
   /* bitonic merge */
   PetscCall(PetscParallelSortInt_Bitonic_Merge(comm, tag, rankStart, rankEnd, rank, n, keys, buffer, forward));
   PetscFunctionReturn(PETSC_SUCCESS);

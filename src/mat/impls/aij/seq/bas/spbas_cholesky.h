@@ -77,11 +77,8 @@ static PetscErrorCode spbas_cholesky_garbage_collect(spbas_matrix *result,      
   /* Count currently needed memory usage and future memory requirements
     (max, predicted)*/
   for (i = i_row; i < nrows; i++) {
-    if (!result->row_nnz[i]) {
-      max_need_extra += max_row_nnz[i];
-    } else {
-      need_already += max_row_nnz[i];
-    }
+    if (!result->row_nnz[i]) max_need_extra += max_row_nnz[i];
+    else need_already += max_row_nnz[i];
   }
 
   /* Make maximal and realistic memory requirement estimates */
@@ -100,15 +97,10 @@ static PetscErrorCode spbas_cholesky_garbage_collect(spbas_matrix *result,      
 
   /* Motivate dimension choice */
   PetscCall(PetscInfo(NULL, "   Allocating %" PetscInt_FMT " nonzeros: ", n_alloc)); /* checkbadSource \n */
-  if (n_alloc_max == n_alloc_est) {
-    PetscCall(PetscInfo(NULL, "this is the correct size\n"));
-  } else if (n_alloc_now >= n_alloc_est) {
-    PetscCall(PetscInfo(NULL, "the current size, which seems enough\n"));
-  } else if (n_alloc_max < n_alloc_est * (1 + xtra_perc / 100.0)) {
-    PetscCall(PetscInfo(NULL, "the maximum estimate\n"));
-  } else {
-    PetscCall(PetscInfo(NULL, "%6.2f %% more than the estimate\n", (double)xtra_perc));
-  }
+  if (n_alloc_max == n_alloc_est) PetscCall(PetscInfo(NULL, "this is the correct size\n"));
+  else if (n_alloc_now >= n_alloc_est) PetscCall(PetscInfo(NULL, "the current size, which seems enough\n"));
+  else if (n_alloc_max < n_alloc_est * (1 + xtra_perc / 100.0)) PetscCall(PetscInfo(NULL, "the maximum estimate\n"));
+  else PetscCall(PetscInfo(NULL, "%6.2f %% more than the estimate\n", (double)xtra_perc));
 
   /**********************************************************
   2. Rescue arrays which would be lost

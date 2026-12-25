@@ -109,9 +109,7 @@ static PetscErrorCode DMLabelMakeValid_Private(DMLabel label, PetscInt v)
   if (label->stratumSizes[v] > 0 && pointArray[label->stratumSizes[v] - 1] == pointArray[0] + label->stratumSizes[v] - 1) {
     PetscCall(ISCreateStride(PETSC_COMM_SELF, label->stratumSizes[v], pointArray[0], 1, &is));
     PetscCall(PetscFree(pointArray));
-  } else {
-    PetscCall(ISCreateGeneral(PETSC_COMM_SELF, label->stratumSizes[v], pointArray, PETSC_OWN_POINTER, &is));
-  }
+  } else PetscCall(ISCreateGeneral(PETSC_COMM_SELF, label->stratumSizes[v], pointArray, PETSC_OWN_POINTER, &is));
   PetscCall(ISSetInfo(is, IS_SORTED, IS_LOCAL, PETSC_TRUE, PETSC_TRUE));
   PetscCall(PetscObjectSetName((PetscObject)is, "indices"));
   label->points[v]  = is;
@@ -202,16 +200,13 @@ PetscErrorCode DMLabelLookupStratum(DMLabel label, PetscInt value, PetscInt *ind
         *index = v;
         break;
       }
-  } else {
-    PetscCall(PetscHMapIGet(label->hmap, value, index));
-  }
+  } else PetscCall(PetscHMapIGet(label->hmap, value, index));
   if (PetscDefined(USE_DEBUG) && label->readonly == PETSC_FALSE) { /* Check strata hash map consistency */
     PetscInt len, loc = -1;
     PetscCall(PetscHMapIGetSize(label->hmap, &len));
     PetscCheck(len == label->numStrata, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Inconsistent strata hash map size");
-    if (label->numStrata <= DMLABEL_LOOKUP_THRESHOLD) {
-      PetscCall(PetscHMapIGet(label->hmap, value, &loc));
-    } else {
+    if (label->numStrata <= DMLABEL_LOOKUP_THRESHOLD) PetscCall(PetscHMapIGet(label->hmap, value, &loc));
+    else {
       for (v = 0; v < label->numStrata; ++v)
         if (label->stratumValues[v] == value) {
           loc = v;
@@ -338,11 +333,8 @@ PetscErrorCode DMLabelGetStratumSize_Private(DMLabel label, PetscInt v, PetscInt
   PetscFunctionBegin;
   *size = 0;
   if (v < 0) PetscFunctionReturn(PETSC_SUCCESS);
-  if (label->readonly == PETSC_TRUE || label->validIS[v] == PETSC_TRUE) {
-    *size = label->stratumSizes[v];
-  } else {
-    PetscCall(PetscHSetIGetSize(label->ht[v], size));
-  }
+  if (label->readonly == PETSC_TRUE || label->validIS[v] == PETSC_TRUE) *size = label->stratumSizes[v];
+  else PetscCall(PetscHSetIGetSize(label->ht[v], size));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -988,9 +980,7 @@ PetscErrorCode DMLabelStratumHasPoint(DMLabel label, PetscInt value, PetscInt po
         PetscCall(ISLocate(is, point, &i));
         PetscCall(ISDestroy(&is));
         *contains = (PetscBool)(i >= 0);
-      } else {
-        PetscCall(PetscHSetIHas(label->ht[v], point, contains));
-      }
+      } else PetscCall(PetscHSetIHas(label->ht[v], point, contains));
     } else { // value is not present
       *contains = PETSC_FALSE;
     }
@@ -1429,11 +1419,8 @@ PetscErrorCode DMLabelGetNonEmptyStratumValuesIS(DMLabel label, IS *values)
     PetscCall(DMLabelGetStratumSize_Private(label, i, &n));
     if (n) valuesArr[j++] = label->stratumValues[i];
   }
-  if (j == label->numStrata) {
-    PetscCall(ISCreateGeneral(PETSC_COMM_SELF, label->numStrata, label->stratumValues, PETSC_USE_POINTER, values));
-  } else {
-    PetscCall(ISCreateGeneral(PETSC_COMM_SELF, j, valuesArr, PETSC_COPY_VALUES, values));
-  }
+  if (j == label->numStrata) PetscCall(ISCreateGeneral(PETSC_COMM_SELF, label->numStrata, label->stratumValues, PETSC_USE_POINTER, values));
+  else PetscCall(ISCreateGeneral(PETSC_COMM_SELF, j, valuesArr, PETSC_COPY_VALUES, values));
   PetscCall(PetscFree(valuesArr));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1785,9 +1772,7 @@ PetscErrorCode DMLabelClearStratum(DMLabel label, PetscInt value)
     PetscCall(ISCreateStride(PETSC_COMM_SELF, 0, 0, 1, &label->points[v]));
     PetscCall(PetscObjectSetName((PetscObject)label->points[v], "indices"));
     PetscCall(PetscObjectStateIncrease((PetscObject)label));
-  } else {
-    PetscCall(PetscHSetIClear(label->ht[v]));
-  }
+  } else PetscCall(PetscHSetIClear(label->ht[v]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1935,9 +1920,7 @@ PetscErrorCode DMLabelPermute(DMLabel label, IS permutation, DMLabel *labelNew)
     if (size > 0 && pointsNew[size - 1] == pointsNew[0] + size - 1) {
       PetscCall(ISCreateStride(PETSC_COMM_SELF, size, pointsNew[0], 1, &((*labelNew)->points[v])));
       PetscCall(PetscFree(pointsNew));
-    } else {
-      PetscCall(ISCreateGeneral(PETSC_COMM_SELF, size, pointsNew, PETSC_OWN_POINTER, &((*labelNew)->points[v])));
-    }
+    } else PetscCall(ISCreateGeneral(PETSC_COMM_SELF, size, pointsNew, PETSC_OWN_POINTER, &((*labelNew)->points[v])));
     PetscCall(PetscObjectSetName((PetscObject)((*labelNew)->points[v]), "indices"));
   }
   PetscCall(ISRestoreIndices(permutation, &perm));
@@ -2723,11 +2706,8 @@ PetscErrorCode PetscSectionCreateGlobalSectionLabel(PetscSection s, PetscSF sf, 
   if (nroots >= 0) {
     PetscCheck(nroots >= pEnd - pStart, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "PetscSF nroots %" PetscInt_FMT " < %" PetscInt_FMT " section size", nroots, pEnd - pStart);
     PetscCall(PetscCalloc1(nroots, &neg));
-    if (nroots > pEnd - pStart) {
-      PetscCall(PetscCalloc1(nroots, &tmpOff));
-    } else {
-      tmpOff = &(*gsection)->atlasDof[-pStart];
-    }
+    if (nroots > pEnd - pStart) PetscCall(PetscCalloc1(nroots, &tmpOff));
+    else tmpOff = &(*gsection)->atlasDof[-pStart];
   }
   /* Mark ghost points with negative dof */
   for (p = pStart; p < pEnd; ++p) {
@@ -2850,25 +2830,21 @@ static PetscErrorCode PetscSectionSymView_Label(PetscSectionSym sym, PetscViewer
         PetscCall(PetscObjectGetName((PetscObject)sl->label, &name));
         PetscCall(PetscViewerASCIIPrintf(viewer, "  Label '%s'\n", name));
       }
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "No label given\n"));
-    }
+    } else PetscCall(PetscViewerASCIIPrintf(viewer, "No label given\n"));
     PetscCall(PetscViewerASCIIPushTab(viewer));
     for (i = 0; i <= sl->numStrata; i++) {
       PetscInt value = i < sl->numStrata ? label->stratumValues[i] : label->defaultValue;
 
-      if (!(sl->perms[i] != NULL || sl->rots[i] != NULL)) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "Symmetry for stratum value %" PetscInt_FMT " (%" PetscInt_FMT " dofs per point): no symmetries\n", value, sl->sizes[i]));
-      } else {
+      if (!(sl->perms[i] != NULL || sl->rots[i] != NULL)) PetscCall(PetscViewerASCIIPrintf(viewer, "Symmetry for stratum value %" PetscInt_FMT " (%" PetscInt_FMT " dofs per point): no symmetries\n", value, sl->sizes[i]));
+      else {
         PetscCall(PetscViewerASCIIPrintf(viewer, "Symmetry for stratum value %" PetscInt_FMT " (%" PetscInt_FMT " dofs per point):\n", value, sl->sizes[i]));
         PetscCall(PetscViewerASCIIPushTab(viewer));
         PetscCall(PetscViewerASCIIPrintf(viewer, "Orientation range: [%" PetscInt_FMT ", %" PetscInt_FMT ")\n", sl->minMaxOrients[i][0], sl->minMaxOrients[i][1]));
         if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
           PetscCall(PetscViewerASCIIPushTab(viewer));
           for (j = sl->minMaxOrients[i][0]; j < sl->minMaxOrients[i][1]; j++) {
-            if (!((sl->perms[i] != NULL && sl->perms[i][j] != NULL) || (sl->rots[i] != NULL && sl->rots[i][j] != NULL))) {
-              PetscCall(PetscViewerASCIIPrintf(viewer, "Orientation %" PetscInt_FMT ": identity\n", j));
-            } else {
+            if (!((sl->perms[i] != NULL && sl->perms[i][j] != NULL) || (sl->rots[i] != NULL && sl->rots[i][j] != NULL))) PetscCall(PetscViewerASCIIPrintf(viewer, "Orientation %" PetscInt_FMT ": identity\n", j));
+            else {
               PetscInt tab;
 
               PetscCall(PetscViewerASCIIPrintf(viewer, "Orientation %" PetscInt_FMT ":\n", j));

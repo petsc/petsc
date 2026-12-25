@@ -136,12 +136,10 @@ int main(int argc, char **argv)
       PetscCall(DMNetworkGetVertexRange(networkdm, &vStart, &vEnd));
       for (PetscInt i = vStart; i < vEnd; i++) {
         PetscCall(DMNetworkAddComponent(networkdm, i, User.compkey_bus, &pfdata->bus[i - vStart], 2));
-        if (pfdata->bus[i - vStart].ngen) {
+        if (pfdata->bus[i - vStart].ngen)
           for (j = 0; j < pfdata->bus[i - vStart].ngen; j++) PetscCall(DMNetworkAddComponent(networkdm, i, User.compkey_gen, &pfdata->gen[genj++], 0));
-        }
-        if (pfdata->bus[i - vStart].nload) {
+        if (pfdata->bus[i - vStart].nload)
           for (j = 0; j < pfdata->bus[i - vStart].nload; j++) PetscCall(DMNetworkAddComponent(networkdm, i, User.compkey_load, &pfdata->load[loadj++], 0));
-        }
       }
     }
 

@@ -680,9 +680,8 @@ PETSC_INTERN PetscErrorCode MatLMVMApplyJ0InvTranspose(Mat B, Vec X, Vec Y)
 PETSC_INTERN PetscErrorCode MatLMVMApplyJ0InvHermitianTranspose(Mat B, Vec X, Vec Y)
 {
   PetscFunctionBegin;
-  if (!PetscDefined(USE_COMPLEX)) {
-    PetscCall(MatLMVMApplyJ0InvTranspose(B, X, Y));
-  } else {
+  if (!PetscDefined(USE_COMPLEX)) PetscCall(MatLMVMApplyJ0InvTranspose(B, X, Y));
+  else {
     Vec X_conj;
 
     PetscCall(VecDuplicate(X, &X_conj));
@@ -1149,15 +1148,12 @@ PETSC_INTERN PetscErrorCode MatLMVMBasisRestoreVecRead(Mat B, MatLMVMBasisType t
   case LMBASIS_H0Y:
     // if B_0 = gamma * I, do not actually compute these bases
     PetscCall(MatLMVMGetJ0Scalar(B, &is_scalar, &scale_));
-    if (is_scalar == PETSC_TRUE) {
-      PetscCall(LMBasisRestoreVecRead(lmvm->basis[type == LMBASIS_B0S ? LMBASIS_S : LMBASIS_Y], i, y));
-    } else if (lmvm->do_not_cache_J0_products == PETSC_TRUE) {
+    if (is_scalar == PETSC_TRUE) PetscCall(LMBasisRestoreVecRead(lmvm->basis[type == LMBASIS_B0S ? LMBASIS_S : LMBASIS_Y], i, y));
+    else if (lmvm->do_not_cache_J0_products == PETSC_TRUE) {
       LMBasis size_basis = lmvm->basis[MatLMVMBasisSizeOf(type)];
 
       PetscCall(LMBasisRestoreWorkVec(size_basis, y));
-    } else {
-      PetscCall(LMBasisRestoreVecRead(lmvm->basis[type], i, y));
-    }
+    } else PetscCall(LMBasisRestoreVecRead(lmvm->basis[type], i, y));
     break;
   default:
     SETERRQ(PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONG, "MatLMVMBasisRestoreVecRead() is only for LMBASIS_B0S and LMBASIS_H0Y.  Use MatLMVMGetUpdatedBasis() and LMBasisRestoreVecRead().");

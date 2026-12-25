@@ -45,9 +45,7 @@ static PetscErrorCode pounders_feval(Tao tao, Vec x, Vec F, PetscReal *fsum)
       PetscCall(VecGetValues(F, 1, &col, &fc));
       *fsum += tao->res_weights_w[i] * fc * fr;
     }
-  } else {
-    PetscCall(VecDot(F, F, fsum));
-  }
+  } else PetscCall(VecDot(F, F, fsum));
   PetscCall(PetscInfo(tao, "Least-squares residual norm: %20.19e\n", (double)*fsum));
   PetscCheck(PetscIsInfOrNanReal(*fsum) == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_USER, "User provided compute function generated infinity or NaN");
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -133,9 +131,7 @@ static PetscErrorCode gqtwrap(Tao tao, PetscReal *gnorm, PetscReal *qmin)
       PetscCall(PetscInfo(tao, "subproblem solution > upper bound\n"));
       tao->reason = TAO_DIVERGED_TR_REDUCTION;
     }
-  } else {
-    PetscCall(gqt(mfqP->n, mfqP->Hres, mfqP->n, mfqP->Gres, 1.0, mfqP->gqt_rtol, atol, mfqP->gqt_maxits, gnorm, qmin, mfqP->Xsubproblem, &info, &its, mfqP->work, mfqP->work2, mfqP->work3));
-  }
+  } else PetscCall(gqt(mfqP->n, mfqP->Hres, mfqP->n, mfqP->Gres, 1.0, mfqP->gqt_rtol, atol, mfqP->gqt_maxits, gnorm, qmin, mfqP->Xsubproblem, &info, &its, mfqP->work, mfqP->work2, mfqP->work3));
   *qmin *= -1;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -495,9 +491,8 @@ static PetscErrorCode modelimprove(Tao tao, TAO_POUNDERS *mfqP, PetscInt addallp
 
   for (i = mfqP->nmodelpoints; i < mfqP->n; i++) {
     PetscCallBLAS("BLASdot", dp = BLASdot_(&blasn, &mfqP->Q_tmp[i * mfqP->npmax], &blas1, mfqP->Gres, &blas1));
-    if (dp > 0.0) { /* Model says use the other direction! */
+    if (dp > 0.0) /* Model says use the other direction! */
       for (j = 0; j < mfqP->n; j++) mfqP->Q_tmp[i * mfqP->npmax + j] *= -1;
-    }
     /* mfqP->work[i] = Cres+Modeld(i,:)*(Gres+.5*Hres*Modeld(i,:)') */
     for (j = 0; j < mfqP->n; j++) mfqP->work2[j] = mfqP->Gres[j];
     PetscCallBLAS("BLASgemv", BLASgemv_("N", &blasn, &blasn, &half, mfqP->Hres, &blasn, &mfqP->Q_tmp[i * mfqP->npmax], &blas1, &one, mfqP->work2, &blas1));
@@ -807,20 +802,16 @@ static PetscErrorCode TaoSolve_POUNDERS(Tao tao)
     normxsp  = 0;
     for (i = 0; i < mfqP->n; i++) normxsp += mfqP->Xsubproblem[i] * mfqP->Xsubproblem[i];
     normxsp = PetscSqrtReal(normxsp);
-    if (rho >= mfqP->eta1 && normxsp > 0.5 * mfqP->delta) {
-      mfqP->delta = PetscMin(mfqP->delta * mfqP->gamma1, mfqP->deltamax);
-    } else if (valid == PETSC_TRUE) {
-      mfqP->delta = PetscMax(mfqP->delta * mfqP->gamma0, mfqP->deltamin);
-    }
+    if (rho >= mfqP->eta1 && normxsp > 0.5 * mfqP->delta) mfqP->delta = PetscMin(mfqP->delta * mfqP->gamma1, mfqP->deltamax);
+    else if (valid == PETSC_TRUE) mfqP->delta = PetscMax(mfqP->delta * mfqP->gamma0, mfqP->deltamin);
 
     /* Compute the next interpolation set */
     mfqP->q_is_I       = 1;
     mfqP->nmodelpoints = 0;
     PetscCall(PetscInfo(tao, "Affine Points: xmin = %20.19e, c1 = %20.19e\n", (double)*mfqP->xmin, (double)mfqP->c1));
     PetscCall(affpoints(mfqP, mfqP->xmin, mfqP->c1));
-    if (mfqP->nmodelpoints == mfqP->n) {
-      valid = PETSC_TRUE;
-    } else {
+    if (mfqP->nmodelpoints == mfqP->n) valid = PETSC_TRUE;
+    else {
       valid = PETSC_FALSE;
       PetscCall(PetscInfo(tao, "Affine Points: xmin = %20.19e, c2 = %20.19e\n", (double)*mfqP->xmin, (double)mfqP->c2));
       PetscCall(affpoints(mfqP, mfqP->xmin, mfqP->c2));
@@ -879,18 +870,12 @@ static PetscErrorCode TaoSolve_POUNDERS(Tao tao)
     PetscCall(TaoMonitor(tao, tao->niter, minnorm, gnorm, 0.0, step));
     PetscUseTypeMethod(tao, convergencetest, tao->cnvP);
     /* test for repeated model */
-    if (mfqP->nmodelpoints == mfqP->last_nmodelpoints) {
-      same = PETSC_TRUE;
-    } else {
-      same = PETSC_FALSE;
-    }
+    if (mfqP->nmodelpoints == mfqP->last_nmodelpoints) same = PETSC_TRUE;
+    else same = PETSC_FALSE;
     for (i = 0; i < mfqP->nmodelpoints; i++) {
       if (same == PETSC_TRUE) {
-        if (mfqP->model_indices[i] == mfqP->last_model_indices[i]) {
-          same = PETSC_TRUE;
-        } else {
-          same = PETSC_FALSE;
-        }
+        if (mfqP->model_indices[i] == mfqP->last_model_indices[i]) same = PETSC_TRUE;
+        else same = PETSC_FALSE;
       }
       mfqP->last_model_indices[i] = mfqP->model_indices[i];
     }
@@ -969,11 +954,8 @@ static PetscErrorCode TaoSetUp_POUNDERS(Tao tao)
   PetscCall(PetscMalloc1(mfqP->m * mfqP->m, &mfqP->w));
   for (PetscInt i = 0; i < mfqP->m; i++) {
     for (PetscInt j = 0; j < mfqP->m; j++) {
-      if (i == j) {
-        mfqP->w[i + mfqP->m * j] = 1.0;
-      } else {
-        mfqP->w[i + mfqP->m * j] = 0.0;
-      }
+      if (i == j) mfqP->w[i + mfqP->m * j] = 1.0;
+      else mfqP->w[i + mfqP->m * j] = 0.0;
     }
   }
   for (PetscInt i = 0; i < PetscMax(mfqP->m, mfqP->n); i++) mfqP->indices[i] = i;
@@ -1122,11 +1104,8 @@ static PetscErrorCode TaoView_POUNDERS(Tao tao, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "initial delta: %g\n", (double)mfqP->delta0));
     PetscCall(PetscViewerASCIIPrintf(viewer, "final delta: %g\n", (double)mfqP->delta));
     PetscCall(PetscViewerASCIIPrintf(viewer, "model points: %" PetscInt_FMT "\n", mfqP->nmodelpoints));
-    if (mfqP->usegqt == PETSC_TRUE) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "subproblem solver: gqt\n"));
-    } else {
-      PetscCall(TaoView(mfqP->subtao, viewer));
-    }
+    if (mfqP->usegqt == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "subproblem solver: gqt\n"));
+    else PetscCall(TaoView(mfqP->subtao, viewer));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

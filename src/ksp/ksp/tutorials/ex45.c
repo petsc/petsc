@@ -94,11 +94,8 @@ PetscErrorCode ComputeRHS(KSP ksp, Vec b, PetscCtx ctx)
   for (k = zs; k < zs + zm; k++) {
     for (j = ys; j < ys + ym; j++) {
       for (i = xs; i < xs + xm; i++) {
-        if (i == 0 || j == 0 || k == 0 || i == mx - 1 || j == my - 1 || k == mz - 1) {
-          barray[k][j][i] = 2.0 * (HxHydHz + HxHzdHy + HyHzdHx);
-        } else {
-          barray[k][j][i] = Hx * Hy * Hz;
-        }
+        if (i == 0 || j == 0 || k == 0 || i == mx - 1 || j == my - 1 || k == mz - 1) barray[k][j][i] = 2.0 * (HxHydHz + HxHzdHy + HyHzdHx);
+        else barray[k][j][i] = Hx * Hy * Hz;
       }
     }
   }

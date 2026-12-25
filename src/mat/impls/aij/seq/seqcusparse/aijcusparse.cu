@@ -545,9 +545,7 @@ static PetscErrorCode MatSolve_SeqAIJCUSPARSE_Cholesky(Mat A, Vec b, Vec x)
     if (fs->rpermIndices != nullptr) {
       PetscCallThrust(thrust::copy(thrust::cuda::par.on(stream), thrust::make_permutation_iterator(bGPU, fs->rpermIndices->begin()), thrust::make_permutation_iterator(bGPU, fs->rpermIndices->end()), thrust::device_pointer_cast(fs->X)));
       PetscCallCUSPARSE(cusparseDnVecSetValues(fs->dnVecDescr_X, fs->X));
-    } else {
-      PetscCallCUSPARSE(cusparseDnVecSetValues(fs->dnVecDescr_X, (void *)barray));
-    }
+    } else PetscCallCUSPARSE(cusparseDnVecSetValues(fs->dnVecDescr_X, (void *)barray));
 
     // Solve Ut Y = X
     PetscCallCUSPARSE(cusparseDnVecSetValues(fs->dnVecDescr_Y, fs->Y));
@@ -565,9 +563,7 @@ static PetscErrorCode MatSolve_SeqAIJCUSPARSE_Cholesky(Mat A, Vec b, Vec x)
     // Solve U X = Y
     if (fs->cpermIndices != nullptr) { // if need to permute, we need to use the intermediate buffer X
       PetscCallCUSPARSE(cusparseDnVecSetValues(fs->dnVecDescr_X, fs->X));
-    } else {
-      PetscCallCUSPARSE(cusparseDnVecSetValues(fs->dnVecDescr_X, xarray));
-    }
+    } else PetscCallCUSPARSE(cusparseDnVecSetValues(fs->dnVecDescr_X, xarray));
     PetscCallCUSPARSE(cusparseSpSV_solve(handle, CUSPARSE_OPERATION_NON_TRANSPOSE, &PETSC_CUSPARSE_ONE, fs->spMatDescr_U, fs->dnVecDescr_Y, fs->dnVecDescr_X, cusparse_scalartype, alg, fs->spsvDescr_U));
 
     // Reorder X with the column permutation if needed, and put the result back to x
@@ -796,9 +792,7 @@ static PetscErrorCode MatSolve_SeqAIJCUSPARSE_LU(Mat A, Vec b, Vec x)
     if (fs->rpermIndices != nullptr) {
       PetscCallThrust(thrust::copy(thrust::cuda::par.on(stream), thrust::make_permutation_iterator(bGPU, fs->rpermIndices->begin()), thrust::make_permutation_iterator(bGPU, fs->rpermIndices->end()), thrust::device_pointer_cast(fs->X)));
       PetscCallCUSPARSE(cusparseDnVecSetValues(fs->dnVecDescr_X, fs->X));
-    } else {
-      PetscCallCUSPARSE(cusparseDnVecSetValues(fs->dnVecDescr_X, (void *)barray));
-    }
+    } else PetscCallCUSPARSE(cusparseDnVecSetValues(fs->dnVecDescr_X, (void *)barray));
 
     // Solve L Y = X
     PetscCallCUSPARSE(cusparseDnVecSetValues(fs->dnVecDescr_Y, fs->Y));
@@ -806,11 +800,8 @@ static PetscErrorCode MatSolve_SeqAIJCUSPARSE_LU(Mat A, Vec b, Vec x)
     PetscCallCUSPARSE(cusparseSpSV_solve(handle, op, &PETSC_CUSPARSE_ONE, fs->spMatDescr_L, fs->dnVecDescr_X, fs->dnVecDescr_Y, cusparse_scalartype, alg, fs->spsvDescr_L));
 
     // Solve U X = Y
-    if (fs->cpermIndices != nullptr) {
-      PetscCallCUSPARSE(cusparseDnVecSetValues(fs->dnVecDescr_X, fs->X));
-    } else {
-      PetscCallCUSPARSE(cusparseDnVecSetValues(fs->dnVecDescr_X, xarray));
-    }
+    if (fs->cpermIndices != nullptr) PetscCallCUSPARSE(cusparseDnVecSetValues(fs->dnVecDescr_X, fs->X));
+    else PetscCallCUSPARSE(cusparseDnVecSetValues(fs->dnVecDescr_X, xarray));
     PetscCallCUSPARSE(cusparseSpSV_solve(handle, op, &PETSC_CUSPARSE_ONE, fs->spMatDescr_U, fs->dnVecDescr_Y, fs->dnVecDescr_X, cusparse_scalartype, alg, fs->spsvDescr_U));
 
     // Reorder X with the column permutation if needed, and put the result back to x
@@ -876,9 +867,7 @@ static PetscErrorCode MatSolveTranspose_SeqAIJCUSPARSE_LU(Mat A, Vec b, Vec x)
     if (fs->rpermIndices != nullptr) {
       PetscCallThrust(thrust::copy(thrust::cuda::par.on(stream), thrust::make_permutation_iterator(bGPU, fs->rpermIndices->begin()), thrust::make_permutation_iterator(bGPU, fs->rpermIndices->end()), thrust::device_pointer_cast(fs->X)));
       PetscCallCUSPARSE(cusparseDnVecSetValues(fs->dnVecDescr_X, fs->X));
-    } else {
-      PetscCallCUSPARSE(cusparseDnVecSetValues(fs->dnVecDescr_X, (void *)barray));
-    }
+    } else PetscCallCUSPARSE(cusparseDnVecSetValues(fs->dnVecDescr_X, (void *)barray));
 
     // Solve Ut Y = X
     PetscCallCUSPARSE(cusparseDnVecSetValues(fs->dnVecDescr_Y, fs->Y));
@@ -887,9 +876,7 @@ static PetscErrorCode MatSolveTranspose_SeqAIJCUSPARSE_LU(Mat A, Vec b, Vec x)
     // Solve Lt X = Y
     if (fs->cpermIndices != nullptr) { // if need to permute, we need to use the intermediate buffer X
       PetscCallCUSPARSE(cusparseDnVecSetValues(fs->dnVecDescr_X, fs->X));
-    } else {
-      PetscCallCUSPARSE(cusparseDnVecSetValues(fs->dnVecDescr_X, xarray));
-    }
+    } else PetscCallCUSPARSE(cusparseDnVecSetValues(fs->dnVecDescr_X, xarray));
     PetscCallCUSPARSE(cusparseSpSV_solve(handle, opA, &PETSC_CUSPARSE_ONE, fs->spMatDescr_L, fs->dnVecDescr_Y, fs->dnVecDescr_X, cusparse_scalartype, alg, fs->spsvDescr_Lt));
 
     // Reorder X with the column permutation if needed, and put the result back to x
@@ -1457,9 +1444,8 @@ static PetscErrorCode MatILUFactorSymbolic_SeqAIJCUSPARSE(Mat B, Mat A, IS isrow
     PetscCall(ISIdentity(isrow, &row_identity));
     PetscCall(ISIdentity(iscol, &col_identity));
   }
-  if (!info->levels && row_identity == PETSC_TRUE && col_identity == PETSC_TRUE) {
-    PetscCall(MatILUFactorSymbolic_SeqAIJCUSPARSE_ILU0(B, A, isrow, iscol, info));
-  } else {
+  if (!info->levels && row_identity == PETSC_TRUE && col_identity == PETSC_TRUE) PetscCall(MatILUFactorSymbolic_SeqAIJCUSPARSE_ILU0(B, A, isrow, iscol, info));
+  else {
     PetscCall(MatSeqAIJCUSPARSETriFactors_Reset(&cusparseTriFactors));
     PetscCall(MatILUFactorSymbolic_SeqAIJ(B, A, isrow, iscol, info));
     B->ops->lufactornumeric = MatLUFactorNumeric_SeqAIJCUSPARSE;
@@ -1474,9 +1460,8 @@ static PetscErrorCode MatICCFactorSymbolic_SeqAIJCUSPARSE(Mat B, Mat A, IS perm,
   PetscFunctionBegin;
   PetscBool perm_identity = PETSC_FALSE;
   if (info->factoronhost == PETSC_FALSE) PetscCall(ISIdentity(perm, &perm_identity));
-  if (!info->levels && perm_identity == PETSC_TRUE) {
-    PetscCall(MatICCFactorSymbolic_SeqAIJCUSPARSE_ICC0(B, A, perm, info));
-  } else {
+  if (!info->levels && perm_identity == PETSC_TRUE) PetscCall(MatICCFactorSymbolic_SeqAIJCUSPARSE_ICC0(B, A, perm, info));
+  else {
     PetscCall(MatSeqAIJCUSPARSETriFactors_Reset(&cusparseTriFactors));
     PetscCall(MatICCFactorSymbolic_SeqAIJ(B, A, perm, info));
     B->ops->choleskyfactornumeric = MatCholeskyFactorNumeric_SeqAIJCUSPARSE;
@@ -2013,9 +1998,7 @@ static PetscErrorCode MatProductNumeric_SeqAIJCUSPARSE_SeqDENSECUDA(Mat C)
     } else if (product->type == MATPRODUCT_PtAP) {
       PetscCall(MatDenseRestoreArrayWriteAndMemType(mmdata->X, &carray));
       PetscCall(MatMatMultNumeric_SeqDenseCUDA_SeqDenseCUDA_Internal(B, mmdata->X, C, PETSC_TRUE, PETSC_FALSE));
-    } else {
-      PetscCall(MatDenseRestoreArrayWriteAndMemType(C, &carray));
-    }
+    } else PetscCall(MatDenseRestoreArrayWriteAndMemType(C, &carray));
     if (mmdata->cisdense == PETSC_TRUE) PetscCall(MatConvert(C, MATSEQDENSE, MAT_INPLACE_MATRIX, &C));
     if (biscuda == PETSC_FALSE) PetscCall(MatConvert(B, MATSEQDENSE, MAT_INPLACE_MATRIX, &B));
     PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
@@ -2091,9 +2074,7 @@ static PetscErrorCode MatProductSymbolic_SeqAIJCUSPARSE_SeqDENSECUDA(Mat C)
     PetscCall(MatSetType(mmdata->X, MATSEQDENSECUDA));
     if (product->type == MATPRODUCT_RARt) { /* do not preallocate, since the first call to MatDenseCUDAGetArray will preallocate on the GPU for us */
       PetscCall(MatSetSizes(mmdata->X, A->rmap->n, B->rmap->n, A->rmap->n, B->rmap->n));
-    } else {
-      PetscCall(MatSetSizes(mmdata->X, A->rmap->n, B->cmap->n, A->rmap->n, B->cmap->n));
-    }
+    } else PetscCall(MatSetSizes(mmdata->X, A->rmap->n, B->cmap->n, A->rmap->n, B->cmap->n));
   }
   C->product->data    = mmdata;
   C->product->destroy = MatProductCtxDestroy_MatMatCusparse;
@@ -2595,11 +2576,8 @@ static PetscErrorCode MatProductSetFromOptions_SeqAIJCUSPARSE(Mat mat)
     case MATPRODUCT_ABt:
     case MATPRODUCT_PtAP:
     case MATPRODUCT_RARt:
-      if (product->A->boundtocpu == PETSC_TRUE) {
-        PetscCall(MatProductSetFromOptions_SeqAIJ_SeqDense(mat));
-      } else {
-        mat->ops->productsymbolic = MatProductSymbolic_SeqAIJCUSPARSE_SeqDENSECUDA;
-      }
+      if (product->A->boundtocpu == PETSC_TRUE) PetscCall(MatProductSetFromOptions_SeqAIJ_SeqDense(mat));
+      else mat->ops->productsymbolic = MatProductSymbolic_SeqAIJCUSPARSE_SeqDENSECUDA;
       break;
     case MATPRODUCT_ABC:
       mat->ops->productsymbolic = MatProductSymbolic_ABC_Basic;
@@ -2804,9 +2782,7 @@ static PetscErrorCode MatMultAddKernel_SeqAIJCUSPARSE(Mat A, Vec xx, Vec yy, Vec
           ScatterAdd<<<(int)((n + 255) / 256), 256, 0, stream>>>(n, matstruct->cprowIndices->data().get(), cusparsestruct->workVector->data().get(), zarray);
           PetscCall(PetscLogGpuTimeEnd());
         }
-      } else {
-        if (yy != nullptr && yy != zz) PetscCall(VecSeq_CUDA::AXPY(zz, 1.0, yy)); /* zz += yy */
-      }
+      } else if (yy != nullptr && yy != zz) PetscCall(VecSeq_CUDA::AXPY(zz, 1.0, yy)); /* zz += yy */
       PetscCall(VecCUDARestoreArrayRead(xx, (const PetscScalar **)&xarray));
       if (yy == zz) PetscCall(VecCUDARestoreArray(zz, &zarray));
       else PetscCall(VecCUDARestoreArrayWrite(zz, &zarray));
@@ -3081,11 +3057,8 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqAIJCUSPARSE(Mat A, MatType, Mat
 
   PetscFunctionBegin;
   PetscCall(PetscDeviceInitialize(PETSC_DEVICE_CUDA)); /* first use of CUSPARSE may be via MatConvert */
-  if (reuse == MAT_INITIAL_MATRIX) {
-    PetscCall(MatDuplicate(A, MAT_COPY_VALUES, newmat));
-  } else if (reuse == MAT_REUSE_MATRIX) {
-    PetscCall(MatCopy(A, *newmat, SAME_NONZERO_PATTERN));
-  }
+  if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatDuplicate(A, MAT_COPY_VALUES, newmat));
+  else if (reuse == MAT_REUSE_MATRIX) PetscCall(MatCopy(A, *newmat, SAME_NONZERO_PATTERN));
   B = *newmat;
 
   PetscCall(PetscFree(B->defaultvectype));

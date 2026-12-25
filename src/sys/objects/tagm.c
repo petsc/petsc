@@ -127,9 +127,7 @@ PetscErrorCode PetscCommGetComm(MPI_Comm comm_in, MPI_Comm *comm_out)
     counter->comms = pcomms->next;
     PetscCall(PetscFree(pcomms));
     PetscCall(PetscInfo(NULL, "Reusing a communicator %ld %ld\n", (long)comm_in, (long)*comm_out));
-  } else {
-    PetscCallMPI(MPI_Comm_dup(comm_in, comm_out));
-  }
+  } else PetscCallMPI(MPI_Comm_dup(comm_in, comm_out));
   PetscCall(PetscSpinlockUnlock(&PetscCommSpinLock));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -163,11 +161,8 @@ PetscErrorCode PetscCommRestoreComm(MPI_Comm comm_in, MPI_Comm *comm_out)
   ncomm->next = NULL;
   pcomms      = counter->comms;
   while (pcomms != NULL && pcomms->next != NULL) pcomms = pcomms->next;
-  if (pcomms != NULL) {
-    pcomms->next = ncomm;
-  } else {
-    counter->comms = ncomm;
-  }
+  if (pcomms != NULL) pcomms->next = ncomm;
+  else counter->comms = ncomm;
   *comm_out = 0;
   PetscCall(PetscSpinlockUnlock(&PetscCommSpinLock));
   PetscFunctionReturn(PETSC_SUCCESS);

@@ -28,9 +28,8 @@ static PetscErrorCode estsv(PetscInt n, PetscReal *r, PetscInt ldr, PetscReal *s
       }
 
       /* Determine the two possible choices of y[i] */
-      if (r[i + ldr * i] == 0.0) {
-        w = wm = 1.0;
-      } else {
+      if (r[i + ldr * i] == 0.0) w = wm = 1.0;
+      else {
         w  = (e - z[i]) / r[i + ldr * i];
         wm = -(e + z[i]) / r[i + ldr * i];
       }
@@ -62,11 +61,8 @@ static PetscErrorCode estsv(PetscInt n, PetscReal *r, PetscInt ldr, PetscReal *s
         PetscCallBLAS("BLASscal", BLASscal_(&blasn, &temp, z, &blas1));
         ynorm *= temp;
       }
-      if (r[j + ldr * j] == 0) {
-        z[j] = 1.0;
-      } else {
-        z[j] = z[j] / r[j + ldr * j];
-      }
+      if (r[j + ldr * j] == 0) z[j] = 1.0;
+      else z[j] = z[j] / r[j + ldr * j];
       temp = -z[j];
       PetscCall(PetscBLASIntCast(j, &blasj));
       PetscCallBLAS("BLASaxpy", BLASaxpy_(&blasj, &temp, &r[0 + ldr * j], &blas1, z, &blas1));
@@ -327,17 +323,13 @@ PetscErrorCode gqt(PetscInt n, PetscReal *a, PetscInt lda, PetscReal *b, PetscRe
         rznorm = PetscAbs(alpha) * rznorm;
         if ((rznorm * rznorm + par * xnorm * xnorm) / delta2 <= par) rednc = 1;
         /* Test for convergence */
-        if (p5 * rznorm * rznorm / delta2 <= rtol * (1.0 - p5 * rtol) * (par + rxnorm * rxnorm / delta2)) {
-          info = 1;
-        } else if (info == 0 && (p5 * (par + rxnorm * rxnorm / delta2) <= atol / delta2)) {
-          info = 2;
-        }
+        if (p5 * rznorm * rznorm / delta2 <= rtol * (1.0 - p5 * rtol) * (par + rxnorm * rxnorm / delta2)) info = 1;
+        else if (info == 0 && (p5 * (par + rxnorm * rxnorm / delta2) <= atol / delta2)) info = 2;
       }
 
       /* Compute the Newton correction parc to par. */
-      if (xnorm == 0) {
-        parc = -par;
-      } else {
+      if (xnorm == 0) parc = -par;
+      else {
         PetscCallBLAS("BLAScopy", BLAScopy_(&blasn, x, &blas1, wa2, &blas1));
         temp = 1.0 / xnorm;
         PetscCallBLAS("BLASscal", BLASscal_(&blasn, &temp, wa2, &blas1));
@@ -347,11 +339,8 @@ PetscErrorCode gqt(PetscInt n, PetscReal *a, PetscInt lda, PetscReal *b, PetscRe
       }
 
       /* update parl or paru */
-      if (xnorm > delta) {
-        parl = PetscMax(parl, par);
-      } else if (xnorm < delta) {
-        paru = PetscMin(paru, par);
-      }
+      if (xnorm > delta) parl = PetscMax(parl, par);
+      else if (xnorm < delta) paru = PetscMin(paru, par);
     } else {
       /* Case 2: A + par*I is not pos. def. */
 

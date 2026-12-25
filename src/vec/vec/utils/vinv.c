@@ -567,9 +567,9 @@ PetscErrorCode VecStrideMaxAll(Vec v, PetscInt idex[], PetscReal nrm[])
   PetscCheck(bs <= 128, comm, PETSC_ERR_SUP, "Currently supports only blocksize up to 128");
   PetscCall(PetscMPIIntCast(bs, &ibs));
 
-  if (!n) {
+  if (!n)
     for (j = 0; j < bs; j++) nrm[j] = PETSC_MIN_REAL;
-  } else {
+  else {
     for (j = 0; j < bs; j++) nrm[j] = PetscRealPart(x[j]);
 
     for (i = bs; i < n; i += bs) {
@@ -628,9 +628,9 @@ PetscErrorCode VecStrideMinAll(Vec v, PetscInt idex[], PetscReal nrm[])
   PetscCheck(bs <= 128, comm, PETSC_ERR_SUP, "Currently supports only blocksize up to 128");
   PetscCall(PetscMPIIntCast(bs, &ibs));
 
-  if (!n) {
+  if (!n)
     for (j = 0; j < bs; j++) nrm[j] = PETSC_MAX_REAL;
-  } else {
+  else {
     for (j = 0; j < bs; j++) nrm[j] = PetscRealPart(x[j]);
 
     for (i = bs; i < n; i += bs) {
@@ -1057,9 +1057,9 @@ PetscErrorCode VecStrideGather_Default(Vec v, PetscInt start, Vec s, InsertMode 
   x += start;
   n = n / bs;
 
-  if (addv == INSERT_VALUES) {
+  if (addv == INSERT_VALUES)
     for (i = 0; i < n; i++) y[i] = x[bs * i];
-  } else if (addv == ADD_VALUES) {
+  else if (addv == ADD_VALUES) {
     for (i = 0; i < n; i++) y[i] += x[bs * i];
 #if !PetscDefined(USE_COMPLEX)
   } else if (addv == MAX_VALUES) {
@@ -1089,9 +1089,9 @@ PetscErrorCode VecStrideScatter_Default(Vec s, PetscInt start, Vec v, InsertMode
   x += start;
   n = n / bs;
 
-  if (addv == INSERT_VALUES) {
+  if (addv == INSERT_VALUES)
     for (i = 0; i < n; i++) x[bs * i] = y[i];
-  } else if (addv == ADD_VALUES) {
+  else if (addv == ADD_VALUES) {
     for (i = 0; i < n; i++) x[bs * i] += y[i];
 #if !PetscDefined(USE_COMPLEX)
   } else if (addv == MAX_VALUES) {
@@ -1588,9 +1588,8 @@ PetscErrorCode VecDotNorm2(Vec s, Vec t, PetscScalar *dp, PetscReal *nm)
   PetscCheck(s->map->n == t->map->n, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Incompatible vector local lengths");
 
   PetscCall(PetscLogEventBegin(VEC_DotNorm2, s, t, 0, 0));
-  if (s->ops->dotnorm2 != NULL) {
-    PetscUseTypeMethod(s, dotnorm2, t, work, work + 1);
-  } else {
+  if (s->ops->dotnorm2 != NULL) PetscUseTypeMethod(s, dotnorm2, t, work, work + 1);
+  else {
     const PetscScalar *sx, *tx;
     PetscInt           n;
 
@@ -1757,14 +1756,12 @@ PetscErrorCode VecPermute(Vec x, IS row, PetscBool inv)
   PetscCall(VecGetArray(x, &array));
   PetscCall(PetscMalloc1(x->map->n, &newArray));
   PetscCall(PetscArraycpy(newArray, array, x->map->n));
-  if (PetscDefined(USE_DEBUG)) {
+  if (PetscDefined(USE_DEBUG))
     for (i = 0; i < x->map->n; i++) PetscCheck(!(idx[i] < rstart) && !(idx[i] >= rend), PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "Permutation index %" PetscInt_FMT " is out of bounds: %" PetscInt_FMT, i, idx[i]);
-  }
-  if (inv == PETSC_FALSE) {
+  if (inv == PETSC_FALSE)
     for (i = 0; i < x->map->n; i++) array[i] = newArray[idx[i] - rstart];
-  } else {
+  else
     for (i = 0; i < x->map->n; i++) array[idx[i] - rstart] = newArray[i];
-  }
   PetscCall(VecRestoreArray(x, &array));
   PetscCall(ISRestoreIndices(row, &idx));
   PetscCall(PetscFree(newArray));

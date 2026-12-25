@@ -61,9 +61,8 @@ PetscErrorCode PetscObjectDelayedDestroy(PetscObject *obj)
   /* Don't stash NULL pointers */
   if (*obj != NULL) {
     /* Elaborate check for getting non-cyclic reference counts */
-    if ((*obj)->non_cyclic_references == NULL) {
-      count = --(*obj)->refct;
-    } else {
+    if ((*obj)->non_cyclic_references == NULL) count = --(*obj)->refct;
+    else {
       PetscCall((*obj)->non_cyclic_references(*obj, &count));
       --count;
       --(*obj)->refct;
@@ -74,9 +73,8 @@ PetscErrorCode PetscObjectDelayedDestroy(PetscObject *obj)
       PetscCall(PetscObjectGetComm(*obj, &comm));
       PetscCallMPI(MPI_Comm_size(comm, &size));
       /* Eagerly destroy serial objects */
-      if (size == 1) {
-        PetscCall(PetscObjectDestroy(obj));
-      } else {
+      if (size == 1) PetscCall(PetscObjectDestroy(obj));
+      else {
         PetscCall(GarbageGetHMap_Private(comm, &garbage));
         PetscCall(PetscHMapObjSet(garbage.map, (*obj)->cidx, *obj));
       }
@@ -288,13 +286,9 @@ PetscErrorCode PetscGarbageView(MPI_Comm comm, PetscViewer viewer)
 
   PetscFunctionBegin;
   PetscCall(PetscPrintf(comm, "PETSc garbage on "));
-  if (comm == PETSC_COMM_WORLD) {
-    PetscCall(PetscPrintf(comm, "PETSC_COMM_WORLD\n"));
-  } else if (comm == PETSC_COMM_SELF) {
-    PetscCall(PetscPrintf(comm, "PETSC_COMM_SELF\n"));
-  } else {
-    PetscCall(PetscPrintf(comm, "UNKNOWN_COMM\n"));
-  }
+  if (comm == PETSC_COMM_WORLD) PetscCall(PetscPrintf(comm, "PETSC_COMM_WORLD\n"));
+  else if (comm == PETSC_COMM_SELF) PetscCall(PetscPrintf(comm, "PETSC_COMM_SELF\n"));
+  else PetscCall(PetscPrintf(comm, "UNKNOWN_COMM\n"));
   PetscCall(PetscCommDuplicate(comm, &comm, NULL));
   PetscCall(GarbageGetHMap_Private(comm, &garbage));
 

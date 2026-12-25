@@ -104,11 +104,8 @@ int main(int argc, char **args)
   PetscCall(VecSetFromOptions(ini));
   PetscCall(VecSetFromOptions(final));
 
-  if (N1 % 2 == 0) {
-    NM = N1 + 2;
-  } else {
-    NM = N1 + 1;
-  }
+  if (N1 % 2 == 0) NM = N1 + 2;
+  else NM = N1 + 1;
   /*printf("The Value of NM is %d",NM); */
   PetscCall(VecGetOwnershipRange(fin, &low, NULL));
   /*printf("The local index is %d from %d\n",low,rank); */

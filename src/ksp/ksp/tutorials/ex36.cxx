@@ -110,11 +110,8 @@ int main(int argc, char **argv)
   PetscCall(InitializeOptions(&user));
 
   /* Create the DM object from either a mesh file or from in-memory structured grid */
-  if (user.use_extfile == PETSC_TRUE) {
-    PetscCall(DMMoabLoadFromFile(PETSC_COMM_WORLD, user.dim, 1, user.filename, "", &dm));
-  } else {
-    PetscCall(DMMoabCreateBoxMesh(PETSC_COMM_WORLD, user.dim, user.usetet, NULL, user.n, 1, &dm));
-  }
+  if (user.use_extfile == PETSC_TRUE) PetscCall(DMMoabLoadFromFile(PETSC_COMM_WORLD, user.dim, 1, user.filename, "", &dm));
+  else PetscCall(DMMoabCreateBoxMesh(PETSC_COMM_WORLD, user.dim, user.usetet, NULL, user.n, 1, &dm));
   PetscCall(DMSetFromOptions(dm));
   PetscCall(DMMoabSetFieldNames(dm, 1, fields));
 
@@ -139,11 +136,9 @@ int main(int argc, char **argv)
     // finest grid = nlevels
     dmhierarchy[0]         = dm;
     PetscBool usehierarchy = PETSC_FALSE;
-    if (usehierarchy == PETSC_TRUE) {
-      PetscCall(DMRefineHierarchy(dm, user.nlevels, &dmhierarchy[1]));
-    } else {
+    if (usehierarchy == PETSC_TRUE) PetscCall(DMRefineHierarchy(dm, user.nlevels, &dmhierarchy[1]));
+    else
       for (k = 1; k <= user.nlevels; k++) PetscCall(DMRefine(dmhierarchy[k - 1], MPI_COMM_NULL, &dmhierarchy[k]));
-    }
     dmref = dmhierarchy[user.nlevels];
     PetscCall(PetscObjectReference((PetscObject)dmref));
 

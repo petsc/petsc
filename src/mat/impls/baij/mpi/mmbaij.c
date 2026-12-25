@@ -217,9 +217,8 @@ static PetscErrorCode MatMPIBAIJDiagonalScaleLocalSetUp(Mat inA, Vec scale)
   PetscCheck(nt * bs == n, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Hmm nt*bs %" PetscInt_FMT " n %" PetscInt_FMT, nt * bs, n);
   PetscCall(PetscMalloc1(n, &uglyrmapd));
   for (i = 0; i < inA->rmap->mapping->n; i++) {
-    if (r_rmapd[i]) {
+    if (r_rmapd[i])
       for (j = 0; j < bs; j++) uglyrmapd[(r_rmapd[i] - 1) * bs + j - cstart] = i * bs + j;
-    }
   }
   PetscCall(PetscFree(r_rmapd));
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, n, &uglydd));
@@ -239,9 +238,8 @@ static PetscErrorCode MatMPIBAIJDiagonalScaleLocalSetUp(Mat inA, Vec scale)
   PetscCall(PetscFree(lindices));
   PetscCall(PetscMalloc1(nt * bs, &uglyrmapo));
   for (i = 0; i < inA->rmap->mapping->n; i++) {
-    if (r_rmapo[i]) {
+    if (r_rmapo[i])
       for (j = 0; j < bs; j++) uglyrmapo[(r_rmapo[i] - 1) * bs + j] = i * bs + j;
-    }
   }
   PetscCall(PetscFree(r_rmapo));
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, nt * bs, &uglyoo));

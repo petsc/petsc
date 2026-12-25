@@ -791,9 +791,7 @@ static PetscErrorCode PCSetUp_BJacobi_Singleblock(PC pc, Mat mat, Mat pmat)
   if (pc->useAmat == PETSC_TRUE) {
     PetscCall(KSPSetOperators(ksp, mat, pmat));
     PetscCall(MatSetOptionsPrefix(mat, prefix));
-  } else {
-    PetscCall(KSPSetOperators(ksp, pmat, pmat));
-  }
+  } else PetscCall(KSPSetOperators(ksp, pmat, pmat));
   PetscCall(MatSetOptionsPrefix(pmat, prefix));
   if (wasSetup == PETSC_FALSE && pc->setfromoptionscalled) {
     /* If PCSetFromOptions_BJacobi is called later, KSPSetFromOptions will be called at that time. */
@@ -1061,9 +1059,7 @@ static PetscErrorCode PCSetUp_BJacobi_Multiblock(PC pc, Mat mat, Mat pmat)
 
         jac->ksp[i] = ksp;
       }
-    } else {
-      bjac = (PC_BJacobi_Multiblock *)jac->data;
-    }
+    } else bjac = (PC_BJacobi_Multiblock *)jac->data;
 
     start = 0;
     PetscCall(MatGetVecType(pmat, &vectype));
@@ -1122,9 +1118,7 @@ static PetscErrorCode PCSetUp_BJacobi_Multiblock(PC pc, Mat mat, Mat pmat)
     if (pc->useAmat == PETSC_TRUE) {
       PetscCall(KSPSetOperators(jac->ksp[i], bjac->mat[i], bjac->pmat[i]));
       PetscCall(MatSetOptionsPrefix(bjac->mat[i], prefix));
-    } else {
-      PetscCall(KSPSetOperators(jac->ksp[i], bjac->pmat[i], bjac->pmat[i]));
-    }
+    } else PetscCall(KSPSetOperators(jac->ksp[i], bjac->pmat[i], bjac->pmat[i]));
     PetscCall(MatSetOptionsPrefix(bjac->pmat[i], prefix));
     if (pc->setfromoptionscalled) PetscCall(KSPSetFromOptions(jac->ksp[i]));
   }
@@ -1324,9 +1318,7 @@ static PetscErrorCode PCSetUp_BJacobi_Multiproc(PC pc)
       /* destroy old matrix blocks, then get new matrix blocks */
       PetscCall(MatDestroy(&mpjac->submats));
       PetscCall(MatGetMultiProcBlock(pc->pmat, subcomm, MAT_INITIAL_MATRIX, &mpjac->submats));
-    } else {
-      PetscCall(MatGetMultiProcBlock(pc->pmat, subcomm, MAT_REUSE_MATRIX, &mpjac->submats));
-    }
+    } else PetscCall(MatGetMultiProcBlock(pc->pmat, subcomm, MAT_REUSE_MATRIX, &mpjac->submats));
     PetscCall(KSPSetOperators(jac->ksp[0], mpjac->submats, mpjac->submats));
   }
 

@@ -52,9 +52,7 @@ static PetscErrorCode CreateHalfDomainLabel(DM dm, PetscBool lower, PetscReal he
     if (height > 0.0 && PetscAbsReal(centroid[1] - height) > PETSC_SMALL) continue;
     if (lower == PETSC_TRUE) {
       if (centroid[0] < 0.5) PetscCall(DMLabelSetValue(*label, c, 1));
-    } else {
-      if (centroid[0] > 0.5) PetscCall(DMLabelSetValue(*label, c, 1));
-    }
+    } else if (centroid[0] > 0.5) PetscCall(DMLabelSetValue(*label, c, 1));
   }
   PetscCall(DMPlexLabelComplete(dm, *label));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -152,9 +150,7 @@ int main(int argc, char **argv)
     PetscCall(CreateVolumeSubmesh(dm, domain, PETSC_FALSE, height, &subdm));
     PetscCall(DMSetFromOptions(subdm));
     PetscCall(DMDestroy(&subdm));
-  } else {
-    PetscCall(TestBoundaryField(dm));
-  }
+  } else PetscCall(TestBoundaryField(dm));
   PetscCall(DMDestroy(&dm));
   PetscCall(PetscFinalize());
   return 0;

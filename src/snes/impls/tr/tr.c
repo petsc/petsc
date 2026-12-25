@@ -570,9 +570,8 @@ static PetscErrorCode SNESSolve_NEWTONTR(SNES snes)
     PetscCall(PetscInfo(snes, "Using Krylov convergence test SNESTR_KSPConverged_Private\n"));
   }
 
-  if (snes->vec_func_init_set == PETSC_FALSE) {
-    PetscCall(SNESComputeFunction(snes, X, F)); /* F(X) */
-  } else snes->vec_func_init_set = PETSC_FALSE;
+  if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F)); /* F(X) */
+  else snes->vec_func_init_set = PETSC_FALSE;
 
   PetscCall(VecNorm(F, NORM_2, &fnorm)); /* fnorm <- || F || */
   SNESCheckFunctionDomainError(snes, fnorm);
@@ -743,18 +742,14 @@ static PetscErrorCode SNESSolve_NEWTONTR(SNES snes)
             noroots = PetscIsInfOrNanReal(tneg);
             if (noroots == PETSC_FALSE) {
               if (tpos > 1) {
-                if (tneg >= 0 && tneg <= 1) {
-                  tau = tneg;
-                } else noroots = PETSC_TRUE;
-              } else if (tpos >= 0) {
-                tau = tpos;
-              } else noroots = PETSC_TRUE;
+                if (tneg >= 0 && tneg <= 1) tau = tneg;
+                else noroots = PETSC_TRUE;
+              } else if (tpos >= 0) tau = tpos;
+              else noroots = PETSC_TRUE;
             }
             if (noroots == PETSC_TRUE) { /* No roots, select Cauchy point */
               PetscCall(VecCopy(Yc, Y));
-            } else {
-              PetscCall(VecAXPBY(Y, 1.0, tau, YU));
-            }
+            } else PetscCall(VecAXPBY(Y, 1.0, tau, YU));
             PetscCall(PetscInfo(snes, "%s evaluated. roots: (%g, %g), tau %g, ynorm: %g, ycnorm: %g, gTBg: %g\n", noroots == PETSC_TRUE ? "CP" : "DL", (double)tneg, (double)tpos, (double)tau, (double)ynorm, (double)ycnorm, (double)gTBg));
           }
         }
@@ -789,9 +784,8 @@ static PetscErrorCode SNESSolve_NEWTONTR(SNES snes)
 
     /* decide on new step */
     neP->delta = delta;
-    if (rho > neP->eta1) {
-      step_ok = PETSC_TRUE;
-    } else {
+    if (rho > neP->eta1) step_ok = PETSC_TRUE;
+    else {
       step_ok = PETSC_FALSE;
       /* check convergence */
       PetscCall(SNESTR_Converged_Private(snes, xnorm, ynorm, gnorm));

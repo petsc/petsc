@@ -94,9 +94,8 @@ static inline PetscErrorCode PetscPoisonMemoryRegion(const void *ptr, size_t siz
   PetscFunctionBegin;
   // cannot check ptr as it may be poisoned
   // PetscAssertPointer(ptr, 1);
-  if (PetscDefined(HAVE_ASAN)) {
-    ASAN_POISON_MEMORY_REGION(ptr, size);
-  } else if (PetscDefined(HAVE_VALGRIND_MEMPOISON)) {
+  if (PetscDefined(HAVE_ASAN)) ASAN_POISON_MEMORY_REGION(ptr, size);
+  else if (PetscDefined(HAVE_VALGRIND_MEMPOISON)) {
     (void)VALGRIND_MAKE_MEM_NOACCESS(ptr, size);
     (void)VALGRIND_MAKE_MEM_UNDEFINED(ptr, size);
   } else {
@@ -128,11 +127,9 @@ static inline PetscErrorCode PetscUnpoisonMemoryRegion(const void *ptr, size_t s
   PetscFunctionBegin;
   // cannot check pointer as it is poisoned, duh!
   // PetscAssertPointer(ptr, 1);
-  if (PetscDefined(HAVE_ASAN)) {
-    ASAN_UNPOISON_MEMORY_REGION(ptr, size);
-  } else if (PetscDefined(HAVE_VALGRIND_MEMPOISON)) {
-    (void)VALGRIND_MAKE_MEM_DEFINED(ptr, size);
-  } else {
+  if (PetscDefined(HAVE_ASAN)) ASAN_UNPOISON_MEMORY_REGION(ptr, size);
+  else if (PetscDefined(HAVE_VALGRIND_MEMPOISON)) (void)VALGRIND_MAKE_MEM_DEFINED(ptr, size);
+  else {
     (void)ptr;
     (void)size;
   }

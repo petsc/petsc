@@ -115,11 +115,8 @@ static PetscErrorCode MatIncreaseOverlap_MPISBAIJ_Once(Mat C, PetscInt is_max, I
     PetscCall(ISGetLocalSize(is[i], &n[i]));
     len += n[i];
   }
-  if (!len) {
-    is_max = 0;
-  } else {
-    len += 1 + is_max; /* max length of data1 for one processor */
-  }
+  if (!len) is_max = 0;
+  else len += 1 + is_max; /* max length of data1 for one processor */
 
   PetscCall(PetscMalloc1(size * len + 1, &data1));
   PetscCall(PetscMalloc1(size, &data1_start));
@@ -166,11 +163,8 @@ static PetscErrorCode MatIncreaseOverlap_MPISBAIJ_Once(Mat C, PetscInt is_max, I
     *data1_start[proc_id] = is_max;
     data1_start[proc_id]++;
     for (j = 0; j < is_max; j++) {
-      if (proc_id == rank) {
-        *data1_start[proc_id] = n[j];
-      } else {
-        *data1_start[proc_id] = 0;
-      }
+      if (proc_id == rank) *data1_start[proc_id] = n[j];
+      else *data1_start[proc_id] = 0;
       data1_start[proc_id]++;
     }
   }

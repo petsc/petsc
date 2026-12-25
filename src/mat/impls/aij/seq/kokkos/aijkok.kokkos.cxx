@@ -180,9 +180,7 @@ static PetscErrorCode MatSeqAIJGetArrayRead_SeqAIJKokkos(Mat A, const PetscScala
   if (aijkok != nullptr && A->nonzerostate == aijkok->nonzerostate) {
     PetscCall(KokkosDualViewSyncHost(aijkok->a_dual, PetscGetKokkosExecutionSpace()));
     *array = aijkok->a_dual.view_host().data();
-  } else {
-    *array = static_cast<Mat_SeqAIJ *>(A->data)->a;
-  }
+  } else *array = static_cast<Mat_SeqAIJ *>(A->data)->a;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -198,11 +196,8 @@ static PetscErrorCode MatSeqAIJGetArrayWrite_SeqAIJKokkos(Mat A, PetscScalar *ar
   Mat_SeqAIJKokkos *aijkok = static_cast<Mat_SeqAIJKokkos *>(A->spptr);
 
   PetscFunctionBegin;
-  if (aijkok != nullptr && A->nonzerostate == aijkok->nonzerostate) {
-    *array = aijkok->a_dual.view_host().data();
-  } else { /* Ex. happens with MatZeroEntries on a preallocated but not assembled matrix */
-    *array = static_cast<Mat_SeqAIJ *>(A->data)->a;
-  }
+  if (aijkok != nullptr && A->nonzerostate == aijkok->nonzerostate) *array = aijkok->a_dual.view_host().data();
+  else *array = static_cast<Mat_SeqAIJ *>(A->data)->a; // Ex. happens with MatZeroEntries on a preallocated but not assembled matrix
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -313,9 +308,8 @@ PETSC_INTERN PetscErrorCode MatSeqAIJKokkosGenerateTranspose_Private(Mat A, Kokk
 
   const auto &Aa = akok->a_dual.view_device();
 
-  if (A->symmetric == PETSC_BOOL3_TRUE) {
-    *csrmatT = akok->csrmat;
-  } else {
+  if (A->symmetric == PETSC_BOOL3_TRUE) *csrmatT = akok->csrmat;
+  else {
     // See if we already have a cached transpose and its value is up to date
     if (T.numRows() == n && T.numCols() == m) {     // this indicates csrmatT had been generated before, otherwise T has 0 rows/cols after construction
       if (akok->transpose_updated == PETSC_FALSE) { // if the value is out of date, update the cached version
@@ -351,9 +345,8 @@ static PetscErrorCode MatSeqAIJKokkosGenerateHermitian_Private(Mat A, KokkosCsrM
 
   const auto &Aa = akok->a_dual.view_device();
 
-  if (A->hermitian == PETSC_BOOL3_TRUE) {
-    *csrmatH = akok->csrmat;
-  } else {
+  if (A->hermitian == PETSC_BOOL3_TRUE) *csrmatH = akok->csrmat;
+  else {
     // See if we already have a cached Hermitian and its value is up to date
     if (T.numRows() == n && T.numCols() == m) {     // this indicates csrmatT had been generated before, otherwise T has 0 rows/cols after construction
       if (akok->hermitian_updated == PETSC_FALSE) { // if the value is out of date, update the cached version
@@ -668,9 +661,7 @@ static PetscErrorCode MatDestroy_SeqAIJKokkos(Mat A)
   if (A->factortype == MAT_FACTOR_NONE) {
     aijkok = static_cast<Mat_SeqAIJKokkos *>(A->spptr);
     delete aijkok;
-  } else {
-    delete static_cast<Mat_SeqAIJKokkosTriFactors *>(A->spptr);
-  }
+  } else delete static_cast<Mat_SeqAIJKokkosTriFactors *>(A->spptr);
   A->spptr = NULL;
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatFactorGetSolverType_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)A, "MatSetPreallocationCOO_C", NULL));
@@ -1063,9 +1054,8 @@ static PetscErrorCode MatProductNumeric_SeqAIJKokkos_SeqDense(Mat C)
      row-restricted submatrix from MatDenseGetSubMatrix(). C is copied in only when clda > m, to
      round-trip the padding rows of the leading columns; the spmv overwrites rows [0, m).
   */
-  if (bmtype == PETSC_MEMTYPE_KOKKOS) {
-    PetscCallCXX(bview = ConstMatScalarKokkosDenseView(barray, blda, n));
-  } else {
+  if (bmtype == PETSC_MEMTYPE_KOKKOS) PetscCallCXX(bview = ConstMatScalarKokkosDenseView(barray, blda, n));
+  else {
     const PetscInt bcnt = (n - 1) * blda + k;
 
     if (pdata->Bwork.extent(0) != (size_t)blda || pdata->Bwork.extent(1) != (size_t)n) PetscCallCXX(pdata->Bwork = MatScalarKokkosDenseWorkView(NoInit("Bwork"), blda, n));
@@ -1073,9 +1063,8 @@ static PetscErrorCode MatProductNumeric_SeqAIJKokkos_SeqDense(Mat C)
     PetscCall(PetscLogCpuToGpu(sizeof(PetscScalar) * bcnt));
     PetscCallCXX(bview = pdata->Bwork);
   }
-  if (cmtype == PETSC_MEMTYPE_KOKKOS) {
-    PetscCallCXX(cview = MatScalarKokkosDenseView(carray, clda, n));
-  } else {
+  if (cmtype == PETSC_MEMTYPE_KOKKOS) PetscCallCXX(cview = MatScalarKokkosDenseView(carray, clda, n));
+  else {
     const PetscInt ccnt = (n - 1) * clda + m;
 
     if (pdata->Cwork.extent(0) != (size_t)clda || pdata->Cwork.extent(1) != (size_t)n) PetscCallCXX(pdata->Cwork = MatScalarKokkosDenseWorkView(NoInit("Cwork"), clda, n));
@@ -1750,9 +1739,7 @@ static PetscErrorCode MatSetValuesCOO_SeqAIJKokkos(Mat A, const PetscScalar v[],
   if (PetscMemTypeHost(memtype) == PETSC_TRUE) { /* If user gave v[] in host, we might need to copy it to device if any */
     kv = Kokkos::create_mirror_view_and_copy(DefaultMemorySpace(), ConstMatScalarKokkosViewHost(v, n));
     PetscCall(PetscLogCpuToGpu(n * sizeof(PetscScalar)));
-  } else {
-    kv = ConstMatScalarKokkosView(v, n); /* Directly use v[]'s memory */
-  }
+  } else kv = ConstMatScalarKokkosView(v, n); /* Directly use v[]'s memory */
 
   if (imode == INSERT_VALUES) PetscCall(MatSeqAIJGetKokkosViewWrite(A, &Aa)); /* write matrix values */
   else PetscCall(MatSeqAIJGetKokkosView(A, &Aa));                             /* read & write matrix values */
@@ -2071,9 +2058,7 @@ static PetscErrorCode MatSeqAIJKokkosTransposeSolveCheck(Mat A)
           factors->iUt_h = MatRowMapKokkosViewHost(seq->i, n + 1);
           factors->jUt_h = MatColIdxKokkosViewHost(seq->j, seq->nz);
           factors->aUt_h = MatScalarKokkosViewHost(seq->a, seq->nz);
-        } else {
-          PetscCall(MatTranspose(factors->U, MAT_REUSE_MATRIX, &factors->Ut)); // Matrix Ut' data is aliased with {i, j, a}Ut_h
-        }
+        } else PetscCall(MatTranspose(factors->U, MAT_REUSE_MATRIX, &factors->Ut)); // Matrix Ut' data is aliased with {i, j, a}Ut_h
         // Copy Ut from host to device
         PetscCallCXX(Kokkos::deep_copy(factors->iUt_d, factors->iUt_h));
         PetscCallCXX(Kokkos::deep_copy(factors->jUt_d, factors->jUt_h));
@@ -2108,9 +2093,7 @@ static PetscErrorCode MatSeqAIJKokkosTransposeSolveCheck(Mat A)
           factors->iLt_h = MatRowMapKokkosViewHost(seq->i, n + 1);
           factors->jLt_h = MatColIdxKokkosViewHost(seq->j, seq->nz);
           factors->aLt_h = MatScalarKokkosViewHost(seq->a, seq->nz);
-        } else {
-          PetscCall(MatTranspose(factors->L, MAT_REUSE_MATRIX, &factors->Lt)); // Matrix Lt' data is aliased with {i, j, a}Lt_h
-        }
+        } else PetscCall(MatTranspose(factors->L, MAT_REUSE_MATRIX, &factors->Lt)); // Matrix Lt' data is aliased with {i, j, a}Lt_h
         // Copy Lt from host to device
         PetscCallCXX(Kokkos::deep_copy(factors->iLt_d, factors->iLt_h));
         PetscCallCXX(Kokkos::deep_copy(factors->jLt_d, factors->jLt_h));
@@ -2168,11 +2151,8 @@ static PetscErrorCode MatSolve_SeqAIJKokkos_Cholesky(Mat A, Vec bb, Vec xx)
   PetscCallCXX(Kokkos::parallel_for(Kokkos::RangePolicy<>(exec, 0, m), KOKKOS_LAMBDA(const PetscInt i) { Y(i) = Y(i) * D(i); }));
 
   // Solve UX = Y
-  if (identity == PETSC_TRUE) {
-    X = x;
-  } else {
-    X = factors->workVector; // B is not needed anymore
-  }
+  if (identity == PETSC_TRUE) X = x;
+  else X = factors->workVector; // B is not needed anymore
   PetscCallCXX(sptrsv_solve(exec, &factors->khU, factors->iU_d, factors->jU_d, factors->aU_d, Y, X));
 
   // Reorder X with the inverse column (row) permutation
@@ -2218,11 +2198,8 @@ static PetscErrorCode MatSolve_SeqAIJKokkos_LU(Mat A, Vec bb, Vec xx)
   PetscCallCXX(sptrsv_solve(exec, &factors->khL, factors->iL_d, factors->jL_d, factors->aL_d, B, Y));
 
   // Solve U C^- x = Y
-  if (col_identity == PETSC_TRUE) {
-    X = x;
-  } else {
-    X = factors->workVector;
-  }
+  if (col_identity == PETSC_TRUE) X = x;
+  else X = factors->workVector;
   PetscCallCXX(sptrsv_solve(exec, &factors->khU, factors->iU_d, factors->jU_d, factors->aU_d, Y, X));
 
   // x = C X; Reorder X with the inverse col permutation
@@ -2269,11 +2246,8 @@ static PetscErrorCode MatSolveTranspose_SeqAIJKokkos_LU(Mat A, Vec bb, Vec xx)
   PetscCallCXX(sptrsv_solve(exec, &factors->khUt, factors->iUt_d, factors->jUt_d, factors->aUt_d, B, Y));
 
   // Solve L^T X = Y
-  if (row_identity == PETSC_TRUE) {
-    X = x;
-  } else {
-    X = factors->workVector;
-  }
+  if (row_identity == PETSC_TRUE) X = x;
+  else X = factors->workVector;
   PetscCallCXX(sptrsv_solve(exec, &factors->khLt, factors->iLt_d, factors->jLt_d, factors->aLt_d, Y, X));
 
   // x = R^- X = R^T X; Reorder X with the inverse row permutation

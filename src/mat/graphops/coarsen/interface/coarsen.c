@@ -359,11 +359,8 @@ PetscErrorCode MatCoarsenSetFromOptions(MatCoarsen coarser)
 
   PetscFunctionBegin;
   PetscObjectOptionsBegin((PetscObject)coarser);
-  if (((PetscObject)coarser)->type_name == NULL) {
-    def = MATCOARSENMISK;
-  } else {
-    def = ((PetscObject)coarser)->type_name;
-  }
+  if (((PetscObject)coarser)->type_name == NULL) def = MATCOARSENMISK;
+  else def = ((PetscObject)coarser)->type_name;
   PetscCall(PetscOptionsFList("-mat_coarsen_type", "Type of aggregator", "MatCoarsenSetType", MatCoarsenList, def, type, sizeof(type), &flag));
   if (flag == PETSC_TRUE) PetscCall(MatCoarsenSetType(coarser, type));
 

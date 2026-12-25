@@ -81,15 +81,11 @@ static PetscErrorCode DMStagGetProductCoordinateArrays_Private(DM dm, void *arrX
     if (checkDof == PETSC_FALSE) {
       for (s = 0; s < DMSTAG_MAX_STRATA; ++s) dofCheck[s] = dof[s];
       checkDof = PETSC_TRUE;
-    } else {
+    } else
       for (s = 0; s < DMSTAG_MAX_STRATA; ++s) PetscCheck(dofCheck[s] == dof[s], PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Coordinate sub-DMs have different dofs");
-    }
     PetscCall(DMGetCoordinatesLocal(subDM, &coord1d_local));
-    if (read == PETSC_TRUE) {
-      PetscCall(DMStagVecGetArrayRead(subDM, coord1d_local, arr[d]));
-    } else {
-      PetscCall(DMStagVecGetArray(subDM, coord1d_local, arr[d]));
-    }
+    if (read == PETSC_TRUE) PetscCall(DMStagVecGetArrayRead(subDM, coord1d_local, arr[d]));
+    else PetscCall(DMStagVecGetArray(subDM, coord1d_local, arr[d]));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -221,9 +217,8 @@ PETSC_EXTERN PetscErrorCode DMStagGetProductCoordinateLocationSlot(DM dm, DMStag
       const PetscInt component = 0;
       for (s = 0; s < DMSTAG_MAX_STRATA; ++s) dofCheck[s] = dof[s];
       PetscCall(DMStagGetLocationSlot(subDM, loc, component, slot));
-    } else {
+    } else
       for (s = 0; s < DMSTAG_MAX_STRATA; ++s) PetscCheck(dofCheck[s] == dof[s], PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "Coordinate sub-DMs have different dofs");
-    }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -980,11 +975,8 @@ static PetscErrorCode DMStagRestoreProductCoordinateArrays_Private(DM dm, void *
 
     PetscCall(DMProductGetDM(dmCoord, d, &subDM));
     PetscCall(DMGetCoordinatesLocal(subDM, &coord1d_local));
-    if (read == PETSC_TRUE) {
-      PetscCall(DMStagVecRestoreArrayRead(subDM, coord1d_local, arr[d]));
-    } else {
-      PetscCall(DMStagVecRestoreArray(subDM, coord1d_local, arr[d]));
-    }
+    if (read == PETSC_TRUE) PetscCall(DMStagVecRestoreArrayRead(subDM, coord1d_local, arr[d]));
+    else PetscCall(DMStagVecRestoreArray(subDM, coord1d_local, arr[d]));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1397,11 +1389,9 @@ PetscErrorCode DMStagSetUniformCoordinates(DM dm, PetscReal xmin, PetscReal xmax
   PetscCheck(stag->coordinateDMType != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "You must first call DMStagSetCoordinateDMType()");
   PetscCall(PetscStrcmp(stag->coordinateDMType, DMSTAG, &flg_stag));
   PetscCall(PetscStrcmp(stag->coordinateDMType, DMPRODUCT, &flg_product));
-  if (flg_stag == PETSC_TRUE) {
-    PetscCall(DMStagSetUniformCoordinatesExplicit(dm, xmin, xmax, ymin, ymax, zmin, zmax));
-  } else if (flg_product == PETSC_TRUE) {
-    PetscCall(DMStagSetUniformCoordinatesProduct(dm, xmin, xmax, ymin, ymax, zmin, zmax));
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported DM Type %s", stag->coordinateDMType);
+  if (flg_stag == PETSC_TRUE) PetscCall(DMStagSetUniformCoordinatesExplicit(dm, xmin, xmax, ymin, ymax, zmin, zmax));
+  else if (flg_product == PETSC_TRUE) PetscCall(DMStagSetUniformCoordinatesProduct(dm, xmin, xmax, ymin, ymax, zmin, zmax));
+  else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported DM Type %s", stag->coordinateDMType);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

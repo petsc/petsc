@@ -193,17 +193,11 @@ PetscErrorCode PetscPythonInitialize(const char pyexe[], const char pylib[])
   PetscFunctionBegin;
   if (PetscBeganPython == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
   /* Python executable */
-  if (pyexe != NULL && pyexe[0] != 0) {
-    PetscCall(PetscStrncpy(PetscPythonExe, pyexe, sizeof(PetscPythonExe)));
-  } else {
-    PetscCall(PetscPythonFindExecutable(PetscPythonExe, sizeof(PetscPythonExe)));
-  }
+  if (pyexe != NULL && pyexe[0] != 0) PetscCall(PetscStrncpy(PetscPythonExe, pyexe, sizeof(PetscPythonExe)));
+  else PetscCall(PetscPythonFindExecutable(PetscPythonExe, sizeof(PetscPythonExe)));
   /* Python dynamic library */
-  if (pylib != NULL && pylib[0] != 0) {
-    PetscCall(PetscStrncpy(PetscPythonLib, pylib, sizeof(PetscPythonLib)));
-  } else {
-    PetscCall(PetscPythonFindLibrary(PetscPythonExe, PetscPythonLib, sizeof(PetscPythonLib)));
-  }
+  if (pylib != NULL && pylib[0] != 0) PetscCall(PetscStrncpy(PetscPythonLib, pylib, sizeof(PetscPythonLib)));
+  else PetscCall(PetscPythonFindLibrary(PetscPythonExe, PetscPythonLib, sizeof(PetscPythonLib)));
   /* dynamically load Python library */
   PetscCall(PetscPythonLoadLibrary(PetscPythonLib));
   /* initialize Python */

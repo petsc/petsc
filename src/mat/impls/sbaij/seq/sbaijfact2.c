@@ -1904,9 +1904,8 @@ PetscErrorCode MatSolves_SeqSBAIJ_1(Mat A, Vecs bb, Vecs xx)
   Mat_SeqSBAIJ *a = (Mat_SeqSBAIJ *)A->data;
 
   PetscFunctionBegin;
-  if (A->rmap->bs == 1) {
-    PetscCall(MatSolve_SeqSBAIJ_1(A, bb->v, xx->v));
-  } else {
+  if (A->rmap->bs == 1) PetscCall(MatSolve_SeqSBAIJ_1(A, bb->v, xx->v));
+  else {
     IS                 isrow = a->row;
     const PetscInt    *vj, mbs = a->mbs, *ai = a->i, *aj = a->j, *rp;
     const MatScalar   *aa = a->a, *v;
@@ -1968,9 +1967,8 @@ PetscErrorCode MatSolves_SeqSBAIJ_1_inplace(Mat A, Vecs bb, Vecs xx)
   Mat_SeqSBAIJ *a = (Mat_SeqSBAIJ *)A->data;
 
   PetscFunctionBegin;
-  if (A->rmap->bs == 1) {
-    PetscCall(MatSolve_SeqSBAIJ_1_inplace(A, bb->v, xx->v));
-  } else {
+  if (A->rmap->bs == 1) PetscCall(MatSolve_SeqSBAIJ_1_inplace(A, bb->v, xx->v));
+  else {
     IS                 isrow = a->row;
     const PetscInt    *vj, mbs = a->mbs, *ai = a->i, *aj = a->j, *rp;
     const MatScalar   *aa = a->a, *v;
@@ -2450,11 +2448,8 @@ static PetscErrorCode MatICCFactorSymbolic_SeqSBAIJ_MSR(Mat B, Mat A, IS perm, c
 
   B->info.factor_mallocs   = reallocs;
   B->info.fill_ratio_given = f;
-  if (ai[mbs] != 0) {
-    B->info.fill_ratio_needed = ((PetscReal)iu[mbs]) / ((PetscReal)ai[mbs]);
-  } else {
-    B->info.fill_ratio_needed = 0.0;
-  }
+  if (ai[mbs] != 0) B->info.fill_ratio_needed = ((PetscReal)iu[mbs]) / ((PetscReal)ai[mbs]);
+  else B->info.fill_ratio_needed = 0.0;
   PetscCall(MatSeqSBAIJSetNumericFactorization_inplace(B, perm_identity));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2643,11 +2638,8 @@ PetscErrorCode MatICCFactorSymbolic_SeqSBAIJ(Mat fact, Mat A, IS perm, const Mat
 
   fact->info.factor_mallocs   = reallocs;
   fact->info.fill_ratio_given = fill;
-  if (ai[am] != 0) {
-    fact->info.fill_ratio_needed = ((PetscReal)ui[am]) / ai[am];
-  } else {
-    fact->info.fill_ratio_needed = 0.0;
-  }
+  if (ai[am] != 0) fact->info.fill_ratio_needed = ((PetscReal)ui[am]) / ai[am];
+  else fact->info.fill_ratio_needed = 0.0;
 #if PetscDefined(USE_INFO)
   if (ai[am] != 0) {
     PetscReal af = fact->info.fill_ratio_needed;
@@ -2805,11 +2797,8 @@ PetscErrorCode MatICCFactorSymbolic_SeqSBAIJ_inplace(Mat fact, Mat A, IS perm, c
     PetscCall(PetscFreeSpaceContiguous(&free_space, uj));
     PetscCall(PetscIncompleteLLDestroy(lnk, lnkbt));
     PetscCall(PetscFreeSpaceDestroy(free_space_lvl));
-    if (ai[am] != 0) {
-      ratio_needed = ((PetscReal)ui[am]) / ((PetscReal)ai[am]);
-    } else {
-      ratio_needed = 0.0;
-    }
+    if (ai[am] != 0) ratio_needed = ((PetscReal)ui[am]) / ((PetscReal)ai[am]);
+    else ratio_needed = 0.0;
   } /* end of case: levels>0 || (levels=0 && !perm_identity) */
 
   /* put together the new matrix in MATSEQSBAIJ format */
@@ -2844,10 +2833,7 @@ PetscErrorCode MatICCFactorSymbolic_SeqSBAIJ_inplace(Mat fact, Mat A, IS perm, c
     PetscCall(PetscInfo(A, "PCFactorSetFill(pc,%g) for best performance.\n", (double)af));
   } else PetscCall(PetscInfo(A, "Empty matrix\n"));
 #endif
-  if (perm_identity == PETSC_TRUE) {
-    fact->ops->choleskyfactornumeric = MatCholeskyFactorNumeric_SeqSBAIJ_1_NaturalOrdering_inplace;
-  } else {
-    fact->ops->choleskyfactornumeric = MatCholeskyFactorNumeric_SeqSBAIJ_1_inplace;
-  }
+  if (perm_identity == PETSC_TRUE) fact->ops->choleskyfactornumeric = MatCholeskyFactorNumeric_SeqSBAIJ_1_NaturalOrdering_inplace;
+  else fact->ops->choleskyfactornumeric = MatCholeskyFactorNumeric_SeqSBAIJ_1_inplace;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

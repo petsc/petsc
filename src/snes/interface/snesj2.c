@@ -77,9 +77,8 @@ PetscErrorCode SNESComputeJacobianDefaultColor(SNES snes, Vec x1, Mat J, Mat B, 
     PetscCall(DMHasColoring(dm, &hascolor));
     matcolor = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(((PetscObject)snes)->options, ((PetscObject)snes)->prefix, "-snes_fd_color_use_mat", &matcolor, NULL));
-    if (hascolor == PETSC_TRUE && matcolor == PETSC_FALSE) {
-      PetscCall(DMCreateColoring(dm, IS_COLORING_GLOBAL, &iscoloring));
-    } else {
+    if (hascolor == PETSC_TRUE && matcolor == PETSC_FALSE) PetscCall(DMCreateColoring(dm, IS_COLORING_GLOBAL, &iscoloring));
+    else {
       PetscCall(MatColoringCreate(B, &mc));
       PetscCall(MatColoringSetDistance(mc, 2));
       PetscCall(MatColoringSetType(mc, MATCOLORINGSL));
@@ -89,11 +88,8 @@ PetscErrorCode SNESComputeJacobianDefaultColor(SNES snes, Vec x1, Mat J, Mat B, 
     }
     PetscCall(MatFDColoringCreate(B, iscoloring, &color));
     PetscCall(DMGetDMSNES(dm, &dms));
-    if (dms->ops->computemffunction != NULL) {
-      PetscCall(MatFDColoringSetFunction(color, (MatFDColoringFn *)SNESComputeMFFunctionCtx, NULL));
-    } else {
-      PetscCall(MatFDColoringSetFunction(color, (MatFDColoringFn *)SNESComputeFunctionCtx, NULL));
-    }
+    if (dms->ops->computemffunction != NULL) PetscCall(MatFDColoringSetFunction(color, (MatFDColoringFn *)SNESComputeMFFunctionCtx, NULL));
+    else PetscCall(MatFDColoringSetFunction(color, (MatFDColoringFn *)SNESComputeFunctionCtx, NULL));
     PetscCall(MatFDColoringSetFromOptions(color));
     PetscCall(MatFDColoringSetUp(B, iscoloring, color));
     PetscCall(ISColoringDestroy(&iscoloring));

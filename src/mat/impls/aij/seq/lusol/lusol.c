@@ -236,11 +236,8 @@ static PetscErrorCode MatLUFactorNumeric_LUSOL(Mat F, Mat A, const MatFactorInfo
     nnz = PetscMax(lusol->nnz, (int)(lusol->elbowroom * nz));
     nnz = PetscMax(nnz, 5 * n);
 
-    if (nnz < lusol->luparm[12]) {
-      nnz = (int)(lusol->luroom * lusol->luparm[12]);
-    } else if (factorizations > 0 && lusol->luroom < 6) {
-      lusol->luroom += 0.1;
-    }
+    if (nnz < lusol->luparm[12]) nnz = (int)(lusol->luroom * lusol->luparm[12]);
+    else if (factorizations > 0 && lusol->luroom < 6) lusol->luroom += 0.1;
 
     nnz = PetscMax(nnz, (int)(lusol->luroom * (lusol->luparm[22] + lusol->luparm[23])));
 

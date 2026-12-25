@@ -523,9 +523,7 @@ PetscErrorCode MatDiagonalSetDiagonal(Mat J, Vec diag)
   if (ismpi == PETSC_TRUE) {
     J->ops->adot  = MatADot_Diagonal_MPI;
     J->ops->anorm = MatANorm_Diagonal_MPI;
-  } else {
-    J->ops->anorm = MatANorm_Diagonal_Seq;
-  }
+  } else J->ops->anorm = MatANorm_Diagonal_Seq;
   ctx->col        = NULL;
   ctx->val        = NULL;
   ctx->diag_valid = PETSC_TRUE;

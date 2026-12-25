@@ -119,9 +119,8 @@ void PetscMatrixSampler::PermuteBuffersOut(int nv, H2Opus_Real *v)
   VerifyBuffers(nv);
   if (this->hindexmap.size()) {
     size_t n = this->hindexmap.size();
-    if (!this->gpusampling) {
-      permute_vectors(this->hbuffer_out.data(), v, n, nv, this->hindexmap.data(), 0, H2OPUS_HWTYPE_CPU, this->stream);
-    } else {
+    if (!this->gpusampling) permute_vectors(this->hbuffer_out.data(), v, n, nv, this->hindexmap.data(), 0, H2OPUS_HWTYPE_CPU, this->stream);
+    else {
 #if PetscDefined(HAVE_CUDA) && defined(H2OPUS_USE_GPU)
       permute_vectors(this->dbuffer_out.data(), v, n, nv, this->dindexmap.data(), 0, H2OPUS_HWTYPE_GPU, this->stream);
 #endif

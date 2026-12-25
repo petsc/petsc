@@ -35,9 +35,8 @@ PETSC_EXTERN PetscErrorCode SNESComputeNGSDefaultSecant(SNES snes, Vec X, Vec B,
   if (coloring == NULL) {
     /* create the coloring */
     PetscCall(DMHasColoring(dm, &flg));
-    if (flg == PETSC_TRUE && mat == PETSC_FALSE) {
-      PetscCall(DMCreateColoring(dm, IS_COLORING_GLOBAL, &coloring));
-    } else {
+    if (flg == PETSC_TRUE && mat == PETSC_FALSE) PetscCall(DMCreateColoring(dm, IS_COLORING_GLOBAL, &coloring));
+    else {
       if (snes->jacobian == NULL) PetscCall(SNESSetUpMatrices(snes));
       PetscCall(MatColoringCreate(snes->jacobian, &mc));
       PetscCall(MatColoringSetDistance(mc, 1));
@@ -85,9 +84,7 @@ PETSC_EXTERN PetscErrorCode SNESComputeNGSDefaultSecant(SNES snes, Vec X, Vec B,
         if (PetscAbsScalar(g - f) > atol) {
           /* This is equivalent to d = x - (h*f) / PetscRealPart(g-f) */
           d = (x * g - w * f) / PetscRealPart(g - f);
-        } else {
-          d = x;
-        }
+        } else d = x;
         dxt += PetscRealPart(PetscSqr(d - x));
         xt += PetscRealPart(PetscSqr(x));
         ft += PetscRealPart(PetscSqr(f));

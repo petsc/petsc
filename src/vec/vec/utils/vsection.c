@@ -119,11 +119,10 @@ PetscErrorCode VecSetValuesSection(Vec v, PetscSection s, PetscInt point, const 
       const PetscInt dim = s->atlasDof[p];
       PetscInt       i;
 
-      if (doInsert == PETSC_TRUE) {
+      if (doInsert == PETSC_TRUE)
         for (i = 0; i < dim; ++i) array[i] = values[i];
-      } else {
+      else
         for (i = 0; i < dim; ++i) array[i] += values[i];
-      }
     } else {
       PetscInt offset = 0;
       PetscInt j      = -1, field, i;

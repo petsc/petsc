@@ -118,9 +118,7 @@ PetscErrorCode SNESComputeJacobianDefault(SNES snes, Vec x1, Mat J, Mat B, Petsc
         y[i - start] += dx;
         PetscCall(VecRestoreArray(x2, &y));
       }
-    } else {
-      wscale = 0.0;
-    }
+    } else wscale = 0.0;
     PetscCall(VecAssemblyBegin(x2));
     PetscCall(VecAssemblyEnd(x2));
     if (dms->ops->computemffunction != NULL) PetscCall(SNESComputeMFFunction(snes, x2, j2a));

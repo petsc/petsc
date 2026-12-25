@@ -927,13 +927,10 @@ PetscErrorCode ReportParams(Parameter *param, GridInfo *grid)
     }
 
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Boundary condition:"));
-    if (param->ibound == BC_ANALYTIC) {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "       Isoviscous Analytic Dirichlet \n"));
-    } else if (param->ibound == BC_NOSTRESS) {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "       Stress-Free (normal & shear stress)\n"));
-    } else if (param->ibound == BC_EXPERMNT) {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "       Experimental boundary condition \n"));
-    } else {
+    if (param->ibound == BC_ANALYTIC) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "       Isoviscous Analytic Dirichlet \n"));
+    else if (param->ibound == BC_NOSTRESS) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "       Stress-Free (normal & shear stress)\n"));
+    else if (param->ibound == BC_EXPERMNT) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "       Experimental boundary condition \n"));
+    else {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "       Invalid! \n"));
       PetscFunctionReturn(PETSC_ERR_ARG_WRONG);
     }
@@ -1123,11 +1120,8 @@ PetscErrorCode ViscosityField(DM da, Vec X, Vec V)
   for (j = js; j < js + jm; j++) {
     for (i = is; i < is + im; i++) {
       T = PetscRealPart(param->potentialT * x[j][i].T * PetscExpScalar((j - 0.5) * dz * param->z_scale));
-      if (i < ilim && j < jlim) {
-        TC = PetscRealPart(param->potentialT * TInterp(x, i, j) * PetscExpScalar(j * dz * param->z_scale));
-      } else {
-        TC = T;
-      }
+      if (i < ilim && j < jlim) TC = PetscRealPart(param->potentialT * TInterp(x, i, j) * PetscExpScalar(j * dz * param->z_scale));
+      else TC = T;
       eps  = PetscRealPart(CalcSecInv(x, i, j, CELL_CENTER, user));
       epsC = PetscRealPart(CalcSecInv(x, i, j, CELL_CORNER, user));
 
@@ -1312,24 +1306,17 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field **x, Field **f, void
     for (i = is; i < ie; i++) {
       /************* X-MOMENTUM/VELOCITY *************/
       if (i < j) f[j][i].u = x[j][i].u - SlabVel('U', i, j, user);
-      else if (j <= grid->jlid || (j < grid->corner + grid->inose && i < grid->corner + grid->inose)) {
-        /* in the lithospheric lid */
-        f[j][i].u = x[j][i].u - 0.0;
-      } else if (i == ilim) {
+      else if (j <= grid->jlid || (j < grid->corner + grid->inose && i < grid->corner + grid->inose)) /* in the lithospheric lid */ f[j][i].u = x[j][i].u - 0.0;
+      else if (i == ilim) {
         /* on the right side boundary */
-        if (ibound == BC_ANALYTIC) {
-          f[j][i].u = x[j][i].u - HorizVelocity(i, j, user);
-        } else {
-          f[j][i].u = XNormalStress(x, i, j, CELL_CENTER, user) - EPS_ZERO;
-        }
+        if (ibound == BC_ANALYTIC) f[j][i].u = x[j][i].u - HorizVelocity(i, j, user);
+        else f[j][i].u = XNormalStress(x, i, j, CELL_CENTER, user) - EPS_ZERO;
 
       } else if (j == jlim) {
         /* on the bottom boundary */
-        if (ibound == BC_ANALYTIC) {
-          f[j][i].u = x[j][i].u - HorizVelocity(i, j, user);
-        } else if (ibound == BC_NOSTRESS) {
-          f[j][i].u = XMomentumResidual(x, i, j, user);
-        } else {
+        if (ibound == BC_ANALYTIC) f[j][i].u = x[j][i].u - HorizVelocity(i, j, user);
+        else if (ibound == BC_NOSTRESS) f[j][i].u = XMomentumResidual(x, i, j, user);
+        else {
           /* experimental boundary condition */
         }
 
@@ -1339,28 +1326,18 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field **x, Field **f, void
       }
 
       /************* Z-MOMENTUM/VELOCITY *************/
-      if (i <= j) {
-        f[j][i].w = x[j][i].w - SlabVel('W', i, j, user);
-
-      } else if (j <= grid->jlid || (j < grid->corner + grid->inose && i < grid->corner + grid->inose)) {
-        /* in the lithospheric lid */
-        f[j][i].w = x[j][i].w - 0.0;
-
-      } else if (j == jlim) {
+      if (i <= j) f[j][i].w = x[j][i].w - SlabVel('W', i, j, user);
+      else if (j <= grid->jlid || (j < grid->corner + grid->inose && i < grid->corner + grid->inose)) /* in the lithospheric lid */ f[j][i].w = x[j][i].w - 0.0;
+      else if (j == jlim) {
         /* on the bottom boundary */
-        if (ibound == BC_ANALYTIC) {
-          f[j][i].w = x[j][i].w - VertVelocity(i, j, user);
-        } else {
-          f[j][i].w = ZNormalStress(x, i, j, CELL_CENTER, user) - EPS_ZERO;
-        }
+        if (ibound == BC_ANALYTIC) f[j][i].w = x[j][i].w - VertVelocity(i, j, user);
+        else f[j][i].w = ZNormalStress(x, i, j, CELL_CENTER, user) - EPS_ZERO;
 
       } else if (i == ilim) {
         /* on the right side boundary */
-        if (ibound == BC_ANALYTIC) {
-          f[j][i].w = x[j][i].w - VertVelocity(i, j, user);
-        } else if (ibound == BC_NOSTRESS) {
-          f[j][i].w = ZMomentumResidual(x, i, j, user);
-        } else {
+        if (ibound == BC_ANALYTIC) f[j][i].w = x[j][i].w - VertVelocity(i, j, user);
+        else if (ibound == BC_NOSTRESS) f[j][i].w = ZMomentumResidual(x, i, j, user);
+        else {
           /* experimental boundary condition */
         }
 

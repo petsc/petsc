@@ -138,11 +138,8 @@ PetscErrorCode PCSetFromOptions(PC pc)
   PetscValidHeaderSpecific(pc, PC_CLASSID, 1);
 
   PetscCall(PCRegisterAll());
-  if (((PetscObject)pc)->type_name == NULL) {
-    PetscCall(PCGetDefaultType_Private(pc, &def));
-  } else {
-    def = ((PetscObject)pc)->type_name;
-  }
+  if (((PetscObject)pc)->type_name == NULL) PetscCall(PCGetDefaultType_Private(pc, &def));
+  else def = ((PetscObject)pc)->type_name;
   PetscObjectOptionsBegin((PetscObject)pc);
 
   PetscCall(PetscOptionsFList("-pc_type", "Preconditioner", "PCSetType", PCList, def, type, sizeof(type), &flg));

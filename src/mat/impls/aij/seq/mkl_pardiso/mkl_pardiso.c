@@ -156,9 +156,7 @@ static PetscErrorCode MatMKLPardiso_Convert_seqbaij(Mat A, PetscBool sym, MatReu
       *nnz = (INT_TYPE)nz;
     }
     *free = PETSC_TRUE;
-  } else {
-    SETERRQ(PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "This should not happen");
-  }
+  } else SETERRQ(PetscObjectComm((PetscObject)A), PETSC_ERR_PLIB, "This should not happen");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -254,19 +252,13 @@ static PetscErrorCode MatMKLPardisoSolveSchur_Private(Mat F, PetscScalar *B, Pet
 
   switch (schurstatus) {
   case MAT_FACTOR_SCHUR_FACTORED:
-    if (!mpardiso->iparm[12 - 1]) {
-      PetscCall(MatMatSolve(S, Bmat, Xmat));
-    } else { /* transpose solve */
-      PetscCall(MatMatSolveTranspose(S, Bmat, Xmat));
-    }
+    if (!mpardiso->iparm[12 - 1]) PetscCall(MatMatSolve(S, Bmat, Xmat));
+    else PetscCall(MatMatSolveTranspose(S, Bmat, Xmat)); // transpose solve
     break;
   case MAT_FACTOR_SCHUR_INVERTED:
     PetscCall(MatProductCreateWithMat(S, Bmat, NULL, Xmat));
-    if (!mpardiso->iparm[12 - 1]) {
-      PetscCall(MatProductSetType(Xmat, MATPRODUCT_AB));
-    } else { /* transpose solve */
-      PetscCall(MatProductSetType(Xmat, MATPRODUCT_AtB));
-    }
+    if (!mpardiso->iparm[12 - 1]) PetscCall(MatProductSetType(Xmat, MATPRODUCT_AB));
+    else PetscCall(MatProductSetType(Xmat, MATPRODUCT_AtB)); // transpose solve
     PetscCall(MatProductSetFromOptions(Xmat));
     PetscCall(MatProductSymbolic(Xmat));
     PetscCall(MatProductNumeric(Xmat));
@@ -385,11 +377,8 @@ static PetscErrorCode MatSolve_MKL_PARDISO(Mat A, Vec b, Vec x)
 
   if (barray == xarray) { /* if the two vectors share the same memory */
     PetscScalar *work;
-    if (mat_mkl_pardiso->schur_work == NULL) {
-      PetscCall(PetscMalloc1(mat_mkl_pardiso->n, &work));
-    } else {
-      work = mat_mkl_pardiso->schur_work;
-    }
+    if (mat_mkl_pardiso->schur_work == NULL) PetscCall(PetscMalloc1(mat_mkl_pardiso->n, &work));
+    else work = mat_mkl_pardiso->schur_work;
     mat_mkl_pardiso->iparm[6 - 1] = 1;
     PetscCallPardiso(MKL_PARDISO(mat_mkl_pardiso->pt, &mat_mkl_pardiso->maxfct, &mat_mkl_pardiso->mnum, &mat_mkl_pardiso->mtype, &mat_mkl_pardiso->phase, &mat_mkl_pardiso->n, mat_mkl_pardiso->a, mat_mkl_pardiso->ia, mat_mkl_pardiso->ja, NULL,
                                  &mat_mkl_pardiso->nrhs, mat_mkl_pardiso->iparm, &mat_mkl_pardiso->msglvl, (void *)xarray, (void *)work, &mat_mkl_pardiso->err));
@@ -415,10 +404,8 @@ static PetscErrorCode MatSolve_MKL_PARDISO(Mat A, Vec b, Vec x)
       PetscCall(MatMKLPardisoScatterSchur_Private(mat_mkl_pardiso, xarray, mat_mkl_pardiso->schur_work, PETSC_TRUE));
       PetscCall(MatMKLPardisoSolveSchur_Private(A, mat_mkl_pardiso->schur_work, mat_mkl_pardiso->schur_work + shift));
       PetscCall(MatMKLPardisoScatterSchur_Private(mat_mkl_pardiso, xarray, mat_mkl_pardiso->schur_work + shift, PETSC_FALSE));
-    } else { /* if we are solving for the interior problem, any value in barray[schur] forward-substituted to xarray[schur] will be neglected */
-      PetscInt i;
-      for (i = 0; i < mat_mkl_pardiso->schur_size; i++) xarray[mat_mkl_pardiso->schur_idxs[i]] = 0.;
-    }
+    } else /* if we are solving for the interior problem, any value in barray[schur] forward-substituted to xarray[schur] will be neglected */
+      for (PetscInt i = 0; i < mat_mkl_pardiso->schur_size; i++) xarray[mat_mkl_pardiso->schur_idxs[i]] = 0.;
 
     /* expansion phase */
     mat_mkl_pardiso->iparm[6 - 1] = 1;
@@ -883,9 +870,8 @@ static PetscErrorCode MatMkl_PardisoSetCntl_MKL_PARDISO(Mat F, PetscInt icntl, P
   Mat_MKL_PARDISO *mat_mkl_pardiso = (Mat_MKL_PARDISO *)F->data;
 
   PetscFunctionBegin;
-  if (icntl <= 64) {
-    mat_mkl_pardiso->iparm[icntl - 1] = ival;
-  } else {
+  if (icntl <= 64) mat_mkl_pardiso->iparm[icntl - 1] = ival;
+  else {
     if (icntl == 65) PetscSetMKL_PARDISOThreads((int)ival);
     else if (icntl == 66) mat_mkl_pardiso->maxfct = ival;
     else if (icntl == 67) mat_mkl_pardiso->mnum = ival;

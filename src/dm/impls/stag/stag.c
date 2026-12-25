@@ -18,9 +18,8 @@ static PetscErrorCode DMCreateFieldDecomposition_Stag(DM dm, PetscInt *len, char
   PetscCall(DMStagGetEntriesPerElement(dm, &n_entries));
 
   f0 = 1;
-  if (dim == 1) {
-    f1 = 1;
-  } else if (dim == 2) {
+  if (dim == 1) f1 = 1;
+  else if (dim == 2) {
     f1 = 2;
     f2 = 1;
   } else if (dim == 3) {
@@ -667,14 +666,10 @@ static PetscErrorCode DMLocalToGlobalBegin_Stag(DM dm, Vec l, InsertMode mode, V
   DM_Stag *const stag = (DM_Stag *)dm->data;
 
   PetscFunctionBegin;
-  if (mode == ADD_VALUES) {
-    PetscCall(VecScatterBegin(stag->gtol, l, g, mode, SCATTER_REVERSE));
-  } else if (mode == INSERT_VALUES) {
-    if (stag->ltog_injective != NULL) {
-      PetscCall(VecScatterBegin(stag->ltog_injective, l, g, mode, SCATTER_FORWARD));
-    } else {
-      PetscCall(VecScatterBegin(stag->gtol, l, g, mode, SCATTER_REVERSE_LOCAL));
-    }
+  if (mode == ADD_VALUES) PetscCall(VecScatterBegin(stag->gtol, l, g, mode, SCATTER_REVERSE));
+  else if (mode == INSERT_VALUES) {
+    if (stag->ltog_injective != NULL) PetscCall(VecScatterBegin(stag->ltog_injective, l, g, mode, SCATTER_FORWARD));
+    else PetscCall(VecScatterBegin(stag->gtol, l, g, mode, SCATTER_REVERSE_LOCAL));
   } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported InsertMode");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -684,14 +679,10 @@ static PetscErrorCode DMLocalToGlobalEnd_Stag(DM dm, Vec l, InsertMode mode, Vec
   DM_Stag *const stag = (DM_Stag *)dm->data;
 
   PetscFunctionBegin;
-  if (mode == ADD_VALUES) {
-    PetscCall(VecScatterEnd(stag->gtol, l, g, mode, SCATTER_REVERSE));
-  } else if (mode == INSERT_VALUES) {
-    if (stag->ltog_injective != NULL) {
-      PetscCall(VecScatterEnd(stag->ltog_injective, l, g, mode, SCATTER_FORWARD));
-    } else {
-      PetscCall(VecScatterEnd(stag->gtol, l, g, mode, SCATTER_REVERSE_LOCAL));
-    }
+  if (mode == ADD_VALUES) PetscCall(VecScatterEnd(stag->gtol, l, g, mode, SCATTER_REVERSE));
+  else if (mode == INSERT_VALUES) {
+    if (stag->ltog_injective != NULL) PetscCall(VecScatterEnd(stag->ltog_injective, l, g, mode, SCATTER_FORWARD));
+    else PetscCall(VecScatterEnd(stag->gtol, l, g, mode, SCATTER_REVERSE_LOCAL));
   } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported InsertMode");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -765,9 +756,8 @@ static PetscErrorCode DMCreateCoordinateDM_Stag(DM dm, DM *dmc)
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(PetscStrcmp(stag->coordinateDMType, DMSTAG, &isstag));
   PetscCall(PetscStrcmp(stag->coordinateDMType, DMPRODUCT, &isproduct));
-  if (isstag == PETSC_TRUE) {
-    PetscCall(DMStagCreateCompatibleDMStag(dm, stag->dof[0] > 0 ? dim : 0, stag->dof[1] > 0 ? dim : 0, stag->dof[2] > 0 ? dim : 0, stag->dof[3] > 0 ? dim : 0, dmc));
-  } else if (isproduct == PETSC_TRUE) {
+  if (isstag == PETSC_TRUE) PetscCall(DMStagCreateCompatibleDMStag(dm, stag->dof[0] > 0 ? dim : 0, stag->dof[1] > 0 ? dim : 0, stag->dof[2] > 0 ? dim : 0, stag->dof[3] > 0 ? dim : 0, dmc));
+  else if (isproduct == PETSC_TRUE) {
     PetscCall(DMCreate(PETSC_COMM_WORLD, dmc));
     PetscCall(DMSetType(*dmc, DMPRODUCT));
     PetscCall(DMSetDimension(*dmc, dim));
@@ -835,11 +825,8 @@ static PetscErrorCode DMView_Stag(DM dm, PetscViewer viewer)
     for (i = 0; i < dim; ++i) PetscCall(PetscViewerASCIIPrintf(viewer, " %s", DMBoundaryTypes[stag->boundaryType[i]]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Elementwise ghost stencil: %s", DMStagStencilTypes[stag->stencilType]));
-    if (stag->stencilType != DMSTAG_STENCIL_NONE) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, ", width %" PetscInt_FMT "\n", stag->stencilWidth));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
-    }
+    if (stag->stencilType != DMSTAG_STENCIL_NONE) PetscCall(PetscViewerASCIIPrintf(viewer, ", width %" PetscInt_FMT "\n", stag->stencilWidth));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " DOF per vertex (0D)\n", stag->dof[0]));
     if (dim == 3) PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " DOF per edge (1D)\n", stag->dof[1]));
     if (dim > 1) PetscCall(PetscViewerASCIIPrintf(viewer, "%" PetscInt_FMT " DOF per face (%" PetscInt_FMT "D)\n", stag->dof[dim - 1], dim - 1));
@@ -869,9 +856,7 @@ static PetscErrorCode DMView_Stag(DM dm, PetscViewer viewer)
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] Local entries total : %" PetscInt_FMT "\n", rank, stag->entriesGhost));
       PetscCall(PetscViewerFlush(viewer));
       PetscCall(PetscViewerASCIIPopSynchronized(viewer));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "(Per-rank information omitted since >%" PetscInt_FMT " ranks used)\n", maxRanksToView));
-    }
+    } else PetscCall(PetscViewerASCIIPrintf(viewer, "(Per-rank information omitted since >%" PetscInt_FMT " ranks used)\n", maxRanksToView));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

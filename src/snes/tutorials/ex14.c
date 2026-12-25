@@ -142,9 +142,7 @@ int main(int argc, char **argv)
       PetscCall(MatFDColoringSetUp(J, iscoloring, matfdcoloring));
       PetscCall(SNESSetJacobian(snes, J, J, SNESComputeJacobianDefaultColor, matfdcoloring));
       PetscCall(ISColoringDestroy(&iscoloring));
-    } else {
-      PetscCall(SNESSetJacobian(snes, J, J, FormJacobian, &user));
-    }
+    } else PetscCall(SNESSetJacobian(snes, J, J, FormJacobian, &user));
   }
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -243,9 +241,7 @@ PetscErrorCode FormInitialGuess(AppCtx *user, Vec X)
         if (i == 0 || j == 0 || k == 0 || i == Mx - 1 || j == My - 1 || k == Mz - 1) {
           /* boundary conditions are all zero Dirichlet */
           x[k][j][i] = 0.0;
-        } else {
-          x[k][j][i] = temp1 * PetscSqrtReal(PetscMin((PetscReal)(PetscMin(i, Mx - i - 1)) * hx, tempj));
-        }
+        } else x[k][j][i] = temp1 * PetscSqrtReal(PetscMin((PetscReal)(PetscMin(i, Mx - i - 1)) * hx, tempj));
       }
     }
   }
@@ -306,9 +302,8 @@ PetscErrorCode FormFunctionLocal(SNES snes, Vec localX, Vec F, void *ptr)
   for (k = zs; k < zs + zm; k++) {
     for (j = ys; j < ys + ym; j++) {
       for (i = xs; i < xs + xm; i++) {
-        if (i == 0 || j == 0 || k == 0 || i == Mx - 1 || j == My - 1 || k == Mz - 1) {
-          f[k][j][i] = x[k][j][i];
-        } else {
+        if (i == 0 || j == 0 || k == 0 || i == Mx - 1 || j == My - 1 || k == Mz - 1) f[k][j][i] = x[k][j][i];
+        else {
           u          = x[k][j][i];
           u_east     = x[k][j][i + 1];
           u_west     = x[k][j][i - 1];

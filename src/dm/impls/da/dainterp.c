@@ -749,9 +749,8 @@ static PetscErrorCode DMCreateInterpolation_DA_3D_Q1(DM dac, DM daf, Mat *A)
   PetscFunctionBegin;
   PetscCall(DMDAGetInfo(dac, NULL, &Mx, &My, &Mz, NULL, NULL, NULL, NULL, NULL, &bx, &by, &bz, NULL));
   PetscCall(DMDAGetInfo(daf, NULL, &mx, &my, &mz, NULL, NULL, NULL, &dof, NULL, NULL, NULL, NULL, NULL));
-  if (mx == Mx) {
-    ratioi = 1;
-  } else if (bx == DM_BOUNDARY_PERIODIC) {
+  if (mx == Mx) ratioi = 1;
+  else if (bx == DM_BOUNDARY_PERIODIC) {
     PetscCheck(Mx, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Number of x coarse grid points %" PetscInt_FMT " must be positive", Mx);
     ratioi = mx / Mx;
     PetscCheck(ratioi * Mx == mx, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Ratio between levels: mx/Mx  must be integer: mx %" PetscInt_FMT " Mx %" PetscInt_FMT, mx, Mx);
@@ -760,9 +759,8 @@ static PetscErrorCode DMCreateInterpolation_DA_3D_Q1(DM dac, DM daf, Mat *A)
     ratioi = (mx - 1) / (Mx - 1);
     PetscCheck(ratioi * (Mx - 1) == mx - 1, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Ratio between levels: (mx - 1)/(Mx - 1) must be integer: mx %" PetscInt_FMT " Mx %" PetscInt_FMT, mx, Mx);
   }
-  if (my == My) {
-    ratioj = 1;
-  } else if (by == DM_BOUNDARY_PERIODIC) {
+  if (my == My) ratioj = 1;
+  else if (by == DM_BOUNDARY_PERIODIC) {
     PetscCheck(My, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Number of y coarse grid points %" PetscInt_FMT " must be positive", My);
     ratioj = my / My;
     PetscCheck(ratioj * My == my, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Ratio between levels: my/My  must be integer: my %" PetscInt_FMT " My %" PetscInt_FMT, my, My);
@@ -771,9 +769,8 @@ static PetscErrorCode DMCreateInterpolation_DA_3D_Q1(DM dac, DM daf, Mat *A)
     ratioj = (my - 1) / (My - 1);
     PetscCheck(ratioj * (My - 1) == my - 1, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Ratio between levels: (my - 1)/(My - 1) must be integer: my %" PetscInt_FMT " My %" PetscInt_FMT, my, My);
   }
-  if (mz == Mz) {
-    ratiok = 1;
-  } else if (bz == DM_BOUNDARY_PERIODIC) {
+  if (mz == Mz) ratiok = 1;
+  else if (bz == DM_BOUNDARY_PERIODIC) {
     PetscCheck(Mz, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Number of z coarse grid points %" PetscInt_FMT " must be positive", Mz);
     ratiok = mz / Mz;
     PetscCheck(ratiok * Mz == mz, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Ratio between levels: mz/Mz  must be integer: mz %" PetscInt_FMT " Mz %" PetscInt_FMT, mz, Mz);
@@ -1029,21 +1026,15 @@ PetscErrorCode DMCreateInterpolation_DA(DM dac, DM daf, Mat *A, Vec *scale)
   PetscCheck(dimc <= 2 || Pc >= 2 || Pf <= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Coarse grid requires at least 2 points in z direction");
 
   if (ddc->interptype == DMDA_Q1) {
-    if (dimc == 1) {
-      PetscCall(DMCreateInterpolation_DA_1D_Q1(dac, daf, A));
-    } else if (dimc == 2) {
-      PetscCall(DMCreateInterpolation_DA_2D_Q1(dac, daf, A));
-    } else if (dimc == 3) {
-      PetscCall(DMCreateInterpolation_DA_3D_Q1(dac, daf, A));
-    } else SETERRQ(PetscObjectComm((PetscObject)daf), PETSC_ERR_SUP, "No support for this DMDA dimension %" PetscInt_FMT " for interpolation type %d", dimc, (int)ddc->interptype);
+    if (dimc == 1) PetscCall(DMCreateInterpolation_DA_1D_Q1(dac, daf, A));
+    else if (dimc == 2) PetscCall(DMCreateInterpolation_DA_2D_Q1(dac, daf, A));
+    else if (dimc == 3) PetscCall(DMCreateInterpolation_DA_3D_Q1(dac, daf, A));
+    else SETERRQ(PetscObjectComm((PetscObject)daf), PETSC_ERR_SUP, "No support for this DMDA dimension %" PetscInt_FMT " for interpolation type %d", dimc, (int)ddc->interptype);
   } else if (ddc->interptype == DMDA_Q0) {
-    if (dimc == 1) {
-      PetscCall(DMCreateInterpolation_DA_1D_Q0(dac, daf, A));
-    } else if (dimc == 2) {
-      PetscCall(DMCreateInterpolation_DA_2D_Q0(dac, daf, A));
-    } else if (dimc == 3) {
-      PetscCall(DMCreateInterpolation_DA_3D_Q0(dac, daf, A));
-    } else SETERRQ(PetscObjectComm((PetscObject)daf), PETSC_ERR_SUP, "No support for this DMDA dimension %" PetscInt_FMT " for interpolation type %d", dimc, (int)ddc->interptype);
+    if (dimc == 1) PetscCall(DMCreateInterpolation_DA_1D_Q0(dac, daf, A));
+    else if (dimc == 2) PetscCall(DMCreateInterpolation_DA_2D_Q0(dac, daf, A));
+    else if (dimc == 3) PetscCall(DMCreateInterpolation_DA_3D_Q0(dac, daf, A));
+    else SETERRQ(PetscObjectComm((PetscObject)daf), PETSC_ERR_SUP, "No support for this DMDA dimension %" PetscInt_FMT " for interpolation type %d", dimc, (int)ddc->interptype);
   }
   if (scale != NULL) PetscCall(DMCreateInterpolationScale(dac, daf, *A, scale));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1284,13 +1275,9 @@ PetscErrorCode DMCreateInjection_DA(DM dac, DM daf, Mat *mat)
   PetscCheck(dimc <= 1 || Nc >= 2, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Coarse grid requires at least 2 points in y direction");
   PetscCheck(dimc <= 2 || Pc >= 2, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Coarse grid requires at least 2 points in z direction");
 
-  if (dimc == 1) {
-    PetscCall(DMCreateInjection_DA_1D(dac, daf, &inject));
-  } else if (dimc == 2) {
-    PetscCall(DMCreateInjection_DA_2D(dac, daf, &inject));
-  } else if (dimc == 3) {
-    PetscCall(DMCreateInjection_DA_3D(dac, daf, &inject));
-  }
+  if (dimc == 1) PetscCall(DMCreateInjection_DA_1D(dac, daf, &inject));
+  else if (dimc == 2) PetscCall(DMCreateInjection_DA_2D(dac, daf, &inject));
+  else if (dimc == 3) PetscCall(DMCreateInjection_DA_3D(dac, daf, &inject));
   PetscCall(MatCreateScatter(PetscObjectComm((PetscObject)inject), inject, mat));
   PetscCall(VecScatterDestroy(&inject));
   PetscFunctionReturn(PETSC_SUCCESS);

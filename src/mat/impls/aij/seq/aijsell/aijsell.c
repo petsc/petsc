@@ -89,11 +89,8 @@ PETSC_INTERN PetscErrorCode MatSeqAIJSELL_build_shadow(Mat A)
   }
 
   PetscCall(PetscLogEventBegin(MAT_Convert, A, 0, 0, 0));
-  if (aijsell->S != NULL) {
-    PetscCall(MatConvert_SeqAIJ_SeqSELL(A, MATSEQSELL, MAT_REUSE_MATRIX, &aijsell->S));
-  } else {
-    PetscCall(MatConvert_SeqAIJ_SeqSELL(A, MATSEQSELL, MAT_INITIAL_MATRIX, &aijsell->S));
-  }
+  if (aijsell->S != NULL) PetscCall(MatConvert_SeqAIJ_SeqSELL(A, MATSEQSELL, MAT_REUSE_MATRIX, &aijsell->S));
+  else PetscCall(MatConvert_SeqAIJ_SeqSELL(A, MATSEQSELL, MAT_INITIAL_MATRIX, &aijsell->S));
   PetscCall(PetscLogEventEnd(MAT_Convert, A, 0, 0, 0));
 
   /* Record the ObjectState so that we can tell when the shadow matrix needs updating */

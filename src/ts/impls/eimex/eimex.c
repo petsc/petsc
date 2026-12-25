@@ -322,18 +322,15 @@ static PetscErrorCode TSSetUp_EIMEX(TS ts)
   if (ext->N == NULL) { /* ext->max_rows not set */
     PetscCall(TSEIMEXSetMaxRows(ts, TSEIMEXDefault));
   }
-  if (-1 == ext->row_ind && -1 == ext->col_ind) {
-    PetscCall(TSEIMEXSetRowCol(ts, ext->max_rows, ext->max_rows));
-  } else { /* ext->row_ind and col_ind already set */
+  if (-1 == ext->row_ind && -1 == ext->col_ind) PetscCall(TSEIMEXSetRowCol(ts, ext->max_rows, ext->max_rows));
+  else { /* ext->row_ind and col_ind already set */
     if (ext->ord_adapt == PETSC_TRUE) PetscCall(PetscInfo(ts, "Order adaptivity is enabled and TSEIMEXSetRowCol or -ts_eimex_row_col option will take no effect\n"));
   }
 
   if (ext->ord_adapt == PETSC_TRUE) {
     ext->nstages = 2; /* Start with the 2-stage scheme */
     PetscCall(TSEIMEXSetRowCol(ts, ext->nstages, ext->nstages));
-  } else {
-    ext->nstages = ext->max_rows; /* by default nstages is the same as max_rows, this can be changed by setting order adaptivity */
-  }
+  } else ext->nstages = ext->max_rows; /* by default nstages is the same as max_rows, this can be changed by setting order adaptivity */
 
   PetscCall(TSGetAdapt(ts, &ts->adapt));
 

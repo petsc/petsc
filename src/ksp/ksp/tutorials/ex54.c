@@ -113,9 +113,8 @@ int main(int argc, char **args)
           for (jj = 0; jj < 4; jj++) DD[ii][jj] = alpha * DD1[ii][jj];
         }
         PetscCall(MatSetValues(Pmat, 4, idx, 4, idx, (const PetscScalar *)DD, ADD_VALUES));
-        if (j > 0) {
-          PetscCall(MatSetValues(Amat, 4, idx, 4, idx, (const PetscScalar *)DD, ADD_VALUES));
-        } else {
+        if (j > 0) PetscCall(MatSetValues(Amat, 4, idx, 4, idx, (const PetscScalar *)DD, ADD_VALUES));
+        else {
           /* a BC */
           for (ii = 0; ii < 4; ii++) {
             for (jj = 0; jj < 4; jj++) DD[ii][jj] = alpha * DD2[ii][jj];

@@ -185,9 +185,7 @@ M*/
     if (iter != kh_end(ht)) { \
       kh_del(HashT, ht, iter); \
       *present = PETSC_TRUE; \
-    } else { \
-      *present = PETSC_FALSE; \
-    } \
+    } else *present = PETSC_FALSE; \
     PetscFunctionReturn(PETSC_SUCCESS); \
   } \
 \

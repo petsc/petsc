@@ -77,11 +77,8 @@ static PetscErrorCode RHSFunction(TS ts, PetscReal t, Vec U, Vec F, PetscCtx ctx
   PetscCall(VecGetArrayRead(U, &u));
   PetscCall(VecGetArray(F, &f));
   f[0] = u[1];
-  if (user->imex == PETSC_TRUE) {
-    f[1] = 0.0;
-  } else {
-    f[1] = user->mu * ((1. - u[0] * u[0]) * u[1] - u[0]);
-  }
+  if (user->imex == PETSC_TRUE) f[1] = 0.0;
+  else f[1] = user->mu * ((1. - u[0] * u[0]) * u[1] - u[0]);
   PetscCall(VecRestoreArrayRead(U, &u));
   PetscCall(VecRestoreArray(F, &f));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -129,11 +126,8 @@ static PetscErrorCode IFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, Pets
   PetscCall(VecGetArrayRead(U, &u));
   PetscCall(VecGetArrayRead(Udot, &udot));
   PetscCall(VecGetArray(F, &f));
-  if (user->imex == PETSC_TRUE) {
-    f[0] = udot[0];
-  } else {
-    f[0] = udot[0] - u[1];
-  }
+  if (user->imex == PETSC_TRUE) f[0] = udot[0];
+  else f[0] = udot[0] - u[1];
   f[1] = udot[1] - user->mu * ((1.0 - u[0] * u[0]) * u[1] - u[0]);
   PetscCall(VecRestoreArrayRead(U, &u));
   PetscCall(VecRestoreArrayRead(Udot, &udot));

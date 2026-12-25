@@ -769,13 +769,9 @@ PETSC_INTERN PetscErrorCode PetscInitializeSAWs(const char help[])
       PetscCall(PetscTestFile(appline, 'r', &rootlocal));
     }
     PetscCall(PetscOptionsGetAll(NULL, &options));
-    if (rootlocal == PETSC_TRUE && help != NULL) {
-      PetscCall(PetscSNPrintf(appline, applinelen, "<center> Running <a href=\"%s.c.html\">%s</a> %s</center><br><center><pre>%s</pre></center><br>\n", programname, programname, options, help));
-    } else if (help != NULL) {
-      PetscCall(PetscSNPrintf(appline, applinelen, "<center>Running %s %s</center><br><center><pre>%s</pre></center><br>", programname, options, help));
-    } else {
-      PetscCall(PetscSNPrintf(appline, applinelen, "<center> Running %s %s</center><br>\n", programname, options));
-    }
+    if (rootlocal == PETSC_TRUE && help != NULL) PetscCall(PetscSNPrintf(appline, applinelen, "<center> Running <a href=\"%s.c.html\">%s</a> %s</center><br><center><pre>%s</pre></center><br>\n", programname, programname, options, help));
+    else if (help != NULL) PetscCall(PetscSNPrintf(appline, applinelen, "<center>Running %s %s</center><br><center><pre>%s</pre></center><br>", programname, options, help));
+    else PetscCall(PetscSNPrintf(appline, applinelen, "<center> Running %s %s</center><br>\n", programname, options));
     PetscCall(PetscFree(options));
     PetscCall(PetscGetVersion(version, sizeof(version)));
     PetscCall(PetscSNPrintf(intro, introlen,
@@ -801,9 +797,7 @@ PETSC_INTERN PetscErrorCode PetscInitializeSAWs(const char help[])
         PetscCallSAWs(SAWs_Get_FullURL, sizeof(sawsurl), sawsurl);
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Point your browser to %s for SAWs\n", sawsurl));
       }
-    } else {
-      PetscCallSAWs(SAWs_Initialize, );
-    }
+    } else PetscCallSAWs(SAWs_Initialize, );
     PetscCall(PetscCitationsRegister("@TechReport{ saws,\n"
                                      "  Author = {Matt Otten and Jed Brown and Barry Smith},\n"
                                      "  Title  = {Scientific Application Web Server (SAWs) Users Manual},\n"
@@ -1696,14 +1690,9 @@ PetscErrorCode PetscFinalize(void)
     if (nopt) {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "WARNING! There are options you set that were not used!\n"));
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "WARNING! could be spelling mistake, etc!\n"));
-      if (nopt == 1) {
-        PetscCall(PetscPrintf(PETSC_COMM_WORLD, "There is one unused database option. It is:\n"));
-      } else {
-        PetscCall(PetscPrintf(PETSC_COMM_WORLD, "There are %" PetscInt_FMT " unused database options. They are:\n", nopt));
-      }
-    } else if (flg3 == PETSC_TRUE && flg1 == PETSC_TRUE) {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "There are no unused options.\n"));
-    }
+      if (nopt == 1) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "There is one unused database option. It is:\n"));
+      else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "There are %" PetscInt_FMT " unused database options. They are:\n", nopt));
+    } else if (flg3 == PETSC_TRUE && flg1 == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "There are no unused options.\n"));
     PetscCall(PetscOptionsLeft(NULL));
   }
 
@@ -1968,9 +1957,7 @@ PetscMPIInt MPIU_Allreduce_Private(const void *inbuf, void *outbuf, MPIU_Count c
     }
     if (!err && outcnt > PETSC_INT_MAX) err = MPI_ERR_OTHER;
     *(PetscInt32 *)outbuf = (PetscInt32)outcnt;
-  } else {
-    err = MPIU_Allreduce_Count(inbuf, outbuf, count, dtype, op, comm);
-  }
+  } else err = MPIU_Allreduce_Count(inbuf, outbuf, count, dtype, op, comm);
   return err;
 }
 

@@ -65,13 +65,9 @@ int main(int argc, char **argv)
   PetscOptionsEnd();
 
   /* Ensure that the requested slice is not out of bounds for the selected axis */
-  if (sliceaxis == DM_X) {
-    PetscCheck(gp <= Mx, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "grid point along sliceaxis is larger than largest index!");
-  } else if (sliceaxis == DM_Y) {
-    PetscCheck(gp <= My, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "grid point along sliceaxis is larger than largest index!");
-  } else if (sliceaxis == DM_Z) {
-    PetscCheck(gp <= Mz, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "grid point along sliceaxis is larger than largest index!");
-  }
+  if (sliceaxis == DM_X) PetscCheck(gp <= Mx, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "grid point along sliceaxis is larger than largest index!");
+  else if (sliceaxis == DM_Y) PetscCheck(gp <= My, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "grid point along sliceaxis is larger than largest index!");
+  else if (sliceaxis == DM_Z) PetscCheck(gp <= Mz, PETSC_COMM_WORLD, PETSC_ERR_USER_INPUT, "grid point along sliceaxis is larger than largest index!");
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
      Create 3D DMDA object.

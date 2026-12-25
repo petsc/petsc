@@ -507,9 +507,7 @@ static PetscErrorCode TaoSolveADMM(UserCtx ctx, Vec x)
     if (ctx->p == NORM_1) {
       PetscCall(VecWAXPY(temp, 1., xk, u));
       PetscCall(TaoSoftThreshold(temp, -ctx->alpha / mu, ctx->alpha / mu, z));
-    } else {
-      PetscCall(TaoSolve(tao2)); /* Update zk */
-    }
+    } else PetscCall(TaoSolve(tao2)); /* Update zk */
     /* u = u + xk -z */
     PetscCall(VecAXPBYPCZ(u, 1., -1., 1., xk, z));
     /* r_norm : norm(x-z) */

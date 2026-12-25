@@ -32,11 +32,8 @@ static PetscErrorCode SNESLineSearchApply_Bisection(SNESLineSearch linesearch)
   lambda_right = lambda;
 
   /* compute fty at left end of interval */
-  if (linesearch->ops->vidirderiv != NULL) {
-    PetscCall((*linesearch->ops->vidirderiv)(snes, F, X, Y, &fty_left));
-  } else {
-    PetscCall(VecDot(F, Y, &fty_left));
-  }
+  if (linesearch->ops->vidirderiv != NULL) PetscCall((*linesearch->ops->vidirderiv)(snes, F, X, Y, &fty_left));
+  else PetscCall(VecDot(F, Y, &fty_left));
   fty_initial = fty_left;
 
   /* compute fty at right end of interval (initial lambda) */
@@ -49,11 +46,8 @@ static PetscErrorCode SNESLineSearchApply_Bisection(SNESLineSearch linesearch)
     PetscCall(SNESLineSearchSetReason(linesearch, SNES_LINESEARCH_FAILED_FUNCTION));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
-  if (linesearch->ops->vidirderiv != NULL) {
-    PetscCall((*linesearch->ops->vidirderiv)(snes, G, W, Y, &fty));
-  } else {
-    PetscCall(VecDot(G, Y, &fty));
-  }
+  if (linesearch->ops->vidirderiv != NULL) PetscCall((*linesearch->ops->vidirderiv)(snes, G, W, Y, &fty));
+  else PetscCall(VecDot(G, Y, &fty));
   /* check whether sign changes in interval */
   if (PetscIsInfOrNanScalar(fty) == PETSC_FALSE && (PetscRealPart(fty_left * fty) > 0.0)) {
     /* no change of sign: accept full step */
@@ -127,9 +121,8 @@ static PetscErrorCode SNESLineSearchApply_Bisection(SNESLineSearch linesearch)
 
       /* determine direction of bisection (not necessary for 0th iteration) */
       if (it > 0) {
-        if (PetscRealPart(fty * fty_left) <= 0.0) {
-          lambda_right = lambda;
-        } else {
+        if (PetscRealPart(fty * fty_left) <= 0.0) lambda_right = lambda;
+        else {
           lambda_left = lambda;
           /* also update fty_left for direction check in next iteration */
           fty_left = fty;
@@ -150,11 +143,8 @@ static PetscErrorCode SNESLineSearchApply_Bisection(SNESLineSearch linesearch)
         PetscCall(SNESLineSearchSetReason(linesearch, SNES_LINESEARCH_FAILED_FUNCTION));
         PetscFunctionReturn(PETSC_SUCCESS);
       }
-      if (linesearch->ops->vidirderiv != NULL) {
-        PetscCall((*linesearch->ops->vidirderiv)(snes, G, W, Y, &fty));
-      } else {
-        PetscCall(VecDot(G, Y, &fty));
-      }
+      if (linesearch->ops->vidirderiv != NULL) PetscCall((*linesearch->ops->vidirderiv)(snes, G, W, Y, &fty));
+      else PetscCall(VecDot(G, Y, &fty));
 
       /* print iteration information */
       if (monitor != NULL) {

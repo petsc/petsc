@@ -299,9 +299,8 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::ResetAllocatedDevicePtr_(PetscDeviceCo
 
   PetscFunctionBegin;
   if (device_array != nullptr) {
-    if (PetscDefined(HAVE_NVSHMEM) && VecCUPMCast(v)->nvshmem == PETSC_TRUE) {
-      PetscCall(PetscNvshmemFree(device_array));
-    } else {
+    if (PetscDefined(HAVE_NVSHMEM) && VecCUPMCast(v)->nvshmem == PETSC_TRUE) PetscCall(PetscNvshmemFree(device_array));
+    else {
       cupmStream_t stream;
 
       PetscCall(GetHandlesFrom_(dctx, &stream));
@@ -867,11 +866,8 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::ResetArray(Vec v) noexcept
       if (host_array != nullptr) {
         host_array     = nullptr;
         v->offloadmask = PETSC_OFFLOAD_GPU;
-      } else if (vimpl->array != nullptr) {
-        v->offloadmask = PETSC_OFFLOAD_CPU;
-      } else {
-        v->offloadmask = PETSC_OFFLOAD_UNALLOCATED;
-      }
+      } else if (vimpl->array != nullptr) v->offloadmask = PETSC_OFFLOAD_CPU;
+      else v->offloadmask = PETSC_OFFLOAD_UNALLOCATED;
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -955,11 +951,8 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::Initialize_CUPMBase(Vec v, PetscBool a
     PetscCall(PetscArrayzero(VecIMPLCast(v)->array, v->map->n));
     v->offloadmask = PETSC_OFFLOAD_BOTH;
   } else {
-    if (host_array != nullptr) {
-      v->offloadmask = device_array != nullptr ? PETSC_OFFLOAD_BOTH : PETSC_OFFLOAD_CPU;
-    } else {
-      v->offloadmask = device_array != nullptr ? PETSC_OFFLOAD_GPU : PETSC_OFFLOAD_UNALLOCATED;
-    }
+    if (host_array != nullptr) v->offloadmask = device_array != nullptr ? PETSC_OFFLOAD_BOTH : PETSC_OFFLOAD_CPU;
+    else v->offloadmask = device_array != nullptr ? PETSC_OFFLOAD_GPU : PETSC_OFFLOAD_UNALLOCATED;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -999,11 +992,8 @@ inline PetscErrorCode Vec_CUPMBase<T, D>::Duplicate_CUPMBase(Vec v, Vec *y, Pets
 
   #define VecSetOp_CUPM(op_name, op_host, ...) \
     do { \
-      if (usehost == PETSC_TRUE) { \
-        v->ops->op_name = op_host; \
-      } else { \
-        v->ops->op_name = __VA_ARGS__; \
-      } \
+      if (usehost == PETSC_TRUE) v->ops->op_name = op_host; \
+      else v->ops->op_name = __VA_ARGS__; \
     } while (0)
 
 // v->ops->bindtocpu

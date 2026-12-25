@@ -871,9 +871,7 @@ PetscErrorCode TSRosWRegister(TSRosWType name, PetscInt order, PetscInt s, const
     if (Gamma[i * s + i] == 0.0) {
       GammaInv[i * s + i] = 1.0;
       t->GammaZeroDiag[i] = PETSC_TRUE;
-    } else {
-      t->GammaZeroDiag[i] = PETSC_FALSE;
-    }
+    } else t->GammaZeroDiag[i] = PETSC_FALSE;
   }
 
   switch (s) {

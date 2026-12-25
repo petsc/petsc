@@ -70,9 +70,7 @@ static PetscErrorCode PetscChunkBufferEnlargeChunk(PetscChunkBuffer *buffer, Pet
     newchunk.size = chunk->size + size;
     PetscCall(PetscMemcpy(&buffer->array[newchunk.start], &buffer->array[chunk->start], chunk->size * buffer->unitbytes));
     *chunk = newchunk;
-  } else {
-    chunk->size += siz;
-  }
+  } else chunk->size += siz;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -180,9 +178,8 @@ static PetscErrorCode PetscWeakFormGetIndexFunction_Private(PetscWeakForm wf, Pe
   key.field = f;
   key.part  = part;
   PetscCall(PetscHMapFormGet(ht, key, &chunk));
-  if (chunk.size < 0) {
-    *func = NULL;
-  } else {
+  if (chunk.size < 0) *func = NULL;
+  else {
     PetscCheck(ind < chunk.size, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Index %" PetscInt_FMT " not in [0, %" PetscCount_FMT ")", ind, chunk.size);
     *func = ((PetscVoidFn **)&wf->funcs->array[chunk.start])[ind];
   }

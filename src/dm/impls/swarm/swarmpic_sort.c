@@ -9,13 +9,9 @@ static int sort_CompareSwarmPoint(const void *dataA, const void *dataB)
   SwarmPoint *pointA = (SwarmPoint *)dataA;
   SwarmPoint *pointB = (SwarmPoint *)dataB;
 
-  if (pointA->cell_index < pointB->cell_index) {
-    return -1;
-  } else if (pointA->cell_index > pointB->cell_index) {
-    return 1;
-  } else {
-    return 0;
-  }
+  if (pointA->cell_index < pointB->cell_index) return -1;
+  else if (pointA->cell_index > pointB->cell_index) return 1;
+  else return 0;
 }
 
 static PetscErrorCode DMSwarmSortApplyCellIndexSort(DMSwarmSort ctx)
@@ -335,9 +331,8 @@ PetscErrorCode DMSwarmSortGetAccess(DM sw)
     PetscErrorCode (*method_DMShellGetNumberOfCells)(DM, PetscInt *);
 
     PetscCall(PetscObjectQueryFunction((PetscObject)dm, "DMGetNumberOfCells_C", &method_DMShellGetNumberOfCells));
-    if (method_DMShellGetNumberOfCells != NULL) {
-      PetscCall(method_DMShellGetNumberOfCells(dm, &ncells));
-    } else
+    if (method_DMShellGetNumberOfCells != NULL) PetscCall(method_DMShellGetNumberOfCells(dm, &ncells));
+    else
       SETERRQ(PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Cannot determine the number of cells for the DMSHELL object. User must provide a method via PetscObjectComposeFunction( (PetscObject)shelldm, \"DMGetNumberOfCells_C\", your_function_to_compute_number_of_cells);");
   } else SETERRQ(PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Cannot determine the number of cells for a DM not of type DA, PLEX or SHELL");
 

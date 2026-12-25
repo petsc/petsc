@@ -146,12 +146,8 @@ static PetscErrorCode SNESSolve_QN(SNES snes)
         }
         PetscCall(SNESGetNPCFunction(snes, F, &fnorm));
         PetscCall(VecCopy(F, D));
-      } else {
-        PetscCall(VecCopy(F, D));
-      }
-    } else {
-      PetscCall(VecCopy(F, D));
-    }
+      } else PetscCall(VecCopy(F, D));
+    } else PetscCall(VecCopy(F, D));
 
     /* scale the initial update */
     if (qn->scale_type == SNES_QN_SCALE_JACOBIAN && restart == PETSC_TRUE) {
@@ -208,9 +204,7 @@ static PetscErrorCode SNESSolve_QN(SNES snes)
         snes->reason = SNES_DIVERGED_INNER;
         PetscFunctionReturn(PETSC_SUCCESS);
       }
-    } else {
-      PetscCall(VecCopy(F, D));
-    }
+    } else PetscCall(VecCopy(F, D));
 
     /* restart conditions */
     powell = PETSC_FALSE;
@@ -237,9 +231,7 @@ static PetscErrorCode SNESSolve_QN(SNES snes)
         PetscCall(PetscViewerASCIIAddTab(qn->monitor, ((PetscObject)snes)->tablevel + 2));
         if (powell == PETSC_TRUE) {
           PetscCall(PetscViewerASCIIPrintf(qn->monitor, "Powell restart! |%14.12e| > %6.4f*|%14.12e| i_r = %" PetscInt_FMT "\n", (double)PetscRealPart(DolddotD), (double)qn->powell_gamma, (double)PetscRealPart(DolddotDold), i_r));
-        } else {
-          PetscCall(PetscViewerASCIIPrintf(qn->monitor, "Periodic restart! i_r = %" PetscInt_FMT "\n", i_r));
-        }
+        } else PetscCall(PetscViewerASCIIPrintf(qn->monitor, "Periodic restart! i_r = %" PetscInt_FMT "\n", i_r));
         PetscCall(PetscViewerASCIISubtractTab(qn->monitor, ((PetscObject)snes)->tablevel + 2));
       }
       i_r = -1;
@@ -268,18 +260,12 @@ static PetscErrorCode SNESSetUp_QN(SNES snes)
 
   /* set method defaults */
   if (qn->scale_type == SNES_QN_SCALE_DEFAULT) {
-    if (qn->type == SNES_QN_BADBROYDEN) {
-      qn->scale_type = SNES_QN_SCALE_NONE;
-    } else {
-      qn->scale_type = SNES_QN_SCALE_SCALAR;
-    }
+    if (qn->type == SNES_QN_BADBROYDEN) qn->scale_type = SNES_QN_SCALE_NONE;
+    else qn->scale_type = SNES_QN_SCALE_SCALAR;
   }
   if (qn->restart_type == SNES_QN_RESTART_DEFAULT) {
-    if (qn->type == SNES_QN_LBFGS) {
-      qn->restart_type = SNES_QN_RESTART_POWELL;
-    } else {
-      qn->restart_type = SNES_QN_RESTART_PERIODIC;
-    }
+    if (qn->type == SNES_QN_LBFGS) qn->restart_type = SNES_QN_RESTART_POWELL;
+    else qn->restart_type = SNES_QN_RESTART_PERIODIC;
   }
   /* Set up the LMVM matrix */
   PetscCall(SNESQNGetMatrix_Private(snes, &qn->B));
@@ -341,13 +327,9 @@ static PetscErrorCode SNESSetFromOptions_QN(SNES snes, PetscOptionItems PetscOpt
   if (snes->linesearch == NULL) {
     PetscCall(SNESGetLineSearch(snes, &linesearch));
     if (((PetscObject)linesearch)->type_name == NULL) {
-      if (qn->type == SNES_QN_LBFGS) {
-        PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHCP));
-      } else if (qn->type == SNES_QN_BROYDEN) {
-        PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHNONE));
-      } else {
-        PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHSECANT));
-      }
+      if (qn->type == SNES_QN_LBFGS) PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHCP));
+      else if (qn->type == SNES_QN_BROYDEN) PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHNONE));
+      else PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHSECANT));
     }
   }
   if (qn->monflg == PETSC_TRUE) PetscCall(PetscViewerASCIIGetStdout(PetscObjectComm((PetscObject)snes), &qn->monitor));

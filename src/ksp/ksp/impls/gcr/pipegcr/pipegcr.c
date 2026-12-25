@@ -116,11 +116,8 @@ static PetscErrorCode KSPSolve_PIPEGCR_cycle(KSP ksp)
     PetscCall(VecAXPY(x, +alpha, p));
     PetscCall(VecAXPY(r, -alpha, s));
     PetscCall(VecAXPY(z, -alpha, q));
-    if (pipegcr->unroll_w == PETSC_TRUE) {
-      PetscCall(VecAXPY(w, -alpha, t));
-    } else {
-      PetscCall(KSP_MatMult(ksp, A, z, w));
-    }
+    if (pipegcr->unroll_w == PETSC_TRUE) PetscCall(VecAXPY(w, -alpha, t));
+    else PetscCall(KSP_MatMult(ksp, A, z, w));
 
     /* Computations of current iteration done */
     i++;
@@ -223,9 +220,7 @@ static PetscErrorCode KSPSolve_PIPEGCR_cycle(KSP ksp)
       pipegcr->norm_breakdown = PETSC_TRUE;
       PetscCall(PetscInfo(ksp, "Restart due to square root breakdown at it = %" PetscInt_FMT "\n", ksp->its));
       break;
-    } else {
-      alpha = gamma / (*eta); /* alpha = gamma/etai */
-    }
+    } else alpha = gamma / (*eta); /* alpha = gamma/etai */
 
     /* project out stored search directions using classical G-S */
     PetscCall(VecCopy(z, p));
@@ -267,9 +262,7 @@ static PetscErrorCode KSPSolve_PIPEGCR(KSP ksp)
   if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, A, x, r));
     PetscCall(VecAYPX(r, -1.0, b)); /* r <- b - Ax       */
-  } else {
-    PetscCall(VecCopy(b, r)); /* r <- b            */
-  }
+  } else PetscCall(VecCopy(b, r));  /* r <- b            */
 
   /* initial residual norm */
   PetscCall(KSP_PCApply(ksp, r, z));    /* z <- B(r)         */
@@ -330,11 +323,9 @@ static PetscErrorCode KSPView_PIPEGCR(KSP ksp, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
 
-  if (pipegcr->truncstrat == KSP_FCD_TRUNC_TYPE_STANDARD) {
-    truncstr = "Using standard truncation strategy";
-  } else if (pipegcr->truncstrat == KSP_FCD_TRUNC_TYPE_NOTAY) {
-    truncstr = "Using Notay's truncation strategy";
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Undefined FCD truncation strategy");
+  if (pipegcr->truncstrat == KSP_FCD_TRUNC_TYPE_STANDARD) truncstr = "Using standard truncation strategy";
+  else if (pipegcr->truncstrat == KSP_FCD_TRUNC_TYPE_NOTAY) truncstr = "Using Notay's truncation strategy";
+  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Undefined FCD truncation strategy");
 
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  max previous directions = %" PetscInt_FMT "\n", pipegcr->mmax));
@@ -342,9 +333,7 @@ static PetscErrorCode KSPView_PIPEGCR(KSP ksp, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "  %s\n", truncstr));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  w unrolling = %s \n", PetscBools[pipegcr->unroll_w]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  restarts performed = %" PetscInt_FMT " \n", pipegcr->n_restarts));
-  } else if (isstring == PETSC_TRUE) {
-    PetscCall(PetscViewerStringSPrintf(viewer, "max previous directions = %" PetscInt_FMT ", preallocated %" PetscInt_FMT " directions, %s truncation strategy", pipegcr->mmax, pipegcr->nprealloc, truncstr));
-  }
+  } else if (isstring == PETSC_TRUE) PetscCall(PetscViewerStringSPrintf(viewer, "max previous directions = %" PetscInt_FMT ", preallocated %" PetscInt_FMT " directions, %s truncation strategy", pipegcr->mmax, pipegcr->nprealloc, truncstr));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

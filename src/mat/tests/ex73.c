@@ -76,11 +76,8 @@ int main(int argc, char **args)
   PetscCall(MatPartitioningSetFromOptions(part));
 
   /* get new processor owner number of each vertex */
-  if (useND == PETSC_TRUE) {
-    PetscCall(MatPartitioningApplyND(part, &is));
-  } else {
-    PetscCall(MatPartitioningApply(part, &is));
-  }
+  if (useND == PETSC_TRUE) PetscCall(MatPartitioningApplyND(part, &is));
+  else PetscCall(MatPartitioningApply(part, &is));
   if (viewIS == PETSC_TRUE) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "IS1 - new processor ownership:\n"));
     PetscCall(ISView(is, PETSC_VIEWER_STDOUT_WORLD));

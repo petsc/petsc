@@ -51,11 +51,8 @@ static PetscErrorCode AOPetscToApplication_Basic(AO ao, PetscInt n, PetscInt *ia
 
   PetscFunctionBegin;
   for (i = 0; i < n; i++) {
-    if (ia[i] >= 0 && ia[i] < N) {
-      ia[i] = aobasic->app[ia[i]];
-    } else {
-      ia[i] = -1;
-    }
+    if (ia[i] >= 0 && ia[i] < N) ia[i] = aobasic->app[ia[i]];
+    else ia[i] = -1;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -67,11 +64,8 @@ static PetscErrorCode AOApplicationToPetsc_Basic(AO ao, PetscInt n, PetscInt *ia
 
   PetscFunctionBegin;
   for (i = 0; i < n; i++) {
-    if (ia[i] >= 0 && ia[i] < N) {
-      ia[i] = aobasic->petsc[ia[i]];
-    } else {
-      ia[i] = -1;
-    }
+    if (ia[i] >= 0 && ia[i] < N) ia[i] = aobasic->petsc[ia[i]];
+    else ia[i] = -1;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -240,11 +234,8 @@ PETSC_INTERN PetscErrorCode AOCreate_Basic(AO ao)
 
   PetscCall(ISRestoreIndices(isapp, &myapp));
   if (napp) {
-    if (ispetsc != NULL) {
-      PetscCall(ISRestoreIndices(ispetsc, &mypetsc));
-    } else {
-      PetscCall(PetscFree(petsc));
-    }
+    if (ispetsc != NULL) PetscCall(ISRestoreIndices(ispetsc, &mypetsc));
+    else PetscCall(PetscFree(petsc));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -282,11 +273,8 @@ PetscErrorCode AOCreateBasic(MPI_Comm comm, PetscInt napp, const PetscInt myapp[
 
   PetscFunctionBegin;
   PetscCall(ISCreateGeneral(comm, napp, app, PETSC_USE_POINTER, &isapp));
-  if (mypetsc != NULL) {
-    PetscCall(ISCreateGeneral(comm, napp, petsc, PETSC_USE_POINTER, &ispetsc));
-  } else {
-    ispetsc = NULL;
-  }
+  if (mypetsc != NULL) PetscCall(ISCreateGeneral(comm, napp, petsc, PETSC_USE_POINTER, &ispetsc));
+  else ispetsc = NULL;
   PetscCall(AOCreateBasicIS(isapp, ispetsc, aoout));
   PetscCall(ISDestroy(&isapp));
   if (mypetsc != NULL) PetscCall(ISDestroy(&ispetsc));

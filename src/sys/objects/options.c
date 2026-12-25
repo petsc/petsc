@@ -339,9 +339,8 @@ static PetscErrorCode PetscOptionsInsertString_Private(PetscOptions options, con
     PetscCall(PetscStrcasecmp(first, "-prefix_push", &ispush));
     PetscCall(PetscStrcasecmp(first, "-prefix_pop", &ispop));
     PetscCall(PetscOptionsValidKey(first, &key));
-    if (key == PETSC_FALSE) {
-      PetscCall(PetscTokenFind(token, &first));
-    } else if (isfile == PETSC_TRUE) {
+    if (key == PETSC_FALSE) PetscCall(PetscTokenFind(token, &first));
+    else if (isfile == PETSC_TRUE) {
       PetscCall(PetscTokenFind(token, &second));
       PetscCall(PetscOptionsInsertFile(PETSC_COMM_SELF, options, second, PETSC_TRUE));
       PetscCall(PetscTokenFind(token, &first));
@@ -518,15 +517,11 @@ static PetscErrorCode PetscOptionsInsertFilePetsc(MPI_Comm comm, PetscOptions op
         }
         PetscCall(PetscTokenCreate(string, ' ', &token));
         PetscCall(PetscTokenFind(token, &tokens[0]));
-        if (tokens[0] == NULL) {
-          goto destroy;
-        } else if (!tokens[0][0]) { /* if token 0 is empty (string begins with spaces), redo */
-          PetscCall(PetscTokenFind(token, &tokens[0]));
-        }
+        if (tokens[0] == NULL) goto destroy;
+        else if (!tokens[0][0]) /* if token 0 is empty (string begins with spaces), redo */ PetscCall(PetscTokenFind(token, &tokens[0]));
         for (PetscInt i = 1; i < 4; i++) PetscCall(PetscTokenFind(token, &tokens[i]));
-        if (tokens[0] == NULL) {
-          goto destroy;
-        } else if (tokens[0][0] == '-') {
+        if (tokens[0] == NULL) goto destroy;
+        else if (tokens[0][0] == '-') {
           PetscCall(PetscOptionsValidKey(tokens[0], &valid));
           PetscCheck(valid == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Error in options file %s line %" PetscInt_FMT ": invalid option %s", fname, line, tokens[0]);
           PetscCall(PetscStrlen(tokens[0], &len));
@@ -657,11 +652,8 @@ PetscErrorCode PetscOptionsInsertFile(MPI_Comm comm, PetscOptions options, const
 
   PetscFunctionBegin;
   PetscCall(PetscOptionsFilename(comm, file, filename, &yaml));
-  if (yaml == PETSC_TRUE) {
-    PetscCall(PetscOptionsInsertFileYAML(comm, options, filename, require));
-  } else {
-    PetscCall(PetscOptionsInsertFilePetsc(comm, options, filename, require));
-  }
+  if (yaml == PETSC_TRUE) PetscCall(PetscOptionsInsertFileYAML(comm, options, filename, require));
+  else PetscCall(PetscOptionsInsertFilePetsc(comm, options, filename, require));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -988,11 +980,8 @@ PetscErrorCode PetscOptionsView(PetscOptions options, PetscViewer viewer)
   PetscCall(PetscViewerASCIIPrintf(viewer, "#PETSc Option Table entries:\n"));
   for (i = 0; i < options->N; i++) {
     if (PetscCIOption(options->names[i]) == PETSC_TRUE) continue;
-    if (options->values[i] != NULL) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "-%s %s", options->names[i], options->values[i]));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "-%s", options->names[i]));
-    }
+    if (options->values[i] != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "-%s %s", options->names[i], options->values[i]));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "-%s", options->names[i]));
     PetscCall(PetscViewerASCIIPrintf(viewer, " # (source: %s)\n", PetscOptionSources[options->source[i]]));
   }
   PetscCall(PetscViewerASCIIPrintf(viewer, "#End of PETSc Option Table entries\n"));
@@ -1045,18 +1034,12 @@ PETSC_EXTERN PetscErrorCode PetscOptionsViewError(void)
     N++;
   }
 
-  if (N) {
-    PetscCall((*PetscErrorPrintf)("PETSc Option Table entries:\n"));
-  } else {
-    PetscCall((*PetscErrorPrintf)("No PETSc Option Table entries\n"));
-  }
+  if (N) PetscCall((*PetscErrorPrintf)("PETSc Option Table entries:\n"));
+  else PetscCall((*PetscErrorPrintf)("No PETSc Option Table entries\n"));
   for (i = 0; i < options->N; i++) {
     if (PetscCIOption(options->names[i]) == PETSC_TRUE) continue;
-    if (options->values[i] != NULL) {
-      PetscCall((*PetscErrorPrintf)("-%s %s (source: %s)\n", options->names[i], options->values[i], PetscOptionSources[options->source[i]]));
-    } else {
-      PetscCall((*PetscErrorPrintf)("-%s (source: %s)\n", options->names[i], PetscOptionSources[options->source[i]]));
-    }
+    if (options->values[i] != NULL) PetscCall((*PetscErrorPrintf)("-%s %s (source: %s)\n", options->names[i], options->values[i], PetscOptionSources[options->source[i]]));
+    else PetscCall((*PetscErrorPrintf)("-%s (source: %s)\n", options->names[i], PetscOptionSources[options->source[i]]));
   }
   return PETSC_SUCCESS;
 }
@@ -1425,9 +1408,7 @@ setvalue:
     if (options->values[n] == NULL) return PETSC_ERR_MEM;
     strcpy(options->values[n], value);
     options->values[n][len] = '\0';
-  } else {
-    options->values[n] = NULL;
-  }
+  } else options->values[n] = NULL;
   options->source[n] = source;
 
   /* handle -help so that it can be set from anywhere */
@@ -1700,9 +1681,8 @@ PETSC_EXTERN PetscErrorCode PetscOptionsFindPairPrefix_Private(PetscOptions opti
     char   opt[PETSC_MAX_OPTION_NAME + 2] = "";
     size_t len;
 
-    if (c < 0) {
-      PetscCall(PetscStrncpy(opt, name, sizeof(opt)));
-    } else {
+    if (c < 0) PetscCall(PetscStrncpy(opt, name, sizeof(opt)));
+    else {
       PetscCall(PetscStrncpy(opt, name, PetscMin((size_t)(locs[c] + 1), sizeof(opt))));
       PetscCall(PetscStrlcat(opt, name + loce[c], sizeof(opt) - 1));
     }
@@ -2024,11 +2004,8 @@ PetscErrorCode PetscOptionsLeft(PetscOptions options)
   for (PetscInt i = 0; i < toptions->N; i++) {
     if (toptions->used[i] == PETSC_FALSE) {
       if (PetscCIOption(toptions->names[i]) == PETSC_TRUE) continue;
-      if (toptions->values[i] != NULL) {
-        PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Option left: name:-%s value: %s source: %s\n", toptions->names[i], toptions->values[i], PetscOptionSources[toptions->source[i]]));
-      } else {
-        PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Option left: name:-%s (no value) source: %s\n", toptions->names[i], PetscOptionSources[toptions->source[i]]));
-      }
+      if (toptions->values[i] != NULL) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Option left: name:-%s value: %s source: %s\n", toptions->names[i], toptions->values[i], PetscOptionSources[toptions->source[i]]));
+      else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Option left: name:-%s (no value) source: %s\n", toptions->names[i], PetscOptionSources[toptions->source[i]]));
     }
   }
   if (options == NULL) {
@@ -2159,21 +2136,13 @@ PetscErrorCode PetscOptionsMonitorDefault(const char name[], const char value[],
 
   if (ctx != NULL) {
     PetscViewer viewer = (PetscViewer)ctx;
-    if (value == NULL) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "Removing option: %s\n", name));
-    } else if (!value[0]) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "Setting option: %s (no value) (source: %s)\n", name, PetscOptionSources[source]));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "Setting option: %s = %s (source: %s)\n", name, value, PetscOptionSources[source]));
-    }
+    if (value == NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "Removing option: %s\n", name));
+    else if (!value[0]) PetscCall(PetscViewerASCIIPrintf(viewer, "Setting option: %s (no value) (source: %s)\n", name, PetscOptionSources[source]));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "Setting option: %s = %s (source: %s)\n", name, value, PetscOptionSources[source]));
   } else {
-    if (value == NULL) {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Removing option: %s\n", name));
-    } else if (!value[0]) {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Setting option: %s (no value) (source: %s)\n", name, PetscOptionSources[source]));
-    } else {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Setting option: %s = %s (source: %s)\n", name, value, PetscOptionSources[source]));
-    }
+    if (value == NULL) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Removing option: %s\n", name));
+    else if (!value[0]) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Setting option: %s (no value) (source: %s)\n", name, PetscOptionSources[source]));
+    else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Setting option: %s = %s (source: %s)\n", name, value, PetscOptionSources[source]));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2408,11 +2377,9 @@ static PetscErrorCode PetscStrtoz(const char name[], PetscScalar *a, char **endp
   if (ptr == name) {
     strtoval = 1.;
     hasi     = PETSC_TRUE;
-    if (name[0] == 'i') {
-      ptr++;
-    } else if (name[0] == '+' && name[1] == 'i') {
-      ptr += 2;
-    } else if (name[0] == '-' && name[1] == 'i') {
+    if (name[0] == 'i') ptr++;
+    else if (name[0] == '+' && name[1] == 'i') ptr += 2;
+    else if (name[0] == '-' && name[1] == 'i') {
       strtoval = -1.;
       ptr += 2;
     }
@@ -2428,9 +2395,7 @@ static PetscErrorCode PetscStrtoz(const char name[], PetscScalar *a, char **endp
 #else
     *a = PetscCMPLX(0., strtoval);
 #endif
-  } else {
-    *a = strtoval;
-  }
+  } else *a = strtoval;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2588,9 +2553,7 @@ PetscErrorCode PetscOptionsGetBool(PetscOptions options, const char pre[], const
     if (set != NULL) *set = PETSC_TRUE;
     PetscCall(PetscOptionsStringToBool(value, &flag));
     if (ivalue != NULL) *ivalue = flag;
-  } else {
-    if (set != NULL) *set = PETSC_FALSE;
-  }
+  } else if (set != NULL) *set = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2652,9 +2615,7 @@ PetscErrorCode PetscOptionsGetBool3(PetscOptions options, const char pre[], cons
       PetscCall(PetscOptionsStringToBool(value, &flag));
       if (ivalue != NULL) *ivalue = PetscBoolToBool3(flag);
     }
-  } else {
-    if (set != NULL) *set = PETSC_FALSE;
-  }
+  } else if (set != NULL) *set = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2821,9 +2782,7 @@ PetscErrorCode PetscOptionsGetInt(PetscOptions options, const char pre[], const 
       if (set != NULL) *set = PETSC_TRUE;
       PetscCall(PetscOptionsStringToInt(value, ivalue));
     }
-  } else {
-    if (set != NULL) *set = PETSC_FALSE;
-  }
+  } else if (set != NULL) *set = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2919,9 +2878,7 @@ PetscErrorCode PetscOptionsGetReal(PetscOptions options, const char pre[], const
       if (set != NULL) *set = PETSC_TRUE;
       PetscCall(PetscOptionsStringToReal(value, dvalue));
     }
-  } else {
-    if (set != NULL) *set = PETSC_FALSE;
-  }
+  } else if (set != NULL) *set = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

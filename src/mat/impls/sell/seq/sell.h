@@ -78,9 +78,8 @@ typedef struct {
 static inline PetscErrorCode MatSeqXSELLFreeSELL(Mat AA, MatScalar **val, PetscInt **colidx)
 {
   Mat_SeqSELL *A = (Mat_SeqSELL *)AA->data;
-  if (A->singlemalloc == PETSC_TRUE) {
-    PetscCall(PetscFree2(*val, *colidx));
-  } else {
+  if (A->singlemalloc == PETSC_TRUE) PetscCall(PetscFree2(*val, *colidx));
+  else {
     if (A->free_val == PETSC_TRUE) PetscCall(PetscFree(*val));
     if (A->free_colidx == PETSC_TRUE) PetscCall(PetscFree(*colidx));
   }

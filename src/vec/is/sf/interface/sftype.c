@@ -98,9 +98,7 @@ PetscErrorCode MPIPetsc_Type_unwrap(MPI_Datatype a, MPI_Datatype *atype, PetscBo
       PetscCall(MPIPetsc_Type_unwrap(types[0], atype, flg));
       if (*flg == PETSC_TRUE) PetscCall(MPIPetsc_Type_free(&types[0]));
       *flg = PETSC_TRUE;
-    } else {
-      PetscCall(MPIPetsc_Type_free(&types[0]));
-    }
+    } else PetscCall(MPIPetsc_Type_free(&types[0]));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

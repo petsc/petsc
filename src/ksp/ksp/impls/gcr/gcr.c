@@ -276,9 +276,7 @@ static PetscErrorCode KSPBuildResidual_GCR(KSP ksp, Vec t, Vec v, Vec *V)
   if (v != NULL) {
     PetscCall(VecCopy(ctx->R, v));
     if (V != NULL) *V = v;
-  } else if (V != NULL) {
-    *V = ctx->R;
-  }
+  } else if (V != NULL) *V = ctx->R;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

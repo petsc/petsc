@@ -38,9 +38,8 @@ PetscErrorCode PetscAdolcComputeRHSJacobian(PetscInt tag, Mat A, const PetscScal
   PetscCall(AdolcMalloc2(m, p, &J));
   if (adctx->Seed != nullptr) fov_forward(tag, m, n, p, u_vec, adctx->Seed, NULL, J);
   else jacobian(tag, m, n, u_vec, J);
-  if (adctx->sparse == PETSC_TRUE) {
-    PetscCall(RecoverJacobian(A, INSERT_VALUES, m, p, adctx->Rec, J, NULL));
-  } else {
+  if (adctx->sparse == PETSC_TRUE) PetscCall(RecoverJacobian(A, INSERT_VALUES, m, p, adctx->Rec, J, NULL));
+  else {
     for (i = 0; i < m; i++) {
       for (j = 0; j < n; j++) {
         if (fabs(J[i][j]) > 1.e-16) PetscCall(MatSetValues(A, 1, &i, 1, &j, &J[i][j], INSERT_VALUES));
@@ -76,9 +75,8 @@ PetscErrorCode PetscAdolcComputeRHSJacobianLocal(PetscInt tag, Mat A, const Pets
   PetscCall(AdolcMalloc2(m, p, &J));
   if (adctx->Seed != nullptr) fov_forward(tag, m, n, p, u_vec, adctx->Seed, NULL, J);
   else jacobian(tag, m, n, u_vec, J);
-  if (adctx->sparse == PETSC_TRUE) {
-    PetscCall(RecoverJacobianLocal(A, INSERT_VALUES, m, p, adctx->Rec, J, NULL));
-  } else {
+  if (adctx->sparse == PETSC_TRUE) PetscCall(RecoverJacobianLocal(A, INSERT_VALUES, m, p, adctx->Rec, J, NULL));
+  else {
     for (i = 0; i < m; i++) {
       for (j = 0; j < n; j++) {
         if (fabs(J[i][j]) > 1.e-16) PetscCall(MatSetValuesLocal(A, 1, &i, 1, &j, &J[i][j], INSERT_VALUES));
@@ -118,9 +116,8 @@ PetscErrorCode PetscAdolcComputeIJacobian(PetscInt tag1, PetscInt tag2, Mat A, c
   if (adctx->Seed != nullptr) fov_forward(tag1, m, n, p, u_vec, adctx->Seed, NULL, J);
   else jacobian(tag1, m, n, u_vec, J);
   PetscCall(MatZeroEntries(A));
-  if (adctx->sparse == PETSC_TRUE) {
-    PetscCall(RecoverJacobian(A, INSERT_VALUES, m, p, adctx->Rec, J, NULL));
-  } else {
+  if (adctx->sparse == PETSC_TRUE) PetscCall(RecoverJacobian(A, INSERT_VALUES, m, p, adctx->Rec, J, NULL));
+  else {
     for (i = 0; i < m; i++) {
       for (j = 0; j < n; j++) {
         if (fabs(J[i][j]) > 1.e-16) PetscCall(MatSetValues(A, 1, &i, 1, &j, &J[i][j], INSERT_VALUES));
@@ -133,9 +130,8 @@ PetscErrorCode PetscAdolcComputeIJacobian(PetscInt tag1, PetscInt tag2, Mat A, c
   /* a * dF/d(xdot) part */
   if (adctx->Seed != nullptr) fov_forward(tag2, m, n, p, u_vec, adctx->Seed, NULL, J);
   else jacobian(tag2, m, n, u_vec, J);
-  if (adctx->sparse == PETSC_TRUE) {
-    PetscCall(RecoverJacobian(A, ADD_VALUES, m, p, adctx->Rec, J, &a));
-  } else {
+  if (adctx->sparse == PETSC_TRUE) PetscCall(RecoverJacobian(A, ADD_VALUES, m, p, adctx->Rec, J, &a));
+  else {
     for (i = 0; i < m; i++) {
       for (j = 0; j < n; j++) {
         if (fabs(J[i][j]) > 1.e-16) {
@@ -178,9 +174,8 @@ PetscErrorCode PetscAdolcComputeIJacobianIDMass(PetscInt tag, Mat A, PetscScalar
   if (adctx->Seed != nullptr) fov_forward(tag, m, n, p, u_vec, adctx->Seed, NULL, J);
   else jacobian(tag, m, n, u_vec, J);
   PetscCall(MatZeroEntries(A));
-  if (adctx->sparse == PETSC_TRUE) {
-    PetscCall(RecoverJacobian(A, INSERT_VALUES, m, p, adctx->Rec, J, NULL));
-  } else {
+  if (adctx->sparse == PETSC_TRUE) PetscCall(RecoverJacobian(A, INSERT_VALUES, m, p, adctx->Rec, J, NULL));
+  else {
     for (i = 0; i < m; i++) {
       for (j = 0; j < n; j++) {
         if (fabs(J[i][j]) > 1.e-16) PetscCall(MatSetValues(A, 1, &i, 1, &j, &J[i][j], INSERT_VALUES));
@@ -222,9 +217,8 @@ PetscErrorCode PetscAdolcComputeIJacobianLocal(PetscInt tag1, PetscInt tag2, Mat
   /* dF/dx part */
   if (adctx->Seed != nullptr) fov_forward(tag1, m, n, p, u_vec, adctx->Seed, NULL, J);
   else jacobian(tag1, m, n, u_vec, J);
-  if (adctx->sparse == PETSC_TRUE) {
-    PetscCall(RecoverJacobianLocal(A, INSERT_VALUES, m, p, adctx->Rec, J, NULL));
-  } else {
+  if (adctx->sparse == PETSC_TRUE) PetscCall(RecoverJacobianLocal(A, INSERT_VALUES, m, p, adctx->Rec, J, NULL));
+  else {
     for (i = 0; i < m; i++) {
       for (j = 0; j < n; j++) {
         if (fabs(J[i][j]) > 1.e-16) PetscCall(MatSetValuesLocal(A, 1, &i, 1, &j, &J[i][j], INSERT_VALUES));
@@ -237,9 +231,8 @@ PetscErrorCode PetscAdolcComputeIJacobianLocal(PetscInt tag1, PetscInt tag2, Mat
   /* a * dF/d(xdot) part */
   if (adctx->Seed != nullptr) fov_forward(tag2, m, n, p, u_vec, adctx->Seed, NULL, J);
   else jacobian(tag2, m, n, u_vec, J);
-  if (adctx->sparse == PETSC_TRUE) {
-    PetscCall(RecoverJacobianLocal(A, ADD_VALUES, m, p, adctx->Rec, J, &a));
-  } else {
+  if (adctx->sparse == PETSC_TRUE) PetscCall(RecoverJacobianLocal(A, ADD_VALUES, m, p, adctx->Rec, J, &a));
+  else {
     for (i = 0; i < m; i++) {
       for (j = 0; j < n; j++) {
         if (fabs(J[i][j]) > 1.e-16) {
@@ -281,9 +274,8 @@ PetscErrorCode PetscAdolcComputeIJacobianLocalIDMass(PetscInt tag, Mat A, const 
   /* dF/dx part */
   if (adctx->Seed != nullptr) fov_forward(tag, m, n, p, u_vec, adctx->Seed, NULL, J);
   else jacobian(tag, m, n, u_vec, J);
-  if (adctx->sparse == PETSC_TRUE) {
-    PetscCall(RecoverJacobianLocal(A, INSERT_VALUES, m, p, adctx->Rec, J, NULL));
-  } else {
+  if (adctx->sparse == PETSC_TRUE) PetscCall(RecoverJacobianLocal(A, INSERT_VALUES, m, p, adctx->Rec, J, NULL));
+  else {
     for (i = 0; i < m; i++) {
       for (j = 0; j < n; j++) {
         if (fabs(J[i][j]) > 1.e-16) PetscCall(MatSetValuesLocal(A, 1, &i, 1, &j, &J[i][j], INSERT_VALUES));
@@ -420,9 +412,8 @@ PetscErrorCode PetscAdolcComputeIJacobianAndDiagonalLocal(PetscInt tag1, PetscIn
   /* dF/dx part */
   if (adctx->Seed != nullptr) fov_forward(tag1, m, n, p, u_vec, adctx->Seed, NULL, J);
   else jacobian(tag1, m, n, u_vec, J);
-  if (adctx->sparse == PETSC_TRUE) {
-    PetscCall(RecoverDiagonalLocal(diag, INSERT_VALUES, m, adctx->rec, J, NULL));
-  } else {
+  if (adctx->sparse == PETSC_TRUE) PetscCall(RecoverDiagonalLocal(diag, INSERT_VALUES, m, adctx->rec, J, NULL));
+  else {
     for (i = 0; i < m; i++) {
       if (fabs(J[i][i]) > 1.e-16) PetscCall(VecSetValuesLocal(diag, 1, &i, &J[i][i], INSERT_VALUES));
     }
@@ -433,9 +424,8 @@ PetscErrorCode PetscAdolcComputeIJacobianAndDiagonalLocal(PetscInt tag1, PetscIn
   /* a * dF/d(xdot) part */
   if (adctx->Seed != nullptr) fov_forward(tag2, m, n, p, u_vec, adctx->Seed, NULL, J);
   else jacobian(tag2, m, n, u_vec, J);
-  if (adctx->sparse == PETSC_TRUE) {
-    PetscCall(RecoverDiagonalLocal(diag, ADD_VALUES, m, adctx->rec, J, NULL));
-  } else {
+  if (adctx->sparse == PETSC_TRUE) PetscCall(RecoverDiagonalLocal(diag, ADD_VALUES, m, adctx->rec, J, NULL));
+  else {
     for (i = 0; i < m; i++) {
       if (fabs(J[i][i]) > 1.e-16) {
         J[i][i] *= a;

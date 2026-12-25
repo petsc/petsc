@@ -235,9 +235,7 @@ PetscErrorCode PetscDrawAppendTitle(PetscDraw draw, const char title[])
     new_len = len1 + len2 + 1;
     PetscCall(PetscRealloc(new_len * sizeof(*draw->title), &draw->title));
     PetscCall(PetscStrncpy(draw->title + len1, title, len2 + 1));
-  } else {
-    PetscCall(PetscStrallocpy(title, &draw->title));
-  }
+  } else PetscCall(PetscStrallocpy(title, &draw->title));
   PetscTryTypeMethod(draw, settitle, draw->title);
   PetscFunctionReturn(PETSC_SUCCESS);
 }

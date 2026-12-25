@@ -1609,9 +1609,8 @@ PetscErrorCode DMSetFromOptions_Forest(DM dm, PetscOptionItems PetscOptionsObjec
   }
   PetscCall(DMForestGetAdjacencyDimension(dm, &adjDim));
   PetscCall(PetscOptionsBoundedInt("-dm_forest_adjacency_dimension", "set the dimension of points that define adjacency in the forest", "DMForestSetAdjacencyDimension", adjDim, &adjDim, &flg, 0));
-  if (flg == PETSC_TRUE) {
-    PetscCall(DMForestSetAdjacencyDimension(dm, adjDim));
-  } else {
+  if (flg == PETSC_TRUE) PetscCall(DMForestSetAdjacencyDimension(dm, adjDim));
+  else {
     PetscCall(DMForestGetAdjacencyCodimension(dm, &adjCodim));
     PetscCall(PetscOptionsBoundedInt("-dm_forest_adjacency_codimension", "set the codimension of points that define adjacency in the forest", "DMForestSetAdjacencyCodimension", adjCodim, &adjCodim, &flg, 1));
     if (flg == PETSC_TRUE) PetscCall(DMForestSetAdjacencyCodimension(dm, adjCodim));

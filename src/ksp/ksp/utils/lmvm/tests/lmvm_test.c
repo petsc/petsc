@@ -128,15 +128,10 @@ int main(int argc, char **argv)
   if (properties == PETSC_TRUE) {
     PetscCall(MatCreate(PETSC_COMM_WORLD, &B));
     PetscCall(MatSetSizes(B, PETSC_DECIDE, PETSC_DECIDE, n, n));
-  } else if (type == 0) {
-    PetscCall(MatCreateLMVMDBFGS(PETSC_COMM_WORLD, PETSC_DECIDE, n, &B));
-  } else if (type == 1) {
-    PetscCall(MatCreateLMVMDDFP(PETSC_COMM_WORLD, PETSC_DECIDE, n, &B));
-  } else if (type == 2) {
-    PetscCall(MatCreateLMVMDQN(PETSC_COMM_WORLD, PETSC_DECIDE, n, &B));
-  } else {
-    SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "Incompatible LMVM Type.");
-  }
+  } else if (type == 0) PetscCall(MatCreateLMVMDBFGS(PETSC_COMM_WORLD, PETSC_DECIDE, n, &B));
+  else if (type == 1) PetscCall(MatCreateLMVMDDFP(PETSC_COMM_WORLD, PETSC_DECIDE, n, &B));
+  else if (type == 2) PetscCall(MatCreateLMVMDQN(PETSC_COMM_WORLD, PETSC_DECIDE, n, &B));
+  else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_ARG_INCOMP, "Incompatible LMVM Type.");
   PetscCall(MatSetFromOptions(B));
   PetscCall(MatSetUp(B));
   if (properties == PETSC_TRUE) PetscCall(TestProperties(B));

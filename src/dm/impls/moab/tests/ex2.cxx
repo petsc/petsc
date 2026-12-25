@@ -124,9 +124,8 @@ int main(int argc, char **argv)
     PetscCall(DMMoabOutput(user.dm, (const char *)user.output_file, ""));
   }
 
-  if (user.nfields) {
+  if (user.nfields)
     for (i = 0; i < user.nfields; i++) PetscCall(PetscFree(user.fieldnames[i]));
-  }
   PetscCall(PetscRandomDestroy(&rctx));
   PetscCall(VecDestroy(&solution));
   PetscCall(MatDestroy(&system));

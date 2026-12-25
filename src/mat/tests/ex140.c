@@ -92,24 +92,17 @@ PetscErrorCode RunHasOperationTest(void)
     /* default case, no user implementation */
     for (PetscInt i = 0; i < nop; i++) {
       PetscCall(MatHasOperation(A, optenum[i], &hasop));
-      if (hasop == PETSC_TRUE) {
-        PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Error: %s present\n", optstr[i]));
-      } else {
-        PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Pass: %s\n", optstr[i]));
-      }
+      if (hasop == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Error: %s present\n", optstr[i]));
+      else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Pass: %s\n", optstr[i]));
     }
     /* customize Matrix class at a later stage and add support for optenum[matop] */
     PetscCall(PetscOptionsInsertString(NULL, opts));
     PetscCall(MatSetFromOptions(A));
     for (PetscInt i = 0; i < nop; i++) {
       PetscCall(MatHasOperation(A, optenum[i], &hasop));
-      if (hasop == PETSC_TRUE && i != matop) {
-        PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Error: %s present\n", optstr[i]));
-      } else if (hasop == PETSC_FALSE && i == matop) {
-        PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Error: %s not present\n", optstr[i]));
-      } else {
-        PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Pass: %s\n", optstr[i]));
-      }
+      if (hasop == PETSC_TRUE && i != matop) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Error: %s present\n", optstr[i]));
+      else if (hasop == PETSC_FALSE && i == matop) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Error: %s not present\n", optstr[i]));
+      else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Pass: %s\n", optstr[i]));
     }
     PetscCall(MatDestroy(&A));
     PetscCall(PetscOptionsClearValue(NULL, opts));

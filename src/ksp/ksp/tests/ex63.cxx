@@ -134,11 +134,8 @@ int main(int argc, char *argv[])
   std::string mat_pathname = filedir + filename;
   RCP<MAT>    A            = Tpetra::MatrixMarket::Reader<MAT>::readSparseFile(mat_pathname, comm, node);
 
-  if (printMatrix) {
-    A->describe(*fos, Teuchos::VERB_EXTREME);
-  } else if (verbose && myRank == 0) {
-    *fos << std::endl << A->description() << std::endl << std::endl;
-  }
+  if (printMatrix) A->describe(*fos, Teuchos::VERB_EXTREME);
+  else if (verbose && myRank == 0) *fos << std::endl << A->description() << std::endl << std::endl;
 
   // get the maps
   RCP<const Tpetra::Map<LO, GO, Node>> dmnmap = A->getDomainMap();

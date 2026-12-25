@@ -167,9 +167,7 @@ static PetscErrorCode TaoLineSearchApply_Armijo(TaoLineSearch ls, Vec x, PetscRe
     for (i = 0; i < armP->memorySize; i++) ref += armP->memory[i];
     ref = ref / armP->memorySize;
     ref = PetscMax(ref, armP->memory[armP->current]);
-  } else if (armP->referencePolicy == REFERENCE_MEAN) {
-    ref = PetscMin(ref, 0.5 * (armP->lastReference + armP->memory[armP->current]));
-  }
+  } else if (armP->referencePolicy == REFERENCE_MEAN) ref = PetscMin(ref, 0.5 * (armP->lastReference + armP->memory[armP->current]));
   PetscCall(VecDot(g, s, &gdx));
 
   if (PetscIsInfOrNanReal(gdx) == PETSC_TRUE) {
@@ -183,11 +181,8 @@ static PetscErrorCode TaoLineSearchApply_Armijo(TaoLineSearch ls, Vec x, PetscRe
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 
-  if (armP->nondescending == PETSC_TRUE) {
-    fact = armP->sigma;
-  } else {
-    fact = armP->sigma * gdx;
-  }
+  if (armP->nondescending == PETSC_TRUE) fact = armP->sigma;
+  else fact = armP->sigma * gdx;
   ls->step = ls->initstep;
   while (ls->step >= ls->stepmin && (ls->nfeval + ls->nfgeval) < ls->max_funcs) {
     /* Calculate iterate */
@@ -212,9 +207,8 @@ static PetscErrorCode TaoLineSearchApply_Armijo(TaoLineSearch ls, Vec x, PetscRe
 
     PetscCall(TaoLineSearchMonitor(ls, its, *f, ls->step));
 
-    if (PetscIsInfOrNanReal(*f) == PETSC_TRUE) {
-      ls->step *= armP->beta_inf;
-    } else {
+    if (PetscIsInfOrNanReal(*f) == PETSC_TRUE) ls->step *= armP->beta_inf;
+    else {
       /* Check descent condition */
       if (armP->nondescending == PETSC_TRUE && *f <= ref - ls->step * fact * ref) break;
       if (armP->nondescending == PETSC_FALSE && *f <= ref + ls->step * fact) break;

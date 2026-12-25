@@ -349,15 +349,11 @@ static PetscErrorCode TSSSPSetType_SSP(TS ts, TSSSPType type)
   PetscCall(PetscStrallocpy(type, &ssp->type_name));
   ts->default_adapt_type = TSADAPTNONE;
   PetscCall(PetscStrcmp(type, TSSSPRKS2, &flag));
-  if (flag == PETSC_TRUE) {
-    ssp->nstages = 5;
-  } else {
+  if (flag == PETSC_TRUE) ssp->nstages = 5;
+  else {
     PetscCall(PetscStrcmp(type, TSSSPRKS3, &flag));
-    if (flag == PETSC_TRUE) {
-      ssp->nstages = 9;
-    } else {
-      ssp->nstages = 5;
-    }
+    if (flag == PETSC_TRUE) ssp->nstages = 9;
+    else ssp->nstages = 5;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

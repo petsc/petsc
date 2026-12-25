@@ -3,9 +3,8 @@
 PETSC_INTERN PetscErrorCode VecIfNotCongruentGetSameLayoutVec(Vec a, Vec *b)
 {
   PetscFunctionBegin;
-  if (*b == NULL) {
-    PetscCall(VecDuplicate(a, b));
-  } else {
+  if (*b == NULL) PetscCall(VecDuplicate(a, b));
+  else {
     PetscLayout layout_a, layout_b;
     PetscBool   is_same;
 
@@ -27,9 +26,8 @@ PETSC_INTERN PetscErrorCode TaoTermCreateHessianMatricesDefault_H_Internal(TaoTe
 
   PetscFunctionBegin;
   PetscCall(PetscStrcmp(H_mattype, MATMFFD, &is_mffd));
-  if (is_mffd == PETSC_TRUE) {
-    PetscCall(TaoTermCreateHessianMFFD(term, &Htemp));
-  } else {
+  if (is_mffd == PETSC_TRUE) PetscCall(TaoTermCreateHessianMFFD(term, &Htemp));
+  else {
     PetscLayout sol_layout;
     VecType     sol_vec_type;
 
@@ -62,9 +60,8 @@ PETSC_INTERN PetscErrorCode TaoTermCreateHessianMatricesDefault_Hpre_Internal(Ta
 
   PetscFunctionBegin;
   PetscCall(PetscStrcmp(Hpre_mattype, MATMFFD, &is_mffd));
-  if (is_mffd == PETSC_TRUE) {
-    PetscCall(TaoTermCreateHessianMFFD(term, &Hpretemp));
-  } else {
+  if (is_mffd == PETSC_TRUE) PetscCall(TaoTermCreateHessianMFFD(term, &Hpretemp));
+  else {
     PetscLayout sol_layout;
     VecType     sol_vec_type;
 

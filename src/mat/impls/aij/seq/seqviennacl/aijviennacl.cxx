@@ -79,12 +79,8 @@ PetscErrorCode MatViennaCLCopyToGPU(Mat A)
         if (viennaclstruct->tempvec->size() != static_cast<std::size_t>(A->rmap->n)) {
           delete (ViennaCLVector *)viennaclstruct->tempvec;
           viennaclstruct->tempvec = new ViennaCLVector(A->rmap->n);
-        } else {
-          viennaclstruct->tempvec->clear();
-        }
-      } else {
-        viennaclstruct->tempvec = new ViennaCLVector(A->rmap->n);
-      }
+        } else viennaclstruct->tempvec->clear();
+      } else viennaclstruct->tempvec = new ViennaCLVector(A->rmap->n);
 
       A->offloadmask = PETSC_OFFLOAD_BOTH;
 
@@ -150,17 +146,13 @@ PetscErrorCode MatViennaCLCopyFromGPU(Mat A, const ViennaCLAIJMatrix *Agpu)
     } catch (std::exception const &ex) {
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, "ViennaCL error: %s", ex.what());
     }
-  } else if (A->offloadmask == PETSC_OFFLOAD_UNALLOCATED) {
-    PetscFunctionReturn(PETSC_SUCCESS);
-  } else {
+  } else if (A->offloadmask == PETSC_OFFLOAD_UNALLOCATED) PetscFunctionReturn(PETSC_SUCCESS);
+  else {
     if (Agpu == nullptr && A->offloadmask != PETSC_OFFLOAD_GPU) PetscFunctionReturn(PETSC_SUCCESS);
 
     PetscCheck(a->compressedrow.use == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "ViennaCL: Cannot handle row compression for GPU matrices");
-    if (Agpu == nullptr) {
-      viennacl::backend::memory_read(viennaclstruct->mat->handle(), 0, sizeof(PetscScalar) * viennaclstruct->mat->nnz(), a->a);
-    } else {
-      viennacl::backend::memory_read(Agpu->handle(), 0, sizeof(PetscScalar) * Agpu->nnz(), a->a);
-    }
+    if (Agpu == nullptr) viennacl::backend::memory_read(viennaclstruct->mat->handle(), 0, sizeof(PetscScalar) * viennaclstruct->mat->nnz(), a->a);
+    else viennacl::backend::memory_read(Agpu->handle(), 0, sizeof(PetscScalar) * Agpu->nnz(), a->a);
   }
   A->offloadmask = PETSC_OFFLOAD_BOTH;
   /* This assembly prevents resetting the flag to PETSC_OFFLOAD_CPU and recopying */
@@ -184,11 +176,8 @@ static PetscErrorCode MatMult_SeqAIJViennaCL(Mat A, Vec xx, Vec yy)
     PetscCall(VecViennaCLGetArrayWrite(yy, &ygpu));
     PetscCall(PetscLogGpuTimeBegin());
     try {
-      if (a->compressedrow.use == PETSC_TRUE) {
-        *ygpu = viennacl::linalg::prod(*viennaclstruct->compressed_mat, *xgpu);
-      } else {
-        *ygpu = viennacl::linalg::prod(*viennaclstruct->mat, *xgpu);
-      }
+      if (a->compressedrow.use == PETSC_TRUE) *ygpu = viennacl::linalg::prod(*viennaclstruct->compressed_mat, *xgpu);
+      else *ygpu = viennacl::linalg::prod(*viennaclstruct->mat, *xgpu);
       ViennaCLWaitForGPU();
     } catch (std::exception const &ex) {
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, "ViennaCL error: %s", ex.what());
@@ -197,9 +186,7 @@ static PetscErrorCode MatMult_SeqAIJViennaCL(Mat A, Vec xx, Vec yy)
     PetscCall(VecViennaCLRestoreArrayRead(xx, &xgpu));
     PetscCall(VecViennaCLRestoreArrayWrite(yy, &ygpu));
     PetscCall(PetscLogGpuFlops(2.0 * a->nz - a->nonzerorowcnt));
-  } else {
-    PetscCall(VecSet_SeqViennaCL(yy, 0));
-  }
+  } else PetscCall(VecSet_SeqViennaCL(yy, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -233,9 +220,7 @@ static PetscErrorCode MatMultAdd_SeqAIJViennaCL(Mat A, Vec xx, Vec yy, Vec zz)
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, "ViennaCL error: %s", ex.what());
     }
     PetscCall(PetscLogGpuFlops(2.0 * a->nz));
-  } else {
-    PetscCall(VecCopy_SeqViennaCL(yy, zz));
-  }
+  } else PetscCall(VecCopy_SeqViennaCL(yy, zz));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -407,11 +392,8 @@ static PetscErrorCode MatBindToCPU_SeqAIJViennaCL(Mat A, PetscBool flg)
 
   PetscFunctionBegin;
   A->boundtocpu = flg;
-  if (flg == PETSC_TRUE && a->inode.size_csr != nullptr) {
-    a->inode.use = PETSC_TRUE;
-  } else {
-    a->inode.use = PETSC_FALSE;
-  }
+  if (flg == PETSC_TRUE && a->inode.size_csr != nullptr) a->inode.use = PETSC_TRUE;
+  else a->inode.use = PETSC_FALSE;
   if (flg == PETSC_TRUE) {
     /* make sure we have an up-to-date copy on the CPU */
     PetscCall(MatViennaCLCopyFromGPU(A, (const ViennaCLAIJMatrix *)NULL));

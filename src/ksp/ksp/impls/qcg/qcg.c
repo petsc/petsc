@@ -230,11 +230,8 @@ static PetscErrorCode KSPSolve_QCG(KSP ksp)
       }
       pcgP->ltsnrm = pcgP->delta; /* convergence in direction of */
       ksp->reason  = ksp->converged_neg_curve == PETSC_TRUE ? KSP_CONVERGED_NEG_CURVE : KSP_DIVERGED_INDEFINITE_MAT;
-      if (!i) {
-        PetscCall(PetscInfo(ksp, "negative curvature: delta=%g\n", (double)pcgP->delta));
-      } else {
-        PetscCall(PetscInfo(ksp, "negative curvature: step1=%g, step2=%g, delta=%g\n", (double)step1, (double)step2, (double)pcgP->delta));
-      }
+      if (!i) PetscCall(PetscInfo(ksp, "negative curvature: delta=%g\n", (double)pcgP->delta));
+      else PetscCall(PetscInfo(ksp, "negative curvature: step1=%g, step2=%g, delta=%g\n", (double)step1, (double)step2, (double)pcgP->delta));
 
     } else {
       /* Compute step along p */
@@ -260,11 +257,8 @@ static PetscErrorCode KSPSolve_QCG(KSP ksp)
         }
         pcgP->ltsnrm = pcgP->delta;
         ksp->reason  = KSP_CONVERGED_STEP_LENGTH; /* convergence along constrained step */
-        if (!i) {
-          PetscCall(PetscInfo(ksp, "constrained step: delta=%g\n", (double)pcgP->delta));
-        } else {
-          PetscCall(PetscInfo(ksp, "constrained step: step1=%g, step2=%g, delta=%g\n", (double)step1, (double)step2, (double)pcgP->delta));
-        }
+        if (!i) PetscCall(PetscInfo(ksp, "constrained step: delta=%g\n", (double)pcgP->delta));
+        else PetscCall(PetscInfo(ksp, "constrained step: step1=%g, step2=%g, delta=%g\n", (double)step1, (double)step2, (double)pcgP->delta));
 
       } else {
         /* Evaluate the current step */

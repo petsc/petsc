@@ -180,9 +180,7 @@ static PetscErrorCode VecSetValuesCOO_MPIKokkos(Vec x, const PetscScalar v[], In
   if (PetscMemTypeHost(memtype) == PETSC_TRUE) { /* If user gave v[] in host, we might need to copy it to device if any */
     vv = Kokkos::create_mirror_view_and_copy(DefaultMemorySpace(), PetscScalarKokkosViewHost(const_cast<PetscScalar *>(v), vecmpi->coo_n));
     PetscCall(PetscLogCpuToGpu(vecmpi->coo_n * sizeof(PetscScalar)));
-  } else {
-    vv = ConstPetscScalarKokkosView(v, vecmpi->coo_n); /* Directly use v[]'s memory */
-  }
+  } else vv = ConstPetscScalarKokkosView(v, vecmpi->coo_n); /* Directly use v[]'s memory */
 
   /* Pack entries to be sent to remote */
   Kokkos::parallel_for(Kokkos::RangePolicy<>(PetscGetKokkosExecutionSpace(), 0, vecmpi->sendlen), KOKKOS_LAMBDA(const PetscCount i) { sendbuf(i) = vv(Cperm(i)); });
@@ -471,9 +469,8 @@ PetscErrorCode VecCreateMPIKokkosWithArray(MPI_Comm comm, PetscInt bs, PetscInt 
   PetscCall(VecSetBlockSize(w, bs));
   PetscCall(PetscLayoutSetUp(w->map));
 
-  if (std::is_same<DefaultMemorySpace, HostMirrorMemorySpace>::value || darray == nullptr) {
-    harray = const_cast<PetscScalar *>(darray);       /* With a NULL darray, the vector is array-less until an array is placed */
-  } else PetscCall(PetscMalloc1(w->map->n, &harray)); /* If device is not the same as host, allocate the host array ourselves */
+  if (std::is_same<DefaultMemorySpace, HostMirrorMemorySpace>::value || darray == nullptr) harray = const_cast<PetscScalar *>(darray); /* With a NULL darray, the vector is array-less until an array is placed */
+  else PetscCall(PetscMalloc1(w->map->n, &harray));                                                                                    /* If device is not the same as host, allocate the host array ourselves */
 
   PetscCall(VecCreate_MPI_Private(w, PETSC_FALSE /*alloc*/, 0 /*nghost*/, harray)); /* Build a sequential vector with provided data */
   vecmpi = static_cast<Vec_MPI *>(w->data);

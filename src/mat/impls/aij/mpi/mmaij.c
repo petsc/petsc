@@ -94,9 +94,7 @@ PetscErrorCode MatSetUpMultiply_MPIAIJ(Mat mat)
 #endif
     // If we did rewrite B->j[] and B->cmap, increase the state. Device matrices detect this state change to sync the device copy.
     if (ec) aij->B->nonzerostate++;
-  } else {
-    garray = aij->garray;
-  }
+  } else garray = aij->garray;
 
   if (aij->lvec == NULL) {
     PetscCheck(aij->B != NULL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing B mat");
@@ -224,9 +222,8 @@ static PetscErrorCode MatMPIAIJDiagonalScaleLocalSetUp(Mat inA, Vec scale)
   PetscCheck(nt * bs == n, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Hmm nt*bs %" PetscInt_FMT " n %" PetscInt_FMT, nt * bs, n);
   PetscCall(PetscMalloc1(n, &auglyrmapd));
   for (i = 0; i < inA->rmap->mapping->n; i++) {
-    if (r_rmapd[i]) {
+    if (r_rmapd[i])
       for (j = 0; j < bs; j++) auglyrmapd[(r_rmapd[i] - 1) * bs + j - cstart] = i * bs + j;
-    }
   }
   PetscCall(PetscFree(r_rmapd));
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, n, &auglydd));
@@ -250,9 +247,8 @@ static PetscErrorCode MatMPIAIJDiagonalScaleLocalSetUp(Mat inA, Vec scale)
   PetscCall(PetscFree(lindices));
   PetscCall(PetscMalloc1(nt * bs, &auglyrmapo));
   for (i = 0; i < inA->rmap->mapping->n; i++) {
-    if (r_rmapo[i]) {
+    if (r_rmapo[i])
       for (j = 0; j < bs; j++) auglyrmapo[(r_rmapo[i] - 1) * bs + j] = i * bs + j;
-    }
   }
   PetscCall(PetscFree(r_rmapo));
   PetscCall(VecCreateSeq(PETSC_COMM_SELF, nt * bs, &auglyoo));

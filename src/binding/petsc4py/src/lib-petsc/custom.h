@@ -300,9 +300,8 @@ PetscErrorCode KSPConverged(KSP ksp,PetscInt iter,PetscReal rnorm,KSPConvergedRe
     ksp->reason = KSP_CONVERGED_ITERATING;
     ksp->ttol = PetscMax(rnorm*ksp->rtol,ksp->abstol);
   }
-  if (ksp->converged != NULL) {
-    PetscCall(ksp->converged(ksp,iter,rnorm,&ksp->reason,ksp->cnvP));
-  } else {
+  if (ksp->converged != NULL) PetscCall(ksp->converged(ksp,iter,rnorm,&ksp->reason,ksp->cnvP));
+  else {
     PetscCall(KSPConvergedSkip(ksp,iter,rnorm,&ksp->reason,NULL));
     /*PetscCall(KSPConvergedDefault(ksp,iter,rnorm,&ksp->reason,NULL));*/
   }
@@ -565,11 +564,8 @@ PetscErrorCode TaoConverged(Tao tao, TaoConvergedReason *reason)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao,TAO_CLASSID,1);
   PetscAssertPointer(reason,2);
-  if (tao->ops->convergencetest != NULL) {
-    PetscUseTypeMethod(tao,convergencetest,tao->cnvP);
-  } else {
-    PetscCall(TaoDefaultConvergenceTest(tao,tao->cnvP));
-  }
+  if (tao->ops->convergencetest != NULL) PetscUseTypeMethod(tao,convergencetest,tao->cnvP);
+  else PetscCall(TaoDefaultConvergenceTest(tao,tao->cnvP));
   *reason = tao->reason;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -188,9 +188,7 @@ PetscErrorCode TaoTestHessian(Tao tao)
     if (flg == PETSC_TRUE) {
       A = hessian;
       PetscCall(PetscObjectReference((PetscObject)A));
-    } else {
-      PetscCall(MatComputeOperator(hessian, MATAIJ, &A));
-    }
+    } else PetscCall(MatComputeOperator(hessian, MATAIJ, &A));
 
     PetscCall(MatCreate(PetscObjectComm((PetscObject)A), &B));
     PetscCall(MatGetLayouts(A, &rmap, &cmap));

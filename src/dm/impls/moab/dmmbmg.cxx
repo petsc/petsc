@@ -281,9 +281,7 @@ PETSC_INTERN PetscErrorCode DMCreateInterpolation_Moab(DM dmp, DM dmc, Mat *inte
       /* Scale ccoords relative to pcoords */
       PetscCall(DMMoabPToRMapping(dim, connp.size(), &pcoords[0], &ccoords[offset], &natparam[offset], &values_phi[connp.size() * tc]));
     }
-  } else {
-    factor = std::pow(2.0 /*degree_P_for_refinement*/, (dmbc->hlevel - dmbp->hlevel) * dmbp->dim * 1.0);
-  }
+  } else factor = std::pow(2.0 /*degree_P_for_refinement*/, (dmbc->hlevel - dmbp->hlevel) * dmbp->dim * 1.0);
 
   /* TODO: Decipher the correct non-zero pattern. There is still some issue with onz allocation */
   PetscCall(MatSetOption(*interpl, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_FALSE));
@@ -343,9 +341,8 @@ PETSC_INTERN PetscErrorCode DMCreateInterpolation_Moab(DM dmp, DM dmc, Mat *inte
         for (unsigned tp = 0; tp < connp.size(); tp++) {
           values_phi[tp] = 0.0;
           for (unsigned k = 0; k < 3; k++) values_phi[tp] += std::pow(pcoords[tp * 3 + k] - ccoords[k + tc * 3], dim);
-          if (values_phi[tp] < 1e-12) {
-            values_phi[tp] = 1e12;
-          } else {
+          if (values_phi[tp] < 1e-12) values_phi[tp] = 1e12;
+          else {
             //values_phi[tp] = std::pow(values_phi[tp], -1.0/dim);
             values_phi[tp] = std::pow(values_phi[tp], -1.0);
             normsum += values_phi[tp];
@@ -422,11 +419,8 @@ static PetscErrorCode DMMoab_UMR_Private(DM dm, MPI_Comm comm, PetscBool refine,
   dd2->nghostrings      = dmb->nghostrings;
 
   /* set the new level based on refinement/coarsening */
-  if (refine == PETSC_TRUE) {
-    dd2->hlevel = dmb->hlevel + 1;
-  } else {
-    dd2->hlevel = dmb->hlevel - 1;
-  }
+  if (refine == PETSC_TRUE) dd2->hlevel = dmb->hlevel + 1;
+  else dd2->hlevel = dmb->hlevel - 1;
 
   /* Copy the multilevel hierarchy pointers in MOAB */
   dd2->hierarchy = dmb->hierarchy;

@@ -74,13 +74,10 @@ int main(int argc, char **args)
     }
 
     if (rank == 0) {
-      if (isDense == PETSC_TRUE) {
-        printf(" Convert DENSE matrices A and B into ScaLAPACK matrix... \n");
-      } else if (isAij == PETSC_TRUE) {
-        printf(" Convert AIJ matrices A and B into ScaLAPACK matrix... \n");
-      } else if (isSbaij == PETSC_TRUE) {
-        printf(" Convert SBAIJ matrices A and B into ScaLAPACK matrix... \n");
-      } else SETERRQ(PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not supported yet");
+      if (isDense == PETSC_TRUE) printf(" Convert DENSE matrices A and B into ScaLAPACK matrix... \n");
+      else if (isAij == PETSC_TRUE) printf(" Convert AIJ matrices A and B into ScaLAPACK matrix... \n");
+      else if (isSbaij == PETSC_TRUE) printf(" Convert SBAIJ matrices A and B into ScaLAPACK matrix... \n");
+      else SETERRQ(PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "Not supported yet");
     }
     PetscCall(MatConvert(A, MATSCALAPACK, MAT_INITIAL_MATRIX, &Ae));
     PetscCall(MatConvert(B, MATSCALAPACK, MAT_INITIAL_MATRIX, &Be));

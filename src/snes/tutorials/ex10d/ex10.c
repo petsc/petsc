@@ -391,9 +391,9 @@ int main(int argc, char **argv)
   PetscCall(SNESSetFunction(snes, r, FormFunction, (void *)&user));
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-fd_jacobian_coloring", &fd_jacobian_coloring, NULL));
-  if (fd_jacobian_coloring == PETSC_FALSE) {
-    PetscCall(SNESSetJacobian(snes, Jac, Jac, FormJacobian, (void *)&user));
-  } else { /* Use matfdcoloring */
+  if (fd_jacobian_coloring == PETSC_FALSE) PetscCall(SNESSetJacobian(snes, Jac, Jac, FormJacobian, (void *)&user));
+  else {
+    // Use matfdcoloring
     ISColoring  iscoloring;
     MatColoring mc;
 

@@ -57,11 +57,9 @@ int main(int argc, char **args)
     PetscCall(PetscObjectSetName((PetscObject)z, "Reconstructed vector"));
 
     /* set values of space vector x */
-    if (function == RANDOM) {
-      PetscCall(VecSetRandom(x, rdm));
-    } else if (function == CONSTANT) {
-      PetscCall(VecSet(x, 1.0));
-    } else if (function == TANH) {
+    if (function == RANDOM) PetscCall(VecSetRandom(x, rdm));
+    else if (function == CONSTANT) PetscCall(VecSet(x, 1.0));
+    else if (function == TANH) {
       PetscScalar *a;
       PetscCall(VecGetArray(x, &a));
       for (i = 0; i < N; ++i) a[i] = tanh((i - N / 2.0) * (10.0 / N));

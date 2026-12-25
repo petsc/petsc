@@ -119,11 +119,8 @@ static PetscErrorCode PCGAMGCreateGraph_Classical(PC pc, Mat A, Mat *G)
     /* create the local and global sparsity patterns */
     for (c = 0; c < ncols; c++) {
       if (PetscRealPart(-rval[c]) > gamg->threshold[0] * PetscRealPart(Amax[r - s]) || rcol[c] == r) {
-        if (rcol[c] < f && rcol[c] >= s) {
-          lidx++;
-        } else {
-          gidx++;
-        }
+        if (rcol[c] < f && rcol[c] >= s) lidx++;
+        else gidx++;
       }
     }
     PetscCall(MatRestoreRow(A, r, &ncols, &rcol, &rval));
@@ -214,9 +211,7 @@ static PetscErrorCode PCGAMGProlongator_Classical_Direct(PC pc, Mat A, PetscCoar
     PetscCall(VecGetSize(lvec, &noff));
     PetscCall(MatGetMultPetscSF(A, &sf));
     PetscCall(PetscMalloc1(noff, &gcid));
-  } else {
-    lA = A;
-  }
+  } else lA = A;
   PetscCall(PetscMalloc5(fn, &lsparse, fn, &gsparse, fn, &lcid, fn, &Amax_pos, fn, &Amax_neg));
 
   /* count the number of coarse unknowns */
@@ -238,9 +233,7 @@ static PetscErrorCode PCGAMGProlongator_Classical_Direct(PC pc, Mat A, PetscCoar
     if (iscoarse == PETSC_FALSE) {
       lcid[i] = cs + cn;
       cn++;
-    } else {
-      lcid[i] = -1;
-    }
+    } else lcid[i] = -1;
   }
 
   if (gA != NULL) {
@@ -318,21 +311,13 @@ static PetscErrorCode PCGAMGProlongator_Classical_Direct(PC pc, Mat A, PetscCoar
       for (j = 0; j < ncols; j++) {
         col = rcol[j];
         if (lcid[col] >= 0 && (PetscRealPart(rval[j]) > gamg->threshold[0] * Amax_pos[i] || PetscRealPart(-rval[j]) > gamg->threshold[0] * Amax_neg[i])) {
-          if (PetscRealPart(rval[j]) > 0.) {
-            g_pos += rval[j];
-          } else {
-            g_neg += rval[j];
-          }
+          if (PetscRealPart(rval[j]) > 0.) g_pos += rval[j];
+          else g_neg += rval[j];
         }
         if (col != i) {
-          if (PetscRealPart(rval[j]) > 0.) {
-            a_pos += rval[j];
-          } else {
-            a_neg += rval[j];
-          }
-        } else {
-          diag = rval[j];
-        }
+          if (PetscRealPart(rval[j]) > 0.) a_pos += rval[j];
+          else a_neg += rval[j];
+        } else diag = rval[j];
       }
       PetscCall(MatRestoreRow(lA, i, &ncols, &rcol, &rval));
 
@@ -342,36 +327,24 @@ static PetscErrorCode PCGAMGProlongator_Classical_Direct(PC pc, Mat A, PetscCoar
         for (j = 0; j < ncols; j++) {
           col = rcol[j];
           if (gcid[col] >= 0 && (PetscRealPart(rval[j]) > gamg->threshold[0] * Amax_pos[i] || PetscRealPart(-rval[j]) > gamg->threshold[0] * Amax_neg[i])) {
-            if (PetscRealPart(rval[j]) > 0.) {
-              g_pos += rval[j];
-            } else {
-              g_neg += rval[j];
-            }
+            if (PetscRealPart(rval[j]) > 0.) g_pos += rval[j];
+            else g_neg += rval[j];
           }
-          if (PetscRealPart(rval[j]) > 0.) {
-            a_pos += rval[j];
-          } else {
-            a_neg += rval[j];
-          }
+          if (PetscRealPart(rval[j]) > 0.) a_pos += rval[j];
+          else a_neg += rval[j];
         }
         PetscCall(MatRestoreRow(gA, i, &ncols, &rcol, &rval));
       }
 
-      if (g_neg == 0.) {
-        alpha = 0.;
-      } else {
-        alpha = -a_neg / g_neg;
-      }
+      if (g_neg == 0.) alpha = 0.;
+      else alpha = -a_neg / g_neg;
 
       if (g_pos == 0.) {
         diag += a_pos;
         beta = 0.;
-      } else {
-        beta = -a_pos / g_pos;
-      }
-      if (diag == 0.) {
-        invdiag = 0.;
-      } else invdiag = 1. / diag;
+      } else beta = -a_pos / g_pos;
+      if (diag == 0.) invdiag = 0.;
+      else invdiag = 1. / diag;
       /* on */
       PetscCall(MatGetRow(lA, i, &ncols, &rcol, &rval));
       idx = 0;
@@ -381,11 +354,8 @@ static PetscErrorCode PCGAMGProlongator_Classical_Direct(PC pc, Mat A, PetscCoar
           row_f = i + fs;
           row_c = lcid[col];
           /* set the values for on-processor ones */
-          if (PetscRealPart(rval[j]) < 0.) {
-            pij = rval[j] * alpha * invdiag;
-          } else {
-            pij = rval[j] * beta * invdiag;
-          }
+          if (PetscRealPart(rval[j]) < 0.) pij = rval[j] * alpha * invdiag;
+          else pij = rval[j] * beta * invdiag;
           if (PetscAbsScalar(pij) != 0.) {
             pvals[idx] = pij;
             pcols[idx] = row_c;
@@ -403,11 +373,8 @@ static PetscErrorCode PCGAMGProlongator_Classical_Direct(PC pc, Mat A, PetscCoar
             row_f = i + fs;
             row_c = gcid[col];
             /* set the values for on-processor ones */
-            if (PetscRealPart(rval[j]) < 0.) {
-              pij = rval[j] * alpha * invdiag;
-            } else {
-              pij = rval[j] * beta * invdiag;
-            }
+            if (PetscRealPart(rval[j]) < 0.) pij = rval[j] * alpha * invdiag;
+            else pij = rval[j] * beta * invdiag;
             if (PetscAbsScalar(pij) != 0.) {
               pvals[idx] = pij;
               pcols[idx] = row_c;
@@ -464,19 +431,13 @@ static PetscErrorCode PCGAMGTruncateProlongator_Private(PC pc, Mat *P)
     pmax_pos = 0.;
     pmax_neg = 0.;
     for (j = 0; j < ncols; j++) {
-      if (PetscRealPart(pval[j]) > pmax_pos) {
-        pmax_pos = PetscRealPart(pval[j]);
-      } else if (PetscRealPart(pval[j]) < pmax_neg) {
-        pmax_neg = PetscRealPart(pval[j]);
-      }
+      if (PetscRealPart(pval[j]) > pmax_pos) pmax_pos = PetscRealPart(pval[j]);
+      else if (PetscRealPart(pval[j]) < pmax_neg) pmax_neg = PetscRealPart(pval[j]);
     }
     for (j = 0; j < ncols; j++) {
       if (PetscRealPart(pval[j]) >= pmax_pos * cls->interp_threshold || PetscRealPart(pval[j]) <= pmax_neg * cls->interp_threshold) {
-        if (pcol[j] >= pcs && pcol[j] < pcf) {
-          lsparse[i - ps]++;
-        } else {
-          gsparse[i - ps]++;
-        }
+        if (pcol[j] >= pcs && pcol[j] < pcf) lsparse[i - ps]++;
+        else gsparse[i - ps]++;
       }
     }
     PetscCall(MatRestoreRow(*P, i, &ncols, &pcol, &pval));
@@ -496,27 +457,18 @@ static PetscErrorCode PCGAMGTruncateProlongator_Private(PC pc, Mat *P)
     pmax_pos = 0.;
     pmax_neg = 0.;
     for (j = 0; j < ncols; j++) {
-      if (PetscRealPart(pval[j]) > pmax_pos) {
-        pmax_pos = PetscRealPart(pval[j]);
-      } else if (PetscRealPart(pval[j]) < pmax_neg) {
-        pmax_neg = PetscRealPart(pval[j]);
-      }
+      if (PetscRealPart(pval[j]) > pmax_pos) pmax_pos = PetscRealPart(pval[j]);
+      else if (PetscRealPart(pval[j]) < pmax_neg) pmax_neg = PetscRealPart(pval[j]);
     }
     pthresh_pos = 0.;
     pthresh_neg = 0.;
     ptot_pos    = 0.;
     ptot_neg    = 0.;
     for (j = 0; j < ncols; j++) {
-      if (PetscRealPart(pval[j]) >= cls->interp_threshold * pmax_pos) {
-        pthresh_pos += PetscRealPart(pval[j]);
-      } else if (PetscRealPart(pval[j]) <= cls->interp_threshold * pmax_neg) {
-        pthresh_neg += PetscRealPart(pval[j]);
-      }
-      if (PetscRealPart(pval[j]) > 0.) {
-        ptot_pos += PetscRealPart(pval[j]);
-      } else {
-        ptot_neg += PetscRealPart(pval[j]);
-      }
+      if (PetscRealPart(pval[j]) >= cls->interp_threshold * pmax_pos) pthresh_pos += PetscRealPart(pval[j]);
+      else if (PetscRealPart(pval[j]) <= cls->interp_threshold * pmax_neg) pthresh_neg += PetscRealPart(pval[j]);
+      if (PetscRealPart(pval[j]) > 0.) ptot_pos += PetscRealPart(pval[j]);
+      else ptot_neg += PetscRealPart(pval[j]);
     }
     if (PetscAbsReal(pthresh_pos) > 0.) ptot_pos /= pthresh_pos;
     if (PetscAbsReal(pthresh_neg) > 0.) ptot_neg /= pthresh_neg;
@@ -605,17 +557,13 @@ static PetscErrorCode PCGAMGProlongator_Classical_Standard(PC pc, Mat A, PetscCo
     if (iscoarse == PETSC_FALSE) {
       gcid[i] = cs + cn;
       cn++;
-    } else {
-      gcid[i] = -1;
-    }
+    } else gcid[i] = -1;
   }
   if (size > 1) {
     PetscCall(PetscMalloc1(nl, &lcid));
     PetscCall(PetscSFBcastBegin(sf, MPIU_INT, gcid, lcid, MPI_REPLACE));
     PetscCall(PetscSFBcastEnd(sf, MPIU_INT, gcid, lcid, MPI_REPLACE));
-  } else {
-    lcid = gcid;
-  }
+  } else lcid = gcid;
   /* count to preallocate the prolongator */
   PetscCall(ISGetIndices(lis, &gidx));
   maxcols = 0;
@@ -628,13 +576,11 @@ static PetscErrorCode PCGAMGProlongator_Classical_Standard(PC pc, Mat A, PetscCo
       lsparse[li] = 0;
       gsparse[li] = 0;
       cid         = lcid[i];
-      if (cid >= 0) {
-        lsparse[li] = 1;
-      } else {
+      if (cid >= 0) lsparse[li] = 1;
+      else {
         for (j = 0; j < ncols; j++) {
-          if (lcid[icol[j]] >= 0) {
-            pcontrib[icol[j]] = 1.;
-          } else {
+          if (lcid[icol[j]] >= 0) pcontrib[icol[j]] = 1.;
+          else {
             ci = icol[j];
             PetscCall(MatRestoreRow(lA, i, &ncols, &icol, NULL));
             PetscCall(MatGetRow(lA, ci, &ncols, &icol, NULL));
@@ -648,11 +594,8 @@ static PetscErrorCode PCGAMGProlongator_Classical_Standard(PC pc, Mat A, PetscCo
         for (j = 0; j < ncols; j++) {
           if (lcid[icol[j]] >= 0 && pcontrib[icol[j]] != 0.) {
             lni = lcid[icol[j]];
-            if (lni >= cs && lni < ce) {
-              lsparse[li]++;
-            } else {
-              gsparse[li]++;
-            }
+            if (lni >= cs && lni < ce) lsparse[li]++;
+            else gsparse[li]++;
             pcontrib[icol[j]] = 0.;
           } else {
             ci = icol[j];
@@ -661,11 +604,8 @@ static PetscErrorCode PCGAMGProlongator_Classical_Standard(PC pc, Mat A, PetscCo
             for (k = 0; k < ncols; k++) {
               if (lcid[icol[k]] >= 0 && pcontrib[icol[k]] != 0.) {
                 lni = lcid[icol[k]];
-                if (lni >= cs && lni < ce) {
-                  lsparse[li]++;
-                } else {
-                  gsparse[li]++;
-                }
+                if (lni >= cs && lni < ce) lsparse[li]++;
+                else gsparse[li]++;
                 pcontrib[icol[k]] = 0.;
               }
             }
@@ -726,14 +666,10 @@ static PetscErrorCode PCGAMGProlongator_Classical_Standard(PC pc, Mat A, PetscCo
                   pcontrib[icol[k]] += pjentry;
                 }
               }
-            } else {
-              diag += PetscRealPart(vi);
-            }
+            } else diag += PetscRealPart(vi);
             PetscCall(MatRestoreRow(lA, ci, &ncols, &icol, &vcol));
             PetscCall(MatGetRow(lA, i, &ncols, &icol, &vcol));
-          } else {
-            diag += PetscRealPart(vcol[j]);
-          }
+          } else diag += PetscRealPart(vcol[j]);
         }
         if (diag != 0.) {
           diag = 1. / diag;

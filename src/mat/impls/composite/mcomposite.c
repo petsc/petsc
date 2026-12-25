@@ -272,9 +272,8 @@ skip_merge_mvctx:
         PetscCall(MatMult(cur->mat, x, y2));
         PetscCall(VecAXPY(y, shell->scalings[i], y2));
       }
-    } else {
+    } else
       for (cur = shell->head; cur != NULL; cur = cur->next) PetscCall(MatMultAdd(cur->mat, x, y, y));
-    }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -701,9 +700,8 @@ static PetscErrorCode MatCompositeMerge_Composite(Mat mat)
         tmat = newmat;
       }
     }
-    if (shell->scalings != NULL) {
+    if (shell->scalings != NULL)
       for (i = 0; i < shell->nmat; i++) scale *= shell->scalings[i];
-    }
   }
 
   PetscCall(PetscObjectReference((PetscObject)left));

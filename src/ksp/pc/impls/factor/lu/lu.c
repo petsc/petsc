@@ -170,11 +170,8 @@ static PetscErrorCode PCApply_LU(PC pc, Vec x, Vec y)
   PC_LU *dir = (PC_LU *)pc->data;
 
   PetscFunctionBegin;
-  if (dir->hdr.inplace == PETSC_TRUE) {
-    PetscCall(MatSolve(pc->pmat, x, y));
-  } else {
-    PetscCall(MatSolve(((PC_Factor *)dir)->fact, x, y));
-  }
+  if (dir->hdr.inplace == PETSC_TRUE) PetscCall(MatSolve(pc->pmat, x, y));
+  else PetscCall(MatSolve(((PC_Factor *)dir)->fact, x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -183,11 +180,8 @@ static PetscErrorCode PCMatApply_LU(PC pc, Mat X, Mat Y)
   PC_LU *dir = (PC_LU *)pc->data;
 
   PetscFunctionBegin;
-  if (dir->hdr.inplace == PETSC_TRUE) {
-    PetscCall(MatMatSolve(pc->pmat, X, Y));
-  } else {
-    PetscCall(MatMatSolve(((PC_Factor *)dir)->fact, X, Y));
-  }
+  if (dir->hdr.inplace == PETSC_TRUE) PetscCall(MatMatSolve(pc->pmat, X, Y));
+  else PetscCall(MatMatSolve(((PC_Factor *)dir)->fact, X, Y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -196,11 +190,8 @@ static PetscErrorCode PCApplyTranspose_LU(PC pc, Vec x, Vec y)
   PC_LU *dir = (PC_LU *)pc->data;
 
   PetscFunctionBegin;
-  if (dir->hdr.inplace == PETSC_TRUE) {
-    PetscCall(MatSolveTranspose(pc->pmat, x, y));
-  } else {
-    PetscCall(MatSolveTranspose(((PC_Factor *)dir)->fact, x, y));
-  }
+  if (dir->hdr.inplace == PETSC_TRUE) PetscCall(MatSolveTranspose(pc->pmat, x, y));
+  else PetscCall(MatSolveTranspose(((PC_Factor *)dir)->fact, x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -209,11 +200,8 @@ static PetscErrorCode PCMatApplyTranspose_LU(PC pc, Mat X, Mat Y)
   PC_LU *dir = (PC_LU *)pc->data;
 
   PetscFunctionBegin;
-  if (dir->hdr.inplace == PETSC_TRUE) {
-    PetscCall(MatMatSolveTranspose(pc->pmat, X, Y));
-  } else {
-    PetscCall(MatMatSolveTranspose(((PC_Factor *)dir)->fact, X, Y));
-  }
+  if (dir->hdr.inplace == PETSC_TRUE) PetscCall(MatMatSolveTranspose(pc->pmat, X, Y));
+  else PetscCall(MatMatSolveTranspose(((PC_Factor *)dir)->fact, X, Y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

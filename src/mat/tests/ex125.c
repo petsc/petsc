@@ -321,11 +321,8 @@ int main(int argc, char **args)
   PetscCall(MatFactorInfoInitialize(&info));
   info.fill      = 5.0;
   info.shifttype = (PetscReal)MAT_SHIFT_NONE;
-  if (chol == PETSC_TRUE) {
-    PetscCall(MatCholeskyFactorSymbolic(F, A, perm, &info));
-  } else {
-    PetscCall(MatLUFactorSymbolic(F, A, perm, iperm, &info));
-  }
+  if (chol == PETSC_TRUE) PetscCall(MatCholeskyFactorSymbolic(F, A, perm, &info));
+  else PetscCall(MatLUFactorSymbolic(F, A, perm, iperm, &info));
 
   // Test MatFactorGetOrdering(): only MUMPS provides the ordering, on the first MPI process only
   PetscCall(MatFactorGetOrdering(F, &ford));
@@ -451,11 +448,8 @@ int main(int argc, char **args)
 
     /* Test testMatMatSolveTranspose(), A^T X = B, where B can be dense or sparse */
     if (testMatMatSolveTranspose == PETSC_TRUE) {
-      if (!nfact) {
-        PetscCall(MatTransposeMatMult(Ae, C, MAT_INITIAL_MATRIX, 2.0, &RHS1));
-      } else {
-        PetscCall(MatTransposeMatMult(Ae, C, MAT_REUSE_MATRIX, 2.0, &RHS1));
-      }
+      if (!nfact) PetscCall(MatTransposeMatMult(Ae, C, MAT_INITIAL_MATRIX, 2.0, &RHS1));
+      else PetscCall(MatTransposeMatMult(Ae, C, MAT_REUSE_MATRIX, 2.0, &RHS1));
 
       for (nsolve = 0; nsolve < 2; nsolve++) {
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "   %" PetscInt_FMT "-the MatMatSolveTranspose\n", nsolve));

@@ -108,9 +108,7 @@ static PetscErrorCode SNESLineSearchApply_NLEQERR(SNESLineSearch linesearch)
       PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: Lipschitz estimate: %14.12e; lambda: %14.12e\n", (double)nleqerr->mu_curr, (double)lambda));
       PetscCall(PetscViewerASCIISubtractTab(monitor, ((PetscObject)linesearch)->tablevel));
     }
-  } else {
-    lambda = linesearch->damping;
-  }
+  } else lambda = linesearch->damping;
 
   /* The main while loop of the algorithm.
      At the end of this while loop, G should have the accepted new X in it. */

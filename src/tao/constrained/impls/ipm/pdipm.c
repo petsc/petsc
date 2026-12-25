@@ -167,15 +167,12 @@ static PetscErrorCode TaoPDIPMSetUpBounds(Tao tao)
   for (i = 0; i < n; i++) {
     idx = low + i;
     if ((PetscRealPart(xl[i]) > PETSC_NINFINITY) && (PetscRealPart(xu[i]) < PETSC_INFINITY)) {
-      if (PetscRealPart(xl[i]) == PetscRealPart(xu[i])) {
-        ixfixed[pdipm->nxfixed++] = idx;
-      } else ixbox[pdipm->nxbox++] = idx;
+      if (PetscRealPart(xl[i]) == PetscRealPart(xu[i])) ixfixed[pdipm->nxfixed++] = idx;
+      else ixbox[pdipm->nxbox++] = idx;
     } else {
-      if ((PetscRealPart(xl[i]) > PETSC_NINFINITY) && (PetscRealPart(xu[i]) >= PETSC_INFINITY)) {
-        ixlb[pdipm->nxlb++] = idx;
-      } else if ((PetscRealPart(xl[i]) <= PETSC_NINFINITY) && (PetscRealPart(xu[i]) < PETSC_INFINITY)) {
-        ixub[pdipm->nxlb++] = idx;
-      } else ixfree[pdipm->nxfree++] = idx;
+      if ((PetscRealPart(xl[i]) > PETSC_NINFINITY) && (PetscRealPart(xu[i]) >= PETSC_INFINITY)) ixlb[pdipm->nxlb++] = idx;
+      else if ((PetscRealPart(xl[i]) <= PETSC_NINFINITY) && (PetscRealPart(xu[i]) < PETSC_INFINITY)) ixub[pdipm->nxlb++] = idx;
+      else ixfree[pdipm->nxfree++] = idx;
     }
   }
   PetscCall(VecRestoreArrayRead(tao->XL, &xl));
@@ -377,9 +374,7 @@ static PetscErrorCode TaoSNESJacobian_PDIPM(SNES snes, Vec X, Mat J, Mat Jpre, P
       if (row == cols[0] && pdipm->kkt_pd == PETSC_TRUE) {
         /* add shift deltaw to Wxx component */
         PetscCall(MatSetValue(Jpre, row, cols[0], aa[j] + pdipm->deltaw, INSERT_VALUES));
-      } else {
-        PetscCall(MatSetValue(Jpre, row, cols[0], aa[j], INSERT_VALUES));
-      }
+      } else PetscCall(MatSetValue(Jpre, row, cols[0], aa[j], INSERT_VALUES));
     }
     PetscCall(MatRestoreRow(tao->hessian, i + rjstart, &nc, &aj, &aa));
 
@@ -669,11 +664,8 @@ static PetscErrorCode PCPostSetUp_PDIPM(PC pc)
   }
 
   if (nzero) { /* Jacobian is singular */
-    if (pdipm->deltac == 0.0) {
-      pdipm->deltac = PETSC_SQRT_MACHINE_EPSILON;
-    } else {
-      pdipm->deltac = pdipm->deltac * PetscPowReal(pdipm->mu, .25);
-    }
+    if (pdipm->deltac == 0.0) pdipm->deltac = PETSC_SQRT_MACHINE_EPSILON;
+    else pdipm->deltac = pdipm->deltac * PetscPowReal(pdipm->mu, .25);
     PetscCall(PetscInfo(tao, "Updated deltac=%g, MatInertia: nneg %" PetscInt_FMT ", nzero %" PetscInt_FMT "(!=0), npos %" PetscInt_FMT "\n", (double)pdipm->deltac, nneg, nzero, npos));
     PetscCall(TaoSNESJacobian_PDIPM(snes, X, pdipm->K, pdipm->K, tao));
     PetscCall(PCSetPostSetUp(pc, NULL));
@@ -870,9 +862,7 @@ static PetscErrorCode TaoSetup_PDIPM(Tao tao)
   if (tao->constraints_equality != NULL) {
     PetscCall(VecGetSize(tao->constraints_equality, &pdipm->Ng));
     PetscCall(VecGetLocalSize(tao->constraints_equality, &pdipm->ng));
-  } else {
-    pdipm->ng = pdipm->Ng = 0;
-  }
+  } else pdipm->ng = pdipm->Ng = 0;
 
   pdipm->nce = pdipm->ng + pdipm->nxfixed;
   pdipm->Nce = pdipm->Ng + pdipm->Nxfixed;
@@ -881,9 +871,7 @@ static PetscErrorCode TaoSetup_PDIPM(Tao tao)
   if (tao->constraints_inequality != NULL) {
     PetscCall(VecGetSize(tao->constraints_inequality, &pdipm->Nh));
     PetscCall(VecGetLocalSize(tao->constraints_inequality, &pdipm->nh));
-  } else {
-    pdipm->nh = pdipm->Nh = 0;
-  }
+  } else pdipm->nh = pdipm->Nh = 0;
 
   pdipm->nci = pdipm->nh + pdipm->nxlb + pdipm->nxub + 2 * pdipm->nxbox;
   pdipm->Nci = pdipm->Nh + pdipm->Nxlb + pdipm->Nxub + 2 * pdipm->Nxbox;

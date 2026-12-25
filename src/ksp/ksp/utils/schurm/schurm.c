@@ -27,9 +27,7 @@ PetscErrorCode MatView_SchurComplement(Mat N, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(MatView(Na->D, viewer));
     PetscCall(PetscViewerASCIIPopTab(viewer));
-  } else {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "A11 = 0\n"));
-  }
+  } else PetscCall(PetscViewerASCIIPrintf(viewer, "A11 = 0\n"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "A10\n"));
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscCall(MatView(Na->C, viewer));
@@ -790,12 +788,8 @@ PetscErrorCode MatCreateSchurComplementPmat(Mat A00, Mat A01, Mat A10, Mat A11, 
   /* A zero size A00 or empty A01 or A10 imply S = A11. */
   PetscCall(MatGetSize(A00, &N00, NULL));
   if (A01 == NULL || A10 == NULL || !N00) {
-    if (preuse == MAT_INITIAL_MATRIX) {
-      PetscCall(MatDuplicate(A11, MAT_COPY_VALUES, Sp));
-    } else { /* MAT_REUSE_MATRIX */
-      /* TODO: when can we pass SAME_NONZERO_PATTERN? */
-      PetscCall(MatCopy(A11, *Sp, DIFFERENT_NONZERO_PATTERN));
-    }
+    if (preuse == MAT_INITIAL_MATRIX) PetscCall(MatDuplicate(A11, MAT_COPY_VALUES, Sp));
+    else /* MAT_REUSE_MATRIX */ /* TODO: when can we pass SAME_NONZERO_PATTERN? */ PetscCall(MatCopy(A11, *Sp, DIFFERENT_NONZERO_PATTERN));
   } else {
     Mat       AdB, T;
     Vec       diag;

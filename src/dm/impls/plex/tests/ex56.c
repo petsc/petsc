@@ -71,9 +71,7 @@ static PetscErrorCode SaveMesh(AppCtx *options, DM dm)
     PetscCall(DMPlexTopologyView(dm, v));
     PetscCall(DMPlexCoordinatesView(dm, v));
     PetscCall(DMPlexLabelsView(dm, v));
-  } else {
-    PetscCall(DMView(dm, v));
-  }
+  } else PetscCall(DMView(dm, v));
   PetscCall(PetscViewerDestroy(&v));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -142,9 +140,7 @@ static PetscErrorCode LoadMesh(AppCtx *options, DM *dmnew)
       PetscCall(LoadMeshLowLevel(options, v, PETSC_TRUE, POST_DIST, &dm));
       PetscCall(DMCompareLabels(dm0, dm, NULL, NULL));
       PetscCall(DMDestroy(&dm0));
-    } else {
-      PetscCall(LoadMeshLowLevel(options, v, options->distribute_after_topo_load, POST_DIST, &dm));
-    }
+    } else PetscCall(LoadMeshLowLevel(options, v, options->distribute_after_topo_load, POST_DIST, &dm));
   } else {
     PetscCall(DMCreate(options->comm, &dm));
     PetscCall(DMSetType(dm, DMPLEX));
@@ -222,11 +218,8 @@ static PetscErrorCode VertexCoordinatesToAll(DM dm, IS vertices, Vec *allCoords)
   PetscFunctionBeginUser;
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
   PetscCall(DMGetCoordinatesLocalSetUp(dm));
-  if (vertices != NULL) {
-    PetscCall(DMGetCoordinatesLocalTuple(dm, vertices, NULL, &coords));
-  } else {
-    PetscCall(VecCreateFromOptions(PETSC_COMM_SELF, NULL, 1, 0, 0, &coords));
-  }
+  if (vertices != NULL) PetscCall(DMGetCoordinatesLocalTuple(dm, vertices, NULL, &coords));
+  else PetscCall(VecCreateFromOptions(PETSC_COMM_SELF, NULL, 1, 0, 0, &coords));
   {
     PetscInt n;
     Vec      mpivec;

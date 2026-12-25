@@ -374,11 +374,8 @@ int main(int argc, char **argv)
 
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Exact mesh surface area    : % .*f\n", PetscAbsReal(ctx.areaExact - round(ctx.areaExact)) > 1E-15 ? 14 : 1, (double)ctx.areaExact));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Computed mesh surface area : % .*f\n", PetscAbsScalar(area - round(area)) > 1E-15 ? 14 : 1, (double)PetscRealPart(area)));
-    if (error > tol) {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Area error                 : % .14g\n", (double)error));
-    } else {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Area verifies!\n"));
-    }
+    if (error > tol) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Area error                 : % .14g\n", (double)error));
+    else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Area verifies!\n"));
   }
 
   PetscCall(CeedDataDestroy(&ceeddata));

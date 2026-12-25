@@ -260,9 +260,7 @@ int main(int argc, char **argv)
         PetscCall(DMShellCreate(comm, &sdm));
         PetscCall(DMGetPointSF(dm, &sf));
         PetscCall(DMSetPointSF(sdm, sf));
-      } else {
-        PetscCall(DMClone(dm, &sdm));
-      }
+      } else PetscCall(DMClone(dm, &sdm));
       PetscCall(PetscObjectSetName((PetscObject)sdm, exampleSectionDMName));
       PetscCall(DMSetLocalSection(sdm, section));
       PetscCall(PetscSectionDestroy(&section));
@@ -278,9 +276,7 @@ int main(int argc, char **argv)
         else PetscCall(PetscSectionGetConstrainedStorageSize(gsection, &n));
         PetscCall(VecSetSizes(vec, n, PETSC_DECIDE));
         PetscCall(VecSetUp(vec));
-      } else {
-        PetscCall(DMGetGlobalVector(sdm, &vec));
-      }
+      } else PetscCall(DMGetGlobalVector(sdm, &vec));
       PetscCall(PetscObjectSetName((PetscObject)vec, exampleVecName));
       PetscCall(VecGetArrayWrite(vec, &array));
       if (includesConstraints == PETSC_TRUE) {
@@ -315,11 +311,8 @@ int main(int argc, char **argv)
       }
       PetscCall(VecRestoreArrayWrite(vec, &array));
       PetscCall(DMPlexGlobalVectorView(dm, viewer, sdm, vec));
-      if (user.shell == PETSC_TRUE) {
-        PetscCall(VecDestroy(&vec));
-      } else {
-        PetscCall(DMRestoreGlobalVector(sdm, &vec));
-      }
+      if (user.shell == PETSC_TRUE) PetscCall(VecDestroy(&vec));
+      else PetscCall(DMRestoreGlobalVector(sdm, &vec));
       PetscCall(DMDestroy(&sdm));
     }
     PetscCall(PetscViewerDestroy(&viewer));
@@ -396,9 +389,7 @@ int main(int argc, char **argv)
         PetscCall(DMShellCreate(comm, &sdm));
         PetscCall(DMGetPointSF(dm, &sf));
         PetscCall(DMSetPointSF(sdm, sf));
-      } else {
-        PetscCall(DMClone(dm, &sdm));
-      }
+      } else PetscCall(DMClone(dm, &sdm));
       PetscCall(PetscObjectSetName((PetscObject)sdm, exampleSectionDMName));
       PetscCall(PetscSectionCreate(comm, &section));
       {
@@ -432,9 +423,7 @@ int main(int argc, char **argv)
         else PetscCall(PetscSectionGetConstrainedStorageSize(section, &m));
         PetscCall(VecSetSizes(vec, m, PETSC_DECIDE));
         PetscCall(VecSetUp(vec));
-      } else {
-        PetscCall(DMGetLocalVector(sdm, &vec));
-      }
+      } else PetscCall(DMGetLocalVector(sdm, &vec));
       PetscCall(PetscObjectSetName((PetscObject)vec, exampleVecName));
       PetscCall(VecSet(vec, constraintValue));
       PetscCall(DMPlexLocalVectorLoad(dm, viewer, sdm, lsf, vec));
@@ -442,9 +431,7 @@ int main(int argc, char **argv)
       if (user.shell == PETSC_TRUE) {
         PetscCall(VecView(vec, PETSC_VIEWER_STDOUT_(comm)));
         PetscCall(VecDestroy(&vec));
-      } else {
-        PetscCall(DMRestoreLocalVector(sdm, &vec));
-      }
+      } else PetscCall(DMRestoreLocalVector(sdm, &vec));
       /* Load as global vector */
       PetscCall(DMGetGlobalSection(sdm, &gsection));
       PetscCall(PetscObjectSetName((PetscObject)gsection, "Load: global section"));
@@ -458,18 +445,13 @@ int main(int argc, char **argv)
         else PetscCall(PetscSectionGetConstrainedStorageSize(gsection, &m));
         PetscCall(VecSetSizes(vec, m, PETSC_DECIDE));
         PetscCall(VecSetUp(vec));
-      } else {
-        PetscCall(DMGetGlobalVector(sdm, &vec));
-      }
+      } else PetscCall(DMGetGlobalVector(sdm, &vec));
       PetscCall(PetscObjectSetName((PetscObject)vec, exampleVecName));
       PetscCall(DMPlexGlobalVectorLoad(dm, viewer, sdm, gsf, vec));
       PetscCall(PetscSFDestroy(&gsf));
       PetscCall(VecView(vec, PETSC_VIEWER_STDOUT_(comm)));
-      if (user.shell == PETSC_TRUE) {
-        PetscCall(VecDestroy(&vec));
-      } else {
-        PetscCall(DMRestoreGlobalVector(sdm, &vec));
-      }
+      if (user.shell == PETSC_TRUE) PetscCall(VecDestroy(&vec));
+      else PetscCall(DMRestoreGlobalVector(sdm, &vec));
       PetscCall(DMDestroy(&sdm));
     }
     PetscCall(PetscViewerDestroy(&viewer));

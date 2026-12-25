@@ -122,9 +122,8 @@ static PetscErrorCode ComputeMetric(DM dm, AppCtx *user, Vec *metric)
   if (user->metOpt == 0) {
     /* Specify a uniform, isotropic metric */
     PetscCall(DMPlexMetricCreateUniform(dm, 0, lambda, metric));
-  } else if (user->metOpt == 3) {
-    PetscCall(ComputeMetricSensor(dm, user, metric));
-  } else {
+  } else if (user->metOpt == 3) PetscCall(ComputeMetricSensor(dm, user, metric));
+  else {
     DM                 cdm;
     Vec                coordinates;
     const PetscScalar *coords;
@@ -272,9 +271,8 @@ int main(int argc, char *argv[])
 
   odm = dm;
   PetscCall(DMPlexDistributeOverlap(odm, 1, NULL, &dm));
-  if (dm == NULL) {
-    dm = odm;
-  } else PetscCall(DMDestroy(&odm));
+  if (dm == NULL) dm = odm;
+  else PetscCall(DMDestroy(&odm));
 
   for (PetscInt r = 0; r < user.Nr; ++r) {
     DMLabel label;

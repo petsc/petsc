@@ -253,11 +253,8 @@ PetscErrorCode PCISSetUp(PC pc, PetscBool computematrices, PetscBool computesolv
 
     reuse = MAT_INITIAL_MATRIX;
     if (pcis->reusesubmatrices == PETSC_TRUE && pc->setupcalled == PETSC_TRUE) {
-      if (pc->flag == SAME_NONZERO_PATTERN) {
-        reuse = MAT_REUSE_MATRIX;
-      } else {
-        reuse = MAT_INITIAL_MATRIX;
-      }
+      if (pc->flag == SAME_NONZERO_PATTERN) reuse = MAT_REUSE_MATRIX;
+      else reuse = MAT_INITIAL_MATRIX;
     }
     if (reuse == MAT_INITIAL_MATRIX) {
       PetscCall(MatDestroy(&pcis->A_II));
@@ -623,11 +620,8 @@ PetscErrorCode PCISApplyInvSchur(PC pc, Vec b, Vec x, Vec vec1_N, Vec vec2_N)
       PetscCall(VecSum(vec1_N, &average));
       average = average / ((PetscReal)pcis->n);
       PetscCall(PetscViewerASCIIPushSynchronized(viewer));
-      if (pcis->pure_neumann == PETSC_TRUE) {
-        PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "Subdomain %04d is floating. Average = % 1.14e\n", PetscGlobalRank, (double)PetscAbsScalar(average)));
-      } else {
-        PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "Subdomain %04d is fixed.    Average = % 1.14e\n", PetscGlobalRank, (double)PetscAbsScalar(average)));
-      }
+      if (pcis->pure_neumann == PETSC_TRUE) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "Subdomain %04d is floating. Average = % 1.14e\n", PetscGlobalRank, (double)PetscAbsScalar(average)));
+      else PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "Subdomain %04d is fixed.    Average = % 1.14e\n", PetscGlobalRank, (double)PetscAbsScalar(average)));
       PetscCall(PetscViewerFlush(viewer));
       PetscCall(PetscViewerASCIIPopSynchronized(viewer));
     }

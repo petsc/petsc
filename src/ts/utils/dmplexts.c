@@ -18,9 +18,7 @@ static PetscErrorCode DMTSConvertPlex(DM dm, DM *plex, PetscBool copy)
     if (*plex == NULL) {
       PetscCall(DMConvert(dm, DMPLEX, plex));
       PetscCall(PetscObjectCompose((PetscObject)dm, "dm_plex", (PetscObject)*plex));
-    } else {
-      PetscCall(PetscObjectReference((PetscObject)*plex));
-    }
+    } else PetscCall(PetscObjectReference((PetscObject)*plex));
     if (copy == PETSC_TRUE) {
       PetscCall(DMCopyDMTS(dm, *plex));
       PetscCall(DMCopyDMSNES(dm, *plex));
@@ -321,11 +319,9 @@ PetscErrorCode DMTSCheckResidual(TS ts, DM dm, PetscReal t, Vec u, Vec u_t, Pets
   PetscCall(VecDuplicate(u, &r));
   PetscCall(TSComputeIFunction(ts, t, u, u_t, r, PETSC_FALSE));
   PetscCall(VecNorm(r, NORM_2, &res));
-  if (tol >= 0.0) {
-    PetscCheck(res <= tol, comm, PETSC_ERR_ARG_WRONG, "L_2 Residual %g exceeds tolerance %g", (double)res, (double)tol);
-  } else if (residual != NULL) {
-    *residual = res;
-  } else {
+  if (tol >= 0.0) PetscCheck(res <= tol, comm, PETSC_ERR_ARG_WRONG, "L_2 Residual %g exceeds tolerance %g", (double)res, (double)tol);
+  else if (residual != NULL) *residual = res;
+  else {
     PetscCall(PetscPrintf(comm, "L_2 Residual: %g\n", (double)res));
     PetscCall(VecFilter(r, 1.0e-10));
     PetscCall(PetscObjectCompose((PetscObject)r, "__Vec_bc_zero__", (PetscObject)dm));
@@ -388,9 +384,7 @@ PetscErrorCode DMTSCheckJacobian(TS ts, DM dm, PetscReal t, Vec u, Vec u_t, Pets
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)M, "jacpre_"));
     PetscCall(MatViewFromOptions(M, NULL, "-mat_view"));
     PetscCall(MatDestroy(&M));
-  } else {
-    PetscCall(TSComputeIJacobian(ts, t, u, u_t, shift, J, J, PETSC_FALSE));
-  }
+  } else PetscCall(TSComputeIJacobian(ts, t, u, u_t, shift, J, J, PETSC_FALSE));
   PetscCall(PetscObjectSetName((PetscObject)J, "Jacobian"));
   PetscCall(PetscObjectSetOptionsPrefix((PetscObject)J, "jac_"));
   PetscCall(MatViewFromOptions(J, NULL, "-mat_view"));
@@ -446,9 +440,7 @@ PetscErrorCode DMTSCheckJacobian(TS ts, DM dm, PetscReal t, Vec u, Vec u_t, Pets
     for (v = 0; v < Nv; ++v) {
       if (tol >= 0) {
         if (errors[v] > tol) break;
-      } else if (errors[v] > PETSC_SMALL) {
-        break;
-      }
+      } else if (errors[v] > PETSC_SMALL) break;
     }
     if (v == Nv) isLin = PETSC_TRUE;
     PetscCall(PetscLinearRegression(Nv, hs, es, &slope, &intercept));

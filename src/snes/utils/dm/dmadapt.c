@@ -747,28 +747,17 @@ static PetscErrorCode DMAdaptorPreAdapt(DMAdaptor adaptor, Vec locX)
   if (adaptor->adaptCriterion == DM_ADAPTATION_NONE) {
     if (isForest == PETSC_TRUE) adaptor->adaptCriterion = DM_ADAPTATION_LABEL;
 #if PetscDefined(HAVE_PRAGMATIC)
-    else {
-      adaptor->adaptCriterion = DM_ADAPTATION_METRIC;
-    }
+    else adaptor->adaptCriterion = DM_ADAPTATION_METRIC;
 #elif PetscDefined(HAVE_MMG)
-    else {
-      adaptor->adaptCriterion = DM_ADAPTATION_METRIC;
-    }
+    else adaptor->adaptCriterion = DM_ADAPTATION_METRIC;
 #elif PetscDefined(HAVE_PARMMG)
-    else {
-      adaptor->adaptCriterion = DM_ADAPTATION_METRIC;
-    }
+    else adaptor->adaptCriterion = DM_ADAPTATION_METRIC;
 #else
-    else {
-      adaptor->adaptCriterion = DM_ADAPTATION_LABEL;
-    }
+    else adaptor->adaptCriterion = DM_ADAPTATION_LABEL;
 #endif
   }
-  if (id == PETSCFV_CLASSID) {
-    adaptor->femType = PETSC_FALSE;
-  } else {
-    adaptor->femType = PETSC_TRUE;
-  }
+  if (id == PETSCFV_CLASSID) adaptor->femType = PETSC_FALSE;
+  else adaptor->femType = PETSC_TRUE;
   if (adaptor->femType == PETSC_TRUE) {
     /* Compute local solution bc */
     PetscCall(DMPlexInsertBoundaryValues(plex, PETSC_TRUE, locX, 0.0, adaptor->faceGeom, adaptor->cellGeom, NULL));
@@ -1468,9 +1457,7 @@ static PetscErrorCode DMAdaptorAdapt_Sequence_Private(DMAdaptor adaptor, Vec inx
         PetscCall(PetscObjectSetOptionsPrefix((PetscObject)odm, oprefix));
         PetscCall(DMAdaptorMonitor(adaptor, adaptIter, dm, odm, 1, &errorNorm, error));
         adapted = PETSC_TRUE;
-      } else {
-        PetscCall(DMAdaptorMonitor(adaptor, adaptIter, dm, dm, 1, &errorNorm, error));
-      }
+      } else PetscCall(DMAdaptorMonitor(adaptor, adaptIter, dm, dm, 1, &errorNorm, error));
       PetscCall(DMLabelDestroy(&adaptLabel));
       PetscCall(DMRestoreGlobalVector(edm, &error));
       PetscCall(DMDestroy(&edm));

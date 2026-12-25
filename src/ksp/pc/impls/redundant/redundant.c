@@ -43,9 +43,8 @@ static PetscErrorCode PCView_Redundant(PC pc, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
   if (isascii == PETSC_TRUE) {
-    if (red->psubcomm == NULL) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  Not yet setup\n"));
-    } else {
+    if (red->psubcomm == NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  Not yet setup\n"));
+    else {
       PetscCall(PetscViewerASCIIPrintf(viewer, "  First (color=0) of %" PetscInt_FMT " PCs follows\n", red->nsubcomm));
       PetscCall(PetscViewerGetSubViewer(viewer, ((PetscObject)red->pc)->comm, &subviewer));
       if (!red->psubcomm->color) { /* only view first redundant pc */
@@ -55,9 +54,7 @@ static PetscErrorCode PCView_Redundant(PC pc, PetscViewer viewer)
       }
       PetscCall(PetscViewerRestoreSubViewer(viewer, ((PetscObject)red->pc)->comm, &subviewer));
     }
-  } else if (isstring == PETSC_TRUE) {
-    PetscCall(PetscViewerStringSPrintf(viewer, " Redundant solver preconditioner"));
-  }
+  } else if (isstring == PETSC_TRUE) PetscCall(PetscViewerStringSPrintf(viewer, " Redundant solver preconditioner"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -91,17 +88,12 @@ static PetscErrorCode PCSetUp_Redundant(PC pc)
       if (size > 1) {
         PetscBool foundpack, issbaij;
         PetscCall(PetscObjectTypeCompare((PetscObject)red->pmats, MATMPISBAIJ, &issbaij));
-        if (issbaij == PETSC_FALSE) {
-          PetscCall(MatGetFactorAvailable(red->pmats, NULL, MAT_FACTOR_LU, &foundpack));
-        } else {
-          PetscCall(MatGetFactorAvailable(red->pmats, NULL, MAT_FACTOR_CHOLESKY, &foundpack));
-        }
+        if (issbaij == PETSC_FALSE) PetscCall(MatGetFactorAvailable(red->pmats, NULL, MAT_FACTOR_LU, &foundpack));
+        else PetscCall(MatGetFactorAvailable(red->pmats, NULL, MAT_FACTOR_CHOLESKY, &foundpack));
         if (foundpack == PETSC_FALSE) { /* reset default ksp and pc */
           PetscCall(KSPSetType(red->ksp, KSPGMRES));
           PetscCall(PCSetType(red->pc, PCBJACOBI));
-        } else {
-          PetscCall(PCFactorSetMatSolverType(red->pc, NULL));
-        }
+        } else PetscCall(PCFactorSetMatSolverType(red->pc, NULL));
       }
 
       PetscCall(KSPSetOperators(red->ksp, red->pmats, red->pmats));
@@ -159,9 +151,7 @@ static PetscErrorCode PCSetUp_Redundant(PC pc)
         /* destroy old matrices */
         PetscCall(MatDestroy(&red->pmats));
         reuse = MAT_INITIAL_MATRIX;
-      } else {
-        reuse = MAT_REUSE_MATRIX;
-      }
+      } else reuse = MAT_REUSE_MATRIX;
       PetscCall(MatCreateRedundantMatrix(pc->pmat, red->psubcomm->n, PetscSubcommChild(red->psubcomm), reuse, &red->pmats));
       PetscCall(KSPSetOperators(red->ksp, red->pmats, red->pmats));
     } else { /* !red->useparallelmat */
@@ -398,11 +388,8 @@ static PetscErrorCode PCRedundantGetKSP_Redundant(PC pc, KSP *innerksp)
     PetscCall(KSPGetPC(red->ksp, &red->pc));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc->pmat, MATSEQSBAIJ, &issbaij));
     if (issbaij == PETSC_FALSE) PetscCall(PetscObjectTypeCompare((PetscObject)pc->pmat, MATMPISBAIJ, &issbaij));
-    if (issbaij == PETSC_FALSE) {
-      PetscCall(PCSetType(red->pc, PCLU));
-    } else {
-      PetscCall(PCSetType(red->pc, PCCHOLESKY));
-    }
+    if (issbaij == PETSC_FALSE) PetscCall(PCSetType(red->pc, PCLU));
+    else PetscCall(PCSetType(red->pc, PCCHOLESKY));
     if (red->shifttypeset == PETSC_TRUE) {
       PetscCall(PCFactorSetShiftType(red->pc, red->shifttype));
       red->shifttypeset = PETSC_FALSE;

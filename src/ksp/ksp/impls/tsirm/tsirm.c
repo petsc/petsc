@@ -91,17 +91,12 @@ static PetscErrorCode KSPSolve_TSIRM(KSP ksp)
       if (first_iteration) {
         PetscCall(MatMatMult(tsirm->A, tsirm->S, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &AS));
         first_iteration = 0;
-      } else {
-        PetscCall(MatMatMult(tsirm->A, tsirm->S, MAT_REUSE_MATRIX, PETSC_DETERMINE, &AS));
-      }
+      } else PetscCall(MatMatMult(tsirm->A, tsirm->S, MAT_REUSE_MATRIX, PETSC_DETERMINE, &AS));
 
       /* CGLS or LSQR method to minimize the residuals*/
       PetscCall(KSPCreate(PetscObjectComm((PetscObject)ksp), &ksp_min));
-      if (tsirm->cgls) {
-        PetscCall(KSPSetType(ksp_min, KSPCGLS));
-      } else {
-        PetscCall(KSPSetType(ksp_min, KSPLSQR));
-      }
+      if (tsirm->cgls) PetscCall(KSPSetType(ksp_min, KSPCGLS));
+      else PetscCall(KSPSetType(ksp_min, KSPLSQR));
       PetscCall(KSPSetOperators(ksp_min, AS, AS));
       PetscCall(KSPSetTolerances(ksp_min, tsirm->tol_ls, PETSC_CURRENT, PETSC_CURRENT, tsirm->maxiter_ls));
       PetscCall(KSPGetPC(ksp_min, &pc_min));

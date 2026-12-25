@@ -296,9 +296,8 @@ static PetscErrorCode PCSetUp_ASM(PC pc)
 
   /* A subsolver may have factored its submatrix in place, which leaves it
      flagged as factored and so unfillable by MatCreateSubMatrices() below. */
-  if (scall == MAT_REUSE_MATRIX) {
+  if (scall == MAT_REUSE_MATRIX)
     for (i = 0; i < osm->n_local_true; i++) PetscCall(MatSetUnfactored(osm->pmat[i]));
-  }
 
   /*
      Extract out the submatrices
@@ -311,9 +310,8 @@ static PetscErrorCode PCSetUp_ASM(PC pc)
   }
 
   /* Convert the types of the submatrices (if needbe) */
-  if (osm->sub_mat_type != NULL) {
+  if (osm->sub_mat_type != NULL)
     for (i = 0; i < osm->n_local_true; i++) PetscCall(MatConvert(osm->pmat[i], osm->sub_mat_type, MAT_INPLACE_MATRIX, &osm->pmat[i]));
-  }
 
   if (pc->setupcalled == PETSC_FALSE) {
     VecType vtype;
@@ -755,9 +753,8 @@ static PetscErrorCode PCReset_ASM(PC pc)
     for (PetscInt i = 0; i < osm->n_local_true; i++) PetscCall(VecDestroy(&osm->scaling[i]));
     PetscCall(PetscFree(osm->scaling));
   }
-  if (osm->ksp != NULL) {
+  if (osm->ksp != NULL)
     for (PetscInt i = 0; i < osm->n_local_true; i++) PetscCall(KSPReset(osm->ksp[i]));
-  }
   if (osm->pmat != NULL) {
     if (osm->n_local_true > 0) PetscCall(MatDestroySubMatrices(osm->n_local_true, &osm->pmat));
   }
@@ -859,12 +856,10 @@ static PetscErrorCode PCASMSetLocalSubdomains_ASM(PC pc, PetscInt n, IS is[], IS
   PetscCheck(pc->setupcalled == PETSC_FALSE || (n == osm->n_local_true && is == NULL), PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "PCASMSetLocalSubdomains() should be called before calling PCSetUp().");
 
   if (pc->setupcalled == PETSC_FALSE) {
-    if (is != NULL) {
+    if (is != NULL)
       for (PetscInt i = 0; i < n; i++) PetscCall(PetscObjectReference((PetscObject)is[i]));
-    }
-    if (is_local != NULL) {
+    if (is_local != NULL)
       for (PetscInt i = 0; i < n; i++) PetscCall(PetscObjectReference((PetscObject)is_local[i]));
-    }
     PetscCall(PCASMDestroySubdomains(osm->n_local_true, &osm->is, &osm->is_local));
 
     if (osm->ksp != NULL && osm->n_local_true != n) {
@@ -1758,9 +1753,8 @@ PetscErrorCode PCASMCreateSubdomains(Mat A, PetscInt n, IS *outis[])
     /* Get node count in each partition */
     PetscCall(PetscMalloc1(n, &count));
     PetscCall(ISPartitioningCount(ispart, n, count));
-    if (isbaij == PETSC_TRUE && bs > 1) { /* adjust for the block-aij case */
+    if (isbaij == PETSC_TRUE && bs > 1) /* adjust for the block-aij case */
       for (i = 0; i < n; i++) count[i] *= bs;
-    }
     /* Build indices from node numbering */
     PetscCall(ISGetLocalSize(isnumb, &nidx));
     PetscCall(PetscMalloc1(nidx, &indices));

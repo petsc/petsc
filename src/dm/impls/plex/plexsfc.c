@@ -949,9 +949,8 @@ static PetscErrorCode DMPlexCreateIsoperiodicPointSF_Private(DM dm, PetscInt num
         PetscInt    c  = closure[2 * j];
         PetscSFNode lc = leaf_donor_closure[leaf_offset];
         // printf("[%d] face %d.%d: %d ?-- (%d,%d)\n", rank, point, j, c, lc.rank, lc.index);
-        if (new_iremote[c].rank == -1) {
-          new_iremote[c] = lc;
-        } else PetscCheck(new_iremote[c].rank == lc.rank && new_iremote[c].index == lc.index, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Mismatched cone ordering between faces");
+        if (new_iremote[c].rank == -1) new_iremote[c] = lc;
+        else PetscCheck(new_iremote[c].rank == lc.rank && new_iremote[c].index == lc.index, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Mismatched cone ordering between faces");
         leaf_offset++;
       }
       PetscCall(DMPlexRestoreTransitiveClosure(dm, point, PETSC_TRUE, &cl_size, &closure));

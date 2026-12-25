@@ -62,9 +62,8 @@ static PetscErrorCode PCSetUp_SPAI(PC pc)
   PetscFunctionBegin;
   init_SPAI();
 
-  if (ispai->sp) {
-    PetscCall(ConvertMatToMatrix(ispai->comm_spai, pc->pmat, pc->pmat, &ispai->B));
-  } else {
+  if (ispai->sp) PetscCall(ConvertMatToMatrix(ispai->comm_spai, pc->pmat, pc->pmat, &ispai->B));
+  else {
     /* Use the transpose to get the column nonzero structure. */
     PetscCall(MatTranspose(pc->pmat, MAT_INITIAL_MATRIX, &AT));
     PetscCall(ConvertMatToMatrix(ispai->comm_spai, pc->pmat, AT, &ispai->B));
@@ -371,11 +370,8 @@ static PetscErrorCode ConvertMatToMatrix(MPI_Comm comm, Mat A, Mat AT, matrix **
     for (j = 0; j < M->mnls[i]; j++) M->pe[start_indx + j] = i;
   }
 
-  if (AT != NULL) {
-    M->lines = new_compressed_lines(M->mnls[rank], 1);
-  } else {
-    M->lines = new_compressed_lines(M->mnls[rank], 0);
-  }
+  if (AT != NULL) M->lines = new_compressed_lines(M->mnls[rank], 1);
+  else M->lines = new_compressed_lines(M->mnls[rank], 0);
 
   rows = M->lines;
 

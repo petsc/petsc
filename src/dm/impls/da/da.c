@@ -1023,29 +1023,16 @@ PetscErrorCode DMRefine_DA(DM da, MPI_Comm comm, DM *daref)
   PetscAssertPointer(daref, 3);
 
   PetscCall(DMGetDimension(da, &dim));
-  if (dd->bx == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0) {
-    M = dd->refine_x * dd->M;
-  } else {
-    M = 1 + dd->refine_x * (dd->M - 1);
-  }
+  if (dd->bx == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0) M = dd->refine_x * dd->M;
+  else M = 1 + dd->refine_x * (dd->M - 1);
   if (dd->by == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0) {
-    if (dim > 1) {
-      N = dd->refine_y * dd->N;
-    } else {
-      N = 1;
-    }
-  } else {
-    N = 1 + dd->refine_y * (dd->N - 1);
-  }
+    if (dim > 1) N = dd->refine_y * dd->N;
+    else N = 1;
+  } else N = 1 + dd->refine_y * (dd->N - 1);
   if (dd->bz == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0) {
-    if (dim > 2) {
-      P = dd->refine_z * dd->P;
-    } else {
-      P = 1;
-    }
-  } else {
-    P = 1 + dd->refine_z * (dd->P - 1);
-  }
+    if (dim > 2) P = dd->refine_z * dd->P;
+    else P = 1;
+  } else P = 1 + dd->refine_z * (dd->P - 1);
   PetscCall(DMDACreate(PetscObjectComm((PetscObject)da), &da2));
   PetscCall(DMSetOptionsPrefix(da2, ((PetscObject)da)->prefix));
   PetscCall(DMSetDimension(da2, dim));
@@ -1170,29 +1157,16 @@ PetscErrorCode DMCoarsen_DA(DM dmf, MPI_Comm comm, DM *dmc)
   PetscAssertPointer(dmc, 3);
 
   PetscCall(DMGetDimension(dmf, &dim));
-  if (dd->bx == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0) {
-    M = dd->M / dd->coarsen_x;
-  } else {
-    M = 1 + (dd->M - 1) / dd->coarsen_x;
-  }
+  if (dd->bx == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0) M = dd->M / dd->coarsen_x;
+  else M = 1 + (dd->M - 1) / dd->coarsen_x;
   if (dd->by == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0) {
-    if (dim > 1) {
-      N = dd->N / dd->coarsen_y;
-    } else {
-      N = 1;
-    }
-  } else {
-    N = 1 + (dd->N - 1) / dd->coarsen_y;
-  }
+    if (dim > 1) N = dd->N / dd->coarsen_y;
+    else N = 1;
+  } else N = 1 + (dd->N - 1) / dd->coarsen_y;
   if (dd->bz == DM_BOUNDARY_PERIODIC || dd->interptype == DMDA_Q0) {
-    if (dim > 2) {
-      P = dd->P / dd->coarsen_z;
-    } else {
-      P = 1;
-    }
-  } else {
-    P = 1 + (dd->P - 1) / dd->coarsen_z;
-  }
+    if (dim > 2) P = dd->P / dd->coarsen_z;
+    else P = 1;
+  } else P = 1 + (dd->P - 1) / dd->coarsen_z;
   PetscCall(DMDACreate(PetscObjectComm((PetscObject)dmf), &dmc2));
   PetscCall(DMSetOptionsPrefix(dmc2, ((PetscObject)dmf)->prefix));
   PetscCall(DMSetDimension(dmc2, dim));
@@ -1435,12 +1409,10 @@ PetscErrorCode DMGetCompatibility_DA(DM da1, DM dm2, PetscBool *compatible, Pets
     if (compatibleLocal == PETSC_TRUE) {
       for (PetscInt i = 0; i < dd1->m; ++i) compatibleLocal = (PetscBool)(compatibleLocal == PETSC_TRUE && (dd1->lx[i] == dd2->lx[i])); /* Local size     */
     }
-    if (compatibleLocal == PETSC_TRUE && da1->dim > 1) {
+    if (compatibleLocal == PETSC_TRUE && da1->dim > 1)
       for (PetscInt i = 0; i < dd1->n; ++i) compatibleLocal = (PetscBool)(compatibleLocal == PETSC_TRUE && (dd1->ly[i] == dd2->ly[i]));
-    }
-    if (compatibleLocal == PETSC_TRUE && da1->dim > 2) {
+    if (compatibleLocal == PETSC_TRUE && da1->dim > 2)
       for (PetscInt i = 0; i < dd1->p; ++i) compatibleLocal = (PetscBool)(compatibleLocal == PETSC_TRUE && (dd1->lz[i] == dd2->lz[i]));
-    }
     *compatible = compatibleLocal;
     *set        = PETSC_TRUE;
   } else {

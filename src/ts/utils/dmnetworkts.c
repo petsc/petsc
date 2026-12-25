@@ -169,9 +169,7 @@ PetscErrorCode TSMonitorLGCtxNetworkSolution(TS ts, PetscInt step, PetscReal pti
       else yv[j] = PetscLog10Real(PetscRealPart(yv[j]));
     }
     xv = yv;
-  } else {
-    PetscCall(VecGetArrayRead(u, &xv));
-  }
+  } else PetscCall(VecGetArrayRead(u, &xv));
   /* iterate over edges */
   PetscCall(TSGetDM(ts, &dm));
   i = 0;
@@ -198,9 +196,7 @@ PetscErrorCode TSMonitorLGCtxNetworkSolution(TS ts, PetscInt step, PetscReal pti
   if (ctx->semilogy == PETSC_TRUE) {
     PetscCall(VecRestoreArray(uv, &yv));
     PetscCall(VecDestroy(&uv));
-  } else {
-    PetscCall(VecRestoreArrayRead(u, &xv));
-  }
+  } else PetscCall(VecRestoreArrayRead(u, &xv));
 
   PetscCall(TSGetConvergedReason(ts, &reason));
   if (((ctx->howoften > 0) && (!(step % ctx->howoften))) || ((ctx->howoften == -1) && reason)) {

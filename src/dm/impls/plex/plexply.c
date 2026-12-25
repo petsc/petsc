@@ -83,13 +83,11 @@ PetscErrorCode DMPlexCreatePLYFromFile(MPI_Comm comm, const char filename[], Pet
         snum = sscanf(line, "%s %s", ntype, name);
         PetscCheck(snum == 2, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unable to parse PLY file header: %s", line);
         PetscCall(PetscStrncmp(ntype, "float32", 16, &matchB));
-        if (matchB == PETSC_TRUE) {
-          vtype[Nvp] = 'f';
-        } else {
+        if (matchB == PETSC_TRUE) vtype[Nvp] = 'f';
+        else {
           PetscCall(PetscStrncmp(ntype, "int32", 16, &matchB));
-          if (matchB == PETSC_TRUE) {
-            vtype[Nvp] = 'd';
-          } else {
+          if (matchB == PETSC_TRUE) vtype[Nvp] = 'd';
+          else {
             PetscCall(PetscStrncmp(ntype, "uint8", 16, &matchB));
             PetscCheck(matchB == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unable to parse type in PLY file header: %s", line);
             vtype[Nvp] = 'c';
@@ -124,9 +122,7 @@ PetscErrorCode DMPlexCreatePLYFromFile(MPI_Comm comm, const char filename[], Pet
     PetscCall(PetscViewerRead(viewer, line, 1, NULL, PETSC_STRING));
     PetscCall(PetscStrncmp(line, "end_header", PETSC_MAX_PATH_LEN, &match));
     PetscCheck(match == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "File is not a valid PLY file: %s", line);
-  } else {
-    Nc = Nv = 0;
-  }
+  } else Nc = Nv = 0;
   PetscCall(DMCreate(comm, dm));
   PetscCall(DMSetType(*dm, DMPLEX));
   PetscCall(DMPlexSetChart(*dm, 0, Nc + Nv));
@@ -164,9 +160,8 @@ PetscErrorCode DMPlexCreatePLYFromFile(MPI_Comm comm, const char filename[], Pet
         } else if (vtype[p] == 'd') {
           PetscCall(PetscViewerRead(viewer, &ibuf, 1, NULL, PETSC_INT));
           if (byteSwap == PETSC_TRUE) PetscCall(PetscByteSwap(&ibuf, PETSC_INT, 1));
-        } else if (vtype[p] == 'c') {
-          PetscCall(PetscViewerRead(viewer, &ibuf, 1, NULL, PETSC_CHAR));
-        } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid vertex property type in PLY file");
+        } else if (vtype[p] == 'c') PetscCall(PetscViewerRead(viewer, &ibuf, 1, NULL, PETSC_CHAR));
+        else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Invalid vertex property type in PLY file");
       }
     }
   }

@@ -123,9 +123,7 @@ PetscErrorCode quadratic(PetscInt dim, PetscReal time, const PetscReal coords[],
   } else if (dim > 1) {
     u[0] = coords[0] * coords[0];
     u[1] = coords[0] * coords[1];
-  } else if (dim > 0) {
-    u[0] = coords[0] * coords[0];
-  }
+  } else if (dim > 0) u[0] = coords[0] * coords[0];
   return PETSC_SUCCESS;
 }
 PetscErrorCode quadraticDer(PetscInt dim, PetscReal time, const PetscReal coords[], const PetscReal n[], PetscInt Nf, PetscScalar *u, PetscCtx ctx)
@@ -137,9 +135,7 @@ PetscErrorCode quadraticDer(PetscInt dim, PetscReal time, const PetscReal coords
   } else if (dim > 1) {
     u[0] = 2.0 * coords[0] * n[0];
     u[1] = coords[1] * n[0] + coords[0] * n[1];
-  } else if (dim > 0) {
-    u[0] = 2.0 * coords[0] * n[0];
-  }
+  } else if (dim > 0) u[0] = 2.0 * coords[0] * n[0];
   return PETSC_SUCCESS;
 }
 
@@ -153,9 +149,7 @@ PetscErrorCode cubic(PetscInt dim, PetscReal time, const PetscReal coords[], Pet
   } else if (dim > 1) {
     u[0] = coords[0] * coords[0] * coords[0];
     u[1] = coords[0] * coords[0] * coords[1];
-  } else if (dim > 0) {
-    u[0] = coords[0] * coords[0] * coords[0];
-  }
+  } else if (dim > 0) u[0] = coords[0] * coords[0] * coords[0];
   return PETSC_SUCCESS;
 }
 PetscErrorCode cubicDer(PetscInt dim, PetscReal time, const PetscReal coords[], const PetscReal n[], PetscInt Nf, PetscScalar *u, PetscCtx ctx)
@@ -167,9 +161,7 @@ PetscErrorCode cubicDer(PetscInt dim, PetscReal time, const PetscReal coords[], 
   } else if (dim > 1) {
     u[0] = 3.0 * coords[0] * coords[0] * n[0];
     u[1] = 2.0 * coords[0] * coords[1] * n[0] + coords[0] * coords[0] * n[1];
-  } else if (dim > 0) {
-    u[0] = 3.0 * coords[0] * coords[0] * n[0];
-  }
+  } else if (dim > 0) u[0] = 3.0 * coords[0] * coords[0] * n[0];
   return PETSC_SUCCESS;
 }
 
@@ -341,9 +333,7 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *user, DM *dm)
       PetscCall(DMPlexDistributeSetDefault(*dm, PETSC_FALSE));
       PetscCall(DMSetFromOptions(*dm));
       PetscCall(DMViewFromOptions(*dm, NULL, "-dm_view"));
-    } else {
-      PetscCall(DMPlexSetRefinementUniform(*dm, PETSC_TRUE));
-    }
+    } else PetscCall(DMPlexSetRefinementUniform(*dm, PETSC_TRUE));
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)*dm, "dist_"));
     PetscCall(DMPlexDistributeSetDefault(*dm, PETSC_FALSE));
     PetscCall(DMSetFromOptions(*dm));
@@ -372,13 +362,9 @@ static void symmetric_gradient_inner_product(PetscInt dim, PetscInt Nf, PetscInt
     for (compJ = 0; compJ < dim; ++compJ) {
       for (d = 0; d < dim; ++d) {
         for (e = 0; e < dim; e++) {
-          if (d == e && d == compI && d == compJ) {
-            C[((compI * dim + compJ) * dim + d) * dim + e] = 1.0;
-          } else if ((d == compJ && e == compI) || (d == e && compI == compJ)) {
-            C[((compI * dim + compJ) * dim + d) * dim + e] = 0.5;
-          } else {
-            C[((compI * dim + compJ) * dim + d) * dim + e] = 0.0;
-          }
+          if (d == e && d == compI && d == compJ) C[((compI * dim + compJ) * dim + d) * dim + e] = 1.0;
+          else if ((d == compJ && e == compI) || (d == e && compI == compJ)) C[((compI * dim + compJ) * dim + d) * dim + e] = 0.5;
+          else C[((compI * dim + compJ) * dim + d) * dim + e] = 0.0;
         }
       }
     }
@@ -561,11 +547,8 @@ static PetscErrorCode TestFEJacobian(DM dm, AppCtx *user)
     PetscCall(VecDestroy(&localX));
     PetscCall(VecDestroy(&res));
     PetscCall(MatNullSpaceTest(sp, E, &isNullSpace));
-    if (isNullSpace == PETSC_TRUE) {
-      PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "Symmetric gradient null space: PASS\n"));
-    } else {
-      PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "Symmetric gradient null space: FAIL\n"));
-    }
+    if (isNullSpace == PETSC_TRUE) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "Symmetric gradient null space: PASS\n"));
+    else PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "Symmetric gradient null space: FAIL\n"));
     PetscCall(MatNullSpaceDestroy(&sp));
     PetscCall(MatDestroy(&E));
     PetscCall(DMRestoreLocalVector(dm, &local));
@@ -664,9 +647,8 @@ static PetscErrorCode TestFVGrad(DM dm, AppCtx *user)
       PetscScalar      cx[3] = {0., 0., 0.};
 
       PetscCall(DMPlexPointLocalRead(dmCell, c, cgeom, &cg));
-      if (v < dim) {
-        cx[v] = 1.;
-      } else {
+      if (v < dim) cx[v] = 1.;
+      else {
         PetscInt w = v - dim;
 
         cx[(w + 1) % dim] = cg->centroid[(w + 2) % dim];
@@ -708,11 +690,8 @@ static PetscErrorCode TestFVGrad(DM dm, AppCtx *user)
     PetscCall(VecRestoreArrayRead(locGrad, &gradArray));
     PetscCall(DMRestoreLocalVector(dmfv, &locX));
   }
-  if (allVecMaxDiff < fvTol) {
-    PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "Finite volume gradient reconstruction: PASS\n"));
-  } else {
-    PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "Finite volume gradient reconstruction: FAIL at tolerance %g with max difference %g\n", (double)fvTol, (double)allVecMaxDiff));
-  }
+  if (allVecMaxDiff < fvTol) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "Finite volume gradient reconstruction: PASS\n"));
+  else PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "Finite volume gradient reconstruction: FAIL at tolerance %g with max difference %g\n", (double)fvTol, (double)allVecMaxDiff));
   PetscCall(DMRestoreLocalVector(dmgrad, &locGrad));
   PetscCall(DMRestoreGlobalVector(dmgrad, &grad));
   PetscCall(VecRestoreArrayRead(cellgeom, &cgeom));

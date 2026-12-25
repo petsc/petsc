@@ -194,11 +194,8 @@ PetscErrorCode PetscLimiterSetFromOptions(PetscLimiter lim)
 
   PetscObjectOptionsBegin((PetscObject)lim);
   PetscCall(PetscOptionsFList("-petsclimiter_type", "Finite volume slope limiter", "PetscLimiterSetType", PetscLimiterList, defaultType, name, sizeof(name), &flg));
-  if (flg == PETSC_TRUE) {
-    PetscCall(PetscLimiterSetType(lim, name));
-  } else if (((PetscObject)lim)->type_name == NULL) {
-    PetscCall(PetscLimiterSetType(lim, defaultType));
-  }
+  if (flg == PETSC_TRUE) PetscCall(PetscLimiterSetType(lim, name));
+  else if (((PetscObject)lim)->type_name == NULL) PetscCall(PetscLimiterSetType(lim, defaultType));
   PetscTryTypeMethod(lim, setfromoptions);
   /* process any options handlers added with PetscObjectAddOptionsHandler() */
   PetscCall(PetscObjectProcessOptionsHandlers((PetscObject)lim, PetscOptionsObject));

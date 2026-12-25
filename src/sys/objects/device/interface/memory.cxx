@@ -321,9 +321,8 @@ PetscErrorCode PetscDeviceAllocate_Private(PetscDeviceContext dctx, PetscBool cl
   PetscCall(PetscDeviceGetAllocationAlignment_Private(requested_alignment, type_alignment, PetscBool(dctx->ops->memalloc == nullptr), &alignment));
 
   // get our pointer here
-  if (dctx->ops->memalloc != nullptr) {
-    PetscUseTypeMethod(dctx, memalloc, clear, mtype, n, alignment, ptr);
-  } else {
+  if (dctx->ops->memalloc != nullptr) PetscUseTypeMethod(dctx, memalloc, clear, mtype, n, alignment, ptr);
+  else {
     PetscCall(PetscDeviceCheckCapable_Private(dctx, PetscMemTypeHost(mtype), "allocating"));
     PetscCall(PetscMallocA(1, clear, __LINE__, PETSC_FUNCTION_NAME, __FILE__, n, ptr));
   }
@@ -533,9 +532,8 @@ PetscErrorCode PetscDeviceMemset(PetscDeviceContext dctx, void *ptr, PetscInt v,
     const auto &attr = memory_map.search_for(ptr, true)->second;
 
     PetscCall(PetscDeviceContextMarkIntentFromID(dctx, attr.id, PETSC_MEMORY_ACCESS_WRITE, "memory set"));
-    if (dctx->ops->memset != nullptr) {
-      PetscUseTypeMethod(dctx, memset, attr.mtype, ptr, v, n);
-    } else {
+    if (dctx->ops->memset != nullptr) PetscUseTypeMethod(dctx, memset, attr.mtype, ptr, v, n);
+    else {
       // REVIEW ME: we might potentially need to sync here if the memory is device-allocated
       // (pinned) but being memset by a host dctx
       PetscCall(PetscDeviceCheckCapable_Private(dctx, PetscMemTypeHost(attr.mtype), "memsetting"));

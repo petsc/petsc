@@ -88,11 +88,8 @@ int main(int argc, char **argv)
     PetscInt    blocksize = (j == 0) ? 1 : size;
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, filename, FILE_MODE_WRITE, &vx));
     for (i = 0; i < 3; i++) {
-      if (j == 0) {
-        PetscCall(ISCreateStride(PETSC_COMM_WORLD, n, rank, rank + 1, &isx[i]));
-      } else {
-        PetscCall(ISCreateBlock(PETSC_COMM_WORLD, blocksize, n, ix[i][rank], PETSC_COPY_VALUES, &isx[i]));
-      }
+      if (j == 0) PetscCall(ISCreateStride(PETSC_COMM_WORLD, n, rank, rank + 1, &isx[i]));
+      else PetscCall(ISCreateBlock(PETSC_COMM_WORLD, blocksize, n, ix[i][rank], PETSC_COPY_VALUES, &isx[i]));
       PetscCall(ISView(isx[i], vx));
       PetscCall(ISToGeneral(isx[i]));
     }

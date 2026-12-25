@@ -474,9 +474,8 @@ static PetscErrorCode DMPlexTransformCellTransform_BL(DMPlexTransform tr, DMPoly
       PetscFunctionReturn(PETSC_SUCCESS);
     }
   }
-  if (bl->Nt[source] < 0) {
-    PetscCall(DMPlexTransformCellTransformIdentity(tr, source, p, NULL, Nt, target, size, cone, ornt));
-  } else {
+  if (bl->Nt[source] < 0) PetscCall(DMPlexTransformCellTransformIdentity(tr, source, p, NULL, Nt, target, size, cone, ornt));
+  else {
     *Nt     = bl->Nt[source];
     *target = bl->target[source];
     *size   = bl->size[source];
@@ -543,9 +542,7 @@ static PetscErrorCode DMPlexTransformView_BL(DMPlexTransform tr, PetscViewer vie
     PetscCall(PetscViewerASCIIPrintf(viewer, "Boundary Layer refinement %s\n", name != NULL ? name : ""));
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) PetscCall(DMLabelView(tr->trType, viewer));
-  } else {
-    SETERRQ(PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
-  }
+  } else SETERRQ(PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

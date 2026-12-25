@@ -17,18 +17,12 @@ static PetscErrorCode PCApply_Galerkin(PC pc, Vec x, Vec y)
   PC_Galerkin *jac = (PC_Galerkin *)pc->data;
 
   PetscFunctionBegin;
-  if (jac->R != NULL) {
-    PetscCall(MatRestrict(jac->R, x, jac->b));
-  } else {
-    PetscCall(MatRestrict(jac->P, x, jac->b));
-  }
+  if (jac->R != NULL) PetscCall(MatRestrict(jac->R, x, jac->b));
+  else PetscCall(MatRestrict(jac->P, x, jac->b));
   PetscCall(KSPSolve(jac->ksp, jac->b, jac->x));
   PetscCall(KSPCheckSolve(jac->ksp, pc, jac->x));
-  if (jac->P != NULL) {
-    PetscCall(MatInterpolate(jac->P, jac->x, y));
-  } else {
-    PetscCall(MatInterpolate(jac->R, jac->x, y));
-  }
+  if (jac->P != NULL) PetscCall(MatInterpolate(jac->P, jac->x, y));
+  else PetscCall(MatInterpolate(jac->R, jac->x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -83,11 +83,8 @@ int main(int argc, char **argv)
   PetscCall(PetscPartitionerViewFromOptions(p, NULL, "-part_view"));
 
   /* test partitioning a graph on one process only (not main) */
-  if (rank == size - 1) {
-    PetscCall(PetscPartitionerPartition(p, nparts, nv, vv, vadj, vertexSection, NULL, targetSection, partSection, &partition));
-  } else {
-    PetscCall(PetscPartitionerPartition(p, nparts, 0, NULL, NULL, vertexSection, NULL, targetSection, partSection, &partition));
-  }
+  if (rank == size - 1) PetscCall(PetscPartitionerPartition(p, nparts, nv, vv, vadj, vertexSection, NULL, targetSection, partSection, &partition));
+  else PetscCall(PetscPartitionerPartition(p, nparts, 0, NULL, NULL, vertexSection, NULL, targetSection, partSection, &partition));
   PetscCall(PetscObjectSetName((PetscObject)partSection, "SEQ SECTION"));
   PetscCall(PetscSectionView(partSection, NULL));
   PetscCall(ISOnComm(partition, PETSC_COMM_WORLD, PETSC_USE_POINTER, &is));
@@ -100,9 +97,8 @@ int main(int argc, char **argv)
   if (sequential == PETSC_TRUE) goto finally;
 
   /* test partitioning a graph on a subset of the processes only */
-  if (rank % 2) {
-    PetscCall(PetscPartitionerPartition(p, nparts, 0, NULL, NULL, NULL, NULL, targetSection, partSection, &partition));
-  } else {
+  if (rank % 2) PetscCall(PetscPartitionerPartition(p, nparts, 0, NULL, NULL, NULL, NULL, targetSection, partSection, &partition));
+  else {
     PetscInt i, totv = nv * ((size + 1) / 2), *pvadj;
 
     PetscCall(PetscMalloc1(2 * nv, &pvadj));

@@ -223,11 +223,8 @@ PetscErrorCode MatMult_SeqBAIJ_1(Mat A, Vec xx, Vec zz)
     PetscPrefetchBlock(v + 1 * n, 1 * n, 0, PETSC_PREFETCH_HINT_NTA); /* Entries for the next row */
     sum = 0.0;
     PetscSparseDensePlusDot(sum, x, v, idx, n);
-    if (usecprow == PETSC_TRUE) {
-      z[ridx[i]] = sum;
-    } else {
-      z[i] = sum;
-    }
+    if (usecprow == PETSC_TRUE) z[ridx[i]] = sum;
+    else z[i] = sum;
   }
   PetscCall(VecRestoreArrayRead(xx, &x));
   PetscCall(VecRestoreArrayWrite(zz, &z));
@@ -2009,28 +2006,20 @@ PetscErrorCode MatMultAdd_SeqBAIJ_1(Mat A, Vec xx, Vec yy, Vec zz)
     mbs  = a->compressedrow.nrows;
     ii   = a->compressedrow.i;
     ridx = a->compressedrow.rindex;
-  } else {
-    ii = a->i;
-  }
+  } else ii = a->i;
 
   for (i = 0; i < mbs; i++) {
     n = ii[1] - ii[0];
     ii++;
-    if (usecprow == PETSC_FALSE) {
-      sum = y[i];
-    } else {
-      sum = y[ridx[i]];
-    }
+    if (usecprow == PETSC_FALSE) sum = y[i];
+    else sum = y[ridx[i]];
     PetscPrefetchBlock(idx + n, n, 0, PETSC_PREFETCH_HINT_NTA); /* Indices for the next row (assumes same size as this one) */
     PetscPrefetchBlock(v + n, n, 0, PETSC_PREFETCH_HINT_NTA);   /* Entries for the next row */
     PetscSparseDensePlusDot(sum, x, v, idx, n);
     v += n;
     idx += n;
-    if (usecprow == PETSC_TRUE) {
-      z[ridx[i]] = sum;
-    } else {
-      z[i] = sum;
-    }
+    if (usecprow == PETSC_TRUE) z[ridx[i]] = sum;
+    else z[i] = sum;
   }
   PetscCall(VecRestoreArrayRead(xx, &x));
   PetscCall(VecRestoreArrayPair(yy, zz, &y, &z));

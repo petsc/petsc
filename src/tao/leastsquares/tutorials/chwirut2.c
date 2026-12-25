@@ -90,9 +90,7 @@ int main(int argc, char **argv)
     PetscCall(VecDestroy(&x));
     PetscCall(VecDestroy(&f));
     PetscCall(StopWorkers(&user));
-  } else {
-    PetscCall(TaskWorker(&user));
-  }
+  } else PetscCall(TaskWorker(&user));
   PetscCall(PetscFinalize());
   return 0;
 }
@@ -122,9 +120,8 @@ PetscErrorCode EvaluateFunction(Tao tao, Vec X, Vec F, void *ptr)
 
     while (finishedtasks < NOBSERVATIONS || checkedin < user->size - 1) {
       PetscCallMPI(MPI_Recv(&f_i, 1, MPIU_REAL, MPI_ANY_SOURCE, MPI_ANY_TAG, PETSC_COMM_WORLD, &status));
-      if (status.MPI_TAG == IDLE_TAG) {
-        checkedin++;
-      } else {
+      if (status.MPI_TAG == IDLE_TAG) checkedin++;
+      else {
         tag    = status.MPI_TAG;
         f[tag] = (PetscReal)f_i;
         finishedtasks++;

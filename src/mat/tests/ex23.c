@@ -381,9 +381,8 @@ int main(int argc, char **args)
   PetscCall(MatDuplicate(B, MAT_COPY_VALUES, &B2));
   PetscCall(MatCreateVecs(A, &x, &y));
   PetscCall(VecSetRandom(x, NULL));
-  if (issymmetric == PETSC_TRUE) {
-    PetscCall(VecCopy(x, y));
-  } else {
+  if (issymmetric == PETSC_TRUE) PetscCall(VecCopy(x, y));
+  else {
     PetscCall(VecSetRandom(y, NULL));
     PetscCall(VecScale(y, 8.));
   }
@@ -520,11 +519,8 @@ int main(int argc, char **args)
     PetscCall(ISCreateStride(PETSC_COMM_WORLD, 2, 0, 1, &is2));
   } else if (rank == 1) {
     PetscCall(ISCreateStride(PETSC_COMM_WORLD, 1, 0, 1, &is));
-    if (n > 3) {
-      PetscCall(ISCreateStride(PETSC_COMM_WORLD, 1, 3, 1, &is2));
-    } else {
-      PetscCall(ISCreateStride(PETSC_COMM_WORLD, 0, 0, 1, &is2));
-    }
+    if (n > 3) PetscCall(ISCreateStride(PETSC_COMM_WORLD, 1, 3, 1, &is2));
+    else PetscCall(ISCreateStride(PETSC_COMM_WORLD, 0, 0, 1, &is2));
   } else if (rank == 2 && n > 4) {
     PetscCall(ISCreateStride(PETSC_COMM_WORLD, 0, 0, 1, &is));
     PetscCall(ISCreateStride(PETSC_COMM_WORLD, n - 4, 4, 1, &is2));
@@ -589,12 +585,8 @@ int main(int argc, char **args)
       st  = (m + 1) / 2;
       len = PetscMin(m / 2, PetscMax(m - (m + 1) / 2 - 1, 0));
       PetscCall(ISCreateStride(PETSC_COMM_WORLD, len, st, 1, &is));
-    } else {
-      PetscCall(ISCreateStride(PETSC_COMM_WORLD, 0, 0, 1, &is));
-    }
-  } else {
-    PetscCall(ISCreateStride(PETSC_COMM_WORLD, 1, 0, 1, &is));
-  }
+    } else PetscCall(ISCreateStride(PETSC_COMM_WORLD, 0, 0, 1, &is));
+  } else PetscCall(ISCreateStride(PETSC_COMM_WORLD, 1, 0, 1, &is));
   /* local IS for local zero operations */
   PetscCall(ISLocalToGlobalMappingGetSize(rmap, &lm));
   PetscCall(ISCreateStride(PETSC_COMM_WORLD, lm ? 1 : 0, 0, 1, &lis));
@@ -872,9 +864,7 @@ int main(int argc, char **args)
         PetscCall(MatISRestoreLocalMat(A2, &lA2));
         PetscCall(MatISSetLocalMat(A2, tA));
         PetscCall(MatDestroy(&tA));
-      } else {
-        PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Test MatISSetAllowRepeated(false) with possibly repeated entries\n"));
-      }
+      } else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Test MatISSetAllowRepeated(false) with possibly repeated entries\n"));
       PetscCall(MatISSetAllowRepeated(A2, PETSC_FALSE));
       PetscCall(MatISGetLocalMat(A, &lA));
       PetscCall(MatISGetLocalMat(A2, &lA2));
@@ -974,9 +964,7 @@ PetscErrorCode CheckMat(Mat A, Mat B, PetscBool usemult, const char *func)
 
       PetscCall(MatGetType(B, &Btype));
       PetscCall(MatConvert(A, Btype, MAT_INITIAL_MATRIX, &Bcheck));
-    } else {
-      PetscCall(MatConvert(A, MATAIJ, MAT_INITIAL_MATRIX, &Bcheck));
-    }
+    } else PetscCall(MatConvert(A, MATAIJ, MAT_INITIAL_MATRIX, &Bcheck));
     if (B != NULL) { /* if B is present, subtract it */
       PetscCall(MatAXPY(Bcheck, -1., B, DIFFERENT_NONZERO_PATTERN));
     }
@@ -1204,11 +1192,8 @@ PetscErrorCode TestMatZeroRows(Mat A, Mat Afull, PetscBool squaretest, IS is, Pe
   IS                     gis;
 
   PetscFunctionBeginUser;
-  if (diag == 0.) {
-    PetscCall(PetscStrncpy(diagstr, "zero", sizeof(diagstr)));
-  } else {
-    PetscCall(PetscStrncpy(diagstr, "nonzero", sizeof(diagstr)));
-  }
+  if (diag == 0.) PetscCall(PetscStrncpy(diagstr, "zero", sizeof(diagstr)));
+  else PetscCall(PetscStrncpy(diagstr, "nonzero", sizeof(diagstr)));
   PetscCall(ISView(is, NULL));
   PetscCall(MatGetLocalToGlobalMapping(A, &l2gr, &l2gc));
   /* tests MatDuplicate and MatCopy */
@@ -1248,9 +1233,7 @@ PetscErrorCode TestMatZeroRows(Mat A, Mat Afull, PetscBool squaretest, IS is, Pe
     if (local == PETSC_TRUE) {
       PetscCall(ISRestoreIndices(gis, &idxs));
       PetscCall(ISDestroy(&gis));
-    } else {
-      PetscCall(ISRestoreIndices(is, &idxs));
-    }
+    } else PetscCall(ISRestoreIndices(is, &idxs));
     PetscCall(VecAssemblyBegin(b2));
     PetscCall(VecAssemblyEnd(b2));
     PetscCall(VecAssemblyBegin(x));
@@ -1300,9 +1283,7 @@ PetscErrorCode TestMatZeroRows(Mat A, Mat Afull, PetscBool squaretest, IS is, Pe
       PetscCall(ISL2GMapNoNeg(l2gr, is, &gis));
       PetscCall(MatZeroRowsIS(Bcheck, gis, diag, NULL, NULL));
       PetscCall(ISDestroy(&gis));
-    } else {
-      PetscCall(MatZeroRowsIS(Bcheck, is, diag, NULL, NULL));
-    }
+    } else PetscCall(MatZeroRowsIS(Bcheck, is, diag, NULL, NULL));
     PetscCall(CheckMat(B, Bcheck, PETSC_FALSE, "Zerorows"));
     PetscCall(MatDestroy(&Bcheck));
   }
@@ -1315,9 +1296,7 @@ PetscErrorCode TestMatZeroRows(Mat A, Mat Afull, PetscBool squaretest, IS is, Pe
       PetscCall(ISL2GMapNoNeg(l2gr, is, &gis));
       PetscCall(MatZeroRowsColumnsIS(B, gis, diag, NULL, NULL));
       PetscCall(ISDestroy(&gis));
-    } else {
-      PetscCall(MatZeroRowsColumnsIS(B, is, diag, NULL, NULL));
-    }
+    } else PetscCall(MatZeroRowsColumnsIS(B, is, diag, NULL, NULL));
     PetscCall(CheckMat(B2, B, PETSC_FALSE, "MatZeroRowsColumns"));
     PetscCall(MatDestroy(&B));
     PetscCall(MatDestroy(&B2));

@@ -370,9 +370,9 @@ static PetscErrorCode DMMBUtil_InitializeOptions(DMMoabMeshGeneratorCtx &genCtx,
 
   /* partition only by the largest dimension */
   /* Total number of local elements := genCtx.blockSizeElementXYZ[0]*(genCtx.dim>1? genCtx.blockSizeElementXYZ[1]*(genCtx.dim>2 ? genCtx.blockSizeElementXYZ[2]:1) :1); */
-  if (bounds != nullptr) {
+  if (bounds != nullptr)
     for (PetscInt i = 0; i < 6; i++) genCtx.xyzbounds[i] = bounds[i];
-  } else {
+  else {
     genCtx.xyzbounds[0] = genCtx.xyzbounds[2] = genCtx.xyzbounds[4] = 0.0;
     genCtx.xyzbounds[1] = genCtx.xyzbounds[3] = genCtx.xyzbounds[5] = 1.0;
   }

@@ -87,9 +87,7 @@ static PetscErrorCode TaoSolve_IPM(Tao tao)
       alpha        = PetscMin(step_s, step_l);
       alpha        = PetscMin(alpha, 1.0);
       ipmP->alpha1 = alpha;
-    } else {
-      ipmP->alpha1 = alpha = 1.0;
-    }
+    } else ipmP->alpha1 = alpha = 1.0;
 
     /* x_aff = x + alpha*d */
     PetscCall(VecCopy(tao->solution, ipmP->save_x));
@@ -107,11 +105,8 @@ static PetscErrorCode TaoSolve_IPM(Tao tao)
     }
 
     /* Recompute kkt to find centering parameter sigma = (new_mu/old_mu)^3 */
-    if (ipmP->mu == 0.0) {
-      sigma = 0.0;
-    } else {
-      sigma = 1.0 / ipmP->mu;
-    }
+    if (ipmP->mu == 0.0) sigma = 0.0;
+    else sigma = 1.0 / ipmP->mu;
     PetscCall(IPMComputeKKT(tao));
     sigma *= ipmP->mu;
     sigma *= sigma * sigma;
@@ -157,9 +152,7 @@ static PetscErrorCode TaoSolve_IPM(Tao tao)
       }
       alpha = PetscMin(step_s, step_l);
       alpha = PetscMin(alpha, 1.0);
-    } else {
-      alpha = 1.0;
-    }
+    } else alpha = 1.0;
     ipmP->alpha2 = alpha;
     /* TODO make phi_target meaningful */
     phi_target = ipmP->dec * ipmP->phi;
@@ -246,22 +239,15 @@ static PetscErrorCode IPMInitializeBounds(Tao tao)
     PetscCall(VecSet(xtmp, PETSC_NINFINITY));
     PetscCall(VecWhichGreaterThan(tao->XL, xtmp, &ipmP->isxl));
     PetscCall(ISGetSize(ipmP->isxl, &ipmP->nxlb));
-  } else {
-    ipmP->nxlb = 0;
-  }
+  } else ipmP->nxlb = 0;
   if (tao->XU != NULL) {
     PetscCall(VecSet(xtmp, PETSC_INFINITY));
     PetscCall(VecWhichLessThan(tao->XU, xtmp, &ipmP->isxu));
     PetscCall(ISGetSize(ipmP->isxu, &ipmP->nxub));
-  } else {
-    ipmP->nxub = 0;
-  }
+  } else ipmP->nxub = 0;
   PetscCall(VecDestroy(&xtmp));
-  if (tao->constraints_inequality != NULL) {
-    PetscCall(VecGetSize(tao->constraints_inequality, &ipmP->mi));
-  } else {
-    ipmP->mi = 0;
-  }
+  if (tao->constraints_inequality != NULL) PetscCall(VecGetSize(tao->constraints_inequality, &ipmP->mi));
+  else ipmP->mi = 0;
   ipmP->nb = ipmP->nxlb + ipmP->nxub + ipmP->mi;
 
   PetscCall(PetscObjectGetComm((PetscObject)tao->solution, &comm));
@@ -317,9 +303,8 @@ static PetscErrorCode IPMInitializeBounds(Tao tao)
       /* find offsets for this processor */
       xl_offset = ipmP->mi;
       for (i = 0; i < ipmP->nxlb; i++) {
-        if (xli[i] < xstart) {
-          xl_offset++;
-        } else break;
+        if (xli[i] < xstart) xl_offset++;
+        else break;
       }
       PetscCall(ISRestoreIndices(bigxl, &xli));
 
@@ -344,9 +329,8 @@ static PetscErrorCode IPMInitializeBounds(Tao tao)
       /* find offsets for this processor */
       xu_offset = ipmP->mi + ipmP->nxlb;
       for (i = 0; i < ipmP->nxub; i++) {
-        if (xui[i] < xstart) {
-          xu_offset++;
-        } else break;
+        if (xui[i] < xstart) xu_offset++;
+        else break;
       }
       PetscCall(ISRestoreIndices(bigxu, &xui));
 
@@ -601,9 +585,7 @@ static PetscErrorCode IPMComputeKKT(Tao tao)
     /* mu = s'*lami/nb */
     PetscCall(VecDot(ipmP->s, ipmP->lambdai, &ipmP->mu));
     ipmP->mu /= ipmP->nb;
-  } else {
-    ipmP->mu = 1.0;
-  }
+  } else ipmP->mu = 1.0;
 
   ipmP->phi = PetscSqrtScalar(ipmP->phi);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -838,13 +820,9 @@ static PetscErrorCode IPMUpdateK(Tao tao)
           nonzeros[i] = ncols;
           PetscCall(MatRestoreRow(tao->hessian, i, &ncols, NULL, NULL));
           nonzeros[i] += ipmP->me + ipmP->nb;
-        } else if (i < r2) {
-          nonzeros[i - kstart] = ipmP->n;
-        } else if (i < r3) {
-          nonzeros[i - kstart] = ipmP->n + 1;
-        } else if (i < bigsize) {
-          nonzeros[i - kstart] = 2;
-        }
+        } else if (i < r2) nonzeros[i - kstart] = ipmP->n;
+        else if (i < r3) nonzeros[i - kstart] = ipmP->n + 1;
+        else if (i < bigsize) nonzeros[i - kstart] = 2;
       }
       PetscCall(MatCreate(comm, &ipmP->K));
       PetscCall(MatSetType(ipmP->K, MATSEQAIJ));

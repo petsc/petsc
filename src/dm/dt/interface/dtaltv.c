@@ -78,25 +78,16 @@ PetscErrorCode PetscDTAltVApply(PetscInt N, PetscInt k, const PetscReal *w, cons
   PetscCheck(N >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "invalid dimension");
   PetscCheck(k >= 0 && k <= N, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "invalid form degree");
   if (N <= 3) {
-    if (!k) {
-      *wv = w[0];
-    } else {
-      if (N == 1) {
-        *wv = w[0] * v[0];
-      } else if (N == 2) {
-        if (k == 1) {
-          *wv = w[0] * v[0] + w[1] * v[1];
-        } else {
-          *wv = w[0] * (v[0] * v[3] - v[1] * v[2]);
-        }
+    if (!k) *wv = w[0];
+    else {
+      if (N == 1) *wv = w[0] * v[0];
+      else if (N == 2) {
+        if (k == 1) *wv = w[0] * v[0] + w[1] * v[1];
+        else *wv = w[0] * (v[0] * v[3] - v[1] * v[2]);
       } else {
-        if (k == 1) {
-          *wv = w[0] * v[0] + w[1] * v[1] + w[2] * v[2];
-        } else if (k == 2) {
-          *wv = w[0] * (v[0] * v[4] - v[1] * v[3]) + w[1] * (v[0] * v[5] - v[2] * v[3]) + w[2] * (v[1] * v[5] - v[2] * v[4]);
-        } else {
-          *wv = w[0] * (v[0] * (v[4] * v[8] - v[5] * v[7]) + v[1] * (v[5] * v[6] - v[3] * v[8]) + v[2] * (v[3] * v[7] - v[4] * v[6]));
-        }
+        if (k == 1) *wv = w[0] * v[0] + w[1] * v[1] + w[2] * v[2];
+        else if (k == 2) *wv = w[0] * (v[0] * v[4] - v[1] * v[3]) + w[1] * (v[0] * v[5] - v[2] * v[3]) + w[2] * (v[1] * v[5] - v[2] * v[4]);
+        else *wv = w[0] * (v[0] * (v[4] * v[8] - v[5] * v[7]) + v[1] * (v[5] * v[6] - v[3] * v[8]) + v[2] * (v[3] * v[7] - v[4] * v[6]));
       }
     }
   } else {
@@ -159,21 +150,18 @@ PetscErrorCode PetscDTAltVWedge(PetscInt N, PetscInt j, PetscInt k, const PetscR
     PetscInt Njk;
 
     PetscCall(PetscDTBinomialInt(N, j + k, &Njk));
-    if (!j) {
+    if (!j)
       for (i = 0; i < Njk; i++) awedgeb[i] = a[0] * b[i];
-    } else if (!k) {
+    else if (!k)
       for (i = 0; i < Njk; i++) awedgeb[i] = a[i] * b[0];
-    } else {
-      if (N == 2) {
-        awedgeb[0] = a[0] * b[1] - a[1] * b[0];
-      } else {
+    else {
+      if (N == 2) awedgeb[0] = a[0] * b[1] - a[1] * b[0];
+      else {
         if (j + k == 2) {
           awedgeb[0] = a[0] * b[1] - a[1] * b[0];
           awedgeb[1] = a[0] * b[2] - a[2] * b[0];
           awedgeb[2] = a[1] * b[2] - a[2] * b[1];
-        } else {
-          awedgeb[0] = a[0] * b[2] - a[1] * b[1] + a[2] * b[0];
-        }
+        } else awedgeb[0] = a[0] * b[2] - a[1] * b[1] + a[2] * b[0];
       }
     }
   } else {
@@ -239,9 +227,9 @@ PetscErrorCode PetscDTAltVWedgeMatrix(PetscInt N, PetscInt j, PetscInt k, const 
     if (!j) {
       for (i = 0; i < Njk * Njk; i++) awedgeMat[i] = 0.;
       for (i = 0; i < Njk; i++) awedgeMat[i * (Njk + 1)] = a[0];
-    } else if (!k) {
+    } else if (!k)
       for (i = 0; i < Njk; i++) awedgeMat[i] = a[i];
-    } else {
+    else {
       if (N == 2) {
         awedgeMat[0] = -a[1];
         awedgeMat[1] = a[0];
@@ -330,9 +318,8 @@ PetscErrorCode PetscDTAltVPullback(PetscInt N, PetscInt M, const PetscReal *L, P
   if (N <= 3 && M <= 3) {
     PetscCall(PetscDTBinomialInt(M, PetscAbsInt(k), &Mk));
     PetscCall(PetscDTBinomialInt(N, PetscAbsInt(k), &Nk));
-    if (!k) {
-      Lstarw[0] = w[0];
-    } else if (k == 1) {
+    if (!k) Lstarw[0] = w[0];
+    else if (k == 1) {
       for (i = 0; i < Nk; i++) {
         PetscReal sum = 0.;
 
@@ -398,9 +385,7 @@ PetscErrorCode PetscDTAltVPullback(PetscInt N, PetscInt M, const PetscReal *L, P
       PetscCall(PetscMalloc1(Mk, &walloc));
       PetscCall(PetscDTAltVStar(M, M - k, 1, w, walloc));
       ww = walloc;
-    } else {
-      ww = w;
-    }
+    } else ww = w;
     PetscCall(PetscMalloc5(k, &subsetw, k, &subsetv, k, &perm, N * k, &Lw, k * k, &Lwv));
     for (i = 0; i < Nk; i++) Lstarw[i] = 0.;
     for (i = 0; i < Mk; i++) {
@@ -465,9 +450,8 @@ PetscErrorCode PetscDTAltVPullbackMatrix(PetscInt N, PetscInt M, const PetscReal
 
     PetscCall(PetscDTBinomialInt(M, PetscAbsInt(k), &Mk));
     PetscCall(PetscDTBinomialInt(N, PetscAbsInt(k), &Nk));
-    if (!k) {
-      Lstar[0] = 1.;
-    } else if (k == 1) {
+    if (!k) Lstar[0] = 1.;
+    else if (k == 1) {
       for (i = 0; i < Nk; i++) {
         for (j = 0; j < Mk; j++) Lstar[i * Mk + j] = L[j * Nk + i];
       }
@@ -630,9 +614,9 @@ PetscErrorCode PetscDTAltVInteriorMatrix(PetscInt N, PetscInt k, const PetscReal
   PetscCall(PetscDTBinomialInt(N, k, &Nk));
   PetscCall(PetscDTBinomialInt(N, k - 1, &Nkm));
   if (N <= 3) {
-    if (k == 1) {
+    if (k == 1)
       for (i = 0; i < N; i++) intvMat[i] = v[i];
-    } else if (k == N) {
+    else if (k == N) {
       PetscReal mult[3] = {1., -1., 1.};
 
       for (i = 0; i < N; i++) intvMat[N - 1 - i] = v[i] * mult[i];

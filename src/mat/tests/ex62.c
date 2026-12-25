@@ -201,9 +201,7 @@ int main(int argc, char **args)
       /* Test MatDuplicate() of C=P^T*B */
       PetscCall(MatDuplicate(C, MAT_COPY_VALUES, &C1));
       PetscCall(MatDestroy(&C1));
-    } else {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatTransposeMatMult not supported\n"));
-    }
+    } else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatTransposeMatMult not supported\n"));
     PetscCall(MatDestroy(&C));
   }
 
@@ -292,9 +290,7 @@ int main(int argc, char **args)
 
         PetscCall(MatNormDifference(C, RARt, &norm));
         PetscCheck(norm <= PETSC_SMALL, PETSC_COMM_SELF, PETSC_ERR_PLIB, "|PtAP - RARt| = %g", (double)norm);
-      } else {
-        PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatRARt not supported\n"));
-      }
+      } else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MatRARt not supported\n"));
       PetscCall(MatDestroy(&RARt));
     }
 

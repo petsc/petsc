@@ -32,9 +32,7 @@ int main(int argc, char **args)
     d_nnz[0]   = 1;
     d_nnz[1]   = 1;
     d_nnz[2]   = 1;
-  } else {
-    locallines = 0;
-  }
+  } else locallines = 0;
 #else
   if (0 == rank) {
     locallines = m - 1;

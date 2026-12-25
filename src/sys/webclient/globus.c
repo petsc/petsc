@@ -170,9 +170,8 @@ PetscErrorCode PetscGlobusGetTransfers(MPI_Comm comm, const char access_token[],
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
   if (rank == 0) {
     PetscCall(PetscStrncpy(head, "Authorization : Globus-Goauthtoken ", sizeof(head)));
-    if (access_token != NULL) {
-      PetscCall(PetscStrlcat(head, access_token, sizeof(head)));
-    } else {
+    if (access_token != NULL) PetscCall(PetscStrlcat(head, access_token, sizeof(head)));
+    else {
       PetscBool set;
       char      accesstoken[4096];
       PetscCall(PetscOptionsGetString(NULL, NULL, "-globus_access_token", accesstoken, sizeof(accesstoken), &set));
@@ -223,9 +222,8 @@ PetscErrorCode PetscGlobusUpload(MPI_Comm comm, const char access_token[], const
     PetscCheck(flg == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_FILE_OPEN, "Unable to find file: %s", filename);
 
     PetscCall(PetscStrncpy(head, "Authorization : Globus-Goauthtoken ", sizeof(head)));
-    if (access_token != NULL) {
-      PetscCall(PetscStrlcat(head, access_token, sizeof(head)));
-    } else {
+    if (access_token != NULL) PetscCall(PetscStrlcat(head, access_token, sizeof(head)));
+    else {
       PetscBool set;
       char      accesstoken[4096];
       PetscCall(PetscOptionsGetString(NULL, NULL, "-globus_access_token", accesstoken, sizeof(accesstoken), &set));

@@ -45,11 +45,8 @@ static PetscErrorCode TaoSolve_BLMVM(Tao tao)
     /* Compute direction */
     gnorm2 = gnorm * gnorm;
     if (gnorm2 == 0.0) gnorm2 = PETSC_MACHINE_EPSILON;
-    if (f == 0.0) {
-      delta = 2.0 / gnorm2;
-    } else {
-      delta = 2.0 * PetscAbsScalar(f) / gnorm2;
-    }
+    if (f == 0.0) delta = 2.0 / gnorm2;
+    else delta = 2.0 * PetscAbsScalar(f) / gnorm2;
     PetscCall(MatLMVMSymBroydenSetDelta(blmP->M, delta));
     PetscCall(MatLMVMUpdate(blmP->M, tao->solution, tao->gradient));
     PetscCall(MatSolve(blmP->M, blmP->unprojected_gradient, tao->stepdirection));

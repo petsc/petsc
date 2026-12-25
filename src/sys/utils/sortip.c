@@ -83,9 +83,7 @@ PetscErrorCode PetscSortIntWithPermutation(PetscInt n, const PetscInt i[], Petsc
         }
       }
     }
-  } else {
-    PetscCall(PetscSortIntWithPermutation_Private(i, idx, n - 1));
-  }
+  } else PetscCall(PetscSortIntWithPermutation_Private(i, idx, n - 1));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -155,9 +153,7 @@ PetscErrorCode PetscSortRealWithPermutation(PetscInt n, const PetscReal i[], Pet
         }
       }
     }
-  } else {
-    PetscCall(PetscSortRealWithPermutation_Private(i, idx, n - 1));
-  }
+  } else PetscCall(PetscSortRealWithPermutation_Private(i, idx, n - 1));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -232,8 +228,6 @@ PetscErrorCode PetscSortStrWithPermutation(PetscInt n, const char *i[], PetscInt
         }
       }
     }
-  } else {
-    PetscCall(PetscSortStrWithPermutation_Private(i, idx, n - 1));
-  }
+  } else PetscCall(PetscSortStrWithPermutation_Private(i, idx, n - 1));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

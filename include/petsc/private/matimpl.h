@@ -260,9 +260,8 @@ PETSC_INTERN PetscErrorCode MatSetValuesCOO_Basic(Mat, const PetscScalar[], Inse
 */
 #define MatIndexSpaceGet_Private(buf, nrow, ncol, irowm, icolm) \
   do { \
-    if ((nrow) + (ncol) > (PetscInt)PETSC_STATIC_ARRAY_LENGTH(buf)) { \
-      PetscCall(PetscMalloc2(nrow, &(irowm), ncol, &(icolm))); \
-    } else { \
+    if ((nrow) + (ncol) > (PetscInt)PETSC_STATIC_ARRAY_LENGTH(buf)) PetscCall(PetscMalloc2(nrow, &(irowm), ncol, &(icolm))); \
+    else { \
       irowm = &(buf)[0]; \
       icolm = &(buf)[nrow]; \
     } \
@@ -833,9 +832,7 @@ static inline PetscErrorCode MatPivotCheck_nz(PETSC_UNUSED Mat mat, const MatFac
     else sctx->shift_amount *= 2.0;
     sctx->newshift = PETSC_TRUE;
     sctx->nshift++;
-  } else {
-    sctx->newshift = PETSC_FALSE;
-  }
+  } else sctx->newshift = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -847,18 +844,15 @@ static inline PetscErrorCode MatPivotCheck_pd(PETSC_UNUSED Mat mat, const MatFac
   PetscFunctionBegin;
   if (PetscRealPart(sctx->pv) <= _zero && PetscIsNanScalar(sctx->pv) == PETSC_FALSE) {
     /* force matfactor to be diagonally dominant */
-    if (sctx->nshift == sctx->nshift_max) {
-      sctx->shift_fraction = sctx->shift_hi;
-    } else {
+    if (sctx->nshift == sctx->nshift_max) sctx->shift_fraction = sctx->shift_hi;
+    else {
       sctx->shift_lo       = sctx->shift_fraction;
       sctx->shift_fraction = (sctx->shift_hi + sctx->shift_lo) / (PetscReal)2.;
     }
     sctx->shift_amount = sctx->shift_fraction * sctx->shift_top;
     sctx->nshift++;
     sctx->newshift = PETSC_TRUE;
-  } else {
-    sctx->newshift = PETSC_FALSE;
-  }
+  } else sctx->newshift = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

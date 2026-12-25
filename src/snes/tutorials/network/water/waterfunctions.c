@@ -81,9 +81,8 @@ PetscErrorCode FormFunction_Water(DM networkdm, Vec localX, Vec localF, PetscInt
     PetscCall(DMNetworkGetNumComponents(networkdm, vtx[i], &ncomp));
     PetscCall(DMNetworkGetComponent(networkdm, vtx[i], ncomp - 1, &key, (void **)&vertex, NULL));
 
-    if (vertex->type == VERTEX_TYPE_JUNCTION) {
-      farr[offset] -= vertex->junc.demand;
-    } else if (vertex->type == VERTEX_TYPE_RESERVOIR) {
+    if (vertex->type == VERTEX_TYPE_JUNCTION) farr[offset] -= vertex->junc.demand;
+    else if (vertex->type == VERTEX_TYPE_RESERVOIR) {
       reservoir    = &vertex->res;
       farr[offset] = xarr[offset] - reservoir->head;
     } else if (vertex->type == VERTEX_TYPE_TANK) {
@@ -211,13 +210,9 @@ PetscErrorCode SetInitialGuess_Water(DM networkdm, Vec localX, PetscInt nv, Pets
 
     PetscCall(DMNetworkGetComponent(networkdm, vtx[i], 0, &key, (void **)&vertex, NULL));
     PetscCall(DMNetworkGetLocalVecOffset(networkdm, vtx[i], 0, &offset));
-    if (vertex->type == VERTEX_TYPE_JUNCTION) {
-      xarr[offset] = 100;
-    } else if (vertex->type == VERTEX_TYPE_RESERVOIR) {
-      xarr[offset] = vertex->res.head;
-    } else {
-      xarr[offset] = vertex->tank.initlvl + vertex->tank.elev;
-    }
+    if (vertex->type == VERTEX_TYPE_JUNCTION) xarr[offset] = 100;
+    else if (vertex->type == VERTEX_TYPE_RESERVOIR) xarr[offset] = vertex->res.head;
+    else xarr[offset] = vertex->tank.initlvl + vertex->tank.elev;
   }
   PetscCall(VecRestoreArray(localX, &xarr));
   PetscFunctionReturn(PETSC_SUCCESS);

@@ -165,9 +165,7 @@ PetscErrorCode VecCompare(Vec a, Vec b)
   if (PetscAbsReal(min[0]) > 1.0e-10) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  ERROR: min(a-b) > 1.0e-10\n"));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  min(a-b) = %+1.10e\n", (double)PetscAbsReal(min[0])));
-  } else {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  min(a-b) < 1.0e-10\n"));
-  }
+  } else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  min(a-b) < 1.0e-10\n"));
   PetscCall(VecDestroy(&ref));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -188,27 +186,18 @@ PetscErrorCode TestDMDAVec(PetscBool usempiio)
   PetscCall(DMCreateGlobalVector(dm, &x_ref));
   PetscCall(DMDAVecGenerateEntries(dm, x_ref));
 
-  if (usempiio == PETSC_FALSE) {
-    PetscCall(MyVecDump("dmda.pbvec", skipheader, PETSC_FALSE, x_ref));
-  } else {
-    PetscCall(MyVecDump("dmda-mpiio.pbvec", skipheader, PETSC_TRUE, x_ref));
-  }
+  if (usempiio == PETSC_FALSE) PetscCall(MyVecDump("dmda.pbvec", skipheader, PETSC_FALSE, x_ref));
+  else PetscCall(MyVecDump("dmda-mpiio.pbvec", skipheader, PETSC_TRUE, x_ref));
 
   PetscCall(DMCreateGlobalVector(dm, &x_test));
 
-  if (usempiio == PETSC_FALSE) {
-    PetscCall(MyVecLoad("dmda.pbvec", skipheader, usempiio, x_test));
-  } else {
-    PetscCall(MyVecLoad("dmda-mpiio.pbvec", skipheader, usempiio, x_test));
-  }
+  if (usempiio == PETSC_FALSE) PetscCall(MyVecLoad("dmda.pbvec", skipheader, usempiio, x_test));
+  else PetscCall(MyVecLoad("dmda-mpiio.pbvec", skipheader, usempiio, x_test));
 
   PetscCall(VecCompare(x_ref, x_test));
 
-  if (usempiio == PETSC_FALSE) {
-    PetscCall(HeaderlessBinaryReadCheck(dm, "dmda.pbvec"));
-  } else {
-    PetscCall(HeaderlessBinaryReadCheck(dm, "dmda-mpiio.pbvec"));
-  }
+  if (usempiio == PETSC_FALSE) PetscCall(HeaderlessBinaryReadCheck(dm, "dmda.pbvec"));
+  else PetscCall(HeaderlessBinaryReadCheck(dm, "dmda-mpiio.pbvec"));
   PetscCall(VecDestroy(&x_ref));
   PetscCall(VecDestroy(&x_test));
   PetscCall(DMDestroy(&dm));

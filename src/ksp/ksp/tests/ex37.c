@@ -64,11 +64,9 @@ int main(int argc, char **args)
     color   = duprank / subsize;
     subrank = duprank - color * subsize;
     PetscCall(PetscSubcommSetTypeGeneral(psubcomm, color, subrank));
-  } else if (type == PETSC_SUBCOMM_CONTIGUOUS) {
-    PetscCall(PetscSubcommSetType(psubcomm, PETSC_SUBCOMM_CONTIGUOUS));
-  } else if (type == PETSC_SUBCOMM_INTERLACED) {
-    PetscCall(PetscSubcommSetType(psubcomm, PETSC_SUBCOMM_INTERLACED));
-  } else SETERRQ(psubcomm->parent, PETSC_ERR_SUP, "PetscSubcommType %" PetscInt_FMT " is not supported yet", type);
+  } else if (type == PETSC_SUBCOMM_CONTIGUOUS) PetscCall(PetscSubcommSetType(psubcomm, PETSC_SUBCOMM_CONTIGUOUS));
+  else if (type == PETSC_SUBCOMM_INTERLACED) PetscCall(PetscSubcommSetType(psubcomm, PETSC_SUBCOMM_INTERLACED));
+  else SETERRQ(psubcomm->parent, PETSC_ERR_SUP, "PetscSubcommType %" PetscInt_FMT " is not supported yet", type);
   PetscCall(PetscSubcommSetFromOptions(psubcomm));
   subcomm = PetscSubcommChild(psubcomm);
 

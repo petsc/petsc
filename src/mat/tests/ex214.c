@@ -157,9 +157,7 @@ int main(int argc, char **args)
     if (rank == 0) {
       /* MUMPS requires RHS be centralized on the host! */
       PetscCall(MatSetSizes(spRHST, nrhs, M, PETSC_DECIDE, PETSC_DECIDE));
-    } else {
-      PetscCall(MatSetSizes(spRHST, 0, 0, PETSC_DECIDE, PETSC_DECIDE));
-    }
+    } else PetscCall(MatSetSizes(spRHST, 0, 0, PETSC_DECIDE, PETSC_DECIDE));
     PetscCall(MatSetType(spRHST, MATAIJ));
     PetscCall(MatSetFromOptions(spRHST));
     PetscCall(MatSetUp(spRHST));

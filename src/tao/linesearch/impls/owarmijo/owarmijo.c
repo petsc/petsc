@@ -196,9 +196,7 @@ static PetscErrorCode TaoLineSearchApply_OWArmijo(TaoLineSearch ls, Vec x, Petsc
     for (i = 0; i < armP->memorySize; i++) ref += armP->memory[i];
     ref = ref / armP->memorySize;
     ref = PetscMax(ref, armP->memory[armP->current]);
-  } else if (armP->referencePolicy == REFERENCE_MEAN) {
-    ref = PetscMin(ref, 0.5 * (armP->lastReference + armP->memory[armP->current]));
-  }
+  } else if (armP->referencePolicy == REFERENCE_MEAN) ref = PetscMin(ref, 0.5 * (armP->lastReference + armP->memory[armP->current]));
 
   if (armP->nondescending == PETSC_TRUE) fact = armP->sigma;
 
@@ -237,9 +235,8 @@ static PetscErrorCode TaoLineSearchApply_OWArmijo(TaoLineSearch ls, Vec x, Petsc
 
     if (ls->step == ls->initstep) ls->f_fullstep = *f;
 
-    if (PetscIsInfOrNanReal(*f) == PETSC_TRUE) {
-      ls->step *= armP->beta_inf;
-    } else {
+    if (PetscIsInfOrNanReal(*f) == PETSC_TRUE) ls->step *= armP->beta_inf;
+    else {
       /* Check descent condition */
       if (armP->nondescending == PETSC_TRUE && *f <= ref - ls->step * fact * ref) break;
       if (armP->nondescending == PETSC_FALSE && *f <= ref + armP->sigma * gdx) break;

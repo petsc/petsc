@@ -138,11 +138,8 @@ PetscErrorCode PetscRMTree(const char dir[])
     PetscCall(PetscStrcmp(data.name, "..", &flg2));
     if (flg1 == PETSC_TRUE || flg2 == PETSC_TRUE) continue;
     PetscCall(PetscPathJoin(dir, data.name, PETSC_MAX_PATH_LEN, loc));
-    if (data.attrib & _A_SUBDIR) {
-      PetscCall(PetscRMTree(loc));
-    } else {
-      PetscCheck(!remove(loc), PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Could not delete file: %s", loc);
-    }
+    if (data.attrib & _A_SUBDIR) PetscCall(PetscRMTree(loc));
+    else PetscCheck(!remove(loc), PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Could not delete file: %s", loc);
   }
   _findclose(handle);
   PetscCheck(!_rmdir(dir), PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Could not delete dir: %s", dir);
@@ -177,11 +174,8 @@ PetscErrorCode PetscRMTree(const char dir[])
     if (flg1 == PETSC_TRUE || flg2 == PETSC_TRUE) continue;
     PetscCall(PetscPathJoin(dir, data->d_name, PETSC_MAX_PATH_LEN, loc));
     PetscCheck(lstat(loc, &statbuf) >= 0, PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "cannot run lstat() on: %s due to \"%s\"", loc, strerror(errno));
-    if (S_ISDIR(statbuf.st_mode)) {
-      PetscCall(PetscRMTree(loc));
-    } else {
-      PetscCheck(!unlink(loc), PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Could not delete file: %s due to \"%s\"", loc, strerror(errno));
-    }
+    if (S_ISDIR(statbuf.st_mode)) PetscCall(PetscRMTree(loc));
+    else PetscCheck(!unlink(loc), PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Could not delete file: %s due to \"%s\"", loc, strerror(errno));
   }
   closedir(dirp);
   PetscCheck(!rmdir(dir), PETSC_COMM_SELF, PETSC_ERR_FILE_UNEXPECTED, "Could not delete dir: %s due to \"%s\"", dir, strerror(errno));

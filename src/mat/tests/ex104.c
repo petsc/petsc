@@ -29,11 +29,8 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-N", &N, NULL));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-columns_on_one_rank", &columns_on_one_rank, NULL));
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
-  if (columns_on_one_rank == PETSC_FALSE) {
-    PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, M, N));
-  } else {
-    PetscCall(MatSetSizes(A, PETSC_DECIDE, rank == 0 ? N : 0, M, N));
-  }
+  if (columns_on_one_rank == PETSC_FALSE) PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, M, N));
+  else PetscCall(MatSetSizes(A, PETSC_DECIDE, rank == 0 ? N : 0, M, N));
   PetscCall(MatSetType(A, MATDENSE));
   PetscCall(MatSetFromOptions(A));
   PetscCall(MatSetUp(A));

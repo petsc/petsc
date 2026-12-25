@@ -211,9 +211,8 @@ PetscErrorCode DMPlexGetOrdering1D(DM dm, IS *perm)
       else v = cone[0];
       PetscCall(DMPlexGetSupport(dm, v, &support));
       PetscCall(DMPlexGetSupportSize(dm, v, &suppSize));
-      if (suppSize == 1) {
-        lastCell = -1;
-      } else {
+      if (suppSize == 1) lastCell = -1;
+      else {
         if (support[0] == lastCell) lastCell = support[1];
         else lastCell = support[0];
       }

@@ -31,9 +31,7 @@ static PetscErrorCode KSPSolve_CR(KSP ksp)
   if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, R)); /*   R <- A*X           */
     PetscCall(VecAYPX(R, -1.0, B));          /*   R <- B-R == B-A*X  */
-  } else {
-    PetscCall(VecCopy(B, R)); /*   R <- B (X is 0)    */
-  }
+  } else PetscCall(VecCopy(B, R));           /*   R <- B (X is 0)    */
   /* This may be true only on a subset of MPI processes; setting it here so it will be detected by the first norm computation below */
   PetscCall(VecFlag(R, ksp->reason == KSP_DIVERGED_PC_FAILED));
   PetscCall(KSP_PCApply(ksp, R, P));        /*   P   <- B*R         */

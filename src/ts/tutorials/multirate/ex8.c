@@ -294,72 +294,60 @@ PetscErrorCode FVRHSFunction_3WaySplit(TS ts, PetscReal time, Vec X, Vec F, void
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxs / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hxs;
-      }
-      if (i < xs + xm) {
+      if (i < xs + xm)
         for (j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hxs;
-      }
     } else if (i == sm) { /* interface between slow and medium component */
       for (j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxs / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxm / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hxs;
-      }
-      if (i < xs + xm) {
+      if (i < xs + xm)
         for (j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hxm;
-      }
     } else if (i == ms) { /* interface between medium and slow regions */
       for (j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxm / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxs / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hxm;
-      }
-      if (i < xs + xm) {
+      if (i < xs + xm)
         for (j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hxs;
-      }
     } else if (i < mf || i > fm) { /* medium region */
       for (j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxm / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxm / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hxm;
-      }
-      if (i < xs + xm) {
+      if (i < xs + xm)
         for (j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hxm;
-      }
     } else if (i == mf) { /* interface between medium and fast regions */
       for (j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxm / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxf / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hxm;
-      }
-      if (i < xs + xm) {
+      if (i < xs + xm)
         for (j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hxf;
-      }
     } else if (i == fm) { /* interface between fast and medium regions */
       for (j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxf / 2;
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxm / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hxf;
-      }
-      if (i < xs + xm) {
+      if (i < xs + xm)
         for (j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hxm;
-      }
     } else { /* fast region */
       for (j = 0; j < dof; j++) {
         uL[j] = x[(i - 1) * dof + j] + slope[(i - 1) * dof + j] * hxf / 2;
@@ -367,12 +355,10 @@ PetscErrorCode FVRHSFunction_3WaySplit(TS ts, PetscReal time, Vec X, Vec F, void
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
       ctx->cfl_idt = PetscMax(ctx->cfl_idt, PetscAbsScalar(maxspeed / hxs)); /* Max allowable value of 1/Delta t */
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hxf;
-      }
-      if (i < xs + xm) {
+      if (i < xs + xm)
         for (j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hxf;
-      }
     }
   }
   PetscCall(DMDAVecRestoreArray(da, Xloc, &x));
@@ -469,9 +455,8 @@ PetscErrorCode FVRHSFunctionslow_3WaySplit(TS ts, PetscReal time, Vec X, Vec F, 
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
       ctx->cfl_idt = PetscMax(ctx->cfl_idt, PetscAbsScalar(maxspeed / hxs)); /* Max allowable value of 1/Delta t */
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(islow - 1) * dof + j] -= ctx->flux[j] / hxs;
-      }
       if (i < xs + xm) {
         for (j = 0; j < dof; j++) f[islow * dof + j] += ctx->flux[j] / hxs;
         islow++;
@@ -483,9 +468,8 @@ PetscErrorCode FVRHSFunctionslow_3WaySplit(TS ts, PetscReal time, Vec X, Vec F, 
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxs / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(islow - 1) * dof + j] -= ctx->flux[j] / hxs;
-      }
     }
     if (i == ms + rsbwidth) { /* interface between medium and slow regions */
       for (j = 0; j < dof; j++) {
@@ -505,9 +489,8 @@ PetscErrorCode FVRHSFunctionslow_3WaySplit(TS ts, PetscReal time, Vec X, Vec F, 
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
       ctx->cfl_idt = PetscMax(ctx->cfl_idt, PetscAbsScalar(maxspeed / hxs)); /* Max allowable value of 1/Delta t */
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(islow - 1) * dof + j] -= ctx->flux[j] / hxs;
-      }
       if (i < xs + xm) {
         for (j = 0; j < dof; j++) f[islow * dof + j] += ctx->flux[j] / hxs;
         islow++;
@@ -609,9 +592,8 @@ PetscErrorCode FVRHSFunctionslowbuffer_3WaySplit(TS ts, PetscReal time, Vec X, V
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxs / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(islowbuffer - 1) * dof + j] -= ctx->flux[j] / hxs;
-      }
       if (i < xs + xm) {
         for (j = 0; j < dof; j++) f[islowbuffer * dof + j] += ctx->flux[j] / hxs;
         islowbuffer++;
@@ -623,9 +605,8 @@ PetscErrorCode FVRHSFunctionslowbuffer_3WaySplit(TS ts, PetscReal time, Vec X, V
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxm / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(islowbuffer - 1) * dof + j] -= ctx->flux[j] / hxs;
-      }
     }
     if (i == ms) { /* interface between the medium region and the slow region */
       for (j = 0; j < dof; j++) {
@@ -644,9 +625,8 @@ PetscErrorCode FVRHSFunctionslowbuffer_3WaySplit(TS ts, PetscReal time, Vec X, V
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxs / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(islowbuffer - 1) * dof + j] -= ctx->flux[j] / hxs;
-      }
       if (i < xs + xm) {
         for (j = 0; j < dof; j++) f[islowbuffer * dof + j] += ctx->flux[j] / hxs;
         islowbuffer++;
@@ -658,9 +638,8 @@ PetscErrorCode FVRHSFunctionslowbuffer_3WaySplit(TS ts, PetscReal time, Vec X, V
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxs / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(islowbuffer - 1) * dof + j] -= ctx->flux[j] / hxs;
-      }
     }
   }
   PetscCall(DMDAVecRestoreArray(da, Xloc, &x));
@@ -758,9 +737,8 @@ PetscErrorCode FVRHSFunctionmedium_3WaySplit(TS ts, PetscReal time, Vec X, Vec F
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxm / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(imedium - 1) * dof + j] -= ctx->flux[j] / hxm;
-      }
       if (i < xs + xm) {
         for (j = 0; j < dof; j++) f[imedium * dof + j] += ctx->flux[j] / hxm;
         imedium++;
@@ -772,9 +750,8 @@ PetscErrorCode FVRHSFunctionmedium_3WaySplit(TS ts, PetscReal time, Vec X, Vec F
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxm / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(imedium - 1) * dof + j] -= ctx->flux[j] / hxm;
-      }
     }
     if (i == fm + rmbwidth) { /* interface between fast and medium regions */
       for (j = 0; j < dof; j++) {
@@ -793,9 +770,8 @@ PetscErrorCode FVRHSFunctionmedium_3WaySplit(TS ts, PetscReal time, Vec X, Vec F
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxm / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(imedium - 1) * dof + j] -= ctx->flux[j] / hxm;
-      }
       if (i < xs + xm) {
         for (j = 0; j < dof; j++) f[imedium * dof + j] += ctx->flux[j] / hxm;
         imedium++;
@@ -807,9 +783,8 @@ PetscErrorCode FVRHSFunctionmedium_3WaySplit(TS ts, PetscReal time, Vec X, Vec F
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxs / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(imedium - 1) * dof + j] -= ctx->flux[j] / hxm;
-      }
     }
   }
   PetscCall(DMDAVecRestoreArray(da, Xloc, &x));
@@ -906,9 +881,8 @@ PetscErrorCode FVRHSFunctionmediumbuffer_3WaySplit(TS ts, PetscReal time, Vec X,
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxm / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(imediumbuffer - 1) * dof + j] -= ctx->flux[j] / hxm;
-      }
       if (i < xs + xm) {
         for (j = 0; j < dof; j++) f[imediumbuffer * dof + j] += ctx->flux[j] / hxm;
         imediumbuffer++;
@@ -920,9 +894,8 @@ PetscErrorCode FVRHSFunctionmediumbuffer_3WaySplit(TS ts, PetscReal time, Vec X,
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxf / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(imediumbuffer - 1) * dof + j] -= ctx->flux[j] / hxm;
-      }
     }
     if (i == fm) { /* interface between the fast region and the medium region */
       for (j = 0; j < dof; j++) {
@@ -941,9 +914,8 @@ PetscErrorCode FVRHSFunctionmediumbuffer_3WaySplit(TS ts, PetscReal time, Vec X,
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxm / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(imediumbuffer - 1) * dof + j] -= ctx->flux[j] / hxm;
-      }
       if (i < xs + xm) {
         for (j = 0; j < dof; j++) f[imediumbuffer * dof + j] += ctx->flux[j] / hxm;
         imediumbuffer++;
@@ -955,9 +927,8 @@ PetscErrorCode FVRHSFunctionmediumbuffer_3WaySplit(TS ts, PetscReal time, Vec X,
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxm / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(imediumbuffer - 1) * dof + j] -= ctx->flux[j] / hxm;
-      }
     }
   }
   PetscCall(DMDAVecRestoreArray(da, Xloc, &x));
@@ -1053,9 +1024,8 @@ PetscErrorCode FVRHSFunctionfast_3WaySplit(TS ts, PetscReal time, Vec X, Vec F, 
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxf / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(ifast - 1) * dof + j] -= ctx->flux[j] / hxf;
-      }
       if (i < xs + xm) {
         for (j = 0; j < dof; j++) f[ifast * dof + j] += ctx->flux[j] / hxf;
         ifast++;
@@ -1067,9 +1037,8 @@ PetscErrorCode FVRHSFunctionfast_3WaySplit(TS ts, PetscReal time, Vec X, Vec F, 
         uR[j] = x[(i - 0) * dof + j] - slope[(i - 0) * dof + j] * hxm / 2;
       }
       PetscCall((*ctx->physics2.riemann2)(ctx->physics2.user, dof, uL, uR, ctx->flux, &maxspeed));
-      if (i > xs) {
+      if (i > xs)
         for (j = 0; j < dof; j++) f[(ifast - 1) * dof + j] -= ctx->flux[j] / hxf;
-      }
     }
   }
   PetscCall(DMDAVecRestoreArray(da, Xloc, &x));

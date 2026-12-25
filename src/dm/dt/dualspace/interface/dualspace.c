@@ -62,11 +62,8 @@ PetscErrorCode PetscDualSpaceTensorPointLexicographic_Internal(PetscInt len, Pet
 
   PetscFunctionBegin;
   for (i = 0; i < len; i++) {
-    if (tup[i] < max) {
-      break;
-    } else {
-      tup[i] = 0;
-    }
+    if (tup[i] < max) break;
+    else tup[i] = 0;
   }
   tup[i]++;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -184,9 +181,7 @@ static PetscErrorCode PetscDualSpaceView_ASCII(PetscDualSpace sp, PetscViewer v)
   PetscCall(PetscViewerASCIIPushTab(v));
   if (sp->k != 0 && sp->k != PETSC_FORM_DEGREE_UNDEFINED) {
     PetscCall(PetscViewerASCIIPrintf(v, "Dual space for %" PetscInt_FMT "-forms %swith %" PetscInt_FMT " components, size %" PetscInt_FMT "\n", PetscAbsInt(sp->k), sp->k < 0 ? "(stored in dual form) " : "", sp->Nc, pdim));
-  } else {
-    PetscCall(PetscViewerASCIIPrintf(v, "Dual space with %" PetscInt_FMT " components, size %" PetscInt_FMT "\n", sp->Nc, pdim));
-  }
+  } else PetscCall(PetscViewerASCIIPrintf(v, "Dual space with %" PetscInt_FMT " components, size %" PetscInt_FMT "\n", sp->Nc, pdim));
   PetscTryTypeMethod(sp, view, v);
   PetscCall(PetscViewerGetFormat(v, &format));
   if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
@@ -355,14 +350,12 @@ static PetscErrorCode PetscDualSpaceClearDMData_Internal(PetscDualSpace sp, DM d
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
   PetscCall(DMPlexGetDepth(dm, &depth));
 
-  if (sp->pointSpaces != NULL) {
+  if (sp->pointSpaces != NULL)
     for (PetscInt i = 0; i < pEnd - pStart; i++) PetscCall(PetscDualSpaceDestroy(&sp->pointSpaces[i]));
-  }
   PetscCall(PetscFree(sp->pointSpaces));
 
-  if (sp->heightSpaces != NULL) {
+  if (sp->heightSpaces != NULL)
     for (PetscInt i = 0; i <= depth; i++) PetscCall(PetscDualSpaceDestroy(&sp->heightSpaces[i]));
-  }
   PetscCall(PetscFree(sp->heightSpaces));
 
   PetscCall(PetscSectionDestroy(&sp->pointSection));
@@ -845,9 +838,7 @@ PetscErrorCode PetscDualSpaceSectionCreate_Internal(PetscDualSpace sp, PetscSect
     PetscCall(ISSetPermutation(permIS));
     PetscCall(PetscSectionSetPermutation(section, permIS));
     PetscCall(ISDestroy(&permIS));
-  } else {
-    PetscCall(PetscFree(perm));
-  }
+  } else PetscCall(PetscFree(perm));
   PetscCall(PetscFree(seen));
   *topSection = section;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1154,9 +1145,7 @@ PetscErrorCode PetscDualSpaceApplyDefault(PetscDualSpace sp, PetscInt f, PetscRe
     if (isAffine == PETSC_TRUE) {
       CoordinatesRefToReal(dE, cgeom->dim, cgeom->xi, cgeom->v, cgeom->J, &points[q * dim], x);
       PetscCall((*func)(dE, time, x, Nc, val, ctx));
-    } else {
-      PetscCall((*func)(dE, time, &cgeom->v[dE * q], Nc, val, ctx));
-    }
+    } else PetscCall((*func)(dE, time, &cgeom->v[dE * q], Nc, val, ctx));
     for (c = 0; c < Nc; ++c) *value += val[c] * weights[q * Nc + c];
   }
   PetscCall(DMRestoreWorkArray(dm, Nc, MPIU_SCALAR, &val));
@@ -1516,9 +1505,8 @@ PetscErrorCode PetscDualSpaceEqual(PetscDualSpace A, PetscDualSpace B, PetscBool
 
   PetscCall(PetscDualSpaceGetInteriorData(A, &quadA, &matA));
   PetscCall(PetscDualSpaceGetInteriorData(B, &quadB, &matB));
-  if (quadA == NULL && quadB == NULL) {
-    *equal = PETSC_TRUE;
-  } else if (quadA != NULL && quadB != NULL) {
+  if (quadA == NULL && quadB == NULL) *equal = PETSC_TRUE;
+  else if (quadA != NULL && quadB != NULL) {
     PetscCall(PetscQuadratureEqual(quadA, quadB, equal));
     if (*equal == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
     if (matA == NULL && matB == NULL) PetscFunctionReturn(PETSC_SUCCESS);

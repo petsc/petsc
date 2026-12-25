@@ -82,9 +82,7 @@ static PetscErrorCode PetscViewerGetSubViewer_Binary(PetscViewer viewer, MPI_Com
     PetscCall(PetscViewerSetType(*outviewer, PETSCVIEWERBINARY));
     PetscCall(PetscMemcpy((*outviewer)->data, vbinary, sizeof(PetscViewer_Binary)));
     (*outviewer)->setupcalled = PETSC_TRUE;
-  } else {
-    *outviewer = NULL;
-  }
+  } else *outviewer = NULL;
 
 #if PetscDefined(HAVE_MPIIO)
   if (vbinary->usempiio == PETSC_TRUE && *outviewer != NULL) {
@@ -945,9 +943,8 @@ PetscErrorCode PetscViewerBinaryRead(PetscViewer viewer, void *data, PetscInt nu
   PetscCall(PetscViewerSetUp(viewer));
   vbinary = (PetscViewer_Binary *)viewer->data;
 #if PetscDefined(HAVE_MPIIO)
-  if (vbinary->usempiio == PETSC_TRUE) {
-    PetscCall(PetscViewerBinaryWriteReadMPIIO(viewer, data, num, count, dtype, PETSC_FALSE));
-  } else {
+  if (vbinary->usempiio == PETSC_TRUE) PetscCall(PetscViewerBinaryWriteReadMPIIO(viewer, data, num, count, dtype, PETSC_FALSE));
+  else {
 #endif
     PetscCall(PetscBinarySynchronizedRead(PetscObjectComm((PetscObject)viewer), vbinary->fdes, data, num, count, dtype));
 #if PetscDefined(HAVE_MPIIO)
@@ -983,9 +980,8 @@ PetscErrorCode PetscViewerBinaryWrite(PetscViewer viewer, const void *data, Pets
   PetscCall(PetscViewerSetUp(viewer));
   vbinary = (PetscViewer_Binary *)viewer->data;
 #if PetscDefined(HAVE_MPIIO)
-  if (vbinary->usempiio == PETSC_TRUE) {
-    PetscCall(PetscViewerBinaryWriteReadMPIIO(viewer, (void *)data, count, NULL, dtype, PETSC_TRUE));
-  } else {
+  if (vbinary->usempiio == PETSC_TRUE) PetscCall(PetscViewerBinaryWriteReadMPIIO(viewer, (void *)data, count, NULL, dtype, PETSC_TRUE));
+  else {
 #endif
     PetscCall(PetscBinarySynchronizedWrite(PetscObjectComm((PetscObject)viewer), vbinary->fdes, data, count, dtype));
 #if PetscDefined(HAVE_MPIIO)
@@ -1034,11 +1030,8 @@ static PetscErrorCode PetscViewerBinaryWriteReadAll(PetscViewer viewer, PetscBoo
     PetscCall(PetscViewerBinaryGetMPIIODescriptor(viewer, &mfdes));
     PetscCall(PetscViewerBinaryGetMPIIOOffset(viewer, &off));
     off += (MPI_Offset)(start * dsize);
-    if (write == PETSC_TRUE) {
-      PetscCall(MPIU_File_write_at_all(mfdes, off, data, cnt, mdtype, MPI_STATUS_IGNORE));
-    } else {
-      PetscCall(MPIU_File_read_at_all(mfdes, off, data, cnt, mdtype, MPI_STATUS_IGNORE));
-    }
+    if (write == PETSC_TRUE) PetscCall(MPIU_File_write_at_all(mfdes, off, data, cnt, mdtype, MPI_STATUS_IGNORE));
+    else PetscCall(MPIU_File_read_at_all(mfdes, off, data, cnt, mdtype, MPI_STATUS_IGNORE));
     off = (MPI_Offset)(total * dsize);
     PetscCall(PetscViewerBinaryAddMPIIOOffset(viewer, off));
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -1083,9 +1076,8 @@ static PetscErrorCode PetscViewerBinaryWriteReadAll(PetscViewer viewer, PetscBoo
       } else {
         PetscCall(PetscMPIIntCast(count, &cnt));
         PetscCall(PetscViewerFlowControlStepWorker(viewer, rank, &message_count));
-        if (write == PETSC_TRUE) {
-          PetscCallMPI(MPI_Send(data, cnt, mdtype, 0, tag, comm));
-        } else {
+        if (write == PETSC_TRUE) PetscCallMPI(MPI_Send(data, cnt, mdtype, 0, tag, comm));
+        else {
           PetscCallMPI(MPI_Send(&cnt, 1, MPI_INT, 0, tag, comm));
           PetscCallMPI(MPI_Recv(data, cnt, mdtype, 0, tag, comm, MPI_STATUS_IGNORE));
         }
@@ -1461,9 +1453,7 @@ static PetscErrorCode PetscViewerSetUp_Binary(PetscViewer viewer)
 #if PetscDefined(HAVE_MPIIO)
     PetscCall(PetscViewerFileSetUp_BinaryMPIIO(viewer));
 #endif
-  } else {
-    PetscCall(PetscViewerFileSetUp_BinarySTDIO(viewer));
-  }
+  } else PetscCall(PetscViewerFileSetUp_BinarySTDIO(viewer));
   PetscCall(PetscViewerFileSetUp_BinaryInfo(viewer));
 
   PetscCall(PetscLogObjectState((PetscObject)viewer, "File: %s", vbinary->filename));

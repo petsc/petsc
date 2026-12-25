@@ -243,9 +243,7 @@ PetscErrorCode gridToParticles(const DM dm, DM sw, const Vec rhs, Vec work_ferhs
     if (is_bjac == PETSC_TRUE) {
       PetscCall(DMSwarmCreateMassMatrixSquare(sw, dm, &PM_p));
       PetscCall(KSPSetOperators(ksp, M_p, PM_p));
-    } else {
-      PetscCall(KSPSetOperators(ksp, M_p, M_p));
-    }
+    } else PetscCall(KSPSetOperators(ksp, M_p, M_p));
     PetscCall(MatViewFromOptions(M_p, NULL, "-ftop2_Mp_mat_view"));
   }
   PetscCall(DMSwarmCreateGlobalVectorFromField(sw, "w_q", &ff)); // this grabs access
@@ -582,9 +580,8 @@ PetscErrorCode go(TS ts, Vec X, const PetscInt num_vertices, const PetscInt a_Np
                     if (dim == 3) zz_t[grid][tid][pp] = lo[2] + hp[2] / 2.0 + pk * hp[2];
                     PetscReal x[] = {xx_t[grid][tid][pp], yy_t[grid][tid][pp], dim == 2 ? 0 : zz_t[grid][tid][pp]};
                     p_shift *= ctx->thermal_speed[grid] / ctx->v_0;
-                    if (ctx->sphere == PETSC_TRUE && PetscSqrtReal(PetscSqr(xx_t[grid][tid][pp]) + PetscSqr(yy_t[grid][tid][pp])) > 0.92 * hi[0]) {
-                      wp_t[grid][tid][pp] = 0;
-                    } else {
+                    if (ctx->sphere == PETSC_TRUE && PetscSqrtReal(PetscSqr(xx_t[grid][tid][pp]) + PetscSqr(yy_t[grid][tid][pp])) > 0.92 * hi[0]) wp_t[grid][tid][pp] = 0;
+                    else {
                       maxwellian(dim, x, kT_m, vole, p_shift, &wp_t[grid][tid][pp]);
                       if (ctx->num_grids == 1 && shift != 0) {                          // bi-maxwellian, electron plasma
                         maxwellian(dim, x, kT_m, vole, -p_shift, &wp_t[grid][tid][pp]); // symmetric shift of electron plasma

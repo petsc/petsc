@@ -38,9 +38,7 @@ static PetscErrorCode PCApply_KSP(PC pc, Vec x, Vec y)
   if (jac->ksp->presolve != NULL) {
     PetscCall(VecCopy(x, y));
     PetscCall(KSPSolve(jac->ksp, y, y));
-  } else {
-    PetscCall(KSPSolve(jac->ksp, x, y));
-  }
+  } else PetscCall(KSPSolve(jac->ksp, x, y));
   PetscCall(KSPCheckSolve(jac->ksp, pc, y));
   PetscCall(KSPGetIterationNumber(jac->ksp, &its));
   jac->its += its;
@@ -56,9 +54,7 @@ static PetscErrorCode PCMatApply_KSP(PC pc, Mat X, Mat Y)
   if (jac->ksp->presolve != NULL) {
     PetscCall(MatCopy(X, Y, SAME_NONZERO_PATTERN));
     PetscCall(KSPMatSolve(jac->ksp, Y, Y)); /* TODO FIXME: this will fail since KSPMatSolve() does not allow inplace solve yet */
-  } else {
-    PetscCall(KSPMatSolve(jac->ksp, X, Y));
-  }
+  } else PetscCall(KSPMatSolve(jac->ksp, X, Y));
   PetscCall(KSPCheckMatSolve(jac->ksp, pc, Y));
   PetscCall(KSPGetIterationNumber(jac->ksp, &its));
   jac->its += its;
@@ -74,9 +70,7 @@ static PetscErrorCode PCApplyTranspose_KSP(PC pc, Vec x, Vec y)
   if (jac->ksp->presolve != NULL) {
     PetscCall(VecCopy(x, y));
     PetscCall(KSPSolveTranspose(jac->ksp, y, y));
-  } else {
-    PetscCall(KSPSolveTranspose(jac->ksp, x, y));
-  }
+  } else PetscCall(KSPSolveTranspose(jac->ksp, x, y));
   PetscCall(KSPCheckSolve(jac->ksp, pc, y));
   PetscCall(KSPGetIterationNumber(jac->ksp, &its));
   jac->its += its;
@@ -92,9 +86,7 @@ static PetscErrorCode PCMatApplyTranspose_KSP(PC pc, Mat X, Mat Y)
   if (jac->ksp->presolve != NULL) {
     PetscCall(MatCopy(X, Y, SAME_NONZERO_PATTERN));
     PetscCall(KSPMatSolveTranspose(jac->ksp, Y, Y)); /* TODO FIXME: this will fail since KSPMatSolveTranspose() does not allow inplace solve yet */
-  } else {
-    PetscCall(KSPMatSolveTranspose(jac->ksp, X, Y));
-  }
+  } else PetscCall(KSPMatSolveTranspose(jac->ksp, X, Y));
   PetscCall(KSPCheckMatSolve(jac->ksp, pc, Y));
   PetscCall(KSPGetIterationNumber(jac->ksp, &its));
   jac->its += its;

@@ -115,9 +115,7 @@ PetscErrorCode PCMGMCycle_Private(PC pc, PC_MG_Levels **mglevelsin, PetscBool tr
     if (transpose == PETSC_FALSE) {
       if (matapp == PETSC_TRUE) PetscCall(PCMGMatInterpolate_Private(pc, level, mglevels->interpolate, PETSC_TRUE));
       else PetscCall(MatInterpolateAdd(mglevels->interpolate, mgc->x, mglevels->x, mglevels->x));
-    } else {
-      PetscCall(MatInterpolateAdd(mglevels->restrct, mgc->x, mglevels->x, mglevels->x));
-    }
+    } else PetscCall(MatInterpolateAdd(mglevels->restrct, mgc->x, mglevels->x, mglevels->x));
     if (mglevels->eventinterprestrict) PetscCall(PetscLogEventEnd(mglevels->eventinterprestrict, 0, 0, 0, 0));
     if (mglevels->eventsmoothsolve) PetscCall(PetscLogEventBegin(mglevels->eventsmoothsolve, 0, 0, 0, 0));
     if (transpose == PETSC_FALSE) {
@@ -200,9 +198,8 @@ static PetscErrorCode PCApplyRichardson_MG(PC pc, Vec b, Vec x, Vec w, PetscReal
     /* compute initial residual norm for relative convergence test */
     PetscReal rnorm;
 
-    if (zeroguess == PETSC_TRUE) {
-      PetscCall(VecNorm(b, NORM_2, &rnorm));
-    } else {
+    if (zeroguess == PETSC_TRUE) PetscCall(VecNorm(b, NORM_2, &rnorm));
+    else {
       PetscCall((*mglevels[levels - 1]->residual)(mglevels[levels - 1]->A, b, x, w));
       PetscCall(VecNorm(w, NORM_2, &rnorm));
     }
@@ -649,9 +646,7 @@ static PetscErrorCode PCApply_MG_Internal(PC pc, Vec b, Vec x, Mat B, Mat X, Pet
     PetscCall(PetscObjectReference((PetscObject)X));
     PetscCall(MatDestroy(&PCMGMatX(pc, levels - 1)));
     PCMGMatX(pc, levels - 1) = X;
-  } else {
-    mglevels[levels - 1]->x = x;
-  }
+  } else mglevels[levels - 1]->x = x;
 
   if (mg->am == PC_MG_MULTIPLICATIVE) {
     if (matapp == PETSC_TRUE) PetscCall(MatZeroEntries(X));
@@ -818,30 +813,20 @@ PetscErrorCode PCView_MG(PC pc, PetscViewer viewer)
     if (levels == 1) PetscCall(PetscViewerASCIIPrintf(viewer, "  WARNING: Multigrid is being run with only a single level!\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  type is %s, levels=%" PetscInt_FMT " cycles=%s\n", PCMGTypes[mg->am], levels, cyclename));
     if (mg->am == PC_MG_MULTIPLICATIVE) PetscCall(PetscViewerASCIIPrintf(viewer, "    Cycles per PCApply=%" PetscInt_FMT "\n", mg->cyclesperpcapply));
-    if (mg->galerkin == PC_MG_GALERKIN_BOTH) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    Using Galerkin computed coarse grid matrices\n"));
-    } else if (mg->galerkin == PC_MG_GALERKIN_PMAT) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    Using Galerkin computed coarse grid matrices for pmat\n"));
-    } else if (mg->galerkin == PC_MG_GALERKIN_MAT) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    Using Galerkin computed coarse grid matrices for mat\n"));
-    } else if (mg->galerkin == PC_MG_GALERKIN_EXTERNAL) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    Using externally compute Galerkin coarse grid matrices\n"));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    Not using Galerkin computed coarse grid matrices\n"));
-    }
+    if (mg->galerkin == PC_MG_GALERKIN_BOTH) PetscCall(PetscViewerASCIIPrintf(viewer, "    Using Galerkin computed coarse grid matrices\n"));
+    else if (mg->galerkin == PC_MG_GALERKIN_PMAT) PetscCall(PetscViewerASCIIPrintf(viewer, "    Using Galerkin computed coarse grid matrices for pmat\n"));
+    else if (mg->galerkin == PC_MG_GALERKIN_MAT) PetscCall(PetscViewerASCIIPrintf(viewer, "    Using Galerkin computed coarse grid matrices for mat\n"));
+    else if (mg->galerkin == PC_MG_GALERKIN_EXTERNAL) PetscCall(PetscViewerASCIIPrintf(viewer, "    Using externally compute Galerkin coarse grid matrices\n"));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "    Not using Galerkin computed coarse grid matrices\n"));
     if (mg->view != NULL) PetscCall((*mg->view)(pc, viewer));
     for (i = 0; i < levels; i++) {
-      if (i) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "Down solver (pre-smoother) on level %" PetscInt_FMT " -------------------------------\n", i));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "Coarse grid solver -- level %" PetscInt_FMT " -------------------------------\n", i));
-      }
+      if (i) PetscCall(PetscViewerASCIIPrintf(viewer, "Down solver (pre-smoother) on level %" PetscInt_FMT " -------------------------------\n", i));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "Coarse grid solver -- level %" PetscInt_FMT " -------------------------------\n", i));
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscCall(KSPView(mglevels[i]->smoothd, viewer));
       PetscCall(PetscViewerASCIIPopTab(viewer));
-      if (i && mglevels[i]->smoothd == mglevels[i]->smoothu) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "Up solver (post-smoother) same as down solver (pre-smoother)\n"));
-      } else if (i) {
+      if (i && mglevels[i]->smoothd == mglevels[i]->smoothu) PetscCall(PetscViewerASCIIPrintf(viewer, "Up solver (post-smoother) same as down solver (pre-smoother)\n"));
+      else if (i) {
         PetscCall(PetscViewerASCIIPrintf(viewer, "Up solver (post-smoother) on level %" PetscInt_FMT " -------------------------------\n", i));
         PetscCall(PetscViewerASCIIPushTab(viewer));
         PetscCall(KSPView(mglevels[i]->smoothu, viewer));

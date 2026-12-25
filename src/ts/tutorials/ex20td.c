@@ -224,9 +224,8 @@ PetscErrorCode AdjointMonitor(TS ts, PetscInt steps, PetscReal time, Vec u, Pets
      twice, once at the step it is integrating from and once at the step
      it integrates to. Only the second call is useful for transferring
      local sensitivities to the global array. */
-  if (curr_step == user->adj_idx) {
-    PetscFunctionReturn(PETSC_SUCCESS);
-  } else {
+  if (curr_step == user->adj_idx) PetscFunctionReturn(PETSC_SUCCESS);
+  else {
     PetscCall(VecGetArrayRead(*mu, &sensmu_loc));
     PetscCall(VecGetArray(user->sens_mu1, &sensmu1_glob));
     PetscCall(VecGetArray(user->sens_mu2, &sensmu2_glob));

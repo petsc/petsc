@@ -385,12 +385,8 @@ static PetscErrorCode SNESSolve_VINEWTONRSLS(SNES snes)
         PetscCall(ISSort(IS_redact));
         PetscCall(ISComplement(IS_redact, X->map->rstart, X->map->rend, &vi->IS_inact));
         PetscCall(ISDestroy(&IS_redact));
-      } else {
-        PetscCall(ISComplement(IS_act, X->map->rstart, X->map->rend, &vi->IS_inact));
-      }
-    } else {
-      PetscCall(ISComplement(IS_act, X->map->rstart, X->map->rend, &vi->IS_inact));
-    }
+      } else PetscCall(ISComplement(IS_act, X->map->rstart, X->map->rend, &vi->IS_inact));
+    } else PetscCall(ISComplement(IS_act, X->map->rstart, X->map->rend, &vi->IS_inact));
 
     /* Create inactive set submatrix */
     PetscCall(MatCreateSubMatrix(snes->jacobian, vi->IS_inact, vi->IS_inact, MAT_INITIAL_MATRIX, &jac_inact_inact));

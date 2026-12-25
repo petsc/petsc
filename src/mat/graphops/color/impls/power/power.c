@@ -8,9 +8,8 @@ static PetscErrorCode MatColoringApply_Power(MatColoring mc, ISColoring *iscolor
 
   PetscFunctionBegin;
   /* square the matrix repeatedly if necessary */
-  if (mc->dist == 1) {
-    mp = m;
-  } else {
+  if (mc->dist == 1) mp = m;
+  else {
     PetscCall(MatMatMult(m, m, MAT_INITIAL_MATRIX, 2.0, &mp));
     for (PetscInt i = 2; i < mc->dist; i++) {
       ms = mp;

@@ -35,12 +35,8 @@ PetscErrorCode DMView_GLVis(DM dm, PetscViewer viewer, PetscErrorCode (*DMView_G
       PetscCall(DMView_GLVis_ASCII(dm, view));
       PetscCall(PetscViewerGLVisInitWindow_Internal(view, PETSC_TRUE, sdim, name));
       PetscCall(PetscGLVisCollectiveEnd(PetscObjectComm((PetscObject)dm), &view));
-    } else {
-      PetscCall(DMView_GLVis_ASCII(dm, view));
-    }
+    } else PetscCall(DMView_GLVis_ASCII(dm, view));
     PetscCall(PetscViewerGLVisRestoreDMWindow_Internal(viewer, &view));
-  } else {
-    PetscCall(DMView_GLVis_ASCII(dm, viewer));
-  }
+  } else PetscCall(DMView_GLVis_ASCII(dm, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

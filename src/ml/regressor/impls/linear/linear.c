@@ -464,9 +464,7 @@ static PetscErrorCode PetscRegressorFit_Linear(PetscRegressor regressor)
     PetscCall(KSPGetIterationNumber(ksp, &kspits));
     linear->ksp_its += kspits;
     linear->ksp_tot_its += kspits;
-  } else {
-    PetscCall(TaoSolve(regressor->tao));
-  }
+  } else PetscCall(TaoSolve(regressor->tao));
 
   /* Calculate the intercept. */
   if (linear->fit_intercept == PETSC_TRUE) {
@@ -492,9 +490,7 @@ static PetscErrorCode PetscRegressorFit_Linear(PetscRegressor regressor)
     PetscCall(VecDestroy(&column_means));
     PetscCall(PetscFree(column_means_global));
     linear->intercept = target_mean - column_means_dot_coefficients;
-  } else {
-    linear->intercept = 0.0;
-  }
+  } else linear->intercept = 0.0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

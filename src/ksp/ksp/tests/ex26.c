@@ -132,9 +132,8 @@ int main(int argc, char **argv)
   PetscCall(MatDuplicate(B, MAT_DO_NOT_COPY_VALUES, &X));
   /* start the -ksp_initial_guess_nonzero runs from a known state, MatDuplicate() zeroing is not guaranteed for all -rhs_mat_type values */
   PetscCall(MatZeroEntries(X));
-  if (Brand == PETSC_TRUE) {
-    PetscCall(MatSetRandom(B, NULL));
-  } else {
+  if (Brand == PETSC_TRUE) PetscCall(MatSetRandom(B, NULL));
+  else {
     PetscScalar *b;
 
     PetscCall(MatDenseGetArrayWrite(B, &b));

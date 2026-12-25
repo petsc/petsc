@@ -78,11 +78,8 @@ PetscErrorCode MatMatMultSymbolic_SeqAIJ_SeqAIJ(Mat A, Mat B, PetscReal fill, Ma
   PetscBool           flg;
 
   PetscFunctionBegin;
-  if (product != NULL) {
-    alg = product->alg;
-  } else {
-    alg = "sorted";
-  }
+  if (product != NULL) alg = product->alg;
+  else alg = "sorted";
   /* sorted */
   PetscCall(PetscStrcmp(alg, "sorted", &flg));
   if (flg == PETSC_TRUE || C->structure_only == PETSC_TRUE) {
@@ -749,10 +746,9 @@ PetscErrorCode MatMatMultSymbolic_SeqAIJ_SeqAIJ_BTHeap(Mat A, Mat B, PetscReal f
       }
       PetscCall(PetscHeapPop(h, &j, &col));
     }
-    if (fptr != NULL) { /* Clear the bits for this row */
+    if (fptr != NULL) /* Clear the bits for this row */
       for (; fptr < current_space->array; fptr++) PetscCall(PetscBTClear(bt, *fptr));
-    } else { /* We reallocated so we don't remember (easily) how to clear only the bits we changed */
-      PetscCall(PetscBTMemzero(bn, bt));
+    else { /* We reallocated so we don't remember (easily) how to clear only the bits we changed */ PetscCall(PetscBTMemzero(bn, bt));
     }
   }
   PetscCall(PetscFree(bb));
@@ -1047,9 +1043,8 @@ PetscErrorCode MatMatMultSymbolic_SeqAIJ_SeqAIJ_RowMerge(Mat A, Mat B, PetscReal
           L2_nnz      = outputi_nnz;
           worki_L2[1] = outputi_nnz;
           /* Copy to workj_L2 */
-          if (rowsleft) {
+          if (rowsleft)
             for (k = 0; k < outputi_nnz; ++k) workj_L2[k] = outputj[k];
-          }
         }
       }
     } /* while (rowsleft) */
@@ -1500,11 +1495,8 @@ PETSC_INTERN PetscErrorCode MatMatMultNumericAdd_SeqAIJ_SeqDense(Mat A, Mat B, M
   PetscFunctionBegin;
   if (!cm || !cn) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(MatSeqAIJGetArrayRead(A, &av));
-  if (add == PETSC_TRUE) {
-    PetscCall(MatDenseGetArray(C, &c));
-  } else {
-    PetscCall(MatDenseGetArrayWrite(C, &c));
-  }
+  if (add == PETSC_TRUE) PetscCall(MatDenseGetArray(C, &c));
+  else PetscCall(MatDenseGetArrayWrite(C, &c));
   PetscCall(MatDenseGetArrayRead(B, &b));
   PetscCall(MatDenseGetLDA(B, &bm));
   PetscCall(MatDenseGetLDA(C, &clda));
@@ -1617,11 +1609,8 @@ PETSC_INTERN PetscErrorCode MatMatMultNumericAdd_SeqAIJ_SeqDense(Mat A, Mat B, M
     }
   }
   PetscCall(PetscLogFlops(cn * (2.0 * a->nz)));
-  if (add == PETSC_TRUE) {
-    PetscCall(MatDenseRestoreArray(C, &c));
-  } else {
-    PetscCall(MatDenseRestoreArrayWrite(C, &c));
-  }
+  if (add == PETSC_TRUE) PetscCall(MatDenseRestoreArray(C, &c));
+  else PetscCall(MatDenseRestoreArrayWrite(C, &c));
   PetscCall(MatDenseRestoreArrayRead(B, &b));
   PetscCall(MatSeqAIJRestoreArrayRead(A, &av));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1803,9 +1792,7 @@ PetscErrorCode MatTransColoringApplyDenToSp_SeqAIJ(MatTransposeColoring matcolor
           if (row[l] >= row_end) {
             lstart[k] = l;
             break;
-          } else {
-            ca[idx[l]] = ca_den_ptr[row[l]];
-          }
+          } else ca[idx[l]] = ca_den_ptr[row[l]];
         }
         ca_den_ptr += m;
       }

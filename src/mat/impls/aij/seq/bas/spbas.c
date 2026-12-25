@@ -67,18 +67,12 @@ static PetscErrorCode spbas_allocate_pattern(spbas_matrix *result, PetscBool do_
   PetscCall(PetscMalloc1(nrows, &result->icols));
 
   /* If offsets are given wrt an array, create array */
-  if (col_idx_type == SPBAS_OFFSET_ARRAY) {
-    PetscCall(PetscMalloc1(nrows, &result->icol0));
-  } else {
-    result->icol0 = NULL;
-  }
+  if (col_idx_type == SPBAS_OFFSET_ARRAY) PetscCall(PetscMalloc1(nrows, &result->icol0));
+  else result->icol0 = NULL;
 
   /* If values are given, allocate values array */
-  if (do_values == PETSC_TRUE) {
-    PetscCall(PetscMalloc1(nrows, &result->values));
-  } else {
-    result->values = NULL;
-  }
+  if (do_values == PETSC_TRUE) PetscCall(PetscMalloc1(nrows, &result->values));
+  else result->values = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -232,9 +226,8 @@ static PetscErrorCode spbas_mergesort_icols(PetscInt nrows, PetscInt *irow_in, P
   }
 
   /* Copy one more time in case the sorted arrays are the temporary ones */
-  if (ihlp2 != isort) {
+  if (ihlp2 != isort)
     for (i = 0; i < nrows; i++) isort[i] = ihlp2[i];
-  }
   PetscCall(PetscFree(ialloc));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -270,9 +263,8 @@ PetscErrorCode spbas_compress_pattern(PetscInt *irow_in, PetscInt *icol_in, Pets
   PetscCall(spbas_allocate_pattern(B, no_values));
 
   /* When using an offset array, set it */
-  if (col_idx_type == SPBAS_OFFSET_ARRAY) {
+  if (col_idx_type == SPBAS_OFFSET_ARRAY)
     for (i = 0; i < nrows; i++) B->icol0[i] = icol_in[irow_in[i]];
-  }
 
   /* Allocate the ordering for the rows */
   PetscCall(PetscMalloc1(nrows, &isort));
@@ -311,13 +303,12 @@ PetscErrorCode spbas_compress_pattern(PetscInt *irow_in, PetscInt *icol_in, Pets
       B->icols[i] = &B->alloc_icol[ptr];
       icols       = &icol_in[irow_in[i]];
       row_nnz     = B->row_nnz[i];
-      if (col_idx_type == SPBAS_COLUMN_NUMBERS) {
+      if (col_idx_type == SPBAS_COLUMN_NUMBERS)
         for (j = 0; j < row_nnz; j++) B->icols[i][j] = icols[j];
-      } else if (col_idx_type == SPBAS_DIAGONAL_OFFSETS) {
+      else if (col_idx_type == SPBAS_DIAGONAL_OFFSETS)
         for (j = 0; j < row_nnz; j++) B->icols[i][j] = icols[j] - i;
-      } else if (col_idx_type == SPBAS_OFFSET_ARRAY) {
+      else if (col_idx_type == SPBAS_OFFSET_ARRAY)
         for (j = 0; j < row_nnz; j++) B->icols[i][j] = icols[j] - icols[0];
-      }
       ptr += B->row_nnz[i];
     }
   }
@@ -356,9 +347,8 @@ PetscErrorCode spbas_delete(spbas_matrix matrix)
   } else {
     for (i = 0; i < matrix.nrows; i++) PetscCall(PetscFree(matrix.icols[i]));
     PetscCall(PetscFree(matrix.icols));
-    if (matrix.values != NULL) {
+    if (matrix.values != NULL)
       for (i = 0; i < matrix.nrows; i++) PetscCall(PetscFree(matrix.values[i]));
-    }
   }
 
   PetscCall(PetscFree(matrix.row_nnz));
@@ -410,13 +400,12 @@ PetscErrorCode spbas_matrix_to_crs(spbas_matrix matrix_A, MatScalar **val_out, P
         icol[i0 + j] = icol_A[j];
         val[i0 + j]  = val_A[j];
       }
-    } else {
+    } else
       for (j = 0; j < r_nnz; j++) icol[i0 + j] = icol_A[j];
-    }
 
-    if (col_idx_type == SPBAS_DIAGONAL_OFFSETS) {
+    if (col_idx_type == SPBAS_DIAGONAL_OFFSETS)
       for (j = 0; j < r_nnz; j++) icol[i0 + j] += i;
-    } else if (col_idx_type == SPBAS_OFFSET_ARRAY) {
+    else if (col_idx_type == SPBAS_OFFSET_ARRAY) {
       i0 = matrix_A.icol0[i];
       for (j = 0; j < r_nnz; j++) icol[i0 + j] += i0;
     }
@@ -457,11 +446,11 @@ PetscErrorCode spbas_transpose(spbas_matrix in_matrix, spbas_matrix *result)
   for (i = 0; i < ncols; i++) {
     r_nnz = in_matrix.row_nnz[i];
     irow  = in_matrix.icols[i];
-    if (col_idx_type == SPBAS_COLUMN_NUMBERS) {
+    if (col_idx_type == SPBAS_COLUMN_NUMBERS)
       for (j = 0; j < r_nnz; j++) result->row_nnz[irow[j]]++;
-    } else if (col_idx_type == SPBAS_DIAGONAL_OFFSETS) {
+    else if (col_idx_type == SPBAS_DIAGONAL_OFFSETS)
       for (j = 0; j < r_nnz; j++) result->row_nnz[i + irow[j]]++;
-    } else if (col_idx_type == SPBAS_OFFSET_ARRAY) {
+    else if (col_idx_type == SPBAS_OFFSET_ARRAY) {
       icol0 = in_matrix.icol0[i];
       for (j = 0; j < r_nnz; j++) result->row_nnz[icol0 + irow[j]]++;
     }
@@ -610,9 +599,8 @@ static PetscErrorCode spbas_mergesort(PetscInt nnz, PetscInt *icol, PetscScalar 
   /* Copy one more time in case the sorted arrays are the temporary ones */
   if (ihlp2 != icol) {
     for (i = 0; i < nnz; i++) icol[i] = ihlp2[i];
-    if (val != NULL) {
+    if (val != NULL)
       for (i = 0; i < nnz; i++) val[i] = vhlp2[i];
-    }
   }
 
   PetscCall(PetscFree(ialloc));
@@ -850,9 +838,8 @@ PetscErrorCode spbas_keep_upper(spbas_matrix *inout_matrix)
     if (jstart > 0) {
       for (PetscInt j = 0; j < inout_matrix->row_nnz[i] - jstart; j++) inout_matrix->icols[i][j] = inout_matrix->icols[i][j + jstart];
 
-      if (inout_matrix->values != NULL) {
+      if (inout_matrix->values != NULL)
         for (PetscInt j = 0; j < inout_matrix->row_nnz[i] - jstart; j++) inout_matrix->values[i][j] = inout_matrix->values[i][j + jstart];
-      }
 
       inout_matrix->row_nnz[i] -= jstart;
 

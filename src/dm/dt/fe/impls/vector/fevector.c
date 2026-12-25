@@ -38,9 +38,8 @@ static PetscErrorCode PetscFEView_Vector_Ascii(PetscFE fe, PetscViewer v)
   PetscCall(PetscFEGetQuadrature(fe, &quad));
   PetscCall(PetscViewerGetFormat(v, &fmt));
   PetscCall(PetscViewerASCIIPushTab(v));
-  if (scalar_Nc == 1) {
-    PetscCall(PetscViewerASCIIPrintf(v, "Vector Finite Element in %" PetscInt_FMT " dimensions with %" PetscInt_FMT " components\n", dim, Nc));
-  } else {
+  if (scalar_Nc == 1) PetscCall(PetscViewerASCIIPrintf(v, "Vector Finite Element in %" PetscInt_FMT " dimensions with %" PetscInt_FMT " components\n", dim, Nc));
+  else {
     PetscCall(PetscViewerASCIIPrintf(v, "Vector Finite Element in %" PetscInt_FMT " dimensions with %" PetscInt_FMT " components (%" PetscInt_FMT " copies of finite element with %" PetscInt_FMT " components)\n", dim, Nc, vec->num_copies, scalar_Nc));
   }
   if (fmt == PETSC_VIEWER_ASCII_INFO_DETAIL) {
@@ -174,9 +173,8 @@ static PetscErrorCode PetscFEComputeTabulation_Vector(PetscFE fe, PetscInt npoin
     PetscInt         scalar_block        = scalar_Nc * dblock;
     PetscInt         scalar_point_stride = scalar_Nb * scalar_block;
 
-    if (v->interleave_basis == PETSC_TRUE) {
-      PetscCall(PetscFEVectorInsertTabulation(fe, npoints, points, k, scalar_Nb, scalar_point_stride, scalar_Tk, Tk));
-    } else {
+    if (v->interleave_basis == PETSC_TRUE) PetscCall(PetscFEVectorInsertTabulation(fe, npoints, points, k, scalar_Nb, scalar_point_stride, scalar_Tk, Tk));
+    else {
       PetscDualSpace scalar_dsp;
       PetscSection   ref_section;
       PetscInt       pStart, pEnd;

@@ -148,11 +148,8 @@ PetscErrorCode PetscSharedTmp(MPI_Comm comm, PetscBool *shared)
     PetscCallMPI(MPI_Comm_set_attr(comm, Petsc_SharedTmp_keyval, tagvalp));
 
     PetscCall(PetscOptionsGetenv(comm, "PETSC_TMP", tmpname, 238, &flg));
-    if (flg == PETSC_FALSE) {
-      PetscCall(PetscStrncpy(filename, "/tmp", sizeof(filename)));
-    } else {
-      PetscCall(PetscStrncpy(filename, tmpname, sizeof(filename)));
-    }
+    if (flg == PETSC_FALSE) PetscCall(PetscStrncpy(filename, "/tmp", sizeof(filename)));
+    else PetscCall(PetscStrncpy(filename, tmpname, sizeof(filename)));
 
     PetscCall(PetscStrlcat(filename, "/petsctestshared", sizeof(filename)));
     PetscCallMPI(MPI_Comm_rank(comm, &rank));
@@ -355,11 +352,8 @@ PetscErrorCode PetscFileRetrieve(MPI_Comm comm, const char url[], char localname
     if (download == PETSC_FALSE && compressed == PETSC_FALSE) {
       PetscCall(PetscStrncpy(localname, url, llen));
       PetscCall(PetscTestFile(url, 'r', found));
-      if (*found == PETSC_TRUE) {
-        PetscCall(PetscInfo(NULL, "Found file %s\n", url));
-      } else {
-        PetscCall(PetscInfo(NULL, "Did not find file %s\n", url));
-      }
+      if (*found == PETSC_TRUE) PetscCall(PetscInfo(NULL, "Found file %s\n", url));
+      else PetscCall(PetscInfo(NULL, "Did not find file %s\n", url));
       goto done;
     }
 

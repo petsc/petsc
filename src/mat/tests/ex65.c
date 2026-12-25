@@ -17,9 +17,8 @@ int main(int argc, char **args)
 
   for (i = 0; i < m; i++) {
     cnt = 0;
-    if (i % 2) {
+    if (i % 2)
       for (j = 0; j < n; j += 2) js[cnt++] = j;
-    }
     PetscCall(MatSetValues(A, 1, &i, cnt, js, values, INSERT_VALUES));
   }
   PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));

@@ -202,9 +202,7 @@ PetscErrorCode TSTrajectoryGetVecs(TSTrajectory tj, TS ts, PetscInt stepnum, Pet
     PetscCall(VecStateCompare(state, tj->lag.Ucached.state, &same));
     if (stepnum == PETSC_DECIDE) {
       if (same == PETSC_TRUE && *time == tj->lag.Ucached.time) U = NULL;
-    } else {
-      if (same == PETSC_TRUE && stepnum == tj->lag.Ucached.step) U = NULL;
-    }
+    } else if (same == PETSC_TRUE && stepnum == tj->lag.Ucached.step) U = NULL;
     if (tj->monitor != NULL && U == NULL) {
       PetscCall(PetscViewerASCIIPushTab(tj->monitor));
       PetscCall(PetscViewerASCIIPrintf(tj->monitor, "State vector cached\n"));
@@ -220,9 +218,7 @@ PetscErrorCode TSTrajectoryGetVecs(TSTrajectory tj, TS ts, PetscInt stepnum, Pet
     PetscCall(VecStateCompare(state, tj->lag.Udotcached.state, &same));
     if (stepnum == PETSC_DECIDE) {
       if (same == PETSC_TRUE && *time == tj->lag.Udotcached.time) Udot = NULL;
-    } else {
-      if (same == PETSC_TRUE && stepnum == tj->lag.Udotcached.step) Udot = NULL;
-    }
+    } else if (same == PETSC_TRUE && stepnum == tj->lag.Udotcached.step) Udot = NULL;
     if (tj->monitor != NULL && Udot == NULL) {
       PetscCall(PetscViewerASCIIPushTab(tj->monitor));
       PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Derivative vector cached\n"));
@@ -644,11 +640,8 @@ static PetscErrorCode TSTrajectorySetTypeFromOptions_Private(PetscOptionItems Pe
 
   PetscCall(TSTrajectoryRegisterAll());
   PetscCall(PetscOptionsFList("-ts_trajectory_type", "TSTrajectory method", "TSTrajectorySetType", TSTrajectoryList, defaultType, typeName, sizeof(typeName), &opt));
-  if (opt == PETSC_TRUE) {
-    PetscCall(TSTrajectorySetType(tj, ts, typeName));
-  } else {
-    PetscCall(TSTrajectorySetType(tj, ts, defaultType));
-  }
+  if (opt == PETSC_TRUE) PetscCall(TSTrajectorySetType(tj, ts, typeName));
+  else PetscCall(TSTrajectorySetType(tj, ts, defaultType));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

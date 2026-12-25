@@ -1797,9 +1797,7 @@ PetscErrorCode PetscFEGetHeightSubspace(PetscFE fe, PetscInt height, PetscFE *su
       fe->subspaces[height - 1] = sub;
     }
     *subfe = fe->subspaces[height - 1];
-  } else {
-    *subfe = NULL;
-  }
+  } else *subfe = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1957,11 +1955,8 @@ PetscErrorCode PetscFECreateFromSpaces(PetscSpace P, PetscDualSpace Q, PetscQuad
       PetscSpace subsp;
 
       PetscCall(PetscSpaceSumGetSubspace(P, s, &subsp));
-      if (!s) {
-        subsp_0 = subsp;
-      } else if (subsp != subsp_0) {
-        p_is_uniform_sum = PETSC_FALSE;
-      }
+      if (!s) subsp_0 = subsp;
+      else if (subsp != subsp_0) p_is_uniform_sum = PETSC_FALSE;
     }
   }
   PetscCall(PetscObjectTypeCompare((PetscObject)Q, PETSCDUALSPACESUM, &q_is_uniform_sum));
@@ -1975,11 +1970,8 @@ PetscErrorCode PetscFECreateFromSpaces(PetscSpace P, PetscDualSpace Q, PetscQuad
       PetscDualSpace subsp;
 
       PetscCall(PetscDualSpaceSumGetSubspace(Q, s, &subsp));
-      if (!s) {
-        subsp_0 = subsp;
-      } else if (subsp != subsp_0) {
-        q_is_uniform_sum = PETSC_FALSE;
-      }
+      if (!s) subsp_0 = subsp;
+      else if (subsp != subsp_0) q_is_uniform_sum = PETSC_FALSE;
     }
   }
   if (p_is_uniform_sum == PETSC_TRUE && q_is_uniform_sum == PETSC_TRUE && (p_interleave_basis == q_interleave_basis) && (p_interleave_components == q_interleave_components) && (p_Ns == q_Ns) && (p_Nc == q_Nc)) {
@@ -2286,9 +2278,8 @@ PetscErrorCode PetscFELimitDegree(PetscFE fe, PetscInt minDegree, PetscInt maxDe
   PetscCall(PetscFEGetDualSpace(fe, &Q));
   PetscCall(PetscObjectTypeCompare((PetscObject)Q, PETSCDUALSPACELAGRANGE, &islag));
   PetscCall(PetscObjectTypeCompare((PetscObject)Q, PETSCDUALSPACESUM, &issum));
-  if (islag == PETSC_TRUE) {
-    PetscCall(PetscDualSpaceGetOrder(Q, &oldk));
-  } else if (issum == PETSC_TRUE) {
+  if (islag == PETSC_TRUE) PetscCall(PetscDualSpaceGetOrder(Q, &oldk));
+  else if (issum == PETSC_TRUE) {
     PetscDualSpace subQ;
 
     PetscCall(PetscDualSpaceSumGetSubspace(Q, 0, &subQ));
@@ -2788,13 +2779,9 @@ PetscErrorCode PetscFEUpdateElementMat_Internal(PetscFE feI, PetscFE feJ, PetscI
   }
   if (PetscUnlikely(g1 != NULL)) {
 #if 1
-    if (dE == 2) {
-      petsc_elemmat_kernel_g1(NbI, NcI, NbJ, NcJ, 2);
-    } else if (dE == 3) {
-      petsc_elemmat_kernel_g1(NbI, NcI, NbJ, NcJ, 3);
-    } else {
-      petsc_elemmat_kernel_g1(NbI, NcI, NbJ, NcJ, dE);
-    }
+    if (dE == 2) petsc_elemmat_kernel_g1(NbI, NcI, NbJ, NcJ, 2);
+    else if (dE == 3) petsc_elemmat_kernel_g1(NbI, NcI, NbJ, NcJ, 3);
+    else petsc_elemmat_kernel_g1(NbI, NcI, NbJ, NcJ, dE);
 #else
     for (PetscInt f = 0; f < NbI; ++f) {
       const PetscInt i = offsetI + f; /* Element matrix row */
@@ -2818,13 +2805,9 @@ PetscErrorCode PetscFEUpdateElementMat_Internal(PetscFE feI, PetscFE feJ, PetscI
   }
   if (PetscUnlikely(g2 != NULL)) {
 #if 1
-    if (dE == 2) {
-      petsc_elemmat_kernel_g2(NbI, NcI, NbJ, NcJ, 2);
-    } else if (dE == 3) {
-      petsc_elemmat_kernel_g2(NbI, NcI, NbJ, NcJ, 3);
-    } else {
-      petsc_elemmat_kernel_g2(NbI, NcI, NbJ, NcJ, dE);
-    }
+    if (dE == 2) petsc_elemmat_kernel_g2(NbI, NcI, NbJ, NcJ, 2);
+    else if (dE == 3) petsc_elemmat_kernel_g2(NbI, NcI, NbJ, NcJ, 3);
+    else petsc_elemmat_kernel_g2(NbI, NcI, NbJ, NcJ, dE);
 #else
     for (PetscInt g = 0; g < NbJ; ++g) {
       const PetscInt j = offsetJ + g; /* Element matrix column */
@@ -2848,13 +2831,9 @@ PetscErrorCode PetscFEUpdateElementMat_Internal(PetscFE feI, PetscFE feJ, PetscI
   }
   if (PetscUnlikely(g3 != NULL)) {
 #if 1
-    if (dE == 2) {
-      petsc_elemmat_kernel_g3(NbI, NcI, NbJ, NcJ, 2);
-    } else if (dE == 3) {
-      petsc_elemmat_kernel_g3(NbI, NcI, NbJ, NcJ, 3);
-    } else {
-      petsc_elemmat_kernel_g3(NbI, NcI, NbJ, NcJ, dE);
-    }
+    if (dE == 2) petsc_elemmat_kernel_g3(NbI, NcI, NbJ, NcJ, 2);
+    else if (dE == 3) petsc_elemmat_kernel_g3(NbI, NcI, NbJ, NcJ, 3);
+    else petsc_elemmat_kernel_g3(NbI, NcI, NbJ, NcJ, dE);
 #else
     for (PetscInt f = 0; f < NbI; ++f) {
       const PetscInt i = offsetI + f; /* Element matrix row */

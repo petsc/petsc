@@ -531,18 +531,12 @@ PetscErrorCode PetscSFSetGraph(PetscSF sf, PetscInt nroots, PetscInt nleaves, Pe
   }
 
   if (contiguous == PETSC_TRUE) {
-    if (localmode == PETSC_USE_POINTER) {
-      ilocal = NULL;
-    } else {
-      PetscCall(PetscFree(ilocal));
-    }
+    if (localmode == PETSC_USE_POINTER) ilocal = NULL;
+    else PetscCall(PetscFree(ilocal));
   }
   sf->mine = ilocal;
-  if (localmode == PETSC_USE_POINTER) {
-    sf->mine_alloc = NULL;
-  } else {
-    sf->mine_alloc = ilocal;
-  }
+  if (localmode == PETSC_USE_POINTER) sf->mine_alloc = NULL;
+  else sf->mine_alloc = ilocal;
   if (PetscDefined(USE_DEBUG)) {
     PetscMPIInt size;
 
@@ -550,11 +544,8 @@ PetscErrorCode PetscSFSetGraph(PetscSF sf, PetscInt nroots, PetscInt nleaves, Pe
     for (PetscInt i = 0; i < nleaves; i++) PetscCheck(iremote[i].rank >= -1 && iremote[i].rank < size, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "iremote contains incorrect rank values");
   }
   sf->remote = iremote;
-  if (remotemode == PETSC_USE_POINTER) {
-    sf->remote_alloc = NULL;
-  } else {
-    sf->remote_alloc = iremote;
-  }
+  if (remotemode == PETSC_USE_POINTER) sf->remote_alloc = NULL;
+  else sf->remote_alloc = iremote;
   PetscCall(PetscLogEventEnd(PETSCSF_SetGraph, sf, 0, 0, 0));
   sf->graphset = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -623,9 +614,7 @@ PetscErrorCode PetscSFSetGraphWithPattern(PetscSF sf, PetscLayout map, PetscSFPa
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, res, 2, MPIU_INT, MPI_MAX, comm));
     if (res[0] == -res[1]) { /* same n */
       type = (pattern == PETSCSF_PATTERN_ALLGATHER) ? PETSCSFALLGATHER : PETSCSFGATHER;
-    } else {
-      type = (pattern == PETSCSF_PATTERN_ALLGATHER) ? PETSCSFALLGATHERV : PETSCSFGATHERV;
-    }
+    } else type = (pattern == PETSCSF_PATTERN_ALLGATHER) ? PETSCSFALLGATHERV : PETSCSFGATHERV;
     PetscCall(PetscLayoutReference(map, &sf->map));
   }
   PetscCall(PetscSFSetType(sf, type));
@@ -767,9 +756,7 @@ PetscErrorCode PetscSFDuplicate(PetscSF sf, PetscSFDuplicateOption opt, PetscSF 
       const PetscSFNode *iremote;
       PetscCall(PetscSFGetGraph(sf, &nroots, &nleaves, &ilocal, &iremote));
       PetscCall(PetscSFSetGraph(*newsf, nroots, nleaves, (PetscInt *)ilocal, PETSC_COPY_VALUES, (PetscSFNode *)iremote, PETSC_COPY_VALUES));
-    } else {
-      PetscCall(PetscSFSetGraphWithPattern(*newsf, sf->map, sf->pattern));
-    }
+    } else PetscCall(PetscSFSetGraphWithPattern(*newsf, sf->map, sf->pattern));
   }
   /* Since oldtype is committed, so is newtype, according to MPI */
   if (sf->vscat.bs > 1) PetscCallMPI(MPI_Type_dup(sf->vscat.unit, &dtype));
@@ -820,9 +807,8 @@ PetscErrorCode PetscSFGetGraph(PetscSF sf, PetscInt *nroots, PetscInt *nleaves, 
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 1);
-  if (sf->ops->GetGraph != NULL) {
-    PetscCall(sf->ops->GetGraph(sf, nroots, nleaves, ilocal, iremote));
-  } else {
+  if (sf->ops->GetGraph != NULL) PetscCall(sf->ops->GetGraph(sf, nroots, nleaves, ilocal, iremote));
+  else {
     if (nroots != NULL) *nroots = sf->nroots;
     if (nleaves != NULL) *nleaves = sf->nleaves;
     if (ilocal != NULL) *ilocal = sf->mine;
@@ -978,9 +964,8 @@ PetscErrorCode PetscSFGetRootRanks(PetscSF sf, PetscMPIInt *nranks, const PetscM
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 1);
   PetscCheck(sf->setupcalled == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call PetscSFSetUp() before obtaining ranks");
-  if (sf->ops->GetRootRanks != NULL) {
-    PetscUseTypeMethod(sf, GetRootRanks, nranks, ranks, roffset, rmine, rremote);
-  } else {
+  if (sf->ops->GetRootRanks != NULL) PetscUseTypeMethod(sf, GetRootRanks, nranks, ranks, roffset, rmine, rremote);
+  else {
     /* The generic implementation */
     if (nranks != NULL) *nranks = sf->nranks;
     if (ranks != NULL) *ranks = sf->ranks;
@@ -1014,9 +999,8 @@ PetscErrorCode PetscSFGetLeafRanks(PetscSF sf, PetscMPIInt *niranks, const Petsc
   PetscFunctionBegin;
   PetscValidHeaderSpecific(sf, PETSCSF_CLASSID, 1);
   PetscCheck(sf->setupcalled == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Must call PetscSFSetUp() before obtaining ranks");
-  if (sf->ops->GetLeafRanks != NULL) {
-    PetscUseTypeMethod(sf, GetLeafRanks, niranks, iranks, ioffset, irootloc);
-  } else {
+  if (sf->ops->GetLeafRanks != NULL) PetscUseTypeMethod(sf, GetLeafRanks, niranks, iranks, ioffset, irootloc);
+  else {
     PetscSFType type;
     PetscCall(PetscSFGetType(sf, &type));
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "PetscSFGetLeafRanks() is not supported on this StarForest type: %s", type);

@@ -229,9 +229,7 @@ PetscErrorCode TSMonitorDefault(TS ts, PetscInt step, PetscReal ptime, Vec v, Pe
       PetscCall(PetscViewerBinaryGetSkipHeader(viewer, &skipHeader));
       if (skipHeader == PETSC_FALSE) PetscCall(PetscViewerBinaryWrite(viewer, &classid, 1, PETSC_INT));
       PetscCall(PetscRealView(1, &ptime, viewer));
-    } else {
-      PetscCall(PetscRealView(0, &ptime, viewer));
-    }
+    } else PetscCall(PetscRealView(0, &ptime, viewer));
   }
   PetscCall(PetscViewerPopFormat(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1556,9 +1554,7 @@ PetscErrorCode TSMonitorSPSwarmSolution(TS ts, PetscInt step, PetscReal ptime, V
       if (ctx->multispecies == PETSC_TRUE) {
         species_color = species[p] + 2;
         PetscCall(PetscDrawSPAddPointColorized(ctx->sp, &x, &y, &species_color));
-      } else {
-        PetscCall(PetscDrawSPAddPoint(ctx->sp, &x, &y));
-      }
+      } else PetscCall(PetscDrawSPAddPoint(ctx->sp, &x, &y));
       PetscCall(PetscDrawSPAddPoint(ctx->sp, &x, &y));
     }
     PetscCall(VecRestoreArrayRead(u, &yy));

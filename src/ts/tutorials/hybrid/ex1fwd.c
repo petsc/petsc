@@ -54,11 +54,8 @@ PetscErrorCode EventFunction(TS ts, PetscReal t, Vec U, PetscReal *fvalue, Petsc
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayRead(U, &u));
-  if (actx->mode == 1) {
-    fvalue[0] = PetscRealPart(u[1] - actx->lambda1 * u[0]);
-  } else if (actx->mode == 2) {
-    fvalue[0] = PetscRealPart(u[1] - actx->lambda2 * u[0]);
-  }
+  if (actx->mode == 1) fvalue[0] = PetscRealPart(u[1] - actx->lambda1 * u[0]);
+  else if (actx->mode == 2) fvalue[0] = PetscRealPart(u[1] - actx->lambda2 * u[0]);
   PetscCall(VecRestoreArrayRead(U, &u));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

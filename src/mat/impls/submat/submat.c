@@ -78,19 +78,15 @@ static PetscErrorCode MatMultAdd_SubMatrix(Mat N, Vec v1, Vec v2, Vec v3)
   PetscCall(VecZeroEntries(Na->rwork));
   PetscCall(VecScatterBegin(Na->rprolong, v1, Na->rwork, INSERT_VALUES, SCATTER_FORWARD));
   PetscCall(VecScatterEnd(Na->rprolong, v1, Na->rwork, INSERT_VALUES, SCATTER_FORWARD));
-  if (v1 == v2) {
-    PetscCall(MatMultAdd(Na->A, Na->rwork, Na->rwork, Na->lwork));
-  } else if (v2 == v3) {
+  if (v1 == v2) PetscCall(MatMultAdd(Na->A, Na->rwork, Na->rwork, Na->lwork));
+  else if (v2 == v3) {
     PetscCall(VecZeroEntries(Na->lwork));
     PetscCall(VecScatterBegin(Na->lrestrict, v2, Na->lwork, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterEnd(Na->lrestrict, v2, Na->lwork, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(MatMultAdd(Na->A, Na->rwork, Na->lwork, Na->lwork));
   } else {
-    if (Na->lwork2 == NULL) {
-      PetscCall(VecDuplicate(Na->lwork, &Na->lwork2));
-    } else {
-      PetscCall(VecZeroEntries(Na->lwork2));
-    }
+    if (Na->lwork2 == NULL) PetscCall(VecDuplicate(Na->lwork, &Na->lwork2));
+    else PetscCall(VecZeroEntries(Na->lwork2));
     PetscCall(VecScatterBegin(Na->lrestrict, v2, Na->lwork2, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterEnd(Na->lrestrict, v2, Na->lwork2, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(MatMultAdd(Na->A, Na->rwork, Na->lwork2, Na->lwork));
@@ -122,19 +118,15 @@ static PetscErrorCode MatMultTransposeAdd_SubMatrix(Mat N, Vec v1, Vec v2, Vec v
   PetscCall(VecZeroEntries(Na->lwork));
   PetscCall(VecScatterBegin(Na->lrestrict, v1, Na->lwork, INSERT_VALUES, SCATTER_REVERSE));
   PetscCall(VecScatterEnd(Na->lrestrict, v1, Na->lwork, INSERT_VALUES, SCATTER_REVERSE));
-  if (v1 == v2) {
-    PetscCall(MatMultTransposeAdd(Na->A, Na->lwork, Na->lwork, Na->rwork));
-  } else if (v2 == v3) {
+  if (v1 == v2) PetscCall(MatMultTransposeAdd(Na->A, Na->lwork, Na->lwork, Na->rwork));
+  else if (v2 == v3) {
     PetscCall(VecZeroEntries(Na->rwork));
     PetscCall(VecScatterBegin(Na->rprolong, v2, Na->rwork, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(Na->rprolong, v2, Na->rwork, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(MatMultTransposeAdd(Na->A, Na->lwork, Na->rwork, Na->rwork));
   } else {
-    if (Na->rwork2 == NULL) {
-      PetscCall(VecDuplicate(Na->rwork, &Na->rwork2));
-    } else {
-      PetscCall(VecZeroEntries(Na->rwork2));
-    }
+    if (Na->rwork2 == NULL) PetscCall(VecDuplicate(Na->rwork, &Na->rwork2));
+    else PetscCall(VecZeroEntries(Na->rwork2));
     PetscCall(VecScatterBegin(Na->rprolong, v2, Na->rwork2, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(Na->rprolong, v2, Na->rwork2, INSERT_VALUES, SCATTER_FORWARD));
     PetscCall(MatMultTransposeAdd(Na->A, Na->lwork, Na->rwork2, Na->rwork));

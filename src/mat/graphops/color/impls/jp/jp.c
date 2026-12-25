@@ -421,11 +421,8 @@ static PetscErrorCode MatColoringApply_JP(MatColoring mc, ISColoring *iscoloring
       /* choose locally maximal vertices; weights less than zero are omitted from the graph */
       if (weights[i] >= maxweights[i] && weights[i] >= 0.) {
         /* assign the minimum possible color */
-        if (mc->maxcolors > mincolor[i]) {
-          color[i] = mincolor[i];
-        } else {
-          color[i] = (ISColoringValue)mc->maxcolors;
-        }
+        if (mc->maxcolors > mincolor[i]) color[i] = mincolor[i];
+        else color[i] = (ISColoringValue)mc->maxcolors;
         if (color[i] > maxcolor_local) maxcolor_local = color[i];
         weights[i] = -1.;
         nadded++;

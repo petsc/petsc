@@ -747,22 +747,20 @@ PetscErrorCode DMNetworkLayoutSetUp(DM dm)
 
       /* vertex cone[0] */
       v                           = cone[0];
-      network->header[v].index    = edges[2 * e]; /* Global vertex index */
-      network->header[v].subnetid = i;            /* Subnetwork id */
-      if (Nsubnet == 1) {
-        network->cloneshared->subnet[i].vertices[v - network->cloneshared->vStart] = v; /* user's subnet[].idx = petsc's v */
-      } else {
+      network->header[v].index    = edges[2 * e];                                                       /* Global vertex index */
+      network->header[v].subnetid = i;                                                                  /* Subnetwork id */
+      if (Nsubnet == 1) network->cloneshared->subnet[i].vertices[v - network->cloneshared->vStart] = v; /* user's subnet[].idx = petsc's v */
+      else {
         vfrom                                           = network->cloneshared->subnet[i].edgelist[2 * ctr]; /* =subnet[i].idx, Global index! */
         network->cloneshared->subnet[i].vertices[vfrom] = v;                                                 /* user's subnet[].dix = petsc's v */
       }
 
       /* vertex cone[1] */
       v                           = cone[1];
-      network->header[v].index    = edges[2 * e + 1]; /* Global vertex index */
-      network->header[v].subnetid = i;                /* Subnetwork id */
-      if (Nsubnet == 1) {
-        network->cloneshared->subnet[i].vertices[v - network->cloneshared->vStart] = v; /* user's subnet[].idx = petsc's v */
-      } else {
+      network->header[v].index    = edges[2 * e + 1];                                                   /* Global vertex index */
+      network->header[v].subnetid = i;                                                                  /* Subnetwork id */
+      if (Nsubnet == 1) network->cloneshared->subnet[i].vertices[v - network->cloneshared->vStart] = v; /* user's subnet[].idx = petsc's v */
+      else {
         vto                                           = network->cloneshared->subnet[i].edgelist[2 * ctr + 1]; /* =subnet[i].idx, Global index! */
         network->cloneshared->subnet[i].vertices[vto] = v;                                                     /* user's subnet[].dix = petsc's v */
       }
@@ -1088,9 +1086,8 @@ PetscErrorCode DMNetworkGetIndex(DM dm, PetscInt p, PetscInt *index)
   DM_Network *network = (DM_Network *)dm->data;
 
   PetscFunctionBegin;
-  if (network->header != NULL) {
-    *index = network->header[p].index;
-  } else {
+  if (network->header != NULL) *index = network->header[p].index;
+  else {
     PetscInt                 offsetp;
     DMNetworkComponentHeader header;
 
@@ -1106,9 +1103,8 @@ PetscErrorCode DMNetworkGetSubnetID(DM dm, PetscInt p, PetscInt *subnetid)
   DM_Network *network = (DM_Network *)dm->data;
 
   PetscFunctionBegin;
-  if (network->header != NULL) {
-    *subnetid = network->header[p].subnetid;
-  } else {
+  if (network->header != NULL) *subnetid = network->header[p].subnetid;
+  else {
     PetscInt                 offsetp;
     DMNetworkComponentHeader header;
 
@@ -2280,11 +2276,10 @@ static inline PetscErrorCode MatSetPreallocationDenseblock_private(PetscInt nrow
   PetscScalar val = (PetscScalar)ncols;
 
   PetscFunctionBegin;
-  if (ghost == PETSC_FALSE) {
+  if (ghost == PETSC_FALSE)
     for (j = 0; j < nrows; j++) PetscCall(VecSetValues(vdnz, 1, &rows[j], &val, ADD_VALUES));
-  } else {
+  else
     for (j = 0; j < nrows; j++) PetscCall(VecSetValues(vonz, 1, &rows[j], &val, ADD_VALUES));
-  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2923,11 +2918,8 @@ static inline PetscErrorCode DMISAddSize_private(DM_Network *network, PetscInt p
     nvar = header->nvar[i];
     for (j = 0; j < numkeys; j++) {
       if (key == keys[j]) {
-        if (blocksize == NULL || blocksize[j] == -1) {
-          *nidx += nvar;
-        } else {
-          *nidx += nselectedvar[j] * nvar / blocksize[j];
-        }
+        if (blocksize == NULL || blocksize[j] == -1) *nidx += nvar;
+        else *nidx += nselectedvar[j] * nvar / blocksize[j];
       }
     }
   }
@@ -2952,9 +2944,9 @@ static inline PetscErrorCode DMISComputeIdx_private(DM dm, PetscInt p, PetscInt 
       if (key != keys[j]) continue;
 
       PetscCall(DMNetworkGetGlobalVecOffset(dm, p, i, &offsetg));
-      if (blocksize == NULL || blocksize[j] == -1) {
+      if (blocksize == NULL || blocksize[j] == -1)
         for (k = 0; k < nvar; k++) idx[(*ii)++] = offsetg + k;
-      } else {
+      else {
         for (k = 0; k < nvar; k += blocksize[j]) {
           for (k1 = 0; k1 < nselectedvar[j]; k1++) idx[(*ii)++] = offsetg + k + selectedvar[j][k1];
         }
@@ -3049,9 +3041,9 @@ static inline PetscErrorCode DMISComputeLocalIdx_private(DM dm, PetscInt p, Pets
       if (key != keys[j]) continue;
 
       PetscCall(DMNetworkGetLocalVecOffset(dm, p, i, &offsetl));
-      if (blocksize == NULL || blocksize[j] == -1) {
+      if (blocksize == NULL || blocksize[j] == -1)
         for (k = 0; k < nvar; k++) idx[(*ii)++] = offsetl + k;
-      } else {
+      else {
         for (k = 0; k < nvar; k += blocksize[j]) {
           for (k1 = 0; k1 < nselectedvar[j]; k1++) idx[(*ii)++] = offsetl + k + selectedvar[j][k1];
         }

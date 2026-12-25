@@ -13,20 +13,14 @@ static PetscErrorCode PetscSFLinkStartCommunication_Alltoall(PetscSF sf, PetscSF
   MPI_Datatype unit = link->unit;
 
   PetscFunctionBegin;
-  if (direction == PETSCSF_ROOT2LEAF) {
-    PetscCall(PetscSFLinkCopyRootBufferInCaseNotUseGpuAwareMPI(sf, link, PETSC_TRUE /* device2host before sending */));
-  } else {
-    PetscCall(PetscSFLinkCopyLeafBufferInCaseNotUseGpuAwareMPI(sf, link, PETSC_TRUE /* device2host */));
-  }
+  if (direction == PETSCSF_ROOT2LEAF) PetscCall(PetscSFLinkCopyRootBufferInCaseNotUseGpuAwareMPI(sf, link, PETSC_TRUE /* device2host before sending */));
+  else PetscCall(PetscSFLinkCopyLeafBufferInCaseNotUseGpuAwareMPI(sf, link, PETSC_TRUE /* device2host */));
   PetscCall(PetscObjectGetComm((PetscObject)sf, &comm));
   PetscCall(PetscSFLinkGetMPIBuffersAndRequests(sf, link, direction, &rootbuf, &leafbuf, &req, NULL));
   PetscCall(PetscSFLinkSyncStreamBeforeCallMPI(sf, link));
 
-  if (direction == PETSCSF_ROOT2LEAF) {
-    PetscCallMPI(MPIU_Ialltoall(rootbuf, 1, unit, leafbuf, 1, unit, comm, req));
-  } else {
-    PetscCallMPI(MPIU_Ialltoall(leafbuf, 1, unit, rootbuf, 1, unit, comm, req));
-  }
+  if (direction == PETSCSF_ROOT2LEAF) PetscCallMPI(MPIU_Ialltoall(rootbuf, 1, unit, leafbuf, 1, unit, comm, req));
+  else PetscCallMPI(MPIU_Ialltoall(leafbuf, 1, unit, rootbuf, 1, unit, comm, req));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

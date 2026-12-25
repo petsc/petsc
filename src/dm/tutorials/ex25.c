@@ -37,11 +37,8 @@ int main(int argc, char **argv)
   else comm = MPI_COMM_NULL;
 
   PetscCall(DMPatchZoom(da, lower, upper, comm, &sda, NULL, &sf));
-  if (rank == 0) {
-    PetscCall(DMCreateGlobalVector(sda, &sxy));
-  } else {
-    PetscCall(VecCreateSeq(PETSC_COMM_SELF, 0, &sxy));
-  }
+  if (rank == 0) PetscCall(DMCreateGlobalVector(sda, &sxy));
+  else PetscCall(VecCreateSeq(PETSC_COMM_SELF, 0, &sxy));
   /*  A PetscSF can also be used as a VecScatter context */
   PetscCall(VecScatterBegin(sf, xy, sxy, INSERT_VALUES, SCATTER_FORWARD));
   PetscCall(VecScatterEnd(sf, xy, sxy, INSERT_VALUES, SCATTER_FORWARD));

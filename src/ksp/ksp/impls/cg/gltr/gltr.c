@@ -615,9 +615,7 @@ static PetscErrorCode KSPCGSolve_GLTR(KSP ksp)
     if (cg->alloced) {
       PetscCall(PetscFree2(cg->rwork, cg->iwork));
       cg->alloced += cg->init_alloc;
-    } else {
-      cg->alloced = cg->init_alloc;
-    }
+    } else cg->alloced = cg->init_alloc;
 
     while (t_size > cg->alloced) cg->alloced += cg->init_alloc;
 
@@ -890,9 +888,7 @@ static PetscErrorCode KSPCGSetUp_GLTR(KSP ksp)
     PetscCall(PetscArrayzero(cg->alpha, max_its));
     PetscCall(PetscArrayzero(cg->beta, max_its));
     PetscCall(PetscArrayzero(cg->norm_r, max_its));
-  } else {
-    PetscCall(PetscCalloc5(max_its, &cg->diag, max_its, &cg->offd, max_its, &cg->alpha, max_its, &cg->beta, max_its, &cg->norm_r));
-  }
+  } else PetscCall(PetscCalloc5(max_its, &cg->diag, max_its, &cg->offd, max_its, &cg->alpha, max_its, &cg->beta, max_its, &cg->norm_r));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

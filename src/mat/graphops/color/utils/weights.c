@@ -279,11 +279,8 @@ static PetscErrorCode MatColoringCreateSmallestLastWeights(MatColoring mc, Petsc
             /* change up the degree of the neighbors still in the graph */
             if (lweights[idx] <= lweights[cur]) lweights[idx] = lweights[cur] + 1;
             if (nxt > 0) llprev[nxt] = prv;
-            if (prv > 0) {
-              llnext[prv] = nxt;
-            } else {
-              degb[degrees[idx]] = nxt;
-            }
+            if (prv > 0) llnext[prv] = nxt;
+            else degb[degrees[idx]] = nxt;
             degrees[idx]--;
             llnext[idx] = degb[degrees[idx]];
             llprev[idx] = -1;
@@ -417,9 +414,8 @@ PetscErrorCode MatColoringSetWeights(MatColoring mc, PetscReal *weights, PetscIn
         mc->user_lperm[i]         = mc->user_lperm[n - 1 - i];
         mc->user_lperm[n - 1 - i] = swp;
       }
-    } else {
+    } else
       for (i = 0; i < n; i++) mc->user_lperm[i] = lperm[i];
-    }
   } else {
     mc->user_weights = NULL;
     mc->user_lperm   = NULL;

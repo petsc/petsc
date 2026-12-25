@@ -34,9 +34,7 @@ PetscErrorCode MatMAIJGetAIJ(Mat A, Mat *B)
     Mat_SeqMAIJ *b = (Mat_SeqMAIJ *)A->data;
 
     *B = b->AIJ;
-  } else {
-    *B = A;
-  }
+  } else *B = A;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -209,11 +207,8 @@ PETSC_FORCE_INLINE static inline PetscErrorCode MatMult_MatMultAdd_SeqMAIJ_Templ
   PetscAssert(N <= MAT_SEQMAIJ_MAX_TEMPLATE_SIZE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "%s() called with N = %d > max size %d", PETSC_FUNCTION_NAME, N, MAT_SEQMAIJ_MAX_TEMPLATE_SIZE);
   if (mult_add == PETSC_TRUE && yy != zz) PetscCall(VecCopy(yy, zz));
   PetscCall(VecGetArrayRead(xx, &x));
-  if (mult_add == PETSC_TRUE) {
-    PetscCall(VecGetArray(zz, &z));
-  } else {
-    PetscCall(VecGetArrayWrite(zz, &z));
-  }
+  if (mult_add == PETSC_TRUE) PetscCall(VecGetArray(zz, &z));
+  else PetscCall(VecGetArrayWrite(zz, &z));
 
   for (PetscInt i = 0; i < m; ++i) {
     PetscInt       jrow = ii[i];
@@ -234,20 +229,14 @@ PETSC_FORCE_INLINE static inline PetscErrorCode MatMult_MatMultAdd_SeqMAIJ_Templ
     for (int k = 0; k < N; ++k) {
       const PetscInt z_idx = N * i + k;
 
-      if (mult_add == PETSC_TRUE) {
-        z[z_idx] += sum[k];
-      } else {
-        z[z_idx] = sum[k];
-      }
+      if (mult_add == PETSC_TRUE) z[z_idx] += sum[k];
+      else z[z_idx] = sum[k];
     }
   }
   PetscCall(PetscLogFlops(2 * N * nz - (mult_add == PETSC_TRUE ? 0 : (N * nonzerorow))));
   PetscCall(VecRestoreArrayRead(xx, &x));
-  if (mult_add == PETSC_TRUE) {
-    PetscCall(VecRestoreArray(zz, &z));
-  } else {
-    PetscCall(VecRestoreArrayWrite(zz, &z));
-  }
+  if (mult_add == PETSC_TRUE) PetscCall(VecRestoreArray(zz, &z));
+  else PetscCall(VecRestoreArrayWrite(zz, &z));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -269,9 +258,7 @@ PETSC_FORCE_INLINE static inline PetscErrorCode MatMultTranspose_MatMultTranspos
   PetscAssert(N <= MAT_SEQMAIJ_MAX_TEMPLATE_SIZE, PETSC_COMM_SELF, PETSC_ERR_PLIB, "%s() called with N = %d > max size %d", PETSC_FUNCTION_NAME, N, MAT_SEQMAIJ_MAX_TEMPLATE_SIZE);
   if (mult_add == PETSC_TRUE) {
     if (yy != zz) PetscCall(VecCopy(yy, zz));
-  } else {
-    PetscCall(VecSet(zz, 0.0));
-  }
+  } else PetscCall(VecSet(zz, 0.0));
   PetscCall(VecGetArrayRead(xx, &x));
   PetscCall(VecGetArray(zz, &z));
 
@@ -903,11 +890,8 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqMAIJ_SeqAIJ(Mat A, MatType newtype, Ma
   PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
 
-  if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderReplace(A, &B));
-  } else {
-    *newmat = B;
-  }
+  if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, &B));
+  else *newmat = B;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -974,9 +958,7 @@ PETSC_INTERN PetscErrorCode MatConvert_MPIMAIJ_MPIAIJ(Mat A, MatType newtype, Ma
     PetscCall(MatHeaderReplace(A, &B));
 
     ((PetscObject)A)->refct = refct; /* restore ((PetscObject)A)->refct */
-  } else {
-    *newmat = B;
-  }
+  } else *newmat = B;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

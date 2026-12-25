@@ -260,9 +260,8 @@ PetscErrorCode ISColoringGetIS(ISColoring iscoloring, PetscCopyMode mode, PetscI
       ISColoringValue *colors = iscoloring->colors;
       IS              *is;
 
-      if (PetscDefined(USE_DEBUG)) {
+      if (PetscDefined(USE_DEBUG))
         for (i = 0; i < n; i++) PetscCheck(((PetscInt)colors[i]) < nc, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Coloring is our of range index %" PetscInt_FMT "value %d number colors %" PetscInt_FMT, i, (int)colors[i], nc);
-      }
 
       /* generate the lists of nodes for each color */
       PetscCall(PetscCalloc1(nc, &mcolors));
@@ -506,9 +505,7 @@ PetscErrorCode ISBuildTwoSided(IS ito, IS toindx, IS *rows)
   if (rows != NULL) {
     PetscCall(PetscSortInt(nrecvs, recv_indices));
     PetscCall(ISCreateGeneral(comm, nrecvs, recv_indices, PETSC_OWN_POINTER, rows));
-  } else {
-    PetscCall(PetscFree(recv_indices));
-  }
+  } else PetscCall(PetscFree(recv_indices));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

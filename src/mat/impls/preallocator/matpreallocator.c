@@ -56,9 +56,9 @@ static PetscErrorCode MatSetValues_Preallocator(Mat A, PetscInt m, const PetscIn
 
     key.i = rows[r];
     if (key.i < 0) continue;
-    if (key.i < rStart || key.i >= rEnd) {
-      PetscCall(MatStashValuesRow_Private(&A->stash, key.i, n, cols, values, PETSC_FALSE));
-    } else { /* Hash table is for blocked rows/cols */
+    if (key.i < rStart || key.i >= rEnd) PetscCall(MatStashValuesRow_Private(&A->stash, key.i, n, cols, values, PETSC_FALSE));
+    else {
+      // Hash table is for blocked rows/cols
       key.i = rows[r] / bs;
       for (c = 0; c < n; ++c) {
         key.j = cols[c] / bs;

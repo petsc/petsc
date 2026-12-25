@@ -82,9 +82,7 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
     PetscCall(PetscOptionsRealArray("-vol", "Input volume for each cell", "ex8.c", options->vol, &n, &flg));
     PetscCheck(flg == PETSC_FALSE || n == numCells, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Invalid size of vol %" PetscInt_FMT " should be %" PetscInt_FMT, n, numCells);
     if (flg == PETSC_FALSE) PetscCall(PetscFree(options->vol));
-  } else if (options->runType == RUN_DISPLAY) {
-    PetscCall(ReadMesh(PETSC_COMM_WORLD, options, &options->dm));
-  }
+  } else if (options->runType == RUN_DISPLAY) PetscCall(ReadMesh(PETSC_COMM_WORLD, options, &options->dm));
   PetscOptionsEnd();
 
   if (options->transform == PETSC_TRUE) PetscCall(PetscPrintf(comm, "Using random transforms\n"));
@@ -621,9 +619,8 @@ int main(int argc, char **argv)
     PetscCall(TestTetrahedron(PETSC_COMM_SELF, user.transform));
     PetscCall(TestHexahedron(PETSC_COMM_SELF, user.transform));
     PetscCall(TestWedge(PETSC_COMM_SELF, user.transform));
-  } else if (user.runType == RUN_HEX_CURVED) {
-    PetscCall(TestHexahedronCurved(PETSC_COMM_SELF));
-  } else if (user.runType == RUN_FILE) {
+  } else if (user.runType == RUN_HEX_CURVED) PetscCall(TestHexahedronCurved(PETSC_COMM_SELF));
+  else if (user.runType == RUN_FILE) {
     PetscInt dim, cStart, cEnd, c;
 
     PetscCall(DMGetDimension(user.dm, &dim));

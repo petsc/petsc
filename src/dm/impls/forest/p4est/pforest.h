@@ -983,9 +983,8 @@ static PetscErrorCode DMSetUp_pforest(DM dm)
         p4est_quadrant_t *aquads    = (p4est_quadrant_t *)atree->quadrants.array;
         p4est_quadrant_t *quads     = (p4est_quadrant_t *)tree->quadrants.array;
 
-        if (anumQuads != numQuads) {
-          ctx.anyChange = PETSC_TRUE;
-        } else {
+        if (anumQuads != numQuads) ctx.anyChange = PETSC_TRUE;
+        else {
           for (i = 0; i < numQuads; i++) {
             p4est_quadrant_t *aq = &aquads[i];
             p4est_quadrant_t *q  = &quads[i];
@@ -1078,11 +1077,9 @@ static PetscErrorCode DMSetUp_pforest(DM dm)
           ctx->refine_fn = DMRefinePattern_Center;
           break;
         case PATTERN_FRACTAL:
-          if (flgFractal == PETSC_TRUE) {
-            PetscInt i;
-
-            for (i = 0; i < ncorner; i++) ctx->fractal[corners[i]] = PETSC_TRUE;
-          } else {
+          if (flgFractal == PETSC_TRUE)
+            for (PetscInt i = 0; i < ncorner; i++) ctx->fractal[corners[i]] = PETSC_TRUE;
+          else {
   #if !defined(P4_TO_P8)
             ctx->fractal[0] = ctx->fractal[1] = ctx->fractal[2] = PETSC_TRUE;
   #else
@@ -1185,9 +1182,8 @@ static PetscErrorCode DMSetUp_pforest(DM dm)
 
             PetscCall(PetscSFSetUp(preCoarseToFine));
             PetscCall(PetscSFGetGraph(preCoarseToFine, NULL, &nleaves, &leaves, NULL));
-            if (leaves != NULL) {
-              PetscCall(PetscSFCreateEmbeddedRootSF(repartSF, nleaves, leaves, &repartSFembed));
-            } else {
+            if (leaves != NULL) PetscCall(PetscSFCreateEmbeddedRootSF(repartSF, nleaves, leaves, &repartSFembed));
+            else {
               repartSFembed = repartSF;
               PetscCall(PetscObjectReference((PetscObject)repartSFembed));
             }
@@ -1273,9 +1269,9 @@ static PetscErrorCode DMSetUp_pforest(DM dm)
             }
           }
           PetscCall(PetscSFCreate(PetscObjectComm((PetscObject)dm), &preCoarseToFineNew));
-          if (nleavesNew < cEnd) {
-            PetscCall(PetscSFSetGraph(preCoarseToFineNew, nroots, nleavesNew, leavesNew, PETSC_OWN_POINTER, remotesAll, PETSC_COPY_VALUES));
-          } else { /* all cells are leaves */
+          if (nleavesNew < cEnd) PetscCall(PetscSFSetGraph(preCoarseToFineNew, nroots, nleavesNew, leavesNew, PETSC_OWN_POINTER, remotesAll, PETSC_COPY_VALUES));
+          else {
+            // all cells are leaves
             PetscCall(PetscFree(leavesNew));
             PetscCall(PetscSFSetGraph(preCoarseToFineNew, nroots, nleavesNew, NULL, PETSC_OWN_POINTER, remotesAll, PETSC_COPY_VALUES));
           }
@@ -1327,9 +1323,8 @@ static PetscErrorCode DMSetUp_pforest(DM dm)
             }
           }
           PetscCall(PetscSFCreate(PetscObjectComm((PetscObject)dm), &coarseToPreFineNew));
-          if (nleavesExpanded < nleavesCellSF) {
-            PetscCall(PetscSFSetGraph(coarseToPreFineNew, cEnd, nleavesExpanded, leavesNew, PETSC_OWN_POINTER, remotesExpanded, PETSC_COPY_VALUES));
-          } else {
+          if (nleavesExpanded < nleavesCellSF) PetscCall(PetscSFSetGraph(coarseToPreFineNew, cEnd, nleavesExpanded, leavesNew, PETSC_OWN_POINTER, remotesExpanded, PETSC_COPY_VALUES));
+          else {
             PetscCall(PetscFree(leavesNew));
             PetscCall(PetscSFSetGraph(coarseToPreFineNew, cEnd, nleavesExpanded, NULL, PETSC_OWN_POINTER, remotesExpanded, PETSC_COPY_VALUES));
           }
@@ -1496,15 +1491,11 @@ static PetscErrorCode DMView_pforest(DM dm, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERVTK, &isvtk));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERGLVIS, &isglvis));
-  if (isascii == PETSC_TRUE) {
-    PetscCall(DMView_ASCII_pforest((PetscObject)dm, viewer));
-  } else if (isvtk == PETSC_TRUE) {
-    PetscCall(DMView_VTK_pforest((PetscObject)dm, viewer));
-  } else if (ishdf5 == PETSC_TRUE) {
-    PetscCall(DMView_HDF5_pforest(dm, viewer));
-  } else if (isglvis == PETSC_TRUE) {
-    PetscCall(DMView_GLVis_pforest(dm, viewer));
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Viewer not supported (not VTK, HDF5, or GLVis)");
+  if (isascii == PETSC_TRUE) PetscCall(DMView_ASCII_pforest((PetscObject)dm, viewer));
+  else if (isvtk == PETSC_TRUE) PetscCall(DMView_VTK_pforest((PetscObject)dm, viewer));
+  else if (ishdf5 == PETSC_TRUE) PetscCall(DMView_HDF5_pforest(dm, viewer));
+  else if (isglvis == PETSC_TRUE) PetscCall(DMView_GLVis_pforest(dm, viewer));
+  else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Viewer not supported (not VTK, HDF5, or GLVis)");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2050,11 +2041,8 @@ static PetscErrorCode DMReferenceTreeGetChildSymmetry_pforest(DM dm, PetscInt pa
     for (i = 0; i < numChildren; i++) {
       p = children[i];
       if (p == childA) {
-        if (dim == 1) {
-          posA = i;
-        } else { /* 2D Morton to rotation */
-          posA = (i & 2) ? (i ^ 1) : i;
-        }
+        if (dim == 1) posA = i;
+        else posA = (i & 2) ? (i ^ 1) : i; // 2D Morton to rotation
         break;
       }
     }
@@ -2065,11 +2053,8 @@ static PetscErrorCode DMReferenceTreeGetChildSymmetry_pforest(DM dm, PetscInt pa
       PetscInt posB, childIdB;
 
       posB = (ABswapVert >= 0) ? ((ABswapVert + posA) % coneSize) : ((coneSize - (ABswapVert + 1) - posA) % coneSize);
-      if (dim == 1) {
-        childIdB = posB;
-      } else { /* 2D rotation to Morton */
-        childIdB = (posB & 2) ? (posB ^ 1) : posB;
-      }
+      if (dim == 1) childIdB = posB;
+      else childIdB = (posB & 2) ? (posB ^ 1) : posB; // 2D rotation to Morton
       if (childB != NULL) *childB = children[childIdB];
     }
   }
@@ -2240,14 +2225,9 @@ static PetscErrorCode DMPforestGetCellCoveringSF(MPI_Comm comm, p4est_t *p4estC,
     /* locate myFineStart in (or before) a cell */
     if (treeStart->quadrants.elem_count) {
       PetscCallP4estReturn(overlapIndex, sc_array_bsearch, &treeStart->quadrants, myFineStart, p4est_quadrant_disjoint);
-      if (overlapIndex < 0) {
-        firstCell = 0;
-      } else {
-        firstCell = (PetscInt)(treeStart->quadrants_offset + overlapIndex);
-      }
-    } else {
-      firstCell = 0;
-    }
+      if (overlapIndex < 0) firstCell = 0;
+      else firstCell = (PetscInt)(treeStart->quadrants_offset + overlapIndex);
+    } else firstCell = 0;
     if (treeEnd != NULL && treeEnd->quadrants.elem_count) {
       PetscCallP4estReturn(overlapIndex, sc_array_bsearch, &treeEnd->quadrants, myFineEnd, p4est_quadrant_disjoint);
       if (overlapIndex < 0) { /* all of this local section is overlapped */
@@ -2259,15 +2239,10 @@ static PetscErrorCode DMPforestGetCellCoveringSF(MPI_Comm comm, p4est_t *p4estC,
 
         PetscCallP4est(p4est_quadrant_first_descendant, container, &first_desc, P4EST_QMAXLEVEL);
         PetscCallP4estReturn(equal, p4est_quadrant_is_equal, myFineEnd, &first_desc);
-        if (equal) {
-          lastCell = (PetscInt)(treeEnd->quadrants_offset + overlapIndex);
-        } else {
-          lastCell = (PetscInt)(treeEnd->quadrants_offset + overlapIndex + 1);
-        }
+        if (equal) lastCell = (PetscInt)(treeEnd->quadrants_offset + overlapIndex);
+        else lastCell = (PetscInt)(treeEnd->quadrants_offset + overlapIndex + 1);
       }
-    } else {
-      lastCell = p4estC->local_num_quadrants;
-    }
+    } else lastCell = p4estC->local_num_quadrants;
     send[2 * (p - startF)]     = firstCell;
     send[2 * (p - startF) + 1] = lastCell - firstCell;
     PetscCallMPI(MPIU_Isend(&send[2 * (p - startF)], 2, MPIU_INT, p, tag, comm, &sendReqs[p - startF]));
@@ -2655,17 +2630,14 @@ static PetscErrorCode DMPforestGetTransferSF_Point(DM coarse, DM fine, PetscSF *
               if (rootType[p - pStartF] == PETSC_INT_MAX) continue;
               PetscCall(DMPlexGetCellType(refTree, point, &ct));
               ornt = DMPolytopeConvertNewOrientation_Internal(ct, ornt);
-              if (!cl) {
-                newcid = cid + 1;
-              } else {
+              if (!cl) newcid = cid + 1;
+              else {
                 PetscInt rcl, parent, parentOrnt = 0;
 
                 PetscCall(DMPlexGetTreeParent(refTree, point, &parent, NULL));
-                if (parent == point) {
-                  newcid = -1;
-                } else if (!parent) { /* in the root */
-                  newcid = point;
-                } else {
+                if (parent == point) newcid = -1;
+                else if (!parent) newcid = point; // in the root
+                else {
                   DMPolytopeType rct = DM_POLYTOPE_UNKNOWN;
 
                   for (rcl = 1; rcl < P4EST_INSUL; rcl++) {
@@ -2723,9 +2695,7 @@ static PetscErrorCode DMPforestGetTransferSF_Point(DM coarse, DM fine, PetscSF *
               if (coarseBound[face % 2][direction] == fineBound[face % 2][direction]) {
                 coarseFace = face;
                 l          = 1 + P4estFaceToPetscFace[coarseFace];
-              } else {
-                l = 0;
-              }
+              } else l = 0;
   #if defined(P4_TO_P8)
             } else if (j < 1 + P4EST_FACES + P8EST_EDGES) {
               PetscInt  edge       = PetscEdgeToP4estEdge[j - (1 + P4EST_FACES)];
@@ -2748,9 +2718,7 @@ static PetscErrorCode DMPforestGetTransferSF_Point(DM coarse, DM fine, PetscSF *
               } else if (dirTest[1] == PETSC_TRUE) { /* fine edge falls on a coarse face in the maxDir direction */
                 coarseFace = 2 * maxDir + (mod / 2);
                 l          = 1 + P4estFaceToPetscFace[coarseFace];
-              } else {
-                l = 0;
-              }
+              } else l = 0;
   #endif
             } else {
               PetscInt  vertex = PetscVertToP4estVert[P4EST_CHILDREN - (P4EST_INSUL - j)];
@@ -2882,9 +2850,7 @@ static PetscErrorCode DMPforestGetTransferSF_Point(DM coarse, DM fine, PetscSF *
       if (numLeaves == (pEndF - pStartF)) {
         PetscCall(PetscFree(leaves));
         PetscCall(PetscSFSetGraph(*sf, numRoots, numLeaves, NULL, PETSC_OWN_POINTER, iremote, PETSC_OWN_POINTER));
-      } else {
-        PetscCall(PetscSFSetGraph(*sf, numRoots, numLeaves, leaves, PETSC_OWN_POINTER, iremote, PETSC_OWN_POINTER));
-      }
+      } else PetscCall(PetscSFSetGraph(*sf, numRoots, numLeaves, leaves, PETSC_OWN_POINTER, iremote, PETSC_OWN_POINTER));
     }
     if (formCids == PETSC_TRUE) {
       PetscSF  pointSF;
@@ -2902,18 +2868,16 @@ static PetscErrorCode DMPforestGetTransferSF_Point(DM coarse, DM fine, PetscSF *
   if (saveInCoarse == PETSC_TRUE) { /* cache results */
     PetscCall(PetscObjectReference((PetscObject)*sf));
     pforestC->pointSelfToAdaptSF = *sf;
-    if (childIds == NULL) {
-      pforestC->pointSelfToAdaptCids = cids;
-    } else {
+    if (childIds == NULL) pforestC->pointSelfToAdaptCids = cids;
+    else {
       PetscCall(PetscMalloc1(pEndF - pStartF, &pforestC->pointSelfToAdaptCids));
       PetscCall(PetscArraycpy(pforestC->pointSelfToAdaptCids, cids, pEndF - pStartF));
     }
   } else if (saveInFine == PETSC_TRUE) {
     PetscCall(PetscObjectReference((PetscObject)*sf));
     pforestF->pointAdaptToSelfSF = *sf;
-    if (childIds == NULL) {
-      pforestF->pointAdaptToSelfCids = cids;
-    } else {
+    if (childIds == NULL) pforestF->pointAdaptToSelfCids = cids;
+    else {
       PetscCall(PetscMalloc1(pEndF - pStartF, &pforestF->pointAdaptToSelfCids));
       PetscCall(PetscArraycpy(pforestF->pointAdaptToSelfCids, cids, pEndF - pStartF));
     }
@@ -3190,15 +3154,12 @@ static PetscErrorCode DMPforestGetBasePoints(DM dm, DM plex, PetscInt basePoints
 
         PetscCheck(guess >= lo && guess < num_trees && lo < hi, PETSC_COMM_SELF, PETSC_ERR_PLIB, "failed binary search");
         tree = &trees[guess];
-        if (c < tree->quadrants_offset) {
-          hi = guess;
-        } else if (c < tree->quadrants_offset + (PetscInt)tree->quadrants.elem_count) {
+        if (c < tree->quadrants_offset) hi = guess;
+        else if (c < tree->quadrants_offset + (PetscInt)tree->quadrants.elem_count) {
           q = &((p4est_quadrant_t *)tree->quadrants.array)[c - (PetscInt)tree->quadrants_offset];
           t = guess;
           break;
-        } else {
-          lo = guess + 1;
-        }
+        } else lo = guess + 1;
         guess = lo + (hi - lo) / 2;
       } while (1);
     } else {
@@ -3244,19 +3205,12 @@ static PetscErrorCode DMPforestGetBasePoints(DM dm, DM plex, PetscInt basePoints
         if (isOutsideFace) {
           PetscInt f;
 
-          if (nq.x < 0) {
-            f = 0;
-          } else if (nq.x >= P4EST_ROOT_LEN) {
-            f = 1;
-          } else if (nq.y < 0) {
-            f = 2;
-          } else if (nq.y >= P4EST_ROOT_LEN) {
-            f = 3;
-          } else if (nq.z < 0) {
-            f = 4;
-          } else {
-            f = 5;
-          }
+          if (nq.x < 0) f = 0;
+          else if (nq.x >= P4EST_ROOT_LEN) f = 1;
+          else if (nq.y < 0) f = 2;
+          else if (nq.y >= P4EST_ROOT_LEN) f = 3;
+          else if (nq.z < 0) f = 4;
+          else f = 5;
           f                      = pforest->topo->tree_face_to_uniq[P4EST_FACES * t + f];
           basePoints[p - pStart] = f + fStartBase;
         } else { /* the quadrant edge corresponds to the tree edge */
@@ -3277,27 +3231,22 @@ static PetscErrorCode DMPforestGetBasePoints(DM dm, DM plex, PetscInt basePoints
   #endif
       PetscCallP4est(p4est_quadrant_corner_neighbor, q, l, &nq);
       PetscCallP4estReturn(isInside, p4est_quadrant_is_inside_root, &nq);
-      if (isInside) {
-        basePoints[p - pStart] = t + cStartBase;
-      } else {
+      if (isInside) basePoints[p - pStart] = t + cStartBase;
+      else {
         int isOutside;
 
         PetscCallP4estReturn(isOutside, p4est_quadrant_is_outside_face, &nq);
         if (isOutside) {
           PetscInt f = -1;
 
-          if (nq.x < 0) {
-            f = 0;
-          } else if (nq.x >= P4EST_ROOT_LEN) {
-            f = 1;
-          } else if (nq.y < 0) {
-            f = 2;
-          } else if (nq.y >= P4EST_ROOT_LEN) {
+          if (nq.x < 0) f = 0;
+          else if (nq.x >= P4EST_ROOT_LEN) f = 1;
+          else if (nq.y < 0) f = 2;
+          else if (nq.y >= P4EST_ROOT_LEN) {
             f = 3;
   #if defined(P4_TO_P8)
-          } else if (nq.z < 0) {
-            f = 4;
-          } else {
+          } else if (nq.z < 0) f = 4;
+          else {
             f = 5;
   #endif
           }
@@ -3313,45 +3262,27 @@ static PetscErrorCode DMPforestGetBasePoints(DM dm, DM plex, PetscInt basePoints
 
           if (nq.x >= 0 && nq.x < P4EST_ROOT_LEN) {
             if (nq.z < 0) {
-              if (nq.y < 0) {
-                e = 0;
-              } else {
-                e = 1;
-              }
+              if (nq.y < 0) e = 0;
+              else e = 1;
             } else {
-              if (nq.y < 0) {
-                e = 2;
-              } else {
-                e = 3;
-              }
+              if (nq.y < 0) e = 2;
+              else e = 3;
             }
           } else if (nq.y >= 0 && nq.y < P4EST_ROOT_LEN) {
             if (nq.z < 0) {
-              if (nq.x < 0) {
-                e = 4;
-              } else {
-                e = 5;
-              }
+              if (nq.x < 0) e = 4;
+              else e = 5;
             } else {
-              if (nq.x < 0) {
-                e = 6;
-              } else {
-                e = 7;
-              }
+              if (nq.x < 0) e = 6;
+              else e = 7;
             }
           } else {
             if (nq.y < 0) {
-              if (nq.x < 0) {
-                e = 8;
-              } else {
-                e = 9;
-              }
+              if (nq.x < 0) e = 8;
+              else e = 9;
             } else {
-              if (nq.x < 0) {
-                e = 10;
-              } else {
-                e = 11;
-              }
+              if (nq.x < 0) e = 10;
+              else e = 11;
             }
           }
 
@@ -3677,11 +3608,8 @@ static PetscErrorCode DMPforestMapCoordinates_Cell(DM plex, p4est_geometry_t *ge
               PetscReal prod = 1.;
 
               for (l = 0; l < P4EST_DIM; l++) {
-                if (l == dir) {
-                  prod *= (k & (1 << l)) ? 1. : -1.;
-                } else {
-                  prod *= (k & (1 << l)) ? eta[l] : (1. - eta[l]);
-                }
+                if (l == dir) prod *= (k & (1 << l)) ? 1. : -1.;
+                else prod *= (k & (1 << l)) ? eta[l] : (1. - eta[l]);
               }
               for (l = 0; l < 3; l++) dXdeta[l] += prod * treeCoords[k][l];
             }
@@ -3863,9 +3791,7 @@ static PetscErrorCode PforestQuadrantIsInterior(p4est_quadrant_t *quad, PetscBoo
   #endif
       && quad->y > 0 && quad->y + h < P4EST_ROOT_LEN) {
     *is_interior = PETSC_TRUE;
-  } else {
-    *is_interior = PETSC_FALSE;
-  }
+  } else *is_interior = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -4173,17 +4099,14 @@ static PetscErrorCode DMConvert_pforest_plex(DM dm, DMType newtype, DM *plex)
     PetscCall(DMForestGetAdjacencyDimension(dm, &adjDim));
     PetscCall(DMForestGetAdjacencyCodimension(dm, &adjCodim));
     PetscCall(DMGetCoordinateDim(dm, &coordDim));
-    if (adjDim == 0) {
-      ctype = P4EST_CONNECT_FULL;
-    } else if (adjCodim == 1) {
+    if (adjDim == 0) ctype = P4EST_CONNECT_FULL;
+    else if (adjCodim == 1) {
       ctype = P4EST_CONNECT_FACE;
   #if defined(P4_TO_P8)
     } else if (adjDim == 1) {
       ctype = P8EST_CONNECT_EDGE;
   #endif
-    } else {
-      SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Invalid adjacency dimension %" PetscInt_FMT, adjDim);
-    }
+    } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Invalid adjacency dimension %" PetscInt_FMT, adjDim);
     PetscCheck(ctype == P4EST_CONNECT_FULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Adjacency dimension %" PetscInt_FMT " / codimension %" PetscInt_FMT " not supported yet", adjDim, adjCodim);
     PetscCall(DMForestGetPartitionOverlap(dm, &overlap));
     PetscCall(DMPlexSetOverlap_Plex(newPlex, NULL, overlap));
@@ -4354,9 +4277,7 @@ static PetscErrorCode DMConvert_pforest_plex(DM dm, DMType newtype, DM *plex)
       PetscCall(DMGetCellCoordinatesLocal(newPlex, &coords));
       if (coords != NULL) PetscCall(DMSetCellCoordinatesLocal(dm, coords));
     }
-  } else {
-    PetscCall(DMCopyLabels(dm, pforest->plex, PETSC_OWN_POINTER, PETSC_FALSE, DM_COPY_LABELS_REPLACE));
-  }
+  } else PetscCall(DMCopyLabels(dm, pforest->plex, PETSC_OWN_POINTER, PETSC_FALSE, DM_COPY_LABELS_REPLACE));
   newPlex = pforest->plex;
   if (plex != NULL) {
     PetscCall(DMClone(newPlex, plex));
@@ -5037,11 +4958,8 @@ static PetscErrorCode DMForestCreateCellChart_pforest(DM dm, PetscInt *cStart, P
   pforest = (DM_Forest_pforest *)forest->data;
   *cStart = 0;
   PetscCall(DMForestGetPartitionOverlap(dm, &overlap));
-  if (overlap && pforest->ghost != NULL) {
-    *cEnd = pforest->forest->local_num_quadrants + pforest->ghost->proc_offsets[pforest->forest->mpisize];
-  } else {
-    *cEnd = pforest->forest->local_num_quadrants;
-  }
+  if (overlap && pforest->ghost != NULL) *cEnd = pforest->forest->local_num_quadrants + pforest->ghost->proc_offsets[pforest->forest->mpisize];
+  else *cEnd = pforest->forest->local_num_quadrants;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

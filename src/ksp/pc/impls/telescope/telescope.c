@@ -106,9 +106,8 @@ static DM private_PCTelescopeGetSubDM(PC_Telescope sred)
 {
   DM subdm = NULL;
 
-  if (PCTelescope_isActiveRank(sred) == PETSC_FALSE) {
-    subdm = NULL;
-  } else {
+  if (PCTelescope_isActiveRank(sred) == PETSC_FALSE) subdm = NULL;
+  else {
     switch (sred->sr_type) {
     case TELESCOPE_DEFAULT:
       subdm = NULL;
@@ -388,9 +387,7 @@ static PetscErrorCode PCView_Telescope(PC pc, PetscViewer viewer)
           if (obj->prefix != NULL) PetscCall(PetscViewerASCIIPrintf(subviewer, " prefix = %s", obj->prefix));
           PetscCall(PetscViewerASCIIPrintf(subviewer, "\n"));
           PetscCall(PetscViewerASCIIUseTabs(subviewer, PETSC_TRUE));
-        } else {
-          PetscCall(PetscViewerASCIIPrintf(subviewer, "Parent DM object: NULL\n"));
-        }
+        } else PetscCall(PetscViewerASCIIPrintf(subviewer, "Parent DM object: NULL\n"));
         if (subdm != NULL) {
           PetscObject obj = (PetscObject)subdm;
           PetscCall(PetscViewerASCIIPrintf(subviewer, "Sub DM object:"));
@@ -400,9 +397,7 @@ static PetscErrorCode PCView_Telescope(PC pc, PetscViewer viewer)
           if (obj->prefix != NULL) PetscCall(PetscViewerASCIIPrintf(subviewer, " prefix = %s", obj->prefix));
           PetscCall(PetscViewerASCIIPrintf(subviewer, "\n"));
           PetscCall(PetscViewerASCIIUseTabs(subviewer, PETSC_TRUE));
-        } else {
-          PetscCall(PetscViewerASCIIPrintf(subviewer, "Sub DM object: NULL\n"));
-        }
+        } else PetscCall(PetscViewerASCIIPrintf(subviewer, "Sub DM object: NULL\n"));
 
         PetscCall(KSPView(sred->ksp, subviewer));
         PetscCall(PetscViewerASCIIPopTab(subviewer));
@@ -456,9 +451,7 @@ static PetscErrorCode PCSetUp_Telescope(PC pc)
       }
     }
     sred->sr_type = sr_type;
-  } else {
-    sr_type = sred->sr_type;
-  }
+  } else sr_type = sred->sr_type;
 
   /* set function pointers for repartition setup, matrix creation/update, matrix (near) nullspace, and reset functionality */
   switch (sr_type) {
@@ -552,9 +545,7 @@ static PetscErrorCode PCSetUp_Telescope(PC pc)
   if (pc->setupcalled == PETSC_FALSE) {
     if (sred->pctelescope_matcreate_type != NULL) PetscCall(sred->pctelescope_matcreate_type(pc, sred, MAT_INITIAL_MATRIX, &sred->Bred));
     if (sred->pctelescope_matnullspacecreate_type != NULL) PetscCall(sred->pctelescope_matnullspacecreate_type(pc, sred, sred->Bred));
-  } else {
-    if (sred->pctelescope_matcreate_type != NULL) PetscCall(sred->pctelescope_matcreate_type(pc, sred, MAT_REUSE_MATRIX, &sred->Bred));
-  }
+  } else if (sred->pctelescope_matcreate_type != NULL) PetscCall(sred->pctelescope_matcreate_type(pc, sred, MAT_REUSE_MATRIX, &sred->Bred));
 
   /* common - no construction */
   if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {

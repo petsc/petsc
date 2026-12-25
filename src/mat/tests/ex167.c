@@ -79,11 +79,8 @@ int main(int argc, char **args)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Original matrix\n"));
   PetscCall(MatView(A, PETSC_VIEWER_STDOUT_WORLD));
 
-  if (size > 1) {
-    nsub = 1; /* one subdomain per rank */
-  } else {
-    nsub = 2; /* both subdomains on rank 0 */
-  }
+  if (size > 1) nsub = 1; /* one subdomain per rank */
+  else nsub = 2;          /* both subdomains on rank 0 */
   if (rank) {
     jlow  = Jlow + 1;
     jhigh = Jhigh + 1;
@@ -105,9 +102,8 @@ int main(int argc, char **args)
       }
     }
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, 12, subindices, PETSC_OWN_POINTER, rowis + l));
-    if ((sort_rows == PETSC_TRUE && sort_cols == PETSC_FALSE) || (sort_rows == PETSC_FALSE && sort_cols == PETSC_TRUE)) {
-      PetscCall(ISDuplicate(rowis[l], colis + l));
-    } else {
+    if ((sort_rows == PETSC_TRUE && sort_cols == PETSC_FALSE) || (sort_rows == PETSC_FALSE && sort_cols == PETSC_TRUE)) PetscCall(ISDuplicate(rowis[l], colis + l));
+    else {
       PetscCall(PetscObjectReference((PetscObject)rowis[l]));
       colis[l] = rowis[l];
     }

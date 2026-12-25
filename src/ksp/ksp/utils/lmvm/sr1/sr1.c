@@ -294,15 +294,12 @@ static PetscErrorCode MatUpdate_LMVMSR1(Mat B, Vec X, Vec F)
       PetscCall(MatLMVMGetUpdatedProducts(B, LMBASIS_S_MINUS_H0Y, LMBASIS_Y, LMBLOCK_UPPER_TRIANGLE, &SmH0YtY));
       PetscCall(LMProductsGetNextColumn(SmH0YtY, &SmH0YtFprev_old));
       PetscCall(VecCopy(lmvm->Fprev, Fprev_old));
-      if (sr1->SmH0YtFprev == SmH0Y->cached_product) {
-        PetscCall(VecCopy(sr1->SmH0YtFprev, SmH0YtFprev_old));
-      } else {
+      if (sr1->SmH0YtFprev == SmH0Y->cached_product) PetscCall(VecCopy(sr1->SmH0YtFprev, SmH0YtFprev_old));
+      else {
         if (next > oldest) {
           // need to recalculate
           PetscCall(LMBasisGEMVH(SmH0Y, oldest, next, 1.0, Fprev_old, 0.0, SmH0YtFprev_old));
-        } else {
-          PetscCall(VecZeroEntries(SmH0YtFprev_old));
-        }
+        } else PetscCall(VecZeroEntries(SmH0YtFprev_old));
       }
     }
 

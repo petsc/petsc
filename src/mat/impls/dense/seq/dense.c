@@ -242,11 +242,9 @@ PetscErrorCode MatAXPY_SeqDense(Mat Y, PetscScalar alpha, Mat X, MatStructure st
   PetscCall(PetscBLASIntCast(X->rmap->n, &m));
   PetscCall(PetscBLASIntCast(x->lda, &ldax));
   PetscCall(PetscBLASIntCast(y->lda, &lday));
-  if (ldax > m || lday > m) {
+  if (ldax > m || lday > m)
     for (PetscInt j = 0; j < X->cmap->n; j++) PetscCallBLAS("BLASaxpy", BLASaxpy_(&m, &alpha, PetscSafePointerPlusOffset(xv, j * ldax), &one, PetscSafePointerPlusOffset(yv, j * lday), &one));
-  } else {
-    PetscCallBLAS("BLASaxpy", BLASaxpy_(&N, &alpha, xv, &one, yv, &one));
-  }
+  else PetscCallBLAS("BLASaxpy", BLASaxpy_(&N, &alpha, xv, &one, yv, &one));
   PetscCall(MatDenseRestoreArrayRead(X, &xv));
   PetscCall(MatDenseRestoreArray(Y, &yv));
   PetscCall(PetscLogFlops(PetscMax(2.0 * N - 1, 0)));
@@ -371,11 +369,9 @@ PetscErrorCode MatDuplicateNoCreate_SeqDense(Mat newi, Mat A, MatDuplicateOption
     PetscCall(MatDenseGetArrayWrite(newi, &v));
     PetscCall(MatDenseGetLDA(newi, &nlda));
     m = A->rmap->n;
-    if (lda > m || nlda > m) {
+    if (lda > m || nlda > m)
       for (j = 0; j < A->cmap->n; j++) PetscCall(PetscArraycpy(PetscSafePointerPlusOffset(v, j * nlda), PetscSafePointerPlusOffset(av, j * lda), m));
-    } else {
-      PetscCall(PetscArraycpy(v, av, A->rmap->n * A->cmap->n));
-    }
+    else PetscCall(PetscArraycpy(v, av, A->rmap->n * A->cmap->n));
     PetscCall(MatDenseRestoreArrayWrite(newi, &v));
     PetscCall(MatDenseRestoreArrayRead(A, &av));
     PetscCall(MatPropagateSymmetryOptions(A, newi));
@@ -439,11 +435,8 @@ static PetscErrorCode MatSolve_SeqDense_Internal_QR(Mat A, PetscScalar *x, Petsc
   char          trans;
 
   PetscFunctionBegin;
-  if (PetscDefined(USE_COMPLEX)) {
-    trans = 'C';
-  } else {
-    trans = 'T';
-  }
+  if (PetscDefined(USE_COMPLEX)) trans = 'C';
+  else trans = 'T';
   PetscCall(PetscFPTrapPush(PETSC_FP_TRAP_OFF));
   { /* lwork depends on the number of right-hand sides */
     PetscBLASInt nlfwork, lfwork = -1;
@@ -539,9 +532,7 @@ static PetscErrorCode MatSolve_SeqDense_TearDown(Mat A, Vec xx, Vec yy, PetscSca
     PetscCall(PetscArraycpy(yv, y, k));
     PetscCall(VecRestoreArray(yy, &yv));
     PetscCall(VecRestoreArray(mat->qrrhs, &y));
-  } else {
-    PetscCall(VecRestoreArray(yy, &y));
-  }
+  } else PetscCall(VecRestoreArray(yy, &y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -641,11 +632,9 @@ static PetscErrorCode MatMatSolve_SeqDense_SetUp(Mat A, Mat B, Mat X, PetscScala
   if (ldx < m) {
     PetscCall(MatDenseGetArrayRead(B, &b));
     PetscCall(PetscMalloc1(nrhs * m, &y));
-    if (ldb == m) {
-      PetscCall(PetscArraycpy(y, b, ldb * nrhs));
-    } else {
+    if (ldb == m) PetscCall(PetscArraycpy(y, b, ldb * nrhs));
+    else
       for (PetscInt j = 0; j < nrhs; j++) PetscCall(PetscArraycpy(&y[j * m], &b[j * ldb], m));
-    }
     ldy = m;
     PetscCall(MatDenseRestoreArrayRead(B, &b));
   } else {
@@ -688,9 +677,7 @@ static PetscErrorCode MatMatSolve_SeqDense_TearDown(Mat A, Mat B, Mat X, PetscSc
     for (PetscInt j = 0; j < nrhs; j++) PetscCall(PetscArraycpy(&xv[j * ldx], &y[j * ldy], k));
     PetscCall(MatDenseRestoreArray(X, &xv));
     PetscCall(PetscFree(y));
-  } else {
-    PetscCall(MatDenseRestoreArray(X, &y));
-  }
+  } else PetscCall(MatDenseRestoreArray(X, &y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -966,11 +953,8 @@ PETSC_INTERN PetscErrorCode MatGetFactor_seqdense_petsc(Mat A, MatFactorType fty
   if (ftype == MAT_FACTOR_LU || ftype == MAT_FACTOR_ILU) {
     (*fact)->ops->lufactorsymbolic  = MatLUFactorSymbolic_SeqDense;
     (*fact)->ops->ilufactorsymbolic = MatLUFactorSymbolic_SeqDense;
-  } else if (ftype == MAT_FACTOR_CHOLESKY || ftype == MAT_FACTOR_ICC) {
-    (*fact)->ops->choleskyfactorsymbolic = MatCholeskyFactorSymbolic_SeqDense;
-  } else if (ftype == MAT_FACTOR_QR) {
-    PetscCall(PetscObjectComposeFunction((PetscObject)*fact, "MatQRFactorSymbolic_C", MatQRFactorSymbolic_SeqDense));
-  }
+  } else if (ftype == MAT_FACTOR_CHOLESKY || ftype == MAT_FACTOR_ICC) (*fact)->ops->choleskyfactorsymbolic = MatCholeskyFactorSymbolic_SeqDense;
+  else if (ftype == MAT_FACTOR_QR) PetscCall(PetscObjectComposeFunction((PetscObject)*fact, "MatQRFactorSymbolic_C", MatQRFactorSymbolic_SeqDense));
   (*fact)->factortype = ftype;
 
   PetscCall(PetscFree((*fact)->solvertype));
@@ -1045,9 +1029,7 @@ PETSC_INTERN PetscErrorCode MatMultColumnRangeKernel_SeqDense(Mat A, Vec xx, Vec
     if (trans == PETSC_TRUE) {
       if (herm == PETSC_TRUE) PetscCallBLAS("BLASgemv", BLASgemv_("C", &m, &n, &_DOne, v + c_start * mat->lda, &mat->lda, x, &_One, &_DZero, y + c_start, &_One));
       else PetscCallBLAS("BLASgemv", BLASgemv_("T", &m, &n, &_DOne, v + c_start * mat->lda, &mat->lda, x, &_One, &_DZero, y + c_start, &_One));
-    } else {
-      PetscCallBLAS("BLASgemv", BLASgemv_("N", &m, &n, &_DOne, v + c_start * mat->lda, &mat->lda, x + c_start, &_One, &_DZero, y, &_One));
-    }
+    } else PetscCallBLAS("BLASgemv", BLASgemv_("N", &m, &n, &_DOne, v + c_start * mat->lda, &mat->lda, x + c_start, &_One, &_DZero, y, &_One));
     PetscCall(PetscLogFlops(2.0 * m * n - n));
   }
   PetscCall(VecRestoreArrayRead(xx, &x));
@@ -1100,9 +1082,7 @@ PETSC_INTERN PetscErrorCode MatMultAddColumnRangeKernel_SeqDense(Mat A, Vec xx, 
   if (trans == PETSC_TRUE) {
     if (herm == PETSC_TRUE) PetscCallBLAS("BLASgemv", BLASgemv_("C", &m, &n, &_DOne, v + c_start * mat->lda, &mat->lda, x, &_One, &_DOne, y + c_start, &_One));
     else PetscCallBLAS("BLASgemv", BLASgemv_("T", &m, &n, &_DOne, v + c_start * mat->lda, &mat->lda, x, &_One, &_DOne, y + c_start, &_One));
-  } else {
-    PetscCallBLAS("BLASgemv", BLASgemv_("N", &m, &n, &_DOne, v + c_start * mat->lda, &mat->lda, x + c_start, &_One, &_DOne, y, &_One));
-  }
+  } else PetscCallBLAS("BLASgemv", BLASgemv_("N", &m, &n, &_DOne, v + c_start * mat->lda, &mat->lda, x + c_start, &_One, &_DOne, y, &_One));
   PetscCall(VecRestoreArrayRead(xx, &x));
   PetscCall(VecRestoreArray(yy, &y));
   PetscCall(PetscLogFlops(2.0 * m * n));
@@ -1430,17 +1410,14 @@ static PetscErrorCode MatLoad_SeqDense(Mat newMat, PetscViewer viewer)
   PetscCall(PetscViewerSetUp(viewer));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
-  if (isbinary == PETSC_TRUE) {
-    PetscCall(MatLoad_Dense_Binary(newMat, viewer));
-  } else if (ishdf5 == PETSC_TRUE) {
+  if (isbinary == PETSC_TRUE) PetscCall(MatLoad_Dense_Binary(newMat, viewer));
+  else if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscCall(MatLoad_Dense_HDF5(newMat, viewer));
 #else
     SETERRQ(PetscObjectComm((PetscObject)newMat), PETSC_ERR_SUP, "HDF5 not supported in this build.\nPlease reconfigure using --download-hdf5");
 #endif
-  } else {
-    SETERRQ(PetscObjectComm((PetscObject)newMat), PETSC_ERR_SUP, "Viewer type %s not yet supported for reading %s matrices", ((PetscObject)viewer)->type_name, ((PetscObject)newMat)->type_name);
-  }
+  } else SETERRQ(PetscObjectComm((PetscObject)newMat), PETSC_ERR_SUP, "Viewer type %s not yet supported for reading %s matrices", ((PetscObject)viewer)->type_name, ((PetscObject)newMat)->type_name);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1456,19 +1433,15 @@ static PetscErrorCode MatView_SeqDense_ASCII(Mat A, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(MatDenseGetArrayRead(A, (const PetscScalar **)&av));
   PetscCall(PetscViewerGetFormat(viewer, &format));
-  if (format == PETSC_VIEWER_ASCII_INFO || format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
-    PetscFunctionReturn(PETSC_SUCCESS); /* do nothing for now */
-  } else if (format == PETSC_VIEWER_ASCII_COMMON) {
+  if (format == PETSC_VIEWER_ASCII_INFO || format == PETSC_VIEWER_ASCII_INFO_DETAIL) PetscFunctionReturn(PETSC_SUCCESS); /* do nothing for now */
+  else if (format == PETSC_VIEWER_ASCII_COMMON) {
     PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
     for (i = 0; i < A->rmap->n; i++) {
       v = av + i;
       PetscCall(PetscViewerASCIIPrintf(viewer, "row %" PetscInt_FMT ":", i));
       for (j = 0; j < A->cmap->n; j++) {
-        if (PetscDefined(USE_COMPLEX) && PetscRealPart(*v) != 0.0 && PetscImaginaryPart(*v) != 0.0) {
-          PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g + %g i) ", j, (double)PetscRealPart(*v), (double)PetscImaginaryPart(*v)));
-        } else if (PetscRealPart(*v)) {
-          PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g) ", j, (double)PetscRealPart(*v)));
-        }
+        if (PetscDefined(USE_COMPLEX) && PetscRealPart(*v) != 0.0 && PetscImaginaryPart(*v) != 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g + %g i) ", j, (double)PetscRealPart(*v), (double)PetscImaginaryPart(*v)));
+        else if (PetscRealPart(*v)) PetscCall(PetscViewerASCIIPrintf(viewer, " (%" PetscInt_FMT ", %g) ", j, (double)PetscRealPart(*v)));
         v += a->lda;
       }
       PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
@@ -1498,11 +1471,8 @@ static PetscErrorCode MatView_SeqDense_ASCII(Mat A, PetscViewer viewer)
     for (i = 0; i < A->rmap->n; i++) {
       v = av + i;
       for (j = 0; j < A->cmap->n; j++) {
-        if (allreal == PETSC_TRUE) {
-          PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e ", (double)PetscRealPart(*v)));
-        } else {
-          PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e + %18.16ei ", (double)PetscRealPart(*v), (double)PetscImaginaryPart(*v)));
-        }
+        if (allreal == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e ", (double)PetscRealPart(*v)));
+        else PetscCall(PetscViewerASCIIPrintf(viewer, "%18.16e + %18.16ei ", (double)PetscRealPart(*v), (double)PetscImaginaryPart(*v)));
         v += a->lda;
       }
       PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
@@ -2029,11 +1999,9 @@ PetscErrorCode MatZeroEntries_SeqDense(Mat A)
 
   PetscFunctionBegin;
   PetscCall(MatDenseGetArrayWrite(A, &v));
-  if (lda > m) {
+  if (lda > m)
     for (j = 0; j < n; j++) PetscCall(PetscArrayzero(v + PetscInt64Mult(j, lda), m));
-  } else {
-    PetscCall(PetscArrayzero(v, PetscInt64Mult(m, n)));
-  }
+  else PetscCall(PetscArrayzero(v, PetscInt64Mult(m, n)));
   PetscCall(MatDenseRestoreArrayWrite(A, &v));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2366,9 +2334,8 @@ PetscErrorCode MatDenseGetArrayAndMemType(Mat A, PetscScalar *array[], PetscMemT
     PetscErrorCode (*fptr)(Mat, PetscScalar **, PetscMemType *);
 
     PetscCall(PetscObjectQueryFunction((PetscObject)A, "MatDenseGetArrayAndMemType_C", &fptr));
-    if (fptr != NULL) {
-      PetscCall((*fptr)(A, array, mtype));
-    } else {
+    if (fptr != NULL) PetscCall((*fptr)(A, array, mtype));
+    else {
       PetscUseMethod(A, "MatDenseGetArray_C", (Mat, PetscScalar **), (A, array));
       if (mtype != NULL) *mtype = PETSC_MEMTYPE_HOST;
     }
@@ -2397,17 +2364,13 @@ PetscErrorCode MatDenseRestoreArrayAndMemType(Mat A, PetscScalar *array[])
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
   if (array != NULL) PetscAssertPointer(array, 2);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIDENSE, &isMPI));
-  if (isMPI == PETSC_TRUE) {
-    PetscCall(MatDenseRestoreArrayAndMemType(((Mat_MPIDense *)A->data)->A, array));
-  } else {
+  if (isMPI == PETSC_TRUE) PetscCall(MatDenseRestoreArrayAndMemType(((Mat_MPIDense *)A->data)->A, array));
+  else {
     PetscErrorCode (*fptr)(Mat, PetscScalar **);
 
     PetscCall(PetscObjectQueryFunction((PetscObject)A, "MatDenseRestoreArrayAndMemType_C", &fptr));
-    if (fptr != NULL) {
-      PetscCall((*fptr)(A, array));
-    } else {
-      PetscUseMethod(A, "MatDenseRestoreArray_C", (Mat, PetscScalar **), (A, array));
-    }
+    if (fptr != NULL) PetscCall((*fptr)(A, array));
+    else PetscUseMethod(A, "MatDenseRestoreArray_C", (Mat, PetscScalar **), (A, array));
     if (array != NULL) *array = NULL;
   }
   PetscCall(PetscObjectStateIncrease((PetscObject)A));
@@ -2450,9 +2413,8 @@ PetscErrorCode MatDenseGetArrayReadAndMemType(Mat A, const PetscScalar *array[],
     PetscErrorCode (*fptr)(Mat, const PetscScalar **, PetscMemType *);
 
     PetscCall(PetscObjectQueryFunction((PetscObject)A, "MatDenseGetArrayReadAndMemType_C", &fptr));
-    if (fptr != NULL) {
-      PetscCall((*fptr)(A, array, mtype));
-    } else {
+    if (fptr != NULL) PetscCall((*fptr)(A, array, mtype));
+    else {
       PetscUseMethod(A, "MatDenseGetArrayRead_C", (Mat, PetscScalar **), (A, (PetscScalar **)array));
       if (mtype != NULL) *mtype = PETSC_MEMTYPE_HOST;
     }
@@ -2481,17 +2443,13 @@ PetscErrorCode MatDenseRestoreArrayReadAndMemType(Mat A, const PetscScalar *arra
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
   if (array != NULL) PetscAssertPointer(array, 2);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIDENSE, &isMPI));
-  if (isMPI == PETSC_TRUE) {
-    PetscCall(MatDenseRestoreArrayReadAndMemType(((Mat_MPIDense *)A->data)->A, array));
-  } else {
+  if (isMPI == PETSC_TRUE) PetscCall(MatDenseRestoreArrayReadAndMemType(((Mat_MPIDense *)A->data)->A, array));
+  else {
     PetscErrorCode (*fptr)(Mat, const PetscScalar **);
 
     PetscCall(PetscObjectQueryFunction((PetscObject)A, "MatDenseRestoreArrayReadAndMemType_C", &fptr));
-    if (fptr != NULL) {
-      PetscCall((*fptr)(A, array));
-    } else {
-      PetscUseMethod(A, "MatDenseRestoreArrayRead_C", (Mat, PetscScalar **), (A, (PetscScalar **)array));
-    }
+    if (fptr != NULL) PetscCall((*fptr)(A, array));
+    else PetscUseMethod(A, "MatDenseRestoreArrayRead_C", (Mat, PetscScalar **), (A, (PetscScalar **)array));
     if (array != NULL) *array = NULL;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2527,15 +2485,13 @@ PetscErrorCode MatDenseGetArrayWriteAndMemType(Mat A, PetscScalar *array[], Pets
   PetscAssertPointer(array, 2);
   PetscCall(MatBindToCPU(A, PETSC_FALSE)); /* We want device matrices to always return device arrays, so we unbind the matrix if it is bound to CPU */
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIDENSE, &isMPI));
-  if (isMPI == PETSC_TRUE) {
-    PetscCall(MatDenseGetArrayWriteAndMemType(((Mat_MPIDense *)A->data)->A, array, mtype));
-  } else {
+  if (isMPI == PETSC_TRUE) PetscCall(MatDenseGetArrayWriteAndMemType(((Mat_MPIDense *)A->data)->A, array, mtype));
+  else {
     PetscErrorCode (*fptr)(Mat, PetscScalar **, PetscMemType *);
 
     PetscCall(PetscObjectQueryFunction((PetscObject)A, "MatDenseGetArrayWriteAndMemType_C", &fptr));
-    if (fptr != NULL) {
-      PetscCall((*fptr)(A, array, mtype));
-    } else {
+    if (fptr != NULL) PetscCall((*fptr)(A, array, mtype));
+    else {
       PetscUseMethod(A, "MatDenseGetArrayWrite_C", (Mat, PetscScalar **), (A, array));
       if (mtype != NULL) *mtype = PETSC_MEMTYPE_HOST;
     }
@@ -2564,17 +2520,13 @@ PetscErrorCode MatDenseRestoreArrayWriteAndMemType(Mat A, PetscScalar *array[])
   PetscValidHeaderSpecific(A, MAT_CLASSID, 1);
   if (array != NULL) PetscAssertPointer(array, 2);
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIDENSE, &isMPI));
-  if (isMPI == PETSC_TRUE) {
-    PetscCall(MatDenseRestoreArrayWriteAndMemType(((Mat_MPIDense *)A->data)->A, array));
-  } else {
+  if (isMPI == PETSC_TRUE) PetscCall(MatDenseRestoreArrayWriteAndMemType(((Mat_MPIDense *)A->data)->A, array));
+  else {
     PetscErrorCode (*fptr)(Mat, PetscScalar **);
 
     PetscCall(PetscObjectQueryFunction((PetscObject)A, "MatDenseRestoreArrayWriteAndMemType_C", &fptr));
-    if (fptr != NULL) {
-      PetscCall((*fptr)(A, array));
-    } else {
-      PetscUseMethod(A, "MatDenseRestoreArrayWrite_C", (Mat, PetscScalar **), (A, array));
-    }
+    if (fptr != NULL) PetscCall((*fptr)(A, array));
+    else PetscUseMethod(A, "MatDenseRestoreArrayWrite_C", (Mat, PetscScalar **), (A, array));
     if (array != NULL) *array = NULL;
   }
   PetscCall(PetscObjectStateIncrease((PetscObject)A));
@@ -3057,11 +3009,10 @@ PETSC_INTERN PetscErrorCode MatGetColumnReductions_SeqDense(Mat A, PetscInt type
     }
   } else SETERRQ(PetscObjectComm((PetscObject)A), PETSC_ERR_ARG_WRONG, "Unknown reduction type");
   PetscCall(MatDenseRestoreArrayRead(A, &a));
-  if (type == NORM_2) {
+  if (type == NORM_2)
     for (i = 0; i < n; i++) reductions[i] = PetscSqrtReal(reductions[i]);
-  } else if (type == REDUCTION_MEAN_REALPART || type == REDUCTION_MEAN_IMAGINARYPART) {
+  else if (type == REDUCTION_MEAN_REALPART || type == REDUCTION_MEAN_IMAGINARYPART)
     for (i = 0; i < n; i++) reductions[i] /= m;
-  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3373,11 +3324,8 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqDense_Elemental(Mat A, MatType newtype
   PetscCall(MatAssemblyEnd(mat_elemental, MAT_FINAL_ASSEMBLY));
   PetscCall(PetscFree3(v_colwise, rows, cols));
 
-  if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderReplace(A, &mat_elemental));
-  } else {
-    *newmat = mat_elemental;
-  }
+  if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, &mat_elemental));
+  else *newmat = mat_elemental;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 #endif
@@ -3533,9 +3481,7 @@ PetscErrorCode MatDenseGetSubMatrix_SeqDense(Mat A, PetscInt rbegin, PetscInt re
     /* A may be a MATSEQDENSECUDA or MATSEQDENSEHIP bound to the CPU, whose VecType is not valid for the MATSEQDENSE submatrix */
     PetscCall(PetscObjectTypeCompare((PetscObject)A, MATSEQDENSE, &flg));
     if (flg == PETSC_TRUE) PetscCall(MatSetVecType(a->cmat, A->defaultvectype));
-  } else {
-    PetscCall(MatDensePlaceArray(a->cmat, PetscSafePointerPlusOffset(a->v, rbegin + (size_t)cbegin * a->lda)));
-  }
+  } else PetscCall(MatDensePlaceArray(a->cmat, PetscSafePointerPlusOffset(a->v, rbegin + (size_t)cbegin * a->lda)));
   PetscCall(MatDenseSetLDA(a->cmat, a->lda));
   a->matinuse = cbegin + 1;
   *v          = a->cmat;

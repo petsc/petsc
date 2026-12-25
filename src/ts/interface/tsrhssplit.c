@@ -39,9 +39,8 @@ PetscErrorCode TSRHSSplitSetIS(TS ts, const char splitname[], IS is)
   PetscValidHeaderSpecific(is, IS_CLASSID, 3);
 
   PetscCall(PetscNew(&newsplit));
-  if (splitname != NULL) {
-    PetscCall(PetscStrallocpy(splitname, &newsplit->splitname));
-  } else {
+  if (splitname != NULL) PetscCall(PetscStrallocpy(splitname, &newsplit->splitname));
+  else {
     PetscCall(PetscMalloc1(8, &newsplit->splitname));
     PetscCall(PetscSNPrintf(newsplit->splitname, 7, "%" PetscInt_FMT, ts->num_rhs_splits));
   }

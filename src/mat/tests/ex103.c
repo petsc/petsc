@@ -44,11 +44,8 @@ int main(int argc, char **argv)
 
   for (i = 0; i < nrows; i++) {
     for (j = 0; j < ncols; j++) {
-      if (size == 1) {
-        v[i * ncols + j] = (PetscScalar)(i + j);
-      } else {
-        v[i * ncols + j] = (PetscScalar)rank + j * 0.1;
-      }
+      if (size == 1) v[i * ncols + j] = (PetscScalar)(i + j);
+      else v[i * ncols + j] = (PetscScalar)rank + j * 0.1;
     }
   }
   PetscCall(MatSetValues(A, nrows, rows, ncols, cols, v, INSERT_VALUES));

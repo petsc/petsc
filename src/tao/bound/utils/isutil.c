@@ -283,35 +283,20 @@ PetscErrorCode TaoEstimateActiveBounds(Vec X, Vec XL, Vec XU, Vec G, Vec S, Vec 
   PetscCallMPI(MPIU_Allreduce(&n_isi, &N_isi, 1, MPIU_INT, MPI_SUM, comm));
 
   /* Create index set for lower bounded variables */
-  if (N_isl > 0) {
-    PetscCall(ISCreateGeneral(comm, n_isl, isl, PETSC_OWN_POINTER, active_lower));
-  } else {
-    PetscCall(PetscFree(isl));
-  }
+  if (N_isl > 0) PetscCall(ISCreateGeneral(comm, n_isl, isl, PETSC_OWN_POINTER, active_lower));
+  else PetscCall(PetscFree(isl));
   /* Create index set for upper bounded variables */
-  if (N_isu > 0) {
-    PetscCall(ISCreateGeneral(comm, n_isu, isu, PETSC_OWN_POINTER, active_upper));
-  } else {
-    PetscCall(PetscFree(isu));
-  }
+  if (N_isu > 0) PetscCall(ISCreateGeneral(comm, n_isu, isu, PETSC_OWN_POINTER, active_upper));
+  else PetscCall(PetscFree(isu));
   /* Create index set for fixed variables */
-  if (N_isf > 0) {
-    PetscCall(ISCreateGeneral(comm, n_isf, isf, PETSC_OWN_POINTER, active_fixed));
-  } else {
-    PetscCall(PetscFree(isf));
-  }
+  if (N_isf > 0) PetscCall(ISCreateGeneral(comm, n_isf, isf, PETSC_OWN_POINTER, active_fixed));
+  else PetscCall(PetscFree(isf));
   /* Create index set for all actively bounded variables */
-  if (N_isa > 0) {
-    PetscCall(ISCreateGeneral(comm, n_isa, isa, PETSC_OWN_POINTER, active));
-  } else {
-    PetscCall(PetscFree(isa));
-  }
+  if (N_isa > 0) PetscCall(ISCreateGeneral(comm, n_isa, isa, PETSC_OWN_POINTER, active));
+  else PetscCall(PetscFree(isa));
   /* Create index set for all inactive variables */
-  if (N_isi > 0) {
-    PetscCall(ISCreateGeneral(comm, n_isi, isi, PETSC_OWN_POINTER, inactive));
-  } else {
-    PetscCall(PetscFree(isi));
-  }
+  if (N_isi > 0) PetscCall(ISCreateGeneral(comm, n_isi, isi, PETSC_OWN_POINTER, inactive));
+  else PetscCall(PetscFree(isi));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

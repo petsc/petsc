@@ -290,9 +290,8 @@ static PetscErrorCode DMDASubDomainDA_Private(DM dm, PetscInt *nlocal, DM **sdm)
   N = info.ym;
   P = info.zm;
 
-  if (dim == 1) {
-    m = size;
-  } else if (dim == 2) {
+  if (dim == 1) m = size;
+  else if (dim == 2) {
     m = (PetscInt)(0.5 + PetscSqrtReal(((PetscReal)M) * ((PetscReal)size) / ((PetscReal)N)));
     while (m > 0) {
       n = size / m;
@@ -329,9 +328,8 @@ static PetscErrorCode DMDASubDomainDA_Private(DM dm, PetscInt *nlocal, DM **sdm)
     for (j = 0; j < n; j++) {
       xs = info.xs;
       for (i = 0; i < m; i++) {
-        if (dim == 1) {
-          xm = M / m + ((M % m) > i);
-        } else if (dim == 2) {
+        if (dim == 1) xm = M / m + ((M % m) > i);
+        else if (dim == 2) {
           xm = M / m + ((M % m) > i);
           ym = N / n + ((N % n) > j);
         } else if (dim == 3) {
@@ -552,9 +550,8 @@ PetscErrorCode DMCreateDomainDecomposition_DA(DM dm, PetscInt *len, char ***name
   }
   PetscCall(DMDASubDomainIS_Private(dm, n, sdm, iis, ois));
   if (subdm != NULL) *subdm = sdm;
-  else {
+  else
     for (i = 0; i < n; i++) PetscCall(DMDestroy(&sdm[i]));
-  }
   if (len != NULL) *len = n;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

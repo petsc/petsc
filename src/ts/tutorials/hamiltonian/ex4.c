@@ -335,9 +335,7 @@ static PetscErrorCode SetupContext(DM dm, DM sw, AppCtx *ctx)
       PetscCall(PetscDrawCreate(comm, NULL, "Max Electric Field", 0, 0, 400, 300, &draw));
       PetscCall(PetscDrawSetSave(draw, "ex2_Efield"));
       PetscCall(PetscDrawSetFromOptions(draw));
-    } else {
-      PetscCall(PetscDrawOpenNull(comm, &draw));
-    }
+    } else PetscCall(PetscDrawOpenNull(comm, &draw));
     PetscCall(PetscDrawLGCreate(draw, 1, &ctx->drawlgE));
     PetscCall(PetscDrawDestroy(&draw));
     PetscCall(PetscDrawLGGetAxis(ctx->drawlgE, &axis));
@@ -1282,14 +1280,9 @@ static PetscErrorCode MonitorPositions_2D(TS ts, PetscInt step, PetscReal t, Vec
           speed = 0.;
           for (PetscInt d = 0; d < dim; ++d) speed += PetscSqr(v[p * dim + d]);
           speed = PetscSqrtReal(speed);
-          if (dim == 1) {
-            PetscCall(PetscDrawSPAddPointColorized(ctx->drawspX, &x[p * dim], &v[p * dim], &speed));
-          } else {
-            PetscCall(PetscDrawSPAddPointColorized(ctx->drawspX, &x[p * dim], &x[p * dim + 1], &speed));
-          }
-        } else if (s[p] == 1) {
-          PetscCall(PetscDrawSPAddPoint(ctx->drawspX, &x[p * dim], &v[p * dim]));
-        }
+          if (dim == 1) PetscCall(PetscDrawSPAddPointColorized(ctx->drawspX, &x[p * dim], &v[p * dim], &speed));
+          else PetscCall(PetscDrawSPAddPointColorized(ctx->drawspX, &x[p * dim], &x[p * dim + 1], &speed));
+        } else if (s[p] == 1) PetscCall(PetscDrawSPAddPoint(ctx->drawspX, &x[p * dim], &v[p * dim]));
       }
       PetscCall(DMSwarmSortRestorePointsPerCell(sw, c, &Npc, &pidx));
     }
@@ -2125,9 +2118,8 @@ static PetscErrorCode CreateSwarm(DM dm, AppCtx *ctx, DM *sw)
   PetscCall(DMSwarmSetCellDMActive(*sw, "space"));
   ctx->swarm = *sw;
   // TODO: This is redundant init since it is done in InitializeSolveAndSwarm, however DMSetUp() requires the local size be set
-  if (ctx->perturbed_weights == PETSC_TRUE) {
-    PetscCall(InitializeParticles_PerturbedWeights(*sw, ctx));
-  } else {
+  if (ctx->perturbed_weights == PETSC_TRUE) PetscCall(InitializeParticles_PerturbedWeights(*sw, ctx));
+  else {
     PetscCall(DMSwarmComputeLocalSizeFromOptions(*sw));
     PetscCall(DMSwarmInitializeCoordinates(*sw));
     PetscCall(DMSwarmInitializeVelocitiesFromOptions(*sw, v0));
@@ -2876,9 +2868,8 @@ static PetscErrorCode InitializeSolveAndSwarm(TS ts, PetscBool useInitial)
   PetscCall(DMGetDimension(sw, &dim));
   if (useInitial == PETSC_TRUE) {
     PetscReal v0[2] = {1., 0.};
-    if (ctx->perturbed_weights == PETSC_TRUE) {
-      PetscCall(InitializeParticles_PerturbedWeights(sw, ctx));
-    } else {
+    if (ctx->perturbed_weights == PETSC_TRUE) PetscCall(InitializeParticles_PerturbedWeights(sw, ctx));
+    else {
       PetscCall(DMSwarmComputeLocalSizeFromOptions(sw));
       PetscCall(DMSwarmInitializeCoordinates(sw));
       PetscCall(DMSwarmInitializeVelocitiesFromOptions(sw, v0));
@@ -2948,13 +2939,9 @@ static PetscErrorCode MigrateParticles(TS ts)
       PetscCall(VecGetArray(gv, &v));
       for (PetscInt p = 0; p < Np; ++p) {
         for (PetscInt d = 0; d < dim; ++d) {
-          if (pos[p * dim + d] < lower[d]) {
-            x[p * dim + d] = pos[p * dim + d] + (upper[d] - lower[d]);
-          } else if (pos[p * dim + d] > upper[d]) {
-            x[p * dim + d] = pos[p * dim + d] - (upper[d] - lower[d]);
-          } else {
-            x[p * dim + d] = pos[p * dim + d];
-          }
+          if (pos[p * dim + d] < lower[d]) x[p * dim + d] = pos[p * dim + d] + (upper[d] - lower[d]);
+          else if (pos[p * dim + d] > upper[d]) x[p * dim + d] = pos[p * dim + d] - (upper[d] - lower[d]);
+          else x[p * dim + d] = pos[p * dim + d];
           PetscCheck(x[p * dim + d] >= lower[d] && x[p * dim + d] <= upper[d], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "p: %" PetscInt_FMT "x[%" PetscInt_FMT "] %g", p, d, (double)x[p * dim + d]);
           v[p * dim + d] = mom[p * dim + d];
         }

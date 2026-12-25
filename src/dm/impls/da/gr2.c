@@ -283,9 +283,8 @@ static PetscErrorCode VecView_MPI_Draw_DA2d(Vec xin, PetscViewer viewer)
     }
     PetscCall(PetscInfo(da, "DMDA 2d contour plot min %g max %g\n", (double)zctx.min, (double)zctx.max));
 
-    if (useports == PETSC_TRUE) {
-      PetscCall(PetscDrawViewPortsSet(ports, i));
-    } else {
+    if (useports == PETSC_TRUE) PetscCall(PetscDrawViewPortsSet(ports, i));
+    else {
       const char *title;
       PetscCall(PetscViewerDrawGetDraw(viewer, i, &draw));
       PetscCall(DMDAGetFieldName(da, zctx.k, &title));
@@ -650,11 +649,9 @@ PetscErrorCode VecView_MPI_DA(Vec xin, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERGLVIS, &isglvis));
   if (isdraw == PETSC_TRUE) {
     PetscCall(DMDAGetInfo(da, &dim, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
-    if (dim == 1) {
-      PetscCall(VecView_MPI_Draw_DA1d(xin, viewer));
-    } else if (dim == 2) {
-      PetscCall(VecView_MPI_Draw_DA2d(xin, viewer));
-    } else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Cannot graphically view vector associated with this dimensional DMDA %" PetscInt_FMT, dim);
+    if (dim == 1) PetscCall(VecView_MPI_Draw_DA1d(xin, viewer));
+    else if (dim == 2) PetscCall(VecView_MPI_Draw_DA2d(xin, viewer));
+    else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Cannot graphically view vector associated with this dimensional DMDA %" PetscInt_FMT, dim);
   } else if (isvtk == PETSC_TRUE) { /* Duplicate the Vec */
     Vec Y;
     PetscCall(VecDuplicate(xin, &Y));
@@ -678,9 +675,8 @@ PetscErrorCode VecView_MPI_DA(Vec xin, PetscViewer viewer)
   } else if (ishdf5 == PETSC_TRUE) {
     PetscCall(VecView_MPI_HDF5_DA(xin, viewer));
 #endif
-  } else if (isglvis == PETSC_TRUE) {
-    PetscCall(VecView_GLVis(xin, viewer));
-  } else {
+  } else if (isglvis == PETSC_TRUE) PetscCall(VecView_GLVis(xin, viewer));
+  else {
 #if PetscDefined(HAVE_MPIIO)
     PetscBool isbinary, isMPIIO;
 

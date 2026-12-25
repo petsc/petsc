@@ -59,11 +59,9 @@ int main(int argc, char **args)
     PetscCall(VecDuplicate(x, &z2));
     PetscCall(PetscObjectSetName((PetscObject)z2, "Real space convolution"));
 
-    if (function == RANDOM) {
-      PetscCall(VecSetRandom(x, rdm));
-    } else if (function == CONSTANT) {
-      PetscCall(VecSet(x, 1.0));
-    } else if (function == TANH) {
+    if (function == RANDOM) PetscCall(VecSetRandom(x, rdm));
+    else if (function == CONSTANT) PetscCall(VecSet(x, 1.0));
+    else if (function == TANH) {
       PetscCall(VecGetArray(x, &a));
       for (i = 0; i < N; ++i) a[i] = tanh((i - N / 2.0) * (10.0 / N));
       PetscCall(VecRestoreArray(x, &a));

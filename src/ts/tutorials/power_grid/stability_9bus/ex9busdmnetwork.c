@@ -1015,9 +1015,8 @@ int main(int argc, char **argv)
           PetscCall(DMNetworkAddComponent(networkdm, i, componentkey[3], &exc[excj++], 3));
         }
       }
-      if (bus[i - vStart].nofload) {
+      if (bus[i - vStart].nofload)
         for (j = 0; j < bus[i - vStart].nofload; j++) PetscCall(DMNetworkAddComponent(networkdm, i, componentkey[4], &load[loadj++], 0));
-      }
     }
   }
 

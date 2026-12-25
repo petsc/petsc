@@ -959,11 +959,8 @@ void PETSCABORTWITHERR_Private(MPI_Comm, PetscErrorCode);
       if (PetscCIEnabledPortableErrorOutput == PETSC_TRUE && (size_ == PetscGlobalSize || petscabortmpifinalize == PETSC_TRUE) && (ierr) != PETSC_ERR_SIG) { \
         (void)MPI_Finalize(); \
         exit(0); \
-      } else if (PetscCIEnabledPortableErrorOutput == PETSC_TRUE && PetscGlobalSize == 1) { \
-        exit(0); \
-      } else { \
-        (void)MPI_Abort(comm, (PetscMPIInt)(ierr)); \
-      } \
+      } else if (PetscCIEnabledPortableErrorOutput == PETSC_TRUE && PetscGlobalSize == 1) exit(0); \
+      else (void)MPI_Abort(comm, (PetscMPIInt)(ierr)); \
     } while (0)
 #endif
 

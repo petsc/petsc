@@ -127,9 +127,8 @@ extern void PetscCheckCompatibleDeviceContexts(T, int, U, int);
       PetscCheck(pvdc_dctx_ != PetscDeviceContextDefault, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Argument #%d does not accept PetscDeviceContextDefault; pass a concrete PetscDeviceContext", pvdc_argno_); \
       PetscValidHeaderSpecific(pvdc_dctx_, PETSC_DEVICE_CONTEXT_CLASSID, pvdc_argno_); \
       PetscValidStreamType(pvdc_dctx_->streamType, pvdc_argno_); \
-      if (pvdc_dctx_->device != NULL) { \
-        PetscValidDevice(pvdc_dctx_->device, pvdc_argno_); \
-      } else { \
+      if (pvdc_dctx_->device != NULL) PetscValidDevice(pvdc_dctx_->device, pvdc_argno_); \
+      else { \
         PetscCheck(pvdc_dctx_->setup == PETSC_FALSE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, \
                    "Invalid PetscDeviceContext: Argument #%d; " \
                    "PetscDeviceContext is setup but has no PetscDevice", \

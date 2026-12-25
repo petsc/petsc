@@ -98,9 +98,7 @@ PetscErrorCode VecCompare(Vec a, Vec b)
   if (PetscAbsReal(min[0]) > 1.0e-10) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  ERROR: min(a-b) > 1.0e-10\n"));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  min(a-b) = %+1.10e\n", (double)PetscAbsReal(min[0])));
-  } else {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  min(a-b) < 1.0e-10\n"));
-  }
+  } else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  min(a-b) < 1.0e-10\n"));
   PetscCall(VecDestroy(&ref));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -198,9 +196,8 @@ int main(int argc, char **args)
   PetscFunctionBeginUser;
   PetscCall(PetscInitialize(&argc, &args, NULL, help));
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-usempiio", &usempiio, NULL));
-  if (usempiio == PETSC_FALSE) {
-    PetscCall(TestBinary());
-  } else {
+  if (usempiio == PETSC_FALSE) PetscCall(TestBinary());
+  else {
 #if PetscDefined(HAVE_MPIIO)
     PetscCall(TestBinaryMPIIO());
 #else

@@ -389,11 +389,10 @@ static inline PetscErrorCode PetscFEFreeInterpolateGradient_Static(PetscFE fe, c
         compGradient[d] += x[f] * realSpaceDer[d];
       }
     }
-    if (n != NULL) {
+    if (n != NULL)
       for (d = 0; d < dim; ++d) interpolant[fc] += compGradient[d] * n[d];
-    } else {
+    else
       for (d = 0; d < dim; ++d) interpolant[d] = compGradient[d];
-    }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

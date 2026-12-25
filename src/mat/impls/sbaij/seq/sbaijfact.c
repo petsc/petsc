@@ -201,11 +201,8 @@ static PetscErrorCode MatCholeskyFactorSymbolic_SeqSBAIJ_MSR(Mat F, Mat A, IS pe
 
   F->info.factor_mallocs   = reallocs;
   F->info.fill_ratio_given = f;
-  if (ai[mbs] != 0) {
-    F->info.fill_ratio_needed = ((PetscReal)iu[mbs]) / ((PetscReal)ai[mbs]);
-  } else {
-    F->info.fill_ratio_needed = 0.0;
-  }
+  if (ai[mbs] != 0) F->info.fill_ratio_needed = ((PetscReal)iu[mbs]) / ((PetscReal)ai[mbs]);
+  else F->info.fill_ratio_needed = 0.0;
   PetscCall(MatSeqSBAIJSetNumericFactorization_inplace(F, perm_identity));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -360,11 +357,8 @@ PetscErrorCode MatCholeskyFactorSymbolic_SeqSBAIJ(Mat fact, Mat A, IS perm, cons
 
   fact->info.factor_mallocs   = reallocs;
   fact->info.fill_ratio_given = fill;
-  if (ai[mbs] != 0) {
-    fact->info.fill_ratio_needed = ((PetscReal)ui[mbs]) / ai[mbs];
-  } else {
-    fact->info.fill_ratio_needed = 0.0;
-  }
+  if (ai[mbs] != 0) fact->info.fill_ratio_needed = ((PetscReal)ui[mbs]) / ai[mbs];
+  else fact->info.fill_ratio_needed = 0.0;
 #if PetscDefined(USE_INFO)
   if (ai[mbs] != 0) {
     PetscReal af = fact->info.fill_ratio_needed;
@@ -531,11 +525,8 @@ PetscErrorCode MatCholeskyFactorSymbolic_SeqSBAIJ_inplace(Mat fact, Mat A, IS pe
 
   fact->info.factor_mallocs   = reallocs;
   fact->info.fill_ratio_given = fill;
-  if (ai[mbs] != 0) {
-    fact->info.fill_ratio_needed = ((PetscReal)ui[mbs]) / ai[mbs];
-  } else {
-    fact->info.fill_ratio_needed = 0.0;
-  }
+  if (ai[mbs] != 0) fact->info.fill_ratio_needed = ((PetscReal)ui[mbs]) / ai[mbs];
+  else fact->info.fill_ratio_needed = 0.0;
 #if PetscDefined(USE_INFO)
   if (ai[mbs] != 0) {
     PetscReal af = fact->info.fill_ratio_needed;
@@ -1323,11 +1314,8 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_1_inplace(Mat C, Mat A, const M
 
   PetscCall(PetscLogFlops(C->rmap->N));
   if (sctx.nshift) {
-    if (info->shifttype == (PetscReal)MAT_SHIFT_NONZERO) {
-      PetscCall(PetscInfo(A, "number of shiftnz tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
-    } else if (info->shifttype == (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE) {
-      PetscCall(PetscInfo(A, "number of shiftpd tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
-    }
+    if (info->shifttype == (PetscReal)MAT_SHIFT_NONZERO) PetscCall(PetscInfo(A, "number of shiftnz tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
+    else if (info->shifttype == (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE) PetscCall(PetscInfo(A, "number of shiftpd tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1481,11 +1469,8 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_1_NaturalOrdering(Mat B, Mat A,
   if (sctx.nshift) {
     if (info->shifttype == (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE) {
       PetscCall(PetscInfo(A, "number of shift_pd tries %" PetscInt_FMT ", shift_amount %g, diagonal shifted up by %e fraction top_value %e\n", sctx.nshift, (double)sctx.shift_amount, (double)sctx.shift_fraction, (double)sctx.shift_top));
-    } else if (info->shifttype == (PetscReal)MAT_SHIFT_NONZERO) {
-      PetscCall(PetscInfo(A, "number of shift_nz tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
-    } else if (info->shifttype == (PetscReal)MAT_SHIFT_INBLOCKS) {
-      PetscCall(PetscInfo(A, "number of shift_inblocks applied %" PetscInt_FMT ", each shift_amount %g\n", sctx.nshift, (double)info->shiftamount));
-    }
+    } else if (info->shifttype == (PetscReal)MAT_SHIFT_NONZERO) PetscCall(PetscInfo(A, "number of shift_nz tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
+    else if (info->shifttype == (PetscReal)MAT_SHIFT_INBLOCKS) PetscCall(PetscInfo(A, "number of shift_inblocks applied %" PetscInt_FMT ", each shift_amount %g\n", sctx.nshift, (double)info->shiftamount));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1620,11 +1605,8 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_1_NaturalOrdering_inplace(Mat C
 
   PetscCall(PetscLogFlops(C->rmap->N));
   if (sctx.nshift) {
-    if (info->shifttype == (PetscReal)MAT_SHIFT_NONZERO) {
-      PetscCall(PetscInfo(A, "number of shiftnz tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
-    } else if (info->shifttype == (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE) {
-      PetscCall(PetscInfo(A, "number of shiftpd tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
-    }
+    if (info->shifttype == (PetscReal)MAT_SHIFT_NONZERO) PetscCall(PetscInfo(A, "number of shiftnz tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
+    else if (info->shifttype == (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE) PetscCall(PetscInfo(A, "number of shiftpd tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

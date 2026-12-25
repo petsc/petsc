@@ -22,11 +22,8 @@ int main(int argc, char **argv)
   PetscCall(VecCreate(PETSC_COMM_WORLD, &y));
   PetscCall(VecSetSizes(y, PETSC_DECIDE, N));
   PetscCall(VecSetFromOptions(y));
-  if (rank == 0) {
-    PetscCall(VecCreateSeq(PETSC_COMM_SELF, N, &x));
-  } else {
-    PetscCall(VecCreateSeq(PETSC_COMM_SELF, 0, &x));
-  }
+  if (rank == 0) PetscCall(VecCreateSeq(PETSC_COMM_SELF, N, &x));
+  else PetscCall(VecCreateSeq(PETSC_COMM_SELF, 0, &x));
 
   /* create two index sets */
   if (rank == 0) {

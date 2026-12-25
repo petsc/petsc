@@ -240,9 +240,9 @@ PetscErrorCode TSSetEventTolerances(TS ts, PetscReal tol, PetscReal vtol[])
   PetscCheck(ts->event != NULL, PetscObjectComm((PetscObject)ts), PETSC_ERR_USER, "Must set the events first by calling TSSetEventHandler()");
 
   event = ts->event;
-  if (vtol != NULL) {
+  if (vtol != NULL)
     for (PetscInt i = 0; i < event->nevents; i++) event->vtol[i] = vtol[i];
-  } else {
+  else {
     if (tol != (PetscReal)PETSC_CURRENT) {
       for (PetscInt i = 0; i < event->nevents; i++) event->vtol[i] = tol;
     }

@@ -47,15 +47,11 @@ static void f0_j_re(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscInt uO
   if (dim == 2) {
     if (x[1] > RE_CUT || x[1] < -RE_CUT) {                    /* simply a cutoff for REs. v_|| > 3 v(T_e) */
       *f0 = n_e * 2. * PETSC_PI * x[0] * x[1] * constants[0]; /* n * r * v_|| * q */
-    } else {
-      *f0 = 0;
-    }
+    } else *f0 = 0;
   } else {
     if (x[2] > RE_CUT || x[2] < -RE_CUT) { /* simply a cutoff for REs. v_|| > 3 v(T_e) */
       *f0 = n_e * x[2] * constants[0];
-    } else {
-      *f0 = 0;
-    }
+    } else *f0 = 0;
   }
 }
 
@@ -207,9 +203,8 @@ static PetscErrorCode testSpitzer(TS ts, Vec X, PetscInt stepi, PetscReal time, 
   PetscCall(DMCompositeRestoreAccessArray(pack, X, nDMs, NULL, XsubArray)); // read only
   PetscCall(PetscFree(XsubArray));
 
-  if (rectx->use_spitzer_eta == PETSC_TRUE) {
-    E = ctx->Ez = spit_eta * (rectx->j - J_re);
-  } else {
+  if (rectx->use_spitzer_eta == PETSC_TRUE) E = ctx->Ez = spit_eta * (rectx->j - J_re);
+  else {
     E        = ctx->Ez; /* keep real E */
     rectx->j = J;       /* cache */
   }
@@ -454,11 +449,8 @@ static PetscErrorCode Monitor(TS ts, PetscInt stepi, PetscReal time, Vec X, void
           nerrors++;
         }
       }
-      if (nerrors) {
-        PetscCall(PetscPrintf(PETSC_COMM_SELF, " ***** [%d] ERROR max %" PetscInt_FMT " errors\n", rank, nerrors));
-      } else {
-        PetscCall(PetscPrintf(PETSC_COMM_WORLD, "[%d] %" PetscInt_FMT ") batch consistency check OK\n", rank, grid));
-      }
+      if (nerrors) PetscCall(PetscPrintf(PETSC_COMM_SELF, " ***** [%d] ERROR max %" PetscInt_FMT " errors\n", rank, nerrors));
+      else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "[%d] %" PetscInt_FMT ") batch consistency check OK\n", rank, grid));
     }
   }
   rectx->idx = 0;

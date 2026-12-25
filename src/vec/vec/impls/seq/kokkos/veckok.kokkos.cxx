@@ -300,9 +300,7 @@ PetscErrorCode VecAXPY_SeqKokkos(Vec yin, PetscScalar alpha, Vec xin)
       PetscCall(VecRestoreKokkosView(yin, &yv));
       PetscCall(PetscLogGpuTimeEnd());
       PetscCall(PetscLogGpuFlops(2.0 * yin->map->n));
-    } else {
-      PetscCall(VecAXPY_Seq(yin, alpha, xin));
-    }
+    } else PetscCall(VecAXPY_Seq(yin, alpha, xin));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -688,9 +686,8 @@ PetscErrorCode VecScale_SeqKokkos(Vec xin, PetscScalar alpha)
   auto exec = PetscGetKokkosExecutionSpace();
 
   PetscFunctionBegin;
-  if (alpha == (PetscScalar)0.0) {
-    PetscCall(VecSet_SeqKokkos(xin, alpha));
-  } else if (alpha != (PetscScalar)1.0) {
+  if (alpha == (PetscScalar)0.0) PetscCall(VecSet_SeqKokkos(xin, alpha));
+  else if (alpha != (PetscScalar)1.0) {
     PetscScalarKokkosView xv;
 
     PetscCall(PetscLogGpuTimeBegin());
@@ -785,9 +782,8 @@ PetscErrorCode VecSwap_SeqKokkos(Vec xin, Vec yin)
 PetscErrorCode VecWAXPY_SeqKokkos(Vec win, PetscScalar alpha, Vec xin, Vec yin)
 {
   PetscFunctionBegin;
-  if (alpha == (PetscScalar)0.0) {
-    PetscCall(VecCopy_SeqKokkos(yin, win));
-  } else {
+  if (alpha == (PetscScalar)0.0) PetscCall(VecCopy_SeqKokkos(yin, win));
+  else {
     ConstPetscScalarKokkosView xv, yv;
     PetscScalarKokkosView      wv;
 
@@ -973,16 +969,10 @@ PetscErrorCode VecAXPBY_SeqKokkos(Vec yin, PetscScalar alpha, PetscScalar beta, 
     PetscCall(VecRestoreKokkosView(xin, &xv));
     PetscCall(VecRestoreKokkosView(yin, &yv));
     PetscCall(PetscLogGpuTimeEnd());
-    if (alpha == (PetscScalar)0.0 || beta == (PetscScalar)0.0) {
-      PetscCall(PetscLogGpuFlops(xin->map->n));
-    } else if (beta == (PetscScalar)1.0 || alpha == (PetscScalar)1.0) {
-      PetscCall(PetscLogGpuFlops(2.0 * xin->map->n));
-    } else {
-      PetscCall(PetscLogGpuFlops(3.0 * xin->map->n));
-    }
-  } else {
-    PetscCall(VecAXPBY_Seq(yin, alpha, beta, xin));
-  }
+    if (alpha == (PetscScalar)0.0 || beta == (PetscScalar)0.0) PetscCall(PetscLogGpuFlops(xin->map->n));
+    else if (beta == (PetscScalar)1.0 || alpha == (PetscScalar)1.0) PetscCall(PetscLogGpuFlops(2.0 * xin->map->n));
+    else PetscCall(PetscLogGpuFlops(3.0 * xin->map->n));
+  } else PetscCall(VecAXPBY_Seq(yin, alpha, beta, xin));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1005,9 +995,7 @@ PetscErrorCode VecAXPBYPCZ_SeqKokkos(Vec zin, PetscScalar alpha, PetscScalar bet
     } else {
       PetscCallCXX(Kokkos::parallel_for(policy, KOKKOS_LAMBDA(const PetscInt &i) { zv(i) = alpha * xv(i) + beta * yv(i); }));
     }
-  } else {
-    PetscCallCXX(KokkosBlas::update(PetscGetKokkosExecutionSpace(), alpha, xv, beta, yv, gamma, zv));
-  }
+  } else PetscCallCXX(KokkosBlas::update(PetscGetKokkosExecutionSpace(), alpha, xv, beta, yv, gamma, zv));
   PetscCall(VecRestoreKokkosView(xin, &xv));
   PetscCall(VecRestoreKokkosView(yin, &yv));
   PetscCall(VecRestoreKokkosView(zin, &zv));
@@ -1828,9 +1816,7 @@ static PetscErrorCode VecSetValuesCOO_SeqKokkos(Vec x, const PetscScalar v[], In
   if (PetscMemTypeHost(memtype) == PETSC_TRUE) { /* If user gave v[] in host, we might need to copy it to device if any */
     PetscCallCXX(vv = Kokkos::create_mirror_view_and_copy(DefaultMemorySpace(), ConstPetscScalarKokkosViewHost(v, vecseq->coo_n)));
     PetscCall(PetscLogCpuToGpu(vecseq->coo_n * sizeof(PetscScalar)));
-  } else {
-    PetscCallCXX(vv = ConstPetscScalarKokkosView(v, vecseq->coo_n)); /* Directly use v[]'s memory */
-  }
+  } else PetscCallCXX(vv = ConstPetscScalarKokkosView(v, vecseq->coo_n)); /* Directly use v[]'s memory */
 
   if (imode == INSERT_VALUES) PetscCall(VecGetKokkosViewWrite(x, &xv)); /* write vector */
   else PetscCall(VecGetKokkosView(x, &xv));                             /* read & write vector */

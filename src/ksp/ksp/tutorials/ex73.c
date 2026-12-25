@@ -360,9 +360,7 @@ PetscErrorCode DMCreateMatrix_ShellDA(DM dm, Mat *A)
       PetscCall(MatNullSpaceCreate(comm, PETSC_TRUE, 0, NULL, &nullspace));
       PetscCall(MatSetNullSpace(*A, nullspace));
       PetscCall(MatNullSpaceDestroy(&nullspace));
-    } else {
-      PetscCall(PetscPrintf(comm, "[size %" PetscInt_FMT "] DMCreateMatrix_ShellDA: operator already has a nullspace\n", (PetscInt)size));
-    }
+    } else PetscCall(PetscPrintf(comm, "[size %" PetscInt_FMT "] DMCreateMatrix_ShellDA: operator already has a nullspace\n", (PetscInt)size));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -509,11 +507,9 @@ PetscErrorCode DMFieldScatter_ShellDA(DM dmf_shell, Vec x, ScatterMode mode, DM 
   PetscFunctionBeginUser;
   PetscCall(DMShellGetContext(dmf_shell, &dmf));
   if (dmc_shell != NULL) PetscCall(DMShellGetContext(dmc_shell, &dmc));
-  if (mode == SCATTER_FORWARD) {
-    PetscCall(DMShellDAFieldScatter_Forward(dmf, x, dmc, xc));
-  } else if (mode == SCATTER_REVERSE) {
-    PetscCall(DMShellDAFieldScatter_Reverse(dmf, x, dmc, xc));
-  } else SETERRQ(PetscObjectComm((PetscObject)dmf_shell), PETSC_ERR_SUP, "Only mode = SCATTER_FORWARD, SCATTER_REVERSE supported");
+  if (mode == SCATTER_FORWARD) PetscCall(DMShellDAFieldScatter_Forward(dmf, x, dmc, xc));
+  else if (mode == SCATTER_REVERSE) PetscCall(DMShellDAFieldScatter_Reverse(dmf, x, dmc, xc));
+  else SETERRQ(PetscObjectComm((PetscObject)dmf_shell), PETSC_ERR_SUP, "Only mode = SCATTER_FORWARD, SCATTER_REVERSE supported");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -524,9 +520,8 @@ PetscErrorCode DMStateScatter_ShellDA(DM dmf_shell, ScatterMode mode, DM dmc_she
   PetscFunctionBeginUser;
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dmf_shell), &size_f));
   if (dmc_shell != NULL) PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)dmc_shell), &size_c));
-  if (mode == SCATTER_FORWARD) {
-    PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dmf_shell), "User supplied state scatter (fine [size %d]-> coarse [size %d])\n", (int)size_f, (int)size_c));
-  } else if (mode == SCATTER_REVERSE) {
+  if (mode == SCATTER_FORWARD) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dmf_shell), "User supplied state scatter (fine [size %d]-> coarse [size %d])\n", (int)size_f, (int)size_c));
+  else if (mode == SCATTER_REVERSE) {
   } else SETERRQ(PetscObjectComm((PetscObject)dmf_shell), PETSC_ERR_SUP, "Only mode = SCATTER_FORWARD, SCATTER_REVERSE supported");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -542,9 +537,7 @@ PetscErrorCode DMShellCreate_ShellDA(DM da, DM *dms)
     PetscCall(DMShellSetCreateMatrix(*dms, DMCreateMatrix_ShellDA));
     PetscCall(DMShellSetCoarsen(*dms, DMCoarsen_ShellDA));
     PetscCall(DMShellSetCreateInterpolation(*dms, DMCreateInterpolation_ShellDA));
-  } else {
-    *dms = NULL;
-  }
+  } else *dms = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -743,9 +736,8 @@ PetscErrorCode HierarchyCreate(PetscInt *_nd, PetscInt *_nref, MPI_Comm **_cl, D
 
   if (_nd != NULL) *_nd = ndecomps;
   if (_nref != NULL) *_nref = levelrefs;
-  if (_cl != NULL) {
-    *_cl = commlist;
-  } else {
+  if (_cl != NULL) *_cl = commlist;
+  else {
     for (k = 0; k < ndecomps; k++) {
       if (commlist[k] != MPI_COMM_NULL) PetscCall(PetscCommDestroy(&commlist[k]));
     }
@@ -971,11 +963,8 @@ PetscErrorCode ComputeRHS_DMDA(DM da, Vec b, PetscCtx ctx)
 PetscErrorCode ComputeRho(PetscInt i, PetscInt j, PetscInt mx, PetscInt my, PetscReal centerRho, PetscReal *rho)
 {
   PetscFunctionBeginUser;
-  if ((i > mx / 3.0) && (i < 2.0 * mx / 3.0) && (j > my / 3.0) && (j < 2.0 * my / 3.0)) {
-    *rho = centerRho;
-  } else {
-    *rho = 1.0;
-  }
+  if ((i > mx / 3.0) && (i < 2.0 * mx / 3.0) && (j > my / 3.0) && (j < 2.0 * my / 3.0)) *rho = centerRho;
+  else *rho = 1.0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

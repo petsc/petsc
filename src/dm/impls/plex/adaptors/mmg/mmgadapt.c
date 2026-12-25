@@ -122,9 +122,8 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Mmg_Plex(DM dm, Vec vertexMetric, DMLa
 
   /* Get cell tags */
   PetscCall(PetscCalloc2(numVertices, &verTags, numCells, &cellTags));
-  if (rgLabel != NULL) {
+  if (rgLabel != NULL)
     for (c = cStart; c < cEnd; ++c) PetscCall(DMLabelGetValue(rgLabel, c, &cellTags[c]));
-  }
 
   /* Get metric */
   PetscCall(VecViewFromOptions(vertexMetric, NULL, "-adapt_metric_view"));
@@ -139,9 +138,7 @@ PETSC_EXTERN PetscErrorCode DMAdaptMetric_Mmg_Plex(DM dm, Vec vertexMetric, DMLa
             if (uniform == PETSC_TRUE) metric[Neq * v + k] = PetscRealPart(met[0]);
             else metric[Neq * v + k] = PetscRealPart(met[v]);
           } else metric[Neq * v + k] = 0.0;
-        } else {
-          metric[Neq * v + k] = PetscRealPart(met[dim * dim * v + dim * i + j]);
-        }
+        } else metric[Neq * v + k] = PetscRealPart(met[dim * dim * v + dim * i + j]);
         k++;
       }
     }

@@ -373,9 +373,8 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
     PetscCall(PetscInfo(snes, "Using Krylov convergence test SNESTRDC_KSPConverged_Private\n"));
   }
 
-  if (snes->vec_func_init_set == PETSC_FALSE) {
-    PetscCall(SNESComputeFunction(snes, X, F)); /* F(X) */
-  } else snes->vec_func_init_set = PETSC_FALSE;
+  if (snes->vec_func_init_set == PETSC_FALSE) PetscCall(SNESComputeFunction(snes, X, F)); /* F(X) */
+  else snes->vec_func_init_set = PETSC_FALSE;
 
   PetscCall(VecNorm(F, NORM_2, &fnorm)); /* fnorm <- || F || */
   SNESCheckFunctionDomainError(snes, fnorm);
@@ -423,11 +422,8 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
         PetscCall(VecStrideScale(X, j, 1.0 / inorms[j]));
       }
       PetscCall(VecNorm(X, NORM_2, &xnorm));
-      if (i == 0) {
-        delta = neP->delta0 * xnorm;
-      } else {
-        delta = neP->delta * xnorm;
-      }
+      if (i == 0) delta = neP->delta0 * xnorm;
+      else delta = neP->delta * xnorm;
       deltaM = neP->deltaM * xnorm;
       PetscCall(MatDiagonalScale(jac, NULL, W));
     }
@@ -445,11 +441,8 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
         PetscCall(MatMult(jac, GradF, W));
         PetscCall(VecDotRealPart(W, W, &gTBg));     /* completes GradF^T J^T J GradF */
         PetscCall(VecNorm(GradF, NORM_2, &gfnorm)); /* grad f norm <- || grad f || */
-        if (gTBg <= 0.0) {
-          auk = PETSC_MAX_REAL;
-        } else {
-          auk = PetscSqr(gfnorm) / gTBg;
-        }
+        if (gTBg <= 0.0) auk = PETSC_MAX_REAL;
+        else auk = PetscSqr(gfnorm) / gTBg;
         auk = PetscMin(delta / gfnorm, auk);
         PetscCall(VecCopy(GradF, YCtmp));           /* this could be improved */
         PetscCall(VecScale(YCtmp, auk));            /* YCtmp, Cauchy solution*/
@@ -518,11 +511,8 @@ static PetscErrorCode SNESSolve_NEWTONTRDC(SNES snes)
       if (f0 == mp) rho = 0.0;
       else rho = (f0 - g) / (f0 - mp); /* actual improvement over predicted improvement */
 
-      if (rho < neP->eta2) {
-        delta *= neP->t1; /* shrink the region */
-      } else if (rho > neP->eta3) {
-        delta = PetscMin(neP->t2 * delta, deltaM); /* expand the region, but not greater than deltaM */
-      }
+      if (rho < neP->eta2) delta *= neP->t1;                               /* shrink the region */
+      else if (rho > neP->eta3) delta = PetscMin(neP->t2 * delta, deltaM); /* expand the region, but not greater than deltaM */
 
       neP->delta = delta;
       if (rho >= neP->eta1) {

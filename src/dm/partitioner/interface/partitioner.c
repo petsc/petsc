@@ -141,9 +141,8 @@ static PetscErrorCode PetscPartitionerGetDefaultType(MPI_Comm comm, const char *
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(comm, &size));
-  if (size == 1) {
-    *defaultType = PETSCPARTITIONERSIMPLE;
-  } else {
+  if (size == 1) *defaultType = PETSCPARTITIONERSIMPLE;
+  else {
 #if PetscDefined(HAVE_PARMETIS)
     *defaultType = PETSCPARTITIONERPARMETIS;
 #elif PetscDefined(HAVE_PTSCOTCH)

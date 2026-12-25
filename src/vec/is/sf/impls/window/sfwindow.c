@@ -481,11 +481,8 @@ static PetscErrorCode PetscSFGetWindow(PetscSF sf, MPI_Datatype unit, void *root
        not asking to start an epoch or it does not have an already started
        epoch, and (3) if it is the right size */
     if (link->inuse == PETSC_FALSE && (epoch == PETSC_FALSE || link->epoch == PETSC_FALSE) && bytes == (MPI_Aint)link->bytes) {
-      if (w->flavor == PETSCSF_WINDOW_FLAVOR_DYNAMIC) {
-        PetscCall(PetscSFWindowAttach(sf, link, rootdata, wsize));
-      } else {
-        update = PETSC_TRUE;
-      }
+      if (w->flavor == PETSCSF_WINDOW_FLAVOR_DYNAMIC) PetscCall(PetscSFWindowAttach(sf, link, rootdata, wsize));
+      else update = PETSC_TRUE;
       link->rootdata = rootdata;
       link->leafdata = leafdata;
       PetscCall(PetscInfo(sf, "Reusing window %" PETSC_INTPTR_T_FMT " of flavor %d for comm %" PETSC_INTPTR_T_FMT "\n", (PETSC_INTPTR_T)link->win, link->flavor, (PETSC_INTPTR_T)wcomm));
@@ -972,9 +969,7 @@ static PetscErrorCode PetscSFView_Window(PetscSF sf, PetscViewer viewer)
           PetscCheck(flag, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Missing key %s", key);
           PetscCall(PetscViewerASCIIPrintf(viewer, "      %s = %s\n", key, value));
         }
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "    current info=MPI_INFO_NULL\n"));
-      }
+      } else PetscCall(PetscViewerASCIIPrintf(viewer, "    current info=MPI_INFO_NULL\n"));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);

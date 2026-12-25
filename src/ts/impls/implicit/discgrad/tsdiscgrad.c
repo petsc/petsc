@@ -467,19 +467,13 @@ static PetscErrorCode SNESTSFormFunction_DiscGrad(SNES snes, Vec x, Vec y, TS ts
     /* Adding Extra Gonzalez Term */
     PetscCall(VecDot(Xdiff, G, &Gp));
     PetscCall(VecNorm(Xdiff, NORM_2, &norm));
-    if (norm < PETSC_SQRT_MACHINE_EPSILON) {
-      Gp = 0;
-    } else {
-      /* Gp = (1/|xn+1 - xn|^2) * (F(xn+1) - F(xn) - Gp) */
-      Gp = (F - F0 - Gp) / PetscSqr(norm);
-    }
+    if (norm < PETSC_SQRT_MACHINE_EPSILON) Gp = 0;
+    else /* Gp = (1/|xn+1 - xn|^2) * (F(xn+1) - F(xn) - Gp) */ Gp = (F - F0 - Gp) / PetscSqr(norm);
     PetscCall(VecAXPY(G, Gp, Xdiff));
   } else if (dg->discgrad == TS_DG_NONE) {
     PetscCheck(dg->Gfunc != NULL, comm, PETSC_ERR_ARG_WRONGSTATE, "Gfunc is not set, call TSDiscGradSetFormulation()");
     PetscCall((*dg->Gfunc)(ts, dg->stage_time, x, G, dg->funcCtx));
-  } else {
-    SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "DG type not supported.");
-  }
+  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "DG type not supported.");
   PetscCall(MatMult(S, G, SgF)); /* Xdot = S*gradF */
 
   PetscCall(PetscObjectSetName((PetscObject)G, "G"));

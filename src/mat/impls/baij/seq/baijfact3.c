@@ -274,11 +274,8 @@ PetscErrorCode MatLUFactorSymbolic_SeqBAIJ(Mat B, Mat A, IS isrow, IS iscol, con
   B->info.factor_mallocs   = reallocs;
   B->info.fill_ratio_given = f;
 
-  if (ai[n] != 0) {
-    B->info.fill_ratio_needed = ((PetscReal)(bdiag[0] + 1)) / ((PetscReal)ai[n]);
-  } else {
-    B->info.fill_ratio_needed = 0.0;
-  }
+  if (ai[n] != 0) B->info.fill_ratio_needed = ((PetscReal)(bdiag[0] + 1)) / ((PetscReal)ai[n]);
+  else B->info.fill_ratio_needed = 0.0;
 #if PetscDefined(USE_INFO)
   if (ai[n] != 0) {
     PetscReal af = B->info.fill_ratio_needed;

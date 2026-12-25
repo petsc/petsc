@@ -67,11 +67,8 @@ inline PetscErrorCode CUPMEventPool<T, flags>::deallocate(cupmEvent_t *in_event)
   PetscAssertPointer(in_event, 1);
   event = std::exchange(*in_event, cupmEvent_t{});
   if (event != nullptr) {
-    if (this->registered()) {
-      PetscCallCXX(pool_.push(std::move(event)));
-    } else {
-      PetscCallCUPM(cupmEventDestroy(event));
-    }
+    if (this->registered()) PetscCallCXX(pool_.push(std::move(event)));
+    else PetscCallCUPM(cupmEventDestroy(event));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

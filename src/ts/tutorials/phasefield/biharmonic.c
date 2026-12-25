@@ -618,11 +618,8 @@ PetscErrorCode MyMonitor(TS ts, PetscInt step, PetscReal time, Vec U, void *ptr)
         yy_netforce = yy[3];
       }
     }
-    if (ctx->netforce == PETSC_TRUE) {
-      PetscCall(PetscDrawLGAddPoint(lg, &xx_netforce, &yy_netforce));
-    } else {
-      PetscCall(PetscDrawLGAddPoint(lg, xx, yy));
-    }
+    if (ctx->netforce == PETSC_TRUE) PetscCall(PetscDrawLGAddPoint(lg, &xx_netforce, &yy_netforce));
+    else PetscCall(PetscDrawLGAddPoint(lg, xx, yy));
     x += hx;
     /*if (max > 7200150000.0) */
     /* printf("max very big when i = %d\n",i); */

@@ -30,11 +30,8 @@
     a              = *a_p; \
     a->num_entries = 0; \
     a->max_entries = max_init; \
-    if (constructor != NULL) { \
-      PetscCall(PetscMalloc1(max_init, &a->array)); \
-    } else { \
-      PetscCall(PetscCalloc1(max_init, &a->array)); \
-    } \
+    if (constructor != NULL) PetscCall(PetscMalloc1(max_init, &a->array)); \
+    else PetscCall(PetscCalloc1(max_init, &a->array)); \
     PetscFunctionReturn(PETSC_SUCCESS); \
   } \
   static inline PETSC_UNUSED PetscErrorCode PetscLog##Container##Destroy(PetscLog##Container *a_p) \
@@ -61,11 +58,8 @@
       int    rem_size        = PetscMax(0, new_size - 1); \
       Entry *new_array; \
       while (rem_size >>= 1) new_max_entries *= 2; \
-      if (constructor != NULL) { \
-        PetscCall(PetscMalloc1(new_max_entries, &new_array)); \
-      } else { \
-        PetscCall(PetscCalloc1(new_max_entries, &new_array)); \
-      } \
+      if (constructor != NULL) PetscCall(PetscMalloc1(new_max_entries, &new_array)); \
+      else PetscCall(PetscCalloc1(new_max_entries, &new_array)); \
       PetscCall(PetscArraycpy(new_array, a->array, a->num_entries)); \
       PetscCall(PetscFree(a->array)); \
       a->array       = new_array; \

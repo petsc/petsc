@@ -129,11 +129,8 @@ static PetscErrorCode PetscFEOpenCLGenerateIntegrationCode(PetscFE fem, char **s
       for (c = 0; c < N_c; ++c) {
         PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "(%s%d)(", &count, numeric_str, dim));
         for (d = 0; d < dim; ++d) {
-          if (d > 0) {
-            PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, ", %g", &count, T->T[1][((p * N_b + b) * dim + d) * N_c + c]));
-          } else {
-            PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "%g", &count, T->T[1][((p * N_b + b) * dim + d) * N_c + c]));
-          }
+          if (d > 0) PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, ", %g", &count, T->T[1][((p * N_b + b) * dim + d) * N_c + c]));
+          else PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "%g", &count, T->T[1][((p * N_b + b) * dim + d) * N_c + c]));
         }
         PetscCallSTR(PetscSNPrintfCount(string_tail, end_of_buffer - string_tail, "),\n", &count));
       }
@@ -604,15 +601,11 @@ static PetscErrorCode PetscFEIntegrateResidual_OpenCL(PetscDS prob, PetscFormKey
         for (d = 0; d < dim * dim; ++d) f_invJ[c * dim * dim + d] = (float)cgeom->invJ[c * dim * dim + d];
         for (b = 0; b < N_bt; ++b) f_coeff[c * N_bt + b] = (float)coefficients[c * N_bt + b];
       }
-      if (coefficientsAux != NULL) { /* Assume P0 */
+      if (coefficientsAux != NULL) /* Assume P0 */
         for (c = 0; c < Ne; ++c) f_coeffAux[c] = (float)coefficientsAux[c];
-      }
       oclCoeff = (void *)f_coeff;
-      if (coefficientsAux != NULL) {
-        oclCoeffAux = (void *)f_coeffAux;
-      } else {
-        oclCoeffAux = NULL;
-      }
+      if (coefficientsAux != NULL) oclCoeffAux = (void *)f_coeffAux;
+      else oclCoeffAux = NULL;
       oclInvJ = (void *)f_invJ;
       oclDetJ = (void *)f_detJ;
     } break;
@@ -625,15 +618,11 @@ static PetscErrorCode PetscFEIntegrateResidual_OpenCL(PetscDS prob, PetscFormKey
         for (d = 0; d < dim * dim; ++d) d_invJ[c * dim * dim + d] = (double)cgeom->invJ[c * dim * dim + d];
         for (b = 0; b < N_bt; ++b) d_coeff[c * N_bt + b] = (double)coefficients[c * N_bt + b];
       }
-      if (coefficientsAux != NULL) { /* Assume P0 */
+      if (coefficientsAux != NULL) /* Assume P0 */
         for (c = 0; c < Ne; ++c) d_coeffAux[c] = (double)coefficientsAux[c];
-      }
       oclCoeff = (void *)d_coeff;
-      if (coefficientsAux != NULL) {
-        oclCoeffAux = (void *)d_coeffAux;
-      } else {
-        oclCoeffAux = NULL;
-      }
+      if (coefficientsAux != NULL) oclCoeffAux = (void *)d_coeffAux;
+      else oclCoeffAux = NULL;
       oclInvJ = (void *)d_invJ;
       oclDetJ = (void *)d_detJ;
     } break;
@@ -654,11 +643,8 @@ static PetscErrorCode PetscFEIntegrateResidual_OpenCL(PetscDS prob, PetscFormKey
     oclDetJ     = (void *)r_detJ;
   }
   o_coefficients = clCreateBuffer(ocl->ctx_id, CL_MEM_READ_ONLY | CL_MEM_COPY_HOST_PTR, Ne * N_bt * realSize, oclCoeff, &err);
-  if (coefficientsAux != NULL) {
-    o_coefficientsAux = clCreateBuffer(ocl->ctx_id, CL_MEM_READ_ONLY | CL_MEM_COPY_HOST_PTR, Ne * realSize, oclCoeffAux, &err);
-  } else {
-    o_coefficientsAux = clCreateBuffer(ocl->ctx_id, CL_MEM_READ_ONLY, Ne * realSize, oclCoeffAux, &err);
-  }
+  if (coefficientsAux != NULL) o_coefficientsAux = clCreateBuffer(ocl->ctx_id, CL_MEM_READ_ONLY | CL_MEM_COPY_HOST_PTR, Ne * realSize, oclCoeffAux, &err);
+  else o_coefficientsAux = clCreateBuffer(ocl->ctx_id, CL_MEM_READ_ONLY, Ne * realSize, oclCoeffAux, &err);
   o_jacobianInverses     = clCreateBuffer(ocl->ctx_id, CL_MEM_READ_ONLY | CL_MEM_COPY_HOST_PTR, Ne * dim * dim * realSize, oclInvJ, &err);
   o_jacobianDeterminants = clCreateBuffer(ocl->ctx_id, CL_MEM_READ_ONLY | CL_MEM_COPY_HOST_PTR, Ne * realSize, oclDetJ, &err);
   o_elemVec              = clCreateBuffer(ocl->ctx_id, CL_MEM_WRITE_ONLY, Ne * N_bt * realSize, NULL, &err);

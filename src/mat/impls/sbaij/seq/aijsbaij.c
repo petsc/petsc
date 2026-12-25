@@ -109,11 +109,8 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqSBAIJ_SeqAIJ(Mat A, MatType newtype, M
   PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
 
-  if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderReplace(A, &B));
-  } else {
-    *newmat = B;
-  }
+  if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, &B));
+  else *newmat = B;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -184,9 +181,7 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqSBAIJ(Mat A, MatType newtype, M
       if (adiag[i] == ai[i + 1]) {               /* missing diagonal */
         rowlengths[i] = (ai[i + 1] - ai[i]) + 1; /* allocate some extra space */
         miss          = PETSC_TRUE;
-      } else {
-        rowlengths[i] = (ai[i + 1] - adiag[i]);
-      }
+      } else rowlengths[i] = (ai[i + 1] - adiag[i]);
     }
   } else PetscCall(MatConvert_SeqAIJ_SeqSBAIJ_Preallocate(A, &rowlengths));
   if (reuse != MAT_REUSE_MATRIX) {

@@ -411,9 +411,8 @@ PetscErrorCode VecTaggerComputeIS(VecTagger tagger, Vec vec, IS is[], PetscBool 
   PetscCall(VecGetLocalSize(vec, &vls));
   PetscCall(VecTaggerGetBlockSize(tagger, &tbs));
   PetscCheck(vls % tbs == 0, PetscObjectComm((PetscObject)tagger), PETSC_ERR_ARG_INCOMP, "vec local size %" PetscInt_FMT " is not a multiple of tagger block size %" PetscInt_FMT, vls, tbs);
-  if (tagger->ops->computeis != NULL) {
-    PetscUseTypeMethod(tagger, computeis, vec, is, listed);
-  } else if (listed != NULL) *listed = PETSC_FALSE;
+  if (tagger->ops->computeis != NULL) PetscUseTypeMethod(tagger, computeis, vec, is, listed);
+  else if (listed != NULL) *listed = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -23,15 +23,10 @@ static PetscErrorCode MatView_MPIAIJ_PtAP(Mat A, PetscViewer viewer)
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_INFO || format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
-      if (ptap->algType == 0) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "using scalable MatPtAP() implementation\n"));
-      } else if (ptap->algType == 1) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "using nonscalable MatPtAP() implementation\n"));
-      } else if (ptap->algType == 2) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "using allatonce MatPtAP() implementation\n"));
-      } else if (ptap->algType == 3) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "using merged allatonce MatPtAP() implementation\n"));
-      }
+      if (ptap->algType == 0) PetscCall(PetscViewerASCIIPrintf(viewer, "using scalable MatPtAP() implementation\n"));
+      else if (ptap->algType == 1) PetscCall(PetscViewerASCIIPrintf(viewer, "using nonscalable MatPtAP() implementation\n"));
+      else if (ptap->algType == 2) PetscCall(PetscViewerASCIIPrintf(viewer, "using allatonce MatPtAP() implementation\n"));
+      else if (ptap->algType == 3) PetscCall(PetscViewerASCIIPrintf(viewer, "using merged allatonce MatPtAP() implementation\n"));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -181,9 +176,7 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, Mat C)
       cols += ncols;
       vals += ncols;
     }
-  } else {
-    PetscCall(MatSetValues_MPIAIJ_CopyFromCSRFormat(C, c_seq->j, c_seq->i, c_seq->a));
-  }
+  } else PetscCall(MatSetValues_MPIAIJ_CopyFromCSRFormat(C, c_seq->j, c_seq->i, c_seq->a));
   PetscCall(ISGlobalToLocalMappingApply(ptap->ltog, IS_GTOLM_DROP, c_seq->i[C_loc->rmap->n], c_seq->j, &nout, c_seq->j));
   PetscCheck(c_seq->i[C_loc->rmap->n] == nout, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Incorrect mapping %" PetscInt_FMT " != %" PetscInt_FMT, c_seq->i[C_loc->rmap->n], nout);
 
@@ -282,11 +275,8 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ_scalable(Mat A, Mat P, PetscReal fi
   PetscCall(PetscLLCondensedCreate_Scalable(Crmax, &lnk));
 
   /* Initial FreeSpace size is fill*(nnz(A) + nnz(P)) */
-  if (ao != NULL) {
-    PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, PetscIntSumTruncate(ad->i[am], PetscIntSumTruncate(ao->i[am], p_loc->i[pm]))), &free_space));
-  } else {
-    PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, PetscIntSumTruncate(ad->i[am], p_loc->i[pm])), &free_space));
-  }
+  if (ao != NULL) PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, PetscIntSumTruncate(ad->i[am], PetscIntSumTruncate(ao->i[am], p_loc->i[pm]))), &free_space));
+  else PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, PetscIntSumTruncate(ad->i[am], p_loc->i[pm])), &free_space));
   current_space = free_space;
   nspacedouble  = 0;
 
@@ -609,11 +599,8 @@ static inline PetscErrorCode MatPtAPSymbolicComputeOneRowOfAP_private(Mat A, Mat
       p_othcols = p_oth->j + pi[row];
       for (col = 0; col < pnz; col++) {
         column = p_othcols[col] * dof + offset;
-        if (column >= pcstart && column < pcend) {
-          PetscCall(PetscHSetIAdd(dht, column));
-        } else {
-          PetscCall(PetscHSetIAdd(oht, column));
-        }
+        if (column >= pcstart && column < pcend) PetscCall(PetscHSetIAdd(dht, column));
+        else PetscCall(PetscHSetIAdd(oht, column));
       }
     }
   } /* end if (ao) */
@@ -1185,11 +1172,8 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce(Mat A, Mat P, PetscInt d
     for (j = 0; j < nzi; j++) {
       col = rdj[j];
       /* diag part */
-      if (col >= pcstart && col < pcend) {
-        PetscCall(PetscHSetIAdd(hta[i], col));
-      } else { /* off-diagonal */
-        PetscCall(PetscHSetIAdd(hto[i], col));
-      }
+      if (col >= pcstart && col < pcend) PetscCall(PetscHSetIAdd(hta[i], col));
+      else PetscCall(PetscHSetIAdd(hto[i], col)); // off-diagonal
     }
     PetscCall(PetscHSetIGetSize(hta[i], &htsize));
     dnz[i] = htsize;
@@ -1442,11 +1426,8 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIXAIJ_allatonce_merged(Mat A, Mat P, Pet
     for (j = 0; j < nzi; j++) {
       col = rdj[j];
       /* diagonal part */
-      if (col >= pcstart && col < pcend) {
-        PetscCall(PetscHSetIAdd(htd[i], col));
-      } else { /* off-diagonal */
-        PetscCall(PetscHSetIAdd(hto[i], col));
-      }
+      if (col >= pcstart && col < pcend) PetscCall(PetscHSetIAdd(htd[i], col));
+      else PetscCall(PetscHSetIAdd(hto[i], col)); // off-diagonal
     }
     PetscCall(PetscHSetIGetSize(htd[i], &htsize));
     dnz[i] = htsize;
@@ -1569,11 +1550,8 @@ PetscErrorCode MatPtAPSymbolic_MPIAIJ_MPIAIJ(Mat A, Mat P, PetscReal fill, Mat C
   PetscCall(PetscLLCondensedCreate(Crmax, pN, &lnk, &lnkbt));
 
   /* Initial FreeSpace size is fill*(nnz(A) + nnz(P)) */
-  if (ao != NULL) {
-    PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, PetscIntSumTruncate(ad->i[am], PetscIntSumTruncate(ao->i[am], p_loc->i[pm]))), &free_space));
-  } else {
-    PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, PetscIntSumTruncate(ad->i[am], p_loc->i[pm])), &free_space));
-  }
+  if (ao != NULL) PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, PetscIntSumTruncate(ad->i[am], PetscIntSumTruncate(ao->i[am], p_loc->i[pm]))), &free_space));
+  else PetscCall(PetscFreeSpaceGet(PetscRealIntMultTruncate(fill, PetscIntSumTruncate(ad->i[am], p_loc->i[pm])), &free_space));
   current_space = free_space;
   nspacedouble  = 0;
 
@@ -1947,9 +1925,7 @@ PetscErrorCode MatPtAPNumeric_MPIAIJ_MPIAIJ(Mat A, Mat P, Mat C)
       cols = PetscSafePointerPlusOffset(cols, ncols);
       vals += ncols;
     }
-  } else {
-    PetscCall(MatSetValues_MPIAIJ_CopyFromCSRFormat(C, c_seq->j, c_seq->i, vals));
-  }
+  } else PetscCall(MatSetValues_MPIAIJ_CopyFromCSRFormat(C, c_seq->j, c_seq->i, vals));
   PetscCall(MatSeqAIJRestoreArrayRead(C_loc, &array));
 
   /* Co -> C, off-processor part */

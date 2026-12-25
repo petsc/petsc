@@ -421,12 +421,10 @@ static PetscErrorCode MatDestroy_BlockMat(Mat mat)
   PetscCall(VecDestroy(&bmat->left));
   PetscCall(VecDestroy(&bmat->middle));
   PetscCall(VecDestroy(&bmat->workb));
-  if (bmat->diags != NULL) {
+  if (bmat->diags != NULL)
     for (i = 0; i < mat->rmap->n / mat->rmap->bs; i++) PetscCall(MatDestroy(&bmat->diags[i]));
-  }
-  if (bmat->a != NULL) {
+  if (bmat->a != NULL)
     for (i = 0; i < bmat->nz; i++) PetscCall(MatDestroy(&bmat->a[i]));
-  }
   PetscCall(MatSeqXAIJFreeAIJ(mat, (PetscScalar **)&bmat->a, &bmat->j, &bmat->i));
   PetscCall(PetscFree(mat->data));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -648,9 +646,7 @@ static PetscErrorCode MatSetOption_BlockMat(Mat A, MatOption opt, PetscBool flg)
   if (opt == MAT_SYMMETRIC && flg == PETSC_TRUE) {
     A->ops->sor  = MatSOR_BlockMat_Symmetric;
     A->ops->mult = MatMult_BlockMat_Symmetric;
-  } else {
-    PetscCall(PetscInfo(A, "Unused matrix option %s\n", MatOptions[opt]));
-  }
+  } else PetscCall(PetscInfo(A, "Unused matrix option %s\n", MatOptions[opt]));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

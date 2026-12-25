@@ -128,9 +128,8 @@ PetscErrorCode PetscCommSplitReductionBegin(MPI_Comm comm)
 
     PetscCall(PetscLogEventBegin(VEC_ReduceBegin, 0, 0, 0, 0));
     PetscCallMPI(MPI_Comm_size(sr->comm, &size));
-    if (size == 1) {
-      PetscCall(PetscArraycpy(gvalues, lvalues, numops));
-    } else {
+    if (size == 1) PetscCall(PetscArraycpy(gvalues, lvalues, numops));
+    else {
       /* determine if all reductions are sum, max, or min */
       for (PetscMPIInt i = 0; i < numops; i++) {
         if (reducetype[i] == PETSC_SR_REDUCE_MAX) max_flg = 1;
@@ -148,18 +147,13 @@ PetscErrorCode PetscCommSplitReductionBegin(MPI_Comm comm)
         PetscCallMPI(MPIU_Iallreduce(sr->lvalues_mix, sr->gvalues_mix, numops, MPIU_SCALAR_INT, PetscSplitReduction_Op, comm, &sr->request));
       } else if (max_flg) { /* Compute max of real and imag parts separately, presumably only the real part is used */
         PetscCallMPI(MPIU_Iallreduce(lvalues, gvalues, cmul * numops, MPIU_REAL, MPIU_MAX, comm, &sr->request));
-      } else if (min_flg) {
-        PetscCallMPI(MPIU_Iallreduce(lvalues, gvalues, cmul * numops, MPIU_REAL, MPIU_MIN, comm, &sr->request));
-      } else {
-        PetscCallMPI(MPIU_Iallreduce(lvalues, gvalues, numops, MPIU_SCALAR, MPIU_SUM, comm, &sr->request));
-      }
+      } else if (min_flg) PetscCallMPI(MPIU_Iallreduce(lvalues, gvalues, cmul * numops, MPIU_REAL, MPIU_MIN, comm, &sr->request));
+      else PetscCallMPI(MPIU_Iallreduce(lvalues, gvalues, numops, MPIU_SCALAR, MPIU_SUM, comm, &sr->request));
     }
     sr->state     = STATE_PENDING;
     sr->numopsend = 0;
     PetscCall(PetscLogEventEnd(VEC_ReduceBegin, 0, 0, 0, 0));
-  } else {
-    PetscCall(PetscSplitReductionApply(sr));
-  }
+  } else PetscCall(PetscSplitReductionApply(sr));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -203,9 +197,8 @@ static PetscErrorCode PetscSplitReductionApply(PetscSplitReduction *sr)
   PetscCheck(sr->numopsend <= 0, PETSC_COMM_SELF, PETSC_ERR_ORDER, "Cannot call this after VecxxxEnd() has been called");
   PetscCall(PetscLogEventBegin(VEC_ReduceCommunication, 0, 0, 0, 0));
   PetscCallMPI(MPI_Comm_size(sr->comm, &size));
-  if (size == 1) {
-    PetscCall(PetscArraycpy(gvalues, lvalues, numops));
-  } else {
+  if (size == 1) PetscCall(PetscArraycpy(gvalues, lvalues, numops));
+  else {
     /* determine if all reductions are sum, max, or min */
     for (PetscMPIInt i = 0; i < numops; i++) {
       if (reducetype[i] == PETSC_SR_REDUCE_MAX) max_flg = 1;
@@ -223,11 +216,8 @@ static PetscErrorCode PetscSplitReductionApply(PetscSplitReduction *sr)
       for (PetscMPIInt i = 0; i < numops; i++) sr->gvalues[i] = sr->gvalues_mix[i].v;
     } else if (max_flg) { /* Compute max of real and imag parts separately, presumably only the real part is used */
       PetscCallMPI(MPIU_Allreduce(lvalues, gvalues, cmul * numops, MPIU_REAL, MPIU_MAX, comm));
-    } else if (min_flg) {
-      PetscCallMPI(MPIU_Allreduce(lvalues, gvalues, cmul * numops, MPIU_REAL, MPIU_MIN, comm));
-    } else {
-      PetscCallMPI(MPIU_Allreduce(lvalues, gvalues, numops, MPIU_SCALAR, MPIU_SUM, comm));
-    }
+    } else if (min_flg) PetscCallMPI(MPIU_Allreduce(lvalues, gvalues, cmul * numops, MPIU_REAL, MPIU_MIN, comm));
+    else PetscCallMPI(MPIU_Allreduce(lvalues, gvalues, numops, MPIU_SCALAR, MPIU_SUM, comm));
   }
   sr->state     = STATE_END;
   sr->numopsend = 0;

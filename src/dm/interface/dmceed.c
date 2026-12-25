@@ -467,9 +467,7 @@ PetscErrorCode DMCeedComputeInfo(DM dm, DMCeed sd)
       PetscCall(DMPlexGetSupportSize(dm, indices[p], &Ns));
       if (Ns == 2) ++NfInt;
     }
-  } else {
-    indices = NULL;
-  }
+  } else indices = NULL;
 
   PetscInt infoOffset = 0;
 

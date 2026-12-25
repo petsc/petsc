@@ -74,11 +74,8 @@ PetscErrorCode SNESVIComputeFunction(SNES snes, Vec X, Vec phi, void *functx)
       phi_arr[i] = -Phi(u[i] - x_arr[i], -f_arr[i]);
     } else if (PetscRealPart(u[i]) >= PETSC_INFINITY) { /* lower bound on variable only */
       phi_arr[i] = Phi(x_arr[i] - l[i], f_arr[i]);
-    } else if (l[i] == u[i]) {
-      phi_arr[i] = l[i] - x_arr[i];
-    } else { /* both bounds on variable */
-      phi_arr[i] = Phi(x_arr[i] - l[i], -Phi(u[i] - x_arr[i], -f_arr[i]));
-    }
+    } else if (l[i] == u[i]) phi_arr[i] = l[i] - x_arr[i];
+    else phi_arr[i] = Phi(x_arr[i] - l[i], -Phi(u[i] - x_arr[i], -f_arr[i])); // both bounds on variable
   }
 
   PetscCall(VecRestoreArrayRead(X, &x_arr));

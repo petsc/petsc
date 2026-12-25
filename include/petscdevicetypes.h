@@ -567,21 +567,15 @@ PETSC_NODISCARD static inline PetscDeviceCopyMode PetscOffloadMaskToDeviceCopyMo
   PetscAssertAbort(dest != PETSC_OFFLOAD_UNALLOCATED, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot copy to unallocated");
   PetscAssertAbort(src != PETSC_OFFLOAD_UNALLOCATED, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot copy from unallocated");
 
-  if (PetscOffloadDevice(dest) == PETSC_TRUE) {
-    mode = PetscOffloadHost(src) == PETSC_TRUE ? PETSC_DEVICE_COPY_HTOD : PETSC_DEVICE_COPY_DTOD;
-  } else {
-    mode = PetscOffloadHost(src) == PETSC_TRUE ? PETSC_DEVICE_COPY_HTOH : PETSC_DEVICE_COPY_DTOH;
-  }
+  if (PetscOffloadDevice(dest) == PETSC_TRUE) mode = PetscOffloadHost(src) == PETSC_TRUE ? PETSC_DEVICE_COPY_HTOD : PETSC_DEVICE_COPY_DTOD;
+  else mode = PetscOffloadHost(src) == PETSC_TRUE ? PETSC_DEVICE_COPY_HTOH : PETSC_DEVICE_COPY_DTOH;
   PetscFunctionReturn(mode);
 }
 
 PETSC_NODISCARD static inline PETSC_CONSTEXPR_14 PetscDeviceCopyMode PetscMemTypeToDeviceCopyMode(PetscMemType dest, PetscMemType src)
 {
-  if (PetscMemTypeHost(dest) == PETSC_TRUE) {
-    return PetscMemTypeHost(src) == PETSC_TRUE ? PETSC_DEVICE_COPY_HTOH : PETSC_DEVICE_COPY_DTOH;
-  } else {
-    return PetscMemTypeDevice(src) == PETSC_TRUE ? PETSC_DEVICE_COPY_DTOD : PETSC_DEVICE_COPY_HTOD;
-  }
+  if (PetscMemTypeHost(dest) == PETSC_TRUE) return PetscMemTypeHost(src) == PETSC_TRUE ? PETSC_DEVICE_COPY_HTOH : PETSC_DEVICE_COPY_DTOH;
+  else return PetscMemTypeDevice(src) == PETSC_TRUE ? PETSC_DEVICE_COPY_DTOD : PETSC_DEVICE_COPY_HTOD;
 }
 
 /*E

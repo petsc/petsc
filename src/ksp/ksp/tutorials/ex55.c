@@ -167,9 +167,8 @@ int main(int argc, char **args)
         for (ii = 0; ii < 8; ii++) {
           for (jj = 0; jj < 8; jj++) DD[ii][jj] = alpha * DD1[ii][jj];
         }
-        if (j > 0) {
-          PetscCall(MatSetValuesBlocked(Amat, 4, idx, 4, idx, (const PetscScalar *)DD, ADD_VALUES));
-        } else {
+        if (j > 0) PetscCall(MatSetValuesBlocked(Amat, 4, idx, 4, idx, (const PetscScalar *)DD, ADD_VALUES));
+        else {
           /* a BC */
           for (ii = 0; ii < 8; ii++) {
             for (jj = 0; jj < 8; jj++) DD[ii][jj] = alpha * DD2[ii][jj];

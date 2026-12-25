@@ -147,23 +147,14 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
 
     /* Take away 'Q' for verbose output */
 #if PetscDefined(HAVE_EGADS)
-    if (mesh->tetgenRadiusEdgeBound > 0.) {
-      PetscCall(PetscSNPrintf(args, sizeof(args), "pYq%.2f/%.0fezQY", (double)mesh->tetgenRadiusEdgeBound, (double)mesh->tetgenDihedralBound));
-    } else {
-      PetscCall(PetscStrncpy(args, "pYqezQY", sizeof(args)));
-    }
+    if (mesh->tetgenRadiusEdgeBound > 0.) PetscCall(PetscSNPrintf(args, sizeof(args), "pYq%.2f/%.0fezQY", (double)mesh->tetgenRadiusEdgeBound, (double)mesh->tetgenDihedralBound));
+    else PetscCall(PetscStrncpy(args, "pYqezQY", sizeof(args)));
 #else
-    if (mesh->tetgenRadiusEdgeBound > 0.) {
-      PetscCall(PetscSNPrintf(args, sizeof(args), "pq%.2f/%.0fezQ", (double)mesh->tetgenRadiusEdgeBound, (double)mesh->tetgenDihedralBound));
-    } else {
-      PetscCall(PetscStrncpy(args, "pqezQ", sizeof(args)));
-    }
+    if (mesh->tetgenRadiusEdgeBound > 0.) PetscCall(PetscSNPrintf(args, sizeof(args), "pq%.2f/%.0fezQ", (double)mesh->tetgenRadiusEdgeBound, (double)mesh->tetgenDihedralBound));
+    else PetscCall(PetscStrncpy(args, "pqezQ", sizeof(args)));
 #endif
-    if (mesh->tetgenOpts != nullptr) {
-      ::tetrahedralize(mesh->tetgenOpts, &in, &out);
-    } else {
-      ::tetrahedralize(args, &in, &out);
-    }
+    if (mesh->tetgenOpts != nullptr) ::tetrahedralize(mesh->tetgenOpts, &in, &out);
+    else ::tetrahedralize(args, &in, &out);
   }
   {
     const PetscInt numCorners  = 4;
@@ -172,17 +163,15 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
     PetscReal     *meshCoords  = nullptr;
     PetscInt      *cells       = nullptr;
 
-    if (sizeof(PetscReal) == sizeof(out.pointlist[0])) {
-      meshCoords = (PetscReal *)out.pointlist;
-    } else {
+    if (sizeof(PetscReal) == sizeof(out.pointlist[0])) meshCoords = (PetscReal *)out.pointlist;
+    else {
       PetscInt i;
 
       meshCoords = new PetscReal[dim * numVertices];
       for (i = 0; i < dim * numVertices; ++i) meshCoords[i] = (PetscReal)out.pointlist[i];
     }
-    if (sizeof(PetscInt) == sizeof(out.tetrahedronlist[0])) {
-      cells = (PetscInt *)out.tetrahedronlist;
-    } else {
+    if (sizeof(PetscInt) == sizeof(out.tetrahedronlist[0])) cells = (PetscInt *)out.tetrahedronlist;
+    else {
       PetscInt i;
 
       cells = new PetscInt[numCells * numCorners];
@@ -282,9 +271,7 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Tetgen(DM boundary, PetscBool interpo
         for (b = 0; b < Nb; ++b) {
           if (islite == PETSC_TRUE) {
             if (EGlite_inTopology(bodies[b], centroid) == EGADS_SUCCESS) break;
-          } else {
-            if (EG_inTopology(bodies[b], centroid) == EGADS_SUCCESS) break;
-          }
+          } else if (EG_inTopology(bodies[b], centroid) == EGADS_SUCCESS) break;
         }
         if (b < Nb) {
           PetscInt  cval    = b, eVal, fVal;
@@ -451,17 +438,15 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Tetgen(DM dm, double *maxVolumes, DM *d
     PetscInt      *cells       = nullptr;
     PetscBool      interpolate = isInterpolated == DMPLEX_INTERPOLATED_FULL ? PETSC_TRUE : PETSC_FALSE;
 
-    if (sizeof(PetscReal) == sizeof(out.pointlist[0])) {
-      meshCoords = (PetscReal *)out.pointlist;
-    } else {
+    if (sizeof(PetscReal) == sizeof(out.pointlist[0])) meshCoords = (PetscReal *)out.pointlist;
+    else {
       PetscInt i;
 
       meshCoords = new PetscReal[dim * numVertices];
       for (i = 0; i < dim * numVertices; ++i) meshCoords[i] = (PetscReal)out.pointlist[i];
     }
-    if (sizeof(PetscInt) == sizeof(out.tetrahedronlist[0])) {
-      cells = (PetscInt *)out.tetrahedronlist;
-    } else {
+    if (sizeof(PetscInt) == sizeof(out.tetrahedronlist[0])) cells = (PetscInt *)out.tetrahedronlist;
+    else {
       PetscInt i;
 
       cells = new PetscInt[numCells * numCorners];
@@ -561,9 +546,7 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Tetgen(DM dm, double *maxVolumes, DM *d
         for (b = 0; b < Nb; ++b) {
           if (islite == PETSC_TRUE) {
             if (EGlite_inTopology(bodies[b], centroid) == EGADS_SUCCESS) break;
-          } else {
-            if (EG_inTopology(bodies[b], centroid) == EGADS_SUCCESS) break;
-          }
+          } else if (EG_inTopology(bodies[b], centroid) == EGADS_SUCCESS) break;
         }
         if (b < Nb) {
           PetscInt  cval    = b, eVal, fVal;

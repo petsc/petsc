@@ -23,9 +23,7 @@ PETSC_INTERN PetscErrorCode MatGetOrdering_ND(Mat mat, MatOrderingType type, IS 
   if (B != NULL) {
     PetscCall(MatRestoreRowIJ(B, 1, PETSC_TRUE, PETSC_TRUE, NULL, &ia, &ja, &done));
     PetscCall(MatDestroy(&B));
-  } else {
-    PetscCall(MatRestoreRowIJ(mat, 1, PETSC_TRUE, PETSC_TRUE, NULL, &ia, &ja, &done));
-  }
+  } else PetscCall(MatRestoreRowIJ(mat, 1, PETSC_TRUE, PETSC_TRUE, NULL, &ia, &ja, &done));
 
   /* shift because Sparsepack indices start at one */
   for (i = 0; i < nrow; i++) perm[i]--;

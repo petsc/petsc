@@ -149,9 +149,7 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqSBAIJ_4_NaturalOrdering(Mat C, Mat A,
     if (pivotinblocks == PETSC_TRUE) {
       PetscCall(PetscKernel_A_gets_inverse_A_4(diag, shift, allowzeropivot, &zeropivotdetected));
       if (zeropivotdetected == PETSC_TRUE) C->factorerrortype = MAT_FACTOR_NUMERIC_ZEROPIVOT;
-    } else {
-      PetscCall(PetscKernel_A_gets_inverse_A_4_nopivot(diag));
-    }
+    } else PetscCall(PetscKernel_A_gets_inverse_A_4_nopivot(diag));
 
     jmin = bi[k];
     jmax = bi[k + 1];

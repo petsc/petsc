@@ -192,9 +192,8 @@ PetscErrorCode PetscPartitionerShellSetPartition(PetscPartitioner part, PetscInt
   PetscCall(ISDestroy(&p->partition));
   PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)part), &p->section));
   PetscCall(PetscSectionSetChart(p->section, 0, size));
-  if (sizes != NULL) {
+  if (sizes != NULL)
     for (PetscInt proc = 0; proc < size; ++proc) PetscCall(PetscSectionSetDof(p->section, proc, sizes[proc]));
-  }
   PetscCall(PetscSectionSetUp(p->section));
   PetscCall(PetscSectionGetStorageSize(p->section, &numPoints));
   PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)part), numPoints, points, PETSC_COPY_VALUES, &p->partition));

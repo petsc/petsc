@@ -77,9 +77,8 @@ static PetscErrorCode PCGAMGCreateLevel_GAMG(PC pc, Mat Amat_fine, PetscInt cr_b
 
   /* set 'ncrs' (nodes), 'ncrs_eq' (equations)*/
   PetscCall(MatGetLocalSize(Pold, NULL, &ncrs_eq));
-  if (pc_gamg->data_cell_rows > 0) {
-    ncrs = pc_gamg->data_sz / pc_gamg->data_cell_cols / pc_gamg->data_cell_rows;
-  } else {
+  if (pc_gamg->data_cell_rows > 0) ncrs = pc_gamg->data_sz / pc_gamg->data_cell_cols / pc_gamg->data_cell_rows;
+  else {
     PetscInt bs;
     PetscCall(MatGetBlockSizes(Pold, NULL, &bs));
     ncrs = ncrs_eq / bs;
@@ -204,9 +203,8 @@ static PetscErrorCode PCGAMGCreateLevel_GAMG(PC pc, Mat Amat_fine, PetscInt cr_b
       PetscCall(PetscLogEventBegin(petsc_gamg_setup_events[GAMG_REPART], 0, 0, 0, 0));
       PetscCall(PetscInfo(pc, "%s: Repartition: size (active): %d --> %d, %" PetscInt_FMT " local equations, using %s process layout\n", ((PetscObject)pc)->prefix, *a_nactive_proc, new_size, ncrs_eq, (pc_gamg->layout_type == PCGAMG_LAYOUT_COMPACT) ? "compact" : "spread"));
       /* get 'adj' */
-      if (cr_bs == 1) {
-        PetscCall(MatConvert(Cmat, MATMPIADJ, MAT_INITIAL_MATRIX, &adj));
-      } else {
+      if (cr_bs == 1) PetscCall(MatConvert(Cmat, MATMPIADJ, MAT_INITIAL_MATRIX, &adj));
+      else {
         /* make a scalar matrix to partition (no Stokes here) */
         Mat                tMat;
         PetscInt           Istart_crs, Iend_crs, ncols, jj, Ii;
@@ -584,11 +582,8 @@ static PetscErrorCode PCSetUp_GAMG(PC pc)
             if (B->product->A == dB && B->product->B == mglevels[level + 1]->interpolate) reuse = MAT_REUSE_MATRIX;
           }
           if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatDestroy(&mglevels[level]->A));
-          if (reuse == MAT_REUSE_MATRIX) {
-            PetscCall(PetscInfo(pc, "%s: RAP after initial setup, reuse matrix level %" PetscInt_FMT "\n", ((PetscObject)pc)->prefix, level));
-          } else {
-            PetscCall(PetscInfo(pc, "%s: RAP after initial setup, with repartitioning (new matrix) level %" PetscInt_FMT "\n", ((PetscObject)pc)->prefix, level));
-          }
+          if (reuse == MAT_REUSE_MATRIX) PetscCall(PetscInfo(pc, "%s: RAP after initial setup, reuse matrix level %" PetscInt_FMT "\n", ((PetscObject)pc)->prefix, level));
+          else PetscCall(PetscInfo(pc, "%s: RAP after initial setup, with repartitioning (new matrix) level %" PetscInt_FMT "\n", ((PetscObject)pc)->prefix, level));
           PetscCall(PetscLogEventBegin(petsc_gamg_setup_matmat_events[gl][1], 0, 0, 0, 0));
           PetscCall(MatPtAP(dB, mglevels[level + 1]->interpolate, reuse, PETSC_DETERMINE, &B));
           PetscCall(PetscLogEventEnd(petsc_gamg_setup_matmat_events[gl][1], 0, 0, 0, 0));
@@ -878,9 +873,7 @@ static PetscErrorCode PCSetUp_GAMG(PC pc)
         }
         ASMLocalIDsArr[level] = NULL;
         nASMBlocksArr[level]  = 0;
-      } else {
-        PetscCall(PCSetType(subpc, PCJACOBI));
-      }
+      } else PetscCall(PCSetType(subpc, PCJACOBI));
     }
     {
       /* coarse grid */

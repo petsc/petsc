@@ -7,13 +7,9 @@ static PetscErrorCode MatMult_LMVMSymBadBrdn_Recursive(Mat B, Vec X, Vec Y)
 
   PetscFunctionBegin;
   PetscCheck(lsb->psi_scalar != PETSC_DETERMINE, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONGSTATE, "Psi must first be set using MatLMVMSymBadBroydenSetPsi()");
-  if (lsb->psi_scalar == 0.0) {
-    PetscCall(DFPKernel_Recursive(B, MATLMVM_MODE_PRIMAL, X, Y));
-  } else if (lsb->psi_scalar == 1.0) {
-    PetscCall(BFGSKernel_Recursive(B, MATLMVM_MODE_PRIMAL, X, Y));
-  } else {
-    PetscCall(SymBroydenKernel_Recursive(B, MATLMVM_MODE_PRIMAL, X, Y, PETSC_TRUE));
-  }
+  if (lsb->psi_scalar == 0.0) PetscCall(DFPKernel_Recursive(B, MATLMVM_MODE_PRIMAL, X, Y));
+  else if (lsb->psi_scalar == 1.0) PetscCall(BFGSKernel_Recursive(B, MATLMVM_MODE_PRIMAL, X, Y));
+  else PetscCall(SymBroydenKernel_Recursive(B, MATLMVM_MODE_PRIMAL, X, Y, PETSC_TRUE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -24,13 +20,9 @@ static PetscErrorCode MatSolve_LMVMSymBadBrdn_Recursive(Mat B, Vec X, Vec Y)
 
   PetscFunctionBegin;
   PetscCheck(lsb->psi_scalar != PETSC_DETERMINE, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONGSTATE, "Psi must first be set using MatLMVMSymBadBroydenSetPsi()");
-  if (lsb->psi_scalar == 0.0) {
-    PetscCall(BFGSKernel_Recursive(B, MATLMVM_MODE_DUAL, X, Y));
-  } else if (lsb->psi_scalar == 1.0) {
-    PetscCall(DFPKernel_Recursive(B, MATLMVM_MODE_DUAL, X, Y));
-  } else {
-    PetscCall(SymBroydenKernel_Recursive(B, MATLMVM_MODE_DUAL, X, Y, PETSC_FALSE));
-  }
+  if (lsb->psi_scalar == 0.0) PetscCall(BFGSKernel_Recursive(B, MATLMVM_MODE_DUAL, X, Y));
+  else if (lsb->psi_scalar == 1.0) PetscCall(DFPKernel_Recursive(B, MATLMVM_MODE_DUAL, X, Y));
+  else PetscCall(SymBroydenKernel_Recursive(B, MATLMVM_MODE_DUAL, X, Y, PETSC_FALSE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -41,13 +33,9 @@ static PetscErrorCode MatMult_LMVMSymBadBrdn_CompactDense(Mat B, Vec X, Vec Y)
 
   PetscFunctionBegin;
   PetscCheck(lsb->psi_scalar != PETSC_DETERMINE, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONGSTATE, "Psi must first be set using MatLMVMSymBadBroydenSetPsi()");
-  if (lsb->psi_scalar == 0.0) {
-    PetscCall(DFPKernel_CompactDense(B, MATLMVM_MODE_PRIMAL, X, Y));
-  } else if (lsb->psi_scalar == 1.0) {
-    PetscCall(BFGSKernel_CompactDense(B, MATLMVM_MODE_PRIMAL, X, Y));
-  } else {
-    PetscCall(SymBroydenKernel_CompactDense(B, MATLMVM_MODE_PRIMAL, X, Y, PETSC_TRUE));
-  }
+  if (lsb->psi_scalar == 0.0) PetscCall(DFPKernel_CompactDense(B, MATLMVM_MODE_PRIMAL, X, Y));
+  else if (lsb->psi_scalar == 1.0) PetscCall(BFGSKernel_CompactDense(B, MATLMVM_MODE_PRIMAL, X, Y));
+  else PetscCall(SymBroydenKernel_CompactDense(B, MATLMVM_MODE_PRIMAL, X, Y, PETSC_TRUE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -58,13 +46,9 @@ static PetscErrorCode MatSolve_LMVMSymBadBrdn_CompactDense(Mat B, Vec X, Vec Y)
 
   PetscFunctionBegin;
   PetscCheck(lsb->psi_scalar != PETSC_DETERMINE, PetscObjectComm((PetscObject)B), PETSC_ERR_ARG_WRONGSTATE, "Psi must first be set using MatLMVMSymBadBroydenSetPsi()");
-  if (lsb->psi_scalar == 0.0) {
-    PetscCall(BFGSKernel_CompactDense(B, MATLMVM_MODE_DUAL, X, Y));
-  } else if (lsb->psi_scalar == 1.0) {
-    PetscCall(DFPKernel_CompactDense(B, MATLMVM_MODE_DUAL, X, Y));
-  } else {
-    PetscCall(SymBroydenKernel_CompactDense(B, MATLMVM_MODE_DUAL, X, Y, PETSC_FALSE));
-  }
+  if (lsb->psi_scalar == 0.0) PetscCall(BFGSKernel_CompactDense(B, MATLMVM_MODE_DUAL, X, Y));
+  else if (lsb->psi_scalar == 1.0) PetscCall(DFPKernel_CompactDense(B, MATLMVM_MODE_DUAL, X, Y));
+  else PetscCall(SymBroydenKernel_CompactDense(B, MATLMVM_MODE_DUAL, X, Y, PETSC_FALSE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

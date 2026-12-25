@@ -97,17 +97,15 @@ static PetscErrorCode PetscViewerFileSetName_VTK(PetscViewer viewer, const char 
   PetscCall(PetscViewerFlush(viewer));
   PetscCall(PetscFree(vtk->filename));
   PetscCall(PetscStrlen(name, &len));
-  if (!len) {
-    isvtk = PETSC_TRUE;
-  } else {
+  if (!len) isvtk = PETSC_TRUE;
+  else {
     PetscCall(PetscStrcasecmp(name + len - 4, ".vtk", &isvtk));
     PetscCall(PetscStrcasecmp(name + len - 4, ".vts", &isvts));
     PetscCall(PetscStrcasecmp(name + len - 4, ".vtu", &isvtu));
     PetscCall(PetscStrcasecmp(name + len - 4, ".vtr", &isvtr));
   }
-  if (isvtk == PETSC_TRUE) {
-    PetscCheck(viewer->format == PETSC_VIEWER_DEFAULT, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_INCOMP, "Cannot use file '%s' with format %s, should have '.vtk' extension", name, PetscViewerFormats[viewer->format]);
-  } else if (isvts == PETSC_TRUE) {
+  if (isvtk == PETSC_TRUE) PetscCheck(viewer->format == PETSC_VIEWER_DEFAULT, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_INCOMP, "Cannot use file '%s' with format %s, should have '.vtk' extension", name, PetscViewerFormats[viewer->format]);
+  else if (isvts == PETSC_TRUE) {
     if (viewer->format == PETSC_VIEWER_DEFAULT) viewer->format = PETSC_VIEWER_VTK_VTS;
     PetscCheck(viewer->format == PETSC_VIEWER_VTK_VTS, PetscObjectComm((PetscObject)viewer), PETSC_ERR_ARG_INCOMP, "Cannot use file '%s' with format %s, should have '.vts' extension", name, PetscViewerFormats[viewer->format]);
   } else if (isvtu == PETSC_TRUE) {

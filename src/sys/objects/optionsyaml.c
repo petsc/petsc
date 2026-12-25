@@ -56,9 +56,8 @@ static PetscErrorCode PetscParseLayerYAML(PetscOptions options, yaml_document_t 
           PetscCheck(itemnode->type == YAML_MAPPING_NODE, comm, PETSC_ERR_SUP, "Unsupported YAML node type: expected mapping");
           PetscCall(PetscParseLayerYAML(options, doc, itemnode, source));
         }
-      } else if (valnode->type == YAML_MAPPING_NODE) {
-        PetscCall(PetscParseLayerYAML(options, doc, valnode, source));
-      } else SETERRQ(comm, PETSC_ERR_SUP, "Unsupported YAML node type: expected sequence or mapping");
+      } else if (valnode->type == YAML_MAPPING_NODE) PetscCall(PetscParseLayerYAML(options, doc, valnode, source));
+      else SETERRQ(comm, PETSC_ERR_SUP, "Unsupported YAML node type: expected sequence or mapping");
       continue; /* to next pair */
     }
 
@@ -89,10 +88,8 @@ static PetscErrorCode PetscParseLayerYAML(PetscOptions options, yaml_document_t 
 
         PetscCheck(itemnode != NULL, comm, PETSC_ERR_LIB, "Corrupt YAML document");
 
-        if (itemnode->type == YAML_SCALAR_NODE) {
-          itemstr = STR(itemnode);
-
-        } else if (itemnode->type == YAML_MAPPING_NODE) {
+        if (itemnode->type == YAML_SCALAR_NODE) itemstr = STR(itemnode);
+        else if (itemnode->type == YAML_MAPPING_NODE) {
           yaml_node_pair_t *kvn = itemnode->data.mapping.pairs.start;
           yaml_node_pair_t *top = itemnode->data.mapping.pairs.top;
 

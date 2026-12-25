@@ -289,9 +289,8 @@ static PetscErrorCode TestUniversalLabel(MPI_Comm comm)
   PetscBool flg;
 
   PetscCall(PetscOptionsGetString(NULL, NULL, "-filename", filename, sizeof(filename), &flg));
-  if (flg == PETSC_TRUE) {
-    PetscCall(DMPlexCreateFromFile(comm, filename, "ex11_plex", PETSC_TRUE, &dm1));
-  } else {
+  if (flg == PETSC_TRUE) PetscCall(DMPlexCreateFromFile(comm, filename, "ex11_plex", PETSC_TRUE, &dm1));
+  else {
     PetscCall(DMCreate(comm, &dm1));
     PetscCall(DMSetType(dm1, DMPLEX));
     PetscCall(DMSetFromOptions(dm1));

@@ -474,9 +474,8 @@ static PetscErrorCode PCTelescopeSetUp_dmda_repart(PC pc, PC_Telescope sred, PC_
     if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
       PetscCall(KSPSetDM(sred->ksp, ctx->dmrepart));
 
-      if (dmksp_func == NULL || sred->ignore_kspcomputeoperators == PETSC_TRUE) {
-        PetscCall(KSPSetDMActive(sred->ksp, KSP_DMACTIVE_ALL, PETSC_FALSE));
-      } else {
+      if (dmksp_func == NULL || sred->ignore_kspcomputeoperators == PETSC_TRUE) PetscCall(KSPSetDMActive(sred->ksp, KSP_DMACTIVE_ALL, PETSC_FALSE));
+      else {
         /* sub ksp inherits dmksp_func and context provided by user */
         PetscCall(KSPSetComputeOperators(sred->ksp, dmksp_func, dmksp_ctx));
         PetscCall(KSPSetDMActive(sred->ksp, KSP_DMACTIVE_ALL, PETSC_TRUE));
@@ -764,17 +763,13 @@ PetscErrorCode PCTelescopeMatCreate_dmda(PC pc, PC_Telescope sred, MatReuse reus
       if (reuse == MAT_INITIAL_MATRIX) {
         PetscCall(DMCreateMatrix(dmrepart, &Ak));
         *A = Ak;
-      } else if (reuse == MAT_REUSE_MATRIX) {
-        Ak = *A;
-      }
+      } else if (reuse == MAT_REUSE_MATRIX) Ak = *A;
       /*
        There is no need to explicitly assemble the operator now,
        the sub-KSP will call the method provided to KSPSetComputeOperators() during KSPSetUp()
       */
     }
-  } else {
-    PetscCall(PCTelescopeMatCreate_dmda_dmactivefalse(pc, sred, reuse, A));
-  }
+  } else PetscCall(PCTelescopeMatCreate_dmda_dmactivefalse(pc, sred, reuse, A));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

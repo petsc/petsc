@@ -137,9 +137,7 @@ static PetscErrorCode PetscPartitionerPartition_MatPartitioning(PetscPartitioner
       for (p = 0; p < nparts; ++p) tpwgts[p] /= sumt;
       for (p = 0, sumt = 0.0; p < nparts - 1; ++p) sumt += tpwgts[p];
       tpwgts[nparts - 1] = 1. - sumt;
-    } else {
-      PetscCall(PetscFree(tpwgts));
-    }
+    } else PetscCall(PetscFree(tpwgts));
   }
   PetscCall(MatPartitioningSetPartitionWeights(p->mp, tpwgts));
 

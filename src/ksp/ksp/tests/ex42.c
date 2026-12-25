@@ -43,9 +43,7 @@ int main(int argc, char **args)
     PetscCall(VecSet(x, 1.0));
     PetscCall(MatMult(A, x, b));
     PetscCall(VecSet(x, 0.0));
-  } else {
-    PetscCall(VecSet(b, 1.0));
-  }
+  } else PetscCall(VecSet(b, 1.0));
 
   /* Create linear solver context */
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));

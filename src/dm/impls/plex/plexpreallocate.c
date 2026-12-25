@@ -172,20 +172,14 @@ static PetscErrorCode PetscIntViewPairs(PetscInt N, PetscInt Ncol, const PetscIn
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushSynchronized(viewer));
     for (i = 0; i < n; i++) {
-      if (size > 1) {
-        PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] %" PetscInt_FMT ":", rank, Ncol * i));
-      } else {
-        PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "%" PetscInt_FMT ":", Ncol * i));
-      }
+      if (size > 1) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] %" PetscInt_FMT ":", rank, Ncol * i));
+      else PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "%" PetscInt_FMT ":", Ncol * i));
       for (j = 0; j < Ncol; j++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " (%" PetscInt_FMT ", %" PetscInt_FMT ")", idx1[i * Ncol + j], idx2[i * Ncol + j]));
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "\n"));
     }
     if (p) {
-      if (size > 1) {
-        PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] %" PetscInt_FMT ":", rank, Ncol * n));
-      } else {
-        PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "%" PetscInt_FMT ":", Ncol * n));
-      }
+      if (size > 1) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "[%d] %" PetscInt_FMT ":", rank, Ncol * n));
+      else PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "%" PetscInt_FMT ":", Ncol * n));
       for (i = 0; i < p; i++) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " (%" PetscInt_FMT ", %" PetscInt_FMT ")", idx1[Ncol * n + i], idx2[Ncol * n + i]));
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "\n"));
     }
@@ -369,9 +363,8 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
       for (d = off; d < off + dof; ++d) PetscCall(PetscSectionAddDof(leafSectionAdj, d, ndof - ncdof));
     }
     PetscCall(PetscSectionGetDof(anchorSectionAdj, p, &anDof));
-    if (anDof) {
+    if (anDof)
       for (d = off; d < off + dof; ++d) PetscCall(PetscSectionAddDof(leafSectionAdj, d, anDof));
-    }
   }
   PetscCall(PetscSectionSetUp(leafSectionAdj));
   if (debug == PETSC_TRUE) {
@@ -408,9 +401,8 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
       for (d = off; d < off + dof; ++d) PetscCall(PetscSectionAddDof(rootSectionAdj, d, ndof - ncdof));
     }
     PetscCall(PetscSectionGetDof(anchorSectionAdj, p, &anDof));
-    if (anDof) {
+    if (anDof)
       for (d = off; d < off + dof; ++d) PetscCall(PetscSectionAddDof(rootSectionAdj, d, anDof));
-    }
   }
   PetscCall(PetscSectionSetUp(rootSectionAdj));
   if (debug == PETSC_TRUE) {
@@ -585,11 +577,8 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
       PetscCall(PetscSectionGetDof(rootSectionAdj, off + d, &rdof));
       if (ldof > 0) {
         /* We do not own this point */
-      } else if (rdof > 0) {
-        PetscCall(PetscSectionSetDof(sectionAdj, goff + d, rdof));
-      } else {
-        found = PETSC_FALSE;
-      }
+      } else if (rdof > 0) PetscCall(PetscSectionSetDof(sectionAdj, goff + d, rdof));
+      else found = PETSC_FALSE;
     }
     if (found == PETSC_TRUE) continue;
     PetscCall(PetscSectionGetDof(section, p, &dof));
@@ -610,9 +599,8 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
       for (d = goff; d < goff + dof - cdof; ++d) PetscCall(PetscSectionAddDof(sectionAdj, d, ndof - ncdof));
     }
     PetscCall(PetscSectionGetDof(anchorSectionAdj, p, &anDof));
-    if (anDof) {
+    if (anDof)
       for (d = goff; d < goff + dof - cdof; ++d) PetscCall(PetscSectionAddDof(sectionAdj, d, anDof));
-    }
   }
   PetscCall(PetscSectionSetUp(sectionAdj));
   if (debug == PETSC_TRUE) {
@@ -643,9 +631,7 @@ static PetscErrorCode DMPlexCreateAdjacencySection_Static(DM dm, PetscInt bs, Pe
         PetscCall(PetscSectionGetOffset(sectionAdj, goff + d, &aoff));
         PetscCall(PetscSectionGetOffset(rootSectionAdj, off + d, &roff));
         PetscCall(PetscArraycpy(&cols[aoff], &rootAdj[roff], rdof));
-      } else {
-        found = PETSC_FALSE;
-      }
+      } else found = PETSC_FALSE;
     }
     if (found == PETSC_TRUE) continue;
     PetscCall(DMPlexGetAdjacency_Internal(dm, p, useCone, useClosure, useAnchors, &numAdj, &tmpAdj));

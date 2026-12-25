@@ -42,9 +42,7 @@ static PetscErrorCode DMPlexTransformView_Cohesive(DMPlexTransform tr, PetscView
     PetscCall(PetscObjectGetName((PetscObject)tr, &name));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Cohesive extrusion transformation %s\n", name != NULL ? name : ""));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  create tensor cells: %s\n", ex->useTensor == PETSC_TRUE ? "YES" : "NO"));
-  } else {
-    SETERRQ(PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
-  }
+  } else SETERRQ(PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -832,9 +830,8 @@ static PetscErrorCode DMPlexTransformDestroy_Cohesive(DMPlexTransform tr)
   DMPlexTransform_Cohesive *ex = (DMPlexTransform_Cohesive *)tr->data;
 
   PetscFunctionBegin;
-  if (ex->target != NULL) {
+  if (ex->target != NULL)
     for (PetscInt ct = 0; ct < DM_NUM_POLYTOPES * 2 * 100; ++ct) PetscCall(PetscFree4(ex->target[ct], ex->size[ct], ex->cone[ct], ex->ornt[ct]));
-  }
   PetscCall(PetscFree5(ex->Nt, ex->target, ex->size, ex->cone, ex->ornt));
   PetscCall(PetscFree(ex));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -916,9 +913,8 @@ static PetscErrorCode DMPlexTransformCellTransform_Cohesive(DMPlexTransform tr, 
   PetscCall(DMLabelGetValue(trType, p, &val));
   identity = val < 100 && !(val % 2) ? PETSC_TRUE : PETSC_FALSE;
   if (rt != NULL) *rt = val;
-  if (identity == PETSC_TRUE) {
-    PetscCall(DMPlexTransformCellTransformIdentity(tr, source, p, NULL, Nt, target, size, cone, ornt));
-  } else {
+  if (identity == PETSC_TRUE) PetscCall(DMPlexTransformCellTransformIdentity(tr, source, p, NULL, Nt, target, size, cone, ornt));
+  else {
     *Nt     = ex->Nt[val];
     *target = ex->target[val];
     *size   = ex->size[val];

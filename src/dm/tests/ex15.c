@@ -27,11 +27,8 @@ int main(int argc, char **argv)
     if (dim > 1) by = DM_BOUNDARY_PERIODIC;
     if (dim > 2) bz = DM_BOUNDARY_PERIODIC;
   }
-  if (bx == DM_BOUNDARY_NONE) {
-    M2 = ratio * (M1 - 1) + 1;
-  } else {
-    M2 = ratio * M1;
-  }
+  if (bx == DM_BOUNDARY_NONE) M2 = ratio * (M1 - 1) + 1;
+  else M2 = ratio * M1;
 
   /* Set up the array */
   if (dim == 1) {

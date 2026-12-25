@@ -184,9 +184,8 @@ PetscErrorCode TaoTermSumParametersUnpack(TaoTerm term, Vec *params, Vec p_arr[]
     Vec subparam;
 
     PetscCall(VecNestGetSubVec(*params, i, &subparam));
-    if (is_dummy != NULL && is_dummy[i] == PETSC_TRUE) {
-      p_arr[i] = NULL;
-    } else {
+    if (is_dummy != NULL && is_dummy[i] == PETSC_TRUE) p_arr[i] = NULL;
+    else {
       PetscCall(PetscObjectReference((PetscObject)subparam));
       p_arr[i] = subparam;
     }
@@ -232,11 +231,8 @@ PetscErrorCode VecNestGetTaoTermSumParameters(Vec params, PetscInt index, Vec *s
   PetscAssertPointer(subparams, 3);
   PetscCall(PetscObjectQuery((PetscObject)params, "__TaoTermSumParametersPack", (PetscObject *)&is_dummy_container));
   if (is_dummy_container != NULL) PetscCall(PetscContainerGetPointer(is_dummy_container, (void **)&is_dummy));
-  if (is_dummy != NULL && is_dummy[index] == PETSC_TRUE) {
-    *subparams = NULL;
-  } else {
-    PetscCall(VecNestGetSubVec(params, index, subparams));
-  }
+  if (is_dummy != NULL && is_dummy[index] == PETSC_TRUE) *subparams = NULL;
+  else PetscCall(VecNestGetSubVec(params, index, subparams));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1160,13 +1156,9 @@ static PetscErrorCode TaoTermSetUp_Sum(TaoTerm term)
     }
   }
   PetscCall(MatSetLayouts(term->solution_factory, layout, clayout));
-  if (all_none == PETSC_TRUE) {
-    term->parameters_mode = TAOTERM_PARAMETERS_NONE;
-  } else if (any_required == PETSC_TRUE) {
-    term->parameters_mode = TAOTERM_PARAMETERS_REQUIRED;
-  } else {
-    term->parameters_mode = TAOTERM_PARAMETERS_OPTIONAL;
-  }
+  if (all_none == PETSC_TRUE) term->parameters_mode = TAOTERM_PARAMETERS_NONE;
+  else if (any_required == PETSC_TRUE) term->parameters_mode = TAOTERM_PARAMETERS_REQUIRED;
+  else term->parameters_mode = TAOTERM_PARAMETERS_OPTIONAL;
   PetscCall(TaoTermSetParametersSizes(term, k, K, 1));
   PetscCall(MatCreateNest(PetscObjectComm((PetscObject)term), sum->n_terms, NULL, 1, NULL, mats, &new_parameters_factory));
   PetscCall(MatSetVecType(new_parameters_factory, VECNEST));

@@ -493,13 +493,11 @@ PetscErrorCode TSMPRKRegister(TSMPRKType name, PetscInt order, PetscInt sbase, P
 
   PetscCall(PetscMalloc3(s * s, &t->Af, s, &t->bf, s, &t->cf));
   PetscCall(PetscArraycpy(t->Af, Af, s * s));
-  if (bf != NULL) {
-    PetscCall(PetscArraycpy(t->bf, bf, s));
-  } else
+  if (bf != NULL) PetscCall(PetscArraycpy(t->bf, bf, s));
+  else
     for (i = 0; i < s; i++) t->bf[i] = Af[(s - 1) * s + i];
-  if (cf != NULL) {
-    PetscCall(PetscArraycpy(t->cf, cf, s));
-  } else {
+  if (cf != NULL) PetscCall(PetscArraycpy(t->cf, cf, s));
+  else {
     for (i = 0; i < s; i++)
       for (j = 0, t->cf[i] = 0; j < s; j++) t->cf[i] += Af[i * s + j];
   }
@@ -508,43 +506,34 @@ PetscErrorCode TSMPRKRegister(TSMPRKType name, PetscInt order, PetscInt sbase, P
     t->np = 3;
     PetscCall(PetscMalloc3(s * s, &t->Amb, s, &t->bmb, s, &t->cmb));
     PetscCall(PetscArraycpy(t->Amb, Amb, s * s));
-    if (bmb != NULL) {
-      PetscCall(PetscArraycpy(t->bmb, bmb, s));
-    } else {
+    if (bmb != NULL) PetscCall(PetscArraycpy(t->bmb, bmb, s));
+    else
       for (i = 0; i < s; i++) t->bmb[i] = Amb[(s - 1) * s + i];
-    }
-    if (cmb != NULL) {
-      PetscCall(PetscArraycpy(t->cmb, cmb, s));
-    } else {
+    if (cmb != NULL) PetscCall(PetscArraycpy(t->cmb, cmb, s));
+    else {
       for (i = 0; i < s; i++)
         for (j = 0, t->cmb[i] = 0; j < s; j++) t->cmb[i] += Amb[i * s + j];
     }
     if (rmb != NULL) {
       PetscCall(PetscMalloc1(s, &t->rmb));
       PetscCall(PetscArraycpy(t->rmb, rmb, s));
-    } else {
-      PetscCall(PetscCalloc1(s, &t->rmb));
-    }
+    } else PetscCall(PetscCalloc1(s, &t->rmb));
   }
 
   PetscCall(PetscMalloc3(s * s, &t->Asb, s, &t->bsb, s, &t->csb));
   PetscCall(PetscArraycpy(t->Asb, Asb, s * s));
-  if (bsb != NULL) {
-    PetscCall(PetscArraycpy(t->bsb, bsb, s));
-  } else
+  if (bsb != NULL) PetscCall(PetscArraycpy(t->bsb, bsb, s));
+  else
     for (i = 0; i < s; i++) t->bsb[i] = Asb[(s - 1) * s + i];
-  if (csb != NULL) {
-    PetscCall(PetscArraycpy(t->csb, csb, s));
-  } else {
+  if (csb != NULL) PetscCall(PetscArraycpy(t->csb, csb, s));
+  else {
     for (i = 0; i < s; i++)
       for (j = 0, t->csb[i] = 0; j < s; j++) t->csb[i] += Asb[i * s + j];
   }
   if (rsb != NULL) {
     PetscCall(PetscMalloc1(s, &t->rsb));
     PetscCall(PetscArraycpy(t->rsb, rsb, s));
-  } else {
-    PetscCall(PetscCalloc1(s, &t->rsb));
-  }
+  } else PetscCall(PetscCalloc1(s, &t->rsb));
   link->next      = MPRKTableauList;
   MPRKTableauList = link;
   PetscFunctionReturn(PETSC_SUCCESS);

@@ -26,11 +26,8 @@ static PetscErrorCode SNESLineSearchApply_CP(SNESLineSearch linesearch)
   lambda_old = 0.0;
 
   /* evaluate initial point */
-  if (linesearch->ops->vidirderiv != NULL) {
-    PetscCall((*linesearch->ops->vidirderiv)(snes, F, X, Y, &fty_old));
-  } else {
-    PetscCall(VecDot(F, Y, &fty_old));
-  }
+  if (linesearch->ops->vidirderiv != NULL) PetscCall((*linesearch->ops->vidirderiv)(snes, F, X, Y, &fty_old));
+  else PetscCall(VecDot(F, Y, &fty_old));
   if (PetscAbsScalar(fty_old) < atol * ynorm) {
     if (monitor != NULL) {
       PetscCall(PetscViewerASCIIAddTab(monitor, ((PetscObject)linesearch)->tablevel));
@@ -47,11 +44,8 @@ static PetscErrorCode SNESLineSearchApply_CP(SNESLineSearch linesearch)
     PetscCall(VecWAXPY(W, -lambda, Y, X));
     if (linesearch->ops->viproject != NULL) PetscCall((*linesearch->ops->viproject)(snes, W));
     PetscCall((*linesearch->ops->snesfunc)(snes, W, F));
-    if (linesearch->ops->vidirderiv != NULL) {
-      PetscCall((*linesearch->ops->vidirderiv)(snes, F, W, Y, &fty));
-    } else {
-      PetscCall(VecDot(F, Y, &fty));
-    }
+    if (linesearch->ops->vidirderiv != NULL) PetscCall((*linesearch->ops->vidirderiv)(snes, F, W, Y, &fty));
+    else PetscCall(VecDot(F, Y, &fty));
 
     /* compute change of lambda */
     delLambda = lambda - lambda_old;
@@ -102,11 +96,8 @@ static PetscErrorCode SNESLineSearchApply_CP(SNESLineSearch linesearch)
       PetscCall(VecWAXPY(W, -0.5 * (lambda + lambda_old), Y, X));
       if (linesearch->ops->viproject != NULL) PetscCall((*linesearch->ops->viproject)(snes, W));
       PetscCall((*linesearch->ops->snesfunc)(snes, W, F));
-      if (linesearch->ops->vidirderiv != NULL) {
-        PetscCall((*linesearch->ops->vidirderiv)(snes, F, W, Y, &fty_mid1));
-      } else {
-        PetscCall(VecDot(F, Y, &fty_mid1));
-      }
+      if (linesearch->ops->vidirderiv != NULL) PetscCall((*linesearch->ops->vidirderiv)(snes, F, W, Y, &fty_mid1));
+      else PetscCall(VecDot(F, Y, &fty_mid1));
 
       /* second order finite difference approximation */
       s = (3. * fty - 4. * fty_mid1 + fty_old) / delLambda;
@@ -116,21 +107,15 @@ static PetscErrorCode SNESLineSearchApply_CP(SNESLineSearch linesearch)
       PetscCall(VecWAXPY(W, -0.5 * (lambda + lambda_old), Y, X));
       if (linesearch->ops->viproject != NULL) PetscCall((*linesearch->ops->viproject)(snes, W));
       PetscCall((*linesearch->ops->snesfunc)(snes, W, F));
-      if (linesearch->ops->vidirderiv != NULL) {
-        PetscCall((*linesearch->ops->vidirderiv)(snes, F, W, Y, &fty_mid1));
-      } else {
-        PetscCall(VecDot(F, Y, &fty_mid1));
-      }
+      if (linesearch->ops->vidirderiv != NULL) PetscCall((*linesearch->ops->vidirderiv)(snes, F, W, Y, &fty_mid1));
+      else PetscCall(VecDot(F, Y, &fty_mid1));
 
       /* evaluate function at lambda + 0.5 * (lambda - lambda_old) */
       PetscCall(VecWAXPY(W, -(lambda + 0.5 * (lambda - lambda_old)), Y, X));
       if (linesearch->ops->viproject != NULL) PetscCall((*linesearch->ops->viproject)(snes, W));
       PetscCall((*linesearch->ops->snesfunc)(snes, W, F));
-      if (linesearch->ops->vidirderiv != NULL) {
-        PetscCall((*linesearch->ops->vidirderiv)(snes, F, W, Y, &fty_mid2));
-      } else {
-        PetscCall(VecDot(F, Y, &fty_mid2));
-      }
+      if (linesearch->ops->vidirderiv != NULL) PetscCall((*linesearch->ops->vidirderiv)(snes, F, W, Y, &fty_mid2));
+      else PetscCall(VecDot(F, Y, &fty_mid2));
 
       /* third order finite difference approximation */
       s = (2. * fty_mid2 + 3. * fty - 6. * fty_mid1 + fty_old) / (3. * delLambda);

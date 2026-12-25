@@ -49,9 +49,7 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_2(MatScalar *a, PetscReal shift, Pet
       PetscCheck(allowzeropivot == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot, row %" PetscInt_FMT, k - 1);
       PetscCall(PetscInfo(NULL, "Zero pivot, row %" PetscInt_FMT "\n", k - 1));
       if (zeropivotdetected != NULL) *zeropivotdetected = PETSC_TRUE;
-    } else {
-      a[l + k3] = shift;
-    }
+    } else a[l + k3] = shift;
   }
 
   /* interchange if necessary */
@@ -180,9 +178,7 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_9(MatScalar *a, PetscReal shift, Pet
         PetscCheck(allowzeropivot == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot, row %" PetscInt_FMT, k - 1);
         PetscCall(PetscInfo(NULL, "Zero pivot, row %" PetscInt_FMT "\n", k - 1));
         if (zeropivotdetected != NULL) *zeropivotdetected = PETSC_TRUE;
-      } else {
-        a[l + k3] = shift;
-      }
+      } else a[l + k3] = shift;
     }
 
     /* interchange if necessary */
@@ -351,9 +347,7 @@ PetscErrorCode PetscKernel_A_gets_inverse_A_15(MatScalar *a, PetscInt *ipvt, Mat
         PetscCheck(allowzeropivot == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_MAT_LU_ZRPVT, "Zero pivot, row %" PetscInt_FMT, k - 1);
         PetscCall(PetscInfo(NULL, "Zero pivot, row %" PetscInt_FMT "\n", k - 1));
         if (zeropivotdetected != NULL) *zeropivotdetected = PETSC_TRUE;
-      } else {
-        a[l + k3] = shift;
-      }
+      } else a[l + k3] = shift;
     }
 
     /* interchange if necessary */

@@ -318,15 +318,10 @@ PetscErrorCode TSSetCostIntegrand(TS ts, PetscInt numcost, Vec costintegral, Pet
   } else {
     if (ts->vec_costintegral == NULL) { /* Create a seq vec if user does not provide one */
       PetscCall(VecCreateSeq(PETSC_COMM_SELF, numcost, &ts->vec_costintegral));
-    } else {
-      PetscCall(VecSet(ts->vec_costintegral, 0.0));
-    }
+    } else PetscCall(VecSet(ts->vec_costintegral, 0.0));
   }
-  if (ts->vec_costintegrand == NULL) {
-    PetscCall(VecDuplicate(ts->vec_costintegral, &ts->vec_costintegrand));
-  } else {
-    PetscCall(VecSet(ts->vec_costintegrand, 0.0));
-  }
+  if (ts->vec_costintegrand == NULL) PetscCall(VecDuplicate(ts->vec_costintegral, &ts->vec_costintegrand));
+  else PetscCall(VecSet(ts->vec_costintegrand, 0.0));
   ts->costintegralfwd  = fwd; /* Evaluate the cost integral in forward run if fwd is true */
   ts->costintegrand    = rf;
   ts->costintegrandctx = ctx;
@@ -1028,9 +1023,7 @@ PetscErrorCode TSAdjointSetForward(TS ts, Mat didp)
     if (didp != NULL) {
       PetscCall(MatMult(didp, ts->vec_dir, sp));
       PetscCall(VecScale(sp, 2.));
-    } else {
-      PetscCall(VecZeroEntries(sp));
-    }
+    } else PetscCall(VecZeroEntries(sp));
   } else { /* tangent linear variable initialized as dir */
     PetscCall(VecCopy(ts->vec_dir, sp));
   }
@@ -1542,9 +1535,8 @@ PetscErrorCode TSAdjointStep(TS ts)
   PetscCall(PetscLogEventEnd(TS_AdjointStep, ts, 0, 0, 0));
   ts->adjoint_steps++;
 
-  if (ts->reason < 0) {
-    PetscCheck(ts->errorifstepfailed == PETSC_FALSE, PetscObjectComm((PetscObject)ts), PETSC_ERR_NOT_CONVERGED, "TSAdjointStep has failed due to %s", TSConvergedReasons[ts->reason]);
-  } else if (!ts->reason) {
+  if (ts->reason < 0) PetscCheck(ts->errorifstepfailed == PETSC_FALSE, PetscObjectComm((PetscObject)ts), PETSC_ERR_NOT_CONVERGED, "TSAdjointStep has failed due to %s", TSConvergedReasons[ts->reason]);
+  else if (!ts->reason) {
     if (ts->adjoint_steps >= ts->adjoint_max_steps) ts->reason = TS_CONVERGED_ITS;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1972,11 +1964,8 @@ PetscErrorCode TSCreateQuadratureTS(TS ts, PetscBool fwd, TS *quadts)
   PetscCall(TSSetOptionsPrefix(ts->quadraturets, prefix));
   *quadts = ts->quadraturets;
 
-  if (ts->numcost) {
-    PetscCall(VecCreateSeq(PETSC_COMM_SELF, ts->numcost, &(*quadts)->vec_sol));
-  } else {
-    PetscCall(VecCreateSeq(PETSC_COMM_SELF, 1, &(*quadts)->vec_sol));
-  }
+  if (ts->numcost) PetscCall(VecCreateSeq(PETSC_COMM_SELF, ts->numcost, &(*quadts)->vec_sol));
+  else PetscCall(VecCreateSeq(PETSC_COMM_SELF, 1, &(*quadts)->vec_sol));
   ts->costintegralfwd = fwd;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

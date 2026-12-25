@@ -108,9 +108,7 @@ static inline PetscErrorCode PetscStrlen(const char s[], size_t *len)
 #else
     *len = strlen(s);
 #endif
-  } else {
-    *len = 0;
-  }
+  } else *len = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -162,11 +160,9 @@ static inline PetscErrorCode PetscStrallocpy(const char s[], char *t[]) PeNS
 
 static inline void PetscStrcmpNoError(const char a[], const char b[], PetscBool *flg)
 {
-  if (a == NULL && b == NULL) {
-    *flg = PETSC_TRUE;
-  } else if (a == NULL || b == NULL) {
-    *flg = PETSC_FALSE;
-  } else {
+  if (a == NULL && b == NULL) *flg = PETSC_TRUE;
+  else if (a == NULL || b == NULL) *flg = PETSC_FALSE;
+  else {
 #if PetscHasBuiltin(__builtin_strcmp)
     *flg = __builtin_strcmp(a, b) ? PETSC_FALSE : PETSC_TRUE;
 #else
@@ -256,9 +252,7 @@ static inline PetscErrorCode PetscStrncpy(char s[], const char t[], size_t n) Pe
 #endif
     PETSC_SILENCE_WSTRINGOP_TRUNCATION_END;
     s[n - 1] = '\0';
-  } else if (s != NULL) {
-    s[0] = '\0';
-  }
+  } else if (s != NULL) s[0] = '\0';
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -434,13 +428,10 @@ static inline PetscErrorCode PetscStrgrt(const char a[], const char b[], PetscBo
 {
   PetscFunctionBegin;
   PetscAssertPointer_Private(t, 3);
-  if (a == NULL && b == NULL) {
-    *t = PETSC_FALSE;
-  } else if (a != NULL && b == NULL) {
-    *t = PETSC_TRUE;
-  } else if (a == NULL && b != NULL) {
-    *t = PETSC_FALSE;
-  } else {
+  if (a == NULL && b == NULL) *t = PETSC_FALSE;
+  else if (a != NULL && b == NULL) *t = PETSC_TRUE;
+  else if (a == NULL && b != NULL) *t = PETSC_FALSE;
+  else {
 #if PetscHasBuiltin(__builtin_strcmp)
     *t = __builtin_strcmp(a, b) > 0 ? PETSC_TRUE : PETSC_FALSE;
 #else
@@ -623,18 +614,16 @@ static inline PetscErrorCode PetscMemmove(void *a, const void *b, size_t n)
   memmove((char *)a, (const char *)b, n);
 #else
   if (a < b) {
-    if ((char *)a <= (char *)b - n) {
-      memcpy(a, b, n);
-    } else {
+    if ((char *)a <= (char *)b - n) memcpy(a, b, n);
+    else {
       const size_t ptr_diff = (size_t)((char *)b - (char *)a);
 
       memcpy(a, b, ptr_diff);
       PetscCall(PetscMemmove((void *)b, (char *)b + ptr_diff, n - ptr_diff));
     }
   } else {
-    if ((char *)b <= (char *)a - n) {
-      memcpy(a, b, n);
-    } else {
+    if ((char *)b <= (char *)a - n) memcpy(a, b, n);
+    else {
       const size_t ptr_diff = (size_t)((char *)a - (char *)b);
 
       memcpy((void *)((char *)b + n), (char *)b + (n - ptr_diff), ptr_diff);

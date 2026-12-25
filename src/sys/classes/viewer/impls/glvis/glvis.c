@@ -60,9 +60,7 @@ static PetscErrorCode PetscViewerGLVisSetPrecision_GLVis(PetscViewer viewer, Pet
   if (prec > 0) {
     PetscCall(PetscMalloc1(16, &socket->fmt));
     PetscCall(PetscSNPrintf(socket->fmt, 16, " %%.%" PetscInt_FMT "e", prec));
-  } else {
-    PetscCall(PetscStrallocpy(" %g", &socket->fmt));
-  }
+  } else PetscCall(PetscStrallocpy(" %g", &socket->fmt));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -196,9 +194,7 @@ static PetscErrorCode PetscViewerGLVisAttachInfo_Private(PetscViewer viewer, Pet
     info->size[1] = socket->windowsizes[1];
     info->pause   = socket->pause;
     PetscCall(PetscObjectContainerCompose((PetscObject)window, "_glvis_info_container", info, PetscViewerGLVisInfoDestroy_Private));
-  } else {
-    PetscCall(PetscContainerGetPointer(container, &info));
-  }
+  } else PetscCall(PetscContainerGetPointer(container, &info));
   PetscCall(PetscFree(info->fmt));
   PetscCall(PetscStrallocpy(socket->fmt, &info->fmt));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -258,17 +254,15 @@ PetscErrorCode PetscViewerGLVisGetDMWindow_Internal(PetscViewer viewer, PetscVie
   PetscFunctionBegin;
   PetscAssertPointer(view, 2);
   if (socket->meshwindow == NULL) {
-    if (socket->type == PETSC_VIEWER_GLVIS_SOCKET) {
-      PetscCall(PetscViewerGLVisGetNewWindow_Private(viewer, &socket->meshwindow));
-    } else {
+    if (socket->type == PETSC_VIEWER_GLVIS_SOCKET) PetscCall(PetscViewerGLVisGetNewWindow_Private(viewer, &socket->meshwindow));
+    else {
       size_t    len;
       PetscBool isstdout;
 
       PetscCall(PetscStrlen(socket->name, &len));
       PetscCall(PetscStrcmp(socket->name, "stdout", &isstdout));
-      if (socket->name == NULL || !len || isstdout == PETSC_TRUE) {
-        PetscCall(PetscViewerASCIIOpen(PETSC_COMM_SELF, "stdout", &socket->meshwindow));
-      } else {
+      if (socket->name == NULL || !len || isstdout == PETSC_TRUE) PetscCall(PetscViewerASCIIOpen(PETSC_COMM_SELF, "stdout", &socket->meshwindow));
+      else {
         PetscMPIInt rank;
         char        filename[PETSC_MAX_PATH_LEN];
         PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)viewer), &rank));
@@ -320,9 +314,8 @@ PetscErrorCode PetscViewerGLVisGetStatus_Internal(PetscViewer viewer, PetscViewe
 
   PetscFunctionBegin;
   PetscAssertPointer(sockstatus, 2);
-  if (socket->type == PETSC_VIEWER_GLVIS_DUMP) {
-    socket->status = PETSCVIEWERGLVIS_DISCONNECTED;
-  } else if (socket->status == PETSCVIEWERGLVIS_DISCONNECTED && socket->nwindow) {
+  if (socket->type == PETSC_VIEWER_GLVIS_DUMP) socket->status = PETSCVIEWERGLVIS_DISCONNECTED;
+  else if (socket->status == PETSCVIEWERGLVIS_DISCONNECTED && socket->nwindow) {
     PetscInt  i;
     PetscBool conn;
 
@@ -383,9 +376,8 @@ PetscErrorCode PetscViewerGLVisGetWindow_Internal(PetscViewer viewer, PetscInt w
 
       PetscCall(PetscStrlen(socket->name, &len));
       PetscCall(PetscStrcmp(socket->name, "stdout", &isstdout));
-      if (socket->name == NULL || !len || isstdout == PETSC_TRUE) {
-        PetscCall(PetscViewerASCIIOpen(PETSC_COMM_SELF, "stdout", &socket->window[wid]));
-      } else {
+      if (socket->name == NULL || !len || isstdout == PETSC_TRUE) PetscCall(PetscViewerASCIIOpen(PETSC_COMM_SELF, "stdout", &socket->window[wid]));
+      else {
         PetscMPIInt rank;
         char        filename[PETSC_MAX_PATH_LEN];
 
@@ -393,9 +385,7 @@ PetscErrorCode PetscViewerGLVisGetWindow_Internal(PetscViewer viewer, PetscInt w
         PetscCall(PetscSNPrintf(filename, PETSC_MAX_PATH_LEN, "%s-%s-%" PetscInt_FMT ".%06d", socket->name, socket->windowtitle[wid], socket->snapid, rank));
         PetscCall(PetscViewerASCIIOpen(PETSC_COMM_SELF, filename, &socket->window[wid]));
       }
-    } else {
-      PetscCall(PetscViewerGLVisGetNewWindow_Private(viewer, &socket->window[wid]));
-    }
+    } else PetscCall(PetscViewerGLVisGetNewWindow_Private(viewer, &socket->window[wid]));
     if (socket->window[wid] != NULL) PetscCall(PetscViewerPushFormat(socket->window[wid], PETSC_VIEWER_ASCII_GLVIS));
     *view = socket->window[wid];
     break;
@@ -569,11 +559,8 @@ static PetscErrorCode PetscViewerFileSetName_GLVis(PetscViewer viewer, const cha
     *sport++ = 0;
     PetscCall(PetscStrlen(sport, &len));
     ierr = PetscOptionsStringToInt(sport, &port);
-    if (PetscUnlikely(ierr)) {
-      socket->port = 19916;
-    } else {
-      socket->port = (port != PETSC_DECIDE && port != PETSC_DEFAULT) ? port : 19916;
-    }
+    if (PetscUnlikely(ierr)) socket->port = 19916;
+    else socket->port = (port != PETSC_DECIDE && port != PETSC_DEFAULT) ? port : 19916;
     socket->type = PETSC_VIEWER_GLVIS_SOCKET;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -668,9 +655,7 @@ PetscViewer PETSC_VIEWER_GLVIS_(MPI_Comm comm)
     if (flg == PETSC_FALSE) PetscCallNull(PetscStrncpy(fname, "localhost", sizeof(fname)));
     PetscCallNull(PetscOptionsGetenv(comm, "PETSC_VIEWER_GLVIS_PORT", sport, 16, &flg));
     if (flg == PETSC_TRUE) PetscCallNull(PetscOptionsStringToInt(sport, &port));
-  } else {
-    type = PETSC_VIEWER_GLVIS_DUMP;
-  }
+  } else type = PETSC_VIEWER_GLVIS_DUMP;
   PetscCallNull(PetscViewerGLVisOpen(comm, type, fname, port, &viewer));
   PetscCallNull(PetscObjectRegisterDestroy((PetscObject)viewer));
   PetscFunctionReturn(viewer);
@@ -767,9 +752,7 @@ static PetscErrorCode PetscViewerASCIISocketOpen(MPI_Comm comm, const char *host
     PetscCall(PetscInfo(NULL, "Cannot connect to socket on %s:%" PetscInt_FMT ". Socket visualization is disabled\n", hostname, port));
     *viewer = NULL;
     PetscFunctionReturn(PETSC_SUCCESS);
-  } else {
-    PetscCall(PetscInfo(NULL, "Successfully connect to socket on %s:%" PetscInt_FMT ". Socket visualization is enabled\n", hostname, port));
-  }
+  } else PetscCall(PetscInfo(NULL, "Successfully connect to socket on %s:%" PetscInt_FMT ". Socket visualization is enabled\n", hostname, port));
   stream = fdopen(fd, "w"); /* Not possible on Windows */
   PetscCheck(stream != NULL, PETSC_COMM_SELF, PETSC_ERR_SYS, "Cannot open stream from socket %s:%" PetscInt_FMT, hostname, port);
   PetscCall(PetscViewerASCIIOpenWithFILE(PETSC_COMM_SELF, stream, viewer));

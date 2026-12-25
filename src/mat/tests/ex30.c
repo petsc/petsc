@@ -75,11 +75,8 @@ int main(int argc, char **args)
   PetscCall(MatMult(C, x, b));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-mat_ordering", &matordering));
-  if (matordering == PETSC_TRUE) {
-    PetscCall(MatGetOrdering(C, MATORDERINGRCM, &row, &col));
-  } else {
-    PetscCall(MatGetOrdering(C, MATORDERINGNATURAL, &row, &col));
-  }
+  if (matordering == PETSC_TRUE) PetscCall(MatGetOrdering(C, MATORDERINGRCM, &row, &col));
+  else PetscCall(MatGetOrdering(C, MATORDERINGNATURAL, &row, &col));
 
   PetscCall(PetscOptionsHasName(NULL, NULL, "-display_matrices", &MATDSPL));
   if (MATDSPL == PETSC_TRUE) {

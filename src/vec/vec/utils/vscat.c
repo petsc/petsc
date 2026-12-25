@@ -962,9 +962,9 @@ PetscErrorCode VecScatterCreate(Vec x, IS ix, Vec y, IS iy, VecScatter *newsf)
     PetscCall(PetscArraycpy(yindices_sorted, yindices, n));
     PetscCall(PetscSortIntWithArray(n, yindices_sorted, xindices_sorted));
     PetscCall(VecGetOwnershipRange(xx, &xstart, NULL));
-    if (xcommsize == 1) {
+    if (xcommsize == 1)
       for (i = 0; i < n; i++) xindices_sorted[i] += xstart;
-    } /* Convert to global indices */
+    /* Convert to global indices */
 
     /*
              Calculate info about messages I need to send
@@ -1091,9 +1091,7 @@ PetscErrorCode VecScatterCreate(Vec x, IS ix, Vec y, IS iy, VecScatter *newsf)
     PetscCall(VecDestroy(&yy));
     PetscCall(ISDestroy(&ixx));
     PetscCall(ISDestroy(&iyy));
-  } else if (xcommsize == 1) {
-    PetscCall(VecDestroy(&xx));
-  }
+  } else if (xcommsize == 1) PetscCall(VecDestroy(&xx));
 
 functionend:
   sf->vscat.bs = bs;
@@ -1103,9 +1101,7 @@ functionend:
     PetscCall(PetscMPIIntCast(sf->vscat.bs, &ibs));
     PetscCallMPI(MPI_Type_contiguous(ibs, MPIU_SCALAR, &sf->vscat.unit));
     PetscCallMPI(MPI_Type_commit(&sf->vscat.unit));
-  } else {
-    sf->vscat.unit = MPIU_SCALAR;
-  }
+  } else sf->vscat.unit = MPIU_SCALAR;
   PetscCall(VecGetLocalSize(x, &sf->vscat.from_n));
   PetscCall(VecGetLocalSize(y, &sf->vscat.to_n));
   if (ix_old == NULL) PetscCall(ISDestroy(&ix)); /* We created helper ix, iy. Free them */

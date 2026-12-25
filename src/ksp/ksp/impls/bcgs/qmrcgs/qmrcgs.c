@@ -49,9 +49,7 @@ static PetscErrorCode KSPSolve_QMRCGS(KSP ksp)
     PetscCall(KSP_MatMult(ksp, mat, X, S2));
     PetscCall(VecCopy(B, R));
     PetscCall(VecAXPY(R, -1.0, S2));
-  } else {
-    PetscCall(VecCopy(B, R));
-  }
+  } else PetscCall(VecCopy(B, R));
 
   /* Test for nothing to do */
   if (ksp->normtype != KSP_NORM_NONE) PetscCall(VecNorm(R, NORM_2, &dp));
@@ -69,11 +67,8 @@ static PetscErrorCode KSPSolve_QMRCGS(KSP ksp)
 
   eta   = 1.0;
   theta = 1.0;
-  if (dp == 0.0) {
-    PetscCall(VecNorm(R, NORM_2, &tau));
-  } else {
-    tau = dp;
-  }
+  if (dp == 0.0) PetscCall(VecNorm(R, NORM_2, &tau));
+  else tau = dp;
 
   PetscCall(VecDot(RP, RP, &rho1));
   PetscCall(VecCopy(R, P));
@@ -161,11 +156,8 @@ static PetscErrorCode KSPSolve_QMRCGS(KSP ksp)
     }
     theta = dp / tau2;
     c     = 1.0 / PetscSqrtReal(1.0 + theta * theta);
-    if (dp == 0.0) {
-      PetscCall(VecNorm(R, NORM_2, &tau));
-    } else {
-      tau = dp;
-    }
+    if (dp == 0.0) PetscCall(VecNorm(R, NORM_2, &tau));
+    else tau = dp;
     tau = tau * c;
     eta = c * c * omega;
 

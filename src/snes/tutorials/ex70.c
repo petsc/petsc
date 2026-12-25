@@ -190,11 +190,8 @@ PetscErrorCode StokesExactSolution(Stokes *s)
   PetscCall(VecGetOwnershipRange(y0, &start, &end));
   for (row = start; row < end; row++) {
     PetscCall(StokesGetPosition(s, row, &i, &j));
-    if (row < s->nx * s->ny) {
-      val = StokesExactVelocityX(j * s->hy + s->hy / 2);
-    } else {
-      val = 0;
-    }
+    if (row < s->nx * s->ny) val = StokesExactVelocityX(j * s->hy + s->hy / 2);
+    else val = 0;
     PetscCall(VecSetValue(y0, row, val, INSERT_VALUES));
   }
   PetscCall(VecAssemblyBegin(y0));
@@ -227,11 +224,8 @@ PetscErrorCode StokesRhs(Stokes *s)
   PetscCall(VecGetOwnershipRange(b0, &start, &end));
   for (row = start; row < end; row++) {
     PetscCall(StokesGetPosition(s, row, &i, &j));
-    if (row < s->nx * s->ny) {
-      PetscCall(StokesRhsMomX(s, i, j, &val));
-    } else {
-      PetscCall(StokesRhsMomY(s, i, j, &val));
-    }
+    if (row < s->nx * s->ny) PetscCall(StokesRhsMomX(s, i, j, &val));
+    else PetscCall(StokesRhsMomY(s, i, j, &val));
     PetscCall(VecSetValue(b0, row, val, INSERT_VALUES));
   }
   PetscCall(VecRestoreSubVector(s->b, s->isg[0], &b0));
@@ -300,11 +294,8 @@ PetscErrorCode StokesSetupMatBlock01(Stokes *s)
   for (row = start; row < end; row++) {
     PetscCall(StokesGetPosition(s, row, &i, &j));
     /* first part: rows 0 to (nx*ny-1) */
-    if (row < s->nx * s->ny) {
-      PetscCall(StokesStencilGradientX(s, i, j, &sz, cols, vals));
-    } else { /* second part: rows (nx*ny) to (2*nx*ny-1) */
-      PetscCall(StokesStencilGradientY(s, i, j, &sz, cols, vals));
-    }
+    if (row < s->nx * s->ny) PetscCall(StokesStencilGradientX(s, i, j, &sz, cols, vals));
+    else /* second part: rows (nx*ny) to (2*nx*ny-1) */ PetscCall(StokesStencilGradientY(s, i, j, &sz, cols, vals));
     PetscCall(MatSetValues(s->subA[1], 1, &row, sz, cols, vals, INSERT_VALUES));
   }
   PetscCall(MatAssemblyBegin(s->subA[1], MAT_FINAL_ASSEMBLY));
@@ -624,9 +615,7 @@ PetscErrorCode StokesRhsMomX(Stokes *s, PetscInt i, PetscInt j, PetscScalar *val
   PetscFunctionBeginUser;
   if (i == 0) { /* west boundary */
     *val = awb * StokesExactVelocityX(y);
-  } else {
-    *val = 0.0;
-  }
+  } else *val = 0.0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -645,9 +634,7 @@ PetscErrorCode StokesRhsMass(Stokes *s, PetscInt i, PetscInt j, PetscScalar *val
   PetscFunctionBeginUser;
   if (i == 0) { /* west boundary */
     *val = aeb * StokesExactVelocityX(y);
-  } else {
-    *val = 0.0;
-  }
+  } else *val = 0.0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

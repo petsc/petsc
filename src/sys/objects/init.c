@@ -462,16 +462,11 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
     if (flag == PETSC_FALSE) {
       PetscCall(PetscSetDebuggerFromString(string));
       PetscCall(PetscPushErrorHandler(PetscAbortErrorHandler, NULL));
-      if (flg1 == PETSC_TRUE) {
-        PetscCall(PetscAttachDebugger());
-      } else {
-        PetscCall(PetscStopForDebugger());
-      }
+      if (flg1 == PETSC_TRUE) PetscCall(PetscAttachDebugger());
+      else PetscCall(PetscStopForDebugger());
       PetscCallMPI(MPI_Comm_create_errhandler(Petsc_MPI_AbortOnError, &err_handler));
       PetscCallMPI(MPI_Comm_set_errhandler(PETSC_COMM_WORLD, err_handler));
-    } else {
-      PetscCall(PetscWaitOnError());
-    }
+    } else PetscCall(PetscWaitOnError());
     PetscCall(PetscFree(ranks));
   }
 
@@ -497,11 +492,8 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
     mname[0] = 0;
     PetscCall(PetscOptionsGetString(NULL, NULL, "-history", mname, sizeof(mname), &flg1));
     if (flg1 == PETSC_TRUE) {
-      if (mname[0]) {
-        PetscCall(PetscOpenHistoryFile(mname, &petsc_history));
-      } else {
-        PetscCall(PetscOpenHistoryFile(NULL, &petsc_history));
-      }
+      if (mname[0]) PetscCall(PetscOpenHistoryFile(mname, &petsc_history));
+      else PetscCall(PetscOpenHistoryFile(NULL, &petsc_history));
     }
 
     if (ci_log == PETSC_TRUE) {
@@ -574,11 +566,8 @@ PETSC_INTERN PetscErrorCode PetscOptionsCheckInitial_Private(const char help[])
       PetscBool any_default = PETSC_FALSE;
 
       for (PetscInt i = 0; i < n_max; i++) {
-        if (format[i] == PETSC_VIEWER_ASCII_XML || format[i] == PETSC_VIEWER_ASCII_FLAMEGRAPH) {
-          any_nested = PETSC_TRUE;
-        } else {
-          any_default = PETSC_TRUE;
-        }
+        if (format[i] == PETSC_VIEWER_ASCII_XML || format[i] == PETSC_VIEWER_ASCII_FLAMEGRAPH) any_nested = PETSC_TRUE;
+        else any_default = PETSC_TRUE;
       }
       if (any_default == PETSC_TRUE) PetscCall(PetscLogDefaultBegin());
       if (any_nested == PETSC_TRUE) {

@@ -50,11 +50,8 @@ struct Vec_Kokkos {
     PetscScalarKokkosViewHost v_h(array_h, n);
     PetscScalarKokkosView     v_d;
 
-    if (array_d != nullptr || array_h == nullptr) {
-      v_d = PetscScalarKokkosView(array_d, n); /* Use the given device array, or none for an array-less vector */
-    } else {
-      v_d = Kokkos::create_mirror_view(Kokkos::WithoutInitializing, DefaultMemorySpace(), v_h); /* Create a mirror in DefaultMemorySpace but do not copy values */
-    }
+    if (array_d != nullptr || array_h == nullptr) v_d = PetscScalarKokkosView(array_d, n);         /* Use the given device array, or none for an array-less vector */
+    else v_d = Kokkos::create_mirror_view(Kokkos::WithoutInitializing, DefaultMemorySpace(), v_h); /* Create a mirror in DefaultMemorySpace but do not copy values */
     v_dual = PetscScalarKokkosDualView(v_d, v_h);
     if (array_h != nullptr && array_d == nullptr) v_dual.modify_host();
   }

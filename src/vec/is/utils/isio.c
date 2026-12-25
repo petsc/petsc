@@ -102,9 +102,8 @@ PetscErrorCode ISLoad_Default(IS is, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERBINARY, &isbinary));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERHDF5, &ishdf5));
-  if (isbinary == PETSC_TRUE) {
-    PetscCall(ISLoad_Binary(is, viewer));
-  } else if (ishdf5 == PETSC_TRUE) {
+  if (isbinary == PETSC_TRUE) PetscCall(ISLoad_Binary(is, viewer));
+  else if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscCall(ISLoad_HDF5(is, viewer));
 #endif

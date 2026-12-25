@@ -218,36 +218,28 @@ PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *ptr)
             as = 0.5 * (t0 + ts);
             ds = PetscPowScalar(as, beta);
             fs = ds * (t0 - ts);
-          } else {
-            fs = zero;
-          }
+          } else fs = zero;
 
           if (j < my - 1) {
             tn = x[k][j + 1][i];
             an = 0.5 * (t0 + tn);
             dn = PetscPowScalar(an, beta);
             fn = dn * (tn - t0);
-          } else {
-            fn = zero;
-          }
+          } else fn = zero;
 
           if (k > 0) {
             td = x[k - 1][j][i];
             ad = 0.5 * (t0 + td);
             dd = PetscPowScalar(ad, beta);
             fd = dd * (t0 - td);
-          } else {
-            fd = zero;
-          }
+          } else fd = zero;
 
           if (k < mz - 1) {
             tu = x[k + 1][j][i];
             au = 0.5 * (t0 + tu);
             du = PetscPowScalar(au, beta);
             fu = du * (tu - t0);
-          } else {
-            fu = zero;
-          }
+          } else fu = zero;
 
         } else if (i == mx - 1) {
           /* right-hand (east) boundary */
@@ -266,36 +258,28 @@ PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *ptr)
             as = 0.5 * (t0 + ts);
             ds = PetscPowScalar(as, beta);
             fs = ds * (t0 - ts);
-          } else {
-            fs = zero;
-          }
+          } else fs = zero;
 
           if (j < my - 1) {
             tn = x[k][j + 1][i];
             an = 0.5 * (t0 + tn);
             dn = PetscPowScalar(an, beta);
             fn = dn * (tn - t0);
-          } else {
-            fn = zero;
-          }
+          } else fn = zero;
 
           if (k > 0) {
             td = x[k - 1][j][i];
             ad = 0.5 * (t0 + td);
             dd = PetscPowScalar(ad, beta);
             fd = dd * (t0 - td);
-          } else {
-            fd = zero;
-          }
+          } else fd = zero;
 
           if (k < mz - 1) {
             tu = x[k + 1][j][i];
             au = 0.5 * (t0 + tu);
             du = PetscPowScalar(au, beta);
             fu = du * (tu - t0);
-          } else {
-            fu = zero;
-          }
+          } else fu = zero;
 
         } else if (j == 0) {
           /* bottom (south) boundary, and i <> 0 or mx-1 */
@@ -321,18 +305,14 @@ PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *ptr)
             ad = 0.5 * (t0 + td);
             dd = PetscPowScalar(ad, beta);
             fd = dd * (t0 - td);
-          } else {
-            fd = zero;
-          }
+          } else fd = zero;
 
           if (k < mz - 1) {
             tu = x[k + 1][j][i];
             au = 0.5 * (t0 + tu);
             du = PetscPowScalar(au, beta);
             fu = du * (tu - t0);
-          } else {
-            fu = zero;
-          }
+          } else fu = zero;
 
         } else if (j == my - 1) {
           /* top (north) boundary, and i <> 0 or mx-1 */
@@ -358,18 +338,14 @@ PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *ptr)
             ad = 0.5 * (t0 + td);
             dd = PetscPowScalar(ad, beta);
             fd = dd * (t0 - td);
-          } else {
-            fd = zero;
-          }
+          } else fd = zero;
 
           if (k < mz - 1) {
             tu = x[k + 1][j][i];
             au = 0.5 * (t0 + tu);
             du = PetscPowScalar(au, beta);
             fu = du * (tu - t0);
-          } else {
-            fu = zero;
-          }
+          } else fu = zero;
 
         } else if (k == 0) {
           /* down boundary (interior only) */

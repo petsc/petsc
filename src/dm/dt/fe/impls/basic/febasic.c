@@ -218,9 +218,8 @@ PETSC_INTERN PetscErrorCode PetscFEIntegrate_Basic(PetscDS ds, PetscInt field, P
       PetscScalar integrand = 0.;
       PetscReal   w;
 
-      if (isAffine == PETSC_TRUE) {
-        CoordinatesRefToReal(dE, dim, fegeom.xi, &cgeom->v[e * Np * dE], fegeom.J, &quadPoints[q * dim], x);
-      } else {
+      if (isAffine == PETSC_TRUE) CoordinatesRefToReal(dE, dim, fegeom.xi, &cgeom->v[e * Np * dE], fegeom.J, &quadPoints[q * dim], x);
+      else {
         fegeom.v    = &cgeom->v[(e * Np + q) * dE];
         fegeom.J    = &cgeom->J[(e * Np + q) * dE * dE];
         fegeom.invJ = &cgeom->invJ[(e * Np + q) * dE * dE];
@@ -766,11 +765,8 @@ PETSC_INTERN PetscErrorCode PetscFEIntegrateHybridResidual_Basic(PetscDS ds, Pet
         }
       }
     }
-    if (isCohesiveField == PETSC_TRUE) {
-      PetscCall(PetscFEUpdateElementVec_Internal(fe, Tf[field], 0, NULL, basisReal, basisDerReal, e, fgeom, f0, f1, &elemVec[cOffset + fOffset]));
-    } else {
-      PetscCall(PetscFEUpdateElementVec_Hybrid_Internal(fe, Tf[field], 0, s, basisReal, basisDerReal, fgeom, f0, f1, &elemVec[cOffset + fOffset]));
-    }
+    if (isCohesiveField == PETSC_TRUE) PetscCall(PetscFEUpdateElementVec_Internal(fe, Tf[field], 0, NULL, basisReal, basisDerReal, e, fgeom, f0, f1, &elemVec[cOffset + fOffset]));
+    else PetscCall(PetscFEUpdateElementVec_Hybrid_Internal(fe, Tf[field], 0, s, basisReal, basisDerReal, fgeom, f0, f1, &elemVec[cOffset + fOffset]));
     cOffset += totDim;
     cOffsetIn += totDimIn;
     cOffsetAux += totDimAux;
@@ -874,9 +870,8 @@ PetscErrorCode PetscFEIntegrateJacobian_Basic(PetscDS rds, PetscDS cds, PetscFEJ
     for (PetscInt q = 0; q < Nq; ++q) {
       PetscReal w;
 
-      if (isAffine == PETSC_TRUE) {
-        CoordinatesRefToReal(dE, dim, fegeom.xi, &cgeom->v[e * Np * dE], fegeom.J, &quadPoints[q * dim], x);
-      } else {
+      if (isAffine == PETSC_TRUE) CoordinatesRefToReal(dE, dim, fegeom.xi, &cgeom->v[e * Np * dE], fegeom.J, &quadPoints[q * dim], x);
+      else {
         fegeom.v    = &cgeom->v[(e * Np + q) * dE];
         fegeom.J    = &cgeom->J[(e * Np + q) * dE * dE];
         fegeom.invJ = &cgeom->invJ[(e * Np + q) * dE * dE];

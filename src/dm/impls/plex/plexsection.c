@@ -18,11 +18,8 @@ static PetscErrorCode DMPlexCreateSectionFields(DM dm, const PetscInt numComp[],
 
     PetscCall(DMGetField(dm, f, NULL, &obj));
     PetscCall(PetscObjectGetClassId(obj, &id));
-    if (id == PETSCFE_CLASSID) {
-      isFE[f] = PETSC_TRUE;
-    } else if (id == PETSCFV_CLASSID) {
-      isFE[f] = PETSC_FALSE;
-    }
+    if (id == PETSCFE_CLASSID) isFE[f] = PETSC_TRUE;
+    else if (id == PETSCFV_CLASSID) isFE[f] = PETSC_FALSE;
   }
 
   PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)dm), section));
@@ -227,9 +224,7 @@ static PetscErrorCode DMPlexCreateSectionBCDof(DM dm, PetscInt numBC, const Pets
           if (Nf) {
             PetscCheck(numConst % Nc == 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Point %" PetscInt_FMT " has %" PetscInt_FMT " dof which is not divisible by %" PetscInt_FMT " field components", p, numConst, Nc);
             numConst = (numConst / Nc) * cNc;
-          } else {
-            numConst = PetscMin(numConst, cNc);
-          }
+          } else numConst = PetscMin(numConst, cNc);
         }
         if (Nf) PetscCall(PetscSectionAddFieldConstraintDof(section, p, field, numConst));
         PetscCall(PetscSectionAddConstraintDof(section, p, numConst));
@@ -464,11 +459,9 @@ PetscErrorCode DMCreateLocalSection_Plex(DM dm)
 
     PetscCall(DMGetField(dm, f, NULL, &obj));
     PetscCall(PetscObjectGetClassId(obj, &id));
-    if (id == PETSCFE_CLASSID) {
-      isFE[f] = PETSC_TRUE;
-    } else if (id == PETSCFV_CLASSID) {
-      isFE[f] = PETSC_FALSE;
-    } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
+    if (id == PETSCFE_CLASSID) isFE[f] = PETSC_TRUE;
+    else if (id == PETSCFV_CLASSID) isFE[f] = PETSC_FALSE;
+    else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONG, "Unknown discretization type for field %" PetscInt_FMT, f);
   }
   /* Allocate boundary point storage for FEM boundaries */
   PetscCall(DMGetNumDS(dm, &Nds));

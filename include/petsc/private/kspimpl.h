@@ -556,11 +556,8 @@ M*/
         PetscCall(PCReduceFailedReason((ksp)->pc)); \
         PetscCall(PCGetFailedReason((ksp)->pc, &pcreason)); \
         PetscCall(VecFlag((ksp)->vec_sol, pcreason)); \
-        if (pcreason) { \
-          (ksp)->reason = KSP_DIVERGED_PC_FAILED; \
-        } else { \
-          (ksp)->reason = KSP_DIVERGED_NANORINF; \
-        } \
+        if (pcreason) (ksp)->reason = KSP_DIVERGED_PC_FAILED; \
+        else (ksp)->reason = KSP_DIVERGED_NANORINF; \
         PetscFunctionReturn(PETSC_SUCCESS); \
       } \
     } \
@@ -597,11 +594,8 @@ M*/
         PetscCall(PCReduceFailedReason((ksp)->pc)); \
         PetscCall(PCGetFailedReason((ksp)->pc, &pcreason)); \
         PetscCall(VecFlag((ksp)->vec_sol, pcreason)); \
-        if (pcreason) { \
-          (ksp)->reason = KSP_DIVERGED_PC_FAILED; \
-        } else { \
-          (ksp)->reason = KSP_DIVERGED_NANORINF; \
-        } \
+        if (pcreason) (ksp)->reason = KSP_DIVERGED_PC_FAILED; \
+        else (ksp)->reason = KSP_DIVERGED_NANORINF; \
         (ksp)->rnorm = beta; \
         PetscFunctionReturn(PETSC_SUCCESS); \
       } \

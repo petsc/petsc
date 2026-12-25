@@ -160,9 +160,7 @@ PetscErrorCode port_lsd_bfbt(void)
   if (test_fs == PETSC_FALSE) {
     PetscCall(PetscObjectReference((PetscObject)A));
     P = A;
-  } else {
-    PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &P));
-  }
+  } else PetscCall(MatDuplicate(A, MAT_COPY_VALUES, &P));
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp_A));
   PetscCall(KSPSetOptionsPrefix(ksp_A, "fc_"));
   PetscCall(KSPSetOperators(ksp_A, A, P));

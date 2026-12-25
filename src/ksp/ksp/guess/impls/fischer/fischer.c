@@ -110,11 +110,8 @@ static PetscErrorCode KSPGuessUpdate_Fischer_1(KSPGuess guess, Vec b, Vec x)
     PetscCall(VecScale(itg->xtilde[0], 1.0 / norm));
     itg->curl = 1;
   } else {
-    if (!curl) {
-      PetscCall(VecCopy(x, itg->xtilde[curl]));
-    } else {
-      PetscCall(VecWAXPY(itg->xtilde[curl], -1.0, itg->guess, x));
-    }
+    if (!curl) PetscCall(VecCopy(x, itg->xtilde[curl]));
+    else PetscCall(VecWAXPY(itg->xtilde[curl], -1.0, itg->guess, x));
     PetscCall(KSP_MatMult(guess->ksp, guess->A, itg->xtilde[curl], itg->btilde[curl]));
     PetscCall(VecMDot(itg->btilde[curl], curl, itg->btilde, itg->alpha));
     for (i = 0; i < curl; i++) itg->alpha[i] = -itg->alpha[i];
@@ -124,9 +121,7 @@ static PetscErrorCode KSPGuessUpdate_Fischer_1(KSPGuess guess, Vec b, Vec x)
     if (norm) {
       PetscCall(VecScale(itg->xtilde[curl], 1.0 / norm));
       itg->curl++;
-    } else {
-      PetscCall(PetscInfo(guess->ksp, "Not increasing dimension of Fischer space because new direction is identical to previous\n"));
-    }
+    } else PetscCall(PetscInfo(guess->ksp, "Not increasing dimension of Fischer space because new direction is identical to previous\n"));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -168,11 +163,8 @@ static PetscErrorCode KSPGuessUpdate_Fischer_2(KSPGuess guess, Vec b, Vec x)
     PetscCall(VecScale(itg->xtilde[0], 1.0 / PetscSqrtScalar(norm)));
     itg->curl = 1;
   } else {
-    if (!curl) {
-      PetscCall(VecCopy(x, itg->xtilde[curl]));
-    } else {
-      PetscCall(VecWAXPY(itg->xtilde[curl], -1.0, itg->guess, x));
-    }
+    if (!curl) PetscCall(VecCopy(x, itg->xtilde[curl]));
+    else PetscCall(VecWAXPY(itg->xtilde[curl], -1.0, itg->guess, x));
     PetscCall(KSP_MatMult(guess->ksp, guess->A, itg->xtilde[curl], itg->Ax));
     PetscCall(VecMDot(itg->Ax, curl, itg->xtilde, itg->alpha));
     for (i = 0; i < curl; i++) itg->alpha[i] = -itg->alpha[i];
@@ -183,9 +175,7 @@ static PetscErrorCode KSPGuessUpdate_Fischer_2(KSPGuess guess, Vec b, Vec x)
     if (PetscAbsScalar(norm) != 0.0) {
       PetscCall(VecScale(itg->xtilde[curl], 1.0 / PetscSqrtScalar(norm)));
       itg->curl++;
-    } else {
-      PetscCall(PetscInfo(guess->ksp, "Not increasing dimension of Fischer space because new direction is identical to previous\n"));
-    }
+    } else PetscCall(PetscInfo(guess->ksp, "Not increasing dimension of Fischer space because new direction is identical to previous\n"));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -246,9 +236,7 @@ static PetscErrorCode KSPGuessFormGuess_Fischer_3(KSPGuess guess, Vec b, Vec x)
         if (s_values[j] > itg->tol * max_s_value) {
           scratch_vec[j] /= s_values[j];
           blas_rank += 1;
-        } else {
-          scratch_vec[j] = 0.0;
-        }
+        } else scratch_vec[j] = 0.0;
       }
       PetscCallBLAS("BLASgemv", BLASgemv_("N", &blas_m, &blas_m, &one, corr, &blas_m, scratch_vec, &blas_one, &zero, itg->alpha, &blas_one));
 
@@ -319,14 +307,11 @@ static PetscErrorCode KSPGuessUpdate_Fischer_3(KSPGuess guess, Vec b, Vec x)
   last_column = itg->corr + (itg->curl - 1) * itg->maxl;
   PetscCall(PetscObjectStateGet((PetscObject)b, &b_state));
   if (b_state == itg->last_b_state && b == itg->last_b) {
-    if (rotate == PETSC_TRUE) {
+    if (rotate == PETSC_TRUE)
       for (PetscInt i = 1; i < itg->maxl; ++i) itg->last_b_coefs[i - 1] = itg->last_b_coefs[i];
-    }
     PetscCall(VecDot(b, b, &itg->last_b_coefs[itg->curl - 1]));
     PetscCall(PetscArraycpy(last_column, itg->last_b_coefs, itg->curl));
-  } else {
-    PetscCall(VecMDot(b, itg->curl, itg->btilde, last_column));
-  }
+  } else PetscCall(VecMDot(b, itg->curl, itg->btilde, last_column));
   for (PetscInt i = 0; i < itg->curl; ++i) itg->corr[i * itg->maxl + itg->curl - 1] = last_column[i];
   PetscFunctionReturn(PETSC_SUCCESS);
 }

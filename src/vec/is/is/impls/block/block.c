@@ -43,9 +43,8 @@ static PetscErrorCode ISLocate_Block(IS is, PetscInt key, PetscInt *location)
     mkey += bs;
   }
   PetscCall(ISGetInfo(is, IS_SORTED, IS_LOCAL, PETSC_TRUE, &sorted));
-  if (sorted == PETSC_TRUE) {
-    PetscCall(PetscFindInt(bkey, numIdx, sub->idx, location));
-  } else {
+  if (sorted == PETSC_TRUE) PetscCall(PetscFindInt(bkey, numIdx, sub->idx, location));
+  else {
     const PetscInt *idx = sub->idx;
 
     *location = -1;
@@ -93,12 +92,8 @@ static PetscErrorCode ISRestoreIndices_Block(IS is, const PetscInt *idx[])
 
   PetscFunctionBegin;
   PetscCall(PetscLayoutGetBlockSize(is->map, &bs));
-  if (bs != 1) {
-    PetscCall(PetscFree(*(void **)idx));
-  } else {
-    /* F90Array1dCreate() inside ISRestoreArray() does not keep array when zero length array */
-    PetscCheck(is->map->n <= 0 || *idx == sub->idx, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must restore with value from ISGetIndices()");
-  }
+  if (bs != 1) PetscCall(PetscFree(*(void **)idx));
+  else PetscCheck(is->map->n <= 0 || *idx == sub->idx, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Must restore with value from ISGetIndices()"); // F90Array1dCreate() inside ISRestoreArray() does not keep array when zero length array
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -191,11 +186,8 @@ static PetscErrorCode ISSortRemoveDups_Block(IS is)
   PetscCall(PetscLayoutGetLocalSize(is->map, &n));
   nb = n / bs;
   PetscCall(ISGetInfo(is, IS_SORTED, IS_LOCAL, PETSC_TRUE, &sorted));
-  if (sorted == PETSC_TRUE) {
-    PetscCall(PetscSortedRemoveDupsInt(&nb, sub->idx));
-  } else {
-    PetscCall(PetscSortRemoveDupsInt(&nb, sub->idx));
-  }
+  if (sorted == PETSC_TRUE) PetscCall(PetscSortedRemoveDupsInt(&nb, sub->idx));
+  else PetscCall(PetscSortRemoveDupsInt(&nb, sub->idx));
   PetscCall(PetscLayoutDestroy(&is->map));
   PetscCall(PetscLayoutCreateFromSizes(PetscObjectComm((PetscObject)is), nb * bs, PETSC_DECIDE, bs, &is->map));
   PetscFunctionReturn(PETSC_SUCCESS);

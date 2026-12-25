@@ -178,9 +178,7 @@ PetscErrorCode PetscSortRealWithArrayInt(PetscCount n, PetscReal r[], PetscInt I
         }
       }
     }
-  } else {
-    PetscCall(PetscSortRealWithArrayInt_Private(r, Ii, n - 1));
-  }
+  } else PetscCall(PetscSortRealWithArrayInt_Private(r, Ii, n - 1));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

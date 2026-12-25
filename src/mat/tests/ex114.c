@@ -22,15 +22,10 @@ int main(int argc, char **args)
 
   PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
   if (testcase == 1) { /* proc[0] holds entire A and other processes have no entry */
-    if (rank == 0) {
-      PetscCall(MatSetSizes(A, M, N, PETSC_DECIDE, PETSC_DECIDE));
-    } else {
-      PetscCall(MatSetSizes(A, 0, 0, PETSC_DECIDE, PETSC_DECIDE));
-    }
+    if (rank == 0) PetscCall(MatSetSizes(A, M, N, PETSC_DECIDE, PETSC_DECIDE));
+    else PetscCall(MatSetSizes(A, 0, 0, PETSC_DECIDE, PETSC_DECIDE));
     testcase = 0;
-  } else {
-    PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, M, N));
-  }
+  } else PetscCall(MatSetSizes(A, PETSC_DECIDE, PETSC_DECIDE, M, N));
   PetscCall(MatSetFromOptions(A));
   PetscCall(MatSetUp(A));
 

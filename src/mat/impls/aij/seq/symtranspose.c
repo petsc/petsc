@@ -131,14 +131,11 @@ PetscErrorCode MatTranspose_SeqAIJ(Mat A, MatReuse reuse, Mat *B)
     at->maxnz   = ati[an];
   }
 
-  if (reuse == MAT_INITIAL_MATRIX || (reuse == MAT_REUSE_MATRIX && nonzerochange == PETSC_FALSE)) {
-    *B = At;
-  } else if (nonzerochange == PETSC_TRUE) {
+  if (reuse == MAT_INITIAL_MATRIX || (reuse == MAT_REUSE_MATRIX && nonzerochange == PETSC_FALSE)) *B = At;
+  else if (nonzerochange == PETSC_TRUE) {
     PetscCall(MatHeaderMerge(*B, &At));
     PetscCall(MatTransposeSetPrecursor(A, *B));
-  } else if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderMerge(A, &At));
-  }
+  } else if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderMerge(A, &At));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

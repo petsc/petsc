@@ -177,18 +177,14 @@ static PetscErrorCode TestShellEvaluate(DMField field, Vec points, PetscDataType
     for (j = 0; j < Nc; j++) {
       PetscReal m = PetscRealPart(mult[j]);
       if (B != NULL) {
-        if (type == PETSC_SCALAR) {
-          ((PetscScalar *)B)[i * Nc + j] = m * r2;
-        } else {
-          ((PetscReal *)B)[i * Nc + j] = m * r2;
-        }
+        if (type == PETSC_SCALAR) ((PetscScalar *)B)[i * Nc + j] = m * r2;
+        else ((PetscReal *)B)[i * Nc + j] = m * r2;
       }
       if (D != NULL) {
-        if (type == PETSC_SCALAR) {
+        if (type == PETSC_SCALAR)
           for (k = 0; k < dim; k++) ((PetscScalar *)D)[(i * Nc + j) * dim + k] = 2. * m * x[i * dim + k];
-        } else {
+        else
           for (k = 0; k < dim; k++) ((PetscReal *)D)[(i * Nc + j) * dim + k] = 2. * m * PetscRealPart(x[i * dim + k]);
-        }
       }
       if (H != NULL) {
         if (type == PETSC_SCALAR) {
@@ -262,9 +258,8 @@ int main(int argc, char **argv)
     PetscOptionsBegin(comm, "", "DMField DMPlex Options", "DM");
     PetscCall(PetscOptionsBoundedInt("-overlap", "DMPlex parallel overlap", "ex1.c", overlap, &overlap, NULL, 0));
     PetscOptionsEnd();
-    if (0) {
-      PetscCall(DMPlexCreateBoxMesh(comm, 2, PETSC_TRUE, cells, NULL, NULL, NULL, PETSC_TRUE, 0, PETSC_TRUE, &dm));
-    } else {
+    if (0) PetscCall(DMPlexCreateBoxMesh(comm, 2, PETSC_TRUE, cells, NULL, NULL, NULL, PETSC_TRUE, 0, PETSC_TRUE, &dm));
+    else {
       PetscCall(DMCreate(comm, &dm));
       PetscCall(DMSetType(dm, DMPLEX));
       PetscCall(DMSetFromOptions(dm));

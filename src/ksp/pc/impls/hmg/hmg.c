@@ -170,9 +170,7 @@ static PetscErrorCode PCSetUp_HMG(PC pc)
         PetscCall(PCHMGExpandInterpolation_Private(interpolations[level - 1], &P, blocksize));
         PetscCall(MatDestroy(&interpolations[level - 1]));
       }
-    } else {
-      P = interpolations[level - 1];
-    }
+    } else P = interpolations[level - 1];
     PetscCall(MatCreateVecs(P, &b, &r));
     PetscCall(PCMGSetInterpolation(pc, level, P));
     PetscCall(PCMGSetRestriction(pc, level, P));

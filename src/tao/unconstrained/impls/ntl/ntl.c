@@ -117,9 +117,8 @@ static PetscErrorCode TaoSolve_NTL(Tao tao)
         PetscCall(VecAXPY(tl->W, -tao->trust / gnorm, tao->gradient));
 
         PetscCall(TaoComputeObjective(tao, tl->W, &ftrial));
-        if (PetscIsInfOrNanReal(ftrial) == PETSC_TRUE) {
-          tau = tl->gamma1_i;
-        } else {
+        if (PetscIsInfOrNanReal(ftrial) == PETSC_TRUE) tau = tl->gamma1_i;
+        else {
           if (ftrial < fmin) {
             fmin  = ftrial;
             sigma = -tao->trust / gnorm;
@@ -130,11 +129,8 @@ static PetscErrorCode TaoSolve_NTL(Tao tao)
 
           prered = tao->trust * (gnorm - 0.5 * tao->trust * prered / (gnorm * gnorm));
           actred = f - ftrial;
-          if ((PetscAbsScalar(actred) <= tl->epsilon) && (PetscAbsScalar(prered) <= tl->epsilon)) {
-            kappa = 1.0;
-          } else {
-            kappa = actred / prered;
-          }
+          if ((PetscAbsScalar(actred) <= tl->epsilon) && (PetscAbsScalar(prered) <= tl->epsilon)) kappa = 1.0;
+          else kappa = actred / prered;
 
           tau_1   = tl->theta_i * gnorm * tao->trust / (tl->theta_i * gnorm * tao->trust + (1.0 - tl->theta_i) * prered - actred);
           tau_2   = tl->theta_i * gnorm * tao->trust / (tl->theta_i * gnorm * tao->trust - (1.0 + tl->theta_i) * prered + actred);
@@ -145,43 +141,26 @@ static PetscErrorCode TaoSolve_NTL(Tao tao)
             /* Great agreement */
             max_radius = PetscMax(max_radius, tao->trust);
 
-            if (tau_max < 1.0) {
-              tau = tl->gamma3_i;
-            } else if (tau_max > tl->gamma4_i) {
-              tau = tl->gamma4_i;
-            } else if (tau_1 >= 1.0 && tau_1 <= tl->gamma4_i && tau_2 < 1.0) {
-              tau = tau_1;
-            } else if (tau_2 >= 1.0 && tau_2 <= tl->gamma4_i && tau_1 < 1.0) {
-              tau = tau_2;
-            } else {
-              tau = tau_max;
-            }
+            if (tau_max < 1.0) tau = tl->gamma3_i;
+            else if (tau_max > tl->gamma4_i) tau = tl->gamma4_i;
+            else if (tau_1 >= 1.0 && tau_1 <= tl->gamma4_i && tau_2 < 1.0) tau = tau_1;
+            else if (tau_2 >= 1.0 && tau_2 <= tl->gamma4_i && tau_1 < 1.0) tau = tau_2;
+            else tau = tau_max;
           } else if (PetscAbsScalar(kappa - (PetscReal)1.0) <= tl->mu2_i) {
             /* Good agreement */
             max_radius = PetscMax(max_radius, tao->trust);
 
-            if (tau_max < tl->gamma2_i) {
-              tau = tl->gamma2_i;
-            } else if (tau_max > tl->gamma3_i) {
-              tau = tl->gamma3_i;
-            } else {
-              tau = tau_max;
-            }
+            if (tau_max < tl->gamma2_i) tau = tl->gamma2_i;
+            else if (tau_max > tl->gamma3_i) tau = tl->gamma3_i;
+            else tau = tau_max;
           } else {
             /* Not good agreement */
-            if (tau_min > 1.0) {
-              tau = tl->gamma2_i;
-            } else if (tau_max < tl->gamma1_i) {
-              tau = tl->gamma1_i;
-            } else if (tau_min < tl->gamma1_i && tau_max >= 1.0) {
-              tau = tl->gamma1_i;
-            } else if ((tau_1 >= tl->gamma1_i) && (tau_1 < 1.0) && ((tau_2 < tl->gamma1_i) || (tau_2 >= 1.0))) {
-              tau = tau_1;
-            } else if ((tau_2 >= tl->gamma1_i) && (tau_2 < 1.0) && ((tau_1 < tl->gamma1_i) || (tau_2 >= 1.0))) {
-              tau = tau_2;
-            } else {
-              tau = tau_max;
-            }
+            if (tau_min > 1.0) tau = tl->gamma2_i;
+            else if (tau_max < tl->gamma1_i) tau = tl->gamma1_i;
+            else if (tau_min < tl->gamma1_i && tau_max >= 1.0) tau = tl->gamma1_i;
+            else if ((tau_1 >= tl->gamma1_i) && (tau_1 < 1.0) && ((tau_2 < tl->gamma1_i) || (tau_2 >= 1.0))) tau = tau_1;
+            else if ((tau_2 >= tl->gamma1_i) && (tau_2 < 1.0) && ((tau_1 < tl->gamma1_i) || (tau_2 >= 1.0))) tau = tau_2;
+            else tau = tau_max;
           }
         }
         tao->trust = tau * tao->trust;
@@ -309,11 +288,8 @@ static PetscErrorCode TaoSolve_NTL(Tao tao)
           /* Compute and actual reduction */
           actred = f - ftrial;
           prered = -prered;
-          if ((PetscAbsScalar(actred) <= tl->epsilon) && (PetscAbsScalar(prered) <= tl->epsilon)) {
-            kappa = 1.0;
-          } else {
-            kappa = actred / prered;
-          }
+          if ((PetscAbsScalar(actred) <= tl->epsilon) && (PetscAbsScalar(prered) <= tl->epsilon)) kappa = 1.0;
+          else kappa = actred / prered;
 
           /* Accept of reject the step and update radius */
           if (kappa < tl->eta1) {
@@ -359,11 +335,8 @@ static PetscErrorCode TaoSolve_NTL(Tao tao)
 
           actred = f - ftrial;
           prered = -prered;
-          if ((PetscAbsScalar(actred) <= tl->epsilon) && (PetscAbsScalar(prered) <= tl->epsilon)) {
-            kappa = 1.0;
-          } else {
-            kappa = actred / prered;
-          }
+          if ((PetscAbsScalar(actred) <= tl->epsilon) && (PetscAbsScalar(prered) <= tl->epsilon)) kappa = 1.0;
+          else kappa = actred / prered;
 
           tau_1   = tl->theta * gdx / (tl->theta * gdx - (1.0 - tl->theta) * prered + actred);
           tau_2   = tl->theta * gdx / (tl->theta * gdx + (1.0 + tl->theta) * prered - actred);
@@ -372,40 +345,24 @@ static PetscErrorCode TaoSolve_NTL(Tao tao)
 
           if (kappa >= 1.0 - tl->mu1) {
             /* Great agreement; accept step and update radius */
-            if (tau_max < 1.0) {
-              tao->trust = PetscMax(tao->trust, tl->gamma3 * norm_d);
-            } else if (tau_max > tl->gamma4) {
-              tao->trust = PetscMax(tao->trust, tl->gamma4 * norm_d);
-            } else {
-              tao->trust = PetscMax(tao->trust, tau_max * norm_d);
-            }
+            if (tau_max < 1.0) tao->trust = PetscMax(tao->trust, tl->gamma3 * norm_d);
+            else if (tau_max > tl->gamma4) tao->trust = PetscMax(tao->trust, tl->gamma4 * norm_d);
+            else tao->trust = PetscMax(tao->trust, tau_max * norm_d);
           } else if (kappa >= 1.0 - tl->mu2) {
             /* Good agreement */
 
-            if (tau_max < tl->gamma2) {
-              tao->trust = tl->gamma2 * PetscMin(tao->trust, norm_d);
-            } else if (tau_max > tl->gamma3) {
-              tao->trust = PetscMax(tao->trust, tl->gamma3 * norm_d);
-            } else if (tau_max < 1.0) {
-              tao->trust = tau_max * PetscMin(tao->trust, norm_d);
-            } else {
-              tao->trust = PetscMax(tao->trust, tau_max * norm_d);
-            }
+            if (tau_max < tl->gamma2) tao->trust = tl->gamma2 * PetscMin(tao->trust, norm_d);
+            else if (tau_max > tl->gamma3) tao->trust = PetscMax(tao->trust, tl->gamma3 * norm_d);
+            else if (tau_max < 1.0) tao->trust = tau_max * PetscMin(tao->trust, norm_d);
+            else tao->trust = PetscMax(tao->trust, tau_max * norm_d);
           } else {
             /* Not good agreement */
-            if (tau_min > 1.0) {
-              tao->trust = tl->gamma2 * PetscMin(tao->trust, norm_d);
-            } else if (tau_max < tl->gamma1) {
-              tao->trust = tl->gamma1 * PetscMin(tao->trust, norm_d);
-            } else if (tau_min < tl->gamma1 && tau_max >= 1.0) {
-              tao->trust = tl->gamma1 * PetscMin(tao->trust, norm_d);
-            } else if ((tau_1 >= tl->gamma1) && (tau_1 < 1.0) && ((tau_2 < tl->gamma1) || (tau_2 >= 1.0))) {
-              tao->trust = tau_1 * PetscMin(tao->trust, norm_d);
-            } else if ((tau_2 >= tl->gamma1) && (tau_2 < 1.0) && ((tau_1 < tl->gamma1) || (tau_2 >= 1.0))) {
-              tao->trust = tau_2 * PetscMin(tao->trust, norm_d);
-            } else {
-              tao->trust = tau_max * PetscMin(tao->trust, norm_d);
-            }
+            if (tau_min > 1.0) tao->trust = tl->gamma2 * PetscMin(tao->trust, norm_d);
+            else if (tau_max < tl->gamma1) tao->trust = tl->gamma1 * PetscMin(tao->trust, norm_d);
+            else if (tau_min < tl->gamma1 && tau_max >= 1.0) tao->trust = tl->gamma1 * PetscMin(tao->trust, norm_d);
+            else if ((tau_1 >= tl->gamma1) && (tau_1 < 1.0) && ((tau_2 < tl->gamma1) || (tau_2 >= 1.0))) tao->trust = tau_1 * PetscMin(tao->trust, norm_d);
+            else if ((tau_2 >= tl->gamma1) && (tau_2 < 1.0) && ((tau_1 < tl->gamma1) || (tau_2 >= 1.0))) tao->trust = tau_2 * PetscMin(tao->trust, norm_d);
+            else tao->trust = tau_max * PetscMin(tao->trust, norm_d);
             tr_reject = 1;
           }
         }
@@ -562,11 +519,8 @@ static PetscErrorCode TaoSolve_NTL(Tao tao)
           tao->trust = tl->omega2 * PetscMin(norm_d, tao->trust);
         } else if (step < tl->nu3) {
           /* Reasonable step was taken; leave radius alone */
-          if (tl->omega3 < 1.0) {
-            tao->trust = tl->omega3 * PetscMin(norm_d, tao->trust);
-          } else if (tl->omega3 > 1.0) {
-            tao->trust = PetscMax(tl->omega3 * norm_d, tao->trust);
-          }
+          if (tl->omega3 < 1.0) tao->trust = tl->omega3 * PetscMin(norm_d, tao->trust);
+          else if (tl->omega3 > 1.0) tao->trust = PetscMax(tl->omega3 * norm_d, tao->trust);
         } else if (step < tl->nu4) {
           /* Full step taken; increase the radius */
           tao->trust = PetscMax(tl->omega4 * norm_d, tao->trust);

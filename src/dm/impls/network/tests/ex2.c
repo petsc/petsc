@@ -199,9 +199,7 @@ int main(int argc, char **argv)
     PetscCall(PetscViewerPushFormat(PETSC_VIEWER_STDOUT_WORLD, PETSC_VIEWER_ASCII_CSV));
     PetscCall(DMView(dm, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(PetscViewerPopFormat(PETSC_VIEWER_STDOUT_WORLD));
-  } else {
-    PetscCall(DMView(dm, PETSC_VIEWER_STDOUT_WORLD));
-  }
+  } else PetscCall(DMView(dm, PETSC_VIEWER_STDOUT_WORLD));
 
   /* print or view the coordinates of each vertex */
   PetscCall(CoordinatePrint(dm));

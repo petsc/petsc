@@ -132,9 +132,8 @@ static int PetscML_matvec(ML_Operator *ML_data, int in_length, double p[], int o
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)A), &size));
-  if (size == 1) {
-    PetscCall(VecPlaceArray(ml->x, p));
-  } else {
+  if (size == 1) PetscCall(VecPlaceArray(ml->x, p));
+  else {
     for (i = 0; i < in_length; i++) pwork[i] = p[i];
     PetscCall(PetscML_comm(pwork, ml));
     PetscCall(VecPlaceArray(ml->x, pwork));
@@ -351,9 +350,8 @@ static PetscErrorCode MatWrapML_MPIAIJ(ML_Operator *mlmat, MatReuse reuse, Mat *
 
   nz_max = PetscMax(1, mlmat->max_nz_per_row) + 1;
   PetscCall(PetscMalloc2(nz_max, &aa, nz_max, &aj));
-  if (reuse) {
-    A = *newmat;
-  } else {
+  if (reuse) A = *newmat;
+  else {
     PetscInt *nnzA, *nnzB, *nnz;
     PetscInt  rstart;
     PetscCall(MatCreate(mlmat->comm->USR_comm, &A));
@@ -543,9 +541,8 @@ static PetscErrorCode PCSetUp_ML(PC pc)
       PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQAIJ, &isSeq));
       PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIAIJ, &isMPI));
       PetscCheck(isMPI == PETSC_TRUE || isSeq == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Matrix type '%s' cannot be used with ML. ML can only handle AIJ matrices.", ((PetscObject)A)->type_name);
-      if (isMPI == PETSC_TRUE) {
-        PetscCall(MatConvert_MPIAIJ_ML(A, NULL, MAT_INITIAL_MATRIX, &Aloc));
-      } else {
+      if (isMPI == PETSC_TRUE) PetscCall(MatConvert_MPIAIJ_ML(A, NULL, MAT_INITIAL_MATRIX, &Aloc));
+      else {
         Aloc = A;
         PetscCall(PetscObjectReference((PetscObject)Aloc));
       }
@@ -606,9 +603,8 @@ static PetscErrorCode PCSetUp_ML(PC pc)
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATSEQAIJ, &isSeq));
   PetscCall(PetscObjectBaseTypeCompare((PetscObject)A, MATMPIAIJ, &isMPI));
   PetscCheck(isMPI == PETSC_TRUE || isSeq == PETSC_TRUE, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONG, "Matrix type '%s' cannot be used with ML. ML can only handle AIJ matrices.", ((PetscObject)A)->type_name);
-  if (isMPI == PETSC_TRUE) {
-    PetscCall(MatConvert_MPIAIJ_ML(A, NULL, MAT_INITIAL_MATRIX, &Aloc));
-  } else {
+  if (isMPI == PETSC_TRUE) PetscCall(MatConvert_MPIAIJ_ML(A, NULL, MAT_INITIAL_MATRIX, &Aloc));
+  else {
     Aloc = A;
     PetscCall(PetscObjectReference((PetscObject)Aloc));
   }
@@ -793,16 +789,11 @@ static PetscErrorCode PCSetUp_ML(PC pc)
         grid_info->zoltan_timers        = 0;
         grid_info->smoothing_steps      = 4; /* only relevant to hypergraph / fast hypergraph */
       }
-    } else {
-      PetscCallExternalVoid("ML_Repartition_Set_Partitioner", ML_Repartition_Set_Partitioner(ml_object, ML_USEPARMETIS));
-    }
+    } else PetscCallExternalVoid("ML_Repartition_Set_Partitioner", ML_Repartition_Set_Partitioner(ml_object, ML_USEPARMETIS));
   }
 
-  if (pc_ml->OldHierarchy == PETSC_TRUE) {
-    PetscCallExternalVoid("ML_Gen_MGHierarchy_UsingAggregation", Nlevels = ML_Gen_MGHierarchy_UsingAggregation(ml_object, 0, ML_INCREASING, agg_object));
-  } else {
-    PetscCallExternalVoid("ML_Gen_MultiLevelHierarchy_UsingAggregation", Nlevels = ML_Gen_MultiLevelHierarchy_UsingAggregation(ml_object, 0, ML_INCREASING, agg_object));
-  }
+  if (pc_ml->OldHierarchy == PETSC_TRUE) PetscCallExternalVoid("ML_Gen_MGHierarchy_UsingAggregation", Nlevels = ML_Gen_MGHierarchy_UsingAggregation(ml_object, 0, ML_INCREASING, agg_object));
+  else PetscCallExternalVoid("ML_Gen_MultiLevelHierarchy_UsingAggregation", Nlevels = ML_Gen_MultiLevelHierarchy_UsingAggregation(ml_object, 0, ML_INCREASING, agg_object));
   PetscCheck(Nlevels > 0, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_OUTOFRANGE, "Nlevels %d must > 0", Nlevels);
   pc_ml->Nlevels = Nlevels;
   fine_level     = Nlevels - 1;
@@ -863,11 +854,8 @@ static PetscErrorCode PCSetUp_ML(PC pc)
     PetscCall(PCMGSetRhs(pc, level, gridctx[level].b));
     PetscCall(PCMGSetR(pc, level1, gridctx[level1].r));
 
-    if (level == 0) {
-      PetscCall(PCMGGetCoarseSolve(pc, &gridctx[level].ksp));
-    } else {
-      PetscCall(PCMGGetSmoother(pc, level, &gridctx[level].ksp));
-    }
+    if (level == 0) PetscCall(PCMGGetCoarseSolve(pc, &gridctx[level].ksp));
+    else PetscCall(PCMGGetSmoother(pc, level, &gridctx[level].ksp));
   }
   PetscCall(PCMGGetSmoother(pc, fine_level, &gridctx[fine_level].ksp));
 

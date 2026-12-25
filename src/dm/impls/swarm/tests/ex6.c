@@ -1036,9 +1036,8 @@ static PetscErrorCode EnergyMonitor(TS ts, PetscInt step, PetscReal t, Vec U, Pe
 
       PetscCall(PetscSynchronizedPrintf(PetscObjectComm((PetscObject)ts), "%.6lf %4" PetscInt_FMT " %5" PetscInt_FMT " %10.4lf\n", (double)t, step, p, (double)(0.5 * v2)));
       enKin += 0.5 * v2;
-      if (em == EM_NONE) {
-        continue;
-      } else if (em == EM_COULOMB) {
+      if (em == EM_NONE) continue;
+      else if (em == EM_COULOMB) {
         for (q = p + 1; q < Np; ++q) {
           PetscReal *qcoord = &coords[q * dim];
           PetscReal  rpq[3], r;
@@ -1046,9 +1045,8 @@ static PetscErrorCode EnergyMonitor(TS ts, PetscInt step, PetscReal t, Vec U, Pe
           r = DMPlex_NormD_Internal(dim, rpq);
           enEM += 1. / r;
         }
-      } else if (em == EM_PRIMAL || em == EM_MIXED) {
+      } else if (em == EM_PRIMAL || em == EM_MIXED)
         for (d = 0; d < dim; ++d) enEM += E[p * dim + d];
-      }
     }
     PetscCall(PetscSynchronizedPrintf(PetscObjectComm((PetscObject)ts), "%.6lf %4" PetscInt_FMT " KE\t    %10.4lf\n", (double)t, step, (double)enKin));
     PetscCall(PetscSynchronizedPrintf(PetscObjectComm((PetscObject)ts), "%.6lf %4" PetscInt_FMT " PE\t    %1.10g\n", (double)t, step, (double)enEM));

@@ -546,11 +546,8 @@ inline PetscErrorCode KHashTable<V, H, KE>::khash_set_flag_(khash_int it, std::v
   static_assert(flag_selector > 0U && flag_selector <= 3U, "");
 
   PetscFunctionBegin;
-  if (set) {
-    flag_bucket_at_(it, flags) |= flag_selector << flag_bucket_index_(it);
-  } else {
-    flag_bucket_at_(it, flags) &= ~(flag_selector << flag_bucket_index_(it));
-  }
+  if (set) flag_bucket_at_(it, flags) |= flag_selector << flag_bucket_index_(it);
+  else flag_bucket_at_(it, flags) &= ~(flag_selector << flag_bucket_index_(it));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -623,9 +620,8 @@ inline std::pair<typename KHashTable<V, H, KE>::iterator, bool> KHashTable<V, H,
     auto       i    = hash & mask;
 
     PetscAssertAbort(nb > 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Have %zu bucket count after rehash", nb);
-    if (khash_is_empty_(i)) {
-      it = i; // for speed up
-    } else {
+    if (khash_is_empty_(i)) it = i; // for speed up
+    else {
       const auto last = i;
       auto       site = nb;
       khash_int  step = 0;
@@ -646,9 +642,7 @@ inline std::pair<typename KHashTable<V, H, KE>::iterator, bool> KHashTable<V, H,
         if (khash_is_empty_(i) && (site != nb)) {
           // reuse a deleted element (I think)
           it = site;
-        } else {
-          it = i;
-        }
+        } else it = i;
       }
     }
   }

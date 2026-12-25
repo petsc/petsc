@@ -191,9 +191,7 @@ PetscErrorCode PetscDLLibraryOpen(MPI_Comm comm, const char path[], PetscDLLibra
   if (func != NULL) {
     PetscCall(PetscInfo(NULL, "Loading registered routines from %s\n", libname));
     PetscCall((*func)());
-  } else {
-    PetscCall(PetscInfo(NULL, "Dynamic library %s does not have symbol %s\n", libname, registername));
-  }
+  } else PetscCall(PetscInfo(NULL, "Dynamic library %s does not have symbol %s\n", libname, registername));
 
   PetscCall(PetscNew(entry));
   (*entry)->next   = NULL;
@@ -274,9 +272,7 @@ PetscErrorCode PetscDLLibrarySym(MPI_Comm comm, PetscDLLibrary *outlist, const c
     PetscCall(PetscDLLibraryOpen(comm, path, &nlist));
     PetscCall(PetscInfo(NULL, "Appending %s to dynamic library search path\n", path));
     if (prev != NULL) prev->next = nlist;
-    else {
-      if (outlist != NULL) *outlist = nlist;
-    }
+    else if (outlist != NULL) *outlist = nlist;
 
   done:;
     PetscCall(PetscDLSym(nlist->handle, symbol, value));
@@ -345,18 +341,13 @@ PetscErrorCode PetscDLLibraryAppend(MPI_Comm comm, PetscDLLibrary *outlist, cons
     PetscCall(PetscInfo(NULL, "Checking directory %s for dynamic libraries\n", path));
     PetscCall(PetscStrncpy(program, path, sizeof(program)));
     PetscCall(PetscStrlen(program, &len));
-    if (program[len - 1] == '/') {
-      PetscCall(PetscStrlcat(program, "*.", sizeof(program)));
-    } else {
-      PetscCall(PetscStrlcat(program, "/*.", sizeof(program)));
-    }
+    if (program[len - 1] == '/') PetscCall(PetscStrlcat(program, "*.", sizeof(program)));
+    else PetscCall(PetscStrlcat(program, "/*.", sizeof(program)));
     PetscCall(PetscStrlcat(program, PETSC_SLSUFFIX, sizeof(program)));
 
     PetscCall(PetscLs(comm, program, found, 8 * PETSC_MAX_PATH_LEN, &dir));
     if (dir == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
-  } else {
-    PetscCall(PetscStrncpy(found, path, PETSC_MAX_PATH_LEN));
-  }
+  } else PetscCall(PetscStrncpy(found, path, PETSC_MAX_PATH_LEN));
   PetscCall(PetscStrncpy(suffix, ".", sizeof(suffix)));
   PetscCall(PetscStrlcat(suffix, PETSC_SLSUFFIX, sizeof(suffix)));
 
@@ -428,18 +419,13 @@ PetscErrorCode PetscDLLibraryPrepend(MPI_Comm comm, PetscDLLibrary *outlist, con
     PetscCall(PetscInfo(NULL, "Checking directory %s for dynamic libraries\n", path));
     PetscCall(PetscStrncpy(program, path, sizeof(program)));
     PetscCall(PetscStrlen(program, &len));
-    if (program[len - 1] == '/') {
-      PetscCall(PetscStrlcat(program, "*.", sizeof(program)));
-    } else {
-      PetscCall(PetscStrlcat(program, "/*.", sizeof(program)));
-    }
+    if (program[len - 1] == '/') PetscCall(PetscStrlcat(program, "*.", sizeof(program)));
+    else PetscCall(PetscStrlcat(program, "/*.", sizeof(program)));
     PetscCall(PetscStrlcat(program, PETSC_SLSUFFIX, sizeof(program)));
 
     PetscCall(PetscLs(comm, program, found, 8 * PETSC_MAX_PATH_LEN, &dir));
     if (dir == PETSC_FALSE) PetscFunctionReturn(PETSC_SUCCESS);
-  } else {
-    PetscCall(PetscStrncpy(found, path, PETSC_MAX_PATH_LEN));
-  }
+  } else PetscCall(PetscStrncpy(found, path, PETSC_MAX_PATH_LEN));
 
   PetscCall(PetscStrncpy(suffix, ".", sizeof(suffix)));
   PetscCall(PetscStrlcat(suffix, PETSC_SLSUFFIX, sizeof(suffix)));

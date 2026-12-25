@@ -133,14 +133,9 @@ PetscErrorCode DMNetworkMonitorAdd(DMNetworkMonitor monitor, const char *name, P
   PetscCall(DMNetworkGetEdgeRange(monitor->network, &eStart, &eEnd));
 
   /* Make window title */
-  if (vStart <= element && element < vEnd) {
-    PetscCall(PetscSNPrintf(titleBuffer, sizeof(titleBuffer), "%s @ vertex %" PetscInt_FMT " [%d / %d]", name, element - vStart, rank, size - 1));
-  } else if (eStart <= element && element < eEnd) {
-    PetscCall(PetscSNPrintf(titleBuffer, sizeof(titleBuffer), "%s @ edge %" PetscInt_FMT " [%d / %d]", name, element - eStart, rank, size - 1));
-  } else {
-    /* vertex / edge is not on local machine, so skip! */
-    PetscFunctionReturn(PETSC_SUCCESS);
-  }
+  if (vStart <= element && element < vEnd) PetscCall(PetscSNPrintf(titleBuffer, sizeof(titleBuffer), "%s @ vertex %" PetscInt_FMT " [%d / %d]", name, element - vStart, rank, size - 1));
+  else if (eStart <= element && element < eEnd) PetscCall(PetscSNPrintf(titleBuffer, sizeof(titleBuffer), "%s @ edge %" PetscInt_FMT " [%d / %d]", name, element - eStart, rank, size - 1));
+  else PetscFunctionReturn(PETSC_SUCCESS); // vertex / edge is not on local machine, so skip!
 
   PetscCall(PetscMalloc1(1, &node));
 

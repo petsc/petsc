@@ -321,13 +321,12 @@ static void PhysicsRiemann_SW_HLL(PetscInt dim, PetscInt Nf, const PetscReal *qp
   PetscReal sL, sR;
   sL = PetscMin(u_L - aL, u_R - aR);
   sR = PetscMax(u_L + aL, u_R + aR);
-  if (sL > zero) {
+  if (sL > zero)
     for (i = 0; i < dim + 1; i++) flux[i] = fL.vals[i] * Norm2Real(n);
-  } else if (sR < zero) {
+  else if (sR < zero)
     for (i = 0; i < dim + 1; i++) flux[i] = fR.vals[i] * Norm2Real(n);
-  } else {
+  else
     for (i = 0; i < dim + 1; i++) flux[i] = ((sR * fL.vals[i] - sL * fR.vals[i] + sR * sL * (xR[i] - xL[i])) / (sR - sL)) * Norm2Real(n);
-  }
 }
 
 static PetscErrorCode Pressure_PG(const PetscReal gamma, const EulerNode *x, PetscReal *p)
@@ -449,21 +448,13 @@ static int riem1mdt(PetscScalar *gaml, PetscScalar *gamr, PetscScalar *rl, Petsc
   rarepr1 = gascl4 * 2. * cl * (1. - PetscPowScalar(pst, d__1));
   durl    = *uxr - *uxl;
   if (PetscRealPart(*pr) < PetscRealPart(*pl)) {
-    if (PetscRealPart(durl) >= PetscRealPart(rarepr1)) {
-      iwave = 100;
-    } else if (PetscRealPart(durl) <= PetscRealPart(-skpr1)) {
-      iwave = 300;
-    } else {
-      iwave = 400;
-    }
+    if (PetscRealPart(durl) >= PetscRealPart(rarepr1)) iwave = 100;
+    else if (PetscRealPart(durl) <= PetscRealPart(-skpr1)) iwave = 300;
+    else iwave = 400;
   } else {
-    if (PetscRealPart(durl) >= PetscRealPart(rarepr2)) {
-      iwave = 100;
-    } else if (PetscRealPart(durl) <= PetscRealPart(-skpr2)) {
-      iwave = 300;
-    } else {
-      iwave = 200;
-    }
+    if (PetscRealPart(durl) >= PetscRealPart(rarepr2)) iwave = 100;
+    else if (PetscRealPart(durl) <= PetscRealPart(-skpr2)) iwave = 300;
+    else iwave = 200;
   }
   if (iwave == 100) {
     /*     1-wave: rarefaction wave, 3-wave: rarefaction wave */
@@ -692,9 +683,8 @@ static int godunovflux(const PetscScalar *ul, const PetscScalar *ur, PetscScalar
   }
   dtt = 1.;
   if (ndim == 3) {
-    if (nn[0] == 0. && nn[1] == 0.) {
-      tg[0] = 1.;
-    } else {
+    if (nn[0] == 0. && nn[1] == 0.) tg[0] = 1.;
+    else {
       tg[0] = -nn[1];
       tg[1] = nn[0];
     }

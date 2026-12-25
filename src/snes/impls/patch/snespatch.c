@@ -146,9 +146,8 @@ static PetscErrorCode PCReset_PATCH_Nonlinear(PC pc)
   PC_PATCH *patch = (PC_PATCH *)pc->data;
 
   PetscFunctionBegin;
-  if (patch->solver != NULL) {
+  if (patch->solver != NULL)
     for (PetscInt i = 0; i < patch->npatch; ++i) PetscCall(SNESReset((SNES)patch->solver[i]));
-  }
 
   PetscCall(VecDestroy(&patch->patchResidual));
   PetscCall(VecDestroy(&patch->patchState));
@@ -284,11 +283,8 @@ static PetscErrorCode SNESSolve_Patch(SNES snes)
   SNESCheckFunctionDomainError(snes, fnorm);
   snes->ttol = fnorm * snes->rtol;
 
-  if (snes->ops->converged != NULL) {
-    PetscUseTypeMethod(snes, converged, its, xnorm, ynorm, fnorm, &snes->reason, snes->cnvP);
-  } else {
-    PetscCall(SNESConvergedSkip(snes, its, xnorm, ynorm, fnorm, &snes->reason, NULL));
-  }
+  if (snes->ops->converged != NULL) PetscUseTypeMethod(snes, converged, its, xnorm, ynorm, fnorm, &snes->reason, snes->cnvP);
+  else PetscCall(SNESConvergedSkip(snes, its, xnorm, ynorm, fnorm, &snes->reason, NULL));
   PetscCall(SNESLogConvergenceHistory(snes, fnorm, 0)); /* should we count lits from the patches? */
   PetscCall(SNESMonitor(snes, its, fnorm));
 
@@ -318,11 +314,8 @@ static PetscErrorCode SNESSolve_Patch(SNES snes)
     PetscCall(VecNorm(state, NORM_2, &xnorm));
     PetscCall(VecNorm(update, NORM_2, &ynorm));
 
-    if (snes->ops->converged != NULL) {
-      PetscUseTypeMethod(snes, converged, its, xnorm, ynorm, fnorm, &snes->reason, snes->cnvP);
-    } else {
-      PetscCall(SNESConvergedSkip(snes, its, xnorm, ynorm, fnorm, &snes->reason, NULL));
-    }
+    if (snes->ops->converged != NULL) PetscUseTypeMethod(snes, converged, its, xnorm, ynorm, fnorm, &snes->reason, snes->cnvP);
+    else PetscCall(SNESConvergedSkip(snes, its, xnorm, ynorm, fnorm, &snes->reason, NULL));
     PetscCall(SNESLogConvergenceHistory(snes, fnorm, 0)); /* FIXME: should we count lits? */
     PetscCall(SNESMonitor(snes, its, fnorm));
   }

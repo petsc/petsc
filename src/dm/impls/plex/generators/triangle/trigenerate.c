@@ -135,18 +135,12 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Triangle(DM boundary, PetscBool inter
     char args[32];
 
     /* Take away 'Q' for verbose output */
-    if (mesh->triangleAngBound > 0.) {
-      PetscCall(PetscSNPrintf(args, sizeof(args), "pq%.0fezQ", (double)mesh->triangleAngBound));
-    } else {
-      PetscCall(PetscStrncpy(args, "pqezQ", sizeof(args)));
-    }
+    if (mesh->triangleAngBound > 0.) PetscCall(PetscSNPrintf(args, sizeof(args), "pq%.0fezQ", (double)mesh->triangleAngBound));
+    else PetscCall(PetscStrncpy(args, "pqezQ", sizeof(args)));
     if (createConvexHull == PETSC_TRUE) PetscCall(PetscStrlcat(args, "c", sizeof(args)));
     if (constrained == PETSC_TRUE) PetscCall(PetscStrncpy(args, "zepDQ", sizeof(args)));
-    if (mesh->triangleOpts != NULL) {
-      triangulate(mesh->triangleOpts, &in, &out, NULL);
-    } else {
-      triangulate(args, &in, &out, NULL);
-    }
+    if (mesh->triangleOpts != NULL) triangulate(mesh->triangleOpts, &in, &out, NULL);
+    else triangulate(args, &in, &out, NULL);
   }
   PetscCall(PetscFree(in.pointlist));
   PetscCall(PetscFree(in.pointmarkerlist));
@@ -163,17 +157,15 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_Triangle(DM boundary, PetscBool inter
     PetscInt      *cells;
     PetscReal     *meshCoords;
 
-    if (sizeof(PetscReal) == sizeof(out.pointlist[0])) {
-      meshCoords = (PetscReal *)out.pointlist;
-    } else {
+    if (sizeof(PetscReal) == sizeof(out.pointlist[0])) meshCoords = (PetscReal *)out.pointlist;
+    else {
       PetscInt i;
 
       PetscCall(PetscMalloc1(dim * numVertices, &meshCoords));
       for (i = 0; i < dim * numVertices; i++) meshCoords[i] = (PetscReal)out.pointlist[i];
     }
-    if (sizeof(PetscInt) == sizeof(out.trianglelist[0])) {
-      cells = (PetscInt *)out.trianglelist;
-    } else {
+    if (sizeof(PetscInt) == sizeof(out.trianglelist[0])) cells = (PetscInt *)out.trianglelist;
+    else {
       PetscCall(PetscMalloc1(numCells * numCorners, &cells));
       for (PetscInt i = 0; i < numCells * numCorners; i++) cells[i] = (PetscInt)out.trianglelist[i];
     }
@@ -313,15 +305,13 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_Triangle(DM dm, PetscReal *inmaxVolumes
     PetscReal     *meshCoords;
     PetscBool      interpolate = depth > 1 ? PETSC_TRUE : PETSC_FALSE;
 
-    if (sizeof(PetscReal) == sizeof(out.pointlist[0])) {
-      meshCoords = (PetscReal *)out.pointlist;
-    } else {
+    if (sizeof(PetscReal) == sizeof(out.pointlist[0])) meshCoords = (PetscReal *)out.pointlist;
+    else {
       PetscCall(PetscMalloc1(dim * numVertices, &meshCoords));
       for (PetscInt i = 0; i < dim * numVertices; i++) meshCoords[i] = (PetscReal)out.pointlist[i];
     }
-    if (sizeof(PetscInt) == sizeof(out.trianglelist[0])) {
-      cells = (PetscInt *)out.trianglelist;
-    } else {
+    if (sizeof(PetscInt) == sizeof(out.trianglelist[0])) cells = (PetscInt *)out.trianglelist;
+    else {
       PetscCall(PetscMalloc1(numCells * numCorners, &cells));
       for (PetscInt i = 0; i < numCells * numCorners; i++) cells[i] = (PetscInt)out.trianglelist[i];
     }

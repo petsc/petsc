@@ -202,17 +202,15 @@ PETSC_EXTERN void matmffdcomputejacobian_(SNES *, Vec *, Mat *, Mat *, void *, P
 PETSC_EXTERN void snessetjacobian_(SNES *snes, Mat *Amat, Mat *Pmat, void (*func)(SNES *, Vec *, Mat *, Mat *, void *, PetscErrorCode *), PetscCtx ctx, PetscErrorCode *ierr PETSC_F90_2PTR_PROTO(ptr))
 {
   CHKFORTRANNULLFUNCTION(func);
-  if (func == snescomputejacobiandefault_) {
-    *ierr = SNESSetJacobian(*snes, *Amat, *Pmat, SNESComputeJacobianDefault, ctx);
-  } else if (func == snescomputejacobiandefaultcolor_) {
+  if (func == snescomputejacobiandefault_) *ierr = SNESSetJacobian(*snes, *Amat, *Pmat, SNESComputeJacobianDefault, ctx);
+  else if (func == snescomputejacobiandefaultcolor_) {
     if (ctx == NULL) {
       *ierr = PETSC_ERR_ARG_NULL;
       return;
     }
     *ierr = SNESSetJacobian(*snes, *Amat, *Pmat, SNESComputeJacobianDefaultColor, *(MatFDColoring *)ctx);
-  } else if (func == matmffdcomputejacobian_) {
-    *ierr = SNESSetJacobian(*snes, *Amat, *Pmat, MatMFFDComputeJacobian, ctx);
-  } else {
+  } else if (func == matmffdcomputejacobian_) *ierr = SNESSetJacobian(*snes, *Amat, *Pmat, MatMFFDComputeJacobian, ctx);
+  else {
     *ierr = PetscObjectSetFortranCallback((PetscObject)*snes, PETSC_FORTRAN_CALLBACK_CLASS, &_cb.jacobian, (PetscFortranCallbackFn *)func, ctx);
     if (!*ierr) *ierr = SNESSetJacobian(*snes, *Amat, *Pmat, oursnesjacobian, NULL);
   }
@@ -236,9 +234,7 @@ PETSC_EXTERN void snesgetjacobian_(SNES *snes, Mat *Amat, Mat *Pmat, int *func, 
   if (*ierr) return;
   if (jfunc == SNESComputeJacobianDefault || jfunc == SNESComputeJacobianDefaultColor || jfunc == MatMFFDComputeJacobian) {
     if (ctx != NULL) *ctx = jctx;
-  } else {
-    *ierr = PetscObjectGetFortranCallback((PetscObject)*snes, PETSC_FORTRAN_CALLBACK_CLASS, _cb.jacobian, NULL, ctx);
-  }
+  } else *ierr = PetscObjectGetFortranCallback((PetscObject)*snes, PETSC_FORTRAN_CALLBACK_CLASS, _cb.jacobian, NULL, ctx);
 }
 
 static PetscErrorCode oursnespicardfunction(SNES snes, Vec x, Vec f, PetscCtx ctx)
@@ -338,11 +334,9 @@ PETSC_EXTERN void snessetconvergencetest_(SNES *snes, void (*func)(SNES *, Petsc
 {
   CHKFORTRANNULLFUNCTION(destroy);
 
-  if (func == snesconvergeddefault_) {
-    *ierr = SNESSetConvergenceTest(*snes, SNESConvergedDefault, NULL, NULL);
-  } else if (func == snesconvergedskip_) {
-    *ierr = SNESSetConvergenceTest(*snes, SNESConvergedSkip, NULL, NULL);
-  } else {
+  if (func == snesconvergeddefault_) *ierr = SNESSetConvergenceTest(*snes, SNESConvergedDefault, NULL, NULL);
+  else if (func == snesconvergedskip_) *ierr = SNESSetConvergenceTest(*snes, SNESConvergedSkip, NULL, NULL);
+  else {
     *ierr = PetscObjectSetFortranCallback((PetscObject)*snes, PETSC_FORTRAN_CALLBACK_CLASS, &_cb.test, (PetscFortranCallbackFn *)func, cctx);
     if (*ierr) return;
     if (destroy != NULL) {

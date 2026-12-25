@@ -216,11 +216,9 @@ PetscErrorCode PetscOmpCtrlCreate(MPI_Comm petsc_comm, PetscInt nthreads, PetscO
   /* hwloc main developer said they will add new APIs hwloc_bitmap_{nr,to,from}_ulongs in 2.1 to help us simplify the following bitmap pack/unpack code */
   nr_cpu_ulongs = (hwloc_bitmap_last(hwloc_topology_get_topology_cpuset(ctrl->topology)) + sizeof(unsigned long) * 8) / sizeof(unsigned long) / 8;
   PetscCall(PetscMalloc1(nr_cpu_ulongs, &cpu_ulongs));
-  if (nr_cpu_ulongs == 1) {
-    cpu_ulongs[0] = hwloc_bitmap_to_ulong(ctrl->cpuset);
-  } else {
+  if (nr_cpu_ulongs == 1) cpu_ulongs[0] = hwloc_bitmap_to_ulong(ctrl->cpuset);
+  else
     for (PetscMPIInt i = 0; i < nr_cpu_ulongs; i++) cpu_ulongs[i] = hwloc_bitmap_to_ith_ulong(ctrl->cpuset, (unsigned)i);
-  }
 
   PetscCallMPI(MPI_Reduce(ctrl->is_omp_master == PETSC_TRUE ? MPI_IN_PLACE : cpu_ulongs, cpu_ulongs, nr_cpu_ulongs, MPI_UNSIGNED_LONG, MPI_BOR, 0, ctrl->omp_comm));
 

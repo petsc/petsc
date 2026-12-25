@@ -115,9 +115,7 @@ static PetscErrorCode MatSolve_SuperLU_Private(Mat A, Vec b, Vec x)
     PetscCall(PetscArraycpy(lu->rhs_dup, barray, n));
     PetscCall(VecRestoreArrayRead(b, &barray));
     barray = lu->rhs_dup;
-  } else {
-    PetscCall(VecGetArrayRead(b, &barray));
-  }
+  } else PetscCall(VecGetArrayRead(b, &barray));
   PetscCall(VecGetArray(x, &xarray));
 
 #if PetscDefined(USE_COMPLEX)
@@ -173,11 +171,8 @@ static PetscErrorCode MatSolve_SuperLU_Private(Mat A, Vec b, Vec x)
       for (i = 0; i < 1; ++i) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  %8d%8d%16e%16e\n", i + 1, lu->stat.RefineSteps, ferr, berr));
     }
   } else if (info > 0) {
-    if (lu->lwork == -1) {
-      PetscCall(PetscPrintf(PETSC_COMM_SELF, "  ** Estimated memory: %" PetscInt_FMT " bytes\n", info - lu->A.ncol));
-    } else {
-      PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Warning: gssvx() returns info %" PetscInt_FMT "\n", info));
-    }
+    if (lu->lwork == -1) PetscCall(PetscPrintf(PETSC_COMM_SELF, "  ** Estimated memory: %" PetscInt_FMT " bytes\n", info - lu->A.ncol));
+    else PetscCall(PetscPrintf(PETSC_COMM_SELF, "  Warning: gssvx() returns info %" PetscInt_FMT "\n", info));
   } else PetscCheck(info >= 0, PETSC_COMM_SELF, PETSC_ERR_LIB, "info = %" PetscInt_FMT ", the %" PetscInt_FMT "-th argument in gssvx() had an illegal value", info, -info);
 
   if (lu->options.PrintStat) {
@@ -251,11 +246,8 @@ static PetscErrorCode MatLUFactorNumeric_SuperLU(Mat F, Mat A, const MatFactorIn
   /* Create the SuperMatrix for lu->A=A^T:
        Since SuperLU likes column-oriented matrices,we pass it the transpose,
        and then solve A^T X = B in MatSolve(). */
-  if (lu->A_dup != NULL) {
-    aa = (Mat_SeqAIJ *)lu->A_dup->data;
-  } else {
-    aa = (Mat_SeqAIJ *)A->data;
-  }
+  if (lu->A_dup != NULL) aa = (Mat_SeqAIJ *)lu->A_dup->data;
+  else aa = (Mat_SeqAIJ *)A->data;
 #if PetscDefined(USE_COMPLEX)
   #if PetscDefined(USE_REAL_SINGLE)
   PetscCallExternalVoid("SuperLU:cCreate_CompCol_Matrix", cCreate_CompCol_Matrix(&lu->A, A->cmap->n, A->rmap->n, aa->nz, (singlecomplex *)aa->a, aa->j, aa->i, SLU_NC, SLU_C, SLU_GE));

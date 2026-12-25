@@ -109,9 +109,7 @@ int main(int argc, char **args)
 #else
     SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "PETSc must be configured with HDF5 to use this feature");
 #endif
-  } else {
-    PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file, FILE_MODE_READ, &fd));
-  }
+  } else PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file, FILE_MODE_READ, &fd));
 
   /*
      Load the matrix.
@@ -182,9 +180,7 @@ int main(int argc, char **args)
 #if PetscDefined(HAVE_HDF5)
         PetscCall(PetscViewerHDF5Open(PETSC_COMM_WORLD, file_x0, FILE_MODE_READ, &fd));
 #endif
-      } else {
-        PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file_x0, FILE_MODE_READ, &fd));
-      }
+      } else PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, file_x0, FILE_MODE_READ, &fd));
     }
     PetscCall(VecLoadIfExists_Private(x, fd, &has));
   } else has = PETSC_FALSE;
@@ -209,9 +205,8 @@ int main(int argc, char **args)
   */
   PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
 
-  if (solve_normal == PETSC_TRUE) {
-    PetscCall(KSPSetOperators(ksp, N, N));
-  } else if (solve_augmented == PETSC_TRUE) {
+  if (solve_normal == PETSC_TRUE) PetscCall(KSPSetOperators(ksp, N, N));
+  else if (solve_augmented == PETSC_TRUE) {
     Mat       array[4], C, S;
     Vec       view;
     PetscInt  M, n;
@@ -283,9 +278,8 @@ int main(int argc, char **args)
   /*
      Solve linear system
   */
-  if (solve_normal == PETSC_TRUE) {
-    PetscCall(KSPSolve(ksp, Ab, x));
-  } else if (solve_augmented == PETSC_TRUE) {
+  if (solve_normal == PETSC_TRUE) PetscCall(KSPSolve(ksp, Ab, x));
+  else if (solve_augmented == PETSC_TRUE) {
     KSP      *subksp;
     PC        pc;
     Mat       C;
@@ -333,9 +327,7 @@ int main(int argc, char **args)
       PetscCall(VecRestoreArrayWrite(x, &write));
       PetscCall(VecRestoreArrayRead(v[1], &read));
     }
-  } else {
-    PetscCall(KSPSolve(ksp, b, x));
-  }
+  } else PetscCall(KSPSolve(ksp, b, x));
   PetscCall(PetscObjectSetName((PetscObject)x, "x"));
 
   /* - - - - - - - - - - - New Stage - - - - - - - - - - - - -

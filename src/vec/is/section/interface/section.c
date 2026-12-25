@@ -1629,11 +1629,8 @@ PetscErrorCode PetscSectionCreateGlobalSectionCensored(PetscSection s, PetscSF s
   if (nroots >= 0) {
     PetscCheck(nroots >= pEnd - pStart, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "PetscSF nroots %" PetscInt_FMT " < %" PetscInt_FMT " section size", nroots, pEnd - pStart);
     PetscCall(PetscCalloc1(nroots, &neg));
-    if (nroots > pEnd - pStart) {
-      PetscCall(PetscCalloc1(nroots, &tmpOff));
-    } else {
-      tmpOff = &(*gsection)->atlasDof[-pStart];
-    }
+    if (nroots > pEnd - pStart) PetscCall(PetscCalloc1(nroots, &tmpOff));
+    else tmpOff = &(*gsection)->atlasDof[-pStart];
   }
   /* Mark ghost points with negative dof */
   for (p = pStart; p < pEnd; ++p) {
@@ -2460,13 +2457,10 @@ static PetscErrorCode PetscSectionView_ASCII(PetscSection s, PetscViewer viewer)
   for (PetscInt p = 0; p < s->pEnd - s->pStart; ++p) {
     if (s->bc != NULL && s->bc->atlasDof[p] > 0) {
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "  (%4" PetscInt_FMT ") dof %2" PetscInt_FMT " offset %3" PetscInt_FMT " constrained", p + s->pStart, s->atlasDof[p], s->atlasOff[p]));
-      if (s->bcIndices != NULL) {
+      if (s->bcIndices != NULL)
         for (PetscInt b = 0; b < s->bc->atlasDof[p]; ++b) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %" PetscInt_FMT, s->bcIndices[s->bc->atlasOff[p] + b]));
-      }
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "\n"));
-    } else {
-      PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "  (%4" PetscInt_FMT ") dof %2" PetscInt_FMT " offset %3" PetscInt_FMT "\n", p + s->pStart, s->atlasDof[p], s->atlasOff[p]));
-    }
+    } else PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "  (%4" PetscInt_FMT ") dof %2" PetscInt_FMT " offset %3" PetscInt_FMT "\n", p + s->pStart, s->atlasDof[p], s->atlasOff[p]));
   }
   PetscCall(PetscViewerFlush(viewer));
   PetscCall(PetscViewerASCIIPopSynchronized(viewer));
@@ -2547,9 +2541,7 @@ PetscErrorCode PetscSectionView(PetscSection s, PetscViewer viewer)
         PetscCall(PetscViewerASCIIPrintf(viewer, "  field %" PetscInt_FMT " \"%s\" with %" PetscInt_FMT " components\n", f, s->fieldNames[f], s->numFieldComponents[f]));
         PetscCall(PetscSectionView_ASCII(s->field[f], viewer));
       }
-    } else {
-      PetscCall(PetscSectionView_ASCII(s, viewer));
-    }
+    } else PetscCall(PetscSectionView_ASCII(s, viewer));
   } else if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscCall(PetscSectionView_HDF5_Internal(s, viewer));
@@ -2642,13 +2634,9 @@ static inline PetscErrorCode PrintArrayElement(void *array, PetscDataType data_t
 #if PetscDefined(HAVE_COMPLEX)
   case PETSC_COMPLEX: {
     PetscComplex v = ((PetscComplex *)array)[index];
-    if (PetscImaginaryPartComplex(v) > 0.0) {
-      PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %g + %g i", (double)PetscRealPartComplex(v), (double)PetscImaginaryPartComplex(v)));
-    } else if (PetscImaginaryPartComplex(v) < 0.0) {
-      PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %g - %g i", (double)PetscRealPartComplex(v), (double)(-PetscImaginaryPartComplex(v))));
-    } else {
-      PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %g", (double)PetscRealPartComplex(v)));
-    }
+    if (PetscImaginaryPartComplex(v) > 0.0) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %g + %g i", (double)PetscRealPartComplex(v), (double)PetscImaginaryPartComplex(v)));
+    else if (PetscImaginaryPartComplex(v) < 0.0) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %g - %g i", (double)PetscRealPartComplex(v), (double)(-PetscImaginaryPartComplex(v))));
+    else PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %g", (double)PetscRealPartComplex(v)));
     break;
   }
 #endif
@@ -2722,9 +2710,7 @@ PetscErrorCode PetscSectionArrayView(PetscSection s, void *array, PetscDataType 
         PetscCall(PetscViewerASCIIPrintf(viewer, "  field %" PetscInt_FMT " with %" PetscInt_FMT " components\n", f, s->numFieldComponents[f]));
         PetscCall(PetscSectionArrayView_ASCII_Internal(s->field[f], array, data_type, viewer));
       }
-    } else {
-      PetscCall(PetscSectionArrayView_ASCII_Internal(s, array, data_type, viewer));
-    }
+    } else PetscCall(PetscSectionArrayView_ASCII_Internal(s, array, data_type, viewer));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2855,11 +2841,10 @@ static PetscErrorCode VecIntSetValuesSection_Private(PetscInt *baseArray, PetscS
       const PetscInt dim = s->atlasDof[p];
       PetscInt       i;
 
-      if (mode == INSERT_VALUES) {
+      if (mode == INSERT_VALUES)
         for (i = 0; i < dim; ++i) array[i] = values != NULL ? values[i] : i;
-      } else {
+      else
         for (i = 0; i < dim; ++i) array[i] += values[i];
-      }
     } else {
       PetscInt offset = 0;
       PetscInt j      = -1, field, i;
@@ -3238,9 +3223,8 @@ PetscErrorCode PetscSectionSetClosurePermutation_Internal(PetscSection section, 
   if (mode == PETSC_COPY_VALUES) {
     PetscCall(PetscMalloc1(clSize, &val->perm));
     PetscCall(PetscArraycpy(val->perm, clPerm, clSize));
-  } else if (mode == PETSC_OWN_POINTER) {
-    val->perm = clPerm;
-  } else SETERRQ(PetscObjectComm(obj), PETSC_ERR_SUP, "Do not support borrowed arrays");
+  } else if (mode == PETSC_OWN_POINTER) val->perm = clPerm;
+  else SETERRQ(PetscObjectComm(obj), PETSC_ERR_SUP, "Do not support borrowed arrays");
   PetscCall(PetscMalloc1(clSize, &val->invPerm));
   for (PetscInt i = 0; i < clSize; ++i) val->invPerm[clPerm[i]] = i;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -3293,9 +3277,7 @@ static PetscErrorCode PetscSectionGetClosurePermutation_Private(PetscSection sec
 
     PetscCall(PetscClPermGet(section->clHash, k, &v));
     if (perm != NULL) *perm = v.perm;
-  } else {
-    if (perm != NULL) *perm = NULL;
-  }
+  } else if (perm != NULL) *perm = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3339,9 +3321,7 @@ PetscErrorCode PetscSectionGetClosureInversePermutation_Internal(PetscSection se
     PetscSectionClosurePermVal v;
     PetscCall(PetscClPermGet(section->clHash, k, &v));
     if (perm != NULL) *perm = v.invPerm;
-  } else {
-    if (perm != NULL) *perm = NULL;
-  }
+  } else if (perm != NULL) *perm = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3759,9 +3739,7 @@ PetscErrorCode PetscSectionGetPointSyms(PetscSection section, PetscInt numPoints
     if (sym->workin != NULL) {
       link        = sym->workin;
       sym->workin = sym->workin->next;
-    } else {
-      PetscCall(PetscNew(&link));
-    }
+    } else PetscCall(PetscNew(&link));
     if (numPoints > link->numPoints) {
       PetscInt    **perms = (PetscInt **)link->perms;
       PetscScalar **rots  = (PetscScalar **)link->rots;
@@ -4041,19 +4019,13 @@ PetscErrorCode PetscSectionExtractDofsFromArray(PetscSection origSection, MPI_Da
   }
   PetscCall(PetscSectionSetUp(s));
   if (newArray != NULL) {
-    if (dataType == MPIU_INT) {
-      PetscSectionExpandPoints_Loop(PetscInt);
-    } else if (dataType == MPIU_SCALAR) {
-      PetscSectionExpandPoints_Loop(PetscScalar);
-    } else if (dataType == MPIU_REAL) {
-      PetscSectionExpandPoints_Loop(PetscReal);
-    } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "not implemented for this MPI_Datatype");
+    if (dataType == MPIU_INT) PetscSectionExpandPoints_Loop(PetscInt);
+    else if (dataType == MPIU_SCALAR) PetscSectionExpandPoints_Loop(PetscScalar);
+    else if (dataType == MPIU_REAL) PetscSectionExpandPoints_Loop(PetscReal);
+    else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "not implemented for this MPI_Datatype");
   }
-  if (newSection != NULL) {
-    *newSection = s;
-  } else {
-    PetscCall(PetscSectionDestroy(&s));
-  }
+  if (newSection != NULL) *newSection = s;
+  else PetscCall(PetscSectionDestroy(&s));
   PetscCall(ISRestoreIndices(points, &points_));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

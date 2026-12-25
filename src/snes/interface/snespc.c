@@ -70,9 +70,7 @@ PetscErrorCode SNESComputeFunctionDefaultNPC(SNES snes, Vec X, Vec F)
     PetscCall(SNESApplyNPC(snes, X, NULL, F));
     PetscCall(SNESGetConvergedReason(snes->npc, &reason));
     if (reason < 0 && reason != SNES_DIVERGED_MAX_IT) PetscCall(SNESSetFunctionDomainError(snes));
-  } else {
-    PetscCall(SNESComputeFunction(snes, X, F));
-  }
+  } else PetscCall(SNESComputeFunction(snes, X, F));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

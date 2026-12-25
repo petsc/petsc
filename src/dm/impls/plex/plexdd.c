@@ -87,11 +87,8 @@ PetscErrorCode DMCreateDomainDecomposition_Plex(DM dm, PetscInt *nsub, char ***n
   if (ds == NULL) {
     PetscCall(DMGetLocalSection(dm, &sec));
     PetscCall(PetscSectionCreate(PetscObjectComm((PetscObject)odm), &tsec));
-    if (migrationSF != NULL) {
-      PetscCall(PetscSFDistributeSection(migrationSF, sec, NULL, tsec));
-    } else {
-      PetscCall(PetscSectionCopy(sec, tsec));
-    }
+    if (migrationSF != NULL) PetscCall(PetscSFDistributeSection(migrationSF, sec, NULL, tsec));
+    else PetscCall(PetscSectionCopy(sec, tsec));
     PetscCall(DMSetLocalSection(dm, tsec));
     PetscCall(PetscSectionDestroy(&tsec));
   }

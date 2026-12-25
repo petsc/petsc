@@ -58,11 +58,8 @@ PETSC_EXTERN PetscErrorCode PetscMallocAlign(size_t mem, PetscBool clear, int li
     /*
       malloc space for two extra chunks and shift ptr 1 + enough to get it PetscScalar aligned
     */
-    if (clear == PETSC_TRUE) {
-      ptr = (int *)calloc(1 + (mem + 2 * PETSC_MEMALIGN) / sizeof(int), sizeof(int));
-    } else {
-      ptr = (int *)malloc(mem + 2 * PETSC_MEMALIGN);
-    }
+    if (clear == PETSC_TRUE) ptr = (int *)calloc(1 + (mem + 2 * PETSC_MEMALIGN) / sizeof(int), sizeof(int));
+    else ptr = (int *)malloc(mem + 2 * PETSC_MEMALIGN);
     PetscCheck(ptr != NULL, PETSC_COMM_SELF, PETSC_ERR_MEM, "Memory requested %.0f", (PetscLogDouble)mem);
     shift          = (int)(((PETSC_UINTPTR_T)ptr) % PETSC_MEMALIGN);
     shift          = (2 * PETSC_MEMALIGN - shift) / sizeof(int);
@@ -143,9 +140,7 @@ PETSC_EXTERN PetscErrorCode PetscReallocAlign(size_t mem, int line, const char f
       ptr[shift - 1] = shift + SHIFT_CLASSID;
       ptr += shift;
       *result = (void *)ptr;
-    } else {
-      *result = NULL;
-    }
+    } else *result = NULL;
   }
   #endif
 #endif
@@ -420,17 +415,16 @@ PetscErrorCode PetscMallocA(int n, PetscBool clear, int lineno, const char *func
   if (petscmalloccoalesce == PETSC_TRUE) {
     char *p;
     PetscCall((*PetscTrMalloc)(sumbytes, clear, lineno, function, filename, (void **)&p));
-    if (p == NULL) {
+    if (p == NULL)
       for (i = 0; i < n; i++) *ptr[i] = NULL;
-    } else {
+    else {
       for (i = 0; i < n; i++) {
         *ptr[i] = bytes[i] ? p : NULL;
         p       = (char *)PetscAddrAlign(p + bytes[i]);
       }
     }
-  } else {
+  } else
     for (i = 0; i < n; i++) PetscCall((*PetscTrMalloc)(bytes[i], clear, lineno, function, filename, ptr[i]));
-  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

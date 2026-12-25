@@ -17,9 +17,8 @@ static PetscErrorCode ViewOffsets(DM dm, Vec X)
   if (X != NULL) PetscCall(VecGetArrayRead(X, &x));
   for (PetscInt c = 0; c < num_elem; c++) {
     PetscCall(PetscIntView(elem_size, &elem_restr_offsets[c * elem_size], PETSC_VIEWER_STDOUT_SELF));
-    if (x != NULL) {
+    if (x != NULL)
       for (PetscInt i = 0; i < elem_size; i++) PetscCall(PetscScalarView(num_comp, &x[elem_restr_offsets[c * elem_size + i]], PETSC_VIEWER_STDERR_SELF));
-    }
   }
   if (X != NULL) PetscCall(VecRestoreArrayRead(X, &x));
   PetscCall(PetscFree(elem_restr_offsets));

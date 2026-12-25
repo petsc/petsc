@@ -1258,9 +1258,7 @@ static PetscErrorCode DMRefineHierarchy_THI(DM dac0, PetscInt nlevels, DM hierar
   if (nlevels > 1) {
     PetscCall(DMRefineHierarchy(dac0, nlevels - 1, hierarchy));
     dac = hierarchy[nlevels - 2];
-  } else {
-    dac = dac0;
-  }
+  } else dac = dac0;
   PetscCall(DMDAGetInfo(dac, &dim, &N, &M, NULL, &n, &m, NULL, &dof, &s, NULL, NULL, NULL, &st));
   PetscCheck(dim == 2, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "This function can only refine 2D DMDAs");
 
@@ -1461,11 +1459,8 @@ int main(int argc, char *argv[])
       PetscCall(PetscOptionsInt("-M", "Number of elements in x-direction on coarse level", "", M, &M, NULL));
       N = M;
       PetscCall(PetscOptionsInt("-N", "Number of elements in y-direction on coarse level (if different from M)", "", N, &N, NULL));
-      if (thi->coarse2d == PETSC_TRUE) {
-        PetscCall(PetscOptionsInt("-zlevels", "Number of elements in z-direction on fine level", "", thi->zlevels, &thi->zlevels, NULL));
-      } else {
-        PetscCall(PetscOptionsInt("-P", "Number of elements in z-direction on coarse level", "", P, &P, NULL));
-      }
+      if (thi->coarse2d == PETSC_TRUE) PetscCall(PetscOptionsInt("-zlevels", "Number of elements in z-direction on fine level", "", thi->zlevels, &thi->zlevels, NULL));
+      else PetscCall(PetscOptionsInt("-P", "Number of elements in z-direction on coarse level", "", P, &P, NULL));
     }
     PetscOptionsEnd();
     if (thi->coarse2d == PETSC_TRUE) {
@@ -1495,11 +1490,8 @@ int main(int argc, char *argv[])
   }
 
   PetscCall(DMDASNESSetFunctionLocal(da, ADD_VALUES, (DMDASNESFunctionFn *)THIFunctionLocal, thi));
-  if (thi->tridiagonal == PETSC_TRUE) {
-    PetscCall(DMDASNESSetJacobianLocal(da, (DMDASNESJacobianFn *)THIJacobianLocal_3D_Tridiagonal, thi));
-  } else {
-    PetscCall(DMDASNESSetJacobianLocal(da, (DMDASNESJacobianFn *)THIJacobianLocal_3D_Full, thi));
-  }
+  if (thi->tridiagonal == PETSC_TRUE) PetscCall(DMDASNESSetJacobianLocal(da, (DMDASNESJacobianFn *)THIJacobianLocal_3D_Tridiagonal, thi));
+  else PetscCall(DMDASNESSetJacobianLocal(da, (DMDASNESJacobianFn *)THIJacobianLocal_3D_Full, thi));
   PetscCall(DMCoarsenHookAdd(da, DMCoarsenHook_THI, NULL, thi));
   PetscCall(DMRefineHookAdd(da, DMRefineHook_THI, NULL, thi));
 

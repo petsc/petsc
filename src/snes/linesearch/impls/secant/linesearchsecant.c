@@ -35,9 +35,8 @@ static PetscErrorCode SNESLineSearchApply_Secant(SNESLineSearch linesearch)
   /* precheck */
   PetscCall(SNESLineSearchPreCheck(linesearch, X, Y, &changed_y));
   lambda_old = 0.0;
-  if (objective == NULL) {
-    fnrm_old = gnorm * gnorm;
-  } else {
+  if (objective == NULL) fnrm_old = gnorm * gnorm;
+  else {
     PetscCall(SNESComputeObjective(snes, X, &fnrm_old));
     SNESLineSearchCheckObjectiveDomainError(snes, fnrm_old);
   }
@@ -54,9 +53,7 @@ static PetscErrorCode SNESLineSearchApply_Secant(SNESLineSearch linesearch)
         if (linesearch->ops->vinorm != NULL) {
           fnrm_mid = gnorm;
           PetscCall((*linesearch->ops->vinorm)(snes, F, W, &fnrm_mid));
-        } else {
-          PetscCall(VecNorm(F, NORM_2, &fnrm_mid));
-        }
+        } else PetscCall(VecNorm(F, NORM_2, &fnrm_mid));
 
         /* compute the norm at the new endpoint */
         PetscCall(VecWAXPY(W, -lambda, Y, X));
@@ -65,9 +62,7 @@ static PetscErrorCode SNESLineSearchApply_Secant(SNESLineSearch linesearch)
         if (linesearch->ops->vinorm != NULL) {
           fnrm = gnorm;
           PetscCall((*linesearch->ops->vinorm)(snes, F, W, &fnrm));
-        } else {
-          PetscCall(VecNorm(F, NORM_2, &fnrm));
-        }
+        } else PetscCall(VecNorm(F, NORM_2, &fnrm));
         fnrm_mid = fnrm_mid * fnrm_mid;
         fnrm     = fnrm * fnrm;
       } else {
@@ -111,9 +106,7 @@ static PetscErrorCode SNESLineSearchApply_Secant(SNESLineSearch linesearch)
       PetscCall(PetscViewerASCIIAddTab(monitor, ((PetscObject)linesearch)->tablevel));
       if (objective == NULL) {
         PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: lambdas = [%g, %g, %g], fnorms = [%g, %g, %g]\n", (double)lambda, (double)lambda_mid, (double)lambda_old, (double)PetscSqrtReal(fnrm), (double)PetscSqrtReal(fnrm_mid), (double)PetscSqrtReal(fnrm_old)));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: lambdas = [%g, %g, %g], obj = [%g, %g, %g]\n", (double)lambda, (double)lambda_mid, (double)lambda_old, (double)fnrm, (double)fnrm_mid, (double)fnrm_old));
-      }
+      } else PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: lambdas = [%g, %g, %g], obj = [%g, %g, %g]\n", (double)lambda, (double)lambda_mid, (double)lambda_old, (double)fnrm, (double)fnrm_mid, (double)fnrm_old));
       PetscCall(PetscViewerASCIISubtractTab(monitor, ((PetscObject)linesearch)->tablevel));
     }
 

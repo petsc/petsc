@@ -23,9 +23,8 @@ static PetscErrorCode PetscLoadDynamicLibrary(const char *name, PetscBool *found
   PetscCall(PetscStrlcat(libs, PETSC_LIB_NAME_SUFFIX, sizeof(libs)));
   #endif
   PetscCall(PetscDLLibraryRetrieve(PETSC_COMM_WORLD, libs, dlib, 1024, found));
-  if (*found == PETSC_TRUE) {
-    PetscCall(PetscDLLibraryAppend(PETSC_COMM_WORLD, &PetscDLLibrariesLoaded, dlib));
-  } else {
+  if (*found == PETSC_TRUE) PetscCall(PetscDLLibraryAppend(PETSC_COMM_WORLD, &PetscDLLibrariesLoaded, dlib));
+  else {
     PetscCall(PetscStrncpy(libs, "${PETSC_DIR}/${PETSC_ARCH}/lib/libpetsc", sizeof(libs)));
     PetscCall(PetscStrlcat(libs, name, sizeof(libs)));
   #if defined(PETSC_LIB_NAME_SUFFIX)
@@ -82,9 +81,8 @@ PETSC_INTERN PetscErrorCode PetscInitialize_DynamicLibraries(void)
   }
 
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-library_preload", &preload, NULL));
-  if (preload == PETSC_FALSE) {
-    PetscCall(PetscSysInitializePackage());
-  } else {
+  if (preload == PETSC_FALSE) PetscCall(PetscSysInitializePackage());
+  else {
 #if PetscDefined(HAVE_DYNAMIC_LIBRARIES) && PetscDefined(USE_SHARED_LIBRARIES)
     PetscBool found;
   #if PetscDefined(USE_SINGLE_LIBRARY)
@@ -244,9 +242,8 @@ static PetscErrorCode PetscHMapFuncInsert_Private(PetscHMapFunc map, const char 
   if (fnc != NULL) PetscValidFunction(fnc, 3);
   PetscCall(PetscHMapFuncFind(map, name, &it, &found));
   if (fnc != NULL) {
-    if (found == PETSC_TRUE) {
-      PetscCall(PetscHMapFuncIterSet(map, it, fnc));
-    } else {
+    if (found == PETSC_TRUE) PetscCall(PetscHMapFuncIterSet(map, it, fnc));
+    else {
       char *tmp_name;
 
       PetscCall(PetscStrallocpy(name, &tmp_name));

@@ -2784,9 +2784,7 @@ static PetscErrorCode MatMultAddKernel_SeqAIJHIPSPARSE(Mat A, Vec xx, Vec yy, Ve
           hipLaunchKernelGGL(ScatterAdd, dim3((n + 255) / 256), dim3(256), 0, stream, n, matstruct->cprowIndices->data().get(), hipsparsestruct->workVector->data().get(), zarray);
           PetscCall(PetscLogGpuTimeEnd());
         }
-      } else {
-        if (yy != nullptr && yy != zz) PetscCall(VecSeq_HIP::AXPY(zz, 1.0, yy)); /* zz += yy */
-      }
+      } else if (yy != nullptr && yy != zz) PetscCall(VecSeq_HIP::AXPY(zz, 1.0, yy)); /* zz += yy */
       PetscCall(VecHIPRestoreArrayRead(xx, (const PetscScalar **)&xarray));
       if (yy == zz) PetscCall(VecHIPRestoreArray(zz, &zarray));
       else PetscCall(VecHIPRestoreArrayWrite(zz, &zarray));
@@ -3054,11 +3052,8 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_SeqAIJHIPSPARSE(Mat A, MatType mty
 
   PetscFunctionBegin;
   PetscCall(PetscDeviceInitialize(PETSC_DEVICE_HIP)); /* first use of HIPSPARSE may be via MatConvert */
-  if (reuse == MAT_INITIAL_MATRIX) {
-    PetscCall(MatDuplicate(A, MAT_COPY_VALUES, newmat));
-  } else if (reuse == MAT_REUSE_MATRIX) {
-    PetscCall(MatCopy(A, *newmat, SAME_NONZERO_PATTERN));
-  }
+  if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatDuplicate(A, MAT_COPY_VALUES, newmat));
+  else if (reuse == MAT_REUSE_MATRIX) PetscCall(MatCopy(A, *newmat, SAME_NONZERO_PATTERN));
   B = *newmat;
   PetscCall(PetscFree(B->defaultvectype));
   PetscCall(PetscStrallocpy(VECHIP, &B->defaultvectype));

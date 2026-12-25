@@ -486,17 +486,11 @@ PetscErrorCode KSPConvergedReasonView(KSP ksp, PetscViewer viewer)
     PetscCall(PetscViewerGetFormat(viewer, &format));
     PetscCall(PetscViewerASCIIAddTab(viewer, ((PetscObject)ksp)->tablevel + 1));
     if (ksp->reason > 0 && format != PETSC_VIEWER_FAILED) {
-      if (((PetscObject)ksp)->prefix != NULL) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "Linear %s solve converged due to %s iterations %" PetscInt_FMT "\n", ((PetscObject)ksp)->prefix, KSPConvergedReasons[ksp->reason], ksp->its));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "Linear solve converged due to %s iterations %" PetscInt_FMT "\n", KSPConvergedReasons[ksp->reason], ksp->its));
-      }
+      if (((PetscObject)ksp)->prefix != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "Linear %s solve converged due to %s iterations %" PetscInt_FMT "\n", ((PetscObject)ksp)->prefix, KSPConvergedReasons[ksp->reason], ksp->its));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "Linear solve converged due to %s iterations %" PetscInt_FMT "\n", KSPConvergedReasons[ksp->reason], ksp->its));
     } else if (ksp->reason <= 0) {
-      if (((PetscObject)ksp)->prefix != NULL) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "Linear %s solve did not converge due to %s iterations %" PetscInt_FMT "\n", ((PetscObject)ksp)->prefix, KSPConvergedReasons[ksp->reason], ksp->its));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "Linear solve did not converge due to %s iterations %" PetscInt_FMT "\n", KSPConvergedReasons[ksp->reason], ksp->its));
-      }
+      if (((PetscObject)ksp)->prefix != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "Linear %s solve did not converge due to %s iterations %" PetscInt_FMT "\n", ((PetscObject)ksp)->prefix, KSPConvergedReasons[ksp->reason], ksp->its));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "Linear solve did not converge due to %s iterations %" PetscInt_FMT "\n", KSPConvergedReasons[ksp->reason], ksp->its));
       if (ksp->reason == KSP_DIVERGED_PC_FAILED) {
         PCFailedReason reason;
         PetscCall(PCGetFailedReason(ksp->pc, &reason));
@@ -719,9 +713,8 @@ static PetscErrorCode KSPViewEigenvalues_Internal(KSP ksp, PetscBool isExplicit,
     PetscDraw   draw;
     PetscDrawSP drawsp;
 
-    if (format == PETSC_VIEWER_DRAW_CONTOUR) {
-      PetscCall(KSPPlotEigenContours_Private(ksp, neig, r, c));
-    } else {
+    if (format == PETSC_VIEWER_DRAW_CONTOUR) PetscCall(KSPPlotEigenContours_Private(ksp, neig, r, c));
+    else {
       PetscCall(PetscViewerDrawGetDraw(viewer, 0, &draw));
       PetscCall(PetscDrawSPCreate(draw, 1, &drawsp));
       PetscCall(PetscDrawSPReset(drawsp));
@@ -855,9 +848,8 @@ static PetscErrorCode KSPSolve_Private(KSP ksp, Vec b, Vec x)
     PetscCall(PetscObjectStateGet((PetscObject)ksp->vec_sol, &ostate));
     PetscCall(KSPGuessFormGuess(ksp->guess, ksp->vec_rhs, ksp->vec_sol));
     PetscCall(PetscObjectStateGet((PetscObject)ksp->vec_sol, &state));
-    if (state != ostate) {
-      ksp->guess_zero = PETSC_FALSE;
-    } else {
+    if (state != ostate) ksp->guess_zero = PETSC_FALSE;
+    else {
       PetscCall(PetscInfo(ksp, "Using zero initial guess since the KSPGuess object did not change the vector\n"));
       ksp->guess_zero = PETSC_TRUE;
     }
@@ -886,11 +878,8 @@ static PetscErrorCode KSPSolve_Private(KSP ksp, Vec b, Vec x)
     PetscCall(VecNormAvailable(ksp->vec_sol, NORM_2, &flg, &norm));
     if (flg == PETSC_TRUE && !norm) ksp->guess_zero = PETSC_TRUE;
   }
-  if (ksp->transpose_solve == PETSC_TRUE) {
-    PetscCall(MatGetNullSpace(mat, &nullsp));
-  } else {
-    PetscCall(MatGetTransposeNullSpace(mat, &nullsp));
-  }
+  if (ksp->transpose_solve == PETSC_TRUE) PetscCall(MatGetNullSpace(mat, &nullsp));
+  else PetscCall(MatGetTransposeNullSpace(mat, &nullsp));
   if (nullsp != NULL) {
     PetscCall(VecDuplicate(ksp->vec_rhs, &btmp));
     PetscCall(VecCopy(ksp->vec_rhs, btmp));
@@ -945,9 +934,7 @@ static PetscErrorCode KSPSolve_Private(KSP ksp, Vec b, Vec x)
       PetscCall(MatCreateTranspose(mat, &AT));
       PetscCall(MatComputeOperator(AT, MATAIJ, &B));
       PetscCall(MatDestroy(&AT));
-    } else {
-      PetscCall(MatComputeOperator(mat, MATAIJ, &B));
-    }
+    } else PetscCall(MatComputeOperator(mat, MATAIJ, &B));
     PetscCall(ObjectView((PetscObject)B, ksp->viewerMatExp, ksp->formatMatExp));
     PetscCall(MatDestroy(&B));
   }
@@ -1744,31 +1731,25 @@ PetscErrorCode KSPSetTolerances(KSP ksp, PetscReal rtol, PetscReal abstol, Petsc
   PetscValidLogicalCollectiveReal(ksp, dtol, 4);
   PetscValidLogicalCollectiveInt(ksp, maxits, 5);
 
-  if (rtol == (PetscReal)PETSC_DETERMINE) {
-    ksp->rtol = ksp->default_rtol;
-  } else if (rtol != (PetscReal)PETSC_CURRENT) {
+  if (rtol == (PetscReal)PETSC_DETERMINE) ksp->rtol = ksp->default_rtol;
+  else if (rtol != (PetscReal)PETSC_CURRENT) {
     PetscCheck(rtol >= 0.0 && rtol < 1.0, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_OUTOFRANGE, "Relative tolerance %g must be non-negative and less than 1.0", (double)rtol);
     ksp->rtol = rtol;
   }
-  if (abstol == (PetscReal)PETSC_DETERMINE) {
-    ksp->abstol = ksp->default_abstol;
-  } else if (abstol != (PetscReal)PETSC_CURRENT) {
+  if (abstol == (PetscReal)PETSC_DETERMINE) ksp->abstol = ksp->default_abstol;
+  else if (abstol != (PetscReal)PETSC_CURRENT) {
     PetscCheck(abstol >= 0.0, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_OUTOFRANGE, "Absolute tolerance %g must be non-negative", (double)abstol);
     ksp->abstol = abstol;
   }
-  if (dtol == (PetscReal)PETSC_DETERMINE) {
-    ksp->divtol = ksp->default_divtol;
-  } else if (dtol == (PetscReal)PETSC_UNLIMITED) {
-    ksp->divtol = PETSC_MAX_REAL;
-  } else if (dtol != (PetscReal)PETSC_CURRENT) {
+  if (dtol == (PetscReal)PETSC_DETERMINE) ksp->divtol = ksp->default_divtol;
+  else if (dtol == (PetscReal)PETSC_UNLIMITED) ksp->divtol = PETSC_MAX_REAL;
+  else if (dtol != (PetscReal)PETSC_CURRENT) {
     PetscCheck(dtol >= 0.0, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_OUTOFRANGE, "Divergence tolerance %g must be larger than 1.0", (double)dtol);
     ksp->divtol = dtol;
   }
-  if (maxits == PETSC_DETERMINE) {
-    ksp->max_it = ksp->default_max_it;
-  } else if (maxits == PETSC_UNLIMITED) {
-    ksp->max_it = PETSC_INT_MAX;
-  } else if (maxits != PETSC_CURRENT) {
+  if (maxits == PETSC_DETERMINE) ksp->max_it = ksp->default_max_it;
+  else if (maxits == PETSC_UNLIMITED) ksp->max_it = PETSC_INT_MAX;
+  else if (maxits != PETSC_CURRENT) {
     PetscCheck(maxits >= 0, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_OUTOFRANGE, "Maximum number of iterations %" PetscInt_FMT " must be non-negative", maxits);
     ksp->max_it = maxits;
   }
@@ -2882,9 +2863,7 @@ PetscErrorCode KSPBuildSolution(KSP ksp, Vec v, Vec *V)
   if (ksp->reason != KSP_CONVERGED_ITERATING) {
     if (v == NULL) PetscCall(KSPGetSolution(ksp, V));
     else PetscCall(VecCopy(ksp->vec_sol, v));
-  } else {
-    PetscUseTypeMethod(ksp, buildsolution, v, V);
-  }
+  } else PetscUseTypeMethod(ksp, buildsolution, v, V);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

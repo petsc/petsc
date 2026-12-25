@@ -657,11 +657,8 @@ PetscErrorCode PetscBagView(PetscBag bag, PetscViewer view)
   PetscCall(PetscObjectTypeCompare((PetscObject)view, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)view, PETSCVIEWERBINARY, &isbinary));
   if (isascii == PETSC_TRUE) {
-    if (bag->bagprefix != NULL) {
-      PetscCall(PetscViewerASCIIPrintf(view, "PetscBag Object:  %s (%s) %s\n", bag->bagname, bag->bagprefix, bag->baghelp));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(view, "PetscBag Object:  %s %s\n", bag->bagname, bag->baghelp));
-    }
+    if (bag->bagprefix != NULL) PetscCall(PetscViewerASCIIPrintf(view, "PetscBag Object:  %s (%s) %s\n", bag->bagname, bag->bagprefix, bag->baghelp));
+    else PetscCall(PetscViewerASCIIPrintf(view, "PetscBag Object:  %s %s\n", bag->bagname, bag->baghelp));
     while (nitem != NULL) {
       if (nitem->dtype == PETSC_CHAR) {
         char *value             = ((char *)bag) + nitem->offset;
@@ -677,11 +674,8 @@ PetscErrorCode PetscBagView(PetscBag bag, PetscViewer view)
         PetscCall(PetscViewerASCIIPrintf(view, "; %s\n", nitem->help));
       } else if (nitem->dtype == PETSC_SCALAR) {
         PetscScalar value = *(PetscScalar *)(((char *)bag) + nitem->offset);
-        if ((double)PetscImaginaryPart(value)) {
-          PetscCall(PetscViewerASCIIPrintf(view, "  %s = %g + %gi; %s\n", nitem->name, (double)PetscRealPart(value), (double)PetscImaginaryPart(value), nitem->help));
-        } else {
-          PetscCall(PetscViewerASCIIPrintf(view, "  %s = %g; %s\n", nitem->name, (double)PetscRealPart(value), nitem->help));
-        }
+        if ((double)PetscImaginaryPart(value)) PetscCall(PetscViewerASCIIPrintf(view, "  %s = %g + %gi; %s\n", nitem->name, (double)PetscRealPart(value), (double)PetscImaginaryPart(value), nitem->help));
+        else PetscCall(PetscViewerASCIIPrintf(view, "  %s = %g; %s\n", nitem->name, (double)PetscRealPart(value), nitem->help));
       } else if (nitem->dtype == PETSC_INT) {
         PetscInt i, *value = (PetscInt *)(((char *)bag) + nitem->offset);
         PetscCall(PetscViewerASCIIPrintf(view, "  %s = ", nitem->name));
@@ -841,17 +835,12 @@ PetscErrorCode PetscBagLoad(PetscViewer view, PetscBag bag)
     PetscCall(PetscViewerBinaryRead(view, help, PETSC_BAG_HELP_LENGTH, NULL, PETSC_CHAR));
     PetscCall(PetscViewerBinaryRead(view, &msize, 1, NULL, PETSC_INT));
 
-    if (dtype == (PetscInt)PETSC_CHAR) {
-      PetscCall(PetscViewerBinaryRead(view, ((char *)bag) + nitem->offset, msize, NULL, PETSC_CHAR));
-    } else if (dtype == (PetscInt)PETSC_REAL) {
-      PetscCall(PetscViewerBinaryRead(view, ((char *)bag) + nitem->offset, msize, NULL, PETSC_REAL));
-    } else if (dtype == (PetscInt)PETSC_SCALAR) {
-      PetscCall(PetscViewerBinaryRead(view, ((char *)bag) + nitem->offset, 1, NULL, PETSC_SCALAR));
-    } else if (dtype == (PetscInt)PETSC_INT) {
-      PetscCall(PetscViewerBinaryRead(view, ((char *)bag) + nitem->offset, msize, NULL, PETSC_INT));
-    } else if (dtype == (PetscInt)PETSC_BOOL) {
-      PetscCall(PetscViewerBinaryRead(view, ((char *)bag) + nitem->offset, msize, NULL, PETSC_BOOL));
-    } else if (dtype == (PetscInt)PETSC_ENUM) {
+    if (dtype == (PetscInt)PETSC_CHAR) PetscCall(PetscViewerBinaryRead(view, ((char *)bag) + nitem->offset, msize, NULL, PETSC_CHAR));
+    else if (dtype == (PetscInt)PETSC_REAL) PetscCall(PetscViewerBinaryRead(view, ((char *)bag) + nitem->offset, msize, NULL, PETSC_REAL));
+    else if (dtype == (PetscInt)PETSC_SCALAR) PetscCall(PetscViewerBinaryRead(view, ((char *)bag) + nitem->offset, 1, NULL, PETSC_SCALAR));
+    else if (dtype == (PetscInt)PETSC_INT) PetscCall(PetscViewerBinaryRead(view, ((char *)bag) + nitem->offset, msize, NULL, PETSC_INT));
+    else if (dtype == (PetscInt)PETSC_BOOL) PetscCall(PetscViewerBinaryRead(view, ((char *)bag) + nitem->offset, msize, NULL, PETSC_BOOL));
+    else if (dtype == (PetscInt)PETSC_ENUM) {
       PetscCall(PetscViewerBinaryRead(view, ((char *)bag) + nitem->offset, 1, NULL, PETSC_ENUM));
       PetscCall(PetscViewerBinaryReadStringArray(view, &list));
       /* don't need to save list because it is already registered in the bag */

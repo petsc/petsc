@@ -91,9 +91,8 @@ PetscErrorCode PCTFS_giop(PetscInt *vals, PetscInt *work, PetscInt n, PetscInt *
   /* all msgs will be of the same length */
   /* if not a hypercube must collapse partial dim */
   if (edge_not_pow_2) {
-    if (PCTFS_my_id >= PCTFS_floor_num_nodes) {
-      PetscCallMPI(MPI_Send(vals, n, MPIU_INT, edge_not_pow_2, MSGTAG0 + PCTFS_my_id, MPI_COMM_WORLD));
-    } else {
+    if (PCTFS_my_id >= PCTFS_floor_num_nodes) PetscCallMPI(MPI_Send(vals, n, MPIU_INT, edge_not_pow_2, MSGTAG0 + PCTFS_my_id, MPI_COMM_WORLD));
+    else {
       PetscCallMPI(MPI_Recv(work, n, MPIU_INT, MPI_ANY_SOURCE, MSGTAG0 + edge_not_pow_2, MPI_COMM_WORLD, &status));
       PetscCall((*fp)(vals, work, n, oprs));
     }
@@ -122,11 +121,8 @@ PetscErrorCode PCTFS_giop(PetscInt *vals, PetscInt *work, PetscInt n, PetscInt *
 
   /* if not a hypercube must expand to partial dim */
   if (edge_not_pow_2) {
-    if (PCTFS_my_id >= PCTFS_floor_num_nodes) {
-      PetscCallMPI(MPI_Recv(vals, n, MPIU_INT, MPI_ANY_SOURCE, MSGTAG5 + edge_not_pow_2, MPI_COMM_WORLD, &status));
-    } else {
-      PetscCallMPI(MPI_Send(vals, n, MPIU_INT, edge_not_pow_2, MSGTAG5 + PCTFS_my_id, MPI_COMM_WORLD));
-    }
+    if (PCTFS_my_id >= PCTFS_floor_num_nodes) PetscCallMPI(MPI_Recv(vals, n, MPIU_INT, MPI_ANY_SOURCE, MSGTAG5 + edge_not_pow_2, MPI_COMM_WORLD, &status));
+    else PetscCallMPI(MPI_Send(vals, n, MPIU_INT, edge_not_pow_2, MSGTAG5 + PCTFS_my_id, MPI_COMM_WORLD));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -163,9 +159,8 @@ PetscErrorCode PCTFS_grop(PetscScalar *vals, PetscScalar *work, PetscInt n, Pets
   /* all msgs will be of the same length */
   /* if not a hypercube must collapse partial dim */
   if (edge_not_pow_2) {
-    if (PCTFS_my_id >= PCTFS_floor_num_nodes) {
-      PetscCallMPI(MPI_Send(vals, n, MPIU_SCALAR, edge_not_pow_2, MSGTAG0 + PCTFS_my_id, MPI_COMM_WORLD));
-    } else {
+    if (PCTFS_my_id >= PCTFS_floor_num_nodes) PetscCallMPI(MPI_Send(vals, n, MPIU_SCALAR, edge_not_pow_2, MSGTAG0 + PCTFS_my_id, MPI_COMM_WORLD));
+    else {
       PetscCallMPI(MPI_Recv(work, n, MPIU_SCALAR, MPI_ANY_SOURCE, MSGTAG0 + edge_not_pow_2, MPI_COMM_WORLD, &status));
       PetscCall((*fp)(vals, work, n, oprs));
     }
@@ -194,11 +189,8 @@ PetscErrorCode PCTFS_grop(PetscScalar *vals, PetscScalar *work, PetscInt n, Pets
 
   /* if not a hypercube must expand to partial dim */
   if (edge_not_pow_2) {
-    if (PCTFS_my_id >= PCTFS_floor_num_nodes) {
-      PetscCallMPI(MPI_Recv(vals, n, MPIU_SCALAR, MPI_ANY_SOURCE, MSGTAG5 + edge_not_pow_2, MPI_COMM_WORLD, &status));
-    } else {
-      PetscCallMPI(MPI_Send(vals, n, MPIU_SCALAR, edge_not_pow_2, MSGTAG5 + PCTFS_my_id, MPI_COMM_WORLD));
-    }
+    if (PCTFS_my_id >= PCTFS_floor_num_nodes) PetscCallMPI(MPI_Recv(vals, n, MPIU_SCALAR, MPI_ANY_SOURCE, MSGTAG5 + edge_not_pow_2, MPI_COMM_WORLD, &status));
+    else PetscCallMPI(MPI_Send(vals, n, MPIU_SCALAR, edge_not_pow_2, MSGTAG5 + PCTFS_my_id, MPI_COMM_WORLD));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

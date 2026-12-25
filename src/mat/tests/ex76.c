@@ -169,11 +169,8 @@ int main(int argc, char **args)
   PetscCall(VecSetRandom(x, rdm));
 
   /* Test MatReordering() - not work on sbaij matrix */
-  if (reorder == PETSC_TRUE) {
-    PetscCall(MatGetOrdering(A, MATORDERINGRCM, &perm, &cperm));
-  } else {
-    PetscCall(MatGetOrdering(A, MATORDERINGNATURAL, &perm, &cperm));
-  }
+  if (reorder == PETSC_TRUE) PetscCall(MatGetOrdering(A, MATORDERINGRCM, &perm, &cperm));
+  else PetscCall(MatGetOrdering(A, MATORDERINGNATURAL, &perm, &cperm));
   PetscCall(ISDestroy(&cperm));
 
   /* initialize factinfo */
@@ -181,9 +178,7 @@ int main(int argc, char **args)
   if (TestShift == 1) {
     factinfo.shifttype   = (PetscReal)MAT_SHIFT_NONZERO;
     factinfo.shiftamount = 0.1;
-  } else if (TestShift == 2) {
-    factinfo.shifttype = (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE;
-  }
+  } else if (TestShift == 2) factinfo.shifttype = (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE;
 
   /* Test MatCholeskyFactor(), MatICCFactor() */
   /*------------------------------------------*/

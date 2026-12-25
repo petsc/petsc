@@ -529,9 +529,8 @@ static PetscErrorCode PetscDrawSetVisible_X(PetscDraw draw, PetscBool visible)
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)draw), &rank));
   if (rank == 0) {
     if (Xwin->win) {
-      if (visible == PETSC_TRUE) {
-        XMapWindow(Xwin->disp, Xwin->win);
-      } else {
+      if (visible == PETSC_TRUE) XMapWindow(Xwin->disp, Xwin->win);
+      else {
         XUnmapWindow(Xwin->disp, Xwin->win);
         XFlush(Xwin->disp);
       }

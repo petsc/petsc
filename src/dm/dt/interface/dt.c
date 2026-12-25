@@ -755,11 +755,8 @@ PetscErrorCode PetscDTJacobiNorm(PetscReal alpha, PetscReal beta, PetscInt n, Pe
   PetscCheck(n >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "n %" PetscInt_FMT " < 0 invalid", n);
   twoab1 = PetscPowReal(2., alpha + beta + 1.);
 #if PetscDefined(HAVE_LGAMMA)
-  if (!n) {
-    gr = PetscExpReal(PetscLGamma(alpha + 1.) + PetscLGamma(beta + 1.) - PetscLGamma(alpha + beta + 2.));
-  } else {
-    gr = PetscExpReal(PetscLGamma(n + alpha + 1.) + PetscLGamma(n + beta + 1.) - (PetscLGamma(n + 1.) + PetscLGamma(n + alpha + beta + 1.))) / (n + n + alpha + beta + 1.);
-  }
+  if (!n) gr = PetscExpReal(PetscLGamma(alpha + 1.) + PetscLGamma(beta + 1.) - PetscLGamma(alpha + beta + 2.));
+  else gr = PetscExpReal(PetscLGamma(n + alpha + 1.) + PetscLGamma(n + beta + 1.) - (PetscLGamma(n + 1.) + PetscLGamma(n + alpha + beta + 1.))) / (n + n + alpha + beta + 1.);
 #else
   {
     PetscInt alphai = (PetscInt)alpha;
@@ -771,16 +768,14 @@ PetscErrorCode PetscDTJacobiNorm(PetscReal alpha, PetscReal beta, PetscInt n, Pe
       if (!n) {
         for (i = 0; i < alphai; i++) gr *= (i + 1.) / (beta + i + 1.);
         gr /= (alpha + beta + 1.);
-      } else {
+      } else
         for (i = 0; i < alphai; i++) gr *= (n + i + 1.) / (n + beta + i + 1.);
-      }
     } else if ((PetscReal)betai == beta) {
       if (!n) {
         for (i = 0; i < betai; i++) gr *= (i + 1.) / (alpha + i + 2.);
         gr /= (alpha + beta + 1.);
-      } else {
+      } else
         for (i = 0; i < betai; i++) gr *= (n + i + 1.) / (n + alpha + i + 1.);
-      }
     } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "lgamma() - math routine is unavailable.");
   }
 #endif
@@ -1210,9 +1205,7 @@ PetscErrorCode PetscDTPKDEvalJet(PetscInt dim, PetscInt npoints, const PetscReal
                 ktup[f2]++;
               }
             }
-          } else {
-            p[(degidx * Nk + kidx) * npoints + pt] += mplty * cnm1x * p[(m1idx * Nk + km1idx) * npoints + pt];
-          }
+          } else p[(degidx * Nk + kidx) * npoints + pt] += mplty * cnm1x * p[(m1idx * Nk + km1idx) * npoints + pt];
           ktup[f]++;
         }
       }
@@ -1566,9 +1559,9 @@ static PetscErrorCode PetscDTGaussJacobiQuadrature_Newton_Internal(PetscInt npoi
     ia = (PetscInt)a;
     ib = (PetscInt)b;
     gf = 1.;
-    if (ia == a && ia >= 0) { /* compute ratio of rising factorals wrt a */
+    if (ia == a && ia >= 0) /* compute ratio of rising factorals wrt a */
       for (PetscInt k = 0; k < ia; k++) gf *= (npoints + 1. + k) / (npoints + b + 1. + k);
-    } else if (b == b && ib >= 0) { /* compute ratio of rising factorials wrt b */
+    else if (b == b && ib >= 0) { /* compute ratio of rising factorials wrt b */
       for (PetscInt k = 0; k < ib; k++) gf *= (npoints + 1. + k) / (npoints + a + 1. + k);
     } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "lgamma() - math routine is unavailable.");
   }
@@ -3025,9 +3018,8 @@ PetscErrorCode PetscGaussLobattoLegendreElementLaplacianCreate(PetscInt n, Petsc
     }
     Lpj = z2;
     for (r = 1; r < p; r++) {
-      if (r == j) {
-        A[j][j] = 2. / (3. * (1. - gllnodes[j] * gllnodes[j]) * Lpj * Lpj);
-      } else {
+      if (r == j) A[j][j] = 2. / (3. * (1. - gllnodes[j] * gllnodes[j]) * Lpj * Lpj);
+      else {
         x  = gllnodes[r];
         z0 = 1.;
         z1 = x;

@@ -70,9 +70,8 @@ int main(int argc, char **argv)
     else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG, "Unknown memory type: %s", mstring);
   }
 
-  if (mtype == PETSC_MEMTYPE_HOST) {
-    PetscCall(PetscMalloc2(maxn, &rootdata, maxn, &leafdata));
-  } else {
+  if (mtype == PETSC_MEMTYPE_HOST) PetscCall(PetscMalloc2(maxn, &rootdata, maxn, &leafdata));
+  else {
     PetscCallCXX(rootdata = (PetscScalar *)Kokkos::kokkos_malloc(sizeof(PetscScalar) * maxn));
     PetscCallCXX(leafdata = (PetscScalar *)Kokkos::kokkos_malloc(sizeof(PetscScalar) * maxn));
   }
@@ -151,9 +150,8 @@ int main(int argc, char **argv)
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%16" PetscInt_FMT " \t %16.4f\n", ((PetscInt)sizeof(PetscScalar)) * n, time[j]));
   }
   PetscCall(PetscFree2(pbuf, ebuf));
-  if (mtype == PETSC_MEMTYPE_HOST) {
-    PetscCall(PetscFree2(rootdata, leafdata));
-  } else {
+  if (mtype == PETSC_MEMTYPE_HOST) PetscCall(PetscFree2(rootdata, leafdata));
+  else {
     PetscCallCXX(Kokkos::kokkos_free(rootdata));
     PetscCallCXX(Kokkos::kokkos_free(leafdata));
   }

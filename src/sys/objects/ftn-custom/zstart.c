@@ -96,9 +96,8 @@ PetscErrorCode PETScParseFortranArgs_Private(int *argc, char ***argv)
     }
   }
   PetscCallMPI(MPI_Bcast((*argv)[0], *argc * warg, MPI_CHAR, 0, PETSC_COMM_WORLD));
-  if (rank) {
+  if (rank)
     for (i = 0; i < *argc; i++) (*argv)[i + 1] = (*argv)[i] + warg;
-  }
   return PETSC_SUCCESS;
 }
 

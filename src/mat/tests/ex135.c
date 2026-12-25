@@ -15,11 +15,8 @@ PetscErrorCode Assemble(MPI_Comm comm, PetscInt n, MatType mtype)
   PetscCall(MatSetFromOptions(A));
   PetscCallMPI(MPI_Comm_size(comm, &size));
   PetscCallMPI(MPI_Comm_rank(comm, &rank));
-  if (rank < size - 1) {
-    PetscCall(MatMPISBAIJSetPreallocation(A, 1, 1, NULL, 1, NULL));
-  } else {
-    PetscCall(MatMPISBAIJSetPreallocation(A, 1, 2, NULL, 0, NULL));
-  }
+  if (rank < size - 1) PetscCall(MatMPISBAIJSetPreallocation(A, 1, 1, NULL, 1, NULL));
+  else PetscCall(MatMPISBAIJSetPreallocation(A, 1, 2, NULL, 0, NULL));
   PetscCall(MatGetOwnershipRange(A, &first, &last));
   PetscCall(MatSetOption(A, MAT_NEW_NONZERO_ALLOCATION_ERR, PETSC_TRUE));
   last--;

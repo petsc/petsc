@@ -166,11 +166,8 @@ PetscErrorCode PetscPOpen(MPI_Comm comm, const char machine[], const char progra
   /* all processors have to do the string manipulation because PetscStrreplace() is a collective operation */
   if (PetscPOpenMachine[0] || (machine != NULL && machine[0])) {
     PetscCall(PetscStrncpy(command, "ssh ", sizeof(command)));
-    if (PetscPOpenMachine[0]) {
-      PetscCall(PetscStrlcat(command, PetscPOpenMachine, sizeof(command)));
-    } else {
-      PetscCall(PetscStrlcat(command, machine, sizeof(command)));
-    }
+    if (PetscPOpenMachine[0]) PetscCall(PetscStrlcat(command, PetscPOpenMachine, sizeof(command)));
+    else PetscCall(PetscStrlcat(command, machine, sizeof(command)));
     PetscCall(PetscStrlcat(command, " \" export DISPLAY=${DISPLAY}; ", sizeof(command)));
     /*
         Copy program into command but protect the " with a \ in front of it
@@ -184,9 +181,7 @@ PetscErrorCode PetscPOpen(MPI_Comm comm, const char machine[], const char progra
     command[cnt] = 0;
 
     PetscCall(PetscStrlcat(command, "\"", sizeof(command)));
-  } else {
-    PetscCall(PetscStrncpy(command, program, sizeof(command)));
-  }
+  } else PetscCall(PetscStrncpy(command, program, sizeof(command)));
 
   PetscCall(PetscStrreplace(comm, command, commandt, 1024));
 
@@ -220,10 +215,7 @@ PetscErrorCode PetscPOpen(MPI_Comm comm, const char machine[], const char progra
 PetscErrorCode PetscPOpenSetMachine(const char machine[])
 {
   PetscFunctionBegin;
-  if (machine != NULL) {
-    PetscCall(PetscStrncpy(PetscPOpenMachine, machine, sizeof(PetscPOpenMachine)));
-  } else {
-    PetscPOpenMachine[0] = 0;
-  }
+  if (machine != NULL) PetscCall(PetscStrncpy(PetscPOpenMachine, machine, sizeof(PetscPOpenMachine)));
+  else PetscPOpenMachine[0] = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

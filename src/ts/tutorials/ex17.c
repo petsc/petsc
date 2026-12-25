@@ -110,9 +110,8 @@ int main(int argc, char **argv)
   PetscOptionsBegin(PETSC_COMM_WORLD, NULL, "Options for Jacobian evaluation", NULL);
   PetscCall(PetscOptionsEnum("-jac_type", "Type of Jacobian", "", JacobianTypes, (PetscEnum)jacType, (PetscEnum *)&jacType, NULL));
   PetscOptionsEnd();
-  if (jacType == JACOBIAN_ANALYTIC) {
-    PetscCall(TSSetIJacobian(ts, J, J, FormIJacobian, &user));
-  } else if (jacType == JACOBIAN_FD_COLORING) {
+  if (jacType == JACOBIAN_ANALYTIC) PetscCall(TSSetIJacobian(ts, J, J, FormIJacobian, &user));
+  else if (jacType == JACOBIAN_FD_COLORING) {
     SNES snes;
     PetscCall(TSGetSNES(ts, &snes));
     PetscCall(SNESSetJacobian(snes, J, J, SNESComputeJacobianDefaultColor, NULL));

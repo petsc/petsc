@@ -362,9 +362,7 @@ static PetscErrorCode MatCoarsenApply_MISK(MatCoarsen coarse)
     PetscCall(ISCreateStride(PetscObjectComm((PetscObject)mat), m, 0, 1, &perm));
     PetscCall(MatCoarsenApply_MISK_private(perm, k, mat, &coarse->agg_lists));
     PetscCall(ISDestroy(&perm));
-  } else {
-    PetscCall(MatCoarsenApply_MISK_private(coarse->perm, k, mat, &coarse->agg_lists));
-  }
+  } else PetscCall(MatCoarsenApply_MISK_private(coarse->perm, k, mat, &coarse->agg_lists));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -481,20 +481,14 @@ inline PetscErrorCode MatDense_CUPM<T, D>::GetDiagonal(Mat A, Vec v) noexcept
 
   #define MatComposeOp_CUPM(use_host, pobj, op_str, op_host, ...) \
     do { \
-      if (use_host == PETSC_TRUE) { \
-        PetscCall(PetscObjectComposeFunction(pobj, op_str, op_host)); \
-      } else { \
-        PetscCall(PetscObjectComposeFunction(pobj, op_str, __VA_ARGS__)); \
-      } \
+      if (use_host == PETSC_TRUE) PetscCall(PetscObjectComposeFunction(pobj, op_str, op_host)); \
+      else PetscCall(PetscObjectComposeFunction(pobj, op_str, __VA_ARGS__)); \
     } while (0)
 
   #define MatSetOp_CUPM(use_host, mat, op_name, op_host, ...) \
     do { \
-      if (use_host == PETSC_TRUE) { \
-        (mat)->ops->op_name = op_host; \
-      } else { \
-        (mat)->ops->op_name = __VA_ARGS__; \
-      } \
+      if (use_host == PETSC_TRUE) (mat)->ops->op_name = op_host; \
+      else (mat)->ops->op_name = __VA_ARGS__; \
     } while (0)
 
   #define MATDENSECUPM_HEADER(T, ...) \

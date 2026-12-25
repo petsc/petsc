@@ -187,11 +187,8 @@ static PetscErrorCode PetscKDTreeBuildStemAndLeaves(KDTreeBuild kd_build, PetscC
       lower            = start - 1;
       for (PetscCount i = start; i < end; i++) {
         // In case of duplicate coord point equal to the median coord point, limit lower partition to median, ensuring balanced tree
-        if (lower < median && PetscKDTreeSortFunc(sorted_indices[d * num_coords + i], median_idx, tree, axis) <= 0) {
-          sorted_indices[(d - 1) * num_coords + (++lower)] = sorted_indices[d * num_coords + i];
-        } else {
-          sorted_indices[(d - 1) * num_coords + (++upper)] = sorted_indices[d * num_coords + i];
-        }
+        if (lower < median && PetscKDTreeSortFunc(sorted_indices[d * num_coords + i], median_idx, tree, axis) <= 0) sorted_indices[(d - 1) * num_coords + (++lower)] = sorted_indices[d * num_coords + i];
+        else sorted_indices[(d - 1) * num_coords + (++upper)] = sorted_indices[d * num_coords + i];
       }
       PetscCheck(lower == median, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Partitioning into less_equal bin failed. Range upper bound should be %" PetscCount_FMT " but partitioning resulted in %" PetscCount_FMT, median, lower);
       PetscCheck(upper == end - 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Partitioning into greater bin failed. Range upper bound should be %" PetscCount_FMT " but partitioning resulted in %" PetscCount_FMT, upper, end - 1);

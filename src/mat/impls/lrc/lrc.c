@@ -24,15 +24,10 @@ static PetscErrorCode MatMult_LRC_kernel(Mat N, Vec x, Vec y, PetscBool transpos
     PetscCall(MatMultHermitianTranspose(V, x, Na->work1));
     if (Na->c != NULL) PetscCall(VecPointwiseMult(Na->work1, Na->c, Na->work1));
     if (Na->A != NULL) {
-      if (transpose == PETSC_TRUE) {
-        PetscCall(MatMultTranspose(Na->A, x, y));
-      } else {
-        PetscCall(MatMult(Na->A, x, y));
-      }
+      if (transpose == PETSC_TRUE) PetscCall(MatMultTranspose(Na->A, x, y));
+      else PetscCall(MatMult(Na->A, x, y));
       PetscCall(MatMultAdd(U, Na->work1, y, y));
-    } else {
-      PetscCall(MatMult(U, Na->work1, y));
-    }
+    } else PetscCall(MatMult(U, Na->work1, y));
   } else {
     Mat                Uloc, Vloc;
     Vec                yl, xl;
@@ -66,11 +61,8 @@ static PetscErrorCode MatMult_LRC_kernel(Mat N, Vec x, Vec y, PetscBool transpos
 
     if (Na->A != NULL) {
       /* form y = A*x or A^t*x */
-      if (transpose == PETSC_TRUE) {
-        PetscCall(MatMultTranspose(Na->A, x, y));
-      } else {
-        PetscCall(MatMult(Na->A, x, y));
-      }
+      if (transpose == PETSC_TRUE) PetscCall(MatMultTranspose(Na->A, x, y));
+      else PetscCall(MatMult(Na->A, x, y));
       /* multiply-add y = y + U*work2 */
       PetscCall(MatMultAdd(Uloc, Na->work2, yl, yl));
     } else {

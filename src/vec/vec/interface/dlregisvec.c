@@ -112,9 +112,7 @@ static void MPIAPI MPIU_MaxIndex_Local(void *in, void *out, PetscMPIInt *cnt, MP
     if (xin[c].v > xout[c].v) {
       xout[c].v = xin[c].v;
       xout[c].i = xin[c].i;
-    } else if (xin[c].v == xout[c].v) {
-      xout[c].i = PetscMin(xin[c].i, xout[c].i);
-    }
+    } else if (xin[c].v == xout[c].v) xout[c].i = PetscMin(xin[c].i, xout[c].i);
   }
   PetscFunctionReturnVoid(); /* cannot return a value */
 }
@@ -138,9 +136,7 @@ static void MPIAPI MPIU_MinIndex_Local(void *in, void *out, PetscMPIInt *cnt, MP
     if (xin[c].v < xout[c].v) {
       xout[c].v = xin[c].v;
       xout[c].i = xin[c].i;
-    } else if (xin[c].v == xout[c].v) {
-      xout[c].i = PetscMin(xin[c].i, xout[c].i);
-    }
+    } else if (xin[c].v == xout[c].v) xout[c].i = PetscMin(xin[c].i, xout[c].i);
   }
   PetscFunctionReturnVoid(); /* cannot return a value */
 }

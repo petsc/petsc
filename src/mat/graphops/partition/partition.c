@@ -847,9 +847,7 @@ PetscErrorCode MatPartitioningSetFromOptions(MatPartitioning part)
 #else
     def = MATPARTITIONINGCURRENT;
 #endif
-  } else {
-    def = ((PetscObject)part)->type_name;
-  }
+  } else def = ((PetscObject)part)->type_name;
   PetscCall(PetscOptionsFList("-mat_partitioning_type", "Type of partitioner", "MatPartitioningSetType", MatPartitioningList, def, type, sizeof(type), &flag));
   if (flag == PETSC_TRUE) PetscCall(MatPartitioningSetType(part, type));
 

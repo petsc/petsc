@@ -335,9 +335,8 @@ PetscErrorCode MatRegisterRootName(const char rname[], const char sname[], const
   PetscCall(PetscStrallocpy(rname, &names->rname));
   PetscCall(PetscStrallocpy(sname, &names->sname));
   PetscCall(PetscStrallocpy(mname, &names->mname));
-  if (MatRootNameList == NULL) {
-    MatRootNameList = names;
-  } else {
+  if (MatRootNameList == NULL) MatRootNameList = names;
+  else {
     MatRootName next = MatRootNameList;
     while (next->next != NULL) next = next->next;
     next->next = names;

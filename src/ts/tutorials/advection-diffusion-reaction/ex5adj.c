@@ -99,9 +99,7 @@ int main(int argc, char **argv)
       PetscCall(TSSetIJacobian(ts, A, B, IJacobian, &appctx));
       PetscCall(MatDestroy(&A));
       PetscCall(MatDestroy(&B));
-    } else {
-      PetscCall(TSSetIJacobian(ts, NULL, NULL, IJacobian, &appctx));
-    }
+    } else PetscCall(TSSetIJacobian(ts, NULL, NULL, IJacobian, &appctx));
   }
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

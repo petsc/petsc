@@ -309,9 +309,7 @@ PetscErrorCode DMSetCoordinateSection(DM dm, PetscInt dim, PetscSection section)
       }
     }
     if (d >= 0) PetscCall(DMSetCoordinateDim(dm, d));
-  } else {
-    PetscCall(DMSetCoordinateDim(dm, dim));
-  }
+  } else PetscCall(DMSetCoordinateDim(dm, dim));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -390,9 +388,7 @@ PetscErrorCode DMSetCellCoordinateSection(DM dm, PetscInt dim, PetscSection sect
       }
     }
     if (d >= 0) PetscCall(DMSetCoordinateDim(dm, d));
-  } else {
-    PetscCall(DMSetCoordinateDim(dm, dim));
-  }
+  } else PetscCall(DMSetCoordinateDim(dm, dim));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -689,12 +685,9 @@ PetscErrorCode DMGetCoordinatesLocalTuple(DM dm, IS p, PetscSection *pCoordSecti
     /* set array in two steps to mimic PETSC_OWN_POINTER */
     PetscCall(VecCreateSeqWithArray(PetscObjectComm((PetscObject)p), 1, n, NULL, pCoord));
     PetscCall(VecReplaceArray(*pCoord, newarr));
-  } else {
-    PetscCall(PetscFree(newarr));
-  }
-  if (pCoordSection != NULL) {
-    *pCoordSection = newcs;
-  } else PetscCall(PetscSectionDestroy(&newcs));
+  } else PetscCall(PetscFree(newarr));
+  if (pCoordSection != NULL) *pCoordSection = newcs;
+  else PetscCall(PetscSectionDestroy(&newcs));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1059,11 +1052,8 @@ static PetscErrorCode DMCreateAffineCoordinates_Internal(DM dm, PetscBool locali
   PetscInt       dim, dE, height, cStart, cEnd, gct;
 
   PetscFunctionBegin;
-  if (localized == PETSC_FALSE) {
-    PetscCall(DMGetCoordinateDM(dm, &cdm));
-  } else {
-    PetscCall(DMGetCellCoordinateDM(dm, &cdm));
-  }
+  if (localized == PETSC_FALSE) PetscCall(DMGetCoordinateDM(dm, &cdm));
+  else PetscCall(DMGetCellCoordinateDM(dm, &cdm));
   PetscCheck(cdm != NULL, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_WRONGSTATE, "No coordinateDM defined");
   PetscCall(DMGetDimension(dm, &dim));
   PetscCall(DMGetCoordinateDim(dm, &dE));
@@ -1150,9 +1140,8 @@ PetscErrorCode DMSetCoordinateDisc(DM dm, PetscFE disc, PetscBool localized, Pet
   if (disc != NULL) PetscValidHeaderSpecific(disc, PETSCFE_CLASSID, 2);
 
   /* Note that plexgmsh.c can pass DG element with localized = PETSC_FALSE. */
-  if (localized == PETSC_FALSE) {
-    PetscCall(DMGetCoordinateDM(dm, &cdmOld));
-  } else {
+  if (localized == PETSC_FALSE) PetscCall(DMGetCoordinateDM(dm, &cdmOld));
+  else {
     PetscCall(DMGetCellCoordinateDM(dm, &cdmOld));
     if (cdmOld == NULL) {
       PetscUseTypeMethod(dm, createcellcoordinatedm, &cdmOld);
@@ -1313,9 +1302,7 @@ PetscErrorCode DMLocatePoints(DM dm, Vec v, DMPointLocationType ltype, PetscSF *
     PetscValidHeaderSpecific(*cellSF, PETSCSF_CLASSID, 4);
     PetscCallMPI(MPI_Comm_compare(PetscObjectComm((PetscObject)v), PetscObjectComm((PetscObject)*cellSF), &result));
     PetscCheck(result == MPI_IDENT || result == MPI_CONGRUENT, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "cellSF must have a communicator congruent to v's");
-  } else {
-    PetscCall(PetscSFCreate(PetscObjectComm((PetscObject)v), cellSF));
-  }
+  } else PetscCall(PetscSFCreate(PetscObjectComm((PetscObject)v), cellSF));
   PetscCall(PetscLogEventBegin(DM_LocatePoints, dm, 0, 0, 0));
   PetscUseTypeMethod(dm, locatepoints, v, ltype, *cellSF);
   PetscCall(PetscLogEventEnd(DM_LocatePoints, dm, 0, 0, 0));

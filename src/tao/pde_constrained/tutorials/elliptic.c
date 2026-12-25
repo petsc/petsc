@@ -299,9 +299,8 @@ PetscErrorCode StateMatMult(Mat J_shell, Vec X, Vec Y)
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(J_shell, &user));
-  if (user->ns == 1) {
-    PetscCall(MatMult(user->JsBlock, X, Y));
-  } else {
+  if (user->ns == 1) PetscCall(MatMult(user->JsBlock, X, Y));
+  else {
     for (i = 0; i < user->ns; i++) {
       PetscCall(Scatter(X, user->subq, user->yi_scatter[i], NULL, NULL));
       PetscCall(Scatter(Y, user->suby, user->yi_scatter[i], NULL, NULL));
@@ -323,9 +322,7 @@ PetscErrorCode StateInvMatMult(Mat J_shell, Vec X, Vec Y)
   if (Y == user->ytrue) {
     /* First solve is done using true solution to set up problem */
     PetscCall(KSPSetTolerances(user->solver, 1e-8, PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT));
-  } else {
-    PetscCall(KSPSetTolerances(user->solver, PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT));
-  }
+  } else PetscCall(KSPSetTolerances(user->solver, PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT, PETSC_CURRENT));
   if (user->ns == 1) {
     PetscCall(KSPSolve(user->solver, X, Y));
     PetscCall(KSPGetIterationNumber(user->solver, &its));
@@ -349,9 +346,8 @@ PetscErrorCode QMatMult(Mat J_shell, Vec X, Vec Y)
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(J_shell, &user));
-  if (user->ns == 1) {
-    PetscCall(MatMult(user->Q, X, Y));
-  } else {
+  if (user->ns == 1) PetscCall(MatMult(user->Q, X, Y));
+  else {
     for (i = 0; i < user->ns; i++) {
       PetscCall(Scatter(X, user->subq, user->yi_scatter[i], NULL, NULL));
       PetscCall(Scatter(Y, user->subd, user->di_scatter[i], NULL, NULL));
@@ -369,9 +365,8 @@ PetscErrorCode QMatMultTranspose(Mat J_shell, Vec X, Vec Y)
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(J_shell, &user));
-  if (user->ns == 1) {
-    PetscCall(MatMultTranspose(user->Q, X, Y));
-  } else {
+  if (user->ns == 1) PetscCall(MatMultTranspose(user->Q, X, Y));
+  else {
     for (i = 0; i < user->ns; i++) {
       PetscCall(Scatter(X, user->subd, user->di_scatter[i], NULL, NULL));
       PetscCall(Scatter(Y, user->suby, user->yi_scatter[i], NULL, NULL));
@@ -1171,9 +1166,7 @@ PetscErrorCode EllipticDestroy(AppCtx *user)
   if (user->use_ptap == PETSC_FALSE) {
     PetscCall(MatDestroy(&user->Div));
     PetscCall(MatDestroy(&user->Divwork));
-  } else {
-    PetscCall(MatDestroy(&user->Diag));
-  }
+  } else PetscCall(MatDestroy(&user->Diag));
   if (user->use_lrc == PETSC_TRUE) PetscCall(MatDestroy(&user->Ones));
 
   PetscCall(MatDestroy(&user->Grad));

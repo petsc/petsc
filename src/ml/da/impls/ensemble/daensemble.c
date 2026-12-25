@@ -737,9 +737,8 @@ PetscErrorCode PetscDAEnsembleComputeAnomalies(PetscDA da, Vec mean_in, Mat *ano
   PetscCall(MatSetUp(anomalies));
 
   /* Use provided mean or create and compute it */
-  if (mean_in != NULL) {
-    mean = mean_in;
-  } else {
+  if (mean_in != NULL) mean = mean_in;
+  else {
     /* Create and compute ensemble mean vector */
     PetscCall(MatCreateVecs(anomalies, NULL, &mean));
     PetscCall(VecSetFromOptions(mean));

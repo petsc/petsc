@@ -176,11 +176,8 @@ static PetscErrorCode PCApply_Cholesky(PC pc, Vec x, Vec y)
   PC_Cholesky *dir = (PC_Cholesky *)pc->data;
 
   PetscFunctionBegin;
-  if (dir->hdr.inplace == PETSC_TRUE) {
-    PetscCall(MatSolve(pc->pmat, x, y));
-  } else {
-    PetscCall(MatSolve(((PC_Factor *)dir)->fact, x, y));
-  }
+  if (dir->hdr.inplace == PETSC_TRUE) PetscCall(MatSolve(pc->pmat, x, y));
+  else PetscCall(MatSolve(((PC_Factor *)dir)->fact, x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -189,11 +186,8 @@ static PetscErrorCode PCMatApply_Cholesky(PC pc, Mat X, Mat Y)
   PC_Cholesky *dir = (PC_Cholesky *)pc->data;
 
   PetscFunctionBegin;
-  if (dir->hdr.inplace == PETSC_TRUE) {
-    PetscCall(MatMatSolve(pc->pmat, X, Y));
-  } else {
-    PetscCall(MatMatSolve(((PC_Factor *)dir)->fact, X, Y));
-  }
+  if (dir->hdr.inplace == PETSC_TRUE) PetscCall(MatMatSolve(pc->pmat, X, Y));
+  else PetscCall(MatMatSolve(((PC_Factor *)dir)->fact, X, Y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -202,11 +196,8 @@ static PetscErrorCode PCApplySymmetricLeft_Cholesky(PC pc, Vec x, Vec y)
   PC_Cholesky *dir = (PC_Cholesky *)pc->data;
 
   PetscFunctionBegin;
-  if (dir->hdr.inplace == PETSC_TRUE) {
-    PetscCall(MatForwardSolve(pc->pmat, x, y));
-  } else {
-    PetscCall(MatForwardSolve(((PC_Factor *)dir)->fact, x, y));
-  }
+  if (dir->hdr.inplace == PETSC_TRUE) PetscCall(MatForwardSolve(pc->pmat, x, y));
+  else PetscCall(MatForwardSolve(((PC_Factor *)dir)->fact, x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -215,11 +206,8 @@ static PetscErrorCode PCApplySymmetricRight_Cholesky(PC pc, Vec x, Vec y)
   PC_Cholesky *dir = (PC_Cholesky *)pc->data;
 
   PetscFunctionBegin;
-  if (dir->hdr.inplace == PETSC_TRUE) {
-    PetscCall(MatBackwardSolve(pc->pmat, x, y));
-  } else {
-    PetscCall(MatBackwardSolve(((PC_Factor *)dir)->fact, x, y));
-  }
+  if (dir->hdr.inplace == PETSC_TRUE) PetscCall(MatBackwardSolve(pc->pmat, x, y));
+  else PetscCall(MatBackwardSolve(((PC_Factor *)dir)->fact, x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -228,11 +216,8 @@ static PetscErrorCode PCApplyTranspose_Cholesky(PC pc, Vec x, Vec y)
   PC_Cholesky *dir = (PC_Cholesky *)pc->data;
 
   PetscFunctionBegin;
-  if (dir->hdr.inplace == PETSC_TRUE) {
-    PetscCall(MatSolveTranspose(pc->pmat, x, y));
-  } else {
-    PetscCall(MatSolveTranspose(((PC_Factor *)dir)->fact, x, y));
-  }
+  if (dir->hdr.inplace == PETSC_TRUE) PetscCall(MatSolveTranspose(pc->pmat, x, y));
+  else PetscCall(MatSolveTranspose(((PC_Factor *)dir)->fact, x, y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -241,11 +226,8 @@ static PetscErrorCode PCMatApplyTranspose_Cholesky(PC pc, Mat X, Mat Y)
   PC_Cholesky *dir = (PC_Cholesky *)pc->data;
 
   PetscFunctionBegin;
-  if (dir->hdr.inplace == PETSC_TRUE) {
-    PetscCall(MatMatSolveTranspose(pc->pmat, X, Y));
-  } else {
-    PetscCall(MatMatSolveTranspose(((PC_Factor *)dir)->fact, X, Y));
-  }
+  if (dir->hdr.inplace == PETSC_TRUE) PetscCall(MatMatSolveTranspose(pc->pmat, X, Y));
+  else PetscCall(MatMatSolveTranspose(((PC_Factor *)dir)->fact, X, Y));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

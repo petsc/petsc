@@ -165,17 +165,11 @@ PetscErrorCode FullObjGrad(Tao tao, Vec X, PetscReal *f, Vec g, void *ptr)
   PetscCall(MatMult(user->A, X, user->workM));
   PetscCall(VecAXPY(user->workM, -1, user->b));
   PetscCall(VecDot(user->workM, user->workM, f));
-  if (user->reg == 1) {
-    PetscCall(VecNorm(X, NORM_1, &f_reg));
-  } else {
-    PetscCall(VecNorm(X, NORM_2, &f_reg));
-  }
+  if (user->reg == 1) PetscCall(VecNorm(X, NORM_1, &f_reg));
+  else PetscCall(VecNorm(X, NORM_2, &f_reg));
   PetscCall(PetscObjectTypeCompare((PetscObject)tao, TAOADMM, &is_admm));
-  if (is_admm == PETSC_TRUE) {
-    PetscCall(TaoADMMGetRegularizerCoefficient(tao, &lambda));
-  } else {
-    lambda = user->lambda;
-  }
+  if (is_admm == PETSC_TRUE) PetscCall(TaoADMMGetRegularizerCoefficient(tao, &lambda));
+  else lambda = user->lambda;
   *f *= 0.5;
   *f += lambda * f_reg * f_reg;
   /* Gradient. ATAx-ATb + 2*lambda*x */
@@ -362,9 +356,7 @@ int main(int argc, char **argv)
     PetscCall(TaoSetType(reg, TAOSHELL));
     PetscCall(TaoShellSetContext(reg, (void *)user));
     PetscCall(TaoShellSetSolve(reg, TaoShellSolve_SoftThreshold));
-  } else {
-    PetscCall(TaoSetType(reg, TAONLS));
-  }
+  } else PetscCall(TaoSetType(reg, TAONLS));
   PetscCall(TaoSetVariableBounds(misfit, user->xlb, user->xub));
 
   /* Soft Thresholding solves the ADMM problem with the L1 regularizer lambda*||z||_1 and the x-z=0 constraint */

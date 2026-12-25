@@ -398,17 +398,12 @@ static PetscErrorCode PCPreSolve_Deflation(PC pc, KSP ksp, Vec b, Vec x)
   if (nonzero == PETSC_TRUE) {
     PetscCall(MatMult(A, x, r)); /*    r  <- b - Ax              */
     PetscCall(VecAYPX(r, -1.0, b));
-  } else {
-    PetscCall(VecCopy(b, r)); /*    r  <- b (x is 0)          */
-  }
+  } else PetscCall(VecCopy(b, r)); /*    r  <- b (x is 0)          */
 
-  if (def->Wt != NULL) {
-    PetscCall(MatMult(def->Wt, r, w1)); /*    w1 <- W'*r                */
-  } else {
-    PetscCall(MatMultHermitianTranspose(def->W, r, w1)); /*    w1 <- W'*r                */
-  }
-  PetscCall(KSPSolve(def->WtAWinv, w1, w2)); /*    w2 <- (W'*A*W)^{-1}*w1    */
-  PetscCall(MatMult(def->W, w2, r));         /*    r  <- W*w2                */
+  if (def->Wt != NULL) PetscCall(MatMult(def->Wt, r, w1));  /*    w1 <- W'*r                */
+  else PetscCall(MatMultHermitianTranspose(def->W, r, w1)); /*    w1 <- W'*r                */
+  PetscCall(KSPSolve(def->WtAWinv, w1, w2));                /*    w2 <- (W'*A*W)^{-1}*w1    */
+  PetscCall(MatMult(def->W, w2, r));                        /*    r  <- W*w2                */
   PetscCall(VecAYPX(x, 1.0, r));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -436,12 +431,9 @@ static PetscErrorCode PCApply_Deflation(PC pc, Vec r, Vec z)
   if (def->init == PETSC_FALSE) {
     PetscCall(MatMult(def->WtA, z, w1)); /*    w1 <- W'*A*z              */
     if (def->correct == PETSC_TRUE) {
-      if (def->Wt != NULL) {
-        PetscCall(MatMult(def->Wt, r, w2)); /*    w2 <- W'*r                */
-      } else {
-        PetscCall(MatMultHermitianTranspose(def->W, r, w2)); /*    w2 <- W'*r                */
-      }
-      PetscCall(VecAXPY(w1, -1.0 * def->correctfact, w2)); /*    w1 <- w1 - l*w2           */
+      if (def->Wt != NULL) PetscCall(MatMult(def->Wt, r, w2));  /*    w2 <- W'*r                */
+      else PetscCall(MatMultHermitianTranspose(def->W, r, w2)); /*    w2 <- W'*r                */
+      PetscCall(VecAXPY(w1, -1.0 * def->correctfact, w2));      /*    w1 <- w1 - l*w2           */
     }
     PetscCall(KSPSolve(def->WtAWinv, w1, w2)); /*    w2 <- (W'*A*W)^{-1}*w1    */
     PetscCall(MatMult(def->W, w2, u));         /*    u  <- W*w2                */
@@ -472,11 +464,8 @@ static PetscErrorCode PCSetUp_Deflation(PC pc)
   if (def->lvl) PetscCall(PetscSNPrintf(prefix, sizeof(prefix), "%" PetscInt_FMT "_", def->lvl));
 
   /* compute a deflation space */
-  if (def->W != NULL || def->Wt != NULL) {
-    def->spacetype = PC_DEFLATION_SPACE_USER;
-  } else {
-    PetscCall(PCDeflationComputeSpace(pc));
-  }
+  if (def->W != NULL || def->Wt != NULL) def->spacetype = PC_DEFLATION_SPACE_USER;
+  else PetscCall(PCDeflationComputeSpace(pc));
 
   /* nested deflation */
   if (def->W != NULL) {
@@ -639,9 +628,7 @@ static PetscErrorCode PCSetUp_Deflation(PC pc)
       if (def->prefix != NULL) {
         PetscCall(KSPSetOptionsPrefix(innerksp, def->prefix));
         PetscCall(KSPAppendOptionsPrefix(innerksp, "deflation_"));
-      } else {
-        PetscCall(KSPSetOptionsPrefix(innerksp, "deflation_"));
-      }
+      } else PetscCall(KSPSetOptionsPrefix(innerksp, "deflation_"));
       PetscCall(KSPAppendOptionsPrefix(innerksp, prefix));
       PetscCall(KSPSetFromOptions(innerksp));
       PetscCall(KSPSetUp(innerksp));

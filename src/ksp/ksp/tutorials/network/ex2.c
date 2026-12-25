@@ -244,9 +244,7 @@ PetscErrorCode FormOperator(DM networkdm, Mat A, Vec b)
         col[0] = lofst;
         val[0] = 1;
         PetscCall(MatSetValuesLocal(A, 1, row, 1, col, val, ADD_VALUES));
-      } else {
-        barr[lofst] -= node->inj;
-      }
+      } else barr[lofst] -= node->inj;
     }
   }
 

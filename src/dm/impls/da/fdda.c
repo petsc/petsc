@@ -278,9 +278,8 @@ PetscErrorCode DMCreateColoring_DA_2d_MPIAIJ(DM da, ISColoringType ctype, ISColo
   PetscCall(PetscObjectGetComm((PetscObject)da, &comm));
 
   /* special case as taught to us by Paul Hovland */
-  if (st == DMDA_STENCIL_STAR && s == 1) {
-    PetscCall(DMCreateColoring_DA_2d_5pt_MPIAIJ(da, ctype, coloring));
-  } else {
+  if (st == DMDA_STENCIL_STAR && s == 1) PetscCall(DMCreateColoring_DA_2d_5pt_MPIAIJ(da, ctype, coloring));
+  else {
     if (ctype == IS_COLORING_GLOBAL) {
       if (dd->localcoloring == NULL) {
         PetscCall(PetscMalloc1(nc * nx * ny, &colors));
@@ -415,11 +414,8 @@ PetscErrorCode DMCreateColoring_DA_1d_MPIAIJ(DM da, ISColoringType ctype, ISColo
         i1 = 0;
         for (i = xs; i < xs + nx; i++) {
           for (l = 0; l < nc; l++) {
-            if (dd->ofillcols[l] && (i % col)) {
-              PetscCall(ISColoringValueCast(nc - 1 + tc * ((i % col) - 1) + dd->ofillcols[l], colors + i1++));
-            } else {
-              PetscCall(ISColoringValueCast(l, colors + i1++));
-            }
+            if (dd->ofillcols[l] && (i % col)) PetscCall(ISColoringValueCast(nc - 1 + tc * ((i % col) - 1) + dd->ofillcols[l], colors + i1++));
+            else PetscCall(ISColoringValueCast(l, colors + i1++));
           }
         }
         ncolors = nc + 2 * s * tc;
@@ -688,53 +684,36 @@ PetscErrorCode DMCreateMatrix_DA(DM da, Mat *J)
   }
   if (aij == PETSC_TRUE) {
     if (dim == 1) {
-      if (dd->ofill != NULL) {
-        PetscCall(DMCreateMatrix_DA_1d_MPIAIJ_Fill(da, A));
-      } else {
+      if (dd->ofill != NULL) PetscCall(DMCreateMatrix_DA_1d_MPIAIJ_Fill(da, A));
+      else {
         DMBoundaryType bx;
         PetscMPIInt    size;
         PetscCall(DMDAGetInfo(da, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, &bx, NULL, NULL, NULL));
         PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)da), &size));
-        if (size == 1 && bx == DM_BOUNDARY_NONE) {
-          PetscCall(DMCreateMatrix_DA_1d_SeqAIJ_NoPreallocation(da, A));
-        } else {
-          PetscCall(DMCreateMatrix_DA_1d_MPIAIJ(da, A));
-        }
+        if (size == 1 && bx == DM_BOUNDARY_NONE) PetscCall(DMCreateMatrix_DA_1d_SeqAIJ_NoPreallocation(da, A));
+        else PetscCall(DMCreateMatrix_DA_1d_MPIAIJ(da, A));
       }
     } else if (dim == 2) {
-      if (dd->ofill != NULL) {
-        PetscCall(DMCreateMatrix_DA_2d_MPIAIJ_Fill(da, A));
-      } else {
-        PetscCall(DMCreateMatrix_DA_2d_MPIAIJ(da, A));
-      }
+      if (dd->ofill != NULL) PetscCall(DMCreateMatrix_DA_2d_MPIAIJ_Fill(da, A));
+      else PetscCall(DMCreateMatrix_DA_2d_MPIAIJ(da, A));
     } else if (dim == 3) {
-      if (dd->ofill != NULL) {
-        PetscCall(DMCreateMatrix_DA_3d_MPIAIJ_Fill(da, A));
-      } else {
-        PetscCall(DMCreateMatrix_DA_3d_MPIAIJ(da, A));
-      }
+      if (dd->ofill != NULL) PetscCall(DMCreateMatrix_DA_3d_MPIAIJ_Fill(da, A));
+      else PetscCall(DMCreateMatrix_DA_3d_MPIAIJ(da, A));
     }
   } else if (baij == PETSC_TRUE) {
-    if (dim == 2) {
-      PetscCall(DMCreateMatrix_DA_2d_MPIBAIJ(da, A));
-    } else if (dim == 3) {
-      PetscCall(DMCreateMatrix_DA_3d_MPIBAIJ(da, A));
-    } else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Not implemented for %" PetscInt_FMT " dimension and Matrix Type: %s in %" PetscInt_FMT " dimension! Send mail to petsc-maint@mcs.anl.gov for code", dim, Atype, dim);
+    if (dim == 2) PetscCall(DMCreateMatrix_DA_2d_MPIBAIJ(da, A));
+    else if (dim == 3) PetscCall(DMCreateMatrix_DA_3d_MPIBAIJ(da, A));
+    else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Not implemented for %" PetscInt_FMT " dimension and Matrix Type: %s in %" PetscInt_FMT " dimension! Send mail to petsc-maint@mcs.anl.gov for code", dim, Atype, dim);
   } else if (sbaij == PETSC_TRUE) {
-    if (dim == 2) {
-      PetscCall(DMCreateMatrix_DA_2d_MPISBAIJ(da, A));
-    } else if (dim == 3) {
-      PetscCall(DMCreateMatrix_DA_3d_MPISBAIJ(da, A));
-    } else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Not implemented for %" PetscInt_FMT " dimension and Matrix Type: %s in %" PetscInt_FMT " dimension! Send mail to petsc-maint@mcs.anl.gov for code", dim, Atype, dim);
+    if (dim == 2) PetscCall(DMCreateMatrix_DA_2d_MPISBAIJ(da, A));
+    else if (dim == 3) PetscCall(DMCreateMatrix_DA_3d_MPISBAIJ(da, A));
+    else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Not implemented for %" PetscInt_FMT " dimension and Matrix Type: %s in %" PetscInt_FMT " dimension! Send mail to petsc-maint@mcs.anl.gov for code", dim, Atype, dim);
   } else if (sell == PETSC_TRUE) {
-    if (dim == 2) {
-      PetscCall(DMCreateMatrix_DA_2d_MPISELL(da, A));
-    } else if (dim == 3) {
-      PetscCall(DMCreateMatrix_DA_3d_MPISELL(da, A));
-    } else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Not implemented for %" PetscInt_FMT " dimension and Matrix Type: %s in %" PetscInt_FMT " dimension! Send mail to petsc-maint@mcs.anl.gov for code", dim, Atype, dim);
-  } else if (is == PETSC_TRUE) {
-    PetscCall(DMCreateMatrix_DA_IS(da, A));
-  } else { // unknown type or da->prealloc_skip so structural information may be needed, but no prealloc
+    if (dim == 2) PetscCall(DMCreateMatrix_DA_2d_MPISELL(da, A));
+    else if (dim == 3) PetscCall(DMCreateMatrix_DA_3d_MPISELL(da, A));
+    else SETERRQ(PetscObjectComm((PetscObject)da), PETSC_ERR_SUP, "Not implemented for %" PetscInt_FMT " dimension and Matrix Type: %s in %" PetscInt_FMT " dimension! Send mail to petsc-maint@mcs.anl.gov for code", dim, Atype, dim);
+  } else if (is == PETSC_TRUE) PetscCall(DMCreateMatrix_DA_IS(da, A));
+  else { // unknown type or da->prealloc_skip so structural information may be needed, but no prealloc
     ISLocalToGlobalMapping ltog;
 
     PetscCall(MatSetBlockSize(A, dof));
@@ -793,9 +772,8 @@ PetscErrorCode DMCreateMatrix_DA_IS(DM dm, Mat J)
   PetscCall(ISDestroy(&is));
 
   /* Preallocation */
-  if (dm->prealloc_skip == PETSC_TRUE) {
-    PetscCall(MatSetUp(J));
-  } else {
+  if (dm->prealloc_skip == PETSC_TRUE) PetscCall(MatSetUp(J));
+  else {
     PetscCall(MatISGetLocalMat(J, &lJ));
     PetscCall(MatGetLocalToGlobalMapping(lJ, &ltog, NULL));
     PetscCall(MatCreate(PetscObjectComm((PetscObject)lJ), &P));
@@ -1192,15 +1170,13 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPIAIJ_Fill(DM da, Mat J)
         for (l = lstart; l < lend + 1; l++) {
           for (p = pstart; p < pend + 1; p++) {
             if (l || p) {
-              if (st == DMDA_STENCIL_BOX || !l || !p) { /* entries on star */
+              if (st == DMDA_STENCIL_BOX || !l || !p) /* entries on star */
                 for (ifill_col = ofill[k]; ifill_col < ofill[k + 1]; ifill_col++) cols[cnt++] = ofill[ifill_col] + nc * (slot + gnx * l + p);
-              }
             } else {
-              if (dfill != NULL) {
+              if (dfill != NULL)
                 for (ifill_col = dfill[k]; ifill_col < dfill[k + 1]; ifill_col++) cols[cnt++] = dfill[ifill_col] + nc * (slot + gnx * l + p);
-              } else {
+              else
                 for (ifill_col = 0; ifill_col < nc; ifill_col++) cols[cnt++] = ifill_col + nc * (slot + gnx * l + p);
-              }
             }
           }
         }
@@ -1237,15 +1213,13 @@ PetscErrorCode DMCreateMatrix_DA_2d_MPIAIJ_Fill(DM da, Mat J)
           for (l = lstart; l < lend + 1; l++) {
             for (p = pstart; p < pend + 1; p++) {
               if (l || p) {
-                if (st == DMDA_STENCIL_BOX || !l || !p) { /* entries on star */
+                if (st == DMDA_STENCIL_BOX || !l || !p) /* entries on star */
                   for (ifill_col = ofill[k]; ifill_col < ofill[k + 1]; ifill_col++) cols[cnt++] = ofill[ifill_col] + nc * (slot + gnx * l + p);
-                }
               } else {
-                if (dfill != NULL) {
+                if (dfill != NULL)
                   for (ifill_col = dfill[k]; ifill_col < dfill[k + 1]; ifill_col++) cols[cnt++] = dfill[ifill_col] + nc * (slot + gnx * l + p);
-                } else {
+                else
                   for (ifill_col = 0; ifill_col < nc; ifill_col++) cols[cnt++] = ifill_col + nc * (slot + gnx * l + p);
-                }
               }
             }
           }
@@ -1483,11 +1457,10 @@ PetscErrorCode DMCreateMatrix_DA_1d_MPIAIJ_Fill(DM da, Mat J)
             for (k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (m + i - s - l) * nc + ofill[k];
           }
         }
-        if (dfill != NULL) {
+        if (dfill != NULL)
           for (k = dfill[j]; k < dfill[j + 1]; k++) cols[cnt++] = i * nc + dfill[k];
-        } else {
+        else
           for (k = 0; k < nc; k++) cols[cnt++] = i * nc + k;
-        }
         for (l = 0; l < s; l++) {
           for (k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (i + s - l) * nc + ofill[k];
         }
@@ -1501,11 +1474,10 @@ PetscErrorCode DMCreateMatrix_DA_1d_MPIAIJ_Fill(DM da, Mat J)
         for (l = 0; l < s; l++) {
           for (k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (i - s + l) * nc + ofill[k];
         }
-        if (dfill != NULL) {
+        if (dfill != NULL)
           for (k = dfill[j]; k < dfill[j + 1]; k++) cols[cnt++] = i * nc + dfill[k];
-        } else {
+        else
           for (k = 0; k < nc; k++) cols[cnt++] = i * nc + k;
-        }
         for (l = 0; l < s; l++) {
           for (k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (i + s - l) * nc + ofill[k];
         }
@@ -1520,11 +1492,10 @@ PetscErrorCode DMCreateMatrix_DA_1d_MPIAIJ_Fill(DM da, Mat J)
         for (l = 0; l < s; l++) {
           for (k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (i - s + l) * nc + ofill[k];
         }
-        if (dfill != NULL) {
+        if (dfill != NULL)
           for (k = dfill[j]; k < dfill[j + 1]; k++) cols[cnt++] = i * nc + dfill[k];
-        } else {
+        else
           for (k = 0; k < nc; k++) cols[cnt++] = i * nc + k;
-        }
         if (rank < size - 1) {
           for (l = 0; l < s; l++) {
             for (k = ofill[j]; k < ofill[j + 1]; k++) cols[cnt++] = (i + s - l) * nc + ofill[k];
@@ -2151,15 +2122,13 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPIAIJ_Fill(DM da, Mat J)
             for (jj = jstart; jj < jend + 1; jj++) {
               for (kk = kstart; kk < kend + 1; kk++) {
                 if (ii || jj || kk) {
-                  if (st == DMDA_STENCIL_BOX || ((!ii && !jj) || (!jj && !kk) || (!ii && !kk))) { /* entries on star*/
+                  if (st == DMDA_STENCIL_BOX || ((!ii && !jj) || (!jj && !kk) || (!ii && !kk))) /* entries on star*/
                     for (ifill_col = ofill[l]; ifill_col < ofill[l + 1]; ifill_col++) cols[cnt++] = ofill[ifill_col] + nc * (slot + ii + gnx * jj + gnx * gny * kk);
-                  }
                 } else {
-                  if (dfill != NULL) {
+                  if (dfill != NULL)
                     for (ifill_col = dfill[l]; ifill_col < dfill[l + 1]; ifill_col++) cols[cnt++] = dfill[ifill_col] + nc * (slot + ii + gnx * jj + gnx * gny * kk);
-                  } else {
+                  else
                     for (ifill_col = 0; ifill_col < nc; ifill_col++) cols[cnt++] = ifill_col + nc * (slot + ii + gnx * jj + gnx * gny * kk);
-                  }
                 }
               }
             }
@@ -2202,15 +2171,13 @@ PetscErrorCode DMCreateMatrix_DA_3d_MPIAIJ_Fill(DM da, Mat J)
               for (jj = jstart; jj < jend + 1; jj++) {
                 for (kk = kstart; kk < kend + 1; kk++) {
                   if (ii || jj || kk) {
-                    if (st == DMDA_STENCIL_BOX || ((!ii && !jj) || (!jj && !kk) || (!ii && !kk))) { /* entries on star*/
+                    if (st == DMDA_STENCIL_BOX || ((!ii && !jj) || (!jj && !kk) || (!ii && !kk))) /* entries on star*/
                       for (ifill_col = ofill[l]; ifill_col < ofill[l + 1]; ifill_col++) cols[cnt++] = ofill[ifill_col] + nc * (slot + ii + gnx * jj + gnx * gny * kk);
-                    }
                   } else {
-                    if (dfill != NULL) {
+                    if (dfill != NULL)
                       for (ifill_col = dfill[l]; ifill_col < dfill[l + 1]; ifill_col++) cols[cnt++] = dfill[ifill_col] + nc * (slot + ii + gnx * jj + gnx * gny * kk);
-                    } else {
+                    else
                       for (ifill_col = 0; ifill_col < nc; ifill_col++) cols[cnt++] = ifill_col + nc * (slot + ii + gnx * jj + gnx * gny * kk);
-                    }
                   }
                 }
               }

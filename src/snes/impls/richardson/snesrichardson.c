@@ -67,9 +67,7 @@ static PetscErrorCode SNESSolve_NRichardson(SNES snes)
       snes->reason = SNES_DIVERGED_INNER;
       PetscFunctionReturn(PETSC_SUCCESS);
     }
-  } else {
-    PetscCall(VecCopy(F, Y));
-  }
+  } else PetscCall(VecCopy(F, Y));
 
   PetscCall(PetscObjectSAWsTakeAccess((PetscObject)snes));
   snes->norm = fnorm;
@@ -115,17 +113,13 @@ static PetscErrorCode SNESSolve_NRichardson(SNES snes)
         PetscCall(SNESApplyNPC(snes, X, NULL, Y));
         PetscCall(VecNorm(F, NORM_2, &fnorm));
         PetscCall(VecCopy(Y, F));
-      } else {
-        PetscCall(SNESApplyNPC(snes, X, F, Y));
-      }
+      } else PetscCall(SNESApplyNPC(snes, X, F, Y));
       PetscCall(SNESGetConvergedReason(snes->npc, &reason));
       if (reason < 0 && reason != SNES_DIVERGED_MAX_IT) {
         snes->reason = SNES_DIVERGED_INNER;
         PetscFunctionReturn(PETSC_SUCCESS);
       }
-    } else {
-      PetscCall(VecCopy(F, Y));
-    }
+    } else PetscCall(VecCopy(F, Y));
   }
   if (i == maxits + 1) {
     PetscCall(PetscInfo(snes, "Maximum number of iterations has been reached: %" PetscInt_FMT "\n", maxits));

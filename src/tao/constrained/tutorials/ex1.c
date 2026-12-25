@@ -324,9 +324,7 @@ PetscErrorCode FormPDIPMHessian(Tao tao, Vec x, Mat H, Mat Hpre, PetscCtx ctx)
       val = 2.0 * (1 + de[0] - di[0] + di[1]);
       PetscCall(VecRestoreArrayRead(Deseq, &de));
       PetscCall(VecRestoreArrayRead(Diseq, &di));
-    } else {
-      val = 2.0 * (1 - di[0] + di[1]);
-    }
+    } else val = 2.0 * (1 - di[0] + di[1]);
     PetscCall(VecRestoreArrayRead(Diseq, &di));
     PetscCall(MatSetValues(H, 1, &zero, 1, &zero, &val, INSERT_VALUES));
     PetscCall(MatSetValues(H, 1, &one, 1, &one, &two, INSERT_VALUES));

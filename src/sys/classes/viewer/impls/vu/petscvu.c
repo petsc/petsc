@@ -264,9 +264,7 @@ PetscErrorCode PetscViewerVUPrintDeferred(PetscViewer viewer, const char format[
     vu->queue->next = next;
     vu->queue       = next;
     vu->queue->next = NULL;
-  } else {
-    vu->queueBase = vu->queue = next;
-  }
+  } else vu->queueBase = vu->queue = next;
   vu->queueLength++;
 
   va_start(Argp, format);

@@ -315,11 +315,8 @@ PetscErrorCode Adjoint2(Vec U, PetscScalar arr[], User ctx)
   PetscCall(MatDenseRestoreColumn(tlmsen, &x_ptr));
 
   PetscCall(TSSetCostGradients(ts, 1, ctx->Lambda, NULL));
-  if (ctx->implicitform == PETSC_TRUE) {
-    PetscCall(TSSetIHessianProduct(ts, ctx->Ihp1, IHessianProductUU, NULL, NULL, NULL, NULL, NULL, NULL, ctx));
-  } else {
-    PetscCall(TSSetRHSHessianProduct(ts, ctx->Ihp1, RHSHessianProductUU, NULL, NULL, NULL, NULL, NULL, NULL, ctx));
-  }
+  if (ctx->implicitform == PETSC_TRUE) PetscCall(TSSetIHessianProduct(ts, ctx->Ihp1, IHessianProductUU, NULL, NULL, NULL, NULL, NULL, NULL, ctx));
+  else PetscCall(TSSetRHSHessianProduct(ts, ctx->Ihp1, RHSHessianProductUU, NULL, NULL, NULL, NULL, NULL, NULL, ctx));
   PetscCall(TSAdjointSolve(ts));
 
   PetscCall(VecGetArray(ctx->Lambda2[0], &x_ptr));

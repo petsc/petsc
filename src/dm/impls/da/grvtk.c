@@ -56,9 +56,7 @@ static PetscErrorCode DMDAVTKWriteAll_VTS(DM da, PetscViewer viewer)
     PetscCheck(csize % (mx * my * mz) == 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Coordinate vector size mismatch");
     cdim = csize / (mx * my * mz);
     PetscCheck(cdim >= dim && cdim <= 3, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Coordinate vector size mismatch");
-  } else {
-    cdim = dim;
-  }
+  } else cdim = dim;
 
   PetscCall(PetscFOpen(comm, vtk->filename, "wb", &fp));
   PetscCall(PetscFPrintf(comm, fp, "<?xml version=\"1.0\"?>\n"));
@@ -152,9 +150,7 @@ static PetscErrorCode DMDAVTKWriteAll_VTS(DM da, PetscViewer viewer)
       zs     = grloc[r][4];
       zm     = grloc[r][5];
       nnodes = xm * ym * zm;
-    } else if (r == rank) {
-      nnodes = info.xm * info.ym * info.zm;
-    }
+    } else if (r == rank) nnodes = info.xm * info.ym * info.zm;
 
     /* Write the coordinates */
     if (Coords != NULL) {
@@ -180,9 +176,7 @@ static PetscErrorCode DMDAVTKWriteAll_VTS(DM da, PetscViewer viewer)
             }
           }
         }
-      } else if (r == rank) {
-        PetscCallMPI(MPIU_Send((void *)coords, nnodes * cdim, MPIU_SCALAR, 0, tag, comm));
-      }
+      } else if (r == rank) PetscCallMPI(MPIU_Send((void *)coords, nnodes * cdim, MPIU_SCALAR, 0, tag, comm));
       PetscCall(VecRestoreArrayRead(Coords, &coords));
     } else { /* Fabricate some coordinates using grid index */
       for (k = 0; k < zm; k++) {
@@ -362,9 +356,7 @@ static PetscErrorCode DMDAVTKWriteAll_VTR(DM da, PetscViewer viewer)
       zs     = grloc[r][4];
       zm     = grloc[r][5];
       nnodes = xm * ym * zm;
-    } else if (r == rank) {
-      nnodes = info.xm * info.ym * info.zm;
-    }
+    } else if (r == rank) nnodes = info.xm * info.ym * info.zm;
     { /* Write the coordinates */
       Vec Coords;
 
@@ -469,9 +461,7 @@ static PetscErrorCode DMDAVTKWriteAll_VTR(DM da, PetscViewer viewer)
             PetscCall(PetscViewerVTKFWrite(viewer, fp, array2, nnodes, MPIU_SCALAR));
           }
         } else PetscCall(PetscViewerVTKFWrite(viewer, fp, array, nnodes * bs, MPIU_SCALAR));
-      } else if (r == rank) {
-        PetscCallMPI(MPIU_Send((void *)x, nnodes * bs, MPIU_SCALAR, 0, tag, comm));
-      }
+      } else if (r == rank) PetscCallMPI(MPIU_Send((void *)x, nnodes * bs, MPIU_SCALAR, 0, tag, comm));
       PetscCall(VecRestoreArrayRead(X, &x));
     }
   }

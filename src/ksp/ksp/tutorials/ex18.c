@@ -159,9 +159,7 @@ int main(int argc, char **args)
     PetscCall(PetscRandomSetFromOptions(rctx));
     PetscCall(VecSetRandom(u, rctx));
     PetscCall(PetscRandomDestroy(&rctx));
-  } else {
-    PetscCall(VecSet(u, 1.0));
-  }
+  } else PetscCall(VecSet(u, 1.0));
   PetscCall(MatMult(A, u, b));
 
   /*

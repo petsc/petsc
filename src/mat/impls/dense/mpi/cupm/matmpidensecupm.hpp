@@ -132,9 +132,7 @@ inline PetscErrorCode MatDense_MPI_CUPM<T>::SetPreallocation_(Mat A, PetscDevice
   if (mimplA != nullptr) {
     PetscCall(MatSetType(mimplA, MATSEQDENSECUPM()));
     PetscCall(MatDense_Seq_CUPM<T>::SetPreallocation(mimplA, dctx, device_array));
-  } else {
-    PetscCall(MatCreateSeqDenseCUPM<T>(PETSC_COMM_SELF, A->rmap->n, A->cmap->N, device_array, &mimplA, dctx));
-  }
+  } else PetscCall(MatCreateSeqDenseCUPM<T>(PETSC_COMM_SELF, A->rmap->n, A->cmap->N, device_array, &mimplA, dctx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -143,11 +141,8 @@ template <bool to_host>
 inline PetscErrorCode MatDense_MPI_CUPM<T>::Convert_Dispatch_(Mat M, MatType, MatReuse reuse, Mat *newmat) noexcept
 {
   PetscFunctionBegin;
-  if (reuse == MAT_INITIAL_MATRIX) {
-    PetscCall(MatDuplicate(M, MAT_COPY_VALUES, newmat));
-  } else if (reuse == MAT_REUSE_MATRIX) {
-    PetscCall(MatCopy(M, *newmat, SAME_NONZERO_PATTERN));
-  }
+  if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatDuplicate(M, MAT_COPY_VALUES, newmat));
+  else if (reuse == MAT_REUSE_MATRIX) PetscCall(MatCopy(M, *newmat, SAME_NONZERO_PATTERN));
   {
     const auto B    = *newmat;
     const auto pobj = PetscObjectCast(B);
@@ -188,9 +183,7 @@ inline PetscErrorCode MatDense_MPI_CUPM<T>::Convert_Dispatch_(Mat M, MatType, Ma
       if (m_A != nullptr) {
         PetscCall(MatConvert(m_A, MATSEQDENSECUPM(), MAT_INPLACE_MATRIX, &m_A));
         B->offloadmask = PETSC_OFFLOAD_BOTH;
-      } else {
-        B->offloadmask = PETSC_OFFLOAD_UNALLOCATED;
-      }
+      } else B->offloadmask = PETSC_OFFLOAD_UNALLOCATED;
       PetscCall(BindToCPU(B, PETSC_FALSE));
     }
 
@@ -427,9 +420,8 @@ inline PetscErrorCode MatCreateDenseCUPM(MPI_Comm comm, PetscInt n, PetscInt m, 
   PetscFunctionBegin;
   PetscAssertPointer(A, 7);
   PetscCallMPI(MPI_Comm_size(comm, &size));
-  if (size > 1) {
-    PetscCall(MatCreateMPIDenseCUPM<T>(comm, n, m, N, M, data, A, dctx));
-  } else {
+  if (size > 1) PetscCall(MatCreateMPIDenseCUPM<T>(comm, n, m, N, M, data, A, dctx));
+  else {
     if (n == PETSC_DECIDE) n = N;
     if (m == PETSC_DECIDE) m = M;
     // It's OK here if both are PETSC_DECIDE since PetscSplitOwnership() will catch that down

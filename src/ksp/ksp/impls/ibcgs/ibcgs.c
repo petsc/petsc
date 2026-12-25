@@ -219,17 +219,11 @@ static PetscErrorCode KSPSolve_IBCGS(KSP ksp)
 
     PetscCall(PetscLogEventBegin(VEC_ReduceCommunication, 0, 0, 0, 0));
 #if PetscDefined(HAVE_MPI_LONG_DOUBLE) && !PetscDefined(USE_COMPLEX) && (PetscDefined(USE_REAL_SINGLE) || PetscDefined(USE_REAL_DOUBLE))
-    if (ksp->lagnorm == PETSC_TRUE && ksp->its > 1) {
-      PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, outsums, 7, MPI_LONG_DOUBLE, MPI_SUM, PetscObjectComm((PetscObject)ksp)));
-    } else {
-      PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, outsums, 6, MPI_LONG_DOUBLE, MPI_SUM, PetscObjectComm((PetscObject)ksp)));
-    }
+    if (ksp->lagnorm == PETSC_TRUE && ksp->its > 1) PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, outsums, 7, MPI_LONG_DOUBLE, MPI_SUM, PetscObjectComm((PetscObject)ksp)));
+    else PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, outsums, 6, MPI_LONG_DOUBLE, MPI_SUM, PetscObjectComm((PetscObject)ksp)));
 #else
-    if (ksp->lagnorm == PETSC_TRUE && ksp->its > 1 && ksp->normtype != KSP_NORM_NONE) {
-      PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, outsums, 7, MPIU_SCALAR, MPIU_SUM, PetscObjectComm((PetscObject)ksp)));
-    } else {
-      PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, outsums, 6, MPIU_SCALAR, MPIU_SUM, PetscObjectComm((PetscObject)ksp)));
-    }
+    if (ksp->lagnorm == PETSC_TRUE && ksp->its > 1 && ksp->normtype != KSP_NORM_NONE) PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, outsums, 7, MPIU_SCALAR, MPIU_SUM, PetscObjectComm((PetscObject)ksp)));
+    else PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, outsums, 6, MPIU_SCALAR, MPIU_SUM, PetscObjectComm((PetscObject)ksp)));
 #endif
     PetscCall(PetscLogEventEnd(VEC_ReduceCommunication, 0, 0, 0, 0));
     phin   = outsums[0];

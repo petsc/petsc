@@ -328,13 +328,9 @@ PetscErrorCode DMDACreateCompatibleDMDA(DM da, PetscInt nfields, DM *nda)
   stencil_type = dd->stencil_type;
 
   PetscCall(DMDAGetOwnershipRanges(da, &lx, &ly, &lz));
-  if (dim == 1) {
-    PetscCall(DMDACreate1d(PetscObjectComm((PetscObject)da), bx, M, nfields, s, dd->lx, nda));
-  } else if (dim == 2) {
-    PetscCall(DMDACreate2d(PetscObjectComm((PetscObject)da), bx, by, stencil_type, M, N, m, n, nfields, s, lx, ly, nda));
-  } else if (dim == 3) {
-    PetscCall(DMDACreate3d(PetscObjectComm((PetscObject)da), bx, by, bz, stencil_type, M, N, P, m, n, p, nfields, s, lx, ly, lz, nda));
-  }
+  if (dim == 1) PetscCall(DMDACreate1d(PetscObjectComm((PetscObject)da), bx, M, nfields, s, dd->lx, nda));
+  else if (dim == 2) PetscCall(DMDACreate2d(PetscObjectComm((PetscObject)da), bx, by, stencil_type, M, N, m, n, nfields, s, lx, ly, nda));
+  else if (dim == 3) PetscCall(DMDACreate3d(PetscObjectComm((PetscObject)da), bx, by, bz, stencil_type, M, N, P, m, n, p, nfields, s, lx, ly, lz, nda));
   PetscCall(DMSetUp(*nda));
   PetscCall(DMGetCoordinates(da, &coords));
   PetscCall(DMSetCoordinates(*nda, coords));

@@ -99,13 +99,9 @@ static PetscErrorCode AdaptiveADMMPenaltyUpdate(Tao tao)
     b_k   = (b_mg / b_sd) > 0.5 ? b_mg : b_sd - 0.5 * b_mg;
   }
   am->muold = am->mu;
-  if (gflag == PETSC_TRUE && hflag == PETSC_TRUE) {
-    am->mu = PetscSqrtReal(a_k * b_k);
-  } else if (hflag == PETSC_TRUE) {
-    am->mu = a_k;
-  } else if (gflag == PETSC_TRUE) {
-    am->mu = b_k;
-  }
+  if (gflag == PETSC_TRUE && hflag == PETSC_TRUE) am->mu = PetscSqrtReal(a_k * b_k);
+  else if (hflag == PETSC_TRUE) am->mu = a_k;
+  else if (gflag == PETSC_TRUE) am->mu = b_k;
   if (am->mu > am->muold) am->mu = am->muold;
   if (am->mu < am->mumin) am->mu = am->mumin;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -252,11 +248,8 @@ static PetscErrorCode ADMMInternalHessianUpdate(Mat H, Mat Constraint, PetscBool
   case TAO_ADMM_UPDATE_ADAPTIVE:
   case TAO_ADMM_UPDATE_ADAPTIVE_RELAXED:
     if (H != NULL && (am->muold != am->mu)) {
-      if (Identity == PETSC_FALSE) {
-        PetscCall(MatAXPY(H, am->mu - am->muold, Constraint, DIFFERENT_NONZERO_PATTERN));
-      } else {
-        PetscCall(MatShift(H, am->mu - am->muold));
-      }
+      if (Identity == PETSC_FALSE) PetscCall(MatAXPY(H, am->mu - am->muold, Constraint, DIFFERENT_NONZERO_PATTERN));
+      else PetscCall(MatShift(H, am->mu - am->muold));
     }
     break;
   }
@@ -382,18 +375,12 @@ static PetscErrorCode TaoSolve_ADMM(Tao tao)
     if (am->subsolverX->hessian != NULL) {
       /* In basic case, Hessian does not get updated w.r.t. to spectral penalty
        * Here, when A is set, i.e., am->xJI, add mu*ATA to Hessian*/
-      if (am->xJI == PETSC_FALSE) {
-        PetscCall(MatAXPY(am->subsolverX->hessian, am->mu, am->ATA, DIFFERENT_NONZERO_PATTERN));
-      } else {
-        PetscCall(MatShift(am->subsolverX->hessian, am->mu));
-      }
+      if (am->xJI == PETSC_FALSE) PetscCall(MatAXPY(am->subsolverX->hessian, am->mu, am->ATA, DIFFERENT_NONZERO_PATTERN));
+      else PetscCall(MatShift(am->subsolverX->hessian, am->mu));
     }
     if (am->subsolverZ->hessian != NULL && am->regswitch == TAO_ADMM_REGULARIZER_USER) {
-      if (am->regswitch == TAO_ADMM_REGULARIZER_USER && am->zJI == PETSC_FALSE) {
-        PetscCall(MatAXPY(am->subsolverZ->hessian, am->mu, am->BTB, DIFFERENT_NONZERO_PATTERN));
-      } else {
-        PetscCall(MatShift(am->subsolverZ->hessian, am->mu));
-      }
+      if (am->regswitch == TAO_ADMM_REGULARIZER_USER && am->zJI == PETSC_FALSE) PetscCall(MatAXPY(am->subsolverZ->hessian, am->mu, am->BTB, DIFFERENT_NONZERO_PATTERN));
+      else PetscCall(MatShift(am->subsolverZ->hessian, am->mu));
     }
     break;
   case TAO_ADMM_UPDATE_ADAPTIVE:
@@ -460,9 +447,7 @@ static PetscErrorCode TaoSolve_ADMM(Tao tao)
         PetscCall(VecCopy(am->Bz, am->Bz0));
         PetscCall(VecCopy(am->yhat, am->yhatold));
         PetscCall(VecCopy(am->y, am->y0));
-      } else {
-        am->muold = am->mu;
-      }
+      } else am->muold = am->mu;
       break;
     default:
       break;
@@ -472,11 +457,8 @@ static PetscErrorCode TaoSolve_ADMM(Tao tao)
     /* Calculate original function values. misfit part was done in TaoADMMToleranceUpdate*/
     switch (am->regswitch) {
     case TAO_ADMM_REGULARIZER_USER:
-      if (is_reg_shell == PETSC_TRUE) {
-        PetscCall(ADMML1EpsilonNorm(tao, am->subsolverZ->solution, am->l1epsilon, &reg_func));
-      } else {
-        PetscCall((*am->ops->regobjgrad)(am->subsolverZ, am->subsolverX->solution, &reg_func, tempL, am->regobjgradP));
-      }
+      if (is_reg_shell == PETSC_TRUE) PetscCall(ADMML1EpsilonNorm(tao, am->subsolverZ->solution, am->l1epsilon, &reg_func));
+      else PetscCall((*am->ops->regobjgrad)(am->subsolverZ, am->subsolverX->solution, &reg_func, tempL, am->regobjgradP));
       break;
     case TAO_ADMM_REGULARIZER_SOFT_THRESH:
       PetscCall(ADMML1EpsilonNorm(tao, am->subsolverZ->solution, am->l1epsilon, &reg_func));
@@ -575,9 +557,8 @@ static PetscErrorCode TaoSetUp_ADMM(Tao tao)
   if (am->yhat == NULL) PetscCall(VecDuplicate(am->Ax, &am->yhat));
   if (am->yhatold == NULL) PetscCall(VecDuplicate(am->Ax, &am->yhatold));
   if (am->residual == NULL) PetscCall(VecDuplicate(am->Ax, &am->residual));
-  if (am->constraint == NULL) {
-    am->constraint = NULL;
-  } else {
+  if (am->constraint == NULL) am->constraint = NULL;
+  else {
     PetscCall(VecGetSize(am->constraint, &M));
     PetscCheck(M == N, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_WRONGSTATE, "Solution vector and constraint vector must be of same size!");
   }

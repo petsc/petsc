@@ -44,20 +44,12 @@ static PetscErrorCode KSPChebyshevGetEigenvalues_Chebyshev(KSP ksp, PetscReal *e
   PetscFunctionBegin;
   *emax = 0;
   *emin = 0;
-  if (cheb->emax != 0.) {
-    *emax = cheb->emax;
-  } else if (cheb->emax_computed != 0.) {
-    *emax = cheb->tform[2] * cheb->emin_computed + cheb->tform[3] * cheb->emax_computed;
-  } else if (cheb->emax_provided != 0.) {
-    *emax = cheb->tform[2] * cheb->emin_provided + cheb->tform[3] * cheb->emax_provided;
-  }
-  if (cheb->emin != 0.) {
-    *emin = cheb->emin;
-  } else if (cheb->emin_computed != 0.) {
-    *emin = cheb->tform[0] * cheb->emin_computed + cheb->tform[1] * cheb->emax_computed;
-  } else if (cheb->emin_provided != 0.) {
-    *emin = cheb->tform[0] * cheb->emin_provided + cheb->tform[1] * cheb->emax_provided;
-  }
+  if (cheb->emax != 0.) *emax = cheb->emax;
+  else if (cheb->emax_computed != 0.) *emax = cheb->tform[2] * cheb->emin_computed + cheb->tform[3] * cheb->emax_computed;
+  else if (cheb->emax_provided != 0.) *emax = cheb->tform[2] * cheb->emin_provided + cheb->tform[3] * cheb->emax_provided;
+  if (cheb->emin != 0.) *emin = cheb->emin;
+  else if (cheb->emin_computed != 0.) *emin = cheb->tform[0] * cheb->emin_computed + cheb->tform[1] * cheb->emax_computed;
+  else if (cheb->emin_provided != 0.) *emin = cheb->tform[0] * cheb->emin_provided + cheb->tform[1] * cheb->emax_provided;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -104,9 +96,7 @@ static PetscErrorCode KSPChebyshevEstEigSet_Chebyshev(KSP ksp, PetscReal a, Pets
     if (d >= 0) cheb->tform[3] = d;
     PetscCall(MatStateInvalidate(cheb->amatstate));
     PetscCall(MatStateInvalidate(cheb->pmatstate));
-  } else {
-    PetscCall(KSPDestroy(&cheb->kspest));
-  }
+  } else PetscCall(KSPDestroy(&cheb->kspest));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -425,9 +415,7 @@ static PetscErrorCode KSPSolve_Chebyshev_FirstKind(KSP ksp)
   if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, sol_orig, r)); /*  r = b - A*p[km1] */
     PetscCall(VecAYPX(r, -1.0, b));
-  } else {
-    PetscCall(VecCopy(b, r));
-  }
+  } else PetscCall(VecCopy(b, r));
 
   /* calculate residual norm if requested, we have done one iteration */
   if (ksp->normtype) {
@@ -490,9 +478,7 @@ static PetscErrorCode KSPSolve_Chebyshev_FirstKind(KSP ksp)
       PetscCall((*ksp->converged)(ksp, i, rnorm, &ksp->reason, ksp->cnvP));
       if (ksp->reason) break;
       if (ksp->normtype != KSP_NORM_PRECONDITIONED) PetscCall(KSP_PCApply(ksp, r, p[kp1])); /*  p[kp1] = B^{-1}r  */
-    } else {
-      PetscCall(KSP_PCApply(ksp, r, p[kp1])); /*  p[kp1] = B^{-1}r  */
-    }
+    } else PetscCall(KSP_PCApply(ksp, r, p[kp1]));                                          /*  p[kp1] = B^{-1}r  */
     ksp->vec_sol = p[k];
     PetscCall(KSPLogErrorHistory(ksp));
 
@@ -574,9 +560,7 @@ static PetscErrorCode KSPSolve_Chebyshev_FourthKind(KSP ksp)
   if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, x, r)); /*  r = b - A*x */
     PetscCall(VecAYPX(r, -1.0, b));
-  } else {
-    PetscCall(VecCopy(b, r));
-  }
+  } else PetscCall(VecCopy(b, r));
 
   /* calculate residual norm if requested, we have done one iteration */
   if (ksp->normtype) {
@@ -642,9 +626,7 @@ static PetscErrorCode KSPSolve_Chebyshev_FourthKind(KSP ksp)
       PetscCall((*ksp->converged)(ksp, i, rnorm, &ksp->reason, ksp->cnvP));
       if (ksp->reason) break;
       if (ksp->normtype != KSP_NORM_PRECONDITIONED) PetscCall(KSP_PCApply(ksp, r, Br)); /*  Br = B^{-1}r  */
-    } else {
-      PetscCall(KSP_PCApply(ksp, r, Br)); /*  Br = B^{-1}r  */
-    }
+    } else PetscCall(KSP_PCApply(ksp, r, Br));                                          /*  Br = B^{-1}r  */
     PetscCall(KSPLogErrorHistory(ksp));
 
     rScale = scale * (8.0 * i + 4.0) / (2.0 * i + 3.0);
@@ -810,9 +792,8 @@ static PetscErrorCode KSPSetUp_Chebyshev(KSP ksp)
       if (ksp->setfromoptionscalled && !cheb->kspest->setfromoptionscalled) PetscCall(KSPSetFromOptions(cheb->kspest));
       PetscCall(KSPSolve(cheb->kspest, B, ksp->work[0]));
       PetscCall(KSPGetConvergedReason(cheb->kspest, &reason));
-      if (reason == KSP_DIVERGED_ITS) {
-        PetscCall(PetscInfo(ksp, "Eigen estimator ran for prescribed number of iterations\n"));
-      } else if (reason == KSP_DIVERGED_PC_FAILED) {
+      if (reason == KSP_DIVERGED_ITS) PetscCall(PetscInfo(ksp, "Eigen estimator ran for prescribed number of iterations\n"));
+      else if (reason == KSP_DIVERGED_PC_FAILED) {
         PetscInt       its;
         PCFailedReason pcreason;
 
@@ -822,11 +803,8 @@ static PetscErrorCode KSPSetUp_Chebyshev(KSP ksp)
         ksp->reason = KSP_DIVERGED_PC_FAILED;
         PetscCall(PetscInfo(ksp, "Eigen estimator failed: %s %s at iteration %" PetscInt_FMT "\n", KSPConvergedReasons[reason], PCFailedReasons[pcreason], its));
         PetscFunctionReturn(PETSC_SUCCESS);
-      } else if (reason == KSP_CONVERGED_RTOL || reason == KSP_CONVERGED_ATOL) {
-        PetscCall(PetscInfo(ksp, "Eigen estimator converged prematurely. Should not happen except for small or low rank problem\n"));
-      } else if (reason < 0) {
-        PetscCall(PetscInfo(ksp, "Eigen estimator failed %s, using estimates anyway\n", KSPConvergedReasons[reason]));
-      }
+      } else if (reason == KSP_CONVERGED_RTOL || reason == KSP_CONVERGED_ATOL) PetscCall(PetscInfo(ksp, "Eigen estimator converged prematurely. Should not happen except for small or low rank problem\n"));
+      else if (reason < 0) PetscCall(PetscInfo(ksp, "Eigen estimator failed %s, using estimates anyway\n", KSPConvergedReasons[reason]));
 
       PetscCall(KSPChebyshevComputeExtremeEigenvalues_Private(cheb->kspest, &min, &max));
       PetscCall(KSPSetPC(cheb->kspest, NULL));

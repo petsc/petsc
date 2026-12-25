@@ -315,11 +315,8 @@ int main(int argc, char **argv)
   comm = PETSC_COMM_WORLD;
   PetscCall(GetOptions(comm, ctx));
 
-  if (ctx->irregular == PETSC_TRUE) {
-    PetscCall(CreateSFs_Irregular(ctx, &sfs, &leafOffsets));
-  } else {
-    PetscCall(CreateSFs_Regular(ctx, &sfs, &leafOffsets));
-  }
+  if (ctx->irregular == PETSC_TRUE) PetscCall(CreateSFs_Irregular(ctx, &sfs, &leafOffsets));
+  else PetscCall(CreateSFs_Regular(ctx, &sfs, &leafOffsets));
   PetscCall(PetscSFConcatenate(comm, ctx->nsfs, sfs, ctx->rootMode, leafOffsets, &sf));
   PetscCall(PetscObjectSetName((PetscObject)sf, "result_sf"));
   if (ctx->viewer != NULL) {

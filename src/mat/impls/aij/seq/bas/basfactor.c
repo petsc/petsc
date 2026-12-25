@@ -82,11 +82,8 @@ static PetscErrorCode MatICCFactorSymbolic_SeqAIJ_Bas(Mat fact, Mat A, IS perm, 
 
   fact->info.factor_mallocs   = reallocs;
   fact->info.fill_ratio_given = fill;
-  if (ai[am] != 0) {
-    fact->info.fill_ratio_needed = (PetscReal)ui[am] / (PetscReal)ai[am];
-  } else {
-    fact->info.fill_ratio_needed = 0.0;
-  }
+  if (ai[am] != 0) fact->info.fill_ratio_needed = (PetscReal)ui[am] / (PetscReal)ai[am];
+  else fact->info.fill_ratio_needed = 0.0;
   /*  fact->ops->choleskyfactornumeric = MatCholeskyFactorNumeric_SeqAIJ_inplace; */
   PetscFunctionReturn(PETSC_SUCCESS);
 }

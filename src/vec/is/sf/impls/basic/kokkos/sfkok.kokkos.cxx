@@ -403,9 +403,7 @@ static PetscErrorCode ScatterAndInsert(PetscSFLink link, PetscInt count, PetscIn
     deviceBuffer_t      dbuf(reinterpret_cast<char *>(dst + dstStart * link->bs), sz);
     deviceConstBuffer_t sbuf(reinterpret_cast<const char *>(src + srcStart * link->bs), sz);
     Kokkos::deep_copy(exec, dbuf, sbuf);
-  } else {
-    PetscCall(ScatterAndOp<Type, Insert<Type>, BS, EQ>(link, count, srcStart, srcOpt, srcIdx, src, dstStart, dstOpt, dstIdx, dst));
-  }
+  } else PetscCall(ScatterAndOp<Type, Insert<Type>, BS, EQ>(link, count, srcStart, srcOpt, srcIdx, src, dstStart, dstOpt, dstIdx, dst));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -651,9 +649,8 @@ PetscErrorCode PetscSFFree_Kokkos(PetscMemType mtype, void *ptr)
 {
   PetscFunctionBegin;
   if (PetscMemTypeHost(mtype) == PETSC_TRUE) PetscCall(PetscFree(ptr));
-  else if (PetscMemTypeDevice(mtype) == PETSC_TRUE) {
-    PetscCallCXX(Kokkos::kokkos_free<DefaultMemorySpace>(ptr));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Wrong PetscMemType %d", (int)mtype);
+  else if (PetscMemTypeDevice(mtype) == PETSC_TRUE) PetscCallCXX(Kokkos::kokkos_free<DefaultMemorySpace>(ptr));
+  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Wrong PetscMemType %d", (int)mtype);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -692,11 +689,9 @@ PetscErrorCode PetscSFLinkSetUp_Kokkos(PetscSF PETSC_UNUSED sf, PetscSFLink link
   PetscCall(MPIPetsc_Type_compare(unit, MPI_2INT, &is2Int));
   PetscCall(MPIPetsc_Type_compare(unit, MPIU_2INT, &is2PetscInt));
 
-  if (is2Int == PETSC_TRUE) {
-    PackInit_PairType<Kokkos::pair<int, int>>(link);
-  } else if (is2PetscInt == PETSC_TRUE) { /* TODO: when is2PetscInt and nPetscInt=2, we don't know which path to take. The two paths support different ops. */
-    PackInit_PairType<Kokkos::pair<PetscInt, PetscInt>>(link);
-  } else if (nPetscReal) {
+  if (is2Int == PETSC_TRUE) PackInit_PairType<Kokkos::pair<int, int>>(link);
+  else if (is2PetscInt == PETSC_TRUE) PackInit_PairType<Kokkos::pair<PetscInt, PetscInt>>(link); // TODO: when is2PetscInt and nPetscInt=2, we don't know which path to take. The two paths support different ops.
+  else if (nPetscReal) {
 #if !PetscDefined(HAVE_DEVICE) /* Skip the unimportant stuff to speed up SF device compilation time */
     if (nPetscReal == 8) PackInit_RealType<PetscReal, 8, 1>(link);
     else if (nPetscReal % 8 == 0) PackInit_RealType<PetscReal, 8, 0>(link);

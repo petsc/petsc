@@ -126,9 +126,7 @@ int main(int argc, char **args)
         lsize = m / size;
         PetscCall(VecSetSizes(u, lsize, m));
       }
-    } else {
-      PetscCall(VecSetSizes(u, m, m));
-    }
+    } else PetscCall(VecSetSizes(u, m, m));
   }
 
   if (vstage3 == PETSC_TRUE) {

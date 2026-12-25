@@ -330,22 +330,16 @@ PetscErrorCode FormConstraints(Tao tao, Vec X, Vec F, void *ptr)
   PetscCall(VecGetArray(localF, &f));
 
   /* Left Boundary */
-  if (gxs == 0) {
-    f[0] = x[0] - user->strike;
-  } else {
-    f[0] = 0;
-  }
+  if (gxs == 0) f[0] = x[0] - user->strike;
+  else f[0] = 0;
 
   /* All points in the interior */
   /*  for (i=gxs+1;i<gxm-1;i++) { */
   for (i = 1; i < gxm - 1; i++) f[i] = (1.0 / dt + rate) * x[i] - Vt1[i] / dt + (c[i] / (4 * ds)) * (x[i + 1] - x[i - 1] + Vt1[i + 1] - Vt1[i - 1]) + (d[i] / (2 * ds * ds)) * (x[i + 1] - 2 * x[i] + x[i - 1] + Vt1[i + 1] - 2 * Vt1[i] + Vt1[i - 1]);
 
   /* Right boundary */
-  if (gxs + gxm == ms) {
-    f[xm - 1] = x[gxm - 1];
-  } else {
-    f[xm - 1] = 0;
-  }
+  if (gxs + gxm == ms) f[xm - 1] = x[gxm - 1];
+  else f[xm - 1] = 0;
 
   /* Restore vectors */
   PetscCall(VecRestoreArray(localX, &x));

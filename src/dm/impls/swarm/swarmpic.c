@@ -375,11 +375,8 @@ PetscErrorCode DMSwarmSetPointsUniformCoordinates(DM sw, PetscReal min[], PetscR
   PetscCall(DMGetCoordinateDim(dm, &bs));
 
   for (b = 0; b < bs; b++) {
-    if (npoints[b] > 1) {
-      dx[b] = (max[b] - min[b]) / ((PetscReal)(npoints[b] - 1));
-    } else {
-      dx[b] = 0.0;
-    }
+    if (npoints[b] > 1) dx[b] = (max[b] - min[b]) / ((PetscReal)(npoints[b] - 1));
+    else dx[b] = 0.0;
     _npoints[b] = npoints[b];
   }
 
@@ -553,9 +550,7 @@ PetscErrorCode DMSwarmSetPointCoordinates(DM sw, PetscInt npoints, PetscReal coo
 
     if (rank > 0) { /* allocate space */
       PetscCall(PetscMalloc1(bs * my_npoints, &my_coor));
-    } else {
-      my_coor = coor;
-    }
+    } else my_coor = coor;
     PetscCall(PetscMPIIntCast(bs * my_npoints, &imy));
     PetscCallMPI(MPI_Bcast(my_coor, imy, MPIU_REAL, 0, comm));
   } else {
@@ -682,11 +677,9 @@ PetscErrorCode DMSwarmInsertPointsUsingCellDM(DM dm, DMSwarmPICLayoutType layout
   PetscCall(DMSwarmGetCellDM(dm, &celldm));
   PetscCall(PetscObjectTypeCompare((PetscObject)celldm, DMDA, &isDA));
   PetscCall(PetscObjectTypeCompare((PetscObject)celldm, DMPLEX, &isPLEX));
-  if (isDA == PETSC_TRUE) {
-    PetscCall(private_DMSwarmInsertPointsUsingCellDM_DA(dm, celldm, layout_type, fill_param));
-  } else if (isPLEX == PETSC_TRUE) {
-    PetscCall(private_DMSwarmInsertPointsUsingCellDM_PLEX(dm, celldm, layout_type, fill_param));
-  } else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only supported for cell DMs of type DMDA and DMPLEX");
+  if (isDA == PETSC_TRUE) PetscCall(private_DMSwarmInsertPointsUsingCellDM_DA(dm, celldm, layout_type, fill_param));
+  else if (isPLEX == PETSC_TRUE) PetscCall(private_DMSwarmInsertPointsUsingCellDM_PLEX(dm, celldm, layout_type, fill_param));
+  else SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Only supported for cell DMs of type DMDA and DMPLEX");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -798,9 +791,8 @@ PetscErrorCode DMSwarmCreatePointPerCellCount(DM sw, PetscInt *ncells, PetscInt 
       PetscErrorCode (*method_DMShellGetNumberOfCells)(DM, PetscInt *);
 
       PetscCall(PetscObjectQueryFunction((PetscObject)dm, "DMGetNumberOfCells_C", &method_DMShellGetNumberOfCells));
-      if (method_DMShellGetNumberOfCells != NULL) {
-        PetscCall(method_DMShellGetNumberOfCells(dm, &nel));
-      } else
+      if (method_DMShellGetNumberOfCells != NULL) PetscCall(method_DMShellGetNumberOfCells(dm, &nel));
+      else
         SETERRQ(PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Cannot determine the number of cells for the DMSHELL object. User must provide a method via PetscObjectComposeFunction( (PetscObject)shelldm, \"DMGetNumberOfCells_C\", your_function_to_compute_number_of_cells);");
     } else SETERRQ(PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Cannot determine the number of cells for a DM not of type DA, PLEX or SHELL");
 
@@ -1232,9 +1224,8 @@ PetscErrorCode DMSwarmInitializeVelocities(DM sw, PetscProbFn *sampler, const Pe
   PetscCall(DMSwarmGetLocalSize(sw, &Np));
   PetscCall(DMSwarmGetField(sw, "velocity", NULL, NULL, (void **)&v));
   PetscCall(DMSwarmGetField(sw, "species", NULL, NULL, (void **)&species));
-  if (v0[0] == 0.) {
-    PetscCall(PetscArrayzero(v, Np * dim));
-  } else if (velFunc != NULL) {
+  if (v0[0] == 0.) PetscCall(PetscArrayzero(v, Np * dim));
+  else if (velFunc != NULL) {
     PetscCall(DMGetApplicationContext(sw, &ctx));
     for (p = 0; p < Np; ++p) {
       PetscInt    s = species[p], d;

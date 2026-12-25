@@ -108,9 +108,8 @@ int main(int argc, char **argv)
   PetscCall(DMPlexMetricSetFromOptions(dm));
   PetscCall(DMPlexMetricIsUniform(dm, &uniform));
   PetscCall(DMPlexMetricIsIsotropic(dm, &isotropic));
-  if (uniform == PETSC_TRUE) {
-    PetscCall(DMPlexMetricCreateUniform(dm, 0, scaling, &metric));
-  } else {
+  if (uniform == PETSC_TRUE) PetscCall(DMPlexMetricCreateUniform(dm, 0, scaling, &metric));
+  else {
     DM  dmIndi;
     Vec indicator;
 
@@ -222,9 +221,8 @@ int main(int argc, char **argv)
 
       PetscCall(DMPlexMetricGetTargetComplexity(dm, &target));
       scaling = PetscPowReal(target, 2.0 / dim);
-      if (uniform == PETSC_TRUE) {
-        PetscCall(DMPlexMetricCreateUniform(dm, 0, scaling, &metric2));
-      } else {
+      if (uniform == PETSC_TRUE) PetscCall(DMPlexMetricCreateUniform(dm, 0, scaling, &metric2));
+      else {
         DM  dmIndi;
         Vec indicator;
 

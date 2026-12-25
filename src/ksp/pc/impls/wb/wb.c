@@ -315,11 +315,8 @@ static PetscErrorCode DMDAGetWireBasketInterpolation(PC pc, DM da, PC_Exotic *ex
 
   /* construct global interpolation matrix */
   PetscCall(MatGetLocalSize(Aglobal, &Ng, NULL));
-  if (reuse == MAT_INITIAL_MATRIX) {
-    PetscCall(MatCreateAIJ(PetscObjectComm((PetscObject)da), Ng, PETSC_DECIDE, PETSC_DECIDE, Ntotal, Nint + Nsurf, NULL, Nint + Nsurf, NULL, P));
-  } else {
-    PetscCall(MatZeroEntries(*P));
-  }
+  if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatCreateAIJ(PetscObjectComm((PetscObject)da), Ng, PETSC_DECIDE, PETSC_DECIDE, Ntotal, Nint + Nsurf, NULL, Nint + Nsurf, NULL, P));
+  else PetscCall(MatZeroEntries(*P));
   PetscCall(MatSetOption(*P, MAT_ROW_ORIENTED, PETSC_FALSE));
   PetscCall(MatDenseGetArrayRead(Xint, &rxint));
   PetscCall(MatSetValues(*P, Nint, IIint, 26, gl, rxint, INSERT_VALUES));
@@ -604,11 +601,8 @@ static PetscErrorCode DMDAGetFaceInterpolation(PC pc, DM da, PC_Exotic *exotic, 
 
   /* construct global interpolation matrix */
   PetscCall(MatGetLocalSize(Aglobal, &Ng, NULL));
-  if (reuse == MAT_INITIAL_MATRIX) {
-    PetscCall(MatCreateAIJ(PetscObjectComm((PetscObject)da), Ng, PETSC_DECIDE, PETSC_DECIDE, Ntotal, Nint + Nsurf, NULL, Nint, NULL, P));
-  } else {
-    PetscCall(MatZeroEntries(*P));
-  }
+  if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatCreateAIJ(PetscObjectComm((PetscObject)da), Ng, PETSC_DECIDE, PETSC_DECIDE, Ntotal, Nint + Nsurf, NULL, Nint, NULL, P));
+  else PetscCall(MatZeroEntries(*P));
   PetscCall(MatSetOption(*P, MAT_ROW_ORIENTED, PETSC_FALSE));
   PetscCall(MatDenseGetArrayRead(Xint, &rxint));
   PetscCall(MatSetValues(*P, Nint, IIint, 6, gl, rxint, INSERT_VALUES));
@@ -708,11 +702,8 @@ static PetscErrorCode PCSetUp_Exotic(PC pc)
   PetscCheck(pc->dm != NULL, PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_WRONGSTATE, "Need to call PCSetDM() before using this PC");
   PetscCall(PCGetOperators(pc, NULL, &A));
   PetscCheck(ex->type == PC_EXOTIC_FACE || ex->type == PC_EXOTIC_WIREBASKET, PetscObjectComm((PetscObject)pc), PETSC_ERR_PLIB, "Unknown exotic coarse space %d", ex->type);
-  if (ex->type == PC_EXOTIC_FACE) {
-    PetscCall(DMDAGetFaceInterpolation(pc, pc->dm, ex, A, reuse, &ex->P));
-  } else /* if (ex->type == PC_EXOTIC_WIREBASKET) */ {
-    PetscCall(DMDAGetWireBasketInterpolation(pc, pc->dm, ex, A, reuse, &ex->P));
-  }
+  if (ex->type == PC_EXOTIC_FACE) PetscCall(DMDAGetFaceInterpolation(pc, pc->dm, ex, A, reuse, &ex->P));
+  else /* if (ex->type == PC_EXOTIC_WIREBASKET) */ PetscCall(DMDAGetWireBasketInterpolation(pc, pc->dm, ex, A, reuse, &ex->P));
   PetscCall(PCMGSetInterpolation(pc, 1, ex->P));
   /* if PC has attached DM we must remove it or the PCMG will use it to compute incorrect sized vectors and interpolations */
   PetscCall(PCSetDM(pc, NULL));
@@ -744,9 +735,8 @@ static PetscErrorCode PCView_Exotic(PC pc, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "    Exotic type = %s\n", PCExoticTypes[ctx->type]));
-    if (ctx->directSolve == PETSC_TRUE) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "      Using direct solver to construct interpolation\n"));
-    } else {
+    if (ctx->directSolve == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "      Using direct solver to construct interpolation\n"));
+    else {
       PetscViewer sviewer;
       PetscMPIInt rank;
 

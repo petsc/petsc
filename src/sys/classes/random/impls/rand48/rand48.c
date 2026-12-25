@@ -12,11 +12,8 @@ static PetscErrorCode PetscRandomGetValue_Rand48(PetscRandom r, PetscScalar *val
 {
   PetscFunctionBegin;
 #if PetscDefined(USE_COMPLEX)
-  if (r->iset == PETSC_TRUE) {
-    *val = PetscRealPart(r->width) * (PetscReal)drand48() + PetscRealPart(r->low) + (PetscImaginaryPart(r->width) * (PetscReal)drand48() + PetscImaginaryPart(r->low)) * PETSC_i;
-  } else {
-    *val = (PetscReal)drand48() + (PetscReal)drand48() * PETSC_i;
-  }
+  if (r->iset == PETSC_TRUE) *val = PetscRealPart(r->width) * (PetscReal)drand48() + PetscRealPart(r->low) + (PetscImaginaryPart(r->width) * (PetscReal)drand48() + PetscImaginaryPart(r->low)) * PETSC_i;
+  else *val = (PetscReal)drand48() + (PetscReal)drand48() * PETSC_i;
 #else
   if (r->iset == PETSC_TRUE) *val = r->width * drand48() + r->low;
   else *val = drand48();

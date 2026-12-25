@@ -526,11 +526,8 @@ PetscErrorCode DMSnapToGeomModel_EGADS_Internal(DM dm, PetscInt p, ego model, Pe
   else PetscCall(EG_getRange(obj, range, &peri));
 
   for (v = 0; v < Nv; ++v) {
-    if (edgeID > 0) {
-      PetscCall(DMPlex_Geom_EDGE_XYZtoUV_Internal(coords, obj, range, v, dE, paramsV, islite));
-    } else {
-      PetscCall(DMPlex_Geom_FACE_XYZtoUV_Internal(coords, obj, range, v, dE, paramsV, islite));
-    }
+    if (edgeID > 0) PetscCall(DMPlex_Geom_EDGE_XYZtoUV_Internal(coords, obj, range, v, dE, paramsV, islite));
+    else PetscCall(DMPlex_Geom_FACE_XYZtoUV_Internal(coords, obj, range, v, dE, paramsV, islite));
   }
   PetscCall(DMPlexVecRestoreClosure(cdm, NULL, coordinatesLocal, p, &Nv, &coords));
 
@@ -863,21 +860,16 @@ PetscErrorCode DMPlexCreateGeom_Internal(MPI_Comm comm, ego context, ego model, 
 
           if (mtype == DEGENERATE) continue;
 
-          if (islite == PETSC_TRUE) {
-            id = EGlite_indexBodyTopo(body, edge);
-          } else {
-            id = EG_indexBodyTopo(body, edge);
-          }
+          if (islite == PETSC_TRUE) id = EGlite_indexBodyTopo(body, edge);
+          else id = EG_indexBodyTopo(body, edge);
 
           PetscCall(PetscHMapIFind(edgeMap, id - 1, &iter, &found));
           if (found == PETSC_FALSE) PetscCall(PetscHMapISet(edgeMap, id - 1, numEdges++));
           ++Ner;
         }
-        if (Ner == 2) {
-          Nc = 2;
-        } else if (Ner == 3) {
-          Nc = 4;
-        } else if (Ner == 4) {
+        if (Ner == 2) Nc = 2;
+        else if (Ner == 3) Nc = 4;
+        else if (Ner == 4) {
           Nc = 8;
           ++numQuads;
         } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "Cannot support loop with %d edges", Ner);
@@ -891,11 +883,8 @@ PetscErrorCode DMPlexCreateGeom_Internal(MPI_Comm comm, ego context, ego model, 
       for (v = 0; v < Nv; ++v) {
         ego vertex = nobjs[v];
 
-        if (islite == PETSC_TRUE) {
-          id = EGlite_indexBodyTopo(body, vertex);
-        } else {
-          id = EG_indexBodyTopo(body, vertex);
-        }
+        if (islite == PETSC_TRUE) id = EGlite_indexBodyTopo(body, vertex);
+        else id = EG_indexBodyTopo(body, vertex);
         /* TODO: Instead of assuming contiguous ids, we could use a hash table */
         numVertices = PetscMax(id, numVertices);
       }
@@ -941,11 +930,8 @@ PetscErrorCode DMPlexCreateGeom_Internal(MPI_Comm comm, ego context, ego model, 
         coords[(id - 1) * cdim + 1] = limits[1];
         coords[(id - 1) * cdim + 2] = limits[2];
       }
-      if (islite == PETSC_TRUE) {
-        EGlite_free(nobjs);
-      } else {
-        EG_free(nobjs);
-      }
+      if (islite == PETSC_TRUE) EGlite_free(nobjs);
+      else EG_free(nobjs);
     }
     PetscCall(PetscHMapIClear(edgeMap));
     fOff     = numVertices - newVertices + numEdges;
@@ -982,11 +968,8 @@ PetscErrorCode DMPlexCreateGeom_Internal(MPI_Comm comm, ego context, ego model, 
           if (mtype == DEGENERATE) continue;
           ++Ner;
 
-          if (islite == PETSC_TRUE) {
-            eid = EGlite_indexBodyTopo(body, edge);
-          } else {
-            eid = EG_indexBodyTopo(body, edge);
-          }
+          if (islite == PETSC_TRUE) eid = EGlite_indexBodyTopo(body, edge);
+          else eid = EG_indexBodyTopo(body, edge);
 
           PetscCall(PetscHMapIFind(edgeMap, eid - 1, &iter, &found));
           if (found == PETSC_FALSE) {
@@ -996,18 +979,12 @@ PetscErrorCode DMPlexCreateGeom_Internal(MPI_Comm comm, ego context, ego model, 
 
             PetscCall(PetscHMapISet(edgeMap, eid - 1, numEdges++));
 
-            if (islite == PETSC_TRUE) {
-              PetscCall(EGlite_getRange(edge, range, periodic));
-            } else {
-              PetscCall(EG_getRange(edge, range, periodic));
-            }
+            if (islite == PETSC_TRUE) PetscCall(EGlite_getRange(edge, range, periodic));
+            else PetscCall(EG_getRange(edge, range, periodic));
 
             params[0] = 0.5 * (range[0] + range[1]);
-            if (islite == PETSC_TRUE) {
-              PetscCall(EGlite_evaluate(edge, params, result));
-            } else {
-              PetscCall(EG_evaluate(edge, params, result));
-            }
+            if (islite == PETSC_TRUE) PetscCall(EGlite_evaluate(edge, params, result));
+            else PetscCall(EG_evaluate(edge, params, result));
             coords[v * cdim + 0] = result[0];
             coords[v * cdim + 1] = result[1];
             coords[v * cdim + 2] = result[2];
@@ -1023,25 +1000,16 @@ PetscErrorCode DMPlexCreateGeom_Internal(MPI_Comm comm, ego context, ego model, 
           else PetscCall(EG_getBodyTopos(body, loop, FACE, &Nf, &fobjs));
           face = fobjs[0];
 
-          if (islite == PETSC_TRUE) {
-            fid = EGlite_indexBodyTopo(body, face);
-          } else {
-            fid = EG_indexBodyTopo(body, face);
-          }
+          if (islite == PETSC_TRUE) fid = EGlite_indexBodyTopo(body, face);
+          else fid = EG_indexBodyTopo(body, face);
 
           PetscCheck(Nf != 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Loop %d has %" PetscInt_FMT " faces, instead of 1 (%" PetscInt_FMT ")", lid - 1, Nf, fid);
-          if (islite == PETSC_TRUE) {
-            PetscCall(EGlite_getRange(face, range, periodic));
-          } else {
-            PetscCall(EG_getRange(face, range, periodic));
-          }
+          if (islite == PETSC_TRUE) PetscCall(EGlite_getRange(face, range, periodic));
+          else PetscCall(EG_getRange(face, range, periodic));
           params[0] = 0.5 * (range[0] + range[1]);
           params[1] = 0.5 * (range[2] + range[3]);
-          if (islite == PETSC_TRUE) {
-            PetscCall(EGlite_evaluate(face, params, result));
-          } else {
-            PetscCall(EG_evaluate(face, params, result));
-          }
+          if (islite == PETSC_TRUE) PetscCall(EGlite_evaluate(face, params, result));
+          else PetscCall(EG_evaluate(face, params, result));
           coords[v * cdim + 0] = result[0];
           coords[v * cdim + 1] = result[1];
           coords[v * cdim + 2] = result[2];
@@ -1091,11 +1059,8 @@ PetscErrorCode DMPlexCreateGeom_Internal(MPI_Comm comm, ego context, ego model, 
           for (v = 0; v < Nv; ++v) {
             ego vertex = nobjs[v];
 
-            if (islite == PETSC_TRUE) {
-              id = EGlite_indexBodyTopo(body, vertex);
-            } else {
-              id = EG_indexBodyTopo(body, vertex);
-            }
+            if (islite == PETSC_TRUE) id = EGlite_indexBodyTopo(body, vertex);
+            else id = EG_indexBodyTopo(body, vertex);
             points[v * 2] = id - 1;
           }
           {
@@ -1105,9 +1070,9 @@ PetscErrorCode DMPlexCreateGeom_Internal(MPI_Comm comm, ego context, ego model, 
             points[1] = numVertices - newVertices + edgeNum;
           }
           /* EGADS loops are not oriented, but seem to be in order, so we must piece them together */
-          if (!nc) {
+          if (!nc)
             for (v = 0; v < Nv + 1; ++v) cone[nc++] = points[v];
-          } else {
+          else {
             if (cone[nc - 1] == points[0]) {
               cone[nc++] = points[1];
               if (cone[0] != points[2]) cone[nc++] = points[2];
@@ -1213,11 +1178,8 @@ PetscErrorCode DMPlexCreateGeom_Internal(MPI_Comm comm, ego context, ego model, 
           }
         }
       }
-      if (islite == PETSC_TRUE) {
-        EGlite_free(lobjs);
-      } else {
-        EG_free(lobjs);
-      }
+      if (islite == PETSC_TRUE) EGlite_free(lobjs);
+      else EG_free(lobjs);
     }
   }
   PetscCheck(cOff == numCells, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Count of total cells %d != %d previous count", cOff, numCells);
@@ -1300,11 +1262,8 @@ PetscErrorCode DMPlexCreateGeom_Internal(MPI_Comm comm, ego context, ego model, 
         for (v = 0; v < Nv; ++v) {
           ego vertex = nobjs[v];
 
-          if (islite == PETSC_TRUE) {
-            id = EGlite_indexBodyTopo(body, vertex);
-          } else {
-            id = EG_indexBodyTopo(body, vertex);
-          }
+          if (islite == PETSC_TRUE) id = EGlite_indexBodyTopo(body, vertex);
+          else id = EG_indexBodyTopo(body, vertex);
 
           PetscCall(DMLabelSetValue(edgeLabel, numCells + id - 1, eid));
           points[v * 2] = numCells + id - 1;
@@ -1345,11 +1304,8 @@ PetscErrorCode DMPlexCreateGeom_Internal(MPI_Comm comm, ego context, ego model, 
       }
       cOff += Nt;
     }
-    if (islite == PETSC_TRUE) {
-      EGlite_free(lobjs);
-    } else {
-      EG_free(lobjs);
-    }
+    if (islite == PETSC_TRUE) EGlite_free(lobjs);
+    else EG_free(lobjs);
   }
   PetscCall(PetscHMapIDestroy(&edgeMap));
   PetscCall(DMPlexGetHeightStratum(dm, 0, &cStart, &cEnd));
@@ -1465,11 +1421,8 @@ PetscErrorCode DMPlexCreateGeom(MPI_Comm comm, ego context, ego model, DM *newdm
           if (EMfound == PETSC_FALSE) PetscCall(PetscHMapISet(edgeMap, edgeCntr + eid - 1, Netemp));
         }
       }
-      if (islite == PETSC_TRUE) {
-        EGlite_free(eobjs);
-      } else {
-        EG_free(eobjs);
-      }
+      if (islite == PETSC_TRUE) EGlite_free(eobjs);
+      else EG_free(eobjs);
 
       // Determine Number of Cells
       if (islite == PETSC_TRUE) PetscCall(EGlite_getBodyTopos(body, NULL, FACE, &Nf, &fobjs));
@@ -1485,25 +1438,16 @@ PetscErrorCode DMPlexCreateGeom(MPI_Comm comm, ego context, ego model, DM *newdm
         for (int e = 0; e < Ne; ++e) {
           ego edge = eobjs[e];
 
-          if (islite == PETSC_TRUE) {
-            PetscCall(EGlite_getInfo(edge, &oclass, &mtype, &topRef, &prev, &next));
-          } else {
-            PetscCall(EG_getInfo(edge, &oclass, &mtype, &topRef, &prev, &next));
-          }
+          if (islite == PETSC_TRUE) PetscCall(EGlite_getInfo(edge, &oclass, &mtype, &topRef, &prev, &next));
+          else PetscCall(EG_getInfo(edge, &oclass, &mtype, &topRef, &prev, &next));
           if (mtype != DEGENERATE) ++edgeTemp;
         }
         numCells += (2 * edgeTemp);
-        if (islite == PETSC_TRUE) {
-          EGlite_free(eobjs);
-        } else {
-          EG_free(eobjs);
-        }
+        if (islite == PETSC_TRUE) EGlite_free(eobjs);
+        else EG_free(eobjs);
       }
-      if (islite == PETSC_TRUE) {
-        EGlite_free(fobjs);
-      } else {
-        EG_free(fobjs);
-      }
+      if (islite == PETSC_TRUE) EGlite_free(fobjs);
+      else EG_free(fobjs);
 
       numFaces += Nf;
       numEdges += Netemp;
@@ -1552,11 +1496,8 @@ PetscErrorCode DMPlexCreateGeom(MPI_Comm comm, ego context, ego model, DM *newdm
         coords[(bodyVertexIndexStart + id - 1) * cdim + 1] = limits[1];
         coords[(bodyVertexIndexStart + id - 1) * cdim + 2] = limits[2];
       }
-      if (islite == PETSC_TRUE) {
-        EGlite_free(nobjs);
-      } else {
-        EG_free(nobjs);
-      }
+      if (islite == PETSC_TRUE) EGlite_free(nobjs);
+      else EG_free(nobjs);
 
       // Edge Midpoint Vertices on Current Body
       if (islite == PETSC_TRUE) PetscCall(EGlite_getBodyTopos(body, NULL, EDGE, &Ne, &eobjs));
@@ -1576,44 +1517,29 @@ PetscErrorCode DMPlexCreateGeom(MPI_Comm comm, ego context, ego model, DM *newdm
         int    eid, eOffset;
         int    periodic;
 
-        if (islite == PETSC_TRUE) {
-          PetscCall(EGlite_getInfo(edge, &oclass, &mtype, &topRef, &prev, &next));
-        } else {
-          PetscCall(EG_getInfo(edge, &oclass, &mtype, &topRef, &prev, &next));
-        }
+        if (islite == PETSC_TRUE) PetscCall(EGlite_getInfo(edge, &oclass, &mtype, &topRef, &prev, &next));
+        else PetscCall(EG_getInfo(edge, &oclass, &mtype, &topRef, &prev, &next));
         if (mtype == DEGENERATE) continue;
 
-        if (islite == PETSC_TRUE) {
-          eid = EGlite_indexBodyTopo(body, edge);
-        } else {
-          eid = EG_indexBodyTopo(body, edge);
-        }
+        if (islite == PETSC_TRUE) eid = EGlite_indexBodyTopo(body, edge);
+        else eid = EG_indexBodyTopo(body, edge);
         // get relative offset from globalEdgeID Vector
         PetscCall(PetscHMapIFind(edgeMap, bodyEdgeGlobalIndexStart + eid - 1, &EMiter, &EMfound));
         PetscCheck(EMfound == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_SUP, "Edge %" PetscInt_FMT " not found in edgeMap", bodyEdgeGlobalIndexStart + eid - 1);
         PetscCall(PetscHMapIGet(edgeMap, bodyEdgeGlobalIndexStart + eid - 1, &eOffset));
 
-        if (islite == PETSC_TRUE) {
-          PetscCall(EGlite_getRange(edge, range, &periodic));
-        } else {
-          PetscCall(EG_getRange(edge, range, &periodic));
-        }
+        if (islite == PETSC_TRUE) PetscCall(EGlite_getRange(edge, range, &periodic));
+        else PetscCall(EG_getRange(edge, range, &periodic));
         avgt[0] = (range[0] + range[1]) / 2.;
 
-        if (islite == PETSC_TRUE) {
-          PetscCall(EGlite_evaluate(edge, avgt, cntrPnt));
-        } else {
-          PetscCall(EG_evaluate(edge, avgt, cntrPnt));
-        }
+        if (islite == PETSC_TRUE) PetscCall(EGlite_evaluate(edge, avgt, cntrPnt));
+        else PetscCall(EG_evaluate(edge, avgt, cntrPnt));
         coords[(numVertices + bodyEdgeIndexStart + eOffset - 1) * cdim + 0] = cntrPnt[0];
         coords[(numVertices + bodyEdgeIndexStart + eOffset - 1) * cdim + 1] = cntrPnt[1];
         coords[(numVertices + bodyEdgeIndexStart + eOffset - 1) * cdim + 2] = cntrPnt[2];
       }
-      if (islite == PETSC_TRUE) {
-        EGlite_free(eobjs);
-      } else {
-        EG_free(eobjs);
-      }
+      if (islite == PETSC_TRUE) EGlite_free(eobjs);
+      else EG_free(eobjs);
       // Face Midpoint Vertices on Current Body
       if (islite == PETSC_TRUE) PetscCall(EGlite_getBodyTopos(body, NULL, FACE, &Nf, &fobjs));
       else PetscCall(EG_getBodyTopos(body, NULL, FACE, &Nf, &fobjs));
@@ -1637,21 +1563,15 @@ PetscErrorCode DMPlexCreateGeom(MPI_Comm comm, ego context, ego model, DM *newdm
         avgUV[0] = (range[0] + range[1]) / 2.;
         avgUV[1] = (range[2] + range[3]) / 2.;
 
-        if (islite == PETSC_TRUE) {
-          PetscCall(EGlite_evaluate(face, avgUV, cntrPnt));
-        } else {
-          PetscCall(EG_evaluate(face, avgUV, cntrPnt));
-        }
+        if (islite == PETSC_TRUE) PetscCall(EGlite_evaluate(face, avgUV, cntrPnt));
+        else PetscCall(EG_evaluate(face, avgUV, cntrPnt));
 
         coords[(numVertices + numEdges + bodyFaceIndexStart + id - 1) * cdim + 0] = cntrPnt[0];
         coords[(numVertices + numEdges + bodyFaceIndexStart + id - 1) * cdim + 1] = cntrPnt[1];
         coords[(numVertices + numEdges + bodyFaceIndexStart + id - 1) * cdim + 2] = cntrPnt[2];
       }
-      if (islite == PETSC_TRUE) {
-        EGlite_free(fobjs);
-      } else {
-        EG_free(fobjs);
-      }
+      if (islite == PETSC_TRUE) EGlite_free(fobjs);
+      else EG_free(fobjs);
 
       // Define Cells :: Note - This could be incorporated in the Face Midpoint Vertices Loop but was kept separate for clarity
       if (islite == PETSC_TRUE) PetscCall(EGlite_getBodyTopos(body, NULL, FACE, &Nf, &fobjs));
@@ -1660,11 +1580,8 @@ PetscErrorCode DMPlexCreateGeom(MPI_Comm comm, ego context, ego model, DM *newdm
         ego face = fobjs[f];
         int fID, midFaceID, midPntID, startID, endID, Nl;
 
-        if (islite == PETSC_TRUE) {
-          fID = EGlite_indexBodyTopo(body, face);
-        } else {
-          fID = EG_indexBodyTopo(body, face);
-        }
+        if (islite == PETSC_TRUE) fID = EGlite_indexBodyTopo(body, face);
+        else fID = EG_indexBodyTopo(body, face);
 
         midFaceID = numVertices + numEdges + bodyFaceIndexStart + fID - 1;
         // Must Traverse Loop to ensure we have all necessary information like the sense (+/- 1) of the edges.
@@ -1738,11 +1655,8 @@ PetscErrorCode DMPlexCreateGeom(MPI_Comm comm, ego context, ego model, DM *newdm
           }
         }
       }
-      if (islite == PETSC_TRUE) {
-        EGlite_free(fobjs);
-      } else {
-        EG_free(fobjs);
-      }
+      if (islite == PETSC_TRUE) EGlite_free(fobjs);
+      else EG_free(fobjs);
     }
   }
 
@@ -1836,11 +1750,8 @@ PetscErrorCode DMPlexCreateGeom(MPI_Comm comm, ego context, ego model, DM *newdm
         ego loop = lobjs[l];
         int lid;
 
-        if (islite == PETSC_TRUE) {
-          lid = EGlite_indexBodyTopo(body, loop);
-        } else {
-          lid = EG_indexBodyTopo(body, loop);
-        }
+        if (islite == PETSC_TRUE) lid = EGlite_indexBodyTopo(body, loop);
+        else lid = EG_indexBodyTopo(body, loop);
 
         PetscCheck(Nl == 1, PETSC_COMM_SELF, PETSC_ERR_SUP, "Loop %" PetscInt_FMT " has %" PetscInt_FMT " > 1 faces, which is not supported", lid, Nf);
 
@@ -1852,19 +1763,13 @@ PetscErrorCode DMPlexCreateGeom(MPI_Comm comm, ego context, ego model, DM *newdm
           int eid, eOffset;
 
           // Skip DEGENERATE Edges
-          if (islite == PETSC_TRUE) {
-            PetscCall(EGlite_getInfo(edge, &oclass, &mtype, &topRef, &prev, &next));
-          } else {
-            PetscCall(EG_getInfo(edge, &oclass, &mtype, &topRef, &prev, &next));
-          }
+          if (islite == PETSC_TRUE) PetscCall(EGlite_getInfo(edge, &oclass, &mtype, &topRef, &prev, &next));
+          else PetscCall(EG_getInfo(edge, &oclass, &mtype, &topRef, &prev, &next));
 
           if (mtype == DEGENERATE) continue;
 
-          if (islite == PETSC_TRUE) {
-            eid = EGlite_indexBodyTopo(body, edge);
-          } else {
-            eid = EG_indexBodyTopo(body, edge);
-          }
+          if (islite == PETSC_TRUE) eid = EGlite_indexBodyTopo(body, edge);
+          else eid = EG_indexBodyTopo(body, edge);
 
           // get relative offset from globalEdgeID Vector
           PetscCall(PetscHMapIFind(edgeMap, bodyEdgeGlobalIndexStart + eid - 1, &EMiter, &EMfound));
@@ -1878,20 +1783,14 @@ PetscErrorCode DMPlexCreateGeom(MPI_Comm comm, ego context, ego model, DM *newdm
             ego vertex = nobjs[v];
             int vID;
 
-            if (islite == PETSC_TRUE) {
-              vID = EGlite_indexBodyTopo(body, vertex);
-            } else {
-              vID = EG_indexBodyTopo(body, vertex);
-            }
+            if (islite == PETSC_TRUE) vID = EGlite_indexBodyTopo(body, vertex);
+            else vID = EG_indexBodyTopo(body, vertex);
 
             PetscCall(DMLabelSetValue(bodyLabel, nStart + bodyVertexIndexStart + vID - 1, b));
             PetscCall(DMLabelSetValue(vertexLabel, nStart + bodyVertexIndexStart + vID - 1, vID));
           }
-          if (islite == PETSC_TRUE) {
-            EGlite_free(nobjs);
-          } else {
-            EG_free(nobjs);
-          }
+          if (islite == PETSC_TRUE) EGlite_free(nobjs);
+          else EG_free(nobjs);
 
           PetscCall(DMLabelSetValue(bodyLabel, nStart + numVertices + bodyEdgeIndexStart + eOffset - 1, b));
           PetscCall(DMLabelSetValue(edgeLabel, nStart + numVertices + bodyEdgeIndexStart + eOffset - 1, eid));
@@ -1915,20 +1814,14 @@ PetscErrorCode DMPlexCreateGeom(MPI_Comm comm, ego context, ego model, DM *newdm
           }
         }
       }
-      if (islite == PETSC_TRUE) {
-        EGlite_free(lobjs);
-      } else {
-        EG_free(lobjs);
-      }
+      if (islite == PETSC_TRUE) EGlite_free(lobjs);
+      else EG_free(lobjs);
 
       PetscCall(DMLabelSetValue(bodyLabel, nStart + numVertices + numEdges + bodyFaceIndexStart + fID - 1, b));
       PetscCall(DMLabelSetValue(faceLabel, nStart + numVertices + numEdges + bodyFaceIndexStart + fID - 1, fID));
     }
-    if (islite == PETSC_TRUE) {
-      EGlite_free(fobjs);
-    } else {
-      EG_free(fobjs);
-    }
+    if (islite == PETSC_TRUE) EGlite_free(fobjs);
+    else EG_free(fobjs);
   }
 
   PetscCall(PetscHMapIDestroy(&edgeMap));
@@ -2024,18 +1917,12 @@ PetscErrorCode DMPlexCreateGeom_Tess_Internal(MPI_Comm comm, ego context, ego mo
         const double *pxyz, *puv;
 
         // Get Face ID //
-        if (islite == PETSC_TRUE) {
-          fID = EGlite_indexBodyTopo(body, face);
-        } else {
-          fID = EG_indexBodyTopo(body, face);
-        }
+        if (islite == PETSC_TRUE) fID = EGlite_indexBodyTopo(body, face);
+        else fID = EG_indexBodyTopo(body, face);
 
         // Checkout the Surface Tessellation //
-        if (islite == PETSC_TRUE) {
-          PetscCall(EGlite_getTessFace(tessArray[b], fID, &len, &pxyz, &puv, &ptype, &pindex, &ntris, &ptris, &ptric));
-        } else {
-          PetscCall(EG_getTessFace(tessArray[b], fID, &len, &pxyz, &puv, &ptype, &pindex, &ntris, &ptris, &ptric));
-        }
+        if (islite == PETSC_TRUE) PetscCall(EGlite_getTessFace(tessArray[b], fID, &len, &pxyz, &puv, &ptype, &pindex, &ntris, &ptris, &ptric));
+        else PetscCall(EG_getTessFace(tessArray[b], fID, &len, &pxyz, &puv, &ptype, &pindex, &ntris, &ptris, &ptric));
 
         // Determine total number of triangle cells in the tessellation //
         bodyNumTris += (int)ntris;
@@ -2044,21 +1931,15 @@ PetscErrorCode DMPlexCreateGeom_Tess_Internal(MPI_Comm comm, ego context, ego mo
         for (int p = 0; p < len; ++p) {
           int global;
 
-          if (islite == PETSC_TRUE) {
-            PetscCall(EGlite_localToGlobal(tessArray[b], fID, p + 1, &global));
-          } else {
-            PetscCall(EG_localToGlobal(tessArray[b], fID, p + 1, &global));
-          }
+          if (islite == PETSC_TRUE) PetscCall(EGlite_localToGlobal(tessArray[b], fID, p + 1, &global));
+          else PetscCall(EG_localToGlobal(tessArray[b], fID, p + 1, &global));
 
           // Determine the total number of points in the tessellation //
           bodyNumPoints = PetscMax(bodyNumPoints, global);
         }
       }
-      if (islite == PETSC_TRUE) {
-        EGlite_free(fobjs);
-      } else {
-        EG_free(fobjs);
-      }
+      if (islite == PETSC_TRUE) EGlite_free(fobjs);
+      else EG_free(fobjs);
 
       totalNumPoints += bodyNumPoints;
       totalNumTris += bodyNumTris;
@@ -2094,18 +1975,12 @@ PetscErrorCode DMPlexCreateGeom_Tess_Internal(MPI_Comm comm, ego context, ego mo
         const double *pxyz, *puv;
 
         /* Get Face ID */
-        if (islite == PETSC_TRUE) {
-          fID = EGlite_indexBodyTopo(body, face);
-        } else {
-          fID = EG_indexBodyTopo(body, face);
-        }
+        if (islite == PETSC_TRUE) fID = EGlite_indexBodyTopo(body, face);
+        else fID = EG_indexBodyTopo(body, face);
 
         /* Checkout the Surface Tessellation */
-        if (islite == PETSC_TRUE) {
-          PetscCall(EGlite_getTessFace(tessArray[b], fID, &len, &pxyz, &puv, &ptype, &pindex, &ntris, &ptris, &ptric));
-        } else {
-          PetscCall(EG_getTessFace(tessArray[b], fID, &len, &pxyz, &puv, &ptype, &pindex, &ntris, &ptris, &ptric));
-        }
+        if (islite == PETSC_TRUE) PetscCall(EGlite_getTessFace(tessArray[b], fID, &len, &pxyz, &puv, &ptype, &pindex, &ntris, &ptris, &ptric));
+        else PetscCall(EG_getTessFace(tessArray[b], fID, &len, &pxyz, &puv, &ptype, &pindex, &ntris, &ptris, &ptric));
 
         /* Check out the point index and coordinate */
         for (int p = 0; p < len; ++p) {
@@ -2113,11 +1988,8 @@ PetscErrorCode DMPlexCreateGeom_Tess_Internal(MPI_Comm comm, ego context, ego mo
           PetscHashIter PTLiter, PILiter, PBLiter;
           PetscBool     PTLfound, PILfound, PBLfound;
 
-          if (islite == PETSC_TRUE) {
-            PetscCall(EGlite_localToGlobal(tessArray[b], fID, p + 1, &global));
-          } else {
-            PetscCall(EG_localToGlobal(tessArray[b], fID, p + 1, &global));
-          }
+          if (islite == PETSC_TRUE) PetscCall(EGlite_localToGlobal(tessArray[b], fID, p + 1, &global));
+          else PetscCall(EG_localToGlobal(tessArray[b], fID, p + 1, &global));
 
           /* Set the coordinates array for DAG */
           coords[((global - 1 + pointIndexStart) * 3) + 0] = pxyz[(p * 3) + 0];
@@ -2141,25 +2013,16 @@ PetscErrorCode DMPlexCreateGeom_Tess_Internal(MPI_Comm comm, ego context, ego mo
           PetscHashIter TFLiter, TBLiter;
           PetscBool     TFLfound, TBLfound;
 
-          if (islite == PETSC_TRUE) {
-            PetscCall(EGlite_localToGlobal(tessArray[b], fID, ptris[(t * 3) + 0], &global));
-          } else {
-            PetscCall(EG_localToGlobal(tessArray[b], fID, ptris[(t * 3) + 0], &global));
-          }
+          if (islite == PETSC_TRUE) PetscCall(EGlite_localToGlobal(tessArray[b], fID, ptris[(t * 3) + 0], &global));
+          else PetscCall(EG_localToGlobal(tessArray[b], fID, ptris[(t * 3) + 0], &global));
           cells[(counter * 3) + 0] = global - 1 + pointIndexStart;
 
-          if (islite == PETSC_TRUE) {
-            PetscCall(EGlite_localToGlobal(tessArray[b], fID, ptris[(t * 3) + 1], &globalA));
-          } else {
-            PetscCall(EG_localToGlobal(tessArray[b], fID, ptris[(t * 3) + 1], &globalA));
-          }
+          if (islite == PETSC_TRUE) PetscCall(EGlite_localToGlobal(tessArray[b], fID, ptris[(t * 3) + 1], &globalA));
+          else PetscCall(EG_localToGlobal(tessArray[b], fID, ptris[(t * 3) + 1], &globalA));
           cells[(counter * 3) + 1] = globalA - 1 + pointIndexStart;
 
-          if (islite == PETSC_TRUE) {
-            PetscCall(EGlite_localToGlobal(tessArray[b], fID, ptris[(t * 3) + 2], &globalB));
-          } else {
-            PetscCall(EG_localToGlobal(tessArray[b], fID, ptris[(t * 3) + 2], &globalB));
-          }
+          if (islite == PETSC_TRUE) PetscCall(EGlite_localToGlobal(tessArray[b], fID, ptris[(t * 3) + 2], &globalB));
+          else PetscCall(EG_localToGlobal(tessArray[b], fID, ptris[(t * 3) + 2], &globalB));
           cells[(counter * 3) + 2] = globalB - 1 + pointIndexStart;
 
           PetscCall(PetscHMapIFind(triFaceIDLabelMap, counter, &TFLiter, &TFLfound));
@@ -2171,11 +2034,8 @@ PetscErrorCode DMPlexCreateGeom_Tess_Internal(MPI_Comm comm, ego context, ego mo
           counter += 1;
         }
       }
-      if (islite == PETSC_TRUE) {
-        EGlite_free(fobjs);
-      } else {
-        EG_free(fobjs);
-      }
+      if (islite == PETSC_TRUE) EGlite_free(fobjs);
+      else EG_free(fobjs);
     }
     PetscCall(PetscFree(tessArray));
   }
@@ -3071,9 +2931,7 @@ PetscErrorCode DMPlexGeomDataAndGrads(DM dm, PetscBool fullGeomGrad) PeNS
       if (cpDelta < 1.0E-15) {
         eqFactor = 1.0;
         maxRelateTemp += 1;
-      } else {
-        eqFactor = 0.0;
-      }
+      } else eqFactor = 0.0;
 
       // Store Results in PETSc Mat
       PetscCall(MatSetValue(cpEquiv, ii, jj, eqFactor, INSERT_VALUES));
@@ -3101,9 +2959,7 @@ PetscErrorCode DMPlexGeomDataAndGrads(DM dm, PetscBool fullGeomGrad) PeNS
       PetscCall(PetscContainerSetPointer(cpOrgObj, faceCntrlPtRow_Start));
       PetscCall(PetscObjectCompose((PetscObject)dm, "Control Point Hash Table", (PetscObject)cpOrgObj));
       PetscCall(PetscContainerDestroy(&cpOrgObj));
-    } else {
-      PetscCall(PetscContainerSetPointer(cpOrgObj, faceCntrlPtRow_Start));
-    }
+    } else PetscCall(PetscContainerSetPointer(cpOrgObj, faceCntrlPtRow_Start));
 
     PetscCall(PetscObjectCompose((PetscObject)dm, "Control Point Coordinates", (PetscObject)cntrlPtCoordsVec));
     PetscCall(VecDestroy(&cntrlPtCoordsVec));
@@ -3114,9 +2970,7 @@ PetscErrorCode DMPlexGeomDataAndGrads(DM dm, PetscBool fullGeomGrad) PeNS
       PetscCall(PetscContainerSetPointer(cpCoordLengthObj, cpCoordDataLengthPtr));
       PetscCall(PetscObjectCompose((PetscObject)dm, "Control Point Coordinate Data Length", (PetscObject)cpCoordLengthObj));
       PetscCall(PetscContainerDestroy(&cpCoordLengthObj));
-    } else {
-      PetscCall(PetscContainerSetPointer(cpCoordLengthObj, cpCoordDataLengthPtr));
-    }
+    } else PetscCall(PetscContainerSetPointer(cpCoordLengthObj, cpCoordDataLengthPtr));
 
     PetscCall(PetscObjectQuery((PetscObject)dm, "Control Point Weights Hash Table", (PetscObject *)&wOrgObj));
     if (wOrgObj == NULL) {
@@ -3124,9 +2978,7 @@ PetscErrorCode DMPlexGeomDataAndGrads(DM dm, PetscBool fullGeomGrad) PeNS
       PetscCall(PetscContainerSetPointer(wOrgObj, faceCPWeightsRow_Start));
       PetscCall(PetscObjectCompose((PetscObject)dm, "Control Point Weights Hash Table", (PetscObject)wOrgObj));
       PetscCall(PetscContainerDestroy(&wOrgObj));
-    } else {
-      PetscCall(PetscContainerSetPointer(wOrgObj, faceCPWeightsRow_Start));
-    }
+    } else PetscCall(PetscContainerSetPointer(wOrgObj, faceCPWeightsRow_Start));
 
     PetscCall(PetscObjectCompose((PetscObject)dm, "Control Point Weight Data", (PetscObject)cntrlPtWeightsVec));
     PetscCall(VecDestroy(&cntrlPtWeightsVec));
@@ -3137,9 +2989,7 @@ PetscErrorCode DMPlexGeomDataAndGrads(DM dm, PetscBool fullGeomGrad) PeNS
       PetscCall(PetscContainerSetPointer(wDataLengthObj, wDataLengthPtr));
       PetscCall(PetscObjectCompose((PetscObject)dm, "Control Point Weight Data Length", (PetscObject)wDataLengthObj));
       PetscCall(PetscContainerDestroy(&wDataLengthObj));
-    } else {
-      PetscCall(PetscContainerSetPointer(wDataLengthObj, wDataLengthPtr));
-    }
+    } else PetscCall(PetscContainerSetPointer(wDataLengthObj, wDataLengthPtr));
 
     PetscCall(PetscObjectCompose((PetscObject)dm, "Control Point Equivalency Matrix", (PetscObject)cpEquiv));
 
@@ -3149,9 +2999,7 @@ PetscErrorCode DMPlexGeomDataAndGrads(DM dm, PetscBool fullGeomGrad) PeNS
       PetscCall(PetscContainerSetPointer(maxNumRelateObj, maxNumRelatePtr));
       PetscCall(PetscObjectCompose((PetscObject)dm, "Maximum Number Control Point Equivalency", (PetscObject)maxNumRelateObj));
       PetscCall(PetscContainerDestroy(&maxNumRelateObj));
-    } else {
-      PetscCall(PetscContainerSetPointer(maxNumRelateObj, maxNumRelatePtr));
-    }
+    } else PetscCall(PetscContainerSetPointer(maxNumRelateObj, maxNumRelatePtr));
 
     PetscCall(PetscObjectQuery((PetscObject)dm, "Control Point - Face Map", (PetscObject *)&cp_faceObj));
     if (cp_faceObj == NULL) {
@@ -3306,11 +3154,8 @@ PetscErrorCode DMPlexGeomDataAndGrads(DM dm, PetscBool fullGeomGrad) PeNS
     }
 
     // Get all DMPlex Points that have DMLabel "EGADS Face ID" and store them in a Hash Table for later use
-    if (islite == PETSC_TRUE) {
-      fid = EGlite_indexBodyTopo(body, face);
-    } else {
-      fid = EG_indexBodyTopo(body, face);
-    }
+    if (islite == PETSC_TRUE) fid = EGlite_indexBodyTopo(body, face);
+    else fid = EG_indexBodyTopo(body, face);
 
     PetscCall(DMGetLabel(dm, "EGADS Face ID", &faceLabel));
     PetscCall(DMLabelGetStratumIS(faceLabel, fid, &facePoints));
@@ -3342,11 +3187,8 @@ PetscErrorCode DMPlexGeomDataAndGrads(DM dm, PetscBool fullGeomGrad) PeNS
       ego       edge = eobjs[jj];
       PetscBool containLabelValue;
 
-      if (islite == PETSC_TRUE) {
-        id = EGlite_indexBodyTopo(body, edge);
-      } else {
-        id = EG_indexBodyTopo(body, edge);
-      }
+      if (islite == PETSC_TRUE) id = EGlite_indexBodyTopo(body, edge);
+      else id = EG_indexBodyTopo(body, edge);
 
       PetscCall(DMGetLabel(dm, "EGADS Edge ID", &edgeLabel));
       PetscCall(DMLabelHasValue(edgeLabel, id, &containLabelValue));
@@ -3380,11 +3222,8 @@ PetscErrorCode DMPlexGeomDataAndGrads(DM dm, PetscBool fullGeomGrad) PeNS
     for (int jj = 0; jj < Nn; ++jj) {
       ego node = nobjs[jj];
 
-      if (islite == PETSC_TRUE) {
-        id = EGlite_indexBodyTopo(body, node);
-      } else {
-        id = EG_indexBodyTopo(body, node);
-      }
+      if (islite == PETSC_TRUE) id = EGlite_indexBodyTopo(body, node);
+      else id = EG_indexBodyTopo(body, node);
 
       PetscCall(DMGetLabel(dm, "EGADS Vertex ID", &nodeLabel));
       PetscCall(DMLabelGetStratumIS(nodeLabel, id, &nodePoints));
@@ -3773,9 +3612,7 @@ PetscErrorCode DMPlexGeomDataAndGrads(DM dm, PetscBool fullGeomGrad) PeNS
       PetscCall(PetscContainerSetCtxDestroy(surfGradOrgObj, DestroyHashMap));
       PetscCall(PetscObjectCompose((PetscObject)dm, "Surface Gradient Hash Table", (PetscObject)surfGradOrgObj));
       PetscCall(PetscContainerDestroy(&surfGradOrgObj));
-    } else {
-      PetscCall(PetscContainerSetPointer(surfGradOrgObj, pointSurfGradRow_Start));
-    }
+    } else PetscCall(PetscContainerSetPointer(surfGradOrgObj, pointSurfGradRow_Start));
 
     PetscCall(PetscObjectCompose((PetscObject)dm, "Surface Gradient Matrix", (PetscObject)pointSurfGrad));
     PetscCall(MatDestroy(&pointSurfGrad));
@@ -4140,9 +3977,8 @@ PetscErrorCode DMPlexModifyGeomModel(DM dm, MPI_Comm comm, PetscScalar newCP[], 
               nodeIDNewGeom  = EG_indexBodyTopo(newbody, nobjsNew[kk]);
             }
 
-            if (nodeIDNewGeom == nodeIDEquiv[nodeIDOrigGeom]) {
-              isSame = PETSC_TRUE;
-            } else {
+            if (nodeIDNewGeom == nodeIDEquiv[nodeIDOrigGeom]) isSame = PETSC_TRUE;
+            else {
               isSame = PETSC_FALSE;
               kk     = NnNew; // skip ahead because first NODE failed test and order is important
             }
@@ -4543,9 +4379,7 @@ PetscErrorCode DMPlexInflateToGeomModel(DM dm, PetscBool useTUV) PeNS
   if (useTUV == PETSC_TRUE) {
     PetscCall(DMPlexGetGeomModelTUV(dm));
     PetscCall(DMPlexInflateToGeomModelUseTUV(dm));
-  } else {
-    PetscCall(DMPlexInflateToGeomModelUseXYZ(dm));
-  }
+  } else PetscCall(DMPlexInflateToGeomModelUseXYZ(dm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

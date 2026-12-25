@@ -225,24 +225,15 @@ PetscErrorCode TaoALMMSetMultipliers_Private(Tao tao, Vec Y)
   /* no-op if user provides vector from TaoALMMGetMultipliers() */
   if (Y == auglag->Y) PetscFunctionReturn(PETSC_SUCCESS);
   /* make sure vector type is same as equality and inequality constraints */
-  if (tao->eq_constrained == PETSC_TRUE) {
-    PetscCall(VecGetType(tao->constraints_equality, &Ytype));
-  } else {
-    PetscCall(VecGetType(tao->constraints_inequality, &Ytype));
-  }
+  if (tao->eq_constrained == PETSC_TRUE) PetscCall(VecGetType(tao->constraints_equality, &Ytype));
+  else PetscCall(VecGetType(tao->constraints_inequality, &Ytype));
   PetscCall(PetscObjectTypeCompare((PetscObject)Y, Ytype, &same));
   PetscCheck(same == PETSC_TRUE, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "Given vector for multipliers is not the same type as constraint vectors");
   /* make sure global size matches sum of equality and inequality */
-  if (tao->eq_constrained == PETSC_TRUE) {
-    PetscCall(VecGetSize(tao->constraints_equality, &Neq));
-  } else {
-    Neq = 0;
-  }
-  if (tao->ineq_constrained == PETSC_TRUE) {
-    PetscCall(VecGetSize(tao->constraints_inequality, &Nineq));
-  } else {
-    Nineq = 0;
-  }
+  if (tao->eq_constrained == PETSC_TRUE) PetscCall(VecGetSize(tao->constraints_equality, &Neq));
+  else Neq = 0;
+  if (tao->ineq_constrained == PETSC_TRUE) PetscCall(VecGetSize(tao->constraints_inequality, &Nineq));
+  else Nineq = 0;
   N = Neq + Nineq;
   PetscCall(VecGetSize(Y, &Nuser));
   PetscCheck(Nuser == N, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_INCOMP, "Given vector has wrong global size");

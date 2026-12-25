@@ -477,9 +477,7 @@ static PetscErrorCode MatCoarsenApply_HEM_private(Mat a_Gmat, const PetscInt n_i
         PetscInt *ridx = matB->compressedrow.rindex, lid = ridx[ix];
         if (ridx[ix] >= 0) lid_cprowID[lid] = ix;
       }
-    } else {
-      matA = (Mat_SeqAIJ *)cMat->data;
-    }
+    } else matA = (Mat_SeqAIJ *)cMat->data;
     /* set matched flags: true for empty list */
     for (PetscInt kk = 0; kk < nloc; kk++) {
       PetscCall(PetscCDCountAt(agg_llists, kk, &ix));
@@ -1191,9 +1189,7 @@ static PetscErrorCode MatCoarsenView_HEM(MatCoarsen coarse, PetscViewer viewer)
         }
         PetscCall(PetscViewerFlush(viewer));
         PetscCall(PetscViewerASCIIPopSynchronized(viewer));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "  HEM aggregator lists are not available\n"));
-      }
+      } else PetscCall(PetscViewerASCIIPrintf(viewer, "  HEM aggregator lists are not available\n"));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);

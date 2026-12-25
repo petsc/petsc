@@ -281,9 +281,8 @@ PetscErrorCode PetscViewerExodusIIGetZonalVariable(PetscViewer viewer, PetscExod
   PetscExodusIIInt      exoid = -1;
 
   PetscFunctionBegin;
-  if (exo->numZonalVariables > -1) {
-    *num = exo->numZonalVariables;
-  } else {
+  if (exo->numZonalVariables > -1) *num = exo->numZonalVariables;
+  else {
     PetscCall(PetscViewerExodusIIGetId(viewer, &exoid));
     PetscCall(PetscObjectGetComm((PetscObject)viewer, &comm));
     PetscCheck(exoid > 0, comm, PETSC_ERR_FILE_OPEN, "Exodus file is not open");
@@ -320,9 +319,8 @@ PetscErrorCode PetscViewerExodusIIGetNodalVariable(PetscViewer viewer, PetscExod
   PetscExodusIIInt      exoid = -1;
 
   PetscFunctionBegin;
-  if (exo->numNodalVariables > -1) {
-    *num = exo->numNodalVariables;
-  } else {
+  if (exo->numNodalVariables > -1) *num = exo->numNodalVariables;
+  else {
     PetscCall(PetscViewerExodusIIGetId(viewer, &exoid));
     PetscCall(PetscObjectGetComm((PetscObject)viewer, &comm));
     PetscCheck(exoid > 0, comm, PETSC_ERR_FILE_OPEN, "Exodus file is not open");
@@ -855,11 +853,8 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
     PetscCall(DMPlexGetDepth(dm, &depth));
     PetscCall(DMGetDimension(dm, &dim));
     PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
-    if (depth == 3) {
-      numFaces = fEnd - fStart;
-    } else {
-      numFaces = 0;
-    }
+    if (depth == 3) numFaces = fEnd - fStart;
+    else numFaces = 0;
     PetscCall(DMGetLabelSize(dm, "Cell Sets", &num_cs));
     PetscCall(DMGetLabelSize(dm, "Vertex Sets", &num_vs));
     PetscCall(DMGetLabelSize(dm, "Face Sets", &num_fs));
@@ -895,18 +890,14 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
         type[cs] = SEGMENT;
         break;
       case 2:
-        if (closureSize == 3 * dim) {
-          type[cs] = TRI;
-        } else if (closureSize == 4 * dim) {
-          type[cs] = QUAD;
-        } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of vertices %" PetscInt_FMT " in dimension %" PetscInt_FMT " has no ExodusII type", closureSize / dim, dim);
+        if (closureSize == 3 * dim) type[cs] = TRI;
+        else if (closureSize == 4 * dim) type[cs] = QUAD;
+        else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of vertices %" PetscInt_FMT " in dimension %" PetscInt_FMT " has no ExodusII type", closureSize / dim, dim);
         break;
       case 3:
-        if (closureSize == 4 * dim) {
-          type[cs] = TET;
-        } else if (closureSize == 8 * dim) {
-          type[cs] = HEX;
-        } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of vertices %" PetscInt_FMT " in dimension %" PetscInt_FMT " has no ExodusII type", closureSize / dim, dim);
+        if (closureSize == 4 * dim) type[cs] = TET;
+        else if (closureSize == 8 * dim) type[cs] = HEX;
+        else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Number of vertices %" PetscInt_FMT " in dimension %" PetscInt_FMT " has no ExodusII type", closureSize / dim, dim);
         break;
       default:
         SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Dimension %" PetscInt_FMT " not handled by ExodusII viewer", dim);
@@ -982,9 +973,8 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
       /* Find number of vertices, edges, and faces in the closure */
       verticesInClosure = nodes[cs][0];
       if (depth > 1) {
-        if (dim == 2) {
-          PetscCall(DMPlexGetConeSize(dm, cells[0], &edgesInClosure));
-        } else if (dim == 3) {
+        if (dim == 2) PetscCall(DMPlexGetConeSize(dm, cells[0], &edgesInClosure));
+        else if (dim == 3) {
           PetscInt *closure = NULL;
 
           PetscCall(DMPlexGetConeSize(dm, cells[0], &facesInClosure));
@@ -1013,9 +1003,7 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
           } else if (i < nodes[cs][0] + nodes[cs][1] + nodes[cs][3] + nodes[cs][2]) { /* Faces */
             connect[i + off] = closure[(i - edgesInClosure - verticesInClosure) * 2] + 1;
             connect[i + off] -= cellsNotInConnectivity;
-          } else {
-            connect[i + off] = -1;
-          }
+          } else connect[i + off] = -1;
         }
         /* Tetrahedra are inverted */
         if (type[cs] == TET) {
@@ -1213,19 +1201,12 @@ PetscErrorCode DMView_PlexExodusII(DM dm, PetscViewer viewer)
             }
             /* Convert HEX sides */
             if (numPoints == 27) {
-              if (j == 1) {
-                j = 5;
-              } else if (j == 2) {
-                j = 6;
-              } else if (j == 3) {
-                j = 1;
-              } else if (j == 4) {
-                j = 3;
-              } else if (j == 5) {
-                j = 2;
-              } else if (j == 6) {
-                j = 4;
-              }
+              if (j == 1) j = 5;
+              else if (j == 2) j = 6;
+              else if (j == 3) j = 1;
+              else if (j == 4) j = 3;
+              else if (j == 5) j = 2;
+              else if (j == 6) j = 4;
             }
             /* Convert TET sides */
             if (numPoints == 15) {
@@ -1289,11 +1270,9 @@ PetscErrorCode VecView_PlexExodusII_Internal(Vec v, PetscViewer viewer)
   PetscCall(PetscViewerExodusIIGetNodalVariableIndex(viewer, vecname, &offsetN));
   PetscCall(PetscViewerExodusIIGetZonalVariableIndex(viewer, vecname, &offsetZ));
   PetscCheck(!(offsetN >= 0 && offsetZ >= 0), comm, PETSC_ERR_FILE_UNEXPECTED, "Found both nodal and zonal variable %s in exodus file. ", vecname);
-  if (offsetN >= 0) {
-    PetscCall(VecViewPlex_ExodusII_Nodal_Internal(v, exoid, (PetscExodusIIInt)step + 1, offsetN + 1));
-  } else if (offsetZ >= 0) {
-    PetscCall(VecViewPlex_ExodusII_Zonal_Internal(v, exoid, (PetscExodusIIInt)step + 1, offsetZ + 1));
-  } else SETERRQ(comm, PETSC_ERR_FILE_UNEXPECTED, "Could not find nodal or zonal variable %s in exodus file. ", vecname);
+  if (offsetN >= 0) PetscCall(VecViewPlex_ExodusII_Nodal_Internal(v, exoid, (PetscExodusIIInt)step + 1, offsetN + 1));
+  else if (offsetZ >= 0) PetscCall(VecViewPlex_ExodusII_Zonal_Internal(v, exoid, (PetscExodusIIInt)step + 1, offsetZ + 1));
+  else SETERRQ(comm, PETSC_ERR_FILE_UNEXPECTED, "Could not find nodal or zonal variable %s in exodus file. ", vecname);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1341,9 +1320,7 @@ static PetscErrorCode VecViewPlex_ExodusII_Nodal_Internal(Vec v, PetscExodusIIIn
     PetscCall(DMPlexCreateNaturalVector(dm, &vNatural));
     PetscCall(DMPlexGlobalToNaturalBegin(dm, v, vNatural));
     PetscCall(DMPlexGlobalToNaturalEnd(dm, v, vNatural));
-  } else {
-    vNatural = v;
-  }
+  } else vNatural = v;
 
   /* Write local chunk of the result in the exodus file
      exodus stores each component of a vector-valued field as a separate variable.
@@ -1445,9 +1422,7 @@ static PetscErrorCode VecViewPlex_ExodusII_Zonal_Internal(Vec v, PetscExodusIIIn
     PetscCall(DMPlexCreateNaturalVector(dm, &vNatural));
     PetscCall(DMPlexGlobalToNaturalBegin(dm, v, vNatural));
     PetscCall(DMPlexGlobalToNaturalEnd(dm, v, vNatural));
-  } else {
-    vNatural = v;
-  }
+  } else vNatural = v;
 
   /* Write local chunk of the result in the exodus file
      exodus stores each component of a vector-valued field as a separate variable.
@@ -1833,15 +1808,12 @@ PetscErrorCode DMPlexCreateExodus(MPI_Comm comm, PetscExodusIIInt exoid, PetscBo
 
     PetscCall(PetscMalloc3(numVertices, &x, numVertices, &y, numVertices, &z));
     PetscCallExternal(ex_get_coord, exoid, x, y, z);
-    if (dimEmbed > 0) {
+    if (dimEmbed > 0)
       for (v = 0; v < numVertices; ++v) coords[v * dimEmbed + 0] = x[v];
-    }
-    if (dimEmbed > 1) {
+    if (dimEmbed > 1)
       for (v = 0; v < numVertices; ++v) coords[v * dimEmbed + 1] = y[v];
-    }
-    if (dimEmbed > 2) {
+    if (dimEmbed > 2)
       for (v = 0; v < numVertices; ++v) coords[v * dimEmbed + 2] = z[v];
-    }
     PetscCall(PetscFree3(x, y, z));
   }
   PetscCall(VecRestoreArray(coordinates, &coords));

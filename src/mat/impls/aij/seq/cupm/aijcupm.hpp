@@ -570,9 +570,7 @@ struct MatSeqAIJCUSPARSE_CUPM : device::cupm::impl::CUPMObject<T> {
         PetscCall(Policy::VecRestoreArrayWrite(diag, &darray));
         PetscCall(PetscDeviceContextSynchronizeIfWithBarrier_Internal(dctx));
       }
-    } else {
-      PetscCall(MatGetDiagonal_SeqAIJ(A, diag));
-    }
+    } else PetscCall(MatGetDiagonal_SeqAIJ(A, diag));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 

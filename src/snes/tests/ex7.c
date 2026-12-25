@@ -235,13 +235,9 @@ PetscErrorCode FormFunctioni(void *dummy, PetscInt i, Vec x, PetscScalar *s)
   PetscCall(VecGetSize(x, &n));
   d = (PetscReal)(n - 1);
   d = d * d;
-  if (i == 0) {
-    *s = xx[0];
-  } else if (i == n - 1) {
-    *s = xx[n - 1] - 1.0;
-  } else {
-    *s = d * (xx[i - 1] - 2.0 * xx[i] + xx[i + 1]) + xx[i] * xx[i] - FF[i];
-  }
+  if (i == 0) *s = xx[0];
+  else if (i == n - 1) *s = xx[n - 1] - 1.0;
+  else *s = d * (xx[i - 1] - 2.0 * xx[i] + xx[i + 1]) + xx[i] * xx[i] - FF[i];
   PetscCall(VecRestoreArrayRead(x, &xx));
   PetscCall(VecRestoreArrayRead(F, &FF));
   PetscFunctionReturn(PETSC_SUCCESS);

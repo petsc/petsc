@@ -71,9 +71,8 @@ PetscErrorCode PetscSubcommSetFromOptions(PetscSubcomm psubcomm)
 PetscErrorCode PetscSubcommSetOptionsPrefix(PetscSubcomm psubcomm, const char pre[])
 {
   PetscFunctionBegin;
-  if (pre == NULL) {
-    PetscCall(PetscFree(psubcomm->subcommprefix));
-  } else {
+  if (pre == NULL) PetscCall(PetscFree(psubcomm->subcommprefix));
+  else {
     PetscCheck(pre[0] != '-', PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Options prefix should not begin with a hyphen");
     PetscCall(PetscFree(psubcomm->subcommprefix));
     PetscCall(PetscStrallocpy(pre, &psubcomm->subcommprefix));
@@ -169,11 +168,9 @@ PetscErrorCode PetscSubcommSetType(PetscSubcomm psubcomm, PetscSubcommType subco
   PetscCheck(psubcomm != NULL, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "PetscSubcomm is not created. Call PetscSubcommCreate()");
   PetscCheck(psubcomm->n >= 1, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "number of subcommunicators %d is incorrect. Call PetscSubcommSetNumber()", psubcomm->n);
 
-  if (subcommtype == PETSC_SUBCOMM_CONTIGUOUS) {
-    PetscCall(PetscSubcommCreate_contiguous(psubcomm));
-  } else if (subcommtype == PETSC_SUBCOMM_INTERLACED) {
-    PetscCall(PetscSubcommCreate_interlaced(psubcomm));
-  } else SETERRQ(psubcomm->parent, PETSC_ERR_SUP, "PetscSubcommType %s is not supported yet", PetscSubcommTypes[subcommtype]);
+  if (subcommtype == PETSC_SUBCOMM_CONTIGUOUS) PetscCall(PetscSubcommCreate_contiguous(psubcomm));
+  else if (subcommtype == PETSC_SUBCOMM_INTERLACED) PetscCall(PetscSubcommCreate_interlaced(psubcomm));
+  else SETERRQ(psubcomm->parent, PETSC_ERR_SUP, "PetscSubcommType %s is not supported yet", PetscSubcommTypes[subcommtype]);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

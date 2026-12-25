@@ -308,11 +308,8 @@ PetscErrorCode MySNESConvergedReasonView(SNES snes, PetscCtx ctx)
   PetscCall(SNESGetConvergedReasonString(snes, &strreason));
   PetscCall(PetscViewerASCIIPrintf(viewer, "Customized SNES converged reason view\n"));
   PetscCall(PetscViewerASCIIAddTab(viewer, 1));
-  if (reason > 0) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Converged due to %s\n", strreason));
-  } else if (reason <= 0) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Did not converge due to %s\n", strreason));
-  }
+  if (reason > 0) PetscCall(PetscViewerASCIIPrintf(viewer, "Converged due to %s\n", strreason));
+  else if (reason <= 0) PetscCall(PetscViewerASCIIPrintf(viewer, "Did not converge due to %s\n", strreason));
   PetscCall(PetscViewerASCIISubtractTab(viewer, 1));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -330,11 +327,8 @@ PetscErrorCode MyKSPConvergedReasonView(KSP ksp, PetscCtx ctx)
   PetscCall(PetscViewerASCIIAddTab(viewer, 2));
   PetscCall(PetscViewerASCIIPrintf(viewer, "Customized KSP converged reason view\n"));
   PetscCall(PetscViewerASCIIAddTab(viewer, 1));
-  if (reason > 0) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Converged due to %s\n", reasonstr));
-  } else if (reason <= 0) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Did not converge due to %s\n", reasonstr));
-  }
+  if (reason > 0) PetscCall(PetscViewerASCIIPrintf(viewer, "Converged due to %s\n", reasonstr));
+  else if (reason <= 0) PetscCall(PetscViewerASCIIPrintf(viewer, "Did not converge due to %s\n", reasonstr));
   PetscCall(PetscViewerASCIISubtractTab(viewer, 3));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

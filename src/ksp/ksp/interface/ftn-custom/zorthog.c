@@ -25,11 +25,9 @@ static PetscErrorCode ourorthog(KSP ksp, Vec V[], PetscInt n, Vec x, PetscScalar
 
 PETSC_EXTERN void ksporthogonalizationset_(KSP *ksp, void (*orthog)(KSP *, Vec *, PetscInt *, Vec *, PetscScalar *, PetscErrorCode *), PetscErrorCode *ierr)
 {
-  if (orthog == ksporthogonalizationmodifiedgramschmidt_) {
-    *ierr = KSPOrthogonalizationSet(*ksp, KSPOrthogonalizationModifiedGramSchmidt);
-  } else if (orthog == ksporthogonalizationclassicalgramschmidt_) {
-    *ierr = KSPOrthogonalizationSet(*ksp, KSPOrthogonalizationClassicalGramSchmidt);
-  } else {
+  if (orthog == ksporthogonalizationmodifiedgramschmidt_) *ierr = KSPOrthogonalizationSet(*ksp, KSPOrthogonalizationModifiedGramSchmidt);
+  else if (orthog == ksporthogonalizationclassicalgramschmidt_) *ierr = KSPOrthogonalizationSet(*ksp, KSPOrthogonalizationClassicalGramSchmidt);
+  else {
     *ierr = PetscObjectSetFortranCallback((PetscObject)*ksp, PETSC_FORTRAN_CALLBACK_CLASS, &_cb.orthog, (PetscFortranCallbackFn *)orthog, NULL);
     if (*ierr) return;
     *ierr = KSPOrthogonalizationSet(*ksp, ourorthog);

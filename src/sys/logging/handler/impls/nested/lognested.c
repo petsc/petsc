@@ -37,9 +37,7 @@ static PetscErrorCode PetscLogEventGetNestedEvent(PetscLogHandler h, PetscLogEve
     PetscCall(PetscLogStateEventRegister(nested->state, name, event_info.classid, nested_event));
     PetscCall(PetscLogStateEventSetCollective(nested->state, *nested_event, event_info.collective));
     PetscCall(PetscNestedHashIterSet(nested->pair_map, iter, *nested_event));
-  } else {
-    PetscCall(PetscNestedHashIterGet(nested->pair_map, iter, nested_event));
-  }
+  } else PetscCall(PetscNestedHashIterGet(nested->pair_map, iter, nested_event));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -68,15 +66,11 @@ static PetscErrorCode PetscLogStageGetNestedEvent(PetscLogHandler h, PetscLogSta
       PetscCall(PetscLogStateEventGetInfo(nested->state, key.root, &nested_event_info));
       PetscCall(PetscSNPrintf(name, sizeof(name) - 1, "%s;%s", nested_event_info.name, stage_info.name));
       collective = nested_event_info.collective;
-    } else {
-      PetscCall(PetscSNPrintf(name, sizeof(name) - 1, "%s", stage_info.name));
-    }
+    } else PetscCall(PetscSNPrintf(name, sizeof(name) - 1, "%s", stage_info.name));
     PetscCall(PetscLogStateEventRegister(nested->state, name, nested->nested_stage_id, nested_event));
     PetscCall(PetscLogStateEventSetCollective(nested->state, *nested_event, collective));
     PetscCall(PetscNestedHashIterSet(nested->pair_map, iter, *nested_event));
-  } else {
-    PetscCall(PetscNestedHashIterGet(nested->pair_map, iter, nested_event));
-  }
+  } else PetscCall(PetscNestedHashIterGet(nested->pair_map, iter, nested_event));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -303,9 +297,7 @@ static PetscErrorCode PetscLogNestedEventNodesOrderDepthFirst(PetscInt num_nodes
       *num_descendants += 1 + num_this_descendants;
       start_loc += 1 + num_this_descendants;
       node = start_loc;
-    } else {
-      node++;
-    }
+    } else node++;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -373,9 +365,7 @@ static PetscErrorCode PetscLogNestedCreatePerfNodes(MPI_Comm comm, PetscLogHandl
 
       PetscCall(PetscLogHandlerGetEventPerfInfo(nested->handler, 0, event_id, &event_info));
       perf[tree_node] = *event_info;
-    } else {
-      PetscCall(PetscArrayzero(&perf[tree_node], 1));
-    }
+    } else PetscCall(PetscArrayzero(&perf[tree_node], 1));
   }
   *tree_p = tree;
   *perf_p = perf;
@@ -401,11 +391,9 @@ static PetscErrorCode PetscLogHandlerView_Nested(PetscLogHandler handler, PetscV
   tree.perf          = perf;
   tree.nodes         = nodes;
   PetscCall(PetscViewerGetFormat(viewer, &format));
-  if (format == PETSC_VIEWER_ASCII_XML) {
-    PetscCall(PetscLogHandlerView_Nested_XML(nested, &tree, viewer));
-  } else if (format == PETSC_VIEWER_ASCII_FLAMEGRAPH) {
-    PetscCall(PetscLogHandlerView_Nested_Flamegraph(nested, &tree, viewer));
-  } else SETERRQ(comm, PETSC_ERR_ARG_INCOMP, "No nested viewer for this format");
+  if (format == PETSC_VIEWER_ASCII_XML) PetscCall(PetscLogHandlerView_Nested_XML(nested, &tree, viewer));
+  else if (format == PETSC_VIEWER_ASCII_FLAMEGRAPH) PetscCall(PetscLogHandlerView_Nested_Flamegraph(nested, &tree, viewer));
+  else SETERRQ(comm, PETSC_ERR_ARG_INCOMP, "No nested viewer for this format");
   PetscCall(PetscLogGlobalNamesDestroy(&global_events));
   PetscCall(PetscFree(tree.nodes));
   PetscCall(PetscFree(tree.perf));

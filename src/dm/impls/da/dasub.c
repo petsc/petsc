@@ -286,9 +286,8 @@ PetscErrorCode DMDAGetProcessorSubsets(DM da, DMDirection dir, MPI_Comm *subcomm
   } else if (dir == DM_Y) {
     PetscCheck(da->dim != 1, comm, PETSC_ERR_ARG_OUTOFRANGE, "DM_Y invalid for DMDA dim = 1");
     firstPoint = ys;
-  } else if (dir == DM_X) {
-    firstPoint = xs;
-  } else SETERRQ(comm, PETSC_ERR_ARG_OUTOFRANGE, "Invalid direction");
+  } else if (dir == DM_X) firstPoint = xs;
+  else SETERRQ(comm, PETSC_ERR_ARG_OUTOFRANGE, "Invalid direction");
 
   PetscCall(PetscMalloc2(size, &firstPoints, size, &subgroupRanks));
   PetscCallMPI(MPI_Allgather(&firstPoint, 1, MPIU_INT, firstPoints, 1, MPIU_INT, comm));

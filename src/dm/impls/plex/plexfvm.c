@@ -131,9 +131,8 @@ PetscErrorCode DMPlexReconstructGradients_Internal(DM dm, PetscFV fvm, PetscInt 
       /* Limiter will be minimum value over all neighbors */
       for (d = 0; d < dof; ++d) cellPhi[d] = PETSC_MAX_REAL;
       for (f = 0; f < coneSize; ++f) PetscCall(DMPlexApplyLimiter_Internal(dm, dmCell, lim, dim, dof, cell, nFields > 1 ? field : -1, faces[f], fStart, fEnd, cellPhi, x, cellgeom, cg, cx, cgrad));
-    } else {
+    } else
       for (d = 0; d < dof; ++d) cellPhi[d] = 1.0;
-    }
     /* Apply limiter to gradient */
     for (pd = 0; pd < dof; ++pd) /* Scalar limiter applied to each component separately */
       for (d = 0; d < dim; ++d) cgrad[pd * dim + d] *= cellPhi[pd];

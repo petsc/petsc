@@ -190,9 +190,7 @@ int main(int argc, char **argv)
       PetscCall(TSSetTimeStep(ts, 0.03125));
       PetscCall(TSSolve(ts, U));
     }
-  } else {
-    PetscCall(TSSolve(ts, U));
-  }
+  } else PetscCall(TSSolve(ts, U));
   PetscCall(TSGetSolveTime(ts, &ftime));
   PetscCall(TSGetStepNumber(ts, &steps));
 

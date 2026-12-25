@@ -635,11 +635,8 @@ public:
 
       if (PetscUnlikely(cerr != cupmErrorNotReady)) PetscCallCUPM(cerr);
     }
-    if (use_async || stream != nullptr || (kind != cupmMemcpyDeviceToHost)) {
-      PetscCallCUPM(cupmMemcpyAsync(dest, src, size, kind, stream));
-    } else {
-      PetscCallCUPM(cupmMemcpy(dest, src, size, kind));
-    }
+    if (use_async || stream != nullptr || (kind != cupmMemcpyDeviceToHost)) PetscCallCUPM(cupmMemcpyAsync(dest, src, size, kind, stream));
+    else PetscCallCUPM(cupmMemcpy(dest, src, size, kind));
     PetscCall(PetscLogCUPMMemcpyTransfer(kind, size));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -669,11 +666,8 @@ public:
     }
     PetscCheck(dest != nullptr, PETSC_COMM_SELF, PETSC_ERR_POINTER, "Trying to copy to a NULL pointer");
     PetscCheck(src != nullptr, PETSC_COMM_SELF, PETSC_ERR_POINTER, "Trying to copy from a NULL pointer");
-    if (stream != nullptr || (kind != cupmMemcpyDeviceToHost)) {
-      PetscCallCUPM(cupmMemcpy2DAsync(dest, dest_pitch_bytes, src, src_pitch_bytes, width_bytes, height, kind, stream));
-    } else {
-      PetscCallCUPM(cupmMemcpy2D(dest, dest_pitch_bytes, src, src_pitch_bytes, width_bytes, height, kind));
-    }
+    if (stream != nullptr || (kind != cupmMemcpyDeviceToHost)) PetscCallCUPM(cupmMemcpy2DAsync(dest, dest_pitch_bytes, src, src_pitch_bytes, width_bytes, height, kind, stream));
+    else PetscCallCUPM(cupmMemcpy2D(dest, dest_pitch_bytes, src, src_pitch_bytes, width_bytes, height, kind));
     PetscCall(PetscLogCUPMMemcpyTransfer(kind, size));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -696,11 +690,8 @@ public:
       const auto bytes = n * sizeof(M);
 
       PetscCheck(ptr != nullptr, PETSC_COMM_SELF, PETSC_ERR_POINTER, "Trying to memset a NULL pointer with size %zu != 0", n);
-      if (stream != nullptr || use_async) {
-        PetscCallCUPM(cupmMemsetAsync(ptr, value, bytes, stream));
-      } else {
-        PetscCallCUPM(cupmMemset(ptr, value, bytes));
-      }
+      if (stream != nullptr || use_async) PetscCallCUPM(cupmMemsetAsync(ptr, value, bytes, stream));
+      else PetscCallCUPM(cupmMemset(ptr, value, bytes));
     }
     PetscFunctionReturn(PETSC_SUCCESS);
   }
@@ -728,11 +719,8 @@ public:
       PetscFunctionReturn(PETSC_SUCCESS);
     }
     PetscAssert(ptr != nullptr, PETSC_COMM_SELF, PETSC_ERR_POINTER, "Trying to memset a NULL pointer with size %zu != 0", size);
-    if (stream != nullptr) {
-      PetscCallCUPM(cupmMemset2DAsync(ptr, pitch_bytes, value, width_bytes, height, stream));
-    } else {
-      PetscCallCUPM(cupmMemset2D(ptr, pitch_bytes, value, width_bytes, height));
-    }
+    if (stream != nullptr) PetscCallCUPM(cupmMemset2DAsync(ptr, pitch_bytes, value, width_bytes, height, stream));
+    else PetscCallCUPM(cupmMemset2D(ptr, pitch_bytes, value, width_bytes, height));
     PetscFunctionReturn(PETSC_SUCCESS);
   }
 

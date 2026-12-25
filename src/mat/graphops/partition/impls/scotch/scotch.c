@@ -332,9 +332,8 @@ static PetscErrorCode MatPartitioningApply_PTScotch_Private(MatPartitioning part
       }
       for (i = 0; i < nparts; i++) {
         deltval = PetscAbsReal(vwgttab[i] - PetscFloorReal(vwgttab[i] + 0.5));
-        if (deltval > 0.01) {
+        if (deltval > 0.01)
           for (j = 0; j < nparts; j++) vwgttab[j] /= deltval;
-        }
       }
       for (i = 0; i < nparts; i++) velotab[i] = (PetscInt)(vwgttab[i] + 0.5);
       PetscCall(PetscFree(vwgttab));
@@ -358,17 +357,12 @@ static PetscErrorCode MatPartitioningApply_PTScotch_Private(MatPartitioning part
     }
     PetscCall(PetscFree(locals));
     PetscCall(ISCreateGeneral(pcomm, bs * mat->rmap->n, newlocals, PETSC_OWN_POINTER, partitioning));
-  } else {
-    PetscCall(ISCreateGeneral(pcomm, mat->rmap->n, locals, PETSC_OWN_POINTER, partitioning));
-  }
+  } else PetscCall(ISCreateGeneral(pcomm, mat->rmap->n, locals, PETSC_OWN_POINTER, partitioning));
   if (useND == PETSC_TRUE) {
     IS ndis;
 
-    if (bs > 1) {
-      PetscCall(ISCreateBlock(pcomm, bs, mat->rmap->n, NDorder, PETSC_OWN_POINTER, &ndis));
-    } else {
-      PetscCall(ISCreateGeneral(pcomm, mat->rmap->n, NDorder, PETSC_OWN_POINTER, &ndis));
-    }
+    if (bs > 1) PetscCall(ISCreateBlock(pcomm, bs, mat->rmap->n, NDorder, PETSC_OWN_POINTER, &ndis));
+    else PetscCall(ISCreateGeneral(pcomm, mat->rmap->n, NDorder, PETSC_OWN_POINTER, &ndis));
     PetscCall(ISSetPermutation(ndis));
     PetscCall(PetscObjectCompose((PetscObject)*partitioning, "_petsc_matpartitioning_ndorder", (PetscObject)ndis));
     PetscCall(ISDestroy(&ndis));

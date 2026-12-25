@@ -110,9 +110,7 @@ static PetscErrorCode SNESLineSearchApply_BT(SNESLineSearch linesearch)
   if (objective != NULL) {
     PetscCall(SNESComputeObjective(snes, X, &f));
     SNESLineSearchCheckObjectiveDomainError(snes, f);
-  } else {
-    f = 0.5 * PetscSqr(fnorm);
-  }
+  } else f = 0.5 * PetscSqr(fnorm);
 
   /* compute the initial slope */
   if (objective != NULL) {
@@ -143,9 +141,7 @@ static PetscErrorCode SNESLineSearchApply_BT(SNESLineSearch linesearch)
       if (linesearch->ops->vinorm != NULL) {
         gnorm = fnorm;
         PetscCall((*linesearch->ops->vinorm)(snes, G, W, &gnorm));
-      } else {
-        PetscCall(VecNorm(G, NORM_2, &gnorm));
-      }
+      } else PetscCall(VecNorm(G, NORM_2, &gnorm));
       g = 0.5 * PetscSqr(gnorm);
     }
     PetscCall(SNESLineSearchMonitor(linesearch));
@@ -164,11 +160,8 @@ static PetscErrorCode SNESLineSearchApply_BT(SNESLineSearch linesearch)
   if (g <= f + lambda * alpha * initslope) { /* Sufficient reduction or step tolerance convergence */
     if (monitor != NULL) {
       PetscCall(PetscViewerASCIIAddTab(monitor, ((PetscObject)linesearch)->tablevel));
-      if (objective == NULL) {
-        PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: Using full step: fnorm %14.12e gnorm %14.12e\n", (double)fnorm, (double)gnorm));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: Using full step: old obj %14.12e new obj %14.12e\n", (double)f, (double)g));
-      }
+      if (objective == NULL) PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: Using full step: fnorm %14.12e gnorm %14.12e\n", (double)fnorm, (double)gnorm));
+      else PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: Using full step: old obj %14.12e new obj %14.12e\n", (double)f, (double)g));
       PetscCall(PetscViewerASCIISubtractTab(monitor, ((PetscObject)linesearch)->tablevel));
     }
   } else {
@@ -207,9 +200,7 @@ static PetscErrorCode SNESLineSearchApply_BT(SNESLineSearch linesearch)
         if (linesearch->ops->vinorm != NULL) {
           gnorm = fnorm;
           PetscCall((*linesearch->ops->vinorm)(snes, G, W, &gnorm));
-        } else {
-          PetscCall(VecNorm(G, NORM_2, &gnorm));
-        }
+        } else PetscCall(VecNorm(G, NORM_2, &gnorm));
         SNESLineSearchCheckFunctionDomainError(snes, linesearch, gnorm);
         g = 0.5 * PetscSqr(gnorm);
       }
@@ -220,11 +211,8 @@ static PetscErrorCode SNESLineSearchApply_BT(SNESLineSearch linesearch)
       }
       if (monitor != NULL) {
         PetscCall(PetscViewerASCIIAddTab(monitor, ((PetscObject)linesearch)->tablevel));
-        if (objective == NULL) {
-          PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: gnorm after quadratic fit %14.12e\n", (double)gnorm));
-        } else {
-          PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: obj after quadratic fit %14.12e\n", (double)g));
-        }
+        if (objective == NULL) PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: gnorm after quadratic fit %14.12e\n", (double)gnorm));
+        else PetscCall(PetscViewerASCIIPrintf(monitor, "    Line search: obj after quadratic fit %14.12e\n", (double)g));
         PetscCall(PetscViewerASCIISubtractTab(monitor, ((PetscObject)linesearch)->tablevel));
       }
     }
@@ -260,11 +248,9 @@ static PetscErrorCode SNESLineSearchApply_BT(SNESLineSearch linesearch)
           if (d < 0.0) d = 0.0;
           if (a == 0.0) lambdatemp = -initslope / (2.0 * b);
           else lambdatemp = (-b + PetscSqrtReal(d)) / (3.0 * a);
-        } else if (linesearch->order == SNES_LINESEARCH_ORDER_QUADRATIC) {
-          lambdatemp = -initslope * PetscSqr(lambda) / (2.0 * (g - f - lambda * initslope));
-        } else if (linesearch->order == SNES_LINESEARCH_ORDER_LINEAR) { /* Just backtrack */
-          lambdatemp = .5 * lambda;
-        } else SETERRQ(PetscObjectComm((PetscObject)linesearch), PETSC_ERR_SUP, "Line search order %" PetscInt_FMT " for type bt", linesearch->order);
+        } else if (linesearch->order == SNES_LINESEARCH_ORDER_QUADRATIC) lambdatemp = -initslope * PetscSqr(lambda) / (2.0 * (g - f - lambda * initslope));
+        else if (linesearch->order == SNES_LINESEARCH_ORDER_LINEAR) /* Just backtrack */ lambdatemp = .5 * lambda;
+        else SETERRQ(PetscObjectComm((PetscObject)linesearch), PETSC_ERR_SUP, "Line search order %" PetscInt_FMT " for type bt", linesearch->order);
         lambdaprev = lambda;
         gprev      = g;
 
@@ -286,9 +272,7 @@ static PetscErrorCode SNESLineSearchApply_BT(SNESLineSearch linesearch)
           if (linesearch->ops->vinorm != NULL) {
             gnorm = fnorm;
             PetscCall((*linesearch->ops->vinorm)(snes, G, W, &gnorm));
-          } else {
-            PetscCall(VecNorm(G, NORM_2, &gnorm));
-          }
+          } else PetscCall(VecNorm(G, NORM_2, &gnorm));
           SNESLineSearchCheckFunctionDomainError(snes, linesearch, gnorm);
           g = 0.5 * PetscSqr(gnorm);
         }
@@ -330,9 +314,7 @@ static PetscErrorCode SNESLineSearchApply_BT(SNESLineSearch linesearch)
     if (linesearch->ops->vinorm != NULL) {
       gnorm = fnorm;
       PetscCall((*linesearch->ops->vinorm)(snes, G, W, &gnorm));
-    } else {
-      PetscCall(VecNorm(G, NORM_2, &gnorm));
-    }
+    } else PetscCall(VecNorm(G, NORM_2, &gnorm));
     SNESLineSearchCheckFunctionDomainError(snes, linesearch, gnorm);
     PetscCall(VecNorm(Y, NORM_2, &ynorm));
   }
@@ -353,11 +335,8 @@ static PetscErrorCode SNESLineSearchView_BT(SNESLineSearch linesearch, PetscView
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   if (isascii == PETSC_TRUE) {
-    if (linesearch->order == SNES_LINESEARCH_ORDER_CUBIC) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  interpolation: cubic\n"));
-    } else if (linesearch->order == SNES_LINESEARCH_ORDER_QUADRATIC) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  interpolation: quadratic\n"));
-    }
+    if (linesearch->order == SNES_LINESEARCH_ORDER_CUBIC) PetscCall(PetscViewerASCIIPrintf(viewer, "  interpolation: cubic\n"));
+    else if (linesearch->order == SNES_LINESEARCH_ORDER_QUADRATIC) PetscCall(PetscViewerASCIIPrintf(viewer, "  interpolation: quadratic\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  alpha=%e\n", (double)bt->alpha));
   }
   PetscFunctionReturn(PETSC_SUCCESS);

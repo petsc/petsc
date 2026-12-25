@@ -107,26 +107,19 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-dim", &dim, NULL));
 
   /* Create distributed array and get vectors */
-  if (dim == 1) {
-    PetscCall(DMDACreate1d(PETSC_COMM_WORLD, bx, M, 1, 1, NULL, &dac));
-  } else if (dim == 2) {
-    PetscCall(DMDACreate2d(PETSC_COMM_WORLD, bx, by, stype, M, N, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &dac));
-  } else if (dim == 3) {
-    PetscCall(DMDACreate3d(PETSC_COMM_WORLD, bx, by, bz, stype, M, N, P, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, NULL, &dac));
-  } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "dim must be 1,2, or 3");
+  if (dim == 1) PetscCall(DMDACreate1d(PETSC_COMM_WORLD, bx, M, 1, 1, NULL, &dac));
+  else if (dim == 2) PetscCall(DMDACreate2d(PETSC_COMM_WORLD, bx, by, stype, M, N, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &dac));
+  else if (dim == 3) PetscCall(DMDACreate3d(PETSC_COMM_WORLD, bx, by, bz, stype, M, N, P, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, NULL, &dac));
+  else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "dim must be 1,2, or 3");
   PetscCall(DMSetFromOptions(dac));
   PetscCall(DMSetUp(dac));
 
   PetscCall(DMRefine(dac, PETSC_COMM_WORLD, &daf));
 
   PetscCall(DMDASetUniformCoordinates(dac, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0));
-  if (dim == 1) {
-    PetscCall(SetCoordinates1d(daf));
-  } else if (dim == 2) {
-    PetscCall(SetCoordinates2d(daf));
-  } else if (dim == 3) {
-    PetscCall(SetCoordinates3d(daf));
-  }
+  if (dim == 1) PetscCall(SetCoordinates1d(daf));
+  else if (dim == 2) PetscCall(SetCoordinates2d(daf));
+  else if (dim == 3) PetscCall(SetCoordinates3d(daf));
   PetscCall(DMCreateInterpolation(dac, daf, &A, NULL));
 
   /* Free memory */

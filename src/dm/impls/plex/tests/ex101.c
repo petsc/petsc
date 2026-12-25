@@ -28,9 +28,8 @@ PetscErrorCode CreateFEField(DM dm, PetscBool use_natural_fe, PetscInt num_comps
     PetscFE    fe;
     PetscSpace basis_space;
 
-    if (use_natural_fe == PETSC_TRUE) {
-      PetscCall(DMGetField(dm, 0, NULL, (PetscObject *)&fe));
-    } else {
+    if (use_natural_fe == PETSC_TRUE) PetscCall(DMGetField(dm, 0, NULL, (PetscObject *)&fe));
+    else {
       DM cdm;
       PetscCall(DMGetCoordinateDM(dm, &cdm));
       PetscCall(DMGetField(cdm, 0, NULL, (PetscObject *)&fe));

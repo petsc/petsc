@@ -39,9 +39,8 @@ static PetscErrorCode PetscSpaceDestroy_Polynomial(PetscSpace sp)
   PetscFunctionBegin;
   PetscCall(PetscObjectComposeFunction((PetscObject)sp, "PetscSpacePolynomialGetTensor_C", NULL));
   PetscCall(PetscObjectComposeFunction((PetscObject)sp, "PetscSpacePolynomialSetTensor_C", NULL));
-  if (poly->subspaces != NULL) {
+  if (poly->subspaces != NULL)
     for (PetscInt d = 0; d < sp->Nv; ++d) PetscCall(PetscSpaceDestroy(&poly->subspaces[d]));
-  }
   PetscCall(PetscFree(poly->subspaces));
   PetscCall(PetscFree(poly));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -146,23 +145,16 @@ static PetscErrorCode PetscSpaceEvaluate_Polynomial(PetscSpace sp, PetscInt npoi
   }
   PetscCheck(poly->tensor == PETSC_FALSE && sp->Nc == 1, PETSC_COMM_SELF, PETSC_ERR_PLIB, "tensor and multicomponent spaces should have been converted");
   PetscCall(PetscDTBinomialInt(dim + sp->degree, dim, &Nb));
-  if (H != NULL) {
-    jet = 2;
-  } else if (D != NULL) {
-    jet = 1;
-  } else {
-    jet = 0;
-  }
+  if (H != NULL) jet = 2;
+  else if (D != NULL) jet = 1;
+  else jet = 0;
   PetscCall(PetscDTBinomialInt(dim + jet, dim, &Njet));
   PetscCall(DMGetWorkArray(dm, Nb * Njet * npoints, MPIU_REAL, &pScalar));
   // Why are we handling the case degree == 1 specially?  Because we don't want numerical noise when we evaluate hat
   // functions at the vertices of a simplex, which happens when we invert the Vandermonde matrix of the PKD basis.
   // We don't make any promise about which basis is used.
-  if (sp->degree == 1) {
-    PetscCall(CoordinateBasis(dim, npoints, points, jet, Njet, pScalar));
-  } else {
-    PetscCall(PetscDTPKDEvalJet(dim, npoints, points, sp->degree, jet, pScalar));
-  }
+  if (sp->degree == 1) PetscCall(CoordinateBasis(dim, npoints, points, jet, Njet, pScalar));
+  else PetscCall(PetscDTPKDEvalJet(dim, npoints, points, sp->degree, jet, pScalar));
   if (B != NULL) {
     PetscInt p_strl = Nb;
     PetscInt b_strl = 1;
@@ -328,9 +320,7 @@ static PetscErrorCode PetscSpaceGetHeightSubspace_Polynomial(PetscSpace sp, Pets
       poly->subspaces[height - 1] = sub;
     }
     *subsp = poly->subspaces[height - 1];
-  } else {
-    *subsp = NULL;
-  }
+  } else *subsp = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

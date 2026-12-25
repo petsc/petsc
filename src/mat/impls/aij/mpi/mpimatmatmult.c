@@ -1251,13 +1251,10 @@ static void Merge3SortedArrays(PetscInt size1, PetscInt *in1, PetscInt size2, Pe
 
   /* Traverse all three arrays */
   while (i < size1 && j < size2 && k < size3) {
-    if (in1[i] < in2[j] && in1[i] < in3[k]) {
-      out[l++] = in1[i++];
-    } else if (in2[j] < in1[i] && in2[j] < in3[k]) {
-      out[l++] = in2[j++];
-    } else if (in3[k] < in1[i] && in3[k] < in2[j]) {
-      out[l++] = in3[k++];
-    } else if (in1[i] == in2[j] && in1[i] < in3[k]) {
+    if (in1[i] < in2[j] && in1[i] < in3[k]) out[l++] = in1[i++];
+    else if (in2[j] < in1[i] && in2[j] < in3[k]) out[l++] = in2[j++];
+    else if (in3[k] < in1[i] && in3[k] < in2[j]) out[l++] = in3[k++];
+    else if (in1[i] == in2[j] && in1[i] < in3[k]) {
       out[l++] = in1[i];
       i++, j++;
     } else if (in1[i] == in3[k] && in1[i] < in2[j]) {
@@ -1274,33 +1271,27 @@ static void Merge3SortedArrays(PetscInt size1, PetscInt *in1, PetscInt size2, Pe
 
   /* Traverse two remaining arrays */
   while (i < size1 && j < size2) {
-    if (in1[i] < in2[j]) {
-      out[l++] = in1[i++];
-    } else if (in1[i] > in2[j]) {
-      out[l++] = in2[j++];
-    } else {
+    if (in1[i] < in2[j]) out[l++] = in1[i++];
+    else if (in1[i] > in2[j]) out[l++] = in2[j++];
+    else {
       out[l++] = in1[i];
       i++, j++;
     }
   }
 
   while (i < size1 && k < size3) {
-    if (in1[i] < in3[k]) {
-      out[l++] = in1[i++];
-    } else if (in1[i] > in3[k]) {
-      out[l++] = in3[k++];
-    } else {
+    if (in1[i] < in3[k]) out[l++] = in1[i++];
+    else if (in1[i] > in3[k]) out[l++] = in3[k++];
+    else {
       out[l++] = in1[i];
       i++, k++;
     }
   }
 
   while (k < size3 && j < size2) {
-    if (in3[k] < in2[j]) {
-      out[l++] = in3[k++];
-    } else if (in3[k] > in2[j]) {
-      out[l++] = in2[j++];
-    } else {
+    if (in3[k] < in2[j]) out[l++] = in3[k++];
+    else if (in3[k] > in2[j]) out[l++] = in2[j++];
+    else {
       out[l++] = in3[k];
       k++, j++;
     }

@@ -100,11 +100,8 @@ static PetscErrorCode SNESSetFromOptions_NCG(SNES snes, PetscOptionItems PetscOp
   if (snes->linesearch == NULL) {
     PetscCall(SNESGetLineSearch(snes, &linesearch));
     if (((PetscObject)linesearch)->type_name == NULL) {
-      if (snes->npc == NULL) {
-        PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHCP));
-      } else {
-        PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHSECANT));
-      }
+      if (snes->npc == NULL) PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHCP));
+      else PetscCall(SNESLineSearchSetType(linesearch, SNESLINESEARCHSECANT));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -293,9 +290,7 @@ static PetscErrorCode SNESSolve_NCG(SNES snes)
           PetscFunctionReturn(PETSC_SUCCESS);
         }
       }
-    } else {
-      PetscCall(VecCopy(F, dX));
-    }
+    } else PetscCall(VecCopy(F, dX));
 
     /* compute the conjugate direction lX = dX + beta*lX with beta = ((dX, dX) / (dX_old, dX_old) (Fletcher-Reeves update)*/
     switch (ncg->type) {

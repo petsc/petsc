@@ -282,11 +282,8 @@ PetscErrorCode TSAdaptView(TSAdapt adapt, PetscViewer viewer)
       PetscCall(PetscViewerASCIIPrintf(viewer, "  maximum solution absolute value to be ignored %g\n", (double)adapt->ignore_max));
     }
     if (isglee == PETSC_TRUE) {
-      if (adapt->glee_use_local == PETSC_TRUE) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "  GLEE uses local error control\n"));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "  GLEE uses global error control\n"));
-      }
+      if (adapt->glee_use_local == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  GLEE uses local error control\n"));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "  GLEE uses global error control\n"));
     }
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscTryTypeMethod(adapt, view, viewer);
@@ -374,9 +371,7 @@ PetscErrorCode TSAdaptSetMonitor(TSAdapt adapt, PetscBool flg)
   PetscValidLogicalCollectiveBool(adapt, flg, 2);
   if (flg == PETSC_TRUE) {
     if (adapt->monitor == NULL) PetscCall(PetscViewerASCIIOpen(PetscObjectComm((PetscObject)adapt), "stdout", &adapt->monitor));
-  } else {
-    PetscCall(PetscViewerDestroy(&adapt->monitor));
-  }
+  } else PetscCall(PetscViewerDestroy(&adapt->monitor));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1139,9 +1134,7 @@ reject_stage:
     PetscCall(TSSetTimeStep(ts, new_dt));
     adapt->timestepjustdecreased += adapt->timestepjustdecreased_delay;
     if (adapt->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(adapt->monitor, ", retrying with dt=%-10.3e\n", (double)new_dt));
-  } else if (adapt->monitor != NULL) {
-    PetscCall(PetscViewerASCIIPrintf(adapt->monitor, "\n"));
-  }
+  } else if (adapt->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(adapt->monitor, "\n"));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

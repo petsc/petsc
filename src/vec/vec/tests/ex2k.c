@@ -104,9 +104,7 @@ int main(int argc, char **argv)
         // Read N y vectors and x vector of size M, and then write vals[] of size N
         PetscLogDouble bytes = (M * (N + 1.0) + N) * sizeof(PetscScalar);
         fom                  = (bytes / times[j]) * 1e-3;
-      } else {
-        fom = times[j];
-      }
+      } else fom = times[j];
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%12.1f ", fom));
     }
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\n"));

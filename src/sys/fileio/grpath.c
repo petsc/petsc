@@ -89,9 +89,7 @@ PetscErrorCode PetscGetRealPath(const char path[], char rpath[])
       PetscCall(PetscStrlen(tmp1, &len1));
       PetscCall(PetscStrlen(tmp2, &len2));
       N = len1 - len2;
-    } else {
-      PetscCall(PetscStrlen(tmp1, &N));
-    }
+    } else PetscCall(PetscStrlen(tmp1, &N));
   }
   #endif
   PetscCall(PetscStrncpy(rpath, path, PETSC_MAX_PATH_LEN)); /* assuming adequate buffer */

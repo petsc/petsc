@@ -121,13 +121,9 @@ static PetscErrorCode IFunction(TS ts, PetscReal t, Vec U, Vec Udot, Vec F, Pets
   PetscCall(DMDAVecGetArray(da, F, &f));
 
   for (i = xs; i < xs + xm; i++) {
-    if (i == 0) {
-      f[i] = u[i];
-    } else if (i == M - 1) {
-      f[i] = (u[i] - u[i - 1]) / h;
-    } else {
-      f[i] = (u[i + 1] - 2 * u[i] + u[i - 1]) / h2 + app->sw[i - xs] * (-app->A * u[i]) - udot[i];
-    }
+    if (i == 0) f[i] = u[i];
+    else if (i == M - 1) f[i] = (u[i] - u[i - 1]) / h;
+    else f[i] = (u[i + 1] - 2 * u[i] + u[i - 1]) / h2 + app->sw[i - xs] * (-app->A * u[i]) - udot[i];
   }
 
   PetscCall(DMDAVecRestoreArrayRead(da, Udot, &udot));

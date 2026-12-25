@@ -148,9 +148,8 @@ int main(int argc, char **argv)
       } else {
         mkl = PETSC_FALSE;
         PetscCall(PetscStrstr(type[i], "maij", &tmp));
-        if (tmp == NULL) {
-          PetscCall(MatConvert(E, type[i], convert == PETSC_TRUE ? MAT_INITIAL_MATRIX : MAT_INPLACE_MATRIX, &A));
-        } else {
+        if (tmp == NULL) PetscCall(MatConvert(E, type[i], convert == PETSC_TRUE ? MAT_INITIAL_MATRIX : MAT_INPLACE_MATRIX, &A));
+        else {
           PetscCall(MatConvert(E, MATAIJ, convert == PETSC_TRUE ? MAT_INITIAL_MATRIX : MAT_INPLACE_MATRIX, &A));
           maij = PETSC_TRUE;
         }

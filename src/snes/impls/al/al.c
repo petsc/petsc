@@ -333,11 +333,8 @@ static PetscErrorCode SNESSolve_NEWTONAL(SNES snes)
 
   /* Register citations */
   PetscCall(PetscCitationsRegister(SNESCitation, &SNEScite));
-  if (data->correction_type == SNES_NEWTONAL_CORRECTION_EXACT) {
-    PetscCall(PetscCitationsRegister(NewtonALExactCitation, &NewtonALExactCitationSet));
-  } else if (data->correction_type == SNES_NEWTONAL_CORRECTION_NORMAL) {
-    PetscCall(PetscCitationsRegister(NewtonALNormalCitation, &NewtonALNormalCitationSet));
-  }
+  if (data->correction_type == SNES_NEWTONAL_CORRECTION_EXACT) PetscCall(PetscCitationsRegister(NewtonALExactCitation, &NewtonALExactCitationSet));
+  else if (data->correction_type == SNES_NEWTONAL_CORRECTION_NORMAL) PetscCall(PetscCitationsRegister(NewtonALNormalCitation, &NewtonALNormalCitationSet));
 
   data->copied_rhs             = PETSC_FALSE;
   data->lambda_update          = 0.0;
@@ -561,14 +558,11 @@ static PetscErrorCode SNESSolve_NEWTONAL(SNES snes)
       if (snes->reason) break;
     }
     if (snes->reason < 0) break;
-    if (data->lambda >= data->lambda_max) {
-      break;
-    } else if (maxincs > 0 && i == maxincs - 1) {
+    if (data->lambda >= data->lambda_max) break;
+    else if (maxincs > 0 && i == maxincs - 1) {
       snes->reason = SNES_DIVERGED_MAX_IT;
       break;
-    } else {
-      snes->reason = SNES_CONVERGED_ITERATING;
-    }
+    } else snes->reason = SNES_CONVERGED_ITERATING;
   }
   /* Reset RHS vector, if changed */
   if (data->copied_rhs == PETSC_TRUE) {

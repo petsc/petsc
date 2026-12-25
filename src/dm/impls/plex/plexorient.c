@@ -75,9 +75,7 @@ static PetscInt GetPointIndex(PetscInt point, PetscInt pStart, PetscInt pEnd, co
 
     PetscCallAbort(PETSC_COMM_SELF, PetscFindInt(point, pEnd - pStart, points, &loc));
     if (loc >= 0) return loc;
-  } else {
-    if (point >= pStart && point < pEnd) return point - pStart;
-  }
+  } else if (point >= pStart && point < pEnd) return point - pStart;
   return -1;
 }
 
@@ -149,11 +147,8 @@ static PetscErrorCode DMPlexCheckFace_Internal(DM dm, PetscInt *faceFIFO, PetscI
   }
   PetscCheck(posB >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Face %" PetscInt_FMT " could not be located in cell %" PetscInt_FMT, face, supp[indS[1]]);
 
-  if (dim == 1) {
-    mismatch = posA == posB;
-  } else {
-    mismatch = coneOA[posA] == coneOB[posB];
-  }
+  if (dim == 1) mismatch = posA == posB;
+  else mismatch = coneOA[posA] == coneOB[posB];
 
   if (mismatch ^ (flippedA ^ flippedB)) {
     PetscCheck(!seenA || !seenB, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Previously seen cells %" PetscInt_FMT " and %" PetscInt_FMT " do not match: Fault mesh is non-orientable", supp[indS[0]], supp[indS[1]]);

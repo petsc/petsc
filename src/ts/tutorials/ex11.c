@@ -519,9 +519,8 @@ static PetscErrorCode PhysicsSolution_Euler(Model mod, PetscReal time, const Pet
       uu->r = 1.;
       uu->E = 1. / (gamma - 1.);
     }
-  } else if (eu->type == EULER_LINEAR_WAVE) {
-    initLinearWave(uu, gamma, x, mod->bounds[1] - mod->bounds[0]);
-  } else SETERRQ(mod->comm, PETSC_ERR_SUP, "Unknown type %d", eu->type);
+  } else if (eu->type == EULER_LINEAR_WAVE) initLinearWave(uu, gamma, x, mod->bounds[1] - mod->bounds[0]);
+  else SETERRQ(mod->comm, PETSC_ERR_SUP, "Unknown type %d", eu->type);
 
   /* set phys->maxspeed: (mod->maxspeed = phys->maxspeed) in main; */
   PetscCall(SpeedOfSound_PG(gamma, uu, &c));
@@ -1028,9 +1027,7 @@ static PetscErrorCode MonitorVTK(TS ts, PetscInt stepnum, PetscReal time, Vec X,
         char newline[] = "\n";
         PetscCall(PetscMemcpy(buffer, newline, sizeof(newline) - 1));
         p = buffer + sizeof(newline) - 1;
-      } else {
-        p = buffer;
-      }
+      } else p = buffer;
       PetscCall(PetscSNPrintfCount(p, sizeof(buffer) - (p - buffer), "%12s [%10.7g,%10.7g] int %10.7g", &countused, flink->name, (double)fmin[id], (double)fmax[id], (double)fintegral[id]));
       countused--;
       countused += p - buffer;
@@ -1192,9 +1189,7 @@ static PetscErrorCode adaptToleranceFVMSetUp(TS ts, PetscInt nstep, PetscReal ti
     tctx->adaptedDM = adaptedDM;
     PetscCall(PetscInfo(ts, "Step %" PetscInt_FMT " adapted mesh, marking %" PetscInt_FMT " cells for refinement, and %" PetscInt_FMT " cells for coarsening\n", nstep, nRefine, nCoarsen));
     *resize = PETSC_TRUE;
-  } else {
-    PetscCall(PetscInfo(ts, "Step %" PetscInt_FMT " no adaptation\n", nstep));
-  }
+  } else PetscCall(PetscInfo(ts, "Step %" PetscInt_FMT " no adaptation\n", nstep));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1362,9 +1357,8 @@ int main(int argc, char **argv)
           for (PetscInt j = 0; j < dimEmbed; j++) {
             coord[j] = mod->bounds[2 * j] + coord[j] * (mod->bounds[2 * j + 1] - mod->bounds[2 * j]);
             if (dim == 2 && cells[1] == 1 && j == 0 && skew == PETSC_TRUE) {
-              if (cells[0] == 2 && i == 8) {
-                coord[j] = .57735026918963; /* hack to get 60 deg skewed mesh */
-              } else if (cells[0] == 3) {
+              if (cells[0] == 2 && i == 8) coord[j] = .57735026918963; /* hack to get 60 deg skewed mesh */
+              else if (cells[0] == 3) {
                 if (i == 2 || i == 10) coord[j] = mod->bounds[1] / 4.;
                 else if (i == 4) coord[j] = mod->bounds[1] / 2.;
                 else if (i == 12) coord[j] = 1.57735026918963 * mod->bounds[1] / 2.;

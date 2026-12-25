@@ -44,9 +44,7 @@ static PetscErrorCode MatView_ScaLAPACK(Mat A, PetscViewer viewer)
       PetscCall(PetscViewerASCIIPrintf(viewer, "coordinates of process owning first row and column: (%d,%d)\n", (int)a->rsrc, (int)a->csrc));
       PetscCall(PetscViewerASCIIPrintf(viewer, "dimension of largest local matrix: %d x %d\n", (int)a->locr, (int)a->locc));
       PetscFunctionReturn(PETSC_SUCCESS);
-    } else if (format == PETSC_VIEWER_ASCII_FACTOR_INFO) {
-      PetscFunctionReturn(PETSC_SUCCESS);
-    }
+    } else if (format == PETSC_VIEWER_ASCII_FACTOR_INFO) PetscFunctionReturn(PETSC_SUCCESS);
   }
   /* convert to dense format and call MatView() */
   PetscCall(MatConvert(A, MATDENSE, MAT_INITIAL_MATRIX, &Adense));
@@ -761,9 +759,7 @@ static PetscErrorCode MatMatSolve_ScaLAPACK(Mat A, Mat B, Mat X)
     if (flg1 == PETSC_TRUE) PetscCall(MatCopy(B, X, SAME_NONZERO_PATTERN));
     else PetscCall(MatConvert(B, MATSCALAPACK, MAT_REUSE_MATRIX, &X));
     C = X;
-  } else {
-    PetscCall(MatConvert(B, MATSCALAPACK, MAT_INITIAL_MATRIX, &C));
-  }
+  } else PetscCall(MatConvert(B, MATSCALAPACK, MAT_INITIAL_MATRIX, &C));
   x = (Mat_ScaLAPACK *)C->data;
 
   switch (A->factortype) {
@@ -1584,9 +1580,8 @@ static PetscErrorCode MatStashScatterBegin_ScaLAPACK(Mat mat, MatStash *stash, P
     sp_val     = space->val;
     for (l = 0; l < space->local_used; l++) {
       j = owner[ii];
-      if (bs2 == 1) {
-        svalues[startv[j]] = sp_val[l];
-      } else {
+      if (bs2 == 1) svalues[startv[j]] = sp_val[l];
+      else {
         PetscScalar *buf1, *buf2;
         buf1 = svalues + bs2 * startv[j];
         buf2 = space->val + bs2 * l;

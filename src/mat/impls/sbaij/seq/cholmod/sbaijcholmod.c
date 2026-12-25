@@ -20,13 +20,9 @@ static Mat static_F;
 static void CholmodErrorHandler(int status, const char *file, int line, const char *message)
 {
   PetscFunctionBegin;
-  if (status > CHOLMOD_OK) {
-    PetscCallVoid(PetscInfo(static_F, "CHOLMOD warning %d at %s:%d: %s\n", status, file, line, message));
-  } else if (status == CHOLMOD_OK) { /* Documentation says this can happen, but why? */
-    PetscCallVoid(PetscInfo(static_F, "CHOLMOD OK at %s:%d: %s\n", file, line, message));
-  } else {
-    PetscCallVoid(PetscErrorPrintf("CHOLMOD error %d at %s:%d: %s\n", status, file, line, message));
-  }
+  if (status > CHOLMOD_OK) PetscCallVoid(PetscInfo(static_F, "CHOLMOD warning %d at %s:%d: %s\n", status, file, line, message));
+  else if (status == CHOLMOD_OK) PetscCallVoid(PetscInfo(static_F, "CHOLMOD OK at %s:%d: %s\n", file, line, message)); // Documentation says this can happen, but why?
+  else PetscCallVoid(PetscErrorPrintf("CHOLMOD error %d at %s:%d: %s\n", status, file, line, message));
   PetscFunctionReturnVoid();
 }
 

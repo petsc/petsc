@@ -207,11 +207,8 @@ int main(int argc, char **argv)
       infilename = user.outfile;
     }
 
-    if (user.heterogeneous == PETSC_TRUE) {
-      mycolor = (PetscMPIInt)(grank > user.ntimes - i);
-    } else {
-      mycolor = (PetscMPIInt)0;
-    }
+    if (user.heterogeneous == PETSC_TRUE) mycolor = (PetscMPIInt)(grank > user.ntimes - i);
+    else mycolor = (PetscMPIInt)0;
     PetscCallMPI(MPI_Comm_split(PETSC_COMM_WORLD, mycolor, grank, &comm));
 
     if (mycolor == 0) {

@@ -197,9 +197,8 @@ PetscErrorCode VecSetPreallocationCOO(Vec x, PetscCount ncoo, const PetscInt coo
   if (ncoo) PetscAssertPointer(coo_i, 3);
   PetscCall(PetscLogEventBegin(VEC_SetPreallocateCOO, x, 0, 0, 0));
   PetscCall(PetscLayoutSetUp(x->map));
-  if (x->ops->setpreallocationcoo != NULL) {
-    PetscUseTypeMethod(x, setpreallocationcoo, ncoo, coo_i);
-  } else {
+  if (x->ops->setpreallocationcoo != NULL) PetscUseTypeMethod(x, setpreallocationcoo, ncoo, coo_i);
+  else {
     PetscInt ncoo_i;
     IS       is_coo_i;
 
@@ -899,21 +898,15 @@ PetscErrorCode VecView(Vec vec, PetscViewer viewer)
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscCall(VecGetSize(vec, &rows));
       PetscCall(VecGetBlockSize(vec, &bs));
-      if (bs != 1) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "length=%" PetscInt_FMT ", bs=%" PetscInt_FMT "\n", rows, bs));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "length=%" PetscInt_FMT "\n", rows));
-      }
+      if (bs != 1) PetscCall(PetscViewerASCIIPrintf(viewer, "length=%" PetscInt_FMT ", bs=%" PetscInt_FMT "\n", rows, bs));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "length=%" PetscInt_FMT "\n", rows));
       PetscCall(PetscViewerASCIIPopTab(viewer));
     }
   }
   PetscCall(VecLockReadPush(vec));
   PetscCall(PetscLogEventBegin(VEC_View, vec, viewer, 0, 0));
-  if ((format == PETSC_VIEWER_NATIVE || format == PETSC_VIEWER_LOAD_BALANCE) && vec->ops->viewnative != NULL) {
-    PetscUseTypeMethod(vec, viewnative, viewer);
-  } else {
-    PetscUseTypeMethod(vec, view, viewer);
-  }
+  if ((format == PETSC_VIEWER_NATIVE || format == PETSC_VIEWER_LOAD_BALANCE) && vec->ops->viewnative != NULL) PetscUseTypeMethod(vec, viewnative, viewer);
+  else PetscUseTypeMethod(vec, view, viewer);
   PetscCall(VecLockReadPop(vec));
   PetscCall(PetscLogEventEnd(VEC_View, vec, viewer, 0, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1251,11 +1244,8 @@ PetscErrorCode VecLoad(Vec vec, PetscViewer viewer)
   if (((PetscObject)vec)->type_name == NULL && vec->ops->create == NULL) PetscCall(VecSetType(vec, VECSTANDARD));
   PetscCall(PetscLogEventBegin(VEC_Load, viewer, 0, 0, 0));
   PetscCall(PetscViewerGetFormat(viewer, &format));
-  if (format == PETSC_VIEWER_NATIVE && vec->ops->loadnative != NULL) {
-    PetscUseTypeMethod(vec, loadnative, viewer);
-  } else {
-    PetscUseTypeMethod(vec, load, viewer);
-  }
+  if (format == PETSC_VIEWER_NATIVE && vec->ops->loadnative != NULL) PetscUseTypeMethod(vec, loadnative, viewer);
+  else PetscUseTypeMethod(vec, load, viewer);
   PetscCall(PetscLogEventEnd(VEC_Load, viewer, 0, 0, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1340,11 +1330,8 @@ PetscErrorCode VecSetOperation(Vec vec, VecOperation op, PetscErrorCodeFn *f)
 {
   PetscFunctionBegin;
   PetscValidHeaderSpecific(vec, VEC_CLASSID, 1);
-  if (op == VECOP_VIEW && vec->ops->viewnative == NULL) {
-    vec->ops->viewnative = vec->ops->view;
-  } else if (op == VECOP_LOAD && vec->ops->loadnative == NULL) {
-    vec->ops->loadnative = vec->ops->load;
-  }
+  if (op == VECOP_VIEW && vec->ops->viewnative == NULL) vec->ops->viewnative = vec->ops->view;
+  else if (op == VECOP_LOAD && vec->ops->loadnative == NULL) vec->ops->loadnative = vec->ops->load;
   ((PetscErrorCodeFn **)vec->ops)[(int)op] = f;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2612,9 +2599,8 @@ static PetscErrorCode VecErrorWeightedNorms_Basic(Vec U, Vec Y, Vec E, NormType 
   err_loc[3] = (PetscReal)n_loc;
   err_loc[4] = (PetscReal)na_loc;
   err_loc[5] = (PetscReal)nr_loc;
-  if (wnormtype == NORM_2) {
-    PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, err_loc, 6, MPIU_REAL, MPIU_SUM, PetscObjectComm((PetscObject)U)));
-  } else {
+  if (wnormtype == NORM_2) PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, err_loc, 6, MPIU_REAL, MPIU_SUM, PetscObjectComm((PetscObject)U)));
+  else {
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, err_loc, 3, MPIU_REAL, MPIU_MAX, PetscObjectComm((PetscObject)U)));
     PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, err_loc + 3, 3, MPIU_REAL, MPIU_SUM, PetscObjectComm((PetscObject)U)));
   }

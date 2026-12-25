@@ -410,9 +410,8 @@ static inline PetscErrorCode PetscSortedIntUpperBound(const PetscInt *array, Pet
     const PetscCount step = count / 2;
     PetscCount       it   = first + step;
 
-    if (value < array[it]) {
-      count = step;
-    } else {
+    if (value < array[it]) count = step;
+    else {
       first = it + 1;
       count -= step + 1;
     }
@@ -477,11 +476,8 @@ PETSC_INTERN PetscErrorCode VecWAXPYAsync_Private(Vec, PetscScalar, Vec, Vec, Pe
   do { \
     PetscErrorCode(*_8_f) async_arg_types = NULL; \
     if (dctx != NULL) PetscCall(PetscObjectQueryFunction((PetscObject)(v), async_name, &_8_f)); \
-    if (_8_f != NULL) { \
-      PetscCall((*_8_f)(v, __VA_ARGS__, dctx)); \
-    } else { \
-      PetscUseTypeMethod(v, name, __VA_ARGS__); \
-    } \
+    if (_8_f != NULL) PetscCall((*_8_f)(v, __VA_ARGS__, dctx)); \
+    else PetscUseTypeMethod(v, name, __VA_ARGS__); \
   } while (0)
 
 // return in lda the vector's local size aligned to <alignment> bytes, where lda is an integer pointer

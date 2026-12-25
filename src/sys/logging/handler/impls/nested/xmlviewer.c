@@ -16,11 +16,8 @@ static PetscErrorCode PetscViewerXMLStartSection(PetscViewer viewer, const char 
   PetscFunctionBegin;
   PetscCall(PetscViewerASCIIGetTab(viewer, &XMLSectionDepthPetsc));
   PetscCall(PetscCIntCast(XMLSectionDepthPetsc, &XMLSectionDepth));
-  if (desc == NULL) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s>\n", 2 * XMLSectionDepth, "", name));
-  } else {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s desc=\"%s\">\n", 2 * XMLSectionDepth, "", name, desc));
-  }
+  if (desc == NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s>\n", 2 * XMLSectionDepth, "", name));
+  else PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s desc=\"%s\">\n", 2 * XMLSectionDepth, "", name, desc));
   PetscCall(PetscViewerASCIIPushTab(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -71,11 +68,8 @@ static PetscErrorCode PetscViewerXMLPutString(PetscViewer viewer, const char *na
   PetscFunctionBegin;
   PetscCall(PetscViewerASCIIGetTab(viewer, &XMLSectionDepthPetsc));
   PetscCall(PetscCIntCast(XMLSectionDepthPetsc, &XMLSectionDepth));
-  if (desc == NULL) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s>%s</%s>\n", 2 * XMLSectionDepth, "", name, value, name));
-  } else {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s desc=\"%s\">%s</%s>\n", 2 * XMLSectionDepth, "", name, desc, value, name));
-  }
+  if (desc == NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s>%s</%s>\n", 2 * XMLSectionDepth, "", name, value, name));
+  else PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s desc=\"%s\">%s</%s>\n", 2 * XMLSectionDepth, "", name, desc, value, name));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -87,11 +81,8 @@ static PetscErrorCode PetscViewerXMLPutInt(PetscViewer viewer, const char *name,
   PetscFunctionBegin;
   PetscCall(PetscViewerASCIIGetTab(viewer, &XMLSectionDepthPetsc));
   PetscCall(PetscCIntCast(XMLSectionDepthPetsc, &XMLSectionDepth));
-  if (desc == NULL) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s>%d</%s>\n", 2 * XMLSectionDepth, "", name, value, name));
-  } else {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s desc=\"%s\">%d</%s>\n", 2 * XMLSectionDepth, "", name, desc, value, name));
-  }
+  if (desc == NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s>%d</%s>\n", 2 * XMLSectionDepth, "", name, value, name));
+  else PetscCall(PetscViewerASCIIPrintf(viewer, "%*s<%s desc=\"%s\">%d</%s>\n", 2 * XMLSectionDepth, "", name, desc, value, name));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -136,13 +127,9 @@ static PetscErrorCode PetscPrintExeSpecs(PetscViewer viewer)
 
   if (PetscDefined(USE_DEBUG)) PetscCall(PetscStrlcat(buildoptions, "Debug ", sizeof(buildoptions)));
   if (PetscDefined(USE_COMPLEX)) PetscCall(PetscStrlcat(buildoptions, "Complex ", sizeof(buildoptions)));
-  if (PetscDefined(USE_REAL_SINGLE)) {
-    PetscCall(PetscStrlcat(buildoptions, "Single ", sizeof(buildoptions)));
-  } else if (PetscDefined(USE_REAL___FLOAT128)) {
-    PetscCall(PetscStrlcat(buildoptions, "Quadruple ", sizeof(buildoptions)));
-  } else if (PetscDefined(USE_REAL___FP16)) {
-    PetscCall(PetscStrlcat(buildoptions, "Half ", sizeof(buildoptions)));
-  }
+  if (PetscDefined(USE_REAL_SINGLE)) PetscCall(PetscStrlcat(buildoptions, "Single ", sizeof(buildoptions)));
+  else if (PetscDefined(USE_REAL___FLOAT128)) PetscCall(PetscStrlcat(buildoptions, "Quadruple ", sizeof(buildoptions)));
+  else if (PetscDefined(USE_REAL___FP16)) PetscCall(PetscStrlcat(buildoptions, "Half ", sizeof(buildoptions)));
   if (PetscDefined(USE_64BIT_INDICES)) PetscCall(PetscStrlcat(buildoptions, "Int64 ", sizeof(buildoptions)));
 #if defined(__cplusplus)
   PetscCall(PetscStrlcat(buildoptions, "C++ ", sizeof(buildoptions)));
@@ -268,9 +255,7 @@ static PetscErrorCode PetscPrintXMLNestedLinePerfResults(PetscViewer viewer, con
       PetscCall(PetscViewerXMLPutDouble(viewer, "maxvalue", maxvalue, "%g"));
       PetscCall(PetscViewerXMLPutInt(viewer, "minloc", NULL, minLoc));
       PetscCall(PetscViewerXMLPutInt(viewer, "maxloc", NULL, maxLoc));
-    } else {
-      PetscCall(PetscViewerXMLPutDouble(viewer, "value", tot / size, "%g"));
-    }
+    } else PetscCall(PetscViewerXMLPutDouble(viewer, "value", tot / size, "%g"));
     PetscCall(PetscViewerXMLEndSection(viewer, name));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -373,20 +358,16 @@ static PetscErrorCode PetscLogNestedTreePrint(PetscViewer viewer, double total_t
     if (child_time >= threshold_time || (node < 0 && child_time > 0.0)) {
       if (type == PETSC_LOG_NESTED_XML) {
         PetscCall(PetscViewerXMLStartSection(viewer, "event", NULL));
-        if (node == -1) {
-          PetscCall(PetscLogNestedTreePrintLine(viewer, parent_info, 0, 0, "self", total_time));
-        } else if (node == -2) {
-          PetscCall(PetscLogNestedTreePrintLine(viewer, &other, other.count, parent_info->count, "other", total_time));
-        } else {
+        if (node == -1) PetscCall(PetscLogNestedTreePrintLine(viewer, parent_info, 0, 0, "self", total_time));
+        else if (node == -2) PetscCall(PetscLogNestedTreePrintLine(viewer, &other, other.count, parent_info->count, "other", total_time));
+        else {
           const char *base_name = NULL;
           PetscCall(PetscNestedNameGetBase(tree[node].name, &base_name));
           PetscCall(PetscLogNestedTreePrintLine(viewer, &perf[node], perf[node].count, parent_info->count, base_name, total_time));
           PetscCall(PetscLogNestedTreePrint(viewer, total_time, threshold_time, &tree[node], &perf[node], &tree[node + 1], &perf[node + 1], type, PETSC_TRUE));
         }
         PetscCall(PetscViewerXMLEndSection(viewer, "event"));
-      } else if (node >= 0) {
-        PetscCall(PetscLogNestedTreePrint(viewer, total_time, threshold_time, &tree[node], &perf[node], &tree[node + 1], &perf[node + 1], type, PETSC_FALSE));
-      }
+      } else if (node >= 0) PetscCall(PetscLogNestedTreePrint(viewer, total_time, threshold_time, &tree[node], &perf[node], &tree[node + 1], &perf[node + 1], type, PETSC_FALSE));
     }
   }
   if (type == PETSC_LOG_NESTED_XML && print_events == PETSC_TRUE) PetscCall(PetscViewerXMLEndSection(viewer, "events"));

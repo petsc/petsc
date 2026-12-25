@@ -58,9 +58,8 @@ PetscErrorCode DMPlexMarkBoundaryFaces_Internal(DM dm, PetscInt val, PetscInt ce
   PetscFunctionBegin;
   PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
   PetscCall(DMPlexGetDepth(dm, &depth));
-  if (depth >= cellHeight + 1) {
-    PetscCall(DMPlexGetHeightStratum(dm, cellHeight + 1, &fStart, &fEnd));
-  } else {
+  if (depth >= cellHeight + 1) PetscCall(DMPlexGetHeightStratum(dm, cellHeight + 1, &fStart, &fEnd));
+  else {
     /* Note DMPlexGetHeightStratum() returns fStart, fEnd = pStart, pEnd */
     /* if height > depth, which is not what we want here.                */
     fStart = 0;
@@ -152,9 +151,7 @@ PetscErrorCode DMPlexMarkBoundaryFaces_Internal(DM dm, PetscInt val, PetscInt ce
           PetscCall(DMLabelGetValue(label, f, &fval));
           if (fval != defval) PetscCall(DMLabelClearValue(label, f, fval));
           else PetscCall(DMLabelSetValue(label, f, val));
-        } else {
-          PetscCall(DMLabelSetValue(label, f, val));
-        }
+        } else PetscCall(DMLabelSetValue(label, f, val));
       }
     } else {
       /* TODO: See the above comment on DMForest */
@@ -1967,9 +1964,8 @@ static PetscErrorCode DMPlexConstructCohesiveCells_Internal(DM dm, DMLabel label
           PetscInt        nconeSize, nc, ocell;
           PetscBool       flip = PETSC_FALSE;
 
-          if (supportSize > 1) {
-            ocell = vals[0] < 0 ? support[1] : support[0];
-          } else {
+          if (supportSize > 1) ocell = vals[0] < 0 ? support[1] : support[0];
+          else {
             ocell = support[0];
             flip  = vals[0] < 0 ? PETSC_TRUE : PETSC_FALSE;
           }
@@ -2004,9 +2000,7 @@ static PetscErrorCode DMPlexConstructCohesiveCells_Internal(DM dm, DMLabel label
           if (v < 0) {
             PetscCall(PetscFindInt(cone[qa], numUnsplitPoints[dep - 1], unsplitPoints[dep - 1], &v));
             coneNew[2 + q] = v + pMaxNew[dep] + numSplitPoints[dep] + numSplitPoints[dep - 1];
-          } else {
-            coneNew[2 + q] = v + pMaxNew[dep] + numSplitPoints[dep];
-          }
+          } else coneNew[2 + q] = v + pMaxNew[dep] + numSplitPoints[dep];
           coneONew[2 + q] = DMPolytopeTypeComposeOrientation(ft, qo, ornt[qa]);
         }
         PetscCall(DMPlexSetCone(sdm, hybcell, coneNew));
@@ -2034,9 +2028,7 @@ static PetscErrorCode DMPlexConstructCohesiveCells_Internal(DM dm, DMLabel label
             PetscCall(PetscFindInt(support[e], numSplitPoints[dep + 1], splitPoints[dep + 1], &edge));
             PetscCheck(edge >= 0, comm, PETSC_ERR_ARG_WRONG, "Edge %" PetscInt_FMT " is not a split edge", support[e]);
             supportNew[qp++] = edge + pMaxNew[dep + 1];
-          } else if (val == -(shift + 1)) {
-            supportNew[qp++] = DMPlexShiftPoint_Internal(support[e], depth, depthShift) /*support[e] + depthOffset[dep+1]*/;
-          }
+          } else if (val == -(shift + 1)) supportNew[qp++] = DMPlexShiftPoint_Internal(support[e], depth, depthShift) /*support[e] + depthOffset[dep+1]*/;
         }
         supportNew[qp] = hybedge;
         PetscCall(DMPlexSetSupport(sdm, splitp, supportNew));
@@ -2066,9 +2058,7 @@ static PetscErrorCode DMPlexConstructCohesiveCells_Internal(DM dm, DMLabel label
             PetscCall(PetscFindInt(cone[q], numUnsplitPoints[dep - 1], unsplitPoints[dep - 1], &v));
             PetscCheck(v >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Could not locate point %" PetscInt_FMT " in split or unsplit points of depth %" PetscInt_FMT, cone[q], dep - 1);
             coneNew[q] = DMPlexShiftPoint_Internal(cone[q], depth, depthShift) /*cone[q] + depthOffset[dep-1]*/;
-          } else {
-            coneNew[q] = v + pMaxNew[dep - 1];
-          }
+          } else coneNew[q] = v + pMaxNew[dep - 1];
         }
         PetscCall(DMPlexSetCone(sdm, splitp, coneNew));
         /* Split old edge: Faces in positive side cells and old split faces */
@@ -2076,11 +2066,8 @@ static PetscErrorCode DMPlexConstructCohesiveCells_Internal(DM dm, DMLabel label
           PetscInt val;
 
           PetscCall(DMLabelGetValue(label, support[e], &val));
-          if (val == dim - 1) {
-            supportNew[q++] = DMPlexShiftPoint_Internal(support[e], depth, depthShift) /*support[e] + depthOffset[dep+1]*/;
-          } else if (val == (shift + dim - 1)) {
-            supportNew[q++] = DMPlexShiftPoint_Internal(support[e], depth, depthShift) /*support[e] + depthOffset[dep+1]*/;
-          }
+          if (val == dim - 1) supportNew[q++] = DMPlexShiftPoint_Internal(support[e], depth, depthShift) /*support[e] + depthOffset[dep+1]*/;
+          else if (val == (shift + dim - 1)) supportNew[q++] = DMPlexShiftPoint_Internal(support[e], depth, depthShift) /*support[e] + depthOffset[dep+1]*/;
         }
         supportNew[q++] = p + pMaxNew[dep + 1] + numSplitPoints[dep + 1];
         PetscCall(DMPlexSetSupport(sdm, newp, supportNew));
@@ -2093,9 +2080,7 @@ static PetscErrorCode DMPlexConstructCohesiveCells_Internal(DM dm, DMLabel label
             PetscCall(PetscFindInt(support[e], numSplitPoints[dep + 1], splitPoints[dep + 1], &face));
             PetscCheck(face >= 0, comm, PETSC_ERR_ARG_WRONG, "Face %" PetscInt_FMT " is not a split face", support[e]);
             supportNew[q++] = face + pMaxNew[dep + 1];
-          } else if (val == -(shift + dim - 1)) {
-            supportNew[q++] = DMPlexShiftPoint_Internal(support[e], depth, depthShift) /*support[e] + depthOffset[dep+1]*/;
-          }
+          } else if (val == -(shift + dim - 1)) supportNew[q++] = DMPlexShiftPoint_Internal(support[e], depth, depthShift) /*support[e] + depthOffset[dep+1]*/;
         }
         supportNew[q++] = p + pMaxNew[dep + 1] + numSplitPoints[dep + 1];
         PetscCall(DMPlexSetSupport(sdm, splitp, supportNew));
@@ -2109,9 +2094,7 @@ static PetscErrorCode DMPlexConstructCohesiveCells_Internal(DM dm, DMLabel label
             PetscCall(PetscFindInt(cone[v], numUnsplitPoints[dep - 1], unsplitPoints[dep - 1], &vertex));
             PetscCheck(vertex >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Could not locate point %" PetscInt_FMT " in split or unsplit points of depth %" PetscInt_FMT, cone[v], dep - 1);
             coneNew[2 + v] = vertex + pMaxNew[dep] + numSplitPoints[dep] + numSplitPoints[dep - 1];
-          } else {
-            coneNew[2 + v] = vertex + pMaxNew[dep] + numSplitPoints[dep];
-          }
+          } else coneNew[2 + v] = vertex + pMaxNew[dep] + numSplitPoints[dep];
         }
         PetscCall(DMPlexSetCone(sdm, hybface, coneNew));
         for (e = 0, qf = 0; e < supportSize; ++e) {
@@ -2185,9 +2168,7 @@ static PetscErrorCode DMPlexConstructCohesiveCells_Internal(DM dm, DMLabel label
             PetscCheck(face >= 0, comm, PETSC_ERR_ARG_WRONG, "Face %" PetscInt_FMT " is not a split face", support[f]);
             supportNew[qf++] = DMPlexShiftPoint_Internal(support[f], depth, depthShift) /*support[f] + depthOffset[dep+1]*/;
             supportNew[qf++] = face + pMaxNew[dep + 1];
-          } else {
-            supportNew[qf++] = DMPlexShiftPoint_Internal(support[f], depth, depthShift) /*support[f] + depthOffset[dep+1]*/;
-          }
+          } else supportNew[qf++] = DMPlexShiftPoint_Internal(support[f], depth, depthShift) /*support[f] + depthOffset[dep+1]*/;
         }
         supportNew[qf++] = hybface;
         supportNew[qf++] = hybface;
@@ -2486,9 +2467,8 @@ static PetscErrorCode CheckFaultEdge_Private(DM dm, DMLabel label)
   //   either split them, or unsplit the connection
   PetscCall(DMLabelGetStratumIS(label, shift + dim - 1, &facePosIS));
   PetscCall(DMLabelGetStratumIS(label, -(shift + dim - 1), &faceNegIS));
-  if (facePosIS != NULL && faceNegIS != NULL) {
-    PetscCall(ISExpand(facePosIS, faceNegIS, &dimIS));
-  } else if (facePosIS != NULL && faceNegIS == NULL) {
+  if (facePosIS != NULL && faceNegIS != NULL) PetscCall(ISExpand(facePosIS, faceNegIS, &dimIS));
+  else if (facePosIS != NULL && faceNegIS == NULL) {
     PetscCall(PetscObjectReference((PetscObject)facePosIS));
     dimIS = facePosIS;
   } else if (facePosIS == NULL && faceNegIS != NULL) {
@@ -2534,9 +2514,7 @@ static PetscErrorCode CheckFaultEdge_Private(DM dm, DMLabel label)
         PetscCall(DMLabelGetValue(label, supp[0], &valA));
         PetscCall(DMLabelGetValue(label, supp[1], &valB));
         PetscCall(PetscSynchronizedPrintf(PetscObjectComm((PetscObject)dm), "[%d]Point %" PetscInt_FMT " is impinging (side %" PetscInt_FMT ", %" PetscInt_FMT ":%" PetscInt_FMT ", %" PetscInt_FMT ":%" PetscInt_FMT ")\n", rank, point, side, supp[0], valA, supp[1], valB));
-      } else {
-        PetscCall(PetscSynchronizedPrintf(PetscObjectComm((PetscObject)dm), "[%d]Point %" PetscInt_FMT " is impinging (side %" PetscInt_FMT ")\n", rank, point, side));
-      }
+      } else PetscCall(PetscSynchronizedPrintf(PetscObjectComm((PetscObject)dm), "[%d]Point %" PetscInt_FMT " is impinging (side %" PetscInt_FMT ")\n", rank, point, side));
     }
   }
   if (size > 1) {
@@ -3070,9 +3048,7 @@ PetscErrorCode DMPlexLabelCohesiveCheck(DM dm, DMLabel label, DMLabel bdlabel)
             }
           }
           PetscCall(DMPlexRestoreTransitiveClosure(dm, fpoint, PETSC_FALSE, &stSize, &star));
-          if (fface >= 0) {
-            sense = -s * DMPlex_DotRealD_Internal(cdim, centroid, faceFaultNormal);
-          }
+          if (fface >= 0) sense = -s * DMPlex_DotRealD_Internal(cdim, centroid, faceFaultNormal);
         }
         if (sense <= 0) {
           PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d]%s Impinging point %" PetscInt_FMT " fault point %" PetscInt_FMT " sense %g\n", rank, s < 0 ? "Negative" : "Positive", point, fpoint, (double)sense));
@@ -3262,9 +3238,8 @@ PetscErrorCode DMPlexCreateHybridMesh(DM dm, DMLabel label, DMLabel bdlabel, Pet
     PetscCall(DMLabelCreate(PETSC_COMM_SELF, sname, &slabel));
   }
   PetscCall(DMPlexLabelCohesiveComplete(dm, hlabel, bdlabel, bdvalue, PETSC_FALSE, idm));
-  if (dmInterface != NULL) {
-    *dmInterface = idm;
-  } else PetscCall(DMDestroy(&idm));
+  if (dmInterface != NULL) *dmInterface = idm;
+  else PetscCall(DMDestroy(&idm));
   PetscCall(DMPlexConstructCohesiveCells(dm, hlabel, slabel, dmHybrid));
   PetscCall(DMPlexCopy_Internal(dm, PETSC_TRUE, PETSC_TRUE, *dmHybrid));
   if (hybridLabel != NULL) *hybridLabel = hlabel;
@@ -3584,11 +3559,9 @@ static PetscErrorCode DMPlexGetFaceOrientation(DM dm, PetscInt cell, PetscInt nu
   } else if (cellDim == 2 && numCorners == 4) {
     /* Quads */
     faceSize = 2;
-    if (indices[1] > indices[0] && indices[1] - indices[0] == 1) {
-      posOrient = PETSC_TRUE;
-    } else if (indices[0] == 3 && indices[1] == 0) {
-      posOrient = PETSC_TRUE;
-    } else {
+    if (indices[1] > indices[0] && indices[1] - indices[0] == 1) posOrient = PETSC_TRUE;
+    else if (indices[0] == 3 && indices[1] == 0) posOrient = PETSC_TRUE;
+    else {
       PetscCheck((indices[0] > indices[1] && indices[0] - indices[1] == 1) || (indices[0] == 0 && indices[1] == 3), comm, PETSC_ERR_ARG_WRONG, "Invalid quad crossedge");
       posOrient = PETSC_FALSE;
     }
@@ -3879,9 +3852,7 @@ PetscErrorCode DMPlexGetOrientedFace(DM dm, PetscInt cell, PetscInt faceSize, co
       indices[v2]      = v;
       origVertices[v2] = cone[v];
       ++v2;
-    } else {
-      oppositeVertex = v;
-    }
+    } else oppositeVertex = v;
   }
   PetscCall(DMPlexGetFaceOrientation(dm, cell, numCorners, indices, oppositeVertex, origVertices, faceVertices, posOriented));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -4771,11 +4742,8 @@ PetscErrorCode DMPlexCreateSubmesh(DM dm, DMLabel vertexLabel, PetscInt value, P
   PetscCall(DMSetCoordinateDim(*subdm, cdim));
   PetscCall(DMPlexIsInterpolated(dm, &interpolated));
   PetscCheck(interpolated != DMPLEX_INTERPOLATED_PARTIAL, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Not for partially interpolated meshes");
-  if (interpolated) {
-    PetscCall(DMPlexCreateSubmesh_Interpolated(dm, vertexLabel, value, markedFaces, *subdm));
-  } else {
-    PetscCall(DMPlexCreateSubmesh_Uninterpolated(dm, vertexLabel, value, *subdm));
-  }
+  if (interpolated) PetscCall(DMPlexCreateSubmesh_Interpolated(dm, vertexLabel, value, markedFaces, *subdm));
+  else PetscCall(DMPlexCreateSubmesh_Uninterpolated(dm, vertexLabel, value, *subdm));
   PetscCall(DMPlexCopy_Internal(dm, PETSC_TRUE, PETSC_TRUE, *subdm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -5028,11 +4996,8 @@ PetscErrorCode DMPlexCreateCohesiveSubmesh(DM dm, PetscBool hasLagrange, const c
   PetscCall(DMSetDimension(*subdm, dim - 1));
   PetscCall(DMGetCoordinateDim(dm, &cdim));
   PetscCall(DMSetCoordinateDim(*subdm, cdim));
-  if (depth == dim) {
-    PetscCall(DMPlexCreateCohesiveSubmesh_Interpolated(dm, label, value, *subdm));
-  } else {
-    PetscCall(DMPlexCreateCohesiveSubmesh_Uninterpolated(dm, hasLagrange, label, value, *subdm));
-  }
+  if (depth == dim) PetscCall(DMPlexCreateCohesiveSubmesh_Interpolated(dm, label, value, *subdm));
+  else PetscCall(DMPlexCreateCohesiveSubmesh_Uninterpolated(dm, hasLagrange, label, value, *subdm));
   PetscCall(DMPlexCopy_Internal(dm, PETSC_TRUE, PETSC_TRUE, *subdm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -5346,11 +5311,8 @@ PetscErrorCode DMGetEnclosureRelation(DM dmA, DM dmB, DMEnclosureType *rel)
   PetscCall(DMPlexGetSubpointMap(sdm, &spmap));
   if (spmap == NULL) goto end;
   /* TODO Check the space mapped to by subpointMap is same size as dm */
-  if (NpA > NpB) {
-    *rel = DM_ENC_SUPERMESH;
-  } else {
-    *rel = DM_ENC_SUBMESH;
-  }
+  if (NpA > NpB) *rel = DM_ENC_SUPERMESH;
+  else *rel = DM_ENC_SUBMESH;
 end:
   PetscCall(DMDestroy(&plexA));
   PetscCall(DMDestroy(&plexB));

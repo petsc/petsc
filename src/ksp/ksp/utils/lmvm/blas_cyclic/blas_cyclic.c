@@ -24,11 +24,9 @@ static PetscErrorCode AXPBYCylic_Private(PetscInt m, PetscInt oldest, PetscInt n
   PetscInt i_next   = ((next - 1) % m) + 1;
 
   PetscFunctionBegin;
-  if (next - oldest == m) {
-    AXPBY_Private(m, alpha, x, beta, y, y_stride);
-  } else if (i_next > i_oldest) {
-    AXPBY_Private(i_next - i_oldest, alpha, &x[i_oldest], beta, &y[i_oldest * y_stride], y_stride);
-  } else {
+  if (next - oldest == m) AXPBY_Private(m, alpha, x, beta, y, y_stride);
+  else if (i_next > i_oldest) AXPBY_Private(i_next - i_oldest, alpha, &x[i_oldest], beta, &y[i_oldest * y_stride], y_stride);
+  else {
     AXPBY_Private(i_next, alpha, x, beta, y, y_stride);
     AXPBY_Private(m - i_oldest, alpha, &x[i_oldest], beta, &y[i_oldest * y_stride], y_stride);
   }
@@ -78,9 +76,9 @@ PETSC_INTERN PetscErrorCode VecAXPBYCyclic(PetscInt oldest, PetscInt next, Petsc
 
 static inline void DMV_Private(PetscBool hermitian_transpose, PetscInt m, PetscScalar alpha, const PetscScalar A[], const PetscScalar x[], PetscScalar beta, PetscScalar y[])
 {
-  if (hermitian_transpose == PETSC_FALSE) {
+  if (hermitian_transpose == PETSC_FALSE)
     for (PetscInt i = 0; i < m; i++) y[i] = alpha * A[i] * x[i] + beta * y[i];
-  } else {
+  else {
     for (PetscInt i = 0; i < m; i++) y[i] = alpha * PetscConj(A[i]) * x[i] + beta * y[i];
   }
 }
@@ -91,11 +89,9 @@ static PetscErrorCode DMVCylic_Private(PetscBool hermitian_transpose, PetscInt m
   PetscInt i_next   = ((next - 1) % m) + 1;
 
   PetscFunctionBegin;
-  if (next - oldest == m) {
-    DMV_Private(hermitian_transpose, m, alpha, A, x, beta, y);
-  } else if (i_next > i_oldest) {
-    DMV_Private(hermitian_transpose, i_next - i_oldest, alpha, &A[i_oldest], &x[i_oldest], beta, &y[i_oldest]);
-  } else {
+  if (next - oldest == m) DMV_Private(hermitian_transpose, m, alpha, A, x, beta, y);
+  else if (i_next > i_oldest) DMV_Private(hermitian_transpose, i_next - i_oldest, alpha, &A[i_oldest], &x[i_oldest], beta, &y[i_oldest]);
+  else {
     DMV_Private(hermitian_transpose, i_next, alpha, A, x, beta, y);
     DMV_Private(hermitian_transpose, m - i_oldest, alpha, &A[i_oldest], &x[i_oldest], beta, &y[i_oldest]);
   }
@@ -155,15 +151,15 @@ PETSC_INTERN PetscErrorCode VecDMVCyclic(PetscBool hermitian_transpose, PetscInt
 static inline void DSV_Private(PetscBool hermitian_transpose, PetscInt m, const PetscScalar A[], const PetscScalar x[], PetscScalar y[])
 {
   if (x != y) {
-    if (hermitian_transpose == PETSC_FALSE) {
+    if (hermitian_transpose == PETSC_FALSE)
       for (PetscInt i = 0; i < m; i++) y[i] = x[i] / A[i];
-    } else {
+    else {
       for (PetscInt i = 0; i < m; i++) y[i] = x[i] / PetscConj(A[i]);
     }
   } else {
-    if (hermitian_transpose == PETSC_FALSE) {
+    if (hermitian_transpose == PETSC_FALSE)
       for (PetscInt i = 0; i < m; i++) y[i] = y[i] / A[i];
-    } else {
+    else {
       for (PetscInt i = 0; i < m; i++) y[i] = y[i] / PetscConj(A[i]);
     }
   }
@@ -175,11 +171,9 @@ static PetscErrorCode DSVCyclic_Private(PetscBool hermitian_transpose, PetscInt 
   PetscInt i_next   = ((next - 1) % m) + 1;
 
   PetscFunctionBegin;
-  if (next - oldest == m) {
-    DSV_Private(hermitian_transpose, m, A, x, y);
-  } else if (i_next > i_oldest) {
-    DSV_Private(hermitian_transpose, i_next - i_oldest, &A[i_oldest], &x[i_oldest], &y[i_oldest]);
-  } else {
+  if (next - oldest == m) DSV_Private(hermitian_transpose, m, A, x, y);
+  else if (i_next > i_oldest) DSV_Private(hermitian_transpose, i_next - i_oldest, &A[i_oldest], &x[i_oldest], &y[i_oldest]);
+  else {
     DSV_Private(hermitian_transpose, i_next, A, x, y);
     DSV_Private(hermitian_transpose, m - i_oldest, &A[i_oldest], &x[i_oldest], &y[i_oldest]);
   }
@@ -215,9 +209,7 @@ PETSC_INTERN PetscErrorCode VecDSVCyclic(PetscBool hermitian_transpose, PetscInt
   if (x == y) {
     x_        = y_;
     x_memtype = y_memtype;
-  } else {
-    PetscCall(VecGetArrayReadAndMemType(x, &x_, &x_memtype));
-  }
+  } else PetscCall(VecGetArrayReadAndMemType(x, &x_, &x_memtype));
   if (PetscMemTypeDevice(A_memtype) == PETSC_TRUE && PetscMemTypeDevice(x_memtype) == PETSC_TRUE && PetscMemTypeDevice(y_memtype) == PETSC_TRUE) {
 #if PetscDefined(HAVE_CUPM)
     if (m_local == m) PetscCall(DSVCyclic_CUPM_Private(hermitian_transpose, m, oldest, next, A_, x_, y_));
@@ -231,11 +223,8 @@ PETSC_INTERN PetscErrorCode VecDSVCyclic(PetscBool hermitian_transpose, PetscInt
   if (on_host == PETSC_TRUE) {
     PetscCall(VecGetArrayRead(A, &A_));
     PetscCall(VecGetArray(y, &y_));
-    if (x == y) {
-      x_ = y_;
-    } else {
-      PetscCall(VecGetArrayRead(x, &x_));
-    }
+    if (x == y) x_ = y_;
+    else PetscCall(VecGetArrayRead(x, &x_));
     PetscCall(DSVCyclic_Private(hermitian_transpose, m, oldest, next, A_, x_, y_));
     if (x != y) PetscCall(VecRestoreArrayRead(x, &x_));
     PetscCall(VecRestoreArray(y, &y_));
@@ -310,9 +299,7 @@ PETSC_INTERN PetscErrorCode MatSeqDenseTRSVCyclic(PetscBool hermitian_transpose,
   if (x == y) {
     x_        = y_;
     x_memtype = y_memtype;
-  } else {
-    PetscCall(VecGetArrayReadAndMemType(x, &x_, &x_memtype));
-  }
+  } else PetscCall(VecGetArrayReadAndMemType(x, &x_, &x_memtype));
   if (PetscMemTypeDevice(A_memtype) == PETSC_TRUE && PetscMemTypeDevice(x_memtype) == PETSC_TRUE && PetscMemTypeDevice(y_memtype) == PETSC_TRUE) {
 #if PetscDefined(HAVE_CUPM)
     if (m_local == m) PetscCall(TRSVCyclic_CUPM_Private(hermitian_transpose, m, oldest, next, A_, lda, x_, y_));
@@ -326,11 +313,8 @@ PETSC_INTERN PetscErrorCode MatSeqDenseTRSVCyclic(PetscBool hermitian_transpose,
   if (on_host == PETSC_TRUE) {
     PetscCall(MatDenseGetArrayRead(A, &A_));
     PetscCall(VecGetArray(y, &y_));
-    if (x == y) {
-      x_ = y_;
-    } else {
-      PetscCall(VecGetArrayRead(x, &x_));
-    }
+    if (x == y) x_ = y_;
+    else PetscCall(VecGetArrayRead(x, &x_));
     PetscCall(TRSVCyclic_Private(hermitian_transpose, m, oldest, next, A_, lda, x_, y_));
     if (x != y) PetscCall(VecRestoreArrayRead(x, &x_));
     PetscCall(VecRestoreArray(y, &y_));
@@ -429,9 +413,8 @@ static PetscErrorCode GEMVCyclic_Private(PetscBool hermitian_transpose, PetscInt
   PetscCall(PetscBLASIntCast(m, &bm));
   PetscCall(PetscBLASIntCast(oldest % m, &i_oldest));
   PetscCall(PetscBLASIntCast(((next - 1) % m) + 1, &i_next));
-  if (next - oldest == m) {
-    PetscCallBLAS("BLASgemv", BLASgemv_(trans, &bm, &bm, &alpha, A, &blda, x, &b_one, &beta, y, &b_one));
-  } else if (i_next > i_oldest) {
+  if (next - oldest == m) PetscCallBLAS("BLASgemv", BLASgemv_(trans, &bm, &bm, &alpha, A, &blda, x, &b_one, &beta, y, &b_one));
+  else if (i_next > i_oldest) {
     PetscBLASInt bn = i_next - i_oldest;
 
     PetscCallBLAS("BLASgemv", BLASgemv_(trans, &bn, &bn, &alpha, &A[i_oldest * (lda + 1)], &blda, &x[i_oldest], &b_one, &beta, &y[i_oldest], &b_one));

@@ -65,9 +65,7 @@ int main(int argc, char **args)
     /* create a low-rank matrix, with no A-matrix */
     PetscCall(MatCreateLRC(NULL, U, c, V, &LR));
     PetscCall(MatDestroy(&A));
-  } else {
-    PetscCall(MatCreateLRC(A, U, c, V, &LR));
-  }
+  } else PetscCall(MatCreateLRC(A, U, c, V, &LR));
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
          Create the low rank correction matrix explicitly to check for

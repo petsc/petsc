@@ -26,9 +26,7 @@ PetscErrorCode MatFDColoringSetF(MatFDColoring fd, Vec F)
   if (F != NULL) {
     PetscCall(VecCopy(F, fd->w1));
     fd->fset = PETSC_TRUE;
-  } else {
-    fd->fset = PETSC_FALSE;
-  }
+  } else fd->fset = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -121,9 +119,8 @@ PetscErrorCode MatFDColoringView(MatFDColoring c, PetscViewer viewer)
 
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
-  if (isdraw == PETSC_TRUE) {
-    PetscCall(MatFDColoringView_Draw(c, viewer));
-  } else if (isascii == PETSC_TRUE) {
+  if (isdraw == PETSC_TRUE) PetscCall(MatFDColoringView_Draw(c, viewer));
+  else if (isascii == PETSC_TRUE) {
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)c, viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Error tolerance=%g\n", (double)c->error_rel));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Umin=%g\n", (double)c->umin));
@@ -411,11 +408,8 @@ static PetscErrorCode MatFDColoringViewFromOptions(MatFDColoring fd, const char 
   PetscViewerFormat format;
 
   PetscFunctionBegin;
-  if (prefix != NULL) {
-    PetscCall(PetscOptionsCreateViewer(PetscObjectComm((PetscObject)fd), ((PetscObject)fd)->options, prefix, optionname, &viewer, &format, &flg));
-  } else {
-    PetscCall(PetscOptionsCreateViewer(PetscObjectComm((PetscObject)fd), ((PetscObject)fd)->options, ((PetscObject)fd)->prefix, optionname, &viewer, &format, &flg));
-  }
+  if (prefix != NULL) PetscCall(PetscOptionsCreateViewer(PetscObjectComm((PetscObject)fd), ((PetscObject)fd)->options, prefix, optionname, &viewer, &format, &flg));
+  else PetscCall(PetscOptionsCreateViewer(PetscObjectComm((PetscObject)fd), ((PetscObject)fd)->options, ((PetscObject)fd)->prefix, optionname, &viewer, &format, &flg));
   if (flg == PETSC_TRUE) {
     PetscCall(PetscViewerPushFormat(viewer, format));
     PetscCall(MatFDColoringView(fd, viewer));
@@ -514,11 +508,8 @@ PetscErrorCode MatFDColoringDestroy(MatFDColoring *c)
   PetscCall(PetscFree(color->isa));
   PetscCall(PetscFree2(color->ncolumns, color->columns));
   PetscCall(PetscFree(color->nrows));
-  if (color->htype[0] == 'w') {
-    PetscCall(PetscFree(color->matentry2));
-  } else {
-    PetscCall(PetscFree(color->matentry));
-  }
+  if (color->htype[0] == 'w') PetscCall(PetscFree(color->matentry2));
+  else PetscCall(PetscFree(color->matentry));
   PetscCall(PetscFree(color->dy));
   PetscCall(VecDestroy(&color->vscale));
   PetscCall(VecDestroy(&color->w1));
@@ -560,9 +551,7 @@ PetscErrorCode MatFDColoringGetPerturbedColumns(MatFDColoring coloring, PetscInt
   if (coloring->currentcolor >= 0) {
     *n    = coloring->ncolumns[coloring->currentcolor];
     *cols = coloring->columns[coloring->currentcolor];
-  } else {
-    *n = 0;
-  }
+  } else *n = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

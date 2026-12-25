@@ -154,9 +154,7 @@ int main(int argc, char **args)
     if (!info) {
       PetscCall(PetscPrintf(PETSC_COMM_SELF, " 1st 10 of %" PetscBLASInt_FMT " singular values: \n", minMN));
       for (i = 0; i < 10; i++) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT "  %g\n", i, (double)evals[i]));
-    } else {
-      PetscCall(PetscPrintf(PETSC_COMM_SELF, "LAPACKgesvd_ fails!"));
-    }
+    } else PetscCall(PetscPrintf(PETSC_COMM_SELF, "LAPACKgesvd_ fails!"));
 
     /* Check Err = (U*Sigma*V^T - A) using BLASgemm() */
     /* U = U*Sigma */
@@ -213,11 +211,8 @@ PetscErrorCode CkEigenSolutions(PetscInt cklvl, Mat A, PetscInt il, PetscInt iu,
       PetscCall(VecCopy(evec[i], vt1));
       for (j = il; j < iu; j++) {
         PetscCall(VecDot(evec[j], vt1, &dot));
-        if (j == i) {
-          dot = PetscAbsScalar(dot - 1);
-        } else {
-          dot = PetscAbsScalar(dot);
-        }
+        if (j == i) dot = PetscAbsScalar(dot - 1);
+        else dot = PetscAbsScalar(dot);
         if (dot > dot_max) dot_max = dot;
         if (dot > tols[1]) {
           PetscCall(VecNorm(evec[i], NORM_INFINITY, &norm));

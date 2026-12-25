@@ -53,9 +53,8 @@ static PetscErrorCode surfArea(DM dm)
     }
   }
 
-  if (dim == 2) {
-    PetscCall(PetscPrintf(comm, "%s Surface Area = %.6e \n\n", name, (double)surfaceArea));
-  } else if (dim == 3) {
+  if (dim == 2) PetscCall(PetscPrintf(comm, "%s Surface Area = %.6e \n\n", name, (double)surfaceArea));
+  else if (dim == 3) {
     PetscCall(PetscPrintf(comm, "%s Volume = %.6e \n", name, (double)volume));
     PetscCall(PetscPrintf(comm, "%s Surface Area = %.6e \n\n", name, (double)surfaceArea));
   }

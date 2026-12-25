@@ -220,11 +220,8 @@ static PetscErrorCode KSPSolve_InnerLoop_PIPELCG(KSP ksp)
       G(it - l + 1, it - l + 1) = PetscSqrtReal(tmp);
 
       if (it < 2 * l) {
-        if (it == l) {
-          gamma(it - l) = (G(it - l, it - l + 1) + sigma(it - l) * G(it - l, it - l)) / G(it - l, it - l);
-        } else {
-          gamma(it - l) = (G(it - l, it - l + 1) + sigma(it - l) * G(it - l, it - l) - delta(it - l - 1) * G(it - l - 1, it - l)) / G(it - l, it - l);
-        }
+        if (it == l) gamma(it - l) = (G(it - l, it - l + 1) + sigma(it - l) * G(it - l, it - l)) / G(it - l, it - l);
+        else gamma(it - l) = (G(it - l, it - l + 1) + sigma(it - l) * G(it - l, it - l) - delta(it - l - 1) * G(it - l - 1, it - l)) / G(it - l, it - l);
         delta(it - l) = G(it - l + 1, it - l + 1) / G(it - l, it - l);
       } else {
         gamma(it - l) = (G(it - l, it - l) * gamma(it - 2 * l) + G(it - l, it - l + 1) * delta(it - 2 * l) - G(it - l - 1, it - l) * delta(it - l - 1)) / G(it - l, it - l);
@@ -389,9 +386,7 @@ static PetscErrorCode KSPSolve_PIPELCG(KSP ksp)
     if (!curr_guess_zero) {
       PetscCall(KSP_MatMult(ksp, A, x, plcg->U[0])); /* u <- b - Ax */
       PetscCall(VecAYPX(plcg->U[0], -1.0, b));
-    } else {
-      PetscCall(VecCopy(b, plcg->U[0])); /* u <- b (x is 0) */
-    }
+    } else PetscCall(VecCopy(b, plcg->U[0]));   /* u <- b (x is 0) */
     PetscCall(KSP_PCApply(ksp, plcg->U[0], p)); /* p <- Bu */
 
     if (outer_it > 0) {

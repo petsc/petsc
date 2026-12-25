@@ -378,9 +378,8 @@ static PetscErrorCode CreateMesh(MPI_Comm comm, AppCtx *ctx, DM *dm)
 
   PetscFunctionBeginUser;
   PetscCall(PetscStrlen(filename, &len));
-  if (len) {
-    PetscCall(DMPlexCreateFromFile(comm, filename, "", PETSC_TRUE, dm));
-  } else {
+  if (len) PetscCall(DMPlexCreateFromFile(comm, filename, "", PETSC_TRUE, dm));
+  else {
     PetscCall(DMCreate(comm, dm));
     PetscCall(DMSetType(*dm, DMPLEX));
   }
@@ -523,9 +522,7 @@ static PetscErrorCode SetupProblem(PetscDS prob, DM dm, AppCtx *ctx)
       PetscCall(PetscDSAddBoundary(prob, DM_BC_ESSENTIAL, "Omega for tilt test", label, 1, &id, OMEGA, 0, NULL, (PetscVoidFn *)initialSolution_Omega, NULL, ctx, NULL));
       PetscCall(PetscDSAddBoundary(prob, DM_BC_ESSENTIAL, "Phi for tilt test", label, 1, &id, PHI, 0, NULL, (PetscVoidFn *)initialSolution_Phi, NULL, ctx, NULL));
     }
-  } else {
-    PetscCheck(0, PetscObjectComm((PetscObject)prob), PETSC_ERR_ARG_WRONG, "Unsupported test type: %s (%d)", testTypes[PetscMin(ctx->testType, NUM_TEST_TYPES)], (int)ctx->testType);
-  }
+  } else PetscCheck(0, PetscObjectComm((PetscObject)prob), PETSC_ERR_ARG_WRONG, "Unsupported test type: %s (%d)", testTypes[PetscMin(ctx->testType, NUM_TEST_TYPES)], (int)ctx->testType);
   PetscCall(PetscDSSetContext(prob, 0, ctx));
   PetscCall(PetscDSSetFromOptions(prob));
   PetscFunctionReturn(PETSC_SUCCESS);

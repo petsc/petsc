@@ -625,11 +625,8 @@ static PetscErrorCode PetscDeviceContextMarkIntentFromID_Private(PetscDeviceCont
   auto  update_object_dependencies = true;
 
   PetscFunctionBegin;
-  if (marked.mode == PETSC_MEMORY_ACCESS_READ && mode == PETSC_MEMORY_ACCESS_READ) {
-    PetscCall(MarkFromID_CompatibleModes(marked, dctx, id, mode, frame, name, &update_object_dependencies));
-  } else {
-    PetscCall(MarkFromID_IncompatibleModes(marked, dctx, id, mode, frame, name, &update_object_dependencies));
-  }
+  if (marked.mode == PETSC_MEMORY_ACCESS_READ && mode == PETSC_MEMORY_ACCESS_READ) PetscCall(MarkFromID_CompatibleModes(marked, dctx, id, mode, frame, name, &update_object_dependencies));
+  else PetscCall(MarkFromID_IncompatibleModes(marked, dctx, id, mode, frame, name, &update_object_dependencies));
   if (update_object_dependencies) {
     // become the new leaf by appending ourselves
     PetscCall(DEBUG_INFO("%s with intent %s\n", object_dependencies.empty() ? "dependency list is empty, creating new leaf" : "appending to existing leaves", PetscMemoryAccessModeToString(mode)));

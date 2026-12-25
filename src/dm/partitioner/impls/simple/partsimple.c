@@ -153,9 +153,9 @@ static PetscErrorCode PetscPartitionerPartition_Simple(PetscPartitioner part, Pe
 
   PetscCall(ISCreateStride(PETSC_COMM_SELF, numVertices, 0, 1, partition));
   if (size == 1) {
-    if (tpwgts != NULL) {
+    if (tpwgts != NULL)
       for (np = 0; np < nparts; ++np) PetscCall(PetscSectionSetDof(partSection, np, tpwgts[np]));
-    } else {
+    else {
       for (np = 0; np < nparts; ++np) PetscCall(PetscSectionSetDof(partSection, np, numVertices / nparts + ((numVertices % nparts) > np)));
     }
   } else {
@@ -205,16 +205,10 @@ static PetscErrorCode PetscPartitionerPartition_Simple(PetscPartitioner part, Pe
           firstLargePart = myFirst / pBig;
           lastLargePart  = myLast / pBig;
 
-          if (firstLargePart < rem) {
-            firstPart = firstLargePart;
-          } else {
-            firstPart = rem + (myFirst - (rem * pBig)) / pSmall;
-          }
-          if (lastLargePart < rem) {
-            lastPart = lastLargePart;
-          } else {
-            lastPart = rem + (myLast - (rem * pBig)) / pSmall;
-          }
+          if (firstLargePart < rem) firstPart = firstLargePart;
+          else firstPart = rem + (myFirst - (rem * pBig)) / pSmall;
+          if (lastLargePart < rem) lastPart = lastLargePart;
+          else lastPart = rem + (myLast - (rem * pBig)) / pSmall;
         } else {
           firstPart = myFirst / (nvGlobal / nparts);
           lastPart  = myLast / (nvGlobal / nparts);

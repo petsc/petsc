@@ -273,9 +273,7 @@ PetscErrorCode AOCreateMapping(MPI_Comm comm, PetscInt napp, const PetscInt myap
     start = disp[rank];
     PetscCall(PetscMalloc1(napp + 1, &petsc));
     for (PetscInt i = 0; i < napp; i++) petsc[i] = start + i;
-  } else {
-    petsc = (PetscInt *)mypetsc;
-  }
+  } else petsc = (PetscInt *)mypetsc;
 
   /* get all indices on all processors */
   PetscCall(PetscMalloc4(N, &allapp, N, &appPerm, N, &allpetsc, N, &petscPerm));
@@ -354,9 +352,7 @@ PetscErrorCode AOCreateMappingIS(IS isapp, IS ispetsc, AO *aoout)
     PetscCall(ISGetLocalSize(ispetsc, &npetsc));
     PetscCheck(napp == npetsc, PETSC_COMM_SELF, PETSC_ERR_ARG_SIZ, "Local IS lengths must match");
     PetscCall(ISGetIndices(ispetsc, &mypetsc));
-  } else {
-    mypetsc = NULL;
-  }
+  } else mypetsc = NULL;
   PetscCall(ISGetIndices(isapp, &myapp));
 
   PetscCall(AOCreateMapping(comm, napp, myapp, mypetsc, aoout));

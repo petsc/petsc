@@ -163,9 +163,8 @@ static PetscErrorCode PetscDSView_Ascii(PetscDS ds, PetscViewer viewer)
       if (b->field != f) continue;
       PetscCall(PetscViewerASCIIPushTab(viewer));
       PetscCall(PetscViewerASCIIPrintf(viewer, "Boundary %s (%s) %s\n", b->name, b->lname, DMBoundaryConditionTypes[b->type]));
-      if (!b->Nc) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "  all components\n"));
-      } else {
+      if (!b->Nc) PetscCall(PetscViewerASCIIPrintf(viewer, "  all components\n"));
+      else {
         PetscCall(PetscViewerASCIIPrintf(viewer, "  components: "));
         PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
         for (PetscInt c = 0; c < b->Nc; ++c) {
@@ -301,11 +300,8 @@ PetscErrorCode PetscDSSetFromOptions(PetscDS prob)
 
   PetscFunctionBegin;
   PetscValidHeaderSpecific(prob, PETSCDS_CLASSID, 1);
-  if (((PetscObject)prob)->type_name == NULL) {
-    defaultType = PETSCDSBASIC;
-  } else {
-    defaultType = ((PetscObject)prob)->type_name;
-  }
+  if (((PetscObject)prob)->type_name == NULL) defaultType = PETSCDSBASIC;
+  else defaultType = ((PetscObject)prob)->type_name;
   PetscCall(PetscDSRegisterAll());
 
   PetscObjectOptionsBegin((PetscObject)prob);
@@ -336,11 +332,8 @@ PetscErrorCode PetscDSSetFromOptions(PetscDS prob)
     }
   }
   PetscCall(PetscOptionsFList("-petscds_type", "Discrete System", "PetscDSSetType", PetscDSList, defaultType, name, sizeof(name), &flg));
-  if (flg == PETSC_TRUE) {
-    PetscCall(PetscDSSetType(prob, name));
-  } else if (((PetscObject)prob)->type_name == NULL) {
-    PetscCall(PetscDSSetType(prob, defaultType));
-  }
+  if (flg == PETSC_TRUE) PetscCall(PetscDSSetType(prob, name));
+  else if (((PetscObject)prob)->type_name == NULL) PetscCall(PetscDSSetType(prob, defaultType));
   PetscCall(PetscOptionsBool("-petscds_jac_pre", "Discrete System", "PetscDSUseJacobianPreconditioner", prob->useJacPre, &prob->useJacPre, &flg));
   PetscCall(PetscOptionsBool("-petscds_force_quad", "Discrete System", "PetscDSSetForceQuad", prob->forceQuad, &prob->forceQuad, &flg));
   PetscCall(PetscOptionsInt("-petscds_print_integrate", "Discrete System", "", prob->printIntegrate, &prob->printIntegrate, NULL));
@@ -1059,11 +1052,8 @@ PetscErrorCode PetscDSSetDiscretization(PetscDS prob, PetscInt f, PetscObject di
     PetscClassId id;
 
     PetscCall(PetscObjectGetClassId(disc, &id));
-    if (id == PETSCFE_CLASSID) {
-      PetscCall(PetscDSSetImplicit(prob, f, PETSC_TRUE));
-    } else if (id == PETSCFV_CLASSID) {
-      PetscCall(PetscDSSetImplicit(prob, f, PETSC_FALSE));
-    }
+    if (id == PETSCFE_CLASSID) PetscCall(PetscDSSetImplicit(prob, f, PETSC_TRUE));
+    else if (id == PETSCFV_CLASSID) PetscCall(PetscDSSetImplicit(prob, f, PETSC_FALSE));
     PetscCall(PetscDSSetJetDegree(prob, f, 1));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -3755,9 +3745,7 @@ PetscErrorCode PetscDSSelectDiscretizations(PetscDS prob, PetscInt numFields, co
       PetscCall(PetscFELimitDegree((PetscFE)disc, minDegree, maxDegree, &fe));
       PetscCall(PetscDSSetDiscretization(newprob, fn, (PetscObject)fe));
       PetscCall(PetscFEDestroy(&fe));
-    } else {
-      PetscCall(PetscDSSetDiscretization(newprob, fn, disc));
-    }
+    } else PetscCall(PetscDSSetDiscretization(newprob, fn, disc));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

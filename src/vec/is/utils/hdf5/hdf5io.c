@@ -164,9 +164,8 @@ static PetscErrorCode PetscViewerHDF5ReadSizes_Private(PetscViewer viewer, HDF5R
 
   /* Get block size */
   ctx->dim2 = PETSC_FALSE;
-  if (ctx->lenInd == ctx->bsInd) {
-    bs = 1; /* support vectors stored as 1D array */
-  } else {
+  if (ctx->lenInd == ctx->bsInd) bs = 1; /* support vectors stored as 1D array */
+  else {
     bs = (PetscInt)ctx->dims[ctx->bsInd];
     if (bs == 1) ctx->dim2 = PETSC_TRUE; /* vector with blocksize of 1, still stored as 2D array */
   }

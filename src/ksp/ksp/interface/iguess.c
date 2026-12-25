@@ -359,11 +359,8 @@ PetscErrorCode KSPGuessSetUp(KSPGuess guess)
   } else if (reuse == PETSC_FALSE && same == PETSC_FALSE) {
     PetscCall(PetscInfo(guess, "Resetting KSPGuess since %s has changed\n", matstate.id != guess->omatstate.id ? "matrix" : "matrix state"));
     PetscTryTypeMethod(guess, reset);
-  } else if (reuse == PETSC_TRUE) {
-    PetscCall(PetscInfo(guess, "Not resettting KSPGuess since reuse preconditioner has been specified\n"));
-  } else {
-    PetscCall(PetscInfo(guess, "KSPGuess status unchanged\n"));
-  }
+  } else if (reuse == PETSC_TRUE) PetscCall(PetscInfo(guess, "Not resettting KSPGuess since reuse preconditioner has been specified\n"));
+  else PetscCall(PetscInfo(guess, "KSPGuess status unchanged\n"));
   PetscTryTypeMethod(guess, setup);
   guess->omatstate = matstate;
   PetscCall(MatDestroy(&omat));

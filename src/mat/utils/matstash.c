@@ -50,9 +50,7 @@ PetscErrorCode MatStashCreate_Private(MPI_Comm comm, PetscInt bs, MatStash *stas
     else if (stash->rank < nopt) max = opt[stash->rank];
     else max = 0; /* Use default */
     stash->umax = max;
-  } else {
-    stash->umax = 0;
-  }
+  } else stash->umax = 0;
   PetscCall(PetscFree(opt));
   if (bs <= 0) bs = 1;
 
@@ -539,9 +537,8 @@ static PetscErrorCode MatStashScatterBegin_Ref(Mat mat, MatStash *stash, PetscIn
     sp_val     = space->val;
     for (l = 0; l < space->local_used; l++) {
       j = owner[ii];
-      if (bs2 == 1) {
-        svalues[startv[j]] = sp_val[l];
-      } else {
+      if (bs2 == 1) svalues[startv[j]] = sp_val[l];
+      else {
         PetscScalar *buf1, *buf2;
         buf1 = svalues + bs2 * startv[j];
         buf2 = space->val + bs2 * l;
@@ -642,9 +639,7 @@ PETSC_INTERN PetscErrorCode MatStashScatterGetMesg_Ref(MatStash *stash, PetscMPI
     if (stash->reproduce == PETSC_TRUE) {
       i = stash->reproduce_count++;
       PetscCallMPI(MPI_Wait(stash->recv_waits + i, &recv_status));
-    } else {
-      PetscCallMPI(MPI_Waitany(2 * stash->nrecvs, stash->recv_waits, &i, &recv_status));
-    }
+    } else PetscCallMPI(MPI_Waitany(2 * stash->nrecvs, stash->recv_waits, &i, &recv_status));
     PetscCheck(recv_status.MPI_SOURCE >= 0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Negative MPI source!");
 
     /* Now pack the received message into a structure which is usable by others */
@@ -711,11 +706,9 @@ static PetscErrorCode MatStashSortCompress_Private(MatStash *stash, InsertMode i
         block->col = col[colstart];
         PetscCall(PetscArraycpy(block->vals, valptr[perm[colstart]], bs2));
         for (j = colstart + 1; j < i && col[j] == col[colstart]; j++) { /* Add any extra stashed blocks at the same (row,col) */
-          if (insertmode == ADD_VALUES) {
+          if (insertmode == ADD_VALUES)
             for (PetscInt l = 0; l < bs2; l++) block->vals[l] += valptr[perm[j]][l];
-          } else {
-            PetscCall(PetscArraycpy(block->vals, valptr[perm[j]], bs2));
-          }
+          else PetscCall(PetscArraycpy(block->vals, valptr[perm[j]], bs2));
         }
         colstart = j;
       }

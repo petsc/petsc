@@ -16,9 +16,8 @@ static PetscErrorCode SymBroydenRescaleUpdateScalar(Mat B, SymBroydenRescale ldb
   oldest = PetscMax(0, ldb->k - ldb->sigma_hist);
   PetscCall(MatNorm(lmvm->J0, NORM_INFINITY, &sigma_inv));
   sigma = 1.0 / sigma_inv;
-  if (ldb->sigma_hist == 0) {
-    signew = 1.0;
-  } else {
+  if (ldb->sigma_hist == 0) signew = 1.0;
+  else {
     signew = 0.0;
     if (ldb->alpha == 1.0) {
       for (PetscInt i = 0; i < next - oldest; ++i) signew += ldb->yts[i] / ldb->yty[i];
@@ -41,17 +40,11 @@ static PetscErrorCode SymBroydenRescaleUpdateScalar(Mat B, SymBroydenRescale ldb
       /* use quadratic formula to find roots */
       PetscReal sqrtdisc = PetscSqrtReal(b * b - 4 * a * c);
       if (b >= 0.0) {
-        if (a >= 0.0) {
-          signew = (2 * c) / (-b - sqrtdisc);
-        } else {
-          signew = (-b - sqrtdisc) / (2 * a);
-        }
+        if (a >= 0.0) signew = (2 * c) / (-b - sqrtdisc);
+        else signew = (-b - sqrtdisc) / (2 * a);
       } else {
-        if (a >= 0.0) {
-          signew = (-b + sqrtdisc) / (2 * a);
-        } else {
-          signew = (2 * c) / (-b + sqrtdisc);
-        }
+        if (a >= 0.0) signew = (-b + sqrtdisc) / (2 * a);
+        else signew = (2 * c) / (-b + sqrtdisc);
       }
       PetscCheck(signew > 0.0, PetscObjectComm((PetscObject)B), PETSC_ERR_CONV_FAILED, "Cannot find positive scalar");
     }
@@ -99,9 +92,7 @@ static PetscErrorCode DiagonalUpdate(SymBroydenRescale ldb, Vec D, Vec s, Vec y,
       PetscCall(VecCopy(DFP, W));
       PetscCall(VecConjugate(W));
       PetscCall(VecAXPY(DFP, 1.0, W));
-    } else {
-      PetscCall(VecScale(DFP, 2.0));
-    }
+    } else PetscCall(VecScale(DFP, 2.0));
 
     /*  Assemble */
     PetscCall(VecAXPBY(DFP, stDs / yts, -1.0, V));
@@ -109,10 +100,7 @@ static PetscErrorCode DiagonalUpdate(SymBroydenRescale ldb, Vec D, Vec s, Vec y,
 
   if (theta == 0.0) PetscCall(VecAXPY(D, 1.0, BFGS));
   else if (theta == 1.0) PetscCall(VecAXPY(D, 1.0 / yts, DFP));
-  else {
-    /*  Broyden update Dkp1 = Dk + (1-theta)*P + theta*Q + y_i^2/yts*/
-    PetscCall(VecAXPBYPCZ(D, 1.0 - theta, theta / yts, 1.0, BFGS, DFP));
-  }
+  else /*  Broyden update Dkp1 = Dk + (1-theta)*P + theta*Q + y_i^2/yts*/ PetscCall(VecAXPBYPCZ(D, 1.0 - theta, theta / yts, 1.0, BFGS, DFP));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -188,10 +176,9 @@ static PetscErrorCode SymBroydenRescaleUpdateDiagonal(Mat B, SymBroydenRescale l
     } else if (ldb->beta == 0.0) {
       PetscCall(VecCopy(ldb->invDnew, ldb->U));
       PetscCall(VecReciprocal(ldb->U));
-      D_one_minus_beta = ldb->U; // D^1
-    } else if (ldb->beta == 1.0) {
-      D_minus_beta = ldb->invDnew; // D^-1
-    } else {
+      D_one_minus_beta = ldb->U;                              // D^1
+    } else if (ldb->beta == 1.0) D_minus_beta = ldb->invDnew; // D^-1
+    else {
       PetscCall(VecCopy(ldb->invDnew, ldb->DFP));
       PetscCall(VecPow(ldb->DFP, ldb->beta));
       D_minus_beta = ldb->DFP;
@@ -286,9 +273,7 @@ static PetscErrorCode SymBroydenRescaleUpdateDiagonal(Mat B, SymBroydenRescale l
         }
       }
     }
-  } else {
-    sigma = 1.0;
-  }
+  } else sigma = 1.0;
   /*  If Q has small values, then Q^(r_beta - 1)
       can have very large values.  Hence, ys_sum
       and ss_sum can be infinity.  In this case,

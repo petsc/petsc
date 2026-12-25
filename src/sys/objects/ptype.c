@@ -195,9 +195,8 @@ PetscErrorCode PetscDataTypeFromString(const char name[], PetscDataType *ptype, 
     PetscCall(PetscStrncpy(formatted, name, 16));
     PetscCall(PetscStrtolower(formatted));
     PetscCall(PetscStrcmp(formatted, "scalar", found));
-    if (*found == PETSC_TRUE) {
-      *ptype = PETSC_SCALAR;
-    } else {
+    if (*found == PETSC_TRUE) *ptype = PETSC_SCALAR;
+    else {
       PetscCall(PetscStrcmp(formatted, "real", found));
       if (*found == PETSC_TRUE) *ptype = PETSC_REAL;
     }

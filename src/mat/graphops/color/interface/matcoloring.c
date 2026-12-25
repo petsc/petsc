@@ -196,11 +196,8 @@ PetscErrorCode MatColoringSetFromOptions(MatColoring mc)
   PetscObjectOptionsBegin((PetscObject)mc);
   if (((PetscObject)mc)->type_name != NULL) deft = ((PetscObject)mc)->type_name;
   PetscCall(PetscOptionsFList("-mat_coloring_type", "The coloring method used", "MatColoringSetType", MatColoringList, deft, type, sizeof(type), &flg));
-  if (flg == PETSC_TRUE) {
-    PetscCall(MatColoringSetType(mc, type));
-  } else if (((PetscObject)mc)->type_name == NULL) {
-    PetscCall(MatColoringSetType(mc, deft));
-  }
+  if (flg == PETSC_TRUE) PetscCall(MatColoringSetType(mc, type));
+  else if (((PetscObject)mc)->type_name == NULL) PetscCall(MatColoringSetType(mc, deft));
   PetscCall(PetscOptionsInt("-mat_coloring_distance", "Distance of the coloring", "MatColoringSetDistance", dist, &dist, &flg));
   if (flg == PETSC_TRUE) PetscCall(MatColoringSetDistance(mc, dist));
   PetscCall(PetscOptionsInt("-mat_coloring_maxcolors", "Maximum colors returned at the end. 1 returns an independent set", "MatColoringSetMaxColors", maxcolors, &maxcolors, &flg));
@@ -407,11 +404,8 @@ PetscErrorCode MatColoringView(MatColoring mc, PetscViewer viewer)
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscObjectPrintClassNamePrefixType((PetscObject)mc, viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Weight type: %s\n", MatColoringWeightTypes[mc->weight_type]));
-    if (mc->maxcolors > 0) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  Distance %" PetscInt_FMT ", Max. Colors %" PetscInt_FMT "\n", mc->dist, mc->maxcolors));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  Distance %" PetscInt_FMT "\n", mc->dist));
-    }
+    if (mc->maxcolors > 0) PetscCall(PetscViewerASCIIPrintf(viewer, "  Distance %" PetscInt_FMT ", Max. Colors %" PetscInt_FMT "\n", mc->dist, mc->maxcolors));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "  Distance %" PetscInt_FMT "\n", mc->dist));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

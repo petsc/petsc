@@ -119,19 +119,13 @@ static PetscErrorCode PetscRandomSetTypeFromOptions_Private(PetscRandom rnd, Pet
   char        typeName[256];
 
   PetscFunctionBegin;
-  if (((PetscObject)rnd)->type_name != NULL) {
-    defaultType = ((PetscObject)rnd)->type_name;
-  } else {
-    defaultType = PETSCRANDER48;
-  }
+  if (((PetscObject)rnd)->type_name != NULL) defaultType = ((PetscObject)rnd)->type_name;
+  else defaultType = PETSCRANDER48;
 
   PetscCall(PetscRandomRegisterAll());
   PetscCall(PetscOptionsFList("-random_type", "PetscRandom type", "PetscRandomSetType", PetscRandomList, defaultType, typeName, sizeof(typeName), &opt));
-  if (opt == PETSC_TRUE) {
-    PetscCall(PetscRandomSetType(rnd, typeName));
-  } else {
-    PetscCall(PetscRandomSetType(rnd, defaultType));
-  }
+  if (opt == PETSC_TRUE) PetscCall(PetscRandomSetType(rnd, typeName));
+  else PetscCall(PetscRandomSetType(rnd, defaultType));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -150,9 +150,8 @@ int main(int argc, char **argv)
   PetscCall(CreateGraph(comm, testnum, &A));
   PetscCall(MatGetSize(A, &V, NULL));
   /* Replace matrix-vector multiplication with one that calculates the minimum rather than the sum */
-  if (size == 1) {
-    PetscCall(MatShellSetOperation(A, MATOP_MULT, (void(*))MatMultMax_SeqAIJ));
-  } else {
+  if (size == 1) PetscCall(MatShellSetOperation(A, MATOP_MULT, (void(*))MatMultMax_SeqAIJ));
+  else {
     Mat_MPIAIJ *a = (Mat_MPIAIJ *)A->data;
 
     PetscCall(MatShellSetOperation(a->A, MATOP_MULT, (void(*))MatMultMax_SeqAIJ));

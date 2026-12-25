@@ -1106,11 +1106,8 @@ static PetscErrorCode DMPlexSetBoxLabel_Internal(DM dm, const DMBoundaryType per
 
       for (PetscInt d = 0; d < dim; ++d) vec[d] = flip * (PetscRealPart(coords[1 * dim + d]) - PetscRealPart(coords[0 * dim + d]));
       PetscScalar normal[] = {vec[1], -vec[0]};
-      if (PetscAbsScalar(normal[0]) > PetscAbsScalar(normal[1])) {
-        label_value = PetscRealPart(normal[0]) > 0 ? faceMarkerRight : faceMarkerLeft;
-      } else {
-        label_value = PetscRealPart(normal[1]) > 0 ? faceMarkerTop : faceMarkerBottom;
-      }
+      if (PetscAbsScalar(normal[0]) > PetscAbsScalar(normal[1])) label_value = PetscRealPart(normal[0]) > 0 ? faceMarkerRight : faceMarkerLeft;
+      else label_value = PetscRealPart(normal[1]) > 0 ? faceMarkerTop : faceMarkerBottom;
     } break;
     case 3: {
       PetscScalar vec1[3], vec2[3], normal[3];
@@ -1126,17 +1123,11 @@ static PetscErrorCode DMPlexSetBoxLabel_Internal(DM dm, const DMBoundaryType per
       normal[2] = flip * ((vec1[0] * vec2[1]) - (vec1[1] * vec2[0]));
 
       if (PetscAbsScalar(normal[0]) > PetscAbsScalar(normal[1])) {
-        if (PetscAbsScalar(normal[0]) > PetscAbsScalar(normal[2])) {
-          label_value = PetscRealPart(normal[0]) > 0 ? faceMarkerRight : faceMarkerLeft;
-        } else {
-          label_value = PetscRealPart(normal[2]) > 0 ? faceMarkerTop : faceMarkerBottom;
-        }
+        if (PetscAbsScalar(normal[0]) > PetscAbsScalar(normal[2])) label_value = PetscRealPart(normal[0]) > 0 ? faceMarkerRight : faceMarkerLeft;
+        else label_value = PetscRealPart(normal[2]) > 0 ? faceMarkerTop : faceMarkerBottom;
       } else {
-        if (PetscAbsScalar(normal[1]) > PetscAbsScalar(normal[2])) {
-          label_value = PetscRealPart(normal[1]) > 0 ? faceMarkerBack : faceMarkerFront;
-        } else {
-          label_value = PetscRealPart(normal[2]) > 0 ? faceMarkerTop : faceMarkerBottom;
-        }
+        if (PetscAbsScalar(normal[1]) > PetscAbsScalar(normal[2])) label_value = PetscRealPart(normal[1]) > 0 ? faceMarkerBack : faceMarkerFront;
+        else label_value = PetscRealPart(normal[2]) > 0 ? faceMarkerTop : faceMarkerBottom;
       }
     } break;
     }
@@ -1487,9 +1478,8 @@ static PetscErrorCode DMPlexCreateBoxMesh_Simplex_Internal(DM dm, PetscInt dim, 
   PetscFunctionBegin;
   PetscAssertPointer(dm, 1);
   if (dim == 2) PetscCall(PetscOptionsGetBool(((PetscObject)dm)->options, ((PetscObject)dm)->prefix, "-dm_plex_box_crisscross", &crisscross, NULL));
-  if (crisscross == PETSC_TRUE) {
-    PetscCall(DMPlexCreateSquareMesh_Simplex_CrissCross(dm, faces, lower, upper, periodicity));
-  } else {
+  if (crisscross == PETSC_TRUE) PetscCall(DMPlexCreateSquareMesh_Simplex_CrissCross(dm, faces, lower, upper, periodicity));
+  else {
     for (PetscInt i = 0; i < dim; ++i) PetscCheck(periodicity[i] == DM_BOUNDARY_NONE, PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Periodicity is not supported for simplex meshes");
     PetscCall(DMCreate(PetscObjectComm((PetscObject)dm), &boundary));
     PetscCall(DMSetType(boundary, DMPLEX));
@@ -2172,11 +2162,8 @@ static PetscErrorCode DMPlexTensorPointLexicographic_Private(PetscInt len, const
 
   PetscFunctionBegin;
   for (i = 0; i < len; ++i) {
-    if (tup[i] < max[i] - 1) {
-      break;
-    } else {
-      tup[i] = 0;
-    }
+    if (tup[i] < max[i] - 1) break;
+    else tup[i] = 0;
   }
   if (i == len) tup[i - 1] = max[i - 1];
   else ++tup[i];
@@ -4933,9 +4920,8 @@ static PetscErrorCode DMPlexCreateFromOptions_Internal(PetscOptionItems PetscOpt
     PetscCall(DMPlexCreateFromFile(PetscObjectComm((PetscObject)dm), filename, nameflg == PETSC_TRUE ? plexname : name, interpolate, &dmnew));
     PetscCall(DMPlexCopy_Internal(dm, PETSC_FALSE, PETSC_FALSE, dmnew));
     PetscCall(DMPlexReplace_Internal(dm, &dmnew));
-  } else if (refDomain == PETSC_TRUE) {
-    PetscCall(DMPlexCreateReferenceCell_Internal(dm, cell, ngon_sides));
-  } else if (bdfflg == PETSC_TRUE) {
+  } else if (refDomain == PETSC_TRUE) PetscCall(DMPlexCreateReferenceCell_Internal(dm, cell, ngon_sides));
+  else if (bdfflg == PETSC_TRUE) {
     DM          bdm, dmnew;
     const char *name;
 
@@ -5888,9 +5874,7 @@ static PetscErrorCode DMGetDimPoints_Plex(DM dm, PetscInt dim, PetscInt *pStart,
       *pStart = 0;
       *pEnd   = 0;
     }
-  } else {
-    PetscCall(DMPlexGetDepthStratum(dm, dim, pStart, pEnd));
-  }
+  } else PetscCall(DMPlexGetDepthStratum(dm, dim, pStart, pEnd));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -6967,9 +6951,7 @@ static PetscErrorCode DMPlexCreateCellVertexFromFile(MPI_Comm comm, const char f
     PetscCall(PetscViewerRead(viewer, line, 5, NULL, PETSC_STRING));
     snum = sscanf(line, "%d %d %d %d %d", &dim, &Nc, &Nv, &Ncn, &Nl);
     PetscCheck(snum == 5, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unable to parse cell-vertex file: %s", line);
-  } else {
-    Nc = Nv = Ncn = Nl = 0;
-  }
+  } else Nc = Nv = Ncn = Nl = 0;
   PetscCallMPI(MPI_Bcast(&dim, 1, MPI_INT, 0, comm));
   cdim = dim;
   PetscCall(DMCreate(comm, dm));
@@ -7209,9 +7191,7 @@ static PetscErrorCode DMPlexCreateSTLFromFile(MPI_Comm comm, const char filename
         cells[v] = Nc + Nv++;
       }
     }
-  } else {
-    Nc = Nv = 0;
-  }
+  } else Nc = Nv = 0;
   for (PetscInt v = 3; v < Nc * 3; ++v) PetscCheck(cells[v] < Nc + Nv, comm, PETSC_ERR_PLIB, "Invalid cells[%" PetscInt_FMT "]: %" PetscInt_FMT, v, cells[v]);
   PetscCall(DMCreate(comm, dm));
   PetscCall(DMSetType(*dm, DMPLEX));
@@ -7383,9 +7363,7 @@ static PetscErrorCode DMPlexCreateShapefile(MPI_Comm comm, PetscViewer viewer, D
         PetscCheck(0, PETSC_COMM_SELF, PETSC_ERR_SUP, "Only support polygons right now");
       }
     }
-  } else {
-    Nc = Nv = vOff = 0;
-  }
+  } else Nc = Nv = vOff = 0;
   PetscCallMPI(MPI_Bcast(&dim, 1, MPI_INT, 0, comm));
   PetscCall(DMCreate(comm, dm));
   PetscCall(DMSetType(*dm, DMPLEX));
@@ -7536,11 +7514,8 @@ PetscErrorCode DMPlexCreateFromFile(MPI_Comm comm, const char filename[], const 
     PetscAssert(sizeof(extension__), comm, PETSC_ERR_PLIB, "Zero-size extension: %s", extension__); \
     /* don't count the null-terminator at the end */ \
     const size_t ext_len = sizeof(extension__) - 1; \
-    if (len < ext_len) { \
-      is_extension__ = PETSC_FALSE; \
-    } else { \
-      PetscCall(PetscStrncmp(filename + len - ext_len, extension__, ext_len, &(is_extension__))); \
-    } \
+    if (len < ext_len) is_extension__ = PETSC_FALSE; \
+    else PetscCall(PetscStrncmp(filename + len - ext_len, extension__, ext_len, &(is_extension__))); \
   } while (0)
 
   CheckExtension(extGmsh, isGmsh);
@@ -7567,15 +7542,11 @@ PetscErrorCode DMPlexCreateFromFile(MPI_Comm comm, const char filename[], const 
 
 #undef CheckExtension
 
-  if (isGmsh == PETSC_TRUE || isGmsh2 == PETSC_TRUE || isGmsh4 == PETSC_TRUE) {
-    PetscCall(DMPlexCreateGmshFromFile(comm, filename, interpolate, dm));
-  } else if (isCGNS == PETSC_TRUE) {
-    PetscCall(DMPlexCreateCGNSFromFile(comm, filename, interpolate, dm));
-  } else if (isExodus == PETSC_TRUE || isGenesis == PETSC_TRUE) {
-    PetscCall(DMPlexCreateExodusFromFile(comm, filename, interpolate, dm));
-  } else if (isFluent == PETSC_TRUE) {
-    PetscCall(DMPlexCreateFluentFromFile(comm, filename, interpolate, dm));
-  } else if (isHDF5 == PETSC_TRUE) {
+  if (isGmsh == PETSC_TRUE || isGmsh2 == PETSC_TRUE || isGmsh4 == PETSC_TRUE) PetscCall(DMPlexCreateGmshFromFile(comm, filename, interpolate, dm));
+  else if (isCGNS == PETSC_TRUE) PetscCall(DMPlexCreateCGNSFromFile(comm, filename, interpolate, dm));
+  else if (isExodus == PETSC_TRUE || isGenesis == PETSC_TRUE) PetscCall(DMPlexCreateExodusFromFile(comm, filename, interpolate, dm));
+  else if (isFluent == PETSC_TRUE) PetscCall(DMPlexCreateFluentFromFile(comm, filename, interpolate, dm));
+  else if (isHDF5 == PETSC_TRUE) {
     PetscViewer viewer;
 
     /* PETSC_VIEWER_HDF5_XDMF is used if the filename ends with .xdmf.h5, or if -dm_plex_create_from_hdf5_xdmf option is present */
@@ -7602,9 +7573,8 @@ PetscErrorCode DMPlexCreateFromFile(MPI_Comm comm, const char filename[], const 
       PetscCall(DMDestroy(dm));
       *dm = idm;
     }
-  } else if (isPLY == PETSC_TRUE) {
-    PetscCall(DMPlexCreatePLYFromFile(comm, filename, interpolate, dm));
-  } else if (isEGADSlite == PETSC_TRUE || isEGADS == PETSC_TRUE || isIGES == PETSC_TRUE || isIGES2 == PETSC_TRUE || isSTEP == PETSC_TRUE || isSTEP2 == PETSC_TRUE || isBREP == PETSC_TRUE) {
+  } else if (isPLY == PETSC_TRUE) PetscCall(DMPlexCreatePLYFromFile(comm, filename, interpolate, dm));
+  else if (isEGADSlite == PETSC_TRUE || isEGADS == PETSC_TRUE || isIGES == PETSC_TRUE || isIGES2 == PETSC_TRUE || isSTEP == PETSC_TRUE || isSTEP2 == PETSC_TRUE || isBREP == PETSC_TRUE) {
     PetscCall(DMPlexCreateGeomFromFile(comm, filename, dm, isEGADSlite));
 
     if (interpolate == PETSC_FALSE) {
@@ -7614,13 +7584,10 @@ PetscErrorCode DMPlexCreateFromFile(MPI_Comm comm, const char filename[], const 
       PetscCall(DMDestroy(dm));
       *dm = udm;
     }
-  } else if (isCV == PETSC_TRUE) {
-    PetscCall(DMPlexCreateCellVertexFromFile(comm, filename, interpolate, dm));
-  } else if (isSTL == PETSC_TRUE) {
-    PetscCall(DMPlexCreateSTLFromFile(comm, filename, interpolate, dm));
-  } else if (isSHP == PETSC_TRUE) {
-    PetscCall(DMPlexCreateShapefileFromFile(comm, filename, dm));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot load file %s: unrecognized extension", filename);
+  } else if (isCV == PETSC_TRUE) PetscCall(DMPlexCreateCellVertexFromFile(comm, filename, interpolate, dm));
+  else if (isSTL == PETSC_TRUE) PetscCall(DMPlexCreateSTLFromFile(comm, filename, interpolate, dm));
+  else if (isSHP == PETSC_TRUE) PetscCall(DMPlexCreateShapefileFromFile(comm, filename, dm));
+  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Cannot load file %s: unrecognized extension", filename);
   PetscCall(PetscStrlen(plexname, &len));
   if (len) PetscCall(PetscObjectSetName((PetscObject)*dm, plexname));
   PetscCall(PetscLogEventEnd(DMPLEX_CreateFromFile, 0, 0, 0, 0));

@@ -65,9 +65,7 @@ PetscErrorCode FormInitGuess(DM da, Vec X, Params *p)
         if (i == 0 || j == 0 || k == 0 || i == Mx-1 || j == My-1 || k == Mz-1) {
           /* boundary conditions are all zero Dirichlet */
           x[k][j][i] = 0.0;
-        } else {
-          x[k][j][i] = temp1*sqrt(PetscMin((PetscReal)(PetscMin(i,Mx-i-1))*hx,tempj));
-        }
+        } else x[k][j][i] = temp1*sqrt(PetscMin((PetscReal)(PetscMin(i,Mx-i-1))*hx,tempj));
       }
     }
   }

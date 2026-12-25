@@ -21,11 +21,8 @@
 static PetscErrorCode PetscLogClassArrayEqual(PetscLogClassInfo *class_info, PetscLogClassInfo *key, PetscBool *is_equal)
 {
   PetscFunctionBegin;
-  if (key->name != NULL) {
-    PetscCall(PetscStrcmp(class_info->name, key->name, is_equal));
-  } else {
-    *is_equal = (class_info->classid == key->classid) ? PETSC_TRUE : PETSC_FALSE;
-  }
+  if (key->name != NULL) PetscCall(PetscStrcmp(class_info->name, key->name, is_equal));
+  else *is_equal = (class_info->classid == key->classid) ? PETSC_TRUE : PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

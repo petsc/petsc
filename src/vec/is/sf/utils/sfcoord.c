@@ -190,9 +190,8 @@ PetscErrorCode PetscSFSetGraphFromCoordinates(PetscSF sf, PetscInt nroots, Petsc
   PetscCall(PetscMalloc2(nleaves, &indices, nleaves, &distances));
   PetscCall(PetscKDTreeQueryPointsNearestNeighbor(tree, nleaves, leafcoords, tol, indices, distances));
   for (PetscInt i = 0; i < nleaves; i++) {
-    if (distances[i] < tol) {
-      lremote[i] = premote[indices[i]];
-    } else {
+    if (distances[i] < tol) lremote[i] = premote[indices[i]];
+    else {
       switch (dim) {
       case 1:
         SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "No target found for leaf coordinate %g", (double)leafcoords[i * dim + 0]);

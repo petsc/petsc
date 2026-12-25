@@ -400,9 +400,8 @@ static PetscErrorCode TaoTermMappingCreatePtAP(Mat unmapped_H, Mat map, Mat *H)
   PetscCall(PetscObjectTypeCompare((PetscObject)map, MATCONSTANTDIAGONAL, &is_map_cdiag));
 
   // TODO support for PtAP with diagonal would be ideal
-  if (is_map_diag == PETSC_TRUE && is_uH_diag == PETSC_TRUE) {
-    PetscCall(MatDuplicate(unmapped_H, MAT_DO_NOT_COPY_VALUES, H));
-  } else if (is_map_cdiag == PETSC_TRUE && is_uH_cdiag == PETSC_TRUE) {
+  if (is_map_diag == PETSC_TRUE && is_uH_diag == PETSC_TRUE) PetscCall(MatDuplicate(unmapped_H, MAT_DO_NOT_COPY_VALUES, H));
+  else if (is_map_cdiag == PETSC_TRUE && is_uH_cdiag == PETSC_TRUE) {
     // MatDiagonal does not support setvalues, thus AIJ
     PetscLayout rlayout;
     PetscInt    m, M;
@@ -415,9 +414,8 @@ static PetscErrorCode TaoTermMappingCreatePtAP(Mat unmapped_H, Mat map, Mat *H)
     PetscCall(MatSetLayouts(*H, rlayout, rlayout));
     PetscCall(MatSetType(*H, MATAIJ));
     PetscCall(MatSetUp(*H));
-  } else if (is_map_diag == PETSC_TRUE && is_uH_diag == PETSC_FALSE && is_uH_cdiag == PETSC_FALSE) {
-    PetscCall(MatDuplicate(unmapped_H, MAT_DO_NOT_COPY_VALUES, H));
-  } else if (is_map_cdiag == PETSC_TRUE && is_uH_diag == PETSC_TRUE) {
+  } else if (is_map_diag == PETSC_TRUE && is_uH_diag == PETSC_FALSE && is_uH_cdiag == PETSC_FALSE) PetscCall(MatDuplicate(unmapped_H, MAT_DO_NOT_COPY_VALUES, H));
+  else if (is_map_cdiag == PETSC_TRUE && is_uH_diag == PETSC_TRUE) {
     // MatDiagonal does not support setvalues, thus AIJ
     PetscLayout rlayout;
     PetscInt    m, M;
@@ -430,9 +428,8 @@ static PetscErrorCode TaoTermMappingCreatePtAP(Mat unmapped_H, Mat map, Mat *H)
     PetscCall(MatSetLayouts(*H, rlayout, rlayout));
     PetscCall(MatSetType(*H, MATAIJ));
     PetscCall(MatSetUp(*H));
-  } else if (is_map_diag == PETSC_TRUE && is_uH_cdiag == PETSC_TRUE) {
-    PetscCall(MatDuplicate(map, MAT_DO_NOT_COPY_VALUES, H));
-  } else if ((is_uH_diag == PETSC_TRUE && is_map_diag == PETSC_FALSE && is_map_cdiag == PETSC_FALSE) || (is_uH_cdiag == PETSC_TRUE && is_map_diag == PETSC_FALSE && is_map_cdiag == PETSC_FALSE)) {
+  } else if (is_map_diag == PETSC_TRUE && is_uH_cdiag == PETSC_TRUE) PetscCall(MatDuplicate(map, MAT_DO_NOT_COPY_VALUES, H));
+  else if ((is_uH_diag == PETSC_TRUE && is_map_diag == PETSC_FALSE && is_map_cdiag == PETSC_FALSE) || (is_uH_cdiag == PETSC_TRUE && is_map_diag == PETSC_FALSE && is_map_cdiag == PETSC_FALSE)) {
     PetscCall(MatTransposeMatMult(map, map, MAT_INITIAL_MATRIX, PETSC_DETERMINE, H));
   } else if (is_uH_diag == PETSC_FALSE && is_uH_cdiag == PETSC_FALSE && is_map_cdiag == PETSC_TRUE) {
     PetscScalar cc;

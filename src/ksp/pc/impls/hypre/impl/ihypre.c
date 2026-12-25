@@ -455,9 +455,8 @@ static PetscErrorCode PCSetUp_HYPRE(PC pc)
       PetscCallHYPRE(HYPRE_IJMatrixGetObject(hm->ij, (void **)(&parcsr)));
       PetscCallHYPRE(HYPRE_AMSSetAlphaPoissonMatrix(jac->hsolver, parcsr));
     }
-    if (jac->ams_beta_is_zero == PETSC_TRUE) {
-      PetscCallHYPRE(HYPRE_AMSSetBetaPoissonMatrix(jac->hsolver, NULL));
-    } else if (jac->beta_Poisson != NULL) {
+    if (jac->ams_beta_is_zero == PETSC_TRUE) PetscCallHYPRE(HYPRE_AMSSetBetaPoissonMatrix(jac->hsolver, NULL));
+    else if (jac->beta_Poisson != NULL) {
       hm = (Mat_HYPRE *)jac->beta_Poisson->data;
       PetscCallHYPRE(HYPRE_IJMatrixGetObject(hm->ij, (void **)(&parcsr)));
       PetscCallHYPRE(HYPRE_AMSSetBetaPoissonMatrix(jac->hsolver, parcsr));
@@ -466,25 +465,19 @@ static PetscErrorCode PCSetUp_HYPRE(PC pc)
         HYPRE_ParVector interior = NULL;
         PetscCallHYPRE(HYPRE_IJVectorGetObject(jac->interior->ij, (void **)(&interior)));
         PetscCallHYPRE(HYPRE_AMSSetInteriorNodes(jac->hsolver, interior));
-      } else {
-        jac->ams_beta_is_zero_part = PETSC_FALSE;
-      }
+      } else jac->ams_beta_is_zero_part = PETSC_FALSE;
     }
     if (jac->ND_PiFull != NULL || (jac->ND_Pi[0] != NULL && jac->ND_Pi[1] != NULL)) {
       HYPRE_ParCSRMatrix nd_parcsrfull, nd_parcsr[3];
       if (jac->ND_PiFull != NULL) {
         hm = (Mat_HYPRE *)jac->ND_PiFull->data;
         PetscCallHYPRE(HYPRE_IJMatrixGetObject(hm->ij, (void **)(&nd_parcsrfull)));
-      } else {
-        nd_parcsrfull = NULL;
-      }
+      } else nd_parcsrfull = NULL;
       for (PetscInt i = 0; i < 3; ++i) {
         if (jac->ND_Pi[i] != NULL) {
           hm = (Mat_HYPRE *)jac->ND_Pi[i]->data;
           PetscCallHYPRE(HYPRE_IJMatrixGetObject(hm->ij, (void **)(&nd_parcsr[i])));
-        } else {
-          nd_parcsr[i] = NULL;
-        }
+        } else nd_parcsr[i] = NULL;
       }
       PetscCallHYPRE(HYPRE_AMSSetInterpolations(jac->hsolver, nd_parcsrfull, nd_parcsr[0], nd_parcsr[1], nd_parcsr[2]));
     }
@@ -521,30 +514,22 @@ static PetscErrorCode PCSetUp_HYPRE(PC pc)
       if (jac->RT_PiFull != NULL) {
         hm = (Mat_HYPRE *)jac->RT_PiFull->data;
         PetscCallHYPRE(HYPRE_IJMatrixGetObject(hm->ij, (void **)(&rt_parcsrfull)));
-      } else {
-        rt_parcsrfull = NULL;
-      }
+      } else rt_parcsrfull = NULL;
       for (PetscInt i = 0; i < 3; ++i) {
         if (jac->RT_Pi[i] != NULL) {
           hm = (Mat_HYPRE *)jac->RT_Pi[i]->data;
           PetscCallHYPRE(HYPRE_IJMatrixGetObject(hm->ij, (void **)(&rt_parcsr[i])));
-        } else {
-          rt_parcsr[i] = NULL;
-        }
+        } else rt_parcsr[i] = NULL;
       }
       if (jac->ND_PiFull != NULL) {
         hm = (Mat_HYPRE *)jac->ND_PiFull->data;
         PetscCallHYPRE(HYPRE_IJMatrixGetObject(hm->ij, (void **)(&nd_parcsrfull)));
-      } else {
-        nd_parcsrfull = NULL;
-      }
+      } else nd_parcsrfull = NULL;
       for (PetscInt i = 0; i < 3; ++i) {
         if (jac->ND_Pi[i] != NULL) {
           hm = (Mat_HYPRE *)jac->ND_Pi[i]->data;
           PetscCallHYPRE(HYPRE_IJMatrixGetObject(hm->ij, (void **)(&nd_parcsr[i])));
-        } else {
-          nd_parcsr[i] = NULL;
-        }
+        } else nd_parcsr[i] = NULL;
       }
       PetscCallHYPRE(HYPRE_ADSSetInterpolations(jac->hsolver, rt_parcsrfull, rt_parcsr[0], rt_parcsr[1], rt_parcsr[2], nd_parcsrfull, nd_parcsr[0], nd_parcsr[1], nd_parcsr[2]));
     }
@@ -725,21 +710,12 @@ static PetscErrorCode PCView_HYPRE_Pilut(PC pc, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  HYPRE Pilut preconditioning\n"));
-    if (jac->maxiter != PETSC_DEFAULT) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    maximum number of iterations %" PetscInt_FMT "\n", jac->maxiter));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    default maximum number of iterations \n"));
-    }
-    if (jac->tol != PETSC_DEFAULT) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    drop tolerance %g\n", (double)jac->tol));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    default drop tolerance \n"));
-    }
-    if (jac->factorrowsize != PETSC_DEFAULT) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    factor row size %" PetscInt_FMT "\n", jac->factorrowsize));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    default factor row size \n"));
-    }
+    if (jac->maxiter != PETSC_DEFAULT) PetscCall(PetscViewerASCIIPrintf(viewer, "    maximum number of iterations %" PetscInt_FMT "\n", jac->maxiter));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "    default maximum number of iterations \n"));
+    if (jac->tol != PETSC_DEFAULT) PetscCall(PetscViewerASCIIPrintf(viewer, "    drop tolerance %g\n", (double)jac->tol));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "    default drop tolerance \n"));
+    if (jac->factorrowsize != PETSC_DEFAULT) PetscCall(PetscViewerASCIIPrintf(viewer, "    factor row size %" PetscInt_FMT "\n", jac->factorrowsize));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "    default factor row size \n"));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -920,11 +896,8 @@ static PetscErrorCode PCView_HYPRE_Euclid(PC pc, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  HYPRE Euclid preconditioning\n"));
-    if (jac->eu_level != PETSC_DEFAULT) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    factorization levels %" PetscInt_FMT "\n", jac->eu_level));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    default factorization levels \n"));
-    }
+    if (jac->eu_level != PETSC_DEFAULT) PetscCall(PetscViewerASCIIPrintf(viewer, "    factorization levels %" PetscInt_FMT "\n", jac->eu_level));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "    default factorization levels \n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "    drop tolerance %g\n", (double)jac->eu_droptolerance));
     PetscCall(PetscViewerASCIIPrintf(viewer, "    use Block-Jacobi? %" PetscInt_FMT "\n", jac->eu_bj));
   }
@@ -1413,13 +1386,9 @@ static PetscErrorCode PCView_HYPRE_BoomerAMG(PC pc, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "    Maximum size of coarsest grid %" PetscInt_FMT "\n", jac->maxc));
     PetscCall(PetscViewerASCIIPrintf(viewer, "    Minimum size of coarsest grid %" PetscInt_FMT "\n", jac->minc));
 
-    if (jac->relaxorder == PETSC_DECIDE) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    CF-relaxation option not yet determined\n"));
-    } else if (jac->relaxorder) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    Using CF-relaxation\n"));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    Not using CF-relaxation\n"));
-    }
+    if (jac->relaxorder == PETSC_DECIDE) PetscCall(PetscViewerASCIIPrintf(viewer, "    CF-relaxation option not yet determined\n"));
+    else if (jac->relaxorder) PetscCall(PetscViewerASCIIPrintf(viewer, "    Using CF-relaxation\n"));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "    Not using CF-relaxation\n"));
     if (jac->smoothtype != -1) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "    Smooth type          %s\n", HYPREBoomerAMGSmoothType[jac->smoothtype]));
       PetscCall(PetscViewerASCIIPrintf(viewer, "    Smooth num levels    %" PetscInt_FMT "\n", jac->smoothnumlevels));
@@ -1458,9 +1427,7 @@ static PetscErrorCode PCView_HYPRE_BoomerAMG(PC pc, PetscViewer viewer)
         PetscCallExternalVoid("hypre_ParAMGDataILUIterSetupTolerance", val = hypre_ParAMGDataILUIterSetupTolerance(amg_data));
         PetscCall(PetscViewerASCIIPrintf(viewer, "    ILU iterative setup tolerance      %e\n", val));
       }
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    Not using more complex smoothers.\n"));
-    }
+    } else PetscCall(PetscViewerASCIIPrintf(viewer, "    Not using more complex smoothers.\n"));
     if (jac->smoothtype == 3) {
       PetscCall(PetscViewerASCIIPrintf(viewer, "    Euclid ILU(k) levels %" PetscInt_FMT "\n", jac->eu_level));
       PetscCall(PetscViewerASCIIPrintf(viewer, "    Euclid ILU(k) drop tolerance %g\n", (double)jac->eu_droptolerance));
@@ -1625,11 +1592,8 @@ static PetscErrorCode PCView_HYPRE_AMS(PC pc, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "    number of smoothing steps %" PetscInt_FMT "\n", jac->as_relax_times));
     PetscCall(PetscViewerASCIIPrintf(viewer, "    smoother weight %g\n", (double)jac->as_relax_weight));
     PetscCall(PetscViewerASCIIPrintf(viewer, "    smoother omega %g\n", (double)jac->as_omega));
-    if (jac->alpha_Poisson != NULL) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    vector Poisson solver (passed in by user)\n"));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    vector Poisson solver (computed) \n"));
-    }
+    if (jac->alpha_Poisson != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "    vector Poisson solver (passed in by user)\n"));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "    vector Poisson solver (computed) \n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "        boomerAMG coarsening type %" PetscInt_FMT "\n", jac->as_amg_alpha_opts[0]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "        boomerAMG levels of aggressive coarsening %" PetscInt_FMT "\n", jac->as_amg_alpha_opts[1]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "        boomerAMG relaxation type %" PetscInt_FMT "\n", jac->as_amg_alpha_opts[2]));
@@ -1637,11 +1601,8 @@ static PetscErrorCode PCView_HYPRE_AMS(PC pc, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "        boomerAMG max nonzero elements in interpolation rows %" PetscInt_FMT "\n", jac->as_amg_alpha_opts[4]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "        boomerAMG strength threshold %g\n", (double)jac->as_amg_alpha_theta));
     if (jac->ams_beta_is_zero == PETSC_FALSE) {
-      if (jac->beta_Poisson != NULL) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "    scalar Poisson solver (passed in by user)\n"));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "    scalar Poisson solver (computed) \n"));
-      }
+      if (jac->beta_Poisson != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "    scalar Poisson solver (passed in by user)\n"));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "    scalar Poisson solver (computed) \n"));
       PetscCall(PetscViewerASCIIPrintf(viewer, "        boomerAMG coarsening type %" PetscInt_FMT "\n", jac->as_amg_beta_opts[0]));
       PetscCall(PetscViewerASCIIPrintf(viewer, "        boomerAMG levels of aggressive coarsening %" PetscInt_FMT "\n", jac->as_amg_beta_opts[1]));
       PetscCall(PetscViewerASCIIPrintf(viewer, "        boomerAMG relaxation type %" PetscInt_FMT "\n", jac->as_amg_beta_opts[2]));
@@ -1649,9 +1610,7 @@ static PetscErrorCode PCView_HYPRE_AMS(PC pc, PetscViewer viewer)
       PetscCall(PetscViewerASCIIPrintf(viewer, "        boomerAMG max nonzero elements in interpolation rows %" PetscInt_FMT "\n", jac->as_amg_beta_opts[4]));
       PetscCall(PetscViewerASCIIPrintf(viewer, "        boomerAMG strength threshold %g\n", (double)jac->as_amg_beta_theta));
       if (jac->ams_beta_is_zero_part == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "        compatible subspace projection frequency %" PetscInt_FMT " (-1 HYPRE uses default)\n", jac->ams_proj_freq));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    scalar Poisson solver not used (zero-conductivity everywhere) \n"));
-    }
+    } else PetscCall(PetscViewerASCIIPrintf(viewer, "    scalar Poisson solver not used (zero-conductivity everywhere) \n"));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1794,9 +1753,7 @@ static PetscErrorCode PCHYPRESetInterpolations_HYPRE(PC pc, PetscInt dim, Mat RT
     if (ishypre == PETSC_TRUE) {
       PetscCall(PetscObjectReference((PetscObject)RT_PiFull));
       jac->RT_PiFull = RT_PiFull;
-    } else {
-      PetscCall(MatConvert(RT_PiFull, MATHYPRE, MAT_INITIAL_MATRIX, &jac->RT_PiFull));
-    }
+    } else PetscCall(MatConvert(RT_PiFull, MATHYPRE, MAT_INITIAL_MATRIX, &jac->RT_PiFull));
   }
   if (RT_Pi != NULL) {
     for (PetscInt i = 0; i < dim; ++i) {
@@ -1805,9 +1762,7 @@ static PetscErrorCode PCHYPRESetInterpolations_HYPRE(PC pc, PetscInt dim, Mat RT
         if (ishypre == PETSC_TRUE) {
           PetscCall(PetscObjectReference((PetscObject)RT_Pi[i]));
           jac->RT_Pi[i] = RT_Pi[i];
-        } else {
-          PetscCall(MatConvert(RT_Pi[i], MATHYPRE, MAT_INITIAL_MATRIX, &jac->RT_Pi[i]));
-        }
+        } else PetscCall(MatConvert(RT_Pi[i], MATHYPRE, MAT_INITIAL_MATRIX, &jac->RT_Pi[i]));
       }
     }
   }
@@ -1816,9 +1771,7 @@ static PetscErrorCode PCHYPRESetInterpolations_HYPRE(PC pc, PetscInt dim, Mat RT
     if (ishypre == PETSC_TRUE) {
       PetscCall(PetscObjectReference((PetscObject)ND_PiFull));
       jac->ND_PiFull = ND_PiFull;
-    } else {
-      PetscCall(MatConvert(ND_PiFull, MATHYPRE, MAT_INITIAL_MATRIX, &jac->ND_PiFull));
-    }
+    } else PetscCall(MatConvert(ND_PiFull, MATHYPRE, MAT_INITIAL_MATRIX, &jac->ND_PiFull));
   }
   if (ND_Pi != NULL) {
     for (PetscInt i = 0; i < dim; ++i) {
@@ -1827,9 +1780,7 @@ static PetscErrorCode PCHYPRESetInterpolations_HYPRE(PC pc, PetscInt dim, Mat RT
         if (ishypre == PETSC_TRUE) {
           PetscCall(PetscObjectReference((PetscObject)ND_Pi[i]));
           jac->ND_Pi[i] = ND_Pi[i];
-        } else {
-          PetscCall(MatConvert(ND_Pi[i], MATHYPRE, MAT_INITIAL_MATRIX, &jac->ND_Pi[i]));
-        }
+        } else PetscCall(MatConvert(ND_Pi[i], MATHYPRE, MAT_INITIAL_MATRIX, &jac->ND_Pi[i]));
       }
     }
   }
@@ -1849,11 +1800,8 @@ static PetscErrorCode PCHYPRESetPoissonMatrix_HYPRE(PC pc, Mat A, PetscBool isal
       PetscCall(MatDestroy(&jac->alpha_Poisson));
       jac->alpha_Poisson = A;
     } else {
-      if (A != NULL) {
-        PetscCall(PetscObjectReference((PetscObject)A));
-      } else {
-        jac->ams_beta_is_zero = PETSC_TRUE;
-      }
+      if (A != NULL) PetscCall(PetscObjectReference((PetscObject)A));
+      else jac->ams_beta_is_zero = PETSC_TRUE;
       PetscCall(MatDestroy(&jac->beta_Poisson));
       jac->beta_Poisson = A;
     }

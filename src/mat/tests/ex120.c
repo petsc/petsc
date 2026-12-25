@@ -62,9 +62,7 @@ int main(int argc, char **args)
     PetscCall(PetscRandomCreate(PETSC_COMM_SELF, &rctx));
     PetscCall(PetscRandomSetFromOptions(rctx));
     PetscCall(PetscRandomSetInterval(rctx, 0.0, PETSC_i));
-  } else {
-    sigma2 = 10.0 * PETSC_i;
-  }
+  } else sigma2 = 10.0 * PETSC_i;
   h2 = 1.0 / ((n + 1) * (n + 1));
   for (Ii = 0; Ii < dim; Ii++) {
     v = -1.0;
@@ -261,11 +259,8 @@ PetscErrorCode CkEigenSolutions(PetscInt cklvl, Mat A, PetscInt il, PetscInt iu,
       PetscCall(VecCopy(evec[i], vt1));
       for (j = il; j < iu; j++) {
         PetscCall(VecDot(evec[j], vt1, &dot));
-        if (j == i) {
-          rdot = PetscAbsScalar(dot - (PetscScalar)1.0);
-        } else {
-          rdot = PetscAbsScalar(dot);
-        }
+        if (j == i) rdot = PetscAbsScalar(dot - (PetscScalar)1.0);
+        else rdot = PetscAbsScalar(dot);
         if (rdot > dot_max) dot_max = rdot;
         if (rdot > tols[1]) {
           PetscCall(VecNorm(evec[i], NORM_INFINITY, &norm));

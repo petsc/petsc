@@ -436,9 +436,7 @@ static PetscErrorCode KSPSolve_CG(KSP ksp)
       PetscCall(VecXDot(Z, R, &beta));   /*     beta <- r'*z                     */
       KSPCheckDot(ksp, beta);
       dp = PetscSqrtReal(PetscAbsScalar(beta));
-    } else {
-      dp = 0.0;
-    }
+    } else dp = 0.0;
     if (testobj == PETSC_TRUE) PetscCall(PetscInfo(ksp, "it %" PetscInt_FMT " obj %g\n", i + 1, (double)cg->obj));
 
     ksp->rnorm = dp;
@@ -514,9 +512,7 @@ static PetscErrorCode KSPSolve_CG_SingleReduction(KSP ksp)
   if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, R)); /*    r <- b - Ax                       */
     PetscCall(VecAYPX(R, -1.0, B));
-  } else {
-    PetscCall(VecCopy(B, R)); /*    r <- b (x is 0)                   */
-  }
+  } else PetscCall(VecCopy(B, R)); /*    r <- b (x is 0)                   */
 
   switch (ksp->normtype) {
   case KSP_NORM_PRECONDITIONED:
@@ -622,9 +618,7 @@ static PetscErrorCode KSPSolve_CG_SingleReduction(KSP ksp)
       beta  = tmp[1]; /*    beta <- z'*r                      */
       KSPCheckDot(ksp, beta);
       dp = PetscSqrtReal(PetscAbsScalar(beta)); /*    dp <- r'*z = r'*B*r = e'*A'*B*A*e */
-    } else {
-      dp = 0.0;
-    }
+    } else dp = 0.0;
     ksp->rnorm = dp;
     PetscCall(KSPLogResidualHistory(ksp, dp));
     PetscCall(KSPMonitor(ksp, i + 1, dp));

@@ -125,11 +125,9 @@ int main(int argc, char **argv)
     ctx->levels[level]->hx_characteristic = (ctx->xmax - ctx->xmin) / N[0];
     ctx->levels[level]->hy_characteristic = (ctx->ymax - ctx->ymin) / N[1];
     if (N[2]) ctx->levels[level]->hz_characteristic = (ctx->zmax - ctx->zmin) / N[2];
-    if (ctx->dim == 2) {
-      hx_avg_inv = 2.0 / (ctx->levels[level]->hx_characteristic + ctx->levels[level]->hy_characteristic);
-    } else if (ctx->dim == 3) {
-      hx_avg_inv = 3.0 / (ctx->levels[level]->hx_characteristic + ctx->levels[level]->hy_characteristic + ctx->levels[level]->hz_characteristic);
-    } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Not Implemented for dimension %" PetscInt_FMT, ctx->dim);
+    if (ctx->dim == 2) hx_avg_inv = 2.0 / (ctx->levels[level]->hx_characteristic + ctx->levels[level]->hy_characteristic);
+    else if (ctx->dim == 3) hx_avg_inv = 3.0 / (ctx->levels[level]->hx_characteristic + ctx->levels[level]->hy_characteristic + ctx->levels[level]->hz_characteristic);
+    else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Not Implemented for dimension %" PetscInt_FMT, ctx->dim);
     ctx->levels[level]->K_cont  = ctx->eta_characteristic * hx_avg_inv;
     ctx->levels[level]->K_bound = ctx->eta_characteristic * hx_avg_inv * hx_avg_inv;
   }
@@ -182,9 +180,7 @@ int main(int argc, char **argv)
     PetscCall(CreateSystem(system_parameters, &P, NULL));
     PetscCall(SystemParametersDestroy(&system_parameters));
     PetscCall(KSPSetOperators(ksp, A, P));
-  } else {
-    PetscCall(KSPSetOperators(ksp, A, A));
-  }
+  } else PetscCall(KSPSetOperators(ksp, A, A));
 
   PetscCall(KSPSetDM(ksp, dm_stokes));
   PetscCall(KSPSetDMActive(ksp, KSP_DMACTIVE_ALL, PETSC_FALSE));
@@ -225,11 +221,9 @@ int main(int argc, char **argv)
     /* Create rediscretized velocity-only DMs and operators */
     PetscCall(PetscMalloc1(ctx->n_levels, &A_faces));
     for (PetscInt level = 0; level < ctx->n_levels; ++level) {
-      if (ctx->dim == 2) {
-        PetscCall(DMStagCreateCompatibleDMStag(ctx->levels[level]->dm_stokes, 0, 1, 0, 0, &ctx->levels[level]->dm_faces));
-      } else if (ctx->dim == 3) {
-        PetscCall(DMStagCreateCompatibleDMStag(ctx->levels[level]->dm_stokes, 0, 0, 1, 0, &ctx->levels[level]->dm_faces));
-      } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Not Implemented for dimension %" PetscInt_FMT, ctx->dim);
+      if (ctx->dim == 2) PetscCall(DMStagCreateCompatibleDMStag(ctx->levels[level]->dm_stokes, 0, 1, 0, 0, &ctx->levels[level]->dm_faces));
+      else if (ctx->dim == 3) PetscCall(DMStagCreateCompatibleDMStag(ctx->levels[level]->dm_stokes, 0, 0, 1, 0, &ctx->levels[level]->dm_faces));
+      else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Not Implemented for dimension %" PetscInt_FMT, ctx->dim);
       {
         SystemParameters system_parameters;
 
@@ -447,11 +441,8 @@ static PetscErrorCode CtxCreateAndSetFromOptions(Ctx *p_ctx)
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-pin_pressure", &ctx->pin_pressure, NULL));
   ctx->dim = 3;
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-dim", &ctx->dim, NULL));
-  if (ctx->dim <= 2) {
-    ctx->cells_x = 32;
-  } else {
-    ctx->cells_x = 16;
-  }
+  if (ctx->dim <= 2) ctx->cells_x = 32;
+  else ctx->cells_x = 16;
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-s", &ctx->cells_x, NULL)); /* shortcut. Usually, use -stag_grid_x etc. */
   ctx->cells_z = ctx->cells_y = ctx->cells_x;
   ctx->xmin = ctx->ymin = ctx->zmin = 0.0;
@@ -486,9 +477,7 @@ static PetscErrorCode CtxCreateAndSetFromOptions(Ctx *p_ctx)
     if (isoviscous == PETSC_TRUE) {
       ctx->eta2   = ctx->eta1;
       ctx->GetEta = GetEta_constant; /* override */
-    } else {
-      PetscCall(PetscOptionsGetScalar(NULL, NULL, "-eta2", &ctx->eta2, NULL));
-    }
+    } else PetscCall(PetscOptionsGetScalar(NULL, NULL, "-eta2", &ctx->eta2, NULL));
   }
   {
     char      mode[1024] = "sinker";
@@ -579,11 +568,8 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
   PetscInt    level = parameters->level;
 
   PetscFunctionBeginUser;
-  if (parameters->faces_only == PETSC_TRUE) {
-    dm_main = ctx->levels[level]->dm_faces;
-  } else {
-    dm_main = ctx->levels[level]->dm_stokes;
-  }
+  if (parameters->faces_only == PETSC_TRUE) dm_main = ctx->levels[level]->dm_faces;
+  else dm_main = ctx->levels[level]->dm_stokes;
   dm_coefficients = ctx->levels[level]->dm_coefficients;
   K_cont          = ctx->levels[level]->K_cont;
   K_bound         = ctx->levels[level]->K_bound;
@@ -594,9 +580,7 @@ static PetscErrorCode CreateSystem2d(SystemParameters parameters, Mat *pA, Vec *
   if (build_rhs == PETSC_TRUE) {
     PetscCall(DMCreateGlobalVector(dm_main, pRhs));
     rhs = *pRhs;
-  } else {
-    rhs = NULL;
-  }
+  } else rhs = NULL;
   PetscCall(DMStagGetCorners(dm_main, &startx, &starty, NULL, &nx, &ny, NULL, NULL, NULL, NULL));
   PetscCall(DMStagGetGlobalSizes(dm_main, &N[0], &N[1], NULL));
   hx = ctx->levels[level]->hx_characteristic;
@@ -997,11 +981,8 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
   PetscInt    level = parameters->level;
 
   PetscFunctionBeginUser;
-  if (parameters->faces_only == PETSC_TRUE) {
-    dm_main = ctx->levels[level]->dm_faces;
-  } else {
-    dm_main = ctx->levels[level]->dm_stokes;
-  }
+  if (parameters->faces_only == PETSC_TRUE) dm_main = ctx->levels[level]->dm_faces;
+  else dm_main = ctx->levels[level]->dm_stokes;
   dm_coefficients = ctx->levels[level]->dm_coefficients;
   K_cont          = ctx->levels[level]->K_cont;
   K_bound         = ctx->levels[level]->K_bound;
@@ -1011,9 +992,7 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
   if (build_rhs == PETSC_TRUE) {
     PetscCall(DMCreateGlobalVector(dm_main, pRhs));
     rhs = *pRhs;
-  } else {
-    rhs = NULL;
-  }
+  } else rhs = NULL;
   PetscCall(DMStagGetCorners(dm_main, &startx, &starty, &startz, &nx, &ny, &nz, NULL, NULL, NULL));
   PetscCall(DMStagGetGlobalSizes(dm_main, &N[0], &N[1], &N[2]));
   hx = ctx->levels[level]->hx_characteristic;
@@ -1840,11 +1819,9 @@ static PetscErrorCode CreateSystem3d(SystemParameters parameters, Mat *pA, Vec *
 static PetscErrorCode CreateSystem(SystemParameters parameters, Mat *pA, Vec *pRhs)
 {
   PetscFunctionBeginUser;
-  if (parameters->ctx->dim == 2) {
-    PetscCall(CreateSystem2d(parameters, pA, pRhs));
-  } else if (parameters->ctx->dim == 3) {
-    PetscCall(CreateSystem3d(parameters, pA, pRhs));
-  } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Unsupported dimension %" PetscInt_FMT, parameters->ctx->dim);
+  if (parameters->ctx->dim == 2) PetscCall(CreateSystem2d(parameters, pA, pRhs));
+  else if (parameters->ctx->dim == 3) PetscCall(CreateSystem3d(parameters, pA, pRhs));
+  else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Unsupported dimension %" PetscInt_FMT, parameters->ctx->dim);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1942,11 +1919,9 @@ static PetscErrorCode CreateAuxiliaryOperator(Ctx ctx, PetscInt level, Mat *p_S_
   dm_stokes       = ctx->levels[level]->dm_stokes;
   dm_coefficients = ctx->levels[level]->dm_coefficients;
   coeff           = ctx->levels[level]->coeff;
-  if (ctx->dim == 2) {
-    PetscCall(DMStagCreateCompatibleDMStag(dm_stokes, 0, 0, 1, 0, &dm_element));
-  } else if (ctx->dim == 3) {
-    PetscCall(DMStagCreateCompatibleDMStag(dm_stokes, 0, 0, 0, 1, &dm_element));
-  } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Not implemented for dimension %" PetscInt_FMT, ctx->dim);
+  if (ctx->dim == 2) PetscCall(DMStagCreateCompatibleDMStag(dm_stokes, 0, 0, 1, 0, &dm_element));
+  else if (ctx->dim == 3) PetscCall(DMStagCreateCompatibleDMStag(dm_stokes, 0, 0, 0, 1, &dm_element));
+  else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Not implemented for dimension %" PetscInt_FMT, ctx->dim);
   PetscCall(DMCreateMatrix(dm_element, p_S_hat));
   S_hat = *p_S_hat;
   PetscCall(OperatorInsertInverseViscosityPressureTerms(dm_element, dm_coefficients, coeff, 1.0, S_hat));
@@ -2046,11 +2021,9 @@ static PetscErrorCode DumpSolution(Ctx ctx, PetscInt level, Vec x)
   /* For convenience, create a new DM and Vec which will hold averaged velocities
      Note that this could also be accomplished with direct array access, using
      DMStagVecGetArray() and related functions */
-  if (ctx->dim == 2) {
-    PetscCall(DMStagCreateCompatibleDMStag(dm_stokes, 0, 0, 2, 0, &dm_vel_avg)); /* 2 dof per element */
-  } else if (ctx->dim == 3) {
-    PetscCall(DMStagCreateCompatibleDMStag(dm_stokes, 0, 0, 0, 3, &dm_vel_avg)); /* 3 dof per element */
-  } else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Not Implemented for dimension %" PetscInt_FMT, ctx->dim);
+  if (ctx->dim == 2) PetscCall(DMStagCreateCompatibleDMStag(dm_stokes, 0, 0, 2, 0, &dm_vel_avg));      /* 2 dof per element */
+  else if (ctx->dim == 3) PetscCall(DMStagCreateCompatibleDMStag(dm_stokes, 0, 0, 0, 3, &dm_vel_avg)); /* 3 dof per element */
+  else SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP, "Not Implemented for dimension %" PetscInt_FMT, ctx->dim);
   PetscCall(DMSetUp(dm_vel_avg));
   PetscCall(DMStagSetUniformCoordinatesProduct(dm_vel_avg, ctx->xmin, ctx->xmax, ctx->ymin, ctx->ymax, ctx->zmin, ctx->zmax));
   PetscCall(DMCreateGlobalVector(dm_vel_avg, &vel_avg));

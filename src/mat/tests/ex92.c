@@ -172,9 +172,8 @@ int main(int argc, char **args)
 
   /* Test MatCreateSubmatrices */
   if (TestSubMat == PETSC_TRUE) {
-    if (test_sorted == PETSC_TRUE) {
+    if (test_sorted == PETSC_TRUE)
       for (i = 0; i < nd; ++i) PetscCall(ISSort(is1[i]));
-    }
     PetscCall(MatCreateSubMatrices(A, nd, is1, is1, MAT_INITIAL_MATRIX, &submatA));
     PetscCall(MatCreateSubMatrices(sA, nd, is1, is1, MAT_INITIAL_MATRIX, &submatsA));
 

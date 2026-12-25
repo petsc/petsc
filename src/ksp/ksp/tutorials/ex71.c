@@ -318,11 +318,10 @@ int main(int argc, char **args)
 
     PetscCheck(nen <= 8, PETSC_COMM_WORLD, PETSC_ERR_SUP, "Not coded");
     if (user.useglobal == PETSC_FALSE) {
-      if (user.multi_element == PETSC_TRUE) {
+      if (user.multi_element == PETSC_TRUE)
         for (j = 0; j < nen; j++) idxs[j] = i * nen + ord[j];
-      } else {
+      else
         for (j = 0; j < nen; j++) idxs[j] = e_loc[i * nen + ord[j]];
-      }
       PetscCall(MatSetValuesBlockedLocal(A, nen, idxs, nen, idxs, user.elemMat, ADD_VALUES));
     } else {
       for (j = 0; j < nen; j++) idxs[j] = e_glo[i * nen + ord[j]];
@@ -451,9 +450,7 @@ int main(int argc, char **args)
         PetscCall(MatNullSpaceCreateRigidBody(lc, &lnullsp));
         PetscCall(VecDestroy(&lc));
       }
-    } else if (user.pde == PDE_POISSON) {
-      PetscCall(MatNullSpaceCreate(PETSC_COMM_SELF, PETSC_TRUE, 0, NULL, &lnullsp));
-    }
+    } else if (user.pde == PDE_POISSON) PetscCall(MatNullSpaceCreate(PETSC_COMM_SELF, PETSC_TRUE, 0, NULL, &lnullsp));
     PetscCall(MatSetNearNullSpace(lA, lnullsp));
     PetscCall(MatNullSpaceDestroy(&lnullsp));
     PetscCall(MatISRestoreLocalMat(A, &lA));
@@ -479,9 +476,7 @@ int main(int argc, char **args)
       PetscCall(KSPSetConvergenceTest(ksprich, KSPConvergedSkip, NULL, NULL));
       PetscCall(KSPGetPC(ksprich, &pcjacobi));
       PetscCall(PCSetType(pcjacobi, PCJACOBI));
-    } else {
-      PetscCall(PCSetType(pc, PCBDDC));
-    }
+    } else PetscCall(PCSetType(pc, PCBDDC));
   }
   PetscCall(KSPSetFromOptions(ksp));
 

@@ -537,9 +537,7 @@ PetscErrorCode PetscOptionsEnd_Private(PetscOptionItems PetscOptionsObject)
         PetscCall(PetscStrncpy(option, "-", sizeof(option)));
         PetscCall(PetscStrlcat(option, PetscOptionsObject->prefix, sizeof(option)));
         PetscCall(PetscStrlcat(option, next->option + 1, sizeof(option)));
-      } else {
-        PetscCall(PetscStrncpy(option, next->option, sizeof(option)));
-      }
+      } else PetscCall(PetscStrncpy(option, next->option, sizeof(option)));
 
       switch (type) {
       case OPTION_HEAD:
@@ -607,9 +605,8 @@ PetscErrorCode PetscOptionsEnd_Private(PetscOptionItems PetscOptionsObject)
     PetscCall(PetscFree(next->man));
     PetscCall(PetscFree(next->edata));
 
-    if (type == OPTION_STRING || type == OPTION_FLIST || type == OPTION_ELIST) {
-      free(data);
-    } else {
+    if (type == OPTION_STRING || type == OPTION_FLIST || type == OPTION_ELIST) free(data);
+    else {
       // use next->data instead of data because PetscFree() sets it to NULL
       PetscCall(PetscFree(next->data));
     }

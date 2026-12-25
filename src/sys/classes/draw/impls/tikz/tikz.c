@@ -201,9 +201,8 @@ PETSC_EXTERN PetscErrorCode PetscDrawCreate_TikZ(PetscDraw draw)
 
   draw->data = (void *)win;
 
-  if (draw->title != NULL) {
-    PetscCall(PetscStrallocpy(draw->title, &win->filename));
-  } else {
+  if (draw->title != NULL) PetscCall(PetscStrallocpy(draw->title, &win->filename));
+  else {
     const char *fname;
     PetscCall(PetscObjectGetName((PetscObject)draw, &fname));
     PetscCall(PetscStrallocpy(fname, &win->filename));

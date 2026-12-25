@@ -78,11 +78,8 @@ PetscErrorCode PetscFreeSpaceContiguous_LU(PetscFreeSpaceList *head, PetscInt *s
       /* copy array entries into bj for this row */
       nnz = bi[row + 1] - bi[row];
       /* set bi[row] for new datastruct */
-      if (row == 0) {
-        bi[row] = 0;
-      } else {
-        bi[row] = bi[row - 1] + nnzL; /* nnzL of previous row */
-      }
+      if (row == 0) bi[row] = 0;
+      else bi[row] = bi[row - 1] + nnzL; /* nnzL of previous row */
 
       /* L part */
       nnzL = bdiag[row];

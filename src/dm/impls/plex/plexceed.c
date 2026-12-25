@@ -21,9 +21,7 @@ PetscErrorCode DMGetPoints_Internal(DM dm, DMLabel domainLabel, PetscInt labelVa
       *pointIS = NULL;
     }
     PetscCall(ISDestroy(&depthIS));
-  } else {
-    *pointIS = depthIS;
-  }
+  } else *pointIS = depthIS;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -377,9 +375,7 @@ PetscErrorCode DMPlexCeedComputeGeometryFVM(DM dm, CeedVector qd)
     PetscCall(ISGetIndices(iter_is, &iter_indices));
     PetscCall(ISGetLocalSize(iter_is, &Nf));
     for (PetscInt p = 0, Ns; p < Nf; ++p) PetscCall(DMPlexGetSupportSize(dm, iter_indices[p], &Ns));
-  } else {
-    iter_indices = NULL;
-  }
+  } else iter_indices = NULL;
 
   PetscCallCEED(CeedVectorSetValue(qd, 0.));
   PetscCallCEED(CeedVectorGetArray(qd, CEED_MEM_HOST, &qdata));

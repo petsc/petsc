@@ -251,9 +251,7 @@ static PetscErrorCode PetscDualSpaceDuplicate_Sum(PetscDualSpace sp, PetscDualSp
     } else if (subsp == subsp_first) {
       PetscCall(PetscObjectReference((PetscObject)subsp_dup_first));
       subspNew = subsp_dup_first;
-    } else {
-      PetscCall(PetscDualSpaceDuplicate(subsp, &subspNew));
-    }
+    } else PetscCall(PetscDualSpaceDuplicate(subsp, &subspNew));
     PetscCall(PetscDualSpaceSumSetSubspace(spNew, s, subspNew));
     PetscCall(PetscDualSpaceDestroy(&subspNew));
   }
@@ -392,11 +390,8 @@ static PetscErrorCode PetscDualSpaceSumCreateMappings(PetscDualSpace sp, PetscBo
   PetscInt    *roffset;
 
   PetscFunctionBegin;
-  if (interior == PETSC_TRUE) {
-    PetscCall(PetscDualSpaceGetInteriorSection(sp, &section));
-  } else {
-    PetscCall(PetscDualSpaceGetSection(sp, &section));
-  }
+  if (interior == PETSC_TRUE) PetscCall(PetscDualSpaceGetInteriorSection(sp, &section));
+  else PetscCall(PetscDualSpaceGetSection(sp, &section));
   PetscCall(PetscDualSpaceGetNumComponents(sp, &Nc));
   PetscCall(PetscDualSpaceSumGetNumSubspaces(sp, &Ns));
   PetscCall(PetscDualSpaceSumGetInterleave(sp, &interleave_basis, &interleave_components));
@@ -527,9 +522,8 @@ static PetscErrorCode PetscDualSpaceCreateFacetSubspace_Sum(PetscDualSpace sp, P
 
     PetscCall(PetscDualSpaceSumGetSubspace(sp, s, &subsp));
     PetscCall(PetscDualSpaceGetPointSubspace(subsp, f, &subpointsp));
-    if (subpointsp != NULL) {
-      PetscCall(PetscObjectReference((PetscObject)subpointsp));
-    } else {
+    if (subpointsp != NULL) PetscCall(PetscObjectReference((PetscObject)subpointsp));
+    else {
       // make an empty dual space
       PetscInt subNc, subNcopies, subpointNc;
 

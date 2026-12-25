@@ -154,11 +154,8 @@ PETSC_DEVICE_INLINE_DECL void add_coo_values_impl(const PetscScalar *PETSC_RESTR
 
     for (auto k = jmap[i]; k < end; ++k) sum += vv[perm[k]];
 
-    if (imode == INSERT_VALUES) {
-      xv[idx] = sum;
-    } else {
-      xv[idx] += sum;
-    }
+    if (imode == INSERT_VALUES) xv[idx] = sum;
+    else xv[idx] += sum;
   });
   return;
 }

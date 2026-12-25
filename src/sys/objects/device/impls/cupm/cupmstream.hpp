@@ -86,9 +86,8 @@ template <DeviceType T>
 inline PetscErrorCode CUPMStream<T>::change_type(PetscStreamType newtype) noexcept
 {
   PetscFunctionBegin;
-  if (newtype == PETSC_STREAM_DEFAULT || newtype == PETSC_STREAM_DEFAULT_WITH_BARRIER) {
-    PetscCall(destroy());
-  } else { // change to a nonblokcing stream
+  if (newtype == PETSC_STREAM_DEFAULT || newtype == PETSC_STREAM_DEFAULT_WITH_BARRIER) PetscCall(destroy());
+  else { // change to a nonblokcing stream
     const flag_type preferred = cupmStreamNonBlocking;
 
     if (stream_ != nullptr) {

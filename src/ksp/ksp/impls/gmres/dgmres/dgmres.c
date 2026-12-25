@@ -152,9 +152,7 @@ static PetscErrorCode KSPDGMRESCycle(PetscInt *itcount, KSP ksp)
         PetscCall(KSPDGMRESApplyDeflation(ksp, VEC_VV(it), VEC_TEMP));
         PetscCall(KSP_PCApplyBAorAB(ksp, VEC_TEMP, VEC_VV(1 + it), VEC_TEMP_MATOP));
       }
-    } else {
-      PetscCall(KSP_PCApplyBAorAB(ksp, VEC_VV(it), VEC_VV(1 + it), VEC_TEMP_MATOP));
-    }
+    } else PetscCall(KSP_PCApplyBAorAB(ksp, VEC_VV(it), VEC_VV(1 + it), VEC_TEMP_MATOP));
     dgmres->matvecs += 1;
     /* update Hessenberg matrix and do Gram-Schmidt */
     PetscCall((*ksp->orthog)(ksp, &VEC_VV(0), it + 1, NULL, HH(0, it)));
@@ -466,11 +464,8 @@ static PetscErrorCode KSPView_DGMRES(KSP ksp, PetscViewer viewer)
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "    Adaptive strategy is used: %s\n", PetscBools[dgmres->force]));
     PetscCall(PetscOptionsHasName(((PetscObject)ksp)->options, ((PetscObject)ksp)->prefix, "-ksp_dgmres_harmonic_ritz", &isharmonic));
-    if (isharmonic == PETSC_TRUE) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "   Frequency of extracted eigenvalues = %" PetscInt_FMT " using Harmonic Ritz values \n", dgmres->neig));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "   Frequency of extracted eigenvalues = %" PetscInt_FMT " using Ritz values \n", dgmres->neig));
-    }
+    if (isharmonic == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "   Frequency of extracted eigenvalues = %" PetscInt_FMT " using Harmonic Ritz values \n", dgmres->neig));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "   Frequency of extracted eigenvalues = %" PetscInt_FMT " using Ritz values \n", dgmres->neig));
     PetscCall(PetscViewerASCIIPrintf(viewer, "   Total number of extracted eigenvalues = %" PetscInt_FMT "\n", dgmres->r));
     PetscCall(PetscViewerASCIIPrintf(viewer, "   Maximum number of eigenvalues set to be extracted = %" PetscInt_FMT "\n", dgmres->max_neig));
     PetscCall(PetscViewerASCIIPrintf(viewer, "   relaxation parameter for the adaptive strategy(smv)  = %g\n", (double)dgmres->smv));
@@ -612,9 +607,8 @@ static PetscErrorCode KSPDGMRESComputeDeflationData_DGMRES(KSP ksp, PetscInt *Ex
       PetscCall(PetscArraycpy(&TT[max_neig * k], &UMX[max_neig * j], r));
       PetscCall(PetscArraycpy(&TT[max_neig * k + r], &XMX[neig1 * j], neig));
     }
-  } else { /* Add XMX to T */
+  } else /* Add XMX to T */
     for (j = 0; j < neig; j++) PetscCall(PetscArraycpy(&TT[max_neig * j], &XMX[neig1 * j], neig));
-  }
 
   dgmres->r += neig;
   r = dgmres->r;
@@ -732,11 +726,10 @@ static PetscErrorCode KSPDGMRESComputeSchurForm_DGMRES(KSP ksp, PetscInt *neig)
 
   PetscCall(PetscCalloc1(n, &select));
 
-  if (!dgmres->GreatestEig) {
+  if (!dgmres->GreatestEig)
     for (j = 0; j < NbrEig; j++) select[perm[j]] = 1;
-  } else {
+  else
     for (j = 0; j < NbrEig; j++) select[perm[n - j - 1]] = 1;
-  }
   /* call Lapack dtrsen */
   lwork  = PetscMax(1, 4 * NbrEig * (bn - NbrEig));
   liwork = PetscMax(1, 2 * NbrEig * (bn - NbrEig));
@@ -899,11 +892,10 @@ static PetscErrorCode KSPDGMRESImproveEig_DGMRES(KSP ksp, PetscInt neig)
 
   /* Select the eigenvalues to reorder */
   PetscCall(PetscCalloc1(N, &select));
-  if (!dgmres->GreatestEig) {
+  if (!dgmres->GreatestEig)
     for (j = 0; j < NbrEig; j++) select[perm[j]] = 1;
-  } else {
+  else
     for (j = 0; j < NbrEig; j++) select[perm[N - j - 1]] = 1;
-  }
   /* Reorder and extract the new <r> schur vectors */
   lwork  = PetscMax(4 * N + 16, 2 * NbrEig * (N - NbrEig));
   liwork = PetscMax(N + 6, 2 * NbrEig * (N - NbrEig));

@@ -49,9 +49,7 @@ static PetscErrorCode KSPSolve_LCD(KSP ksp)
   if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, Z)); /*   z <- b - Ax       */
     PetscCall(VecAYPX(Z, mone, B));
-  } else {
-    PetscCall(VecCopy(B, Z)); /*     z <- b (x is 0) */
-  }
+  } else PetscCall(VecCopy(B, Z)); /*     z <- b (x is 0) */
 
   PetscCall(KSP_PCApply(ksp, Z, R)); /*     r <- M^-1z         */
   if (ksp->normtype != KSP_NORM_NONE) {

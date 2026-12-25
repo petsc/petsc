@@ -955,9 +955,7 @@ static PetscErrorCode MonitorFunctionals(TS ts, PetscInt stepnum, PetscReal time
       } else if (f) {
         PetscCall(PetscArraycpy(buffer, newline, sizeof(newline) - 1));
         p = buffer + sizeof(newline) - 1;
-      } else {
-        p = buffer;
-      }
+      } else p = buffer;
       PetscCall(PetscSNPrintfCount(p, sizeof(buffer) - (p - buffer), "%12s [%12.6g,%12.6g] int %12.6g", &countused, func->name, (double)fmin[id], (double)fmax[id], (double)fint[id]));
       countused += p - buffer;
       /* reallocate */

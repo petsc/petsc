@@ -98,11 +98,8 @@ int main(int argc, char **args)
   PetscCall(PetscMalloc2(rend - rstart, &rowindices, rend - rstart, &colindices));
 
   for (j = rstart; j < rend; ++j) {
-    if (permute_indices == PETSC_TRUE) {
-      idx = (j / bs * hash) * bs + j % bs;
-    } else {
-      idx = j;
-    }
+    if (permute_indices == PETSC_TRUE) idx = (j / bs * hash) * bs + j % bs;
+    else idx = j;
     rowindices[j - rstart] = idx % N;
     colindices[j - rstart] = (idx + m) % N;
   }

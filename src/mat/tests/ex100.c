@@ -30,11 +30,8 @@ int main(int argc, char **args)
   PetscCall(MatGetLocalSize(MA, &m, &n));
   PetscCall(MatGetSize(MA, &M, &N));
 
-  if (size == 1) {
-    PetscCall(MatConvert(MA, MATSEQAIJ, MAT_INITIAL_MATRIX, &B));
-  } else {
-    PetscCall(MatConvert(MA, MATMPIAIJ, MAT_INITIAL_MATRIX, &B));
-  }
+  if (size == 1) PetscCall(MatConvert(MA, MATSEQAIJ, MAT_INITIAL_MATRIX, &B));
+  else PetscCall(MatConvert(MA, MATMPIAIJ, MAT_INITIAL_MATRIX, &B));
 
   /* Test MatMult() */
   PetscCall(MatMultEqual(MA, B, 10, &flg));

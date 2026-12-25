@@ -154,15 +154,13 @@ PETSC_EXTERN PetscErrorCode DMPlexGenerate_CTetgen(DM boundary, PetscBool interp
     PetscReal     *meshCoords  = NULL;
     PetscInt      *cells       = NULL;
 
-    if (sizeof(PetscReal) == sizeof(out->pointlist[0])) {
-      meshCoords = (PetscReal *)out->pointlist;
-    } else {
+    if (sizeof(PetscReal) == sizeof(out->pointlist[0])) meshCoords = (PetscReal *)out->pointlist;
+    else {
       PetscCall(PetscMalloc1(dim * numVertices, &meshCoords));
       for (PetscInt i = 0; i < dim * numVertices; ++i) meshCoords[i] = (PetscReal)out->pointlist[i];
     }
-    if (sizeof(PetscInt) == sizeof(out->tetrahedronlist[0])) {
-      cells = (PetscInt *)out->tetrahedronlist;
-    } else {
+    if (sizeof(PetscInt) == sizeof(out->tetrahedronlist[0])) cells = (PetscInt *)out->tetrahedronlist;
+    else {
       PetscCall(PetscMalloc1(numCells * numCorners, &cells));
       for (PetscInt i = 0; i < numCells * numCorners; i++) cells[i] = (PetscInt)out->tetrahedronlist[i];
     }
@@ -423,15 +421,13 @@ PETSC_EXTERN PetscErrorCode DMPlexRefine_CTetgen(DM dm, PetscReal *maxVolumes, D
     PetscInt      *cells       = NULL;
     PetscBool      interpolate = isInterpolated == DMPLEX_INTERPOLATED_FULL ? PETSC_TRUE : PETSC_FALSE;
 
-    if (sizeof(PetscReal) == sizeof(out->pointlist[0])) {
-      meshCoords = (PetscReal *)out->pointlist;
-    } else {
+    if (sizeof(PetscReal) == sizeof(out->pointlist[0])) meshCoords = (PetscReal *)out->pointlist;
+    else {
       PetscCall(PetscMalloc1(dim * numVertices, &meshCoords));
       for (PetscInt i = 0; i < dim * numVertices; ++i) meshCoords[i] = (PetscReal)out->pointlist[i];
     }
-    if (sizeof(PetscInt) == sizeof(out->tetrahedronlist[0])) {
-      cells = (PetscInt *)out->tetrahedronlist;
-    } else {
+    if (sizeof(PetscInt) == sizeof(out->tetrahedronlist[0])) cells = (PetscInt *)out->tetrahedronlist;
+    else {
       PetscCall(PetscMalloc1(numCells * numCorners, &cells));
       for (PetscInt i = 0; i < numCells * numCorners; ++i) cells[i] = (PetscInt)out->tetrahedronlist[i];
     }

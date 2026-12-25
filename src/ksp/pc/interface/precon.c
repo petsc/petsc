@@ -25,13 +25,10 @@ PETSC_INTERN PetscErrorCode PCGetDefaultType_Private(PC pc, const char *type[])
       PetscCall(MatGetFactorAvailable(pc->pmat, "petsc", MAT_FACTOR_ILU, &flg2));
       PetscCall(MatIsSymmetricKnown(pc->pmat, &set, &flg3));
       PetscCall(PetscObjectTypeCompareAny((PetscObject)pc->pmat, &isnormal, MATNORMAL, MATNORMALHERMITIAN, NULL));
-      if (flg1 == PETSC_TRUE && (flg2 == PETSC_FALSE || (set == PETSC_TRUE && flg3 == PETSC_TRUE))) {
-        *type = PCICC;
-      } else if (flg2 == PETSC_TRUE) {
-        *type = PCILU;
-      } else if (isnormal == PETSC_TRUE) {
-        *type = PCNONE;
-      } else if (hasopblock == PETSC_TRUE) { /* likely is a parallel matrix run on one processor */
+      if (flg1 == PETSC_TRUE && (flg2 == PETSC_FALSE || (set == PETSC_TRUE && flg3 == PETSC_TRUE))) *type = PCICC;
+      else if (flg2 == PETSC_TRUE) *type = PCILU;
+      else if (isnormal == PETSC_TRUE) *type = PCNONE;
+      else if (hasopblock == PETSC_TRUE) { /* likely is a parallel matrix run on one processor */
         if (pc->kspnestlevel > 0) {
           Mat D;
 
@@ -40,19 +37,12 @@ PETSC_INTERN PetscErrorCode PCGetDefaultType_Private(PC pc, const char *type[])
         } else flg1 = PETSC_FALSE;
         if (flg1 == PETSC_FALSE) *type = PCBJACOBI;
         else *type = PCNONE;
-      } else if (hasopsolve == PETSC_TRUE) {
-        *type = PCMAT;
-      } else {
-        *type = PCNONE;
-      }
+      } else if (hasopsolve == PETSC_TRUE) *type = PCMAT;
+      else *type = PCNONE;
     } else {
-      if (hasopblock == PETSC_TRUE) {
-        *type = PCBJACOBI;
-      } else if (hasopsolve == PETSC_TRUE) {
-        *type = PCMAT;
-      } else {
-        *type = PCNONE;
-      }
+      if (hasopblock == PETSC_TRUE) *type = PCBJACOBI;
+      else if (hasopsolve == PETSC_TRUE) *type = PCMAT;
+      else *type = PCNONE;
     }
   } else *type = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -711,9 +701,8 @@ PetscErrorCode PCApplyBAorAB(PC pc, PCSide side, Vec x, Vec y, Vec work)
   if (pc->erroriffailure == PETSC_TRUE) PetscCall(VecValidValues_Internal(x, 3, PETSC_TRUE));
 
   PetscCall(PCSetUp(pc));
-  if (pc->ops->applyBA != NULL) {
-    PetscUseTypeMethod(pc, applyBA, side, x, y, work);
-  } else if (side == PC_RIGHT) {
+  if (pc->ops->applyBA != NULL) PetscUseTypeMethod(pc, applyBA, side, x, y, work);
+  else if (side == PC_RIGHT) {
     PetscCall(PCApply(pc, x, work));
     PetscCall(MatMult(pc->mat, work, y));
   } else if (side == PC_LEFT) {
@@ -1797,11 +1786,8 @@ PetscErrorCode PCView(PC pc, PetscViewer viewer)
         PetscCall(MatView(pc->mat, viewer));
         PetscCall(PetscViewerASCIIPopTab(viewer));
       } else {
-        if (pc->pmat != NULL) {
-          PetscCall(PetscViewerASCIIPrintf(viewer, "  linear system matrix, followed by the matrix used to construct the preconditioner:\n"));
-        } else {
-          PetscCall(PetscViewerASCIIPrintf(viewer, "  linear system matrix:\n"));
-        }
+        if (pc->pmat != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  linear system matrix, followed by the matrix used to construct the preconditioner:\n"));
+        else PetscCall(PetscViewerASCIIPrintf(viewer, "  linear system matrix:\n"));
         PetscCall(PetscViewerASCIIPushTab(viewer));
         PetscCall(MatView(pc->mat, viewer));
         if (pc->pmat != NULL) PetscCall(MatView(pc->pmat, viewer));
@@ -1840,9 +1826,7 @@ PetscErrorCode PCView(PC pc, PetscViewer viewer)
     if (pc->mat != NULL) {
       PetscCall(MatGetSize(pc->mat, &n, NULL));
       PetscCall(PetscSNPrintf(str, 25, "PC: %s (%" PetscInt_FMT ")", ((PetscObject)pc)->type_name, n));
-    } else {
-      PetscCall(PetscSNPrintf(str, 25, "PC: %s", ((PetscObject)pc)->type_name));
-    }
+    } else PetscCall(PetscSNPrintf(str, 25, "PC: %s", ((PetscObject)pc)->type_name));
     PetscCall(PetscDrawStringBoxed(draw, x, y, PETSC_DRAW_RED, PETSC_DRAW_BLACK, str, NULL, &h));
     bottom = y - h;
     PetscCall(PetscDrawPushCurrentPoint(draw, x, bottom));

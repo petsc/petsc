@@ -200,28 +200,19 @@ static PetscErrorCode TaoSolve_LCL(Tao tao)
   /* p0 */
   PetscCall(VecSet(lclP->lambda, 0.0)); /*  Initial guess in CG */
   PetscCall(MatIsSymmetricKnown(tao->jacobian_state, &set, &flag));
-  if (tao->jacobian_state_pre != NULL) {
-    PetscCall(MatIsSymmetricKnown(tao->jacobian_state_pre, &pset, &pflag));
-  } else {
-    pset = pflag = PETSC_TRUE;
-  }
+  if (tao->jacobian_state_pre != NULL) PetscCall(MatIsSymmetricKnown(tao->jacobian_state_pre, &pset, &pflag));
+  else pset = pflag = PETSC_TRUE;
   if (set == PETSC_TRUE && pset == PETSC_TRUE && flag == PETSC_TRUE && pflag == PETSC_TRUE) symmetric = PETSC_TRUE;
   else symmetric = PETSC_FALSE;
 
   lclP->solve_type = LCL_ADJOINT2;
   if (tao->jacobian_state_inv != NULL) {
-    if (symmetric == PETSC_TRUE) {
-      PetscCall(MatMult(tao->jacobian_state_inv, lclP->GU, lclP->lambda));
-    } else {
-      PetscCall(MatMultTranspose(tao->jacobian_state_inv, lclP->GU, lclP->lambda));
-    }
+    if (symmetric == PETSC_TRUE) PetscCall(MatMult(tao->jacobian_state_inv, lclP->GU, lclP->lambda));
+    else PetscCall(MatMultTranspose(tao->jacobian_state_inv, lclP->GU, lclP->lambda));
   } else {
     PetscCall(KSPSetOperators(tao->ksp, tao->jacobian_state, tao->jacobian_state_pre));
-    if (symmetric == PETSC_TRUE) {
-      PetscCall(KSPSolve(tao->ksp, lclP->GU, lclP->lambda));
-    } else {
-      PetscCall(KSPSolveTranspose(tao->ksp, lclP->GU, lclP->lambda));
-    }
+    if (symmetric == PETSC_TRUE) PetscCall(KSPSolve(tao->ksp, lclP->GU, lclP->lambda));
+    else PetscCall(KSPSolveTranspose(tao->ksp, lclP->GU, lclP->lambda));
     PetscCall(KSPGetIterationNumber(tao->ksp, &its));
     tao->ksp_its += its;
     tao->ksp_tot_its += its;
@@ -272,9 +263,8 @@ static PetscErrorCode TaoSolve_LCL(Tao tao)
     lclP->solve_type = LCL_FORWARD1;
     PetscCall(VecSet(lclP->r, 0.0)); /*  Initial guess in CG */
 
-    if (tao->jacobian_state_inv != NULL) {
-      PetscCall(MatMult(tao->jacobian_state_inv, tao->constraints, lclP->r));
-    } else {
+    if (tao->jacobian_state_inv != NULL) PetscCall(MatMult(tao->jacobian_state_inv, tao->constraints, lclP->r));
+    else {
       PetscCall(KSPSetOperators(tao->ksp, tao->jacobian_state, tao->jacobian_state_pre));
       PetscCall(KSPSolve(tao->ksp, tao->constraints, lclP->r));
       PetscCall(KSPGetIterationNumber(tao->ksp, &its));
@@ -291,11 +281,8 @@ static PetscErrorCode TaoSolve_LCL(Tao tao)
     */
 
     /* Compute WU= Ak' * con */
-    if (symmetric == PETSC_TRUE) {
-      PetscCall(MatMult(tao->jacobian_state, tao->constraints, lclP->WU));
-    } else {
-      PetscCall(MatMultTranspose(tao->jacobian_state, tao->constraints, lclP->WU));
-    }
+    if (symmetric == PETSC_TRUE) PetscCall(MatMult(tao->jacobian_state, tao->constraints, lclP->WU));
+    else PetscCall(MatMultTranspose(tao->jacobian_state, tao->constraints, lclP->WU));
     /* Compute r * Ak' * con */
     PetscCall(VecDot(lclP->r, lclP->WU, &rWU));
 
@@ -397,26 +384,17 @@ static PetscErrorCode TaoSolve_LCL(Tao tao)
       PetscCall(VecSet(lclP->lambda, 0.0)); /*  Initial guess in CG */
       lclP->solve_type = LCL_ADJOINT1;
       PetscCall(MatIsSymmetricKnown(tao->jacobian_state, &set, &flag));
-      if (tao->jacobian_state_pre != NULL) {
-        PetscCall(MatIsSymmetricKnown(tao->jacobian_state_pre, &pset, &pflag));
-      } else {
-        pset = pflag = PETSC_TRUE;
-      }
+      if (tao->jacobian_state_pre != NULL) PetscCall(MatIsSymmetricKnown(tao->jacobian_state_pre, &pset, &pflag));
+      else pset = pflag = PETSC_TRUE;
       if (set == PETSC_TRUE && pset == PETSC_TRUE && flag == PETSC_TRUE && pflag == PETSC_TRUE) symmetric = PETSC_TRUE;
       else symmetric = PETSC_FALSE;
 
       if (tao->jacobian_state_inv != NULL) {
-        if (symmetric == PETSC_TRUE) {
-          PetscCall(MatMult(tao->jacobian_state_inv, lclP->GAugL_U, lclP->lambda));
-        } else {
-          PetscCall(MatMultTranspose(tao->jacobian_state_inv, lclP->GAugL_U, lclP->lambda));
-        }
+        if (symmetric == PETSC_TRUE) PetscCall(MatMult(tao->jacobian_state_inv, lclP->GAugL_U, lclP->lambda));
+        else PetscCall(MatMultTranspose(tao->jacobian_state_inv, lclP->GAugL_U, lclP->lambda));
       } else {
-        if (symmetric == PETSC_TRUE) {
-          PetscCall(KSPSolve(tao->ksp, lclP->GAugL_U, lclP->lambda));
-        } else {
-          PetscCall(KSPSolveTranspose(tao->ksp, lclP->GAugL_U, lclP->lambda));
-        }
+        if (symmetric == PETSC_TRUE) PetscCall(KSPSolve(tao->ksp, lclP->GAugL_U, lclP->lambda));
+        else PetscCall(KSPSolveTranspose(tao->ksp, lclP->GAugL_U, lclP->lambda));
         PetscCall(KSPGetIterationNumber(tao->ksp, &its));
         tao->ksp_its += its;
         tao->ksp_tot_its += its;
@@ -432,18 +410,15 @@ static PetscErrorCode TaoSolve_LCL(Tao tao)
           if (lclP->verbose == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Reduced-space direction not descent: %g\n", (double)descent));
           PetscCall(VecCopy(lclP->g1, lclP->s));
         }
-      } else {
-        PetscCall(VecCopy(lclP->g1, lclP->s));
-      }
+      } else PetscCall(VecCopy(lclP->g1, lclP->s));
       PetscCall(VecScale(lclP->g1, -1.0));
 
       /* Recover the full space direction */
       PetscCall(MatMult(tao->jacobian_design, lclP->s, lclP->WU));
       /* PetscCall(VecSet(lclP->r,0.0)); */ /*  Initial guess in CG */
       lclP->solve_type = LCL_FORWARD2;
-      if (tao->jacobian_state_inv != NULL) {
-        PetscCall(MatMult(tao->jacobian_state_inv, lclP->WU, lclP->r));
-      } else {
+      if (tao->jacobian_state_inv != NULL) PetscCall(MatMult(tao->jacobian_state_inv, lclP->WU, lclP->r));
+      else {
         PetscCall(KSPSolve(tao->ksp, lclP->WU, lclP->r));
         PetscCall(KSPGetIterationNumber(tao->ksp, &its));
         tao->ksp_its += its;
@@ -475,34 +450,22 @@ static PetscErrorCode TaoSolve_LCL(Tao tao)
 
       /* p2 */
       /* Compute multipliers, using lambda-rho*con as an initial guess in PCG */
-      if (phase2_iter == 0) {
-        PetscCall(VecWAXPY(lclP->lambda, -lclP->rho, lclP->con1, lclP->lambda0));
-      } else {
-        PetscCall(VecAXPY(lclP->lambda, -lclP->rho, tao->constraints));
-      }
+      if (phase2_iter == 0) PetscCall(VecWAXPY(lclP->lambda, -lclP->rho, lclP->con1, lclP->lambda0));
+      else PetscCall(VecAXPY(lclP->lambda, -lclP->rho, tao->constraints));
 
       PetscCall(MatIsSymmetricKnown(tao->jacobian_state, &set, &flag));
-      if (tao->jacobian_state_pre != NULL) {
-        PetscCall(MatIsSymmetricKnown(tao->jacobian_state_pre, &pset, &pflag));
-      } else {
-        pset = pflag = PETSC_TRUE;
-      }
+      if (tao->jacobian_state_pre != NULL) PetscCall(MatIsSymmetricKnown(tao->jacobian_state_pre, &pset, &pflag));
+      else pset = pflag = PETSC_TRUE;
       if (set == PETSC_TRUE && pset == PETSC_TRUE && flag == PETSC_TRUE && pflag == PETSC_TRUE) symmetric = PETSC_TRUE;
       else symmetric = PETSC_FALSE;
 
       lclP->solve_type = LCL_ADJOINT2;
       if (tao->jacobian_state_inv != NULL) {
-        if (symmetric == PETSC_TRUE) {
-          PetscCall(MatMult(tao->jacobian_state_inv, lclP->GU, lclP->lambda));
-        } else {
-          PetscCall(MatMultTranspose(tao->jacobian_state_inv, lclP->GU, lclP->lambda));
-        }
+        if (symmetric == PETSC_TRUE) PetscCall(MatMult(tao->jacobian_state_inv, lclP->GU, lclP->lambda));
+        else PetscCall(MatMultTranspose(tao->jacobian_state_inv, lclP->GU, lclP->lambda));
       } else {
-        if (symmetric == PETSC_TRUE) {
-          PetscCall(KSPSolve(tao->ksp, lclP->GU, lclP->lambda));
-        } else {
-          PetscCall(KSPSolveTranspose(tao->ksp, lclP->GU, lclP->lambda));
-        }
+        if (symmetric == PETSC_TRUE) PetscCall(KSPSolve(tao->ksp, lclP->GU, lclP->lambda));
+        else PetscCall(KSPSolveTranspose(tao->ksp, lclP->GU, lclP->lambda));
         PetscCall(KSPGetIterationNumber(tao->ksp, &its));
         tao->ksp_its += its;
         tao->ksp_tot_its += its;
@@ -624,11 +587,8 @@ static PetscErrorCode LCLComputeLagrangianAndGradient(TaoLineSearch ls, Vec X, P
   }
   PetscCall(TaoComputeConstraints(tao, X, tao->constraints));
   PetscCall(MatIsSymmetricKnown(tao->jacobian_state, &set, &flag));
-  if (tao->jacobian_state_pre != NULL) {
-    PetscCall(MatIsSymmetricKnown(tao->jacobian_state_pre, &pset, &pflag));
-  } else {
-    pset = pflag = PETSC_TRUE;
-  }
+  if (tao->jacobian_state_pre != NULL) PetscCall(MatIsSymmetricKnown(tao->jacobian_state_pre, &pset, &pflag));
+  else pset = pflag = PETSC_TRUE;
   if (set == PETSC_TRUE && pset == PETSC_TRUE && flag == PETSC_TRUE && pflag == PETSC_TRUE) symmetric = PETSC_TRUE;
   else symmetric = PETSC_FALSE;
 
@@ -638,11 +598,8 @@ static PetscErrorCode LCLComputeLagrangianAndGradient(TaoLineSearch ls, Vec X, P
   /* Gradient of Lagrangian GL = G - J' * lambda */
   /*      WU = A' * WL
           WV = B' * WL */
-  if (symmetric == PETSC_TRUE) {
-    PetscCall(MatMult(tao->jacobian_state, lclP->lambda0, lclP->GL_U));
-  } else {
-    PetscCall(MatMultTranspose(tao->jacobian_state, lclP->lambda0, lclP->GL_U));
-  }
+  if (symmetric == PETSC_TRUE) PetscCall(MatMult(tao->jacobian_state, lclP->lambda0, lclP->GL_U));
+  else PetscCall(MatMultTranspose(tao->jacobian_state, lclP->lambda0, lclP->GL_U));
   PetscCall(MatMultTranspose(tao->jacobian_design, lclP->lambda0, lclP->GL_V));
   PetscCall(VecScale(lclP->GL_U, -1.0));
   PetscCall(VecScale(lclP->GL_V, -1.0));
@@ -672,19 +629,13 @@ static PetscErrorCode LCLComputeAugmentedLagrangianAndGradient(TaoLineSearch ls,
   /*      WU = A' * c
           WV = B' * c */
   PetscCall(MatIsSymmetricKnown(tao->jacobian_state, &set, &flag));
-  if (tao->jacobian_state_pre != NULL) {
-    PetscCall(MatIsSymmetricKnown(tao->jacobian_state_pre, &pset, &pflag));
-  } else {
-    pset = pflag = PETSC_TRUE;
-  }
+  if (tao->jacobian_state_pre != NULL) PetscCall(MatIsSymmetricKnown(tao->jacobian_state_pre, &pset, &pflag));
+  else pset = pflag = PETSC_TRUE;
   if (set == PETSC_TRUE && pset == PETSC_TRUE && flag == PETSC_TRUE && pflag == PETSC_TRUE) symmetric = PETSC_TRUE;
   else symmetric = PETSC_FALSE;
 
-  if (symmetric == PETSC_TRUE) {
-    PetscCall(MatMult(tao->jacobian_state, tao->constraints, lclP->GAugL_U));
-  } else {
-    PetscCall(MatMultTranspose(tao->jacobian_state, tao->constraints, lclP->GAugL_U));
-  }
+  if (symmetric == PETSC_TRUE) PetscCall(MatMult(tao->jacobian_state, tao->constraints, lclP->GAugL_U));
+  else PetscCall(MatMultTranspose(tao->jacobian_state, tao->constraints, lclP->GAugL_U));
 
   PetscCall(MatMultTranspose(tao->jacobian_design, tao->constraints, lclP->GAugL_V));
   PetscCall(VecAYPX(lclP->GAugL_U, lclP->rho, lclP->GL_U));

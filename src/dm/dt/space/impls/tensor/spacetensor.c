@@ -130,10 +130,8 @@ static PetscErrorCode PetscSpaceView_Tensor(PetscSpace sp, PetscViewer viewer)
 static PetscErrorCode PetscSpaceSetUp_Tensor(PetscSpace sp)
 {
   PetscSpace_Tensor *tens = (PetscSpace_Tensor *)sp->data;
-  PetscInt           Nc, Nv, Ns;
+  PetscInt           Nc, Nv, Ns, deg, maxDeg, Ncprod;
   PetscBool          uniform = PETSC_TRUE;
-  PetscInt           deg, maxDeg;
-  PetscInt           Ncprod;
 
   PetscFunctionBegin;
   if (tens->setupcalled == PETSC_TRUE) PetscFunctionReturn(PETSC_SUCCESS);
@@ -315,15 +313,12 @@ static PetscErrorCode PetscSpaceEvaluate_Tensor(PetscSpace sp, PetscInt npoints,
   if (B != NULL || D != NULL || H != NULL) PetscCall(DMGetWorkArray(dm, npoints * pdim * Nc, MPIU_REAL, &sB));
   if (D != NULL || H != NULL) PetscCall(DMGetWorkArray(dm, npoints * pdim * Nc * Nv, MPIU_REAL, &sD));
   if (H != NULL) PetscCall(DMGetWorkArray(dm, npoints * pdim * Nc * Nv * Nv, MPIU_REAL, &sH));
-  if (B != NULL) {
+  if (B != NULL)
     for (PetscInt i = 0; i < npoints * pdim * Nc; i++) B[i] = 1.;
-  }
-  if (D != NULL) {
+  if (D != NULL)
     for (PetscInt i = 0; i < npoints * pdim * Nc * Nv; i++) D[i] = 1.;
-  }
-  if (H != NULL) {
+  if (H != NULL)
     for (PetscInt i = 0; i < npoints * pdim * Nc * Nv * Nv; i++) H[i] = 1.;
-  }
   for (PetscInt s = 0, d = 0, vstep = 1, cstep = 1; s < Ns; s++) {
     PetscInt sNv, sNc, spdim;
     PetscInt vskip, cskip;
@@ -597,9 +592,7 @@ static PetscErrorCode PetscSpaceGetHeightSubspace_Tensor(PetscSpace sp, PetscInt
       tens->heightsubspaces[height - 1] = sub;
     }
     *subsp = tens->heightsubspaces[height - 1];
-  } else {
-    *subsp = NULL;
-  }
+  } else *subsp = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

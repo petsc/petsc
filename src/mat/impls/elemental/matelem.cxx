@@ -594,13 +594,9 @@ static PetscErrorCode MatSolve_Elemental(Mat A, Vec B, Vec X)
   El::DistMatrix<PetscElemScalar, El::MC, El::MR> xer(xe);
   switch (A->factortype) {
   case MAT_FACTOR_LU:
-    if (pivoting == 0) {
-      El::lu::SolveAfter(El::NORMAL, *a->emat, xer);
-    } else if (pivoting == 1) {
-      El::lu::SolveAfter(El::NORMAL, *a->emat, *a->P, xer);
-    } else { /* pivoting == 2 */
-      El::lu::SolveAfter(El::NORMAL, *a->emat, *a->P, *a->Q, xer);
-    }
+    if (pivoting == 0) El::lu::SolveAfter(El::NORMAL, *a->emat, xer);
+    else if (pivoting == 1) El::lu::SolveAfter(El::NORMAL, *a->emat, *a->P, xer);
+    else El::lu::SolveAfter(El::NORMAL, *a->emat, *a->P, *a->Q, xer); // pivoting == 2
     break;
   case MAT_FACTOR_CHOLESKY:
     El::cholesky::SolveAfter(El::UPPER, El::NORMAL, *a->emat, xer);
@@ -644,13 +640,9 @@ static PetscErrorCode MatMatSolve_Elemental(Mat A, Mat B, Mat X)
   }
   switch (A->factortype) {
   case MAT_FACTOR_LU:
-    if (pivoting == 0) {
-      El::lu::SolveAfter(El::NORMAL, *a->emat, *x->emat);
-    } else if (pivoting == 1) {
-      El::lu::SolveAfter(El::NORMAL, *a->emat, *a->P, *x->emat);
-    } else {
-      El::lu::SolveAfter(El::NORMAL, *a->emat, *a->P, *a->Q, *x->emat);
-    }
+    if (pivoting == 0) El::lu::SolveAfter(El::NORMAL, *a->emat, *x->emat);
+    else if (pivoting == 1) El::lu::SolveAfter(El::NORMAL, *a->emat, *a->P, *x->emat);
+    else El::lu::SolveAfter(El::NORMAL, *a->emat, *a->P, *a->Q, *x->emat);
     break;
   case MAT_FACTOR_CHOLESKY:
     El::cholesky::SolveAfter(El::UPPER, El::NORMAL, *a->emat, *x->emat);
@@ -672,13 +664,9 @@ static PetscErrorCode MatLUFactor_Elemental(Mat A, IS, IS, const MatFactorInfo *
   PetscInt       pivoting = a->pivoting;
 
   PetscFunctionBegin;
-  if (pivoting == 0) {
-    El::LU(*a->emat);
-  } else if (pivoting == 1) {
-    El::LU(*a->emat, *a->P);
-  } else {
-    El::LU(*a->emat, *a->P, *a->Q);
-  }
+  if (pivoting == 0) El::LU(*a->emat);
+  else if (pivoting == 1) El::LU(*a->emat, *a->P);
+  else El::LU(*a->emat, *a->P, *a->Q);
   A->factortype = MAT_FACTOR_LU;
   A->assembled  = PETSC_TRUE;
 
@@ -844,9 +832,8 @@ static PetscErrorCode MatConvert_Elemental_Dense(Mat A, MatType, MatReuse reuse,
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)A, &comm));
 
-  if (reuse == MAT_REUSE_MATRIX) {
-    Bmpi = *B;
-  } else {
+  if (reuse == MAT_REUSE_MATRIX) Bmpi = *B;
+  else {
     PetscCall(MatCreate(comm, &Bmpi));
     PetscCall(MatSetSizes(Bmpi, A->rmap->n, A->cmap->n, PETSC_DECIDE, PETSC_DECIDE));
     PetscCall(MatSetType(Bmpi, MATDENSE));
@@ -895,11 +882,8 @@ static PetscErrorCode MatConvert_Elemental_Dense(Mat A, MatType, MatReuse reuse,
   }
   PetscCall(MatAssemblyBegin(Bmpi, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(Bmpi, MAT_FINAL_ASSEMBLY));
-  if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderReplace(A, &Bmpi));
-  } else {
-    *B = Bmpi;
-  }
+  if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, &Bmpi));
+  else *B = Bmpi;
   PetscCall(ISDestroy(&isrows));
   PetscCall(ISDestroy(&iscols));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -931,11 +915,8 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqAIJ_Elemental(Mat A, MatType, MatReuse
   PetscCall(MatAssemblyBegin(mat_elemental, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(mat_elemental, MAT_FINAL_ASSEMBLY));
 
-  if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderReplace(A, &mat_elemental));
-  } else {
-    *newmat = mat_elemental;
-  }
+  if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, &mat_elemental));
+  else *newmat = mat_elemental;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -967,11 +948,8 @@ PETSC_INTERN PetscErrorCode MatConvert_MPIAIJ_Elemental(Mat A, MatType, MatReuse
   PetscCall(MatAssemblyBegin(mat_elemental, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(mat_elemental, MAT_FINAL_ASSEMBLY));
 
-  if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderReplace(A, &mat_elemental));
-  } else {
-    *newmat = mat_elemental;
-  }
+  if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, &mat_elemental));
+  else *newmat = mat_elemental;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1009,11 +987,8 @@ PETSC_INTERN PetscErrorCode MatConvert_SeqSBAIJ_Elemental(Mat A, MatType, MatReu
   PetscCall(MatAssemblyBegin(mat_elemental, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(mat_elemental, MAT_FINAL_ASSEMBLY));
 
-  if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderReplace(A, &mat_elemental));
-  } else {
-    *newmat = mat_elemental;
-  }
+  if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, &mat_elemental));
+  else *newmat = mat_elemental;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1051,11 +1026,8 @@ PETSC_INTERN PetscErrorCode MatConvert_MPISBAIJ_Elemental(Mat A, MatType, MatReu
   PetscCall(MatAssemblyBegin(mat_elemental, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(mat_elemental, MAT_FINAL_ASSEMBLY));
 
-  if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderReplace(A, &mat_elemental));
-  } else {
-    *newmat = mat_elemental;
-  }
+  if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, &mat_elemental));
+  else *newmat = mat_elemental;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1379,9 +1351,7 @@ PETSC_EXTERN PetscErrorCode MatCreate_Elemental(Mat A)
     PetscCall(PetscOptionsInt("-mat_elemental_pivoting", "Pivoting", "None", a->pivoting, &a->pivoting, NULL));
 
     PetscOptionsEnd();
-  } else {
-    commgrid->grid_refct++;
-  }
+  } else commgrid->grid_refct++;
   PetscCall(PetscCommDestroy(&icomm));
   a->grid        = commgrid->grid;
   a->emat        = new El::DistMatrix<PetscElemScalar>(*a->grid);

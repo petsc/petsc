@@ -19,11 +19,8 @@ PetscErrorCode GetListofEdges_Power(PFDATA *pfdata, PetscInt *edgelist)
   }
   if (netview == PETSC_TRUE) {
     for (i = 0; i < pfdata->nbus; i++) {
-      if (pfdata->bus[i].ngen) {
-        PetscCall(PetscPrintf(PETSC_COMM_SELF, " bus %" PetscInt_FMT ": gen\n", i));
-      } else if (pfdata->bus[i].nload) {
-        PetscCall(PetscPrintf(PETSC_COMM_SELF, " bus %" PetscInt_FMT ": load\n", i));
-      }
+      if (pfdata->bus[i].ngen) PetscCall(PetscPrintf(PETSC_COMM_SELF, " bus %" PetscInt_FMT ": gen\n", i));
+      else if (pfdata->bus[i].nload) PetscCall(PetscPrintf(PETSC_COMM_SELF, " bus %" PetscInt_FMT ": load\n", i));
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);

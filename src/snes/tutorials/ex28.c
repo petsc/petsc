@@ -128,11 +128,9 @@ static PetscErrorCode FormJacobianLocal_U(User user, DMDALocalInfo *info, const 
   for (i = info->xs; i < info->xs + info->xm; i++) {
     PetscInt    row = i - info->gxs, cols[] = {row - 1, row, row + 1};
     PetscScalar val = 1. / hx;
-    if (i == 0) {
-      PetscCall(MatSetValuesLocal(Buu, 1, &row, 1, &row, &val, INSERT_VALUES));
-    } else if (i == info->mx - 1) {
-      PetscCall(MatSetValuesLocal(Buu, 1, &row, 1, &row, &val, INSERT_VALUES));
-    } else {
+    if (i == 0) PetscCall(MatSetValuesLocal(Buu, 1, &row, 1, &row, &val, INSERT_VALUES));
+    else if (i == info->mx - 1) PetscCall(MatSetValuesLocal(Buu, 1, &row, 1, &row, &val, INSERT_VALUES));
+    else {
       PetscScalar vals[] = {-k[i - 1] / hx, (k[i - 1] + k[i]) / hx, -k[i] / hx};
       PetscCall(MatSetValuesLocal(Buu, 1, &row, 3, cols, vals, INSERT_VALUES));
     }

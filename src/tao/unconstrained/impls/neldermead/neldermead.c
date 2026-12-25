@@ -183,11 +183,8 @@ static PetscErrorCode TaoSolve_NM(Tao tao)
       PetscCall(PetscInfo(0, "Expand\n"));
       PetscCall(VecAXPBYPCZ(Xmue, 1 + nm->mu_e, -nm->mu_e, 0, Xbar, nm->simplex[nm->indices[nm->N]]));
       PetscCall(TaoComputeObjective(tao, Xmue, &fe));
-      if (fe < fr) {
-        PetscCall(NelderMeadReplace(nm, nm->indices[nm->N], Xmue, fe));
-      } else {
-        PetscCall(NelderMeadReplace(nm, nm->indices[nm->N], Xmur, fr));
-      }
+      if (fe < fr) PetscCall(NelderMeadReplace(nm, nm->indices[nm->N], Xmue, fe));
+      else PetscCall(NelderMeadReplace(nm, nm->indices[nm->N], Xmur, fr));
     } else if (nm->f_values[nm->indices[nm->N - 1]] <= fr && fr < nm->f_values[nm->indices[nm->N]]) {
       /* outside contraction */
       nm->noutcontract++;

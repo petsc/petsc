@@ -196,9 +196,7 @@ static PetscErrorCode KSPPIPEFGMRESCycle(PetscInt *itcount, KSP ksp)
          */
       PetscCall(PetscInfo(ksp, "Restart due to square root breakdown at it = %" PetscInt_FMT ", tt=%g\n", ksp->its, (double)tt));
       break;
-    } else {
-      tt = PetscSqrtReal(tt);
-    }
+    } else tt = PetscSqrtReal(tt);
 
     /* new entry in Hessenberg is the 2-norm of our new direction */
     hh[loc_it + 1]  = tt;

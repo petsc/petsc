@@ -52,9 +52,7 @@ PetscErrorCode MatFDColoringApply_BAIJ(Mat J, MatFDColoring coloring, Vec x1, vo
     PetscCall(PetscLogEventBegin(MAT_FDColoringFunction, coloring, 0, 0, 0));
     PetscCall((*f)(sctx, x1, w1, fctx));
     PetscCall(PetscLogEventEnd(MAT_FDColoringFunction, coloring, 0, 0, 0));
-  } else {
-    coloring->fset = PETSC_FALSE;
-  }
+  } else coloring->fset = PETSC_FALSE;
 
   /* (2) Compute vscale = 1./dx - the local scale factors, including ghost points */
   PetscCall(VecGetLocalSize(x1, &nxloc));
@@ -206,9 +204,7 @@ PetscErrorCode MatFDColoringApply_AIJ(Mat J, MatFDColoring coloring, Vec x1, voi
     PetscCall(PetscLogEventBegin(MAT_FDColoringFunction, 0, 0, 0, 0));
     PetscCall((*f)(sctx, x1, w1, fctx));
     PetscCall(PetscLogEventEnd(MAT_FDColoringFunction, 0, 0, 0, 0));
-  } else {
-    coloring->fset = PETSC_FALSE;
-  }
+  } else coloring->fset = PETSC_FALSE;
 
   /* (2) Compute vscale = 1./dx - the local scale factors, including ghost points */
   if (coloring->htype[0] == 'w') {
@@ -564,11 +560,8 @@ PetscErrorCode MatFDColoringSetUp_MPIXAIJ(Mat mat, ISColoring iscoloring, MatFDC
     bs2     = bs * bs;
     nrows_i = 0;
     for (j = 0; j < nctot; j++) { /* loop over columns*/
-      if (ctype == IS_COLORING_LOCAL) {
-        col = ltog[cols[j]];
-      } else {
-        col = cols[j];
-      }
+      if (ctype == IS_COLORING_LOCAL) col = ltog[cols[j]];
+      else col = cols[j];
       if (col >= cstart && col < cend) { /* column is in A, diagonal block of mat */
         tmp   = A_ci[col - cstart];
         row   = A_cj + tmp;
@@ -589,9 +582,8 @@ PetscErrorCode MatFDColoringSetUp_MPIXAIJ(Mat mat, ISColoring iscoloring, MatFDC
 #else
         colb = colmap[col] - 1; /* local column index */
 #endif
-        if (colb == -1) {
-          nrows = 0;
-        } else {
+        if (colb == -1) nrows = 0;
+        else {
           colb  = colb / bs;
           tmp   = B_ci[colb];
           row   = B_cj + tmp;

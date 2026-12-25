@@ -155,11 +155,8 @@ static inline PetscErrorCode PetscGallopSearchLeft_Private(const char *arr, size
   /* standard binary search but take last 0 mid 0 cur 1 into account*/
   while (cur > last + 1) {
     mid = last + ((cur - last) >> 1);
-    if ((*cmp)(x, arr + mid * size, ctx) < 0) {
-      cur = mid;
-    } else {
-      last = mid;
-    }
+    if ((*cmp)(x, arr + mid * size, ctx) < 0) cur = mid;
+    else last = mid;
   }
   *m = cur;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -192,11 +189,8 @@ static inline PetscErrorCode PetscGallopSearchRight_Private(const char *arr, siz
   /* standard binary search but take last r-1 mid r-1 cur r-2 into account*/
   while (last > cur + 1) {
     mid = last - ((last - cur) >> 1);
-    if ((*cmp)(x, arr + mid * size, ctx) > 0) {
-      cur = mid;
-    } else {
-      last = mid;
-    }
+    if ((*cmp)(x, arr + mid * size, ctx) > 0) cur = mid;
+    else last = mid;
   }
   *m = cur;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -503,11 +497,8 @@ static inline PetscErrorCode PetscBinaryInsertionSort_Private(char *arr, char *t
     Petsc_memcpy(tarr, arr + (i * size), size);
     do {
       const PetscInt m = l + ((r - l) >> 1);
-      if ((*cmp)(tarr, arr + (m * size), ctx) < 0) {
-        r = m;
-      } else {
-        l = m + 1;
-      }
+      if ((*cmp)(tarr, arr + (m * size), ctx) < 0) r = m;
+      else l = m + 1;
     } while (l < r);
     Petsc_memmove(arr + ((l + 1) * size), arr + (l * size), (i - l) * size);
     Petsc_memcpy(arr + (l * size), tarr, size);
@@ -525,11 +516,8 @@ static inline PetscErrorCode PetscBinaryInsertionSortWithArray_Private(char *arr
     Petsc_memcpy2(atarr, arr + (i * asize), asize, btarr, barr + (i * bsize), bsize);
     do {
       const PetscInt m = l + ((r - l) >> 1);
-      if ((*cmp)(atarr, arr + (m * asize), ctx) < 0) {
-        r = m;
-      } else {
-        l = m + 1;
-      }
+      if ((*cmp)(atarr, arr + (m * asize), ctx) < 0) r = m;
+      else l = m + 1;
     } while (l < r);
     Petsc_memmove2(arr + ((l + 1) * asize), arr + (l * asize), (i - l) * asize, barr + ((l + 1) * bsize), barr + (l * bsize), (i - l) * bsize);
     Petsc_memcpy2(arr + (l * asize), atarr, asize, barr + (l * bsize), btarr, bsize);
@@ -837,9 +825,7 @@ static inline PetscErrorCode PetscTimSortBuildRun_Private(char *arr, char *tarr,
     if (ri - runstart <= minrun >> 1) {
       ++MIN_GALLOP_GLOBAL; /* didn't get close hedge our bets against random data */
       PetscCall(PetscInsertionSort_Private(arr, tarr, size, cmp, ctx, runstart, ri, re));
-    } else {
-      PetscCall(PetscBinaryInsertionSort_Private(arr, tarr, size, cmp, ctx, runstart, ri, re));
-    }
+    } else PetscCall(PetscBinaryInsertionSort_Private(arr, tarr, size, cmp, ctx, runstart, ri, re));
     *runend = re;
   } else *runend = ri;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -879,9 +865,7 @@ static inline PetscErrorCode PetscTimSortBuildRunWithArray_Private(char *arr, ch
     if (ri - runstart <= minrun >> 1) {
       ++MIN_GALLOP_GLOBAL; /* didn't get close hedge our bets against random data */
       PetscCall(PetscInsertionSortWithArray_Private(arr, atarr, asize, barr, btarr, bsize, cmp, ctx, runstart, ri, re));
-    } else {
-      PetscCall(PetscBinaryInsertionSortWithArray_Private(arr, atarr, asize, barr, btarr, bsize, cmp, ctx, runstart, ri, re));
-    }
+    } else PetscCall(PetscBinaryInsertionSortWithArray_Private(arr, atarr, asize, barr, btarr, bsize, cmp, ctx, runstart, ri, re));
     *runend = re;
   } else *runend = ri;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1164,11 +1148,8 @@ PetscErrorCode PetscIntSortSemiOrdered(PetscInt n, PetscInt arr[])
   PetscFunctionBegin;
   if (n <= 1) PetscFunctionReturn(PETSC_SUCCESS);
   PetscAssertPointer(arr, 2);
-  if (n < 64) {
-    PetscCall(PetscSortInt(n, arr));
-  } else {
-    PetscCall(PetscTimSort(n, arr, sizeof(PetscInt), Compare_PetscInt_Private, NULL));
-  }
+  if (n < 64) PetscCall(PetscSortInt(n, arr));
+  else PetscCall(PetscTimSort(n, arr, sizeof(PetscInt), Compare_PetscInt_Private, NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1235,11 +1216,8 @@ PetscErrorCode PetscMPIIntSortSemiOrdered(PetscInt n, PetscMPIInt arr[])
   PetscFunctionBegin;
   if (n <= 1) PetscFunctionReturn(PETSC_SUCCESS);
   PetscAssertPointer(arr, 2);
-  if (n < 64) {
-    PetscCall(PetscSortMPIInt(n, arr));
-  } else {
-    PetscCall(PetscTimSort(n, arr, sizeof(PetscMPIInt), Compare_PetscMPIInt_Private, NULL));
-  }
+  if (n < 64) PetscCall(PetscSortMPIInt(n, arr));
+  else PetscCall(PetscTimSort(n, arr, sizeof(PetscMPIInt), Compare_PetscMPIInt_Private, NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1306,11 +1284,8 @@ PetscErrorCode PetscRealSortSemiOrdered(PetscInt n, PetscReal arr[])
   PetscFunctionBegin;
   if (n <= 1) PetscFunctionReturn(PETSC_SUCCESS);
   PetscAssertPointer(arr, 2);
-  if (n < 64) {
-    PetscCall(PetscSortReal(n, arr));
-  } else {
-    PetscCall(PetscTimSort(n, arr, sizeof(PetscReal), Compare_PetscReal_Private, NULL));
-  }
+  if (n < 64) PetscCall(PetscSortReal(n, arr));
+  else PetscCall(PetscTimSort(n, arr, sizeof(PetscReal), Compare_PetscReal_Private, NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -1370,11 +1370,8 @@ static PetscErrorCode solve_stokes_2d_coupled(PetscInt mx, PetscInt my)
         PetscCall(PetscOptionsGetReal(NULL, NULL, "-jump_magnitude", &opts_mag, NULL));
         PetscCall(PetscOptionsGetInt(NULL, NULL, "-jump_nz", &opts_nz, NULL));
         PetscCall(DMDAGetInfo(da_Stokes, NULL, NULL, NULL, NULL, &px, &py, NULL, NULL, NULL, NULL, NULL, NULL, NULL));
-        if (px % 2) {
-          jump = (PetscBool)(PetscGlobalRank % 2);
-        } else {
-          jump = (PetscBool)((PetscGlobalRank / px) % 2 ? PetscGlobalRank % 2 : !(PetscGlobalRank % 2));
-        }
+        if (px % 2) jump = (PetscBool)(PetscGlobalRank % 2);
+        else jump = (PetscBool)((PetscGlobalRank / px) % 2 ? PetscGlobalRank % 2 : !(PetscGlobalRank % 2));
         for (p = 0; p < GAUSS_POINTS; p++) {
           coord_x = centroid_x;
           coord_y = centroid_y;
@@ -1530,11 +1527,8 @@ static PetscErrorCode solve_stokes_2d_coupled(PetscInt mx, PetscInt my)
     PetscCall(PetscViewerCreate(PETSC_COMM_WORLD, &viewer));
     PetscCall(PetscStrrchr(filename, '.', &ext));
     PetscCall(PetscStrcmp("vts", ext, &flg));
-    if (flg == PETSC_TRUE) {
-      PetscCall(PetscViewerSetType(viewer, PETSCVIEWERVTK));
-    } else {
-      PetscCall(PetscViewerSetType(viewer, PETSCVIEWERBINARY));
-    }
+    if (flg == PETSC_TRUE) PetscCall(PetscViewerSetType(viewer, PETSCVIEWERVTK));
+    else PetscCall(PetscViewerSetType(viewer, PETSCVIEWERBINARY));
     PetscCall(PetscViewerFileSetMode(viewer, FILE_MODE_WRITE));
     PetscCall(PetscViewerFileSetName(viewer, filename));
     PetscCall(VecView(X, viewer));

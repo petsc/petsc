@@ -163,9 +163,7 @@ PetscErrorCode PCTelescopeSetUp_CoarseDM(PC pc, PC_Telescope sred)
               PetscCall(fp_get_coarsedm_context(ctx->dm_coarse, &dmcoarse_context_user));
               ctx->dmksp_context_user = dmcoarse_context_user;
               dmcoarse_kspctx         = dmcoarse_context_user;
-            } else {
-              PetscCall(PetscInfo(pc, "PCTelescope: Failed to find composed method PCTelescopeGetCoarseDMKSPContext from coarse DM\n"));
-            }
+            } else PetscCall(PetscInfo(pc, "PCTelescope: Failed to find composed method PCTelescopeGetCoarseDMKSPContext from coarse DM\n"));
           }
 
           if (dmcoarse_kspctx == NULL) {
@@ -201,15 +199,11 @@ PetscErrorCode PCTelescopeSetUp_CoarseDM(PC pc, PC_Telescope sred)
     PetscCall(PetscObjectQueryFunction((PetscObject)ctx->dm_fine, dmfine_method, &ctx->fp_dm_state_scatter));
   }
 
-  if (ctx->fp_dm_state_scatter != NULL) {
-    PetscCall(PetscInfo(pc, "PCTelescope: Found composed method PCTelescopeStateScatter from parent DM\n"));
-  } else {
-    PetscCall(PetscInfo(pc, "PCTelescope: Failed to find composed method PCTelescopeStateScatter from parent DM\n"));
-  }
+  if (ctx->fp_dm_state_scatter != NULL) PetscCall(PetscInfo(pc, "PCTelescope: Found composed method PCTelescopeStateScatter from parent DM\n"));
+  else PetscCall(PetscInfo(pc, "PCTelescope: Failed to find composed method PCTelescopeStateScatter from parent DM\n"));
 
-  if (ctx->fp_dm_field_scatter != NULL) {
-    PetscCall(PetscInfo(pc, "PCTelescope: Found composed method PCTelescopeFieldScatter from parent DM\n"));
-  } else {
+  if (ctx->fp_dm_field_scatter != NULL) PetscCall(PetscInfo(pc, "PCTelescope: Found composed method PCTelescopeFieldScatter from parent DM\n"));
+  else {
     PetscCall(PetscInfo(pc, "PCTelescope: Failed to find composed method PCTelescopeFieldScatter from parent DM\n"));
     SETERRQ(comm, PETSC_ERR_SUP, "No method to scatter fields between the parent DM and coarse DM was found. Must call PetscObjectComposeFunction() with the parent DM. Telescope setup cannot proceed");
   }
@@ -291,9 +285,8 @@ PetscErrorCode PCTelescopeMatNullSpaceCreate_CoarseDM(PC pc, PC_Telescope sred, 
       /* attach any user nullspace removal methods and contexts */
       if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
         void *context = NULL;
-        if (nullspace->remove != NULL && nullspace->rmctx == NULL) {
-          PetscCall(MatNullSpaceSetFunction(sub_nullspace, nullspace->remove, context));
-        } else if (nullspace->remove != NULL && nullspace->rmctx != NULL) {
+        if (nullspace->remove != NULL && nullspace->rmctx == NULL) PetscCall(MatNullSpaceSetFunction(sub_nullspace, nullspace->remove, context));
+        else if (nullspace->remove != NULL && nullspace->rmctx != NULL) {
           char dmcoarse_method[PETSC_MAX_PATH_LEN];
           PetscErrorCode (*fp_get_coarsedm_context)(DM, void **) = NULL;
 
@@ -320,9 +313,8 @@ PetscErrorCode PCTelescopeMatNullSpaceCreate_CoarseDM(PC pc, PC_Telescope sred, 
       /* attach any user nullspace removal methods and contexts */
       if (PCTelescope_isActiveRank(sred) == PETSC_TRUE) {
         void *context = NULL;
-        if (nearnullspace->remove != NULL && nearnullspace->rmctx == NULL) {
-          PetscCall(MatNullSpaceSetFunction(sub_nearnullspace, nearnullspace->remove, context));
-        } else if (nearnullspace->remove != NULL && nearnullspace->rmctx != NULL) {
+        if (nearnullspace->remove != NULL && nearnullspace->rmctx == NULL) PetscCall(MatNullSpaceSetFunction(sub_nearnullspace, nearnullspace->remove, context));
+        else if (nearnullspace->remove != NULL && nearnullspace->rmctx != NULL) {
           char dmcoarse_method[PETSC_MAX_PATH_LEN];
           PetscErrorCode (*fp_get_coarsedm_context)(DM, void **) = NULL;
 

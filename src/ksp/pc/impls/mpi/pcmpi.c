@@ -488,9 +488,8 @@ static PetscErrorCode PCMPIServerBroadcastRequest(PCMPICommand request)
 
   PetscFunctionBegin;
 #if PetscDefined(HAVE_PTHREAD_MUTEX)
-  if (PCMPIServerUseShmget == PETSC_TRUE) {
+  if (PCMPIServerUseShmget == PETSC_TRUE)
     for (PetscMPIInt i = 1; i < PetscGlobalSize; i++) pthread_mutex_unlock(&PCMPIServerLocks[i]);
-  }
 #endif
   PetscCallMPI(MPI_Bcast(&request, 1, MPIU_ENUM, 0, MPI_COMM_WORLD));
   /* next line ensures the sender has already taken the lock */

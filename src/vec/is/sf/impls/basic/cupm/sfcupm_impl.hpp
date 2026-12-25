@@ -107,9 +107,7 @@ PETSC_KERNEL_DECL static void d_ScatterAndOp(PetscInt bs, PetscInt count, PetscI
       PetscInt i = tid - k * srcx * srcy - j * srcx;
 
       s = srcStart + k * srcX * srcY + j * srcX + i;
-    } else {
-      s = srcIdx[tid];
-    }
+    } else s = srcIdx[tid];
 
     if (dstIdx == nullptr) { /* dst is either contiguous or 3D */
       PetscInt k = tid / (dstx * dsty);
@@ -117,9 +115,7 @@ PETSC_KERNEL_DECL static void d_ScatterAndOp(PetscInt bs, PetscInt count, PetscI
       PetscInt i = tid - k * dstx * dsty - j * dstx;
 
       t = dstStart + k * dstX * dstY + j * dstX + i;
-    } else {
-      t = dstIdx[tid];
-    }
+    } else t = dstIdx[tid];
 
     s *= MBS;
     t *= MBS;
@@ -281,9 +277,7 @@ inline PetscErrorCode SfInterface<T>::Pack(PetscSFLink link, PetscInt count, Pet
   if (!count) PetscFunctionReturn(PETSC_SUCCESS);
   if (PetscDefined(USING_NVCC) && opt == nullptr && idx == nullptr) { /* It is a 'CUDA data to nvshmem buf' memory copy */
     PetscCallCUPM(cupmMemcpyAsync(buf, (char *)data + start * link->unitbytes, count * link->unitbytes, cupmMemcpyDeviceToDevice, link->stream));
-  } else {
-    PetscCall(PetscCUPMLaunchKernel1D(count, 0, link->stream, kernels::d_Pack<Type, BS, EQ>, link->bs, count, start, iarray, idx, (const Type *)data, (Type *)buf));
-  }
+  } else PetscCall(PetscCUPMLaunchKernel1D(count, 0, link->stream, kernels::d_Pack<Type, BS, EQ>, link->bs, count, start, iarray, idx, (const Type *)data, (Type *)buf));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -297,9 +291,7 @@ inline PetscErrorCode SfInterface<T>::UnpackAndOp(PetscSFLink link, PetscInt cou
   if (!count) PetscFunctionReturn(PETSC_SUCCESS);
   if (PetscDefined(USING_NVCC) && std::is_same<Op, kernels::Insert<Type>>::value && opt == nullptr && idx == nullptr) { /* It is a 'nvshmem buf to CUDA data' memory copy */
     PetscCallCUPM(cupmMemcpyAsync((char *)data + start * link->unitbytes, buf, count * link->unitbytes, cupmMemcpyDeviceToDevice, link->stream));
-  } else {
-    PetscCall(PetscCUPMLaunchKernel1D(count, 0, link->stream, kernels::d_UnpackAndOp<Type, Op, BS, EQ>, link->bs, count, start, iarray, idx, (Type *)data, (const Type *)buf));
-  }
+  } else PetscCall(PetscCUPMLaunchKernel1D(count, 0, link->stream, kernels::d_UnpackAndOp<Type, Op, BS, EQ>, link->bs, count, start, iarray, idx, (Type *)data, (const Type *)buf));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -366,9 +358,7 @@ inline PetscErrorCode SfInterface<T>::ScatterAndInsert(PetscSFLink link, PetscIn
   /*src and dst are contiguous */
   if ((srcOpt == nullptr && srcIdx == nullptr) && (dstOpt == nullptr && dstIdx == nullptr) && src != dst) {
     PetscCallCUPM(cupmMemcpyAsync((Type *)dst + dstStart * link->bs, (const Type *)src + srcStart * link->bs, count * link->unitbytes, cupmMemcpyDeviceToDevice, link->stream));
-  } else {
-    PetscCall(ScatterAndOp<Type, kernels::Insert<Type>, BS, EQ>(link, count, srcStart, srcOpt, srcIdx, src, dstStart, dstOpt, dstIdx, dst));
-  }
+  } else PetscCall(ScatterAndOp<Type, kernels::Insert<Type>, BS, EQ>(link, count, srcStart, srcOpt, srcIdx, src, dstStart, dstOpt, dstIdx, dst));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -669,11 +659,9 @@ inline PetscErrorCode SfInterface<T>::LinkSetUp(PetscSF sf, PetscSFLink link, MP
   PetscCall(MPIPetsc_Type_compare(unit, MPI_2INT, &is2Int));
   PetscCall(MPIPetsc_Type_compare(unit, MPIU_2INT, &is2PetscInt));
 
-  if (is2Int == PETSC_TRUE) {
-    PackInit_PairType<PairInt>(link);
-  } else if (is2PetscInt == PETSC_TRUE) { /* TODO: when is2PetscInt and nPetscInt=2, we don't know which path to take. The two paths support different ops. */
-    PackInit_PairType<PairPetscInt>(link);
-  } else if (nPetscReal) {
+  if (is2Int == PETSC_TRUE) PackInit_PairType<PairInt>(link);
+  else if (is2PetscInt == PETSC_TRUE) PackInit_PairType<PairPetscInt>(link); // TODO: when is2PetscInt and nPetscInt=2, we don't know which path to take. The two paths support different ops.
+  else if (nPetscReal) {
 #if !PetscDefined(HAVE_DEVICE)
     if (nPetscReal == 8) PackInit_RealType<PetscReal, 8, 1>(link);
     else if (nPetscReal % 8 == 0) PackInit_RealType<PetscReal, 8, 0>(link);

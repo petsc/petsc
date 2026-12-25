@@ -552,11 +552,8 @@ static PetscErrorCode PhysicsRiemann_Traffic_Exact(void *vctx, PetscInt m, const
   PetscReal a = ((TrafficCtx *)vctx)->a;
 
   PetscFunctionBeginUser;
-  if (uL[0] < uR[0]) {
-    flux[0] = PetscMin(TrafficFlux(a, uL[0]), TrafficFlux(a, uR[0]));
-  } else {
-    flux[0] = (uR[0] < 0.5 && 0.5 < uL[0]) ? TrafficFlux(a, 0.5) : PetscMax(TrafficFlux(a, uL[0]), TrafficFlux(a, uR[0]));
-  }
+  if (uL[0] < uR[0]) flux[0] = PetscMin(TrafficFlux(a, uL[0]), TrafficFlux(a, uR[0]));
+  else flux[0] = (uR[0] < 0.5 && 0.5 < uL[0]) ? TrafficFlux(a, 0.5) : PetscMax(TrafficFlux(a, uL[0]), TrafficFlux(a, uR[0]));
   *maxspeed = a * MaxAbs(1 - 2 * uL[0], 1 - 2 * uR[0]);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1229,12 +1226,10 @@ static PetscErrorCode FVRHSFunction(TS ts, PetscReal time, Vec X, Vec F, void *v
     PetscCall((*ctx->physics.riemann)(ctx->physics.user, dof, uL, uR, ctx->flux, &maxspeed));
     ctx->cfl_idt = PetscMax(ctx->cfl_idt, PetscAbsScalar(maxspeed / hx)); /* Max allowable value of 1/Delta t */
 
-    if (i > xs) {
+    if (i > xs)
       for (j = 0; j < dof; j++) f[(i - 1) * dof + j] -= ctx->flux[j] / hx;
-    }
-    if (i < xs + xm) {
+    if (i < xs + xm)
       for (j = 0; j < dof; j++) f[i * dof + j] += ctx->flux[j] / hx;
-    }
   }
 
   PetscCall(DMDAVecRestoreArray(da, Xloc, &x));

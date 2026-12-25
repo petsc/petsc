@@ -126,11 +126,8 @@ PetscErrorCode KSPComputeEigenvaluesExplicitly(KSP ksp, PetscInt nmax, PetscReal
   PetscCall(MatGetSize(BA, &n, &n));
   if (size > 1) { /* assemble matrix on first processor */
     PetscCall(MatCreate(PetscObjectComm((PetscObject)ksp), &A));
-    if (rank == 0) {
-      PetscCall(MatSetSizes(A, n, n, n, n));
-    } else {
-      PetscCall(MatSetSizes(A, 0, 0, n, n));
-    }
+    if (rank == 0) PetscCall(MatSetSizes(A, n, n, n, n));
+    else PetscCall(MatSetSizes(A, 0, 0, n, n));
     PetscCall(MatSetType(A, MATMPIDENSE));
     PetscCall(MatMPIDenseSetPreallocation(A, NULL));
 
@@ -146,9 +143,7 @@ PetscErrorCode KSPComputeEigenvaluesExplicitly(KSP ksp, PetscInt nmax, PetscReal
     PetscCall(MatAssemblyBegin(A, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(A, MAT_FINAL_ASSEMBLY));
     PetscCall(MatDenseGetArray(A, &array));
-  } else {
-    PetscCall(MatDenseGetArray(BA, &array));
-  }
+  } else PetscCall(MatDenseGetArray(BA, &array));
 
 #if !PetscDefined(USE_COMPLEX)
   if (rank == 0) {
@@ -219,9 +214,7 @@ PetscErrorCode KSPComputeEigenvaluesExplicitly(KSP ksp, PetscInt nmax, PetscReal
   if (size > 1) {
     PetscCall(MatDenseRestoreArray(A, &array));
     PetscCall(MatDestroy(&A));
-  } else {
-    PetscCall(MatDenseRestoreArray(BA, &array));
-  }
+  } else PetscCall(MatDenseRestoreArray(BA, &array));
   PetscCall(MatDestroy(&BA));
   PetscFunctionReturn(PETSC_SUCCESS);
 }

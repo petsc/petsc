@@ -84,9 +84,7 @@ PETSC_EXTERN const char *PetscHIPSolverGetErrorName(hipsolverStatus_t); /* PETSC
                   "hipSolver error %d (%s). " \
                   "This indicates the GPU may have run out resources", \
                   (PetscErrorCode)_p_hipsolver_stat__, name); \
-        } else { \
-          SETERRQ(PETSC_COMM_SELF, PETSC_ERR_GPU, "hipSolver error %d (%s)", (PetscErrorCode)_p_hipsolver_stat__, name); \
-        } \
+        } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_GPU, "hipSolver error %d (%s)", (PetscErrorCode)_p_hipsolver_stat__, name); \
       } \
     } while (0)
   #define CHKERRHIPSOLVER(...) PetscCallHIPSOLVER(__VA_ARGS__)

@@ -303,11 +303,8 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_2d(DM dm)
           stag->nGhost[d] += stag->stencilWidth; /* add interior ghost elements */
           stag->startGhost[d] -= stag->stencilWidth;
         }
-        if (stag->lastRank[d] == PETSC_FALSE) {
-          stag->nGhost[d] += stag->stencilWidth; /* add interior ghost elements */
-        } else {
-          stag->nGhost[d] += 1; /* one element on the boundary to complete blocking */
-        }
+        if (stag->lastRank[d] == PETSC_FALSE) stag->nGhost[d] += stag->stencilWidth; /* add interior ghost elements */
+        else stag->nGhost[d] += 1;                                                   /* one element on the boundary to complete blocking */
         break;
       default:
         SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unrecognized ghost stencil type %d", stag->stencilType);
@@ -1007,11 +1004,9 @@ static PetscErrorCode DMStagSetUpBuildRankGrid_2d(DM dm)
     PetscCheck(n <= size, PetscObjectComm((PetscObject)dm), PETSC_ERR_ARG_OUTOFRANGE, "Too many ranks in Y direction: %d %d", n, size);
   }
   if (m == PETSC_DECIDE || n == PETSC_DECIDE) {
-    if (n != PETSC_DECIDE) {
-      m = size / n;
-    } else if (m != PETSC_DECIDE) {
-      n = size / m;
-    } else {
+    if (n != PETSC_DECIDE) m = size / n;
+    else if (m != PETSC_DECIDE) n = size / m;
+    else {
       /* try for squarish distribution */
       m = (PetscMPIInt)(0.5 + PetscSqrtReal(((PetscReal)M) * ((PetscReal)size) / ((PetscReal)N)));
       if (!m) m = 1;
@@ -1088,11 +1083,8 @@ static PetscErrorCode DMStagSetUpBuildNeighbors_2d(DM dm)
   /* Then, compute the rank of each in the linear ordering */
   PetscCall(PetscMalloc1(9, &stag->neighbors));
   for (i = 0; i < 9; ++i) {
-    if (neighborRank[i][0] >= 0 && neighborRank[i][1] >= 0) {
-      stag->neighbors[i] = neighborRank[i][0] + n[0] * neighborRank[i][1];
-    } else {
-      stag->neighbors[i] = -1;
-    }
+    if (neighborRank[i][0] >= 0 && neighborRank[i][1] >= 0) stag->neighbors[i] = neighborRank[i][0] + n[0] * neighborRank[i][1];
+    else stag->neighbors[i] = -1;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

@@ -81,11 +81,8 @@ static PetscErrorCode MatPartitioningApply_ParMETIS_Private(MatPartitioning part
     PetscCall(PetscMalloc1(ncon * nparts, &tpwgts));
     for (i = 0; i < ncon; i++) {
       for (j = 0; j < nparts; j++) {
-        if (part->part_weights != NULL) {
-          tpwgts[i * nparts + j] = (real_t)part->part_weights[i * nparts + j];
-        } else {
-          tpwgts[i * nparts + j] = (real_t)1. / nparts;
-        }
+        if (part->part_weights != NULL) tpwgts[i * nparts + j] = (real_t)part->part_weights[i * nparts + j];
+        else tpwgts[i * nparts + j] = (real_t)1. / nparts;
       }
     }
     PetscCall(PetscMalloc1(ncon, &ubvec));
@@ -153,17 +150,12 @@ static PetscErrorCode MatPartitioningApply_ParMETIS_Private(MatPartitioning part
       }
       PetscCall(PetscFree(locals));
       PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)part), bs * pmat->rmap->n, newlocals, PETSC_OWN_POINTER, partitioning));
-    } else {
-      PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)part), pmat->rmap->n, locals, PETSC_OWN_POINTER, partitioning));
-    }
+    } else PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)part), pmat->rmap->n, locals, PETSC_OWN_POINTER, partitioning));
     if (useND == PETSC_TRUE) {
       IS ndis;
 
-      if (bs > 1) {
-        PetscCall(ISCreateBlock(PetscObjectComm((PetscObject)part), bs, pmat->rmap->n, NDorder, PETSC_OWN_POINTER, &ndis));
-      } else {
-        PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)part), pmat->rmap->n, NDorder, PETSC_OWN_POINTER, &ndis));
-      }
+      if (bs > 1) PetscCall(ISCreateBlock(PetscObjectComm((PetscObject)part), bs, pmat->rmap->n, NDorder, PETSC_OWN_POINTER, &ndis));
+      else PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)part), pmat->rmap->n, NDorder, PETSC_OWN_POINTER, &ndis));
       PetscCall(ISSetPermutation(ndis));
       PetscCall(PetscObjectCompose((PetscObject)*partitioning, "_petsc_matpartitioning_ndorder", (PetscObject)ndis));
       PetscCall(ISDestroy(&ndis));
@@ -173,11 +165,8 @@ static PetscErrorCode MatPartitioningApply_ParMETIS_Private(MatPartitioning part
     if (useND == PETSC_TRUE) {
       IS ndis;
 
-      if (bs > 1) {
-        PetscCall(ISCreateBlock(PetscObjectComm((PetscObject)part), bs, 0, NULL, PETSC_COPY_VALUES, &ndis));
-      } else {
-        PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)part), 0, NULL, PETSC_COPY_VALUES, &ndis));
-      }
+      if (bs > 1) PetscCall(ISCreateBlock(PetscObjectComm((PetscObject)part), bs, 0, NULL, PETSC_COPY_VALUES, &ndis));
+      else PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)part), 0, NULL, PETSC_COPY_VALUES, &ndis));
       PetscCall(ISSetPermutation(ndis));
       PetscCall(PetscObjectCompose((PetscObject)*partitioning, "_petsc_matpartitioning_ndorder", (PetscObject)ndis));
       PetscCall(ISDestroy(&ndis));
@@ -228,11 +217,8 @@ static PetscErrorCode MatPartitioningView_ParMETIS(MatPartitioning part, PetscVi
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)part), &rank));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   if (isascii == PETSC_TRUE) {
-    if (pmetis->parallel == 2) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  Using parallel coarse grid partitioner\n"));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  Using sequential coarse grid partitioner\n"));
-    }
+    if (pmetis->parallel == 2) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using parallel coarse grid partitioner\n"));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "  Using sequential coarse grid partitioner\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Using %" PetscInt_FMT " fold factor\n", pmetis->foldfactor));
     PetscCall(PetscViewerASCIIPushSynchronized(viewer));
     PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "  [%d]Number of cuts found %" PetscInt_FMT "\n", rank, pmetis->cuts));

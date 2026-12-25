@@ -521,9 +521,7 @@ inline PetscErrorCode MemoryBlock<T, A, S>::try_deallocate_chunk(T **ptr, const 
     PetscCall(chunk->release(stream));
     *ptr     = nullptr;
     *success = true;
-  } else {
-    *success = false;
-  }
+  } else *success = false;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

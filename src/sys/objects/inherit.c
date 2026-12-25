@@ -373,9 +373,8 @@ PetscErrorCode PetscObjectsDump(FILE *fd, PetscBool all)
           PetscCall(PetscFPrintf(PETSC_COMM_WORLD, fd, "[%d] %s %s %s\n", PetscGlobalRank, h->class_name, h->type_name, h->name));
 
           PetscCall(PetscMallocGetStack(h, &stack));
-          if (stack != NULL) {
+          if (stack != NULL)
             for (j = k; j >= 0; j--) fprintf(fd, "      [%d]  %s() in %s\n", PetscGlobalRank, stack->function[j], stack->file[j]);
-          }
         }
       }
     }

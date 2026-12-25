@@ -72,11 +72,8 @@ PetscErrorCode MatConvert_Shell(Mat oldmat, MatType newtype, MatReuse reuse, Mat
   PetscCall(VecDestroy(&out));
   PetscCall(MatAssemblyBegin(mat, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(mat, MAT_FINAL_ASSEMBLY));
-  if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderReplace(oldmat, &mat));
-  } else {
-    *newmat = mat;
-  }
+  if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(oldmat, &mat));
+  else *newmat = mat;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

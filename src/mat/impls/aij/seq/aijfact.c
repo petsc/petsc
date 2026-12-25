@@ -171,11 +171,8 @@ PetscErrorCode MatLUFactorSymbolic_SeqAIJ(Mat B, Mat A, IS isrow, IS iscol, cons
   B->info.factor_mallocs   = reallocs;
   B->info.fill_ratio_given = f;
 
-  if (ai[n]) {
-    B->info.fill_ratio_needed = ((PetscReal)(bdiag[0] + 1)) / ((PetscReal)ai[n]);
-  } else {
-    B->info.fill_ratio_needed = 0.0;
-  }
+  if (ai[n]) B->info.fill_ratio_needed = ((PetscReal)(bdiag[0] + 1)) / ((PetscReal)ai[n]);
+  else B->info.fill_ratio_needed = 0.0;
 #if PetscDefined(USE_INFO)
   if (ai[n] != 0) {
     PetscReal af = B->info.fill_ratio_needed;
@@ -357,13 +354,9 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ(Mat B, Mat A, const MatFactorInfo *info
 
   PetscCall(ISIdentity(isrow, &row_identity));
   PetscCall(ISIdentity(isicol, &col_identity));
-  if (b->inode.size_csr != NULL) {
-    C->ops->solve = MatSolve_SeqAIJ_Inode;
-  } else if (row_identity == PETSC_TRUE && col_identity == PETSC_TRUE) {
-    C->ops->solve = MatSolve_SeqAIJ_NaturalOrdering;
-  } else {
-    C->ops->solve = MatSolve_SeqAIJ;
-  }
+  if (b->inode.size_csr != NULL) C->ops->solve = MatSolve_SeqAIJ_Inode;
+  else if (row_identity == PETSC_TRUE && col_identity == PETSC_TRUE) C->ops->solve = MatSolve_SeqAIJ_NaturalOrdering;
+  else C->ops->solve = MatSolve_SeqAIJ;
   C->ops->solveadd          = MatSolveAdd_SeqAIJ;
   C->ops->solvetranspose    = MatSolveTranspose_SeqAIJ;
   C->ops->solvetransposeadd = MatSolveTransposeAdd_SeqAIJ;
@@ -378,11 +371,8 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ(Mat B, Mat A, const MatFactorInfo *info
   if (sctx.nshift) {
     if (info->shifttype == (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE) {
       PetscCall(PetscInfo(A, "number of shift_pd tries %" PetscInt_FMT ", shift_amount %g, diagonal shifted up by %e fraction top_value %e\n", sctx.nshift, (double)sctx.shift_amount, (double)sctx.shift_fraction, (double)sctx.shift_top));
-    } else if (info->shifttype == (PetscReal)MAT_SHIFT_NONZERO) {
-      PetscCall(PetscInfo(A, "number of shift_nz tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
-    } else if (info->shifttype == (PetscReal)MAT_SHIFT_INBLOCKS) {
-      PetscCall(PetscInfo(A, "number of shift_inblocks applied %" PetscInt_FMT ", each shift_amount %g\n", sctx.nshift, (double)info->shiftamount));
-    }
+    } else if (info->shifttype == (PetscReal)MAT_SHIFT_NONZERO) PetscCall(PetscInfo(A, "number of shift_nz tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
+    else if (info->shifttype == (PetscReal)MAT_SHIFT_INBLOCKS) PetscCall(PetscInfo(A, "number of shift_inblocks applied %" PetscInt_FMT ", each shift_amount %g\n", sctx.nshift, (double)info->shiftamount));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -508,11 +498,8 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_inplace(Mat B, Mat A, const MatFactorIn
 
   PetscCall(ISIdentity(isrow, &row_identity));
   PetscCall(ISIdentity(isicol, &col_identity));
-  if (row_identity == PETSC_TRUE && col_identity == PETSC_TRUE) {
-    C->ops->solve = MatSolve_SeqAIJ_NaturalOrdering_inplace;
-  } else {
-    C->ops->solve = MatSolve_SeqAIJ_inplace;
-  }
+  if (row_identity == PETSC_TRUE && col_identity == PETSC_TRUE) C->ops->solve = MatSolve_SeqAIJ_NaturalOrdering_inplace;
+  else C->ops->solve = MatSolve_SeqAIJ_inplace;
   C->ops->solveadd          = MatSolveAdd_SeqAIJ_inplace;
   C->ops->solvetranspose    = MatSolveTranspose_SeqAIJ_inplace;
   C->ops->solvetransposeadd = MatSolveTransposeAdd_SeqAIJ_inplace;
@@ -526,9 +513,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_inplace(Mat B, Mat A, const MatFactorIn
   if (sctx.nshift) {
     if (info->shifttype == (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE) {
       PetscCall(PetscInfo(A, "number of shift_pd tries %" PetscInt_FMT ", shift_amount %g, diagonal shifted up by %e fraction top_value %e\n", sctx.nshift, (double)sctx.shift_amount, (double)sctx.shift_fraction, (double)sctx.shift_top));
-    } else if (info->shifttype == (PetscReal)MAT_SHIFT_NONZERO) {
-      PetscCall(PetscInfo(A, "number of shift_nz tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
-    }
+    } else if (info->shifttype == (PetscReal)MAT_SHIFT_NONZERO) PetscCall(PetscInfo(A, "number of shift_nz tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
   }
   C->ops->solve          = MatSolve_SeqAIJ_inplace;
   C->ops->solvetranspose = MatSolveTranspose_SeqAIJ_inplace;
@@ -712,9 +697,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_InplaceWithPerm(Mat B, Mat A, const Mat
   if (sctx.nshift) {
     if (info->shifttype == (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE) {
       PetscCall(PetscInfo(A, "number of shift_pd tries %" PetscInt_FMT ", shift_amount %g, diagonal shifted up by %e fraction top_value %e\n", sctx.nshift, (double)sctx.shift_amount, (double)sctx.shift_fraction, (double)sctx.shift_top));
-    } else if (info->shifttype == (PetscReal)MAT_SHIFT_NONZERO) {
-      PetscCall(PetscInfo(A, "number of shift_nz tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
-    }
+    } else if (info->shifttype == (PetscReal)MAT_SHIFT_NONZERO) PetscCall(PetscInfo(A, "number of shift_nz tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1857,11 +1840,8 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqAIJ(Mat B, Mat A, const MatFactorInfo
   if (sctx.nshift) {
     if (info->shifttype == (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE) {
       PetscCall(PetscInfo(A, "number of shift_pd tries %" PetscInt_FMT ", shift_amount %g, diagonal shifted up by %e fraction top_value %e\n", sctx.nshift, (double)sctx.shift_amount, (double)sctx.shift_fraction, (double)sctx.shift_top));
-    } else if (info->shifttype == (PetscReal)MAT_SHIFT_NONZERO) {
-      PetscCall(PetscInfo(A, "number of shift_nz tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
-    } else if (info->shifttype == (PetscReal)MAT_SHIFT_INBLOCKS) {
-      PetscCall(PetscInfo(A, "number of shift_inblocks applied %" PetscInt_FMT ", each shift_amount %g\n", sctx.nshift, (double)info->shiftamount));
-    }
+    } else if (info->shifttype == (PetscReal)MAT_SHIFT_NONZERO) PetscCall(PetscInfo(A, "number of shift_nz tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
+    else if (info->shifttype == (PetscReal)MAT_SHIFT_INBLOCKS) PetscCall(PetscInfo(A, "number of shift_inblocks applied %" PetscInt_FMT ", each shift_amount %g\n", sctx.nshift, (double)info->shiftamount));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2021,11 +2001,8 @@ PetscErrorCode MatCholeskyFactorNumeric_SeqAIJ_inplace(Mat B, Mat A, const MatFa
 
   PetscCall(PetscLogFlops(C->rmap->n));
   if (sctx.nshift) {
-    if (info->shifttype == (PetscReal)MAT_SHIFT_NONZERO) {
-      PetscCall(PetscInfo(A, "number of shiftnz tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
-    } else if (info->shifttype == (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE) {
-      PetscCall(PetscInfo(A, "number of shiftpd tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
-    }
+    if (info->shifttype == (PetscReal)MAT_SHIFT_NONZERO) PetscCall(PetscInfo(A, "number of shiftnz tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
+    else if (info->shifttype == (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE) PetscCall(PetscInfo(A, "number of shiftpd tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2231,9 +2208,7 @@ PetscErrorCode MatICCFactorSymbolic_SeqAIJ(Mat fact, Mat A, IS perm, const MatFa
   if (ai[am] != 0) {
     /* nonzeros in lower triangular part of A (including diagonals) = (ai[am]+am)/2 */
     fact->info.fill_ratio_needed = ((PetscReal)2 * ui[am]) / (ai[am] + am);
-  } else {
-    fact->info.fill_ratio_needed = 0.0;
-  }
+  } else fact->info.fill_ratio_needed = 0.0;
 #if PetscDefined(USE_INFO)
   if (ai[am] != 0) {
     PetscReal af = fact->info.fill_ratio_needed;
@@ -2396,9 +2371,7 @@ PetscErrorCode MatCholeskyFactorSymbolic_SeqAIJ(Mat fact, Mat A, IS perm, const 
   if (ai[am] != 0) {
     /* nonzeros in lower triangular part of A (including diagonals) = (ai[am]+am)/2 */
     fact->info.fill_ratio_needed = ((PetscReal)2 * ui[am]) / (ai[am] + am);
-  } else {
-    fact->info.fill_ratio_needed = 0.0;
-  }
+  } else fact->info.fill_ratio_needed = 0.0;
 #if PetscDefined(USE_INFO)
   if (ai[am] != 0) {
     PetscReal af = fact->info.fill_ratio_needed;

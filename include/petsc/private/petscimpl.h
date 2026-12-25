@@ -764,11 +764,8 @@ PETSC_ASSERT_POINTER_IMPL_SPECIALIZATION(PetscComplex, PETSC_COMPLEX);
       do { \
         PetscScalar b0 = (b); \
         PetscReal   b1[5]; \
-        if (PetscIsNanScalar(b0) == PETSC_TRUE) { \
-          b1[4] = 1; \
-        } else { \
-          b1[4] = 0; \
-        }; \
+        if (PetscIsNanScalar(b0) == PETSC_TRUE) b1[4] = 1; \
+        else b1[4] = 0; \
         b1[0] = -PetscRealPart(b0); \
         b1[1] = PetscRealPart(b0); \
         b1[2] = -PetscImaginaryPart(b0); \
@@ -780,11 +777,8 @@ PETSC_ASSERT_POINTER_IMPL_SPECIALIZATION(PetscComplex, PETSC_COMPLEX);
     #define PetscValidLogicalCollectiveReal(a, b, arg) \
       do { \
         PetscReal b0 = (b), b1[3]; \
-        if (PetscIsNanReal(b0) == PETSC_TRUE) { \
-          b1[2] = 1; \
-        } else { \
-          b1[2] = 0; \
-        }; \
+        if (PetscIsNanReal(b0) == PETSC_TRUE) b1[2] = 1; \
+        else b1[2] = 0; \
         b1[0] = -b0; \
         b1[1] = b0; \
         PetscCallMPI(MPIU_Allreduce(MPI_IN_PLACE, b1, 3, MPIU_REAL, MPIU_MAX, PetscObjectComm((PetscObject)(a)))); \

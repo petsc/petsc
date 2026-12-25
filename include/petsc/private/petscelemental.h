@@ -44,11 +44,8 @@ static inline void P2RO(Mat A, PetscInt rc, PetscInt p, PetscInt *rank, PetscInt
 static inline void RO2P(Mat A, PetscInt rc, PetscInt rank, PetscInt offset, PetscInt *p)
 {
   Mat_Elemental *a = (Mat_Elemental *)A->data;
-  if (rank < a->mr[rc]) {
-    *p = rank * a->m[rc] + offset;
-  } else {
-    *p = a->mr[rc] * a->m[rc] + (rank - a->mr[rc]) * (a->m[rc] - 1) + offset;
-  }
+  if (rank < a->mr[rc]) *p = rank * a->m[rc] + offset;
+  else *p = a->mr[rc] * a->m[rc] + (rank - a->mr[rc]) * (a->m[rc] - 1) + offset;
 }
 
 static inline void E2RO(Mat A, PetscInt, PetscInt p, PetscInt *rank, PetscInt *offset)

@@ -146,9 +146,7 @@ static PetscErrorCode PetscLogHandlerStagePush_Ex7(PetscLogHandler h, PetscLogSt
     PetscLogStageInfo old_info;
     PetscCall(PetscLogStateStageGetInfo(state, old_stage, &old_info));
     PrintData("Pushing stage stage \"%s\" (replacing \"%s\")\n", new_info.name, old_info.name);
-  } else {
-    PrintData("Pushing initial stage \"%s\"\n", new_info.name);
-  }
+  } else PrintData("Pushing initial stage \"%s\"\n", new_info.name);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -167,9 +165,7 @@ static PetscErrorCode PetscLogHandlerStagePop_Ex7(PetscLogHandler h, PetscLogSta
 
     PetscCall(PetscLogStateStageGetInfo(state, new_stage, &new_info));
     PrintData("Popping stage \"%s\" (back to \"%s\")\n", old_info.name, new_info.name);
-  } else {
-    PrintData("Popping initial stage \"%s\"\n", old_info.name);
-  }
+  } else PrintData("Popping initial stage \"%s\"\n", old_info.name);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

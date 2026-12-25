@@ -181,17 +181,11 @@ static PetscErrorCode PCView_LSC(PC pc, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPushTab(viewer));
-    if (jac->kspL != NULL) {
-      PetscCall(KSPView(jac->kspL, viewer));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "PCLSC KSP object not yet created, hence cannot display"));
-    }
+    if (jac->kspL != NULL) PetscCall(KSPView(jac->kspL, viewer));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "PCLSC KSP object not yet created, hence cannot display"));
     if (jac->commute == PETSC_TRUE) {
-      if (jac->kspMass != NULL) {
-        PetscCall(KSPView(jac->kspMass, viewer));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "PCLSC Mass KSP object not yet created, hence cannot display"));
-      }
+      if (jac->kspMass != NULL) PetscCall(KSPView(jac->kspMass, viewer));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "PCLSC Mass KSP object not yet created, hence cannot display"));
     }
     PetscCall(PetscViewerASCIIPopTab(viewer));
   }

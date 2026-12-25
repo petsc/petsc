@@ -52,9 +52,7 @@ static PetscErrorCode PCSetUp_SVD(PC pc)
     PetscCall(MatCreateRedundantMatrix(pc->pmat, size, PETSC_COMM_SELF, MAT_INITIAL_MATRIX, &redmat));
     PetscCall(MatConvert(redmat, MATSEQDENSE, MAT_INITIAL_MATRIX, &jac->A));
     PetscCall(MatDestroy(&redmat));
-  } else {
-    PetscCall(MatConvert(pc->pmat, MATSEQDENSE, MAT_INITIAL_MATRIX, &jac->A));
-  }
+  } else PetscCall(MatConvert(pc->pmat, MATSEQDENSE, MAT_INITIAL_MATRIX, &jac->A));
   if (jac->diag == NULL) { /* assume square matrices */
     PetscCall(MatCreateVecs(jac->A, &jac->diag, &jac->work));
   }

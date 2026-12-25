@@ -253,9 +253,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_1d(DM dm)
     default:
       SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported x boundary type %s", DMBoundaryTypes[stag->boundaryType[0]]);
     }
-  } else {
-    stag->neighbors[0] = stag->rank[0] - 1;
-  }
+  } else stag->neighbors[0] = stag->rank[0] - 1;
   stag->neighbors[1] = stag->rank[0];
   if (stag->lastRank[0] == PETSC_TRUE) {
     switch (stag->boundaryType[0]) {
@@ -269,9 +267,7 @@ PETSC_INTERN PetscErrorCode DMSetUp_Stag_1d(DM dm)
     default:
       SETERRQ(PetscObjectComm((PetscObject)dm), PETSC_ERR_SUP, "Unsupported x boundary type %s", DMBoundaryTypes[stag->boundaryType[0]]);
     }
-  } else {
-    stag->neighbors[2] = stag->rank[0] + 1;
-  }
+  } else stag->neighbors[2] = stag->rank[0] + 1;
 
   PetscCheck(stag->n[0] >= stag->stencilWidth, PETSC_COMM_SELF, PETSC_ERR_SUP, "DMStag 1d setup does not support local sizes (%" PetscInt_FMT ") smaller than the elementwise stencil width (%" PetscInt_FMT ")", stag->n[0], stag->stencilWidth);
 

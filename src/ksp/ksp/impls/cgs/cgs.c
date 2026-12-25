@@ -91,9 +91,8 @@ static PetscErrorCode KSPSolve_CGS(KSP ksp)
     PetscCall(VecAXPY(R, -a, AUQ)); /* r <- r - a K (u + q) */
     PetscCall(VecDot(R, RP, &rho)); /* rho <- (r,rp)        */
     KSPCheckDot(ksp, rho);
-    if (ksp->normtype == KSP_NORM_NATURAL) {
-      dp = PetscAbsScalar(rho);
-    } else if (ksp->normtype != KSP_NORM_NONE) {
+    if (ksp->normtype == KSP_NORM_NATURAL) dp = PetscAbsScalar(rho);
+    else if (ksp->normtype != KSP_NORM_NONE) {
       PetscCall(VecNorm(R, NORM_2, &dp));
       KSPCheckNorm(ksp, dp);
     } else dp = 0.0;

@@ -592,11 +592,8 @@ static PetscErrorCode SetupProblem(DM dm, AppCtx *user)
       break;
     default:
       if (L != NULL && L[0]) {
-        if (L != NULL && L[1]) {
-          user->exactFuncs[0] = xytrig_u_2d;
-        } else {
-          user->exactFuncs[0] = xtrig_u_2d;
-        }
+        if (L != NULL && L[1]) user->exactFuncs[0] = xytrig_u_2d;
+        else user->exactFuncs[0] = xtrig_u_2d;
       } else {
         user->exactFuncs[0]  = quadratic_u_2d;
         user->exactFields[0] = quadratic_u_field_2d;
@@ -798,9 +795,7 @@ int main(int argc, char **argv)
     if (user.fieldBC == PETSC_TRUE) PetscCall(DMProjectFieldLocal(dm, 0.0, userJ.u, user.exactFields, INSERT_BC_VALUES, userJ.u));
     else PetscCall(DMProjectFunctionLocal(dm, 0.0, user.exactFuncs, NULL, INSERT_BC_VALUES, userJ.u));
     PetscCall(MatShellSetContext(A, &userJ));
-  } else {
-    A = J;
-  }
+  } else A = J;
 
   nullSpace = NULL;
   if (user.bcType != DIRICHLET) {

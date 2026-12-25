@@ -314,18 +314,12 @@ PetscErrorCode CreateMesh(MPI_Comm comm, PetscInt testNum, AppCtx *user, DM *dm)
     PetscCall(DMSetDimension(*dm, dim));
     switch (dim) {
     case 2:
-      if (simplex == PETSC_TRUE) {
-        PetscCall(CreateSimplex_2D(comm, *dm));
-      } else {
-        PetscCall(CreateQuad_2D(comm, testNum, *dm));
-      }
+      if (simplex == PETSC_TRUE) PetscCall(CreateSimplex_2D(comm, *dm));
+      else PetscCall(CreateQuad_2D(comm, testNum, *dm));
       break;
     case 3:
-      if (simplex == PETSC_TRUE) {
-        PetscCall(CreateSimplex_3D(comm, *dm));
-      } else {
-        PetscCall(CreateHex_3D(comm, *dm));
-      }
+      if (simplex == PETSC_TRUE) PetscCall(CreateSimplex_3D(comm, *dm));
+      else PetscCall(CreateHex_3D(comm, *dm));
       break;
     default:
       SETERRQ(comm, PETSC_ERR_ARG_OUTOFRANGE, "Cannot make meshes for dimension %" PetscInt_FMT, dim);

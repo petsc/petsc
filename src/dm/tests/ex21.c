@@ -21,13 +21,9 @@ PetscErrorCode test1_DAInjection3d(PetscInt mx, PetscInt my, PetscInt mz)
   periodicity = 0;
 
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-periodic", &periodicity, NULL));
-  if (periodicity == 1) {
-    bx = DM_BOUNDARY_PERIODIC;
-  } else if (periodicity == 2) {
-    by = DM_BOUNDARY_PERIODIC;
-  } else if (periodicity == 3) {
-    bz = DM_BOUNDARY_PERIODIC;
-  }
+  if (periodicity == 1) bx = DM_BOUNDARY_PERIODIC;
+  else if (periodicity == 2) by = DM_BOUNDARY_PERIODIC;
+  else if (periodicity == 3) bz = DM_BOUNDARY_PERIODIC;
 
   PetscCall(DMDACreate3d(PETSC_COMM_WORLD, bx, by, bz, DMDA_STENCIL_BOX, mx + 1, my + 1, mz + 1, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, 1, /* 1 dof */
                          1, /* stencil = 1 */ NULL, NULL, NULL, &daf));

@@ -493,9 +493,7 @@ static PetscErrorCode getGIDsOnSquareGraph(PC pc, PetscInt nselected_1, const Pe
 
       if (a_selected_2 != NULL) { /* output */
         PetscCall(ISCreateGeneral(PETSC_COMM_SELF, nselected_1 + num_crs_ghost, selected_set, PETSC_OWN_POINTER, a_selected_2));
-      } else {
-        PetscCall(PetscFree(selected_set));
-      }
+      } else PetscCall(PetscFree(selected_set));
     }
     PetscCall(PetscFree2(lid_state, cpcol_state));
   }
@@ -659,9 +657,8 @@ static PetscErrorCode PCGAMGProlongator_GEO(PC pc, Mat Amat, PetscCoarsenData *a
     PetscCall(getGIDsOnSquareGraph(pc, nLocalSelected, clid_flid, Gmat, &selected_2, &Gmat2, &crsGID));
     /* llist is now not valid wrt squared graph, but will work as iterator in 'triangulateAndFormProl' */
     /* create global vector of coorindates in 'coords' */
-    if (size > 1) {
-      PetscCall(PCGAMGGetDataWithGhosts(Gmat2, dim, pc_gamg->data, &data_stride, &coords));
-    } else {
+    if (size > 1) PetscCall(PCGAMGGetDataWithGhosts(Gmat2, dim, pc_gamg->data, &data_stride, &coords));
+    else {
       coords      = pc_gamg->data;
       data_stride = pc_gamg->data_sz / pc_gamg->data_cell_cols;
     }
@@ -681,9 +678,7 @@ static PetscErrorCode PCGAMGProlongator_GEO(PC pc, Mat Amat, PetscCoarsenData *a
       if (tm > 1.) { /* needs to be globalized - should not happen */
         PetscCall(PetscInfo(pc, " failed metric for coarse grid %e\n", (double)tm));
         PetscCall(MatDestroy(&Prol));
-      } else if (metric > .0) {
-        PetscCall(PetscInfo(pc, "worst metric for coarse grid = %e\n", (double)metric));
-      }
+      } else if (metric > .0) PetscCall(PetscInfo(pc, "worst metric for coarse grid = %e\n", (double)metric));
     }
     { /* create next coords - output */
       PetscReal *crs_crds;

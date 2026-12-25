@@ -163,9 +163,8 @@ PetscErrorCode PipeDestroyJacobian(Pipe pipe)
   PetscInt i;
 
   PetscFunctionBegin;
-  if (Jpipe != NULL) {
+  if (Jpipe != NULL)
     for (i = 0; i < 3; i++) PetscCall(MatDestroy(&Jpipe[i]));
-  }
   PetscCall(PetscFree(Jpipe));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -214,11 +213,8 @@ PetscErrorCode JunctionCreateJacobian(DM dm, PetscInt v, Mat *Jin, Mat *J[])
     isSelf = (v == cone[0]) ? PETSC_TRUE : PETSC_FALSE;
 
     if (Jin != NULL) {
-      if (isSelf == PETSC_TRUE) {
-        Jv[2 * e + 1] = Jin[0];
-      } else {
-        Jv[2 * e + 1] = Jin[1];
-      }
+      if (isSelf == PETSC_TRUE) Jv[2 * e + 1] = Jin[0];
+      else Jv[2 * e + 1] = Jin[1];
       Jv[2 * e + 2] = Jin[2];
       PetscCall(PetscObjectReference((PetscObject)Jv[2 * e + 1]));
       PetscCall(PetscObjectReference((PetscObject)Jv[2 * e + 2]));
@@ -231,11 +227,10 @@ PetscErrorCode JunctionCreateJacobian(DM dm, PetscInt v, Mat *Jin, Mat *J[])
       PetscCall(MatSetOption(Jv[2 * e + 1], MAT_STRUCTURE_ONLY, PETSC_TRUE));
       PetscCall(MatSeqAIJSetPreallocation(Jv[2 * e + 1], 2, NULL));
       if (N) {
-        if (isSelf == PETSC_TRUE) { /* coupling at upstream */
+        if (isSelf == PETSC_TRUE) /* coupling at upstream */
           for (i = 0; i < 2; i++) cols[i] = i;
-        } else { /* coupling at downstream */
-          cols[0] = N - 2;
-          cols[1] = N - 1;
+        else { /* coupling at downstream */ cols[0] = N - 2;
+          cols[1]                                   = N - 1;
         }
         PetscCall(MatSetValues(Jv[2 * e + 1], 2, rows, 2, cols, zeros, INSERT_VALUES));
       }

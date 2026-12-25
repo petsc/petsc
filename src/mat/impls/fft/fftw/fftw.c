@@ -49,9 +49,7 @@ static PetscErrorCode MatMult_SeqFFTW(Mat A, Vec x, Vec y)
     /* The data in the in/out arrays is overwritten so need a dummy array for computation, see FFTW manual sec2.1 or sec4 */
     PetscCall(VecDuplicate(x, &xx));
     PetscCall(VecGetArrayRead(xx, &x_array));
-  } else {
-    PetscCall(VecGetArrayRead(x, &x_array));
-  }
+  } else PetscCall(VecGetArrayRead(x, &x_array));
   PetscCall(VecGetArray(y, &y_array));
   if (fftw->p_forward == NULL) { /* create a plan, then execute it */
     switch (ndim) {
@@ -123,9 +121,7 @@ static PetscErrorCode MatMult_SeqFFTW(Mat A, Vec x, Vec y)
 #else
     fftw_execute_dft_r2c(fftw->p_forward, (double *)x_array, (fftw_complex *)y_array);
 #endif
-  } else {
-    fftw_execute(fftw->p_forward);
-  }
+  } else fftw_execute(fftw->p_forward);
   PetscCall(VecRestoreArray(y, &y_array));
   PetscCall(VecRestoreArrayRead(x, &x_array));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -152,9 +148,7 @@ static PetscErrorCode MatMultTranspose_SeqFFTW(Mat A, Vec x, Vec y)
     /* The data in the in/out arrays is overwritten so need a dummy array for computation, see FFTW manual sec2.1 or sec4 */
     PetscCall(VecDuplicate(x, &xx));
     PetscCall(VecGetArrayRead(xx, &x_array));
-  } else {
-    PetscCall(VecGetArrayRead(x, &x_array));
-  }
+  } else PetscCall(VecGetArrayRead(x, &x_array));
   PetscCall(VecGetArray(y, &y_array));
   if (fftw->p_backward == NULL) { /* create a plan, then execute it */
     switch (ndim) {
@@ -207,9 +201,7 @@ static PetscErrorCode MatMultTranspose_SeqFFTW(Mat A, Vec x, Vec y)
 #else
     fftw_execute_dft_c2r(fftw->p_backward, (fftw_complex *)x_array, (double *)y_array);
 #endif
-  } else {
-    fftw_execute(fftw->p_backward);
-  }
+  } else fftw_execute(fftw->p_backward);
   PetscCall(VecRestoreArray(y, &y_array));
   PetscCall(VecRestoreArrayRead(x, &x_array));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -232,9 +224,7 @@ static PetscErrorCode MatMult_MPIFFTW(Mat A, Vec x, Vec y)
     /* The data in the in/out arrays is overwritten so need a dummy array for computation, see FFTW manual sec2.1 or sec4 */
     PetscCall(VecDuplicate(x, &xx));
     PetscCall(VecGetArrayRead(xx, &x_array));
-  } else {
-    PetscCall(VecGetArrayRead(x, &x_array));
-  }
+  } else PetscCall(VecGetArrayRead(x, &x_array));
   PetscCall(VecGetArray(y, &y_array));
   if (fftw->p_forward == NULL) { /* create a plan, then execute it */
     switch (ndim) {
@@ -279,9 +269,7 @@ static PetscErrorCode MatMult_MPIFFTW(Mat A, Vec x, Vec y)
   }
   if (fftw->finarray != x_array || fftw->foutarray != y_array) { /* use existing plan on new arrays */
     fftw_execute_dft(fftw->p_forward, (fftw_complex *)x_array, (fftw_complex *)y_array);
-  } else {
-    fftw_execute(fftw->p_forward);
-  }
+  } else fftw_execute(fftw->p_forward);
   PetscCall(VecRestoreArray(y, &y_array));
   PetscCall(VecRestoreArrayRead(x, &x_array));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -303,9 +291,7 @@ static PetscErrorCode MatMultTranspose_MPIFFTW(Mat A, Vec x, Vec y)
     /* The data in the in/out arrays is overwritten so need a dummy array for computation, see FFTW manual sec2.1 or sec4 */
     PetscCall(VecDuplicate(x, &xx));
     PetscCall(VecGetArrayRead(xx, &x_array));
-  } else {
-    PetscCall(VecGetArrayRead(x, &x_array));
-  }
+  } else PetscCall(VecGetArrayRead(x, &x_array));
   PetscCall(VecGetArray(y, &y_array));
   if (fftw->p_backward == NULL) { /* create a plan, then execute it */
     switch (ndim) {
@@ -350,9 +336,7 @@ static PetscErrorCode MatMultTranspose_MPIFFTW(Mat A, Vec x, Vec y)
   }
   if (fftw->binarray != x_array || fftw->boutarray != y_array) { /* use existing plan on new arrays */
     fftw_execute_dft(fftw->p_backward, (fftw_complex *)x_array, (fftw_complex *)y_array);
-  } else {
-    fftw_execute(fftw->p_backward);
-  }
+  } else fftw_execute(fftw->p_backward);
   PetscCall(VecRestoreArray(y, &y_array));
   PetscCall(VecRestoreArrayRead(x, &x_array));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -828,11 +812,8 @@ static PetscErrorCode VecScatterPetscToFFTW_FFTW(Mat A, Vec x, Vec y)
       PetscCall(PetscMalloc1((PetscInt)local_n0 * dim[1], &indx1));
       PetscCall(PetscMalloc1((PetscInt)local_n0 * dim[1], &indx2));
 
-      if (dim[1] % 2 == 0) {
-        NM = dim[1] + 2;
-      } else {
-        NM = dim[1] + 1;
-      }
+      if (dim[1] % 2 == 0) NM = dim[1] + 2;
+      else NM = dim[1] + 1;
       for (i = 0; i < local_n0; i++) {
         for (j = 0; j < dim[1]; j++) {
           tempindx  = i * dim[1] + j;

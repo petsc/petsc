@@ -32,12 +32,13 @@ static inline PetscInt LagrangeGetId(PetscReal t, PetscInt n, const PetscReal T[
 {
   PetscInt _tid = 0;
   while (_tid < n && PetscAbsReal(t - T[_tid]) > PETSC_SMALL) _tid++;
-  if (_tid < n && Taken[_tid] == PETSC_FALSE) {
-    return _tid;
-  } else { /* we get back a negative id, where the maximum time is stored, since we use usually reconstruct backward in time */
+  if (_tid < n && Taken[_tid] == PETSC_FALSE) return _tid;
+  else {
+    // we get back a negative id, where the maximum time is stored, since we use usually reconstruct backward in time
     PetscReal max    = PETSC_MIN_REAL;
     PetscInt  maxloc = n;
-    _tid             = 0;
+
+    _tid = 0;
     while (_tid < n) {
       maxloc = (max < T[_tid] && Taken[_tid] == PETSC_FALSE) ? (max = T[_tid], _tid) : maxloc;
       _tid++;
@@ -101,11 +102,8 @@ PetscErrorCode TSTrajectoryReconstruct_Private(TSTrajectory tj, TS ts, PetscReal
       PetscCheck(tid < 0, PetscObjectComm((PetscObject)tj), PETSC_ERR_PLIB, "This should not happen");
       tid = -tid - 1;
       if (tj->monitor != NULL) {
-        if (tj->lag.T[tid] < PETSC_MAX_REAL) {
-          PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Discarding snapshot %" PetscInt_FMT " at time %g\n", tid, (double)tj->lag.T[tid]));
-        } else {
-          PetscCall(PetscViewerASCIIPrintf(tj->monitor, "New snapshot %" PetscInt_FMT "\n", tid));
-        }
+        if (tj->lag.T[tid] < PETSC_MAX_REAL) PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Discarding snapshot %" PetscInt_FMT " at time %g\n", tid, (double)tj->lag.T[tid]));
+        else PetscCall(PetscViewerASCIIPrintf(tj->monitor, "New snapshot %" PetscInt_FMT "\n", tid));
         PetscCall(PetscViewerASCIIPushTab(tj->monitor));
       }
       PetscCall(TSTrajectoryGetVecs(tj, ts, tshhist_id[s], &t, tj->lag.W[tid], NULL));
@@ -129,19 +127,14 @@ PetscErrorCode TSTrajectoryReconstruct_Private(TSTrajectory tj, TS ts, PetscReal
     if (tid < 0) {
       tid = -tid - 1;
       if (tj->monitor != NULL) {
-        if (tj->lag.T[tid] < PETSC_MAX_REAL) {
-          PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Discarding snapshot %" PetscInt_FMT " at time %g\n", tid, (double)tj->lag.T[tid]));
-        } else {
-          PetscCall(PetscViewerASCIIPrintf(tj->monitor, "New snapshot %" PetscInt_FMT "\n", tid));
-        }
+        if (tj->lag.T[tid] < PETSC_MAX_REAL) PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Discarding snapshot %" PetscInt_FMT " at time %g\n", tid, (double)tj->lag.T[tid]));
+        else PetscCall(PetscViewerASCIIPrintf(tj->monitor, "New snapshot %" PetscInt_FMT "\n", tid));
         PetscCall(PetscViewerASCIIPushTab(tj->monitor));
       }
       PetscCall(TSTrajectoryGetVecs(tj, ts, tshhist_id[id], &t, tj->lag.W[tid], NULL));
       if (tj->monitor != NULL) PetscCall(PetscViewerASCIIPopTab(tj->monitor));
       tj->lag.T[tid] = t;
-    } else if (tj->monitor != NULL) {
-      PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Reusing snapshot %" PetscInt_FMT " step %" PetscInt_FMT ", time %g\n", tid, tshhist_id[id], (double)t));
-    }
+    } else if (tj->monitor != NULL) PetscCall(PetscViewerASCIIPrintf(tj->monitor, "Reusing snapshot %" PetscInt_FMT " step %" PetscInt_FMT ", time %g\n", tid, tshhist_id[id], (double)t));
     PetscCall(VecCopy(tj->lag.W[tid], U));
     PetscCall(VecGetState(U, &tj->lag.Ucached.state));
     tj->lag.Ucached.time = t;

@@ -194,9 +194,8 @@ PetscErrorCode SNESObjectiveComputeFunctionDefaultFD(SNES snes, Vec X, Vec F, Pe
     if (i >= start && i < end) {
       /* set this entry to be the gradient of the objective */
       fv = (-ob2 + 6. * ob1 - 3. * ob - 2. * ob3) / (6. * dx);
-      if (PetscAbsScalar(fv) > eps) {
-        PetscCall(VecSetValues(F, 1, &i, &fv, INSERT_VALUES));
-      } else {
+      if (PetscAbsScalar(fv) > eps) PetscCall(VecSetValues(F, 1, &i, &fv, INSERT_VALUES));
+      else {
         fv = 0.;
         PetscCall(VecSetValues(F, 1, &i, &fv, INSERT_VALUES));
       }

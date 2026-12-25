@@ -323,25 +323,20 @@ static PetscErrorCode FormInitialGuess(AppCtx *user, DM da, Vec X)
         x[j][i] = 0.0;
       } else {
         if (user->initial == -1) {
-          if (user->lambda != 0) {
-            x[j][i] = temp1 * PetscSqrtReal(PetscMin((PetscReal)(PetscMin(i, Mx - i - 1)) * hx, temp));
-          } else {
+          if (user->lambda != 0) x[j][i] = temp1 * PetscSqrtReal(PetscMin((PetscReal)(PetscMin(i, Mx - i - 1)) * hx, temp));
+          else {
             /* The solution above is an exact solution for lambda=0, this avoids "accidentally" starting
              * with an exact solution. */
             const PetscReal xx = 2 * (PetscReal)i / (Mx - 1) - 1, yy = 2 * (PetscReal)j / (My - 1) - 1;
             x[j][i] = (1 - xx * xx) * (1 - yy * yy) * xx * yy;
           }
-        } else if (user->initial == 0) {
-          x[j][i] = 0.;
-        } else if (user->initial == 1) {
+        } else if (user->initial == 0) x[j][i] = 0.;
+        else if (user->initial == 1) {
           const PetscReal xx = 2 * (PetscReal)i / (Mx - 1) - 1, yy = 2 * (PetscReal)j / (My - 1) - 1;
           x[j][i] = (1 - xx * xx) * (1 - yy * yy) * xx * yy;
         } else {
-          if (user->lambda != 0) {
-            x[j][i] = temp1 * PetscSqrtReal(PetscMin((PetscReal)(PetscMin(i, Mx - i - 1)) * hx, temp));
-          } else {
-            x[j][i] = 0.5 * PetscSqrtReal(PetscMin((PetscReal)(PetscMin(i, Mx - i - 1)) * hx, temp));
-          }
+          if (user->lambda != 0) x[j][i] = temp1 * PetscSqrtReal(PetscMin((PetscReal)(PetscMin(i, Mx - i - 1)) * hx, temp));
+          else x[j][i] = 0.5 * PetscSqrtReal(PetscMin((PetscReal)(PetscMin(i, Mx - i - 1)) * hx, temp));
         }
       }
     }
@@ -378,11 +373,8 @@ static PetscErrorCode FormRHS(AppCtx *user, DM da, Vec B)
   PetscCall(DMDAGetCorners(da, &xs, &ys, NULL, &xm, &ym, NULL));
   for (j = ys; j < ys + ym; j++) {
     for (i = xs; i < xs + xm; i++) {
-      if (i == 0 || j == 0 || i == Mx - 1 || j == My - 1) {
-        b[j][i] = 0.0;
-      } else {
-        b[j][i] = hx * hy * user->source;
-      }
+      if (i == 0 || j == 0 || i == Mx - 1 || j == My - 1) b[j][i] = 0.0;
+      else b[j][i] = hx * hy * user->source;
     }
   }
   PetscCall(DMDAVecRestoreArray(da, B, &b));
@@ -425,9 +417,8 @@ static PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **x, Pe
   for (j = info->ys; j < info->ys + info->ym; j++) {
     for (i = info->xs; i < info->xs + info->xm; i++) {
       PetscReal xx = i * hx, yy = j * hy;
-      if (i == 0 || j == 0 || i == info->mx - 1 || j == info->my - 1) {
-        f[j][i] = x[j][i];
-      } else {
+      if (i == 0 || j == 0 || i == info->mx - 1 || j == info->my - 1) f[j][i] = x[j][i];
+      else {
         const PetscScalar u = x[j][i], ux_E = dhx * (x[j][i + 1] - x[j][i]), uy_E = 0.25 * dhy * (x[j + 1][i] + x[j + 1][i + 1] - x[j - 1][i] - x[j - 1][i + 1]), ux_W = dhx * (x[j][i] - x[j][i - 1]), uy_W = 0.25 * dhy * (x[j + 1][i - 1] + x[j + 1][i] - x[j - 1][i - 1] - x[j - 1][i]), ux_N = 0.25 * dhx * (x[j][i + 1] + x[j + 1][i + 1] - x[j][i - 1] - x[j + 1][i - 1]), uy_N = dhy * (x[j + 1][i] - x[j][i]), ux_S = 0.25 * dhx * (x[j - 1][i + 1] + x[j][i + 1] - x[j - 1][i - 1] - x[j][i - 1]), uy_S = dhy * (x[j][i] - x[j - 1][i]), e_E = eta(user, xx, yy, ux_E, uy_E), e_W = eta(user, xx, yy, ux_W, uy_W), e_N = eta(user, xx, yy, ux_N, uy_N), e_S = eta(user, xx, yy, ux_S, uy_S), uxx = -hy * (e_E * ux_E - e_W * ux_W), uyy = -hx * (e_N * uy_N - e_S * uy_S);
         if (sc) eu = PetscExpScalar(u);
         else eu = 0.;
@@ -465,9 +456,7 @@ static PetscErrorCode FormFunctionPicardLocal(DMDALocalInfo *info, PetscScalar *
       if (!(i == 0 || j == 0 || i == info->mx - 1 || j == info->my - 1)) {
         const PetscScalar u = x[j][i];
         f[j][i]             = sc * PetscExpScalar(u);
-      } else {
-        f[j][i] = 0.0; /* this is zero because the A(x) x term forces the x to be zero on the boundary */
-      }
+      } else f[j][i] = 0.0; /* this is zero because the A(x) x term forces the x to be zero on the boundary */
     }
   }
   PetscCall(PetscLogFlops(info->xm * info->ym * 2.0));

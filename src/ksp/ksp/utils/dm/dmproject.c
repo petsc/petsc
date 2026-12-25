@@ -148,11 +148,8 @@ PetscErrorCode DMGlobalToLocalSolve(DM dm, Vec x, Vec y)
   /* clean up */
   PetscCall(KSPDestroy(&ksp));
   PetscCall(MatDestroy(&CtC));
-  if (isPlex == PETSC_TRUE) {
-    PetscCall(VecDestroy(&mask));
-  } else {
-    PetscCall(DMRestoreNamedLocalVector(dm, "_DMGlobalToLocalSolve_mask", &mask));
-  }
+  if (isPlex == PETSC_TRUE) PetscCall(VecDestroy(&mask));
+  else PetscCall(DMRestoreNamedLocalVector(dm, "_DMGlobalToLocalSolve_mask", &mask));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -519,9 +516,8 @@ static PetscErrorCode DMSwarmProjectParticles_Conservative_PLEX(DM sw, DM dm, Ve
 
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCBJACOBI, &isBjacobi));
-  if (isBjacobi == PETSC_TRUE) {
-    PetscCall(DMSwarmCreateMassMatrixSquare(sw, dm, &PM_p));
-  } else {
+  if (isBjacobi == PETSC_TRUE) PetscCall(DMSwarmCreateMassMatrixSquare(sw, dm, &PM_p));
+  else {
     PM_p = M_p;
     PetscCall(PetscObjectReference((PetscObject)PM_p));
   }
@@ -551,11 +547,8 @@ static PetscErrorCode DMSwarmProjectFields_Plex_Internal(DM sw, DM dm, PetscInt 
   PetscCall(DMSwarmCreateGlobalVectorFromFields(sw, Nf, fieldnames, &u));
   PetscCall(VecGetBlockSize(u, &bs));
   PetscCheck(Nc[f] == bs, PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Field %" PetscInt_FMT " components %" PetscInt_FMT " != %" PetscInt_FMT " blocksize for swarm field %s", f, Nc[f], bs, fieldnames[f]);
-  if (mode == SCATTER_FORWARD) {
-    PetscCall(DMSwarmProjectField_Conservative_PLEX(sw, dm, u, vec));
-  } else {
-    PetscCall(DMSwarmProjectParticles_Conservative_PLEX(sw, dm, u, vec));
-  }
+  if (mode == SCATTER_FORWARD) PetscCall(DMSwarmProjectField_Conservative_PLEX(sw, dm, u, vec));
+  else PetscCall(DMSwarmProjectParticles_Conservative_PLEX(sw, dm, u, vec));
   PetscCall(DMSwarmDestroyGlobalVectorFromFields(sw, Nf, fieldnames, &u));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -815,9 +808,8 @@ static PetscErrorCode DMSwarmProjectGradientParticles_Conservative_PLEX(DM sw, D
 
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCBJACOBI, &isBjacobi));
-  if (isBjacobi == PETSC_TRUE) {
-    PetscCall(DMSwarmCreateMassMatrixSquare(sw, dm, &PD_p));
-  } else {
+  if (isBjacobi == PETSC_TRUE) PetscCall(DMSwarmCreateMassMatrixSquare(sw, dm, &PD_p));
+  else {
     PD_p = D_p;
     PetscCall(PetscObjectReference((PetscObject)PD_p));
   }
@@ -848,11 +840,8 @@ static PetscErrorCode DMSwarmProjectGradientFields_Plex_Internal(DM sw, DM dm, P
   PetscCall(DMSwarmCreateGlobalVectorFromFields(sw, Nf, fieldnames, &u));
   PetscCall(VecGetBlockSize(u, &bs));
   PetscCheck(Nc[f] * cdim == bs, PetscObjectComm((PetscObject)sw), PETSC_ERR_SUP, "Field %" PetscInt_FMT " components %" PetscInt_FMT " * %" PetscInt_FMT " coordinate dim != %" PetscInt_FMT " blocksize for swarm field %s", f, Nc[f], cdim, bs, fieldnames[f]);
-  if (mode == SCATTER_FORWARD) {
-    PetscCall(DMSwarmProjectGradientField_Conservative_PLEX(sw, dm, u, vec));
-  } else {
-    PetscCall(DMSwarmProjectGradientParticles_Conservative_PLEX(sw, dm, u, vec));
-  }
+  if (mode == SCATTER_FORWARD) PetscCall(DMSwarmProjectGradientField_Conservative_PLEX(sw, dm, u, vec));
+  else PetscCall(DMSwarmProjectGradientParticles_Conservative_PLEX(sw, dm, u, vec));
   PetscCall(DMSwarmDestroyGlobalVectorFromFields(sw, Nf, fieldnames, &u));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -1354,9 +1343,8 @@ static PetscErrorCode DMSwarmRemap_PFAK_Internal(DM sw, DM *rsw)
 
     PetscCall(KSPGetPC(ksp, &pc));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc, PCBJACOBI, &isBjacobi));
-    if (isBjacobi == PETSC_TRUE) {
-      PetscCall(DMSwarmCreateMassMatrixSquare(sw, rdm, &rPM_p));
-    } else {
+    if (isBjacobi == PETSC_TRUE) PetscCall(DMSwarmCreateMassMatrixSquare(sw, rdm, &rPM_p));
+    else {
       rPM_p = rM_p;
       PetscCall(PetscObjectReference((PetscObject)rPM_p));
     }

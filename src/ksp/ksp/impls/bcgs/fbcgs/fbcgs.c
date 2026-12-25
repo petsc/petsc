@@ -40,9 +40,7 @@ static PetscErrorCode KSPSolve_FBCGS(KSP ksp)
     PetscCall(KSP_MatMult(ksp, mat, X, S2));
     PetscCall(VecCopy(B, R));
     PetscCall(VecAXPY(R, -1.0, S2));
-  } else {
-    PetscCall(VecCopy(B, R));
-  }
+  } else PetscCall(VecCopy(B, R));
 
   /* Test for nothing to do */
   if (ksp->normtype != KSP_NORM_NONE) PetscCall(VecNorm(R, NORM_2, &dp));

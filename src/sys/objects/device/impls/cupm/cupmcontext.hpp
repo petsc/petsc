@@ -555,11 +555,8 @@ inline PetscErrorCode DeviceContext<T>::memAlloc(PetscDeviceContext dctx, PetscB
   PetscFunctionBegin;
   PetscCall(check_current_device_(dctx));
   PetscCall(check_memtype_(mtype, "allocating"));
-  if (PetscMemTypeHost(mtype) == PETSC_TRUE) {
-    PetscCall(default_pool_<HostAllocator<T>>().allocate(n, reinterpret_cast<char **>(dest), &stream, alignment));
-  } else {
-    PetscCall(default_pool_<DeviceAllocator<T>>().allocate(n, reinterpret_cast<char **>(dest), &stream, alignment));
-  }
+  if (PetscMemTypeHost(mtype) == PETSC_TRUE) PetscCall(default_pool_<HostAllocator<T>>().allocate(n, reinterpret_cast<char **>(dest), &stream, alignment));
+  else PetscCall(default_pool_<DeviceAllocator<T>>().allocate(n, reinterpret_cast<char **>(dest), &stream, alignment));
   if (clear == PETSC_TRUE) PetscCallCUPM(cupmMemsetAsync(*dest, 0, n, stream.get_stream()));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -580,11 +577,8 @@ inline PetscErrorCode DeviceContext<T>::memFree(PetscDeviceContext dctx, PetscMe
       auto registered = PETSC_FALSE, managed = PETSC_FALSE;
 
       PetscCall(PetscCUPMGetMemType(*ptr, nullptr, &registered, &managed));
-      if (registered == PETSC_TRUE) {
-        PetscCallCUPM(cupmFreeHost(*ptr));
-      } else if (managed == PETSC_TRUE) {
-        PetscCall(PetscCUPMFreeAsync(ptr, stream.get_stream()));
-      }
+      if (registered == PETSC_TRUE) PetscCallCUPM(cupmFreeHost(*ptr));
+      else if (managed == PETSC_TRUE) PetscCall(PetscCUPMFreeAsync(ptr, stream.get_stream()));
     }
   } else {
     PetscCall(default_pool_<DeviceAllocator<T>>().deallocate(reinterpret_cast<char **>(ptr), &stream));
@@ -612,9 +606,7 @@ inline PetscErrorCode DeviceContext<T>::memCopy(PetscDeviceContext dctx, void *P
       auto PETSC_UNUSED unused = cupmGetLastError();
 
       static_cast<void>(unused);
-    } else {
-      PetscCallCUPM(cerr);
-    }
+    } else PetscCallCUPM(cerr);
   }
   PetscCallCUPM(cupmMemcpyAsync(dest, src, n, PetscDeviceCopyModeToCUPMMemcpyKind(mode), stream));
   PetscFunctionReturn(PETSC_SUCCESS);

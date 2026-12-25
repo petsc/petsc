@@ -85,15 +85,11 @@ PetscErrorCode VecFischer(Vec X, Vec F, Vec L, Vec U, Vec FB)
     lval = PetscRealPart(l[i]);
     uval = PetscRealPart(u[i]);
 
-    if (lval <= -PETSC_INFINITY && uval >= PETSC_INFINITY) {
-      fb[i] = -fval;
-    } else if (lval <= -PETSC_INFINITY) {
-      fb[i] = -Fischer(uval - xval, -fval);
-    } else if (uval >= PETSC_INFINITY) {
-      fb[i] = Fischer(xval - lval, fval);
-    } else if (lval == uval) {
-      fb[i] = lval - xval;
-    } else {
+    if (lval <= -PETSC_INFINITY && uval >= PETSC_INFINITY) fb[i] = -fval;
+    else if (lval <= -PETSC_INFINITY) fb[i] = -Fischer(uval - xval, -fval);
+    else if (uval >= PETSC_INFINITY) fb[i] = Fischer(xval - lval, fval);
+    else if (lval == uval) fb[i] = lval - xval;
+    else {
       fval  = Fischer(uval - xval, -fval);
       fb[i] = Fischer(xval - lval, fval);
     }
@@ -181,15 +177,11 @@ PetscErrorCode VecSFischer(Vec X, Vec F, Vec L, Vec U, PetscReal mu, Vec FB)
     lval = PetscRealPart(*l++);
     uval = PetscRealPart(*u++);
 
-    if (lval <= -PETSC_INFINITY && uval >= PETSC_INFINITY) {
-      (*fb++) = -fval - mu * xval;
-    } else if (lval <= -PETSC_INFINITY) {
-      (*fb++) = -SFischer(uval - xval, -fval, mu);
-    } else if (uval >= PETSC_INFINITY) {
-      (*fb++) = SFischer(xval - lval, fval, mu);
-    } else if (lval == uval) {
-      (*fb++) = lval - xval;
-    } else {
+    if (lval <= -PETSC_INFINITY && uval >= PETSC_INFINITY) (*fb++) = -fval - mu * xval;
+    else if (lval <= -PETSC_INFINITY) (*fb++) = -SFischer(uval - xval, -fval, mu);
+    else if (uval >= PETSC_INFINITY) (*fb++) = SFischer(xval - lval, fval, mu);
+    else if (lval == uval) (*fb++) = lval - xval;
+    else {
       fval    = SFischer(uval - xval, -fval, mu);
       (*fb++) = SFischer(xval - lval, fval, mu);
     }

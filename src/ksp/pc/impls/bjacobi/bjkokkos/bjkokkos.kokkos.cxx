@@ -317,9 +317,7 @@ done:
     int nnz = 0;
     parallel_reduce(Kokkos::TeamVectorRange(team, start, end), [=](const int idx, int &lsum) { lsum += (glb_Aai[idx + 1] - glb_Aai[idx]); }, nnz);
     metad->flops = 2 * (metad->its * (10 * Nblk + 2 * nnz) + 5 * Nblk);
-  } else {
-    metad->flops = 2 * (metad->its * (10 * Nblk + 2 * 50 * Nblk) + 5 * Nblk); // guess
-  }
+  } else metad->flops = 2 * (metad->its * (10 * Nblk + 2 * 50 * Nblk) + 5 * Nblk); // guess
   return PETSC_SUCCESS;
 }
 
@@ -513,9 +511,7 @@ done:
     int nnz = 0;
     parallel_reduce(Kokkos::TeamVectorRange(team, start, end), [=](const int idx, int &lsum) { lsum += (glb_Aai[idx + 1] - glb_Aai[idx]); }, nnz);
     metad->flops = 2 * (metad->its * (10 * Nblk + 2 * nnz) + 5 * Nblk);
-  } else {
-    metad->flops = 2 * (metad->its * (10 * Nblk + 2 * 50 * Nblk) + 5 * Nblk); // guess
-  }
+  } else metad->flops = 2 * (metad->its * (10 * Nblk + 2 * 50 * Nblk) + 5 * Nblk); // guess
   return PETSC_SUCCESS;
 }
 
@@ -564,9 +560,7 @@ static PetscErrorCode PCApply_BJKOKKOS(PC pc, Vec bin, Vec xout)
       PetscCall(VecScatterBegin(plex_batch, bin, bvec, INSERT_VALUES, SCATTER_FORWARD));
       PetscCall(VecScatterEnd(plex_batch, bin, bvec, INSERT_VALUES, SCATTER_FORWARD));
       SETERRQ(PetscObjectComm((PetscObject)A), PETSC_ERR_USER, "No plex_batch_is -- require NO field major ordering for now");
-    } else {
-      bvec = bin;
-    }
+    } else bvec = bin;
     // get x
     PetscCall(VecGetArrayAndMemType(xout, &glb_xdata, &mtype));
 #if PetscDefined(HAVE_CUDA)
@@ -738,9 +732,7 @@ static PetscErrorCode PCApply_BJKOKKOS(PC pc, Vec bin, Vec xout)
           for (int blkID = 0; blkID < nBlk; blkID++) {
             if (h_metadata[blkID].its > jac->max_nits) jac->max_nits = h_metadata[blkID].its;
           }
-        } else if (errsum) {
-          PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] ERROR Kokkos batch solver did not converge in all solves\n", (int)rank));
-        }
+        } else if (errsum) PetscCall(PetscPrintf(PETSC_COMM_SELF, "[%d] ERROR Kokkos batch solver did not converge in all solves\n", (int)rank));
       }
 #if PetscDefined(HAVE_CUDA)
       nvtxRangePop();

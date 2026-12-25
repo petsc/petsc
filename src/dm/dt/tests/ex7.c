@@ -19,9 +19,7 @@ static PetscErrorCode CheckPullback(PetscInt N, PetscInt M, const PetscReal *L, 
     PetscCall(PetscMalloc1(Mk, &walloc));
     PetscCall(PetscDTAltVStar(M, M - k, 1, w, walloc));
     ww = walloc;
-  } else {
-    ww = w;
-  }
+  } else ww = w;
   PetscCall(PetscMalloc2(Nk, &Lstarw, M * k, &Lx));
   PetscCall(PetscMalloc2(Nk * Mk, &Lstar, Nk, &Lstarwcheck));
   PetscCall(PetscDTAltVPullback(N, M, L, negative == PETSC_TRUE ? -k : k, w, Lstarw));
@@ -33,9 +31,7 @@ static PetscErrorCode CheckPullback(PetscInt N, PetscInt M, const PetscReal *L, 
     PetscCall(PetscDTAltVStar(N, N - k, 1, Lstarw, sLsw));
     PetscCall(PetscDTAltVApply(N, k, sLsw, x, &Lstarwx));
     PetscCall(PetscFree(sLsw));
-  } else {
-    PetscCall(PetscDTAltVApply(N, k, Lstarw, x, &Lstarwx));
-  }
+  } else PetscCall(PetscDTAltVApply(N, k, Lstarw, x, &Lstarwx));
   for (l = 0; l < k; l++) {
     for (i = 0; i < M; i++) {
       PetscReal sum = 0.;
@@ -397,11 +393,8 @@ int main(int argc, char **argv)
           PetscInt col = indices[l][1];
           PetscInt x   = indices[l][2];
 
-          if (x < 0) {
-            matcheck[row * Nk + col] = -v[-(x + 1)];
-          } else {
-            matcheck[row * Nk + col] = v[x];
-          }
+          if (x < 0) matcheck[row * Nk + col] = -v[-(x + 1)];
+          else matcheck[row * Nk + col] = v[x];
         }
         diffMat = 0.;
         normMat = 0.;

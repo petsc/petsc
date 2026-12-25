@@ -158,9 +158,7 @@ static PetscErrorCode TaoSolve_GPCG(Tao tao)
         PetscCall(MatDestroy(&gpcg->Hsub_pre));
         PetscCall(PetscObjectReference((PetscObject)gpcg->Hsub));
         gpcg->Hsub_pre = gpcg->Hsub;
-      } else {
-        PetscCall(TaoMatGetSubMat(tao->hessian_pre, gpcg->Free_Local, gpcg->Work, tao->subset_type, &gpcg->Hsub_pre));
-      }
+      } else PetscCall(TaoMatGetSubMat(tao->hessian_pre, gpcg->Free_Local, gpcg->Work, tao->subset_type, &gpcg->Hsub_pre));
 
       PetscCall(KSPReset(tao->ksp));
       PetscCall(KSPSetOperators(tao->ksp, gpcg->Hsub, gpcg->Hsub_pre));
@@ -229,11 +227,8 @@ static PetscErrorCode GPCGGradProjections(Tao tao)
     gpcg->total_gp_its++;
 
     gtg = -gdx;
-    if (PetscAbsReal(gAg) == 0.0) {
-      alpha = 1.0;
-    } else {
-      alpha = PetscAbsReal(gtg / gAg);
-    }
+    if (PetscAbsReal(gAg) == 0.0) alpha = 1.0;
+    else alpha = PetscAbsReal(gtg / gAg);
     PetscCall(TaoLineSearchSetInitialStepLength(tao->linesearch, alpha));
     f_new = gpcg->f;
     PetscCall(TaoLineSearchApply(tao->linesearch, X, &f_new, G, DX, &stepsize, &lsflag));

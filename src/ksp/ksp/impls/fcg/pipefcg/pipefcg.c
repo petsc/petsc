@@ -237,9 +237,7 @@ static PetscErrorCode KSPSolve_PIPEFCG_cycle(KSP ksp)
       pipefcg->norm_breakdown = PETSC_TRUE;
       PetscCall(PetscInfo(ksp, "Restart due to square root breakdown at it = %" PetscInt_FMT "\n", ksp->its));
       break;
-    } else {
-      alpha = gamma / (*eta); /* alpha = gamma/etai */
-    }
+    } else alpha = gamma / (*eta); /* alpha = gamma/etai */
 
     /* project out stored search directions using classical G-S */
     PetscCall(VecCopy(Z, Pcurr));
@@ -282,9 +280,7 @@ static PetscErrorCode KSPSolve_PIPEFCG(KSP ksp)
   if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, R));
     PetscCall(VecAYPX(R, -1.0, B)); /* r <- b - Ax                             */
-  } else {
-    PetscCall(VecCopy(B, R)); /* r <- b (x is 0)                         */
-  }
+  } else PetscCall(VecCopy(B, R));  /* r <- b (x is 0)                         */
   switch (ksp->normtype) {
   case KSP_NORM_PRECONDITIONED:
     PetscCall(KSP_PCApply(ksp, R, Z));  /* z <- Br                                 */
@@ -366,22 +362,16 @@ static PetscErrorCode KSPView_PIPEFCG(KSP ksp, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
 
-  if (pipefcg->truncstrat == KSP_FCD_TRUNC_TYPE_STANDARD) {
-    truncstr = "Using standard truncation strategy";
-  } else if (pipefcg->truncstrat == KSP_FCD_TRUNC_TYPE_NOTAY) {
-    truncstr = "Using Notay's truncation strategy";
-  } else {
-    SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Undefined FCD truncation strategy");
-  }
+  if (pipefcg->truncstrat == KSP_FCD_TRUNC_TYPE_STANDARD) truncstr = "Using standard truncation strategy";
+  else if (pipefcg->truncstrat == KSP_FCD_TRUNC_TYPE_NOTAY) truncstr = "Using Notay's truncation strategy";
+  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Undefined FCD truncation strategy");
 
   if (isascii == PETSC_TRUE) {
     PetscCall(PetscViewerASCIIPrintf(viewer, "  max previous directions = %" PetscInt_FMT "\n", pipefcg->mmax));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  preallocated %" PetscInt_FMT " directions\n", PetscMin(pipefcg->nprealloc, pipefcg->mmax + 1)));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  %s\n", truncstr));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  restarts performed = %" PetscInt_FMT " \n", pipefcg->n_restarts));
-  } else if (isstring == PETSC_TRUE) {
-    PetscCall(PetscViewerStringSPrintf(viewer, "max previous directions = %" PetscInt_FMT ", preallocated %" PetscInt_FMT " directions, %s truncation strategy", pipefcg->mmax, pipefcg->nprealloc, truncstr));
-  }
+  } else if (isstring == PETSC_TRUE) PetscCall(PetscViewerStringSPrintf(viewer, "max previous directions = %" PetscInt_FMT ", preallocated %" PetscInt_FMT " directions, %s truncation strategy", pipefcg->mmax, pipefcg->nprealloc, truncstr));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

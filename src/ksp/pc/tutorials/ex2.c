@@ -116,9 +116,8 @@ int main(int argc, char **argv)
   if (reason == KSP_DIVERGED_INDEFINITE_PC) {
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nDivergence because of indefinite preconditioner;\n"));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Run the executable again but with -pc_factor_shift_positive_definite option.\n"));
-  } else if (reason < 0) {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nOther kind of divergence: this should not happen.\n"));
-  } else {
+  } else if (reason < 0) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nOther kind of divergence: this should not happen.\n"));
+  else {
     PetscCall(KSPGetIterationNumber(ksp, &its));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "\nConvergence in %" PetscInt_FMT " iterations.\n", its));
   }

@@ -326,9 +326,7 @@ PetscErrorCode VecAYPX_SeqViennaCL(Vec yin, PetscScalar alpha, Vec xin)
     if (alpha != 0.0 && xin->map->n > 0) {
       *ygpu = *xgpu + alpha * *ygpu;
       PetscCall(PetscLogGpuFlops(2.0 * yin->map->n));
-    } else {
-      *ygpu = *xgpu;
-    }
+    } else *ygpu = *xgpu;
     ViennaCLWaitForGPU();
   } catch (std::exception const &ex) {
     SETERRQ(PETSC_COMM_SELF, PETSC_ERR_LIB, "ViennaCL error: %s", ex.what());
@@ -447,9 +445,7 @@ PetscErrorCode VecMAXPY_SeqViennaCL(Vec xin, PetscInt nv, const PetscScalar *alp
     if (j + 1 < nv) {
       PetscCall(VecAXPBYPCZ_SeqViennaCL(xin, alpha[j], alpha[j + 1], 1.0, y[j], y[j + 1]));
       ++j;
-    } else {
-      PetscCall(VecAXPY_SeqViennaCL(xin, alpha[j], y[j]));
-    }
+    } else PetscCall(VecAXPY_SeqViennaCL(xin, alpha[j], y[j]));
   }
   ViennaCLWaitForGPU();
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -506,9 +502,8 @@ PetscErrorCode VecMDot_SeqViennaCL(Vec xin, PetscInt nv, const Vec yin[], PetscS
     PetscCall(PetscLogGpuTimeEnd());
     PetscCall(VecViennaCLRestoreArrayRead(xin, &xgpu));
     PetscCall(PetscLogGpuFlops(PetscMax(nv * (2.0 * n - 1), 0.0)));
-  } else {
+  } else
     for (i = 0; i < nv; i++) z[i] = 0.0;
-  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1033,11 +1028,8 @@ PetscErrorCode VecCreateSeqViennaCLWithArrays(MPI_Comm comm, PetscInt bs, PetscI
     Vec_Seq *s        = (Vec_Seq *)((*V)->data);
     s->array          = (PetscScalar *)cpuarray;
     (*V)->offloadmask = PETSC_OFFLOAD_CPU;
-  } else if (viennaclvec != nullptr) {
-    (*V)->offloadmask = PETSC_OFFLOAD_GPU;
-  } else {
-    (*V)->offloadmask = PETSC_OFFLOAD_UNALLOCATED;
-  }
+  } else if (viennaclvec != nullptr) (*V)->offloadmask = PETSC_OFFLOAD_GPU;
+  else (*V)->offloadmask = PETSC_OFFLOAD_UNALLOCATED;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1142,11 +1134,8 @@ PetscErrorCode VecDestroy_SeqViennaCL(Vec v)
 PetscErrorCode VecGetArray_SeqViennaCL(Vec v, PetscScalar **a)
 {
   PetscFunctionBegin;
-  if (v->offloadmask == PETSC_OFFLOAD_GPU) {
-    PetscCall(VecViennaCLCopyFromGPU(v));
-  } else {
-    PetscCall(VecViennaCLAllocateCheckHost(v));
-  }
+  if (v->offloadmask == PETSC_OFFLOAD_GPU) PetscCall(VecViennaCLCopyFromGPU(v));
+  else PetscCall(VecViennaCLAllocateCheckHost(v));
   *a = *((PetscScalar **)v->data);
   PetscFunctionReturn(PETSC_SUCCESS);
 }

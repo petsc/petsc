@@ -111,9 +111,8 @@ static PetscErrorCode TaoTermComputeObjective_L1_Internal(TaoTerm term, Vec diff
   TaoTerm_L1 *l1 = (TaoTerm_L1 *)term->data;
 
   PetscFunctionBegin;
-  if (l1->epsilon == 0.0) {
-    PetscCall(VecNorm(diff, NORM_1, value));
-  } else {
+  if (l1->epsilon == 0.0) PetscCall(VecNorm(diff, NORM_1, value));
+  else {
     PetscScalar sum;
     PetscInt    n;
 
@@ -154,9 +153,7 @@ static PetscErrorCode TaoTermComputeGradient_L1_Internal(TaoTerm term, Vec diff,
   if (l1->epsilon == 0.0) {
     PetscCall(TaoTermL1DerivativeCheck(term));
     PetscCall(VecPointwiseSign(g, diff, VEC_SIGN_ZERO_TO_ZERO));
-  } else {
-    PetscCall(VecPointwiseDivide(g, diff, d));
-  }
+  } else PetscCall(VecPointwiseDivide(g, diff, d));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -191,9 +188,7 @@ static PetscErrorCode TaoTermComputeHessian_L1_Internal(TaoTerm term, Vec diag, 
     PetscCall(MatZeroEntries(H));
     PetscCall(MatAssemblyBegin(H, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(H, MAT_FINAL_ASSEMBLY));
-  } else {
-    PetscCall(MatDiagonalSet(H, diag, INSERT_VALUES));
-  }
+  } else PetscCall(MatDiagonalSet(H, diag, INSERT_VALUES));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

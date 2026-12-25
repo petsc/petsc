@@ -100,9 +100,7 @@ static PetscErrorCode KSPSolve_FCG(KSP ksp)
   if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, R));
     PetscCall(VecAYPX(R, -1.0, B)); /*   r <- b - Ax     */
-  } else {
-    PetscCall(VecCopy(B, R)); /*   r <- b (x is 0) */
-  }
+  } else PetscCall(VecCopy(B, R));  /*   r <- b (x is 0) */
   switch (ksp->normtype) {
   case KSP_NORM_PRECONDITIONED:
     PetscCall(KSP_PCApply(ksp, R, Z));  /*   z <- Br         */
@@ -130,11 +128,8 @@ static PetscErrorCode KSPSolve_FCG(KSP ksp)
   PetscCall(KSPLogResidualHistory(ksp, dp));
   PetscCall(KSPMonitor(ksp, 0, dp));
   ksp->rnorm = dp;
-  if (ksp->normtype == KSP_NORM_NONE) {
-    PetscCall(KSPConvergedSkip(ksp, 0, dp, &ksp->reason, ksp->cnvP));
-  } else {
-    PetscCall((*ksp->converged)(ksp, 0, dp, &ksp->reason, ksp->cnvP));
-  }
+  if (ksp->normtype == KSP_NORM_NONE) PetscCall(KSPConvergedSkip(ksp, 0, dp, &ksp->reason, ksp->cnvP));
+  else PetscCall((*ksp->converged)(ksp, 0, dp, &ksp->reason, ksp->cnvP));
   if (ksp->reason) PetscFunctionReturn(PETSC_SUCCESS);
 
   /* Apply PC if not already done for convergence check */
@@ -243,9 +238,7 @@ static PetscErrorCode KSPSolve_FCG(KSP ksp)
         PetscCheck(ksp->max_it == stored_max_it, PetscObjectComm((PetscObject)ksp), PETSC_ERR_SUP, "Can not change maxit AND calculate eigenvalues");
         e[i] = PetscSqrtReal(PetscAbsScalar(beta / betaold)) / alphaold;
         d[i] = PetscSqrtReal(PetscAbsScalar(beta / betaold)) * e[i] + 1.0 / alpha;
-      } else {
-        d[i] = PetscSqrtReal(PetscAbsScalar(beta)) * e[i] + 1.0 / alpha;
-      }
+      } else d[i] = PetscSqrtReal(PetscAbsScalar(beta)) * e[i] + 1.0 / alpha;
     }
 
     /* Check for convergence */
@@ -312,9 +305,7 @@ static PetscErrorCode KSPView_FCG(KSP ksp, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "  m_max=%" PetscInt_FMT "\n", fcg->mmax));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  preallocated %" PetscInt_FMT " directions\n", PetscMin(fcg->nprealloc, fcg->mmax + 1)));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  %s\n", truncstr));
-  } else if (isstring == PETSC_TRUE) {
-    PetscCall(PetscViewerStringSPrintf(viewer, "m_max %" PetscInt_FMT " nprealloc %" PetscInt_FMT " %s", fcg->mmax, fcg->nprealloc, truncstr));
-  }
+  } else if (isstring == PETSC_TRUE) PetscCall(PetscViewerStringSPrintf(viewer, "m_max %" PetscInt_FMT " nprealloc %" PetscInt_FMT " %s", fcg->mmax, fcg->nprealloc, truncstr));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

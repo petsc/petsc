@@ -80,11 +80,8 @@ int main(int argc, char **argv)
   PetscCall(KSPGetPC(ksp, &pc));
   PetscCall(PCSetDM(pc, da));
 
-  if (trans == PETSC_TRUE) {
-    PetscCall(KSPSolveTranspose(ksp, b, x));
-  } else {
-    PetscCall(KSPSolve(ksp, b, x));
-  }
+  if (trans == PETSC_TRUE) PetscCall(KSPSolveTranspose(ksp, b, x));
+  else PetscCall(KSPSolve(ksp, b, x));
 
   /* check final residual */
   flg = PETSC_FALSE;

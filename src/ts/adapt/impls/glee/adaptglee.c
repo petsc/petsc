@@ -83,9 +83,7 @@ static PetscErrorCode TSAdaptChoose_GLEE(TSAdapt adapt, TS ts, PetscReal h, Pets
       hfac_lter = safety * PetscPowReal(1. / enormr, ((PetscReal)1) / (order + 1));
       /* pick the minimum time step among the relative and absolute tolerances */
       hfac_lte = PetscMin(hfac_ltea, hfac_lter);
-    } else {
-      hfac_lte = safety * PETSC_INFINITY;
-    }
+    } else hfac_lte = safety * PETSC_INFINITY;
     h_lte   = h * PetscClipInterval(hfac_lte, adapt->clip[0], adapt->clip[1]);
     *next_h = PetscClipInterval(h_lte, adapt->dt_min, adapt->dt_max);
   } else {
@@ -97,9 +95,7 @@ static PetscErrorCode TSAdaptChoose_GLEE(TSAdapt adapt, TS ts, PetscReal h, Pets
       hfac_lter = safety * PetscPowReal(enormr, ((PetscReal)-1) / order);
       /* pick the minimum time step among the relative and absolute tolerances */
       hfac_lte = PetscMin(hfac_ltea, hfac_lter);
-    } else {
-      hfac_lte = safety * PETSC_INFINITY;
-    }
+    } else hfac_lte = safety * PETSC_INFINITY;
     h_lte   = h * PetscClipInterval(hfac_lte, adapt->clip[0], adapt->clip[1]);
     *next_h = PetscClipInterval(h_lte, adapt->dt_min, adapt->dt_max);
   }

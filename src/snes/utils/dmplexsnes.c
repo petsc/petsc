@@ -153,9 +153,7 @@ static PetscErrorCode DMSNESConvertPlex(DM dm, DM *plex, PetscBool copy)
     if (*plex == NULL) {
       PetscCall(DMConvert(dm, DMPLEX, plex));
       PetscCall(PetscObjectCompose((PetscObject)dm, "dm_plex", (PetscObject)*plex));
-    } else {
-      PetscCall(PetscObjectReference((PetscObject)*plex));
-    }
+    } else PetscCall(PetscObjectReference((PetscObject)*plex));
     if (copy == PETSC_TRUE) {
       PetscCall(DMCopyDMSNES(dm, *plex));
       PetscCall(DMCopyAuxiliaryVec(dm, *plex));
@@ -352,9 +350,7 @@ static PetscErrorCode CreateSurfaceCellIS_Private(DM dm, IS *cohesiveCells)
       if (l < 0) points[Ncoh++] = c;
     }
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, Ncoh, points, PETSC_OWN_POINTER, cohesiveCells));
-  } else {
-    PetscCall(ISCreateStride(PETSC_COMM_SELF, cEnd - cMax, cMax, 1, cohesiveCells));
-  }
+  } else PetscCall(ISCreateStride(PETSC_COMM_SELF, cEnd - cMax, cMax, 1, cohesiveCells));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -430,9 +426,7 @@ PetscErrorCode DMPlexSNESComputeResidualFEM(DM dm, Vec locX, Vec locF, PetscCtx 
             label0  = bdf0keys[i].label;
             value0A = bdf0keys[i].value;
             value0B = value0A;
-          } else if (bdf0keys[i].value != value0A) {
-            value0B = bdf0keys[i].value;
-          }
+          } else if (bdf0keys[i].value != value0A) value0B = bdf0keys[i].value;
         }
         if (bdf0keys[i].field == 1) {
           label1 = bdf0keys[i].label;
@@ -945,11 +939,11 @@ PetscErrorCode DMSNESCheckDiscretization(SNES snes, DM dm, PetscReal t, Vec u, P
   }
   if (Nf > 1) {
     PetscCall(DMComputeL2FieldDiff(dm, t, exacts, ectxs, u, err));
-    if (tol >= 0.0) {
+    if (tol >= 0.0)
       for (PetscInt f = 0; f < Nf; ++f) PetscCheck(err[f] <= tol, comm, PETSC_ERR_ARG_WRONG, "L_2 Error %g for field %" PetscInt_FMT " exceeds tolerance %g", (double)err[f], f, (double)tol);
-    } else if (error != NULL) {
+    else if (error != NULL)
       for (PetscInt f = 0; f < Nf; ++f) error[f] = err[f];
-    } else {
+    else {
       PetscCall(PetscPrintf(comm, "L_2 Error: ["));
       for (PetscInt f = 0; f < Nf; ++f) {
         if (f) PetscCall(PetscPrintf(comm, ", "));
@@ -959,13 +953,9 @@ PetscErrorCode DMSNESCheckDiscretization(SNES snes, DM dm, PetscReal t, Vec u, P
     }
   } else {
     PetscCall(DMComputeL2Diff(dm, t, exacts, ectxs, u, &err[0]));
-    if (tol >= 0.0) {
-      PetscCheck(err[0] <= tol, comm, PETSC_ERR_ARG_WRONG, "L_2 Error %g exceeds tolerance %g", (double)err[0], (double)tol);
-    } else if (error != NULL) {
-      error[0] = err[0];
-    } else {
-      PetscCall(PetscPrintf(comm, "L_2 Error: %g\n", (double)err[0]));
-    }
+    if (tol >= 0.0) PetscCheck(err[0] <= tol, comm, PETSC_ERR_ARG_WRONG, "L_2 Error %g exceeds tolerance %g", (double)err[0], (double)tol);
+    else if (error != NULL) error[0] = err[0];
+    else PetscCall(PetscPrintf(comm, "L_2 Error: %g\n", (double)err[0]));
   }
   PetscCall(PetscFree3(exacts, ectxs, err));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1003,11 +993,9 @@ PetscErrorCode DMSNESCheckResidual(SNES snes, DM dm, Vec u, PetscReal tol, Petsc
   PetscCall(VecDuplicate(u, &r));
   PetscCall(SNESComputeFunction(snes, u, r));
   PetscCall(VecNorm(r, NORM_2, &res));
-  if (tol >= 0.0) {
-    PetscCheck(res <= tol, comm, PETSC_ERR_ARG_WRONG, "L_2 Residual %g exceeds tolerance %g", (double)res, (double)tol);
-  } else if (residual != NULL) {
-    *residual = res;
-  } else {
+  if (tol >= 0.0) PetscCheck(res <= tol, comm, PETSC_ERR_ARG_WRONG, "L_2 Residual %g exceeds tolerance %g", (double)res, (double)tol);
+  else if (residual != NULL) *residual = res;
+  else {
     PetscCall(PetscPrintf(comm, "L_2 Residual: %g\n", (double)res));
     PetscCall(VecFilter(r, 1.0e-10));
     PetscCall(PetscObjectSetName((PetscObject)r, "Initial Residual"));
@@ -1068,9 +1056,7 @@ PetscErrorCode DMSNESCheckJacobian(SNES snes, DM dm, Vec u, PetscReal tol, Petsc
     PetscCall(PetscObjectSetOptionsPrefix((PetscObject)M, "jacpre_"));
     PetscCall(MatViewFromOptions(M, NULL, "-mat_view"));
     PetscCall(MatDestroy(&M));
-  } else {
-    PetscCall(SNESComputeJacobian(snes, u, J, J));
-  }
+  } else PetscCall(SNESComputeJacobian(snes, u, J, J));
   PetscCall(PetscObjectSetName((PetscObject)J, "Jacobian"));
   PetscCall(PetscObjectSetOptionsPrefix((PetscObject)J, "jac_"));
   PetscCall(MatViewFromOptions(J, NULL, "-mat_view"));
@@ -1128,9 +1114,8 @@ PetscErrorCode DMSNESCheckJacobian(SNES snes, DM dm, Vec u, PetscReal tol, Petsc
     PetscCall(PetscLinearRegression(Nv, hs, es, &slope, &intercept));
     PetscCall(PetscFree3(es, hs, errors));
     /* Slope should be about 2 */
-    if (tol >= 0) {
-      PetscCheck(isLin == PETSC_TRUE || PetscAbsReal(2 - slope) <= tol, comm, PETSC_ERR_ARG_WRONG, "Taylor approximation convergence rate should be 2, not %0.2f", (double)slope);
-    } else if (isLinear != NULL || convRate != NULL) {
+    if (tol >= 0) PetscCheck(isLin == PETSC_TRUE || PetscAbsReal(2 - slope) <= tol, comm, PETSC_ERR_ARG_WRONG, "Taylor approximation convergence rate should be 2, not %0.2f", (double)slope);
+    else if (isLinear != NULL || convRate != NULL) {
       if (isLinear != NULL) *isLinear = isLin;
       if (convRate != NULL) *convRate = slope;
     } else {
@@ -1236,9 +1221,7 @@ PetscErrorCode DMPlexSetSNESVariableBounds(DM dm, SNES snes)
     PetscCall(DMLocalToGlobalBegin(dm, locb, INSERT_VALUES, lb));
     PetscCall(DMLocalToGlobalEnd(dm, locb, INSERT_VALUES, lb));
     PetscCall(DMRestoreLocalVector(dm, &locb));
-  } else {
-    PetscCall(VecSet(lb, PETSC_NINFINITY));
-  }
+  } else PetscCall(VecSet(lb, PETSC_NINFINITY));
   if (hasUpper == PETSC_TRUE) {
     Vec locb;
 
@@ -1249,9 +1232,7 @@ PetscErrorCode DMPlexSetSNESVariableBounds(DM dm, SNES snes)
     PetscCall(DMLocalToGlobalBegin(dm, locb, INSERT_VALUES, ub));
     PetscCall(DMLocalToGlobalEnd(dm, locb, INSERT_VALUES, ub));
     PetscCall(DMRestoreLocalVector(dm, &locb));
-  } else {
-    PetscCall(VecSet(ub, PETSC_INFINITY));
-  }
+  } else PetscCall(VecSet(ub, PETSC_INFINITY));
   PetscCall(VecViewFromOptions(lb, NULL, "-dm_plex_snes_lb_view"));
   PetscCall(VecViewFromOptions(ub, NULL, "-dm_plex_snes_ub_view"));
   PetscCall(SNESVISetVariableBounds(snes, lb, ub));

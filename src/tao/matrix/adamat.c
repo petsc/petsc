@@ -132,11 +132,9 @@ static PetscErrorCode MatTranspose_ADA(Mat mat, MatReuse reuse, Mat *B)
   PetscFunctionBegin;
   if (reuse == MAT_REUSE_MATRIX) PetscCall(MatTransposeCheckNonzeroState_Private(mat, *B));
   PetscCall(MatShellGetContext(mat, &ctx));
-  if (reuse == MAT_INITIAL_MATRIX) {
-    PetscCall(MatDuplicate(mat, MAT_COPY_VALUES, B));
-  } else if (reuse == MAT_REUSE_MATRIX) {
-    PetscCall(MatCopy(mat, *B, SAME_NONZERO_PATTERN));
-  } else SETERRQ(PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Does not support inplace transpose");
+  if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatDuplicate(mat, MAT_COPY_VALUES, B));
+  else if (reuse == MAT_REUSE_MATRIX) PetscCall(MatCopy(mat, *B, SAME_NONZERO_PATTERN));
+  else SETERRQ(PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Does not support inplace transpose");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -201,9 +199,7 @@ static PetscErrorCode MatCreateSubMatrix_ADA(Mat mat, IS isrow, IS iscol, MatReu
   if (ctx->D1 != NULL) {
     PetscCall(VecDuplicate(ctx->D1, &D1));
     PetscCall(VecCopy(ctx->D1, D1));
-  } else {
-    D1 = NULL;
-  }
+  } else D1 = NULL;
 
   if (ctx->D2 != NULL) {
     Vec D2sub;
@@ -212,9 +208,7 @@ static PetscErrorCode MatCreateSubMatrix_ADA(Mat mat, IS isrow, IS iscol, MatReu
     PetscCall(VecDuplicate(D2sub, &D2));
     PetscCall(VecCopy(D2sub, D2));
     PetscCall(VecRestoreSubVector(ctx->D2, isrow, &D2sub));
-  } else {
-    D2 = NULL;
-  }
+  } else D2 = NULL;
 
   PetscCall(MatCreateADA(Atemp, D1, D2, newmat));
   PetscCall(MatShellGetContext(*newmat, &ctx));
@@ -313,11 +307,9 @@ static PetscErrorCode MatNorm_ADA(Mat mat, NormType type, PetscReal *norm)
 
   PetscFunctionBegin;
   PetscCall(MatShellGetContext(mat, &ctx));
-  if (type == NORM_FROBENIUS) {
-    *norm = 1.0;
-  } else if (type == NORM_1 || type == NORM_INFINITY) {
-    *norm = 1.0;
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "No two norm");
+  if (type == NORM_FROBENIUS) *norm = 1.0;
+  else if (type == NORM_1 || type == NORM_INFINITY) *norm = 1.0;
+  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_SUP, "No two norm");
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -356,9 +348,7 @@ static PetscErrorCode MatCreateADA(Mat mat, Vec d1, Vec d2, Mat *J)
   if (d1 != NULL) {
     PetscCall(VecDuplicate(d1, &ctx->W));
     PetscCall(PetscObjectReference((PetscObject)d1));
-  } else {
-    ctx->W = NULL;
-  }
+  } else ctx->W = NULL;
   if (d2 != NULL) {
     PetscCall(VecDuplicate(d2, &ctx->W2));
     PetscCall(VecDuplicate(d2, &ctx->ADADiag));

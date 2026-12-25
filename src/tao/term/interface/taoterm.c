@@ -96,9 +96,8 @@ PetscErrorCode TaoTermView(TaoTerm term, PetscViewer viewer)
       if (N < 0) PetscCall(PetscViewerASCIIPrintf(viewer, "solution vector space: not set up yet\n"));
       else PetscCall(PetscViewerASCIIPrintf(viewer, "solution vector space: N = %" PetscInt_FMT "\n", N));
     }
-    if (format == PETSC_VIEWER_ASCII_INFO_DETAIL && term->parameters_mode == TAOTERM_PARAMETERS_NONE) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "parameter vector space: (none)\n"));
-    } else if (term->parameters_mode != TAOTERM_PARAMETERS_NONE) {
+    if (format == PETSC_VIEWER_ASCII_INFO_DETAIL && term->parameters_mode == TAOTERM_PARAMETERS_NONE) PetscCall(PetscViewerASCIIPrintf(viewer, "parameter vector space: (none)\n"));
+    else if (term->parameters_mode != TAOTERM_PARAMETERS_NONE) {
       const char *parameters_vec_type;
       PetscInt    K;
 
@@ -287,9 +286,7 @@ PetscErrorCode TaoTermSetFromOptions(TaoTerm term)
       if (is_shell == PETSC_TRUE || is_callbacks == PETSC_TRUE) {
         PetscCall(PetscFree(term->H_mattype));
         PetscCall(PetscStrallocpy(typeName, (char **)&term->H_mattype));
-      } else {
-        PetscCall(PetscInfo(term, "%s: TaoTerm Hessian MatType MFFD requested but TaoTerm type is neither SHELL nor CALLBACKS. Ignoring.\n", ((PetscObject)term)->prefix));
-      }
+      } else PetscCall(PetscInfo(term, "%s: TaoTerm Hessian MatType MFFD requested but TaoTerm type is neither SHELL nor CALLBACKS. Ignoring.\n", ((PetscObject)term)->prefix));
     } else {
       PetscCall(PetscFree(term->H_mattype));
       PetscCall(PetscStrallocpy(typeName, (char **)&term->H_mattype));
@@ -731,9 +728,8 @@ PetscErrorCode TaoTermComputeHessian(TaoTerm term, Vec x, Vec params, Mat H, Mat
   if (H != NULL) PetscCall(PetscObjectTypeCompare((PetscObject)H, MATMFFD, &is_mffd));
   PetscCall(TaoTermIsComputeHessianFDPossible(term, &is_fdpossible));
   PetscCall(PetscLogEventBegin(TAOTERM_HessianEval, term, NULL, NULL, NULL));
-  if (is_fdpossible == PETSC_BOOL3_FALSE) {
-    PetscUseTypeMethod(term, hessian, x, params, H, Hpre);
-  } else if (term->fd_hessian == PETSC_TRUE) {
+  if (is_fdpossible == PETSC_BOOL3_FALSE) PetscUseTypeMethod(term, hessian, x, params, H, Hpre);
+  else if (term->fd_hessian == PETSC_TRUE) {
     if (is_fdpossible == PETSC_BOOL3_UNKNOWN) PetscCall(PetscInfo(term, "%s: Whether TaoTermComputeHessianFD is possible is unknown. Trying anyway.\n", ((PetscObject)term)->prefix));
     PetscCall(TaoTermComputeHessianFD(term, x, params, H, Hpre));
   } else if (is_mffd == PETSC_TRUE) {
@@ -1534,11 +1530,8 @@ PetscErrorCode TaoTermCreateSolutionVec(TaoTerm term, Vec *solution)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
   PetscAssertPointer(solution, 2);
-  if (term->ops->createsolutionvec != NULL) {
-    PetscUseTypeMethod(term, createsolutionvec, solution);
-  } else {
-    PetscCall(MatCreateVecs(term->solution_factory, NULL, solution));
-  }
+  if (term->ops->createsolutionvec != NULL) PetscUseTypeMethod(term, createsolutionvec, solution);
+  else PetscCall(MatCreateVecs(term->solution_factory, NULL, solution));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1583,11 +1576,8 @@ PetscErrorCode TaoTermCreateParametersVec(TaoTerm term, Vec *parameters)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(term, TAOTERM_CLASSID, 1);
   PetscAssertPointer(parameters, 2);
-  if (term->ops->createparametersvec != NULL) {
-    PetscUseTypeMethod(term, createparametersvec, parameters);
-  } else {
-    PetscCall(MatCreateVecs(term->parameters_factory, NULL, parameters));
-  }
+  if (term->ops->createparametersvec != NULL) PetscUseTypeMethod(term, createparametersvec, parameters);
+  else PetscCall(MatCreateVecs(term->parameters_factory, NULL, parameters));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

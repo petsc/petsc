@@ -68,9 +68,7 @@ static PetscErrorCode KSPSolve_FBCGSR(KSP ksp)
     PetscCall(KSP_MatMult(ksp, mat, X, P2)); /* P2 is used as temporary storage */
     PetscCall(VecCopy(B, R));
     PetscCall(VecAXPY(R, -1.0, P2));
-  } else {
-    PetscCall(VecCopy(B, R));
-  }
+  } else PetscCall(VecCopy(B, R));
 
   /* Test for nothing to do */
   PetscCall(VecNorm(R, NORM_2, &rho));

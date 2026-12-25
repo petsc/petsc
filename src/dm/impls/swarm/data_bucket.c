@@ -667,9 +667,7 @@ static PetscErrorCode DMSwarmDataBucketView_stdout(MPI_Comm comm, DMSwarmDataBuc
     if (db->field[f]->bs != 1) {
       PetscCall(PetscPrintf(comm, "                            atomic size      = %zu [full block, bs=%" PetscInt_FMT "]\n", db->field[f]->atomic_size, db->field[f]->bs));
       PetscCall(PetscPrintf(comm, "                            atomic size/item = %zu \n", (size_t)(db->field[f]->atomic_size / db->field[f]->bs)));
-    } else {
-      PetscCall(PetscPrintf(comm, "                            atomic size      = %zu \n", db->field[f]->atomic_size));
-    }
+    } else PetscCall(PetscPrintf(comm, "                            atomic size      = %zu \n", db->field[f]->atomic_size));
   }
   PetscCall(PetscPrintf(comm, "  Total mem. usage                           = %1.2e (MB) (collective)\n", memory_usage_total));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -719,11 +717,8 @@ PetscErrorCode DMSwarmDataBucketView(MPI_Comm comm, DMSwarmDataBucket db, const 
 
   PetscFunctionBegin;
   PetscCallMPI(MPI_Comm_size(comm, &size));
-  if (size == 1) {
-    PetscCall(DMSwarmDataBucketView_Seq(comm, db, filename, type));
-  } else {
-    PetscCall(DMSwarmDataBucketView_MPI(comm, db, filename, type));
-  }
+  if (size == 1) PetscCall(DMSwarmDataBucketView_Seq(comm, db, filename, type));
+  else PetscCall(DMSwarmDataBucketView_MPI(comm, db, filename, type));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

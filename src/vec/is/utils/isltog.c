@@ -146,11 +146,8 @@ static PetscErrorCode ISGlobalToLocalMappingSetUp(ISLocalToGlobalMapping mapping
   mapping->globalstart = start;
   mapping->globalend   = end;
   if (((PetscObject)mapping)->type_name == NULL) {
-    if ((end - start) > PetscMax(4 * n, 1000000)) {
-      PetscCall(ISLocalToGlobalMappingSetType(mapping, ISLOCALTOGLOBALMAPPINGHASH));
-    } else {
-      PetscCall(ISLocalToGlobalMappingSetType(mapping, ISLOCALTOGLOBALMAPPINGBASIC));
-    }
+    if ((end - start) > PetscMax(4 * n, 1000000)) PetscCall(ISLocalToGlobalMappingSetType(mapping, ISLOCALTOGLOBALMAPPINGHASH));
+    else PetscCall(ISLocalToGlobalMappingSetType(mapping, ISLOCALTOGLOBALMAPPINGBASIC));
   }
   PetscTryTypeMethod(mapping, globaltolocalmappingsetup);
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -623,9 +620,7 @@ PetscErrorCode ISLocalToGlobalMappingSetBlockSize(ISLocalToGlobalMapping mapping
     if (cn) {
       PetscCheck(cn == bs, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Block sizes %" PetscInt_FMT " and %" PetscInt_FMT " are incompatible with the block indices: invalid number of negative entries in block %" PetscInt_FMT, bs, obs, cn);
       nid[i] = -1;
-    } else {
-      nid[i] = oid[i * bs] / bs;
-    }
+    } else nid[i] = oid[i * bs] / bs;
   }
   PetscCall(ISLocalToGlobalMappingRestoreIndices(mapping, &oid));
 
@@ -720,9 +715,8 @@ PetscErrorCode ISLocalToGlobalMappingCreate(MPI_Comm comm, PetscInt bs, PetscInt
   } else if (mode == PETSC_OWN_POINTER) {
     (*mapping)->indices         = (PetscInt *)indices;
     (*mapping)->dealloc_indices = PETSC_TRUE;
-  } else if (mode == PETSC_USE_POINTER) {
-    (*mapping)->indices = (PetscInt *)indices;
-  } else SETERRQ(comm, PETSC_ERR_ARG_OUTOFRANGE, "Invalid mode %d", mode);
+  } else if (mode == PETSC_USE_POINTER) (*mapping)->indices = (PetscInt *)indices;
+  else SETERRQ(comm, PETSC_ERR_ARG_OUTOFRANGE, "Invalid mode %d", mode);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1620,9 +1614,8 @@ PetscErrorCode ISLocalToGlobalMappingGetIndices(ISLocalToGlobalMapping ltog, con
   PetscFunctionBegin;
   PetscValidHeaderSpecific(ltog, IS_LTOGM_CLASSID, 1);
   PetscAssertPointer(array, 2);
-  if (ltog->bs == 1) {
-    *array = ltog->indices;
-  } else {
+  if (ltog->bs == 1) *array = ltog->indices;
+  else {
     PetscInt       *jj, k, i, j, n = ltog->n, bs = ltog->bs;
     const PetscInt *ii;
 

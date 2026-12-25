@@ -823,11 +823,8 @@ PetscErrorCode SNESLineSearchSetFromOptions(SNESLineSearch linesearch)
   PetscObjectOptionsBegin((PetscObject)linesearch);
   if (((PetscObject)linesearch)->type_name != NULL) deft = ((PetscObject)linesearch)->type_name;
   PetscCall(PetscOptionsFList("-snes_linesearch_type", "Linesearch type", "SNESLineSearchSetType", SNESLineSearchList, deft, type, sizeof(type), &flg));
-  if (flg == PETSC_TRUE) {
-    PetscCall(SNESLineSearchSetType(linesearch, type));
-  } else if (((PetscObject)linesearch)->type_name == NULL) {
-    PetscCall(SNESLineSearchSetType(linesearch, deft));
-  }
+  if (flg == PETSC_TRUE) PetscCall(SNESLineSearchSetType(linesearch, type));
+  else if (((PetscObject)linesearch)->type_name == NULL) PetscCall(SNESLineSearchSetType(linesearch, deft));
 
   PetscCall(PetscOptionsCreateViewer(PetscObjectComm((PetscObject)linesearch), ((PetscObject)linesearch)->options, ((PetscObject)linesearch)->prefix, "-snes_linesearch_monitor", &viewer, NULL, &set));
   if (set == PETSC_TRUE) PetscCall(SNESLineSearchSetDefaultMonitor(linesearch, viewer));
@@ -857,9 +854,7 @@ PetscErrorCode SNESLineSearchSetFromOptions(SNESLineSearch linesearch)
 
       PetscCall(PetscOptionsReal("-snes_linesearch_precheck_picard_angle", "Maximum angle at which to activate the correction", "none", linesearch->precheck_picard_angle, &linesearch->precheck_picard_angle, NULL));
       PetscCall(SNESLineSearchSetPreCheck(linesearch, SNESLineSearchPreCheckPicard, &linesearch->precheck_picard_angle));
-    } else {
-      PetscCall(SNESLineSearchSetPreCheck(linesearch, NULL, NULL));
-    }
+    } else PetscCall(SNESLineSearchSetPreCheck(linesearch, NULL, NULL));
   }
   PetscCall(PetscOptionsInt("-snes_linesearch_order", "Order of approximation used in the line search", "SNESLineSearchSetOrder", linesearch->order, &linesearch->order, NULL));
   PetscCall(PetscOptionsBool("-snes_linesearch_norms", "Compute final norms in line search", "SNESLineSearchSetComputeNorms", linesearch->norms, &linesearch->norms, NULL));
@@ -933,11 +928,8 @@ PetscErrorCode SNESLineSearchView(SNESLineSearch linesearch, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPrintf(viewer, "  tolerances: relative=%e, absolute=%e, lambda=%e\n", (double)linesearch->rtol, (double)linesearch->atol, (double)linesearch->ltol));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  maximum iterations=%" PetscInt_FMT "\n", linesearch->max_it));
     if (linesearch->ops->precheck != NULL) {
-      if (linesearch->ops->precheck == SNESLineSearchPreCheckPicard) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "  using precheck step to speed up Picard convergence\n"));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "  using user-defined precheck step\n"));
-      }
+      if (linesearch->ops->precheck == SNESLineSearchPreCheckPicard) PetscCall(PetscViewerASCIIPrintf(viewer, "  using precheck step to speed up Picard convergence\n"));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "  using user-defined precheck step\n"));
     }
     if (linesearch->ops->postcheck != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  using user-defined postcheck step\n"));
   }

@@ -93,9 +93,7 @@ static PetscErrorCode MatCreateSubMatrix_MPIAdj_data(Mat adj, IS irows, IS icols
         adjncy_recv[j] = -1;
         if (a->useedgeweights == PETSC_TRUE) values_recv[j] = -1;
         ncols_recv[i]--;
-      } else {
-        rnclos++;
-      }
+      } else rnclos++;
     }
   }
   PetscCall(ISRestoreIndices(icols, &icols_indices));
@@ -112,18 +110,14 @@ static PetscErrorCode MatCreateSubMatrix_MPIAdj_data(Mat adj, IS irows, IS icols
     }
   }
   for (i = 0; i < nlrows_is; i++) sxadj[i + 1] = sxadj[i] + ncols_recv[i];
-  if (sadj_xadj != NULL) {
-    *sadj_xadj = sxadj;
-  } else PetscCall(PetscFree(sxadj));
-  if (sadj_adjncy != NULL) {
-    *sadj_adjncy = sadjncy;
-  } else PetscCall(PetscFree(sadjncy));
+  if (sadj_xadj != NULL) *sadj_xadj = sxadj;
+  else PetscCall(PetscFree(sxadj));
+  if (sadj_adjncy != NULL) *sadj_adjncy = sadjncy;
+  else PetscCall(PetscFree(sadjncy));
   if (sadj_values != NULL) {
     if (a->useedgeweights == PETSC_TRUE) *sadj_values = svalues;
     else *sadj_values = NULL;
-  } else {
-    if (a->useedgeweights == PETSC_TRUE) PetscCall(PetscFree(svalues));
-  }
+  } else if (a->useedgeweights == PETSC_TRUE) PetscCall(PetscFree(svalues));
   PetscCall(PetscFree4(ncols_send, xadj_recv, ncols_recv_offsets, ncols_recv));
   PetscCall(PetscFree(adjncy_recv));
   if (a->useedgeweights == PETSC_TRUE) PetscCall(PetscFree(values_recv));
@@ -160,9 +154,7 @@ static PetscErrorCode MatCreateSubMatrices_MPIAdj_Private(Mat mat, PetscInt n, c
       PetscCheck(issame == MPI_IDENT, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "row index set must have the same comm as the col index set");
       PetscCallMPI(MPI_Comm_compare(scomm_row, PETSC_COMM_SELF, &issame));
       PetscCheck(issame != MPI_IDENT, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, " can not use PETSC_COMM_SELF as comm when extracting a parallel submatrix");
-    } else {
-      scomm_row = PETSC_COMM_SELF;
-    }
+    } else scomm_row = PETSC_COMM_SELF;
     /*get sub-matrix data*/
     sxadj   = NULL;
     sadjncy = NULL;
@@ -186,9 +178,8 @@ static PetscErrorCode MatCreateSubMatrices_MPIAdj_Private(Mat mat, PetscInt n, c
         sadjncy[k] = loc;
       }
     }
-    if (scall == MAT_INITIAL_MATRIX) {
-      PetscCall(MatCreateMPIAdj(scomm_row, irow_n, icol_n, sxadj, sadjncy, svalues, submat[i]));
-    } else {
+    if (scall == MAT_INITIAL_MATRIX) PetscCall(MatCreateMPIAdj(scomm_row, irow_n, icol_n, sxadj, sadjncy, svalues, submat[i]));
+    else {
       Mat         sadj = *submat[i];
       Mat_MPIAdj *sa   = (Mat_MPIAdj *)sadj->data;
       PetscCall(PetscObjectGetComm((PetscObject)sadj, &scomm_mat));
@@ -232,20 +223,16 @@ static PetscErrorCode MatView_MPIAdj_ASCII(Mat A, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscObjectGetName((PetscObject)A, &name));
   PetscCall(PetscViewerGetFormat(viewer, &format));
-  if (format == PETSC_VIEWER_ASCII_INFO) {
-    PetscFunctionReturn(PETSC_SUCCESS);
-  } else {
+  if (format == PETSC_VIEWER_ASCII_INFO) PetscFunctionReturn(PETSC_SUCCESS);
+  else {
     PetscCheck(format != PETSC_VIEWER_ASCII_MATLAB, PetscObjectComm((PetscObject)A), PETSC_ERR_SUP, "MATLAB format not supported");
     PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_FALSE));
     PetscCall(PetscViewerASCIIPushSynchronized(viewer));
     for (i = 0; i < m; i++) {
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "row %" PetscInt_FMT ":", i + A->rmap->rstart));
       for (j = a->i[i]; j < a->i[i + 1]; j++) {
-        if (a->values != NULL) {
-          PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " (%" PetscInt_FMT ", %" PetscInt_FMT ") ", a->j[j], a->values[j]));
-        } else {
-          PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %" PetscInt_FMT " ", a->j[j]));
-        }
+        if (a->values != NULL) PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " (%" PetscInt_FMT ", %" PetscInt_FMT ") ", a->j[j], a->values[j]));
+        else PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, " %" PetscInt_FMT " ", a->j[j]));
       }
       PetscCall(PetscViewerASCIISynchronizedPrintf(viewer, "\n"));
     }
@@ -446,11 +433,8 @@ static PetscErrorCode MatConvertFrom_MPIAdj(Mat A, MatType type, MatReuse reuse,
   PetscCall(MatSetType(B, type));
   PetscCall(MatMPIAdjSetPreallocation(B, ia, ja, a));
 
-  if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderReplace(A, &B));
-  } else {
-    *newmat = B;
-  }
+  if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, &B));
+  else *newmat = B;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -474,9 +458,8 @@ static PetscErrorCode MatSetValues_MPIAdj(Mat A, PetscInt m, const PetscInt *row
 
     key.i = rows[r];
     if (key.i < 0) continue;
-    if (key.i < rStart || key.i >= rEnd) {
-      PetscCall(MatStashValuesRow_Private(&A->stash, key.i, n, cols, values, PETSC_FALSE));
-    } else {
+    if (key.i < rStart || key.i >= rEnd) PetscCall(MatStashValuesRow_Private(&A->stash, key.i, n, cols, values, PETSC_FALSE));
+    else {
       for (PetscInt c = 0; c < n; ++c) {
         key.j = cols[c];
         if (key.j < 0 || key.i == key.j) continue;

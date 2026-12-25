@@ -373,17 +373,12 @@ static PetscErrorCode KSPLGMRESBuildSoln(PetscScalar *nrs, Vec vguess, Vec vdest
 
   /* LGMRES_MOD - determine if we need to use augvecs for the soln  - do not assume that
      this is called after the total its allowed for an approx space */
-  if (lgmres->approx_constant == PETSC_TRUE) {
-    it_arnoldi = lgmres->restart_size - lgmres->aug_ct;
-  } else {
-    it_arnoldi = lgmres->restart_size - lgmres->aug_dim;
-  }
+  if (lgmres->approx_constant == PETSC_TRUE) it_arnoldi = lgmres->restart_size - lgmres->aug_ct;
+  else it_arnoldi = lgmres->restart_size - lgmres->aug_dim;
   if (it_arnoldi >= it + 1) {
     it_aug     = 0;
     it_arnoldi = it + 1;
-  } else {
-    it_aug = (it + 1) - it_arnoldi;
-  }
+  } else it_aug = (it + 1) - it_arnoldi;
 
   /* now it_arnoldi indicates the number of matvecs that took place */
   lgmres->matvecs += it_arnoldi;
@@ -391,11 +386,8 @@ static PetscErrorCode KSPLGMRESBuildSoln(PetscScalar *nrs, Vec vguess, Vec vdest
   /* solve the upper triangular system - GRS is the right side and HH is
      the upper triangular matrix  - put soln in nrs */
   PetscCheck(*HH(it, it) != 0.0, PETSC_COMM_SELF, PETSC_ERR_CONV_FAILED, "HH(it,it) is identically zero; it = %" PetscInt_FMT " GRS(it) = %g", it, (double)PetscAbsScalar(*GRS(it)));
-  if (*HH(it, it) != 0.0) {
-    nrs[it] = *GRS(it) / *HH(it, it);
-  } else {
-    nrs[it] = 0.0;
-  }
+  if (*HH(it, it) != 0.0) nrs[it] = *GRS(it) / *HH(it, it);
+  else nrs[it] = 0.0;
 
   for (ii = 1; ii <= it; ii++) {
     k  = it - ii;

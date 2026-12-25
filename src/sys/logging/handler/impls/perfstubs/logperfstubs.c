@@ -178,9 +178,7 @@ PETSC_INTERN PetscErrorCode PetscLogHandlerCreate_Perfstubs(PetscLogHandler hand
   if (perfstubs_initialized == PERFSTUBS_UNKNOWN) {
     PetscCallExternalVoid("ps_initialize_", ps_initialize_());
     started_perfstubs = PETSC_TRUE;
-  } else {
-    started_perfstubs = PETSC_FALSE;
-  }
+  } else started_perfstubs = PETSC_FALSE;
   PetscCheck(perfstubs_initialized == PERFSTUBS_SUCCESS, PetscObjectComm((PetscObject)handler), PETSC_ERR_LIB, "perfstubs could not be initialized");
   PetscCall(PetscLogHandlerContextCreate_Perfstubs(&lps));
   lps->started_perfstubs   = started_perfstubs;

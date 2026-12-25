@@ -487,9 +487,8 @@ static PetscErrorCode MatHasOperation_HT(Mat mat, MatOperation op, PetscBool *ha
   if (op == MATOP_MULT || op == MATOP_MULT_ADD) {
     PetscCall(MatHasOperation(A, MATOP_MULT_HERMITIAN_TRANSPOSE, has));
     if (*has == PETSC_FALSE) PetscCall(MatHasOperation(A, MATOP_MULT_TRANSPOSE, has));
-  } else if (op == MATOP_MULT_HERMITIAN_TRANSPOSE || op == MATOP_MULT_HERMITIAN_TRANS_ADD || op == MATOP_MULT_TRANSPOSE || op == MATOP_MULT_TRANSPOSE_ADD) {
-    PetscCall(MatHasOperation(A, MATOP_MULT, has));
-  } else if (((void **)mat->ops)[op] != NULL) *has = PETSC_TRUE;
+  } else if (op == MATOP_MULT_HERMITIAN_TRANSPOSE || op == MATOP_MULT_HERMITIAN_TRANS_ADD || op == MATOP_MULT_TRANSPOSE || op == MATOP_MULT_TRANSPOSE_ADD) PetscCall(MatHasOperation(A, MATOP_MULT, has));
+  else if (((void **)mat->ops)[op] != NULL) *has = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

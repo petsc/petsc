@@ -39,9 +39,8 @@ PetscErrorCode VecTaggerSetSubs_AndOr(VecTagger tagger, PetscInt nsubs, VecTagge
   PetscValidHeaderSpecific(tagger, VEC_TAGGER_CLASSID, 1);
   if (subs != NULL) PetscAssertPointer(subs, 3);
   if (nsubs == andOr->nsubs && subs == andOr->subs && mode != PETSC_COPY_VALUES) PetscFunctionReturn(PETSC_SUCCESS);
-  if (subs != NULL) {
+  if (subs != NULL)
     for (i = 0; i < nsubs; i++) PetscCall(PetscObjectReference((PetscObject)subs[i]));
-  }
   for (i = 0; i < andOr->nsubs; i++) PetscCall(VecTaggerDestroy(&andOr->subs[i]));
   if (andOr->mode == PETSC_OWN_POINTER && andOr->subs != subs) PetscCall(PetscFree(andOr->subs));
   andOr->nsubs = nsubs;

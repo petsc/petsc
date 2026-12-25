@@ -781,9 +781,8 @@ static void f0_conduct_v(PetscInt dim, PetscInt Nf, PetscInt NfAux, const PetscI
   f0[gdir] += rho / (F * F);
 
   // Add in any fixed source term
-  if (NfAux > 0) {
+  if (NfAux > 0)
     for (d = 0; d < dim; ++d) f0[d] += a[aOff[MOMENTUM] + d];
-  }
 }
 
 /*f1_v = \nu[grad(u) + grad(u)^T] - pI */

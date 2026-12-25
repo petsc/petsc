@@ -37,13 +37,9 @@ PETSC_EXTERN void dmcreatefielddecompositiongetisdm_(DM *dm, F90Array1d *iss, F9
   IS      *tis;
   DM      *tdm;
 
-  if (iss != NULL && dms != NULL) {
-    *ierr = DMCreateFieldDecomposition(*dm, &n, NULL, &tis, &tdm);
-  } else if (iss != NULL) {
-    *ierr = DMCreateFieldDecomposition(*dm, &n, NULL, &tis, NULL);
-  } else if (dms != NULL) {
-    *ierr = DMCreateFieldDecomposition(*dm, &n, NULL, NULL, &tdm);
-  }
+  if (iss != NULL && dms != NULL) *ierr = DMCreateFieldDecomposition(*dm, &n, NULL, &tis, &tdm);
+  else if (iss != NULL) *ierr = DMCreateFieldDecomposition(*dm, &n, NULL, &tis, NULL);
+  else if (dms != NULL) *ierr = DMCreateFieldDecomposition(*dm, &n, NULL, NULL, &tdm);
   if (*ierr) return;
   if (iss != NULL) *ierr = F90Array1dCreate(tis, MPIU_FORTRANADDR, 1, n, iss PETSC_F90_2PTR_PARAM(ptrd1));
   if (*ierr) return;

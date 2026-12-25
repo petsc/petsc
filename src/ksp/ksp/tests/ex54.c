@@ -122,9 +122,8 @@ int main(int argc, char **argv)
     PetscCall(KSPView(QRsolver, PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(PCSetType(pc, PCCHOLESKY));
     PetscCall(MatDestroy(&C));
-    if (!PetscDefined(USE_COMPLEX)) {
-      PetscCall(MatTransposeMatMult(Q, Q, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C));
-    } else {
+    if (!PetscDefined(USE_COMPLEX)) PetscCall(MatTransposeMatMult(Q, Q, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C));
+    else {
       Mat Qc;
       PetscCall(MatHermitianTranspose(Q, MAT_INITIAL_MATRIX, &Qc));
       PetscCall(MatMatMult(Qc, Q, MAT_INITIAL_MATRIX, PETSC_DETERMINE, &C));

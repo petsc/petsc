@@ -137,9 +137,8 @@ static PetscErrorCode PetscDualSpaceRefinedView_Ascii(PetscDualSpace sp, PetscVi
     PetscCall(PetscViewerASCIIPrintf(viewer, "Refined dual space:\n"));
     PetscCall(PetscViewerASCIIPushTab(viewer));
     for (c = cStart; c < cEnd; c++) {
-      if (sp->pointSpaces[c - pStart] == NULL) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "Cell space %" PetscInt_FMT " not set yet\n", c));
-      } else {
+      if (sp->pointSpaces[c - pStart] == NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "Cell space %" PetscInt_FMT " not set yet\n", c));
+      else {
         PetscCall(PetscViewerASCIIPrintf(viewer, "Cell space %" PetscInt_FMT ":ot set yet\n", c));
         PetscCall(PetscViewerASCIIPushTab(viewer));
         PetscCall(PetscDualSpaceView(sp->pointSpaces[c - pStart], viewer));

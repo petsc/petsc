@@ -36,9 +36,7 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
   if (repartition == PETSC_TRUE) {
     PetscCall(PetscStrncpy(options->repartitioning, MATPARTITIONINGPARMETIS, 64));
     PetscCall(PetscOptionsString("-repartitioning", "The mat partitioning type to test (second partitioning)", "None", options->repartitioning, options->repartitioning, sizeof(options->repartitioning), NULL));
-  } else {
-    options->repartitioning[0] = '\0';
-  }
+  } else options->repartitioning[0] = '\0';
   PetscCall(PetscOptionsBool("-tpweight", "Use target partition weights", FILENAME, options->tpw, &options->tpw, NULL));
   PetscOptionsEnd();
   PetscFunctionReturn(PETSC_SUCCESS);

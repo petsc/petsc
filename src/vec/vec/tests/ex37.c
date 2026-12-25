@@ -94,9 +94,7 @@ PetscErrorCode test_view(void)
     PetscCall(VecCreateNest(PETSC_COMM_WORLD, 2, tmp_is, tmp_buf, &X));
     PetscCall(ISDestroy(&tmp_is[0]));
     PetscCall(ISDestroy(&tmp_is[1]));
-  } else {
-    PetscCall(VecCreateNest(PETSC_COMM_WORLD, 2, NULL, tmp_buf, &X));
-  }
+  } else PetscCall(VecCreateNest(PETSC_COMM_WORLD, 2, NULL, tmp_buf, &X));
   PetscCall(VecDestroy(&a));
 
   PetscCall(VecAssemblyBegin(X));

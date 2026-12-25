@@ -282,9 +282,8 @@ PetscErrorCode IFunction(TS ts, PetscReal t, Vec X, Vec Xdot, Vec F, PetscCtx ct
   user->disper_coe = PetscPowScalar((user->lambda * user->ws) / (2 * user->H), 2) * user->q * (1.0 - PetscExpScalar(-t / user->lambda));
   for (PetscInt i = xs; i < xs + xm; i++) {
     for (j = ys; j < ys + ym; j++) {
-      if (i == 0 || j == 0 || i == M - 1 || j == N - 1) {
-        PetscCall(BoundaryConditions(p, coors, i, j, M, N, f, user));
-      } else {
+      if (i == 0 || j == 0 || i == M - 1 || j == N - 1) PetscCall(BoundaryConditions(p, coors, i, j, M, N, f, user));
+      else {
         PetscCall(adv1(p, coors[j][i].y, i, j, M, &p_adv1, user));
         PetscCall(adv2(p, coors[j][i].x, i, j, N, &p_adv2, user));
         PetscCall(diffuse(p, i, j, t, &p_diff, user));

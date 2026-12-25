@@ -204,9 +204,8 @@ static PetscErrorCode SNESSetUp_Multiblock(SNES snes)
     PetscCall(MatGetLocalSize(snes->jacobian_pre, NULL, &ccsize));
     nslots = (rend - rstart) / bs;
     for (i = 0; i < numBlocks; ++i) {
-      if (mb->defaultblocks == PETSC_TRUE) {
-        PetscCall(ISCreateStride(PetscObjectComm((PetscObject)snes), nslots, rstart + i, numBlocks, &blocks->is));
-      } else if (blocks->is == NULL) {
+      if (mb->defaultblocks == PETSC_TRUE) PetscCall(ISCreateStride(PetscObjectComm((PetscObject)snes), nslots, rstart + i, numBlocks, &blocks->is));
+      else if (blocks->is == NULL) {
         if (blocks->nfields > 1) {
           PetscInt *ii, j, k, nfields = blocks->nfields, *fields = blocks->fields;
 
@@ -215,9 +214,7 @@ static PetscErrorCode SNESSetUp_Multiblock(SNES snes)
             for (k = 0; k < nfields; ++k) ii[nfields * j + k] = rstart + bs * j + fields[k];
           }
           PetscCall(ISCreateGeneral(PetscObjectComm((PetscObject)snes), nslots * nfields, ii, PETSC_OWN_POINTER, &blocks->is));
-        } else {
-          PetscCall(ISCreateStride(PetscObjectComm((PetscObject)snes), nslots, rstart + blocks->fields[0], bs, &blocks->is));
-        }
+        } else PetscCall(ISCreateStride(PetscObjectComm((PetscObject)snes), nslots, rstart + blocks->fields[0], bs, &blocks->is));
       }
       PetscCall(ISSorted(blocks->is, &sorted));
       PetscCheck(sorted == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_USER, "Fields must be sorted when creating split");
@@ -428,9 +425,7 @@ static PetscErrorCode SNESView_Multiblock(SNES snes, PetscViewer viewer)
         }
         PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
         PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_TRUE));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "  Block %s Defined by IS\n", blocks->name));
-      }
+      } else PetscCall(PetscViewerASCIIPrintf(viewer, "  Block %s Defined by IS\n", blocks->name));
       PetscCall(SNESView(blocks->snes, viewer));
       blocks = blocks->next;
     }
@@ -545,9 +540,8 @@ static PetscErrorCode SNESMultiblockSetFields_Default(SNES snes, const char name
     PetscCheck(fields[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Negative field %" PetscInt_FMT " requested", fields[i]);
   }
   PetscCall(PetscNew(&newblock));
-  if (name != NULL) {
-    PetscCall(PetscStrallocpy(name, &newblock->name));
-  } else {
+  if (name != NULL) PetscCall(PetscStrallocpy(name, &newblock->name));
+  else {
     PetscInt len = floor(log10(mb->numBlocks)) + 1;
 
     PetscCall(PetscMalloc1(len + 1, &newblock->name));
@@ -590,9 +584,8 @@ static PetscErrorCode SNESMultiblockSetIS_Default(SNES snes, const char name[], 
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(PetscNew(&newblock));
-  if (name != NULL) {
-    PetscCall(PetscStrallocpy(name, &newblock->name));
-  } else {
+  if (name != NULL) PetscCall(PetscStrallocpy(name, &newblock->name));
+  else {
     PetscInt len = floor(log10(mb->numBlocks)) + 1;
 
     PetscCall(PetscMalloc1(len + 1, &newblock->name));

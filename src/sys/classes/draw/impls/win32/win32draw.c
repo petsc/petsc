@@ -581,9 +581,7 @@ static PetscErrorCode PetscDrawGetPopup_Win32(PetscDraw draw, PetscDraw *popup)
     PetscCall(PetscDrawCreate(PetscObjectComm((PetscObject)draw), NULL, NULL, win->x, win->y + win->h + 36, 220, 220, popup));
     PetscCall(PetscDrawSetType(*popup, PETSC_DRAW_WIN32));
     draw->popup = *popup;
-  } else {
-    *popup = NULL;
-  }
+  } else *popup = NULL;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 PETSC_EXTERN PetscErrorCode PetscDrawCreate_Win32(PetscDraw draw)

@@ -100,11 +100,8 @@ public:
 private:
   static sycl::device chooseSYCLDevice_(int id)
   {
-    if (id == PETSC_SYCL_DEVICE_HOST) {
-      return sycl::device(sycl::cpu_selector_v);
-    } else {
-      return get_level_zero_gpus()[id];
-    }
+    if (id == PETSC_SYCL_DEVICE_HOST) return sycl::device(sycl::cpu_selector_v);
+    else return get_level_zero_gpus()[id];
   }
 
   // Is the underlying MPI aware of sycl (GPU) devices?

@@ -88,11 +88,8 @@ PetscErrorCode PetscGetFullPath(const char path[], char fullpath[], size_t flen)
     PetscCall(PetscStrncpy(fullpath + ln, "/", flen - ln));
     fullpath[flen - 1] = 0;
     PetscCall(PetscStrlen(fullpath, &ln));
-    if (path[0] == '.' && path[1] == '/') {
-      PetscCall(PetscStrlcat(fullpath, path + 2, flen));
-    } else {
-      PetscCall(PetscStrlcat(fullpath, path, flen));
-    }
+    if (path[0] == '.' && path[1] == '/') PetscCall(PetscStrlcat(fullpath, path + 2, flen));
+    else PetscCall(PetscStrlcat(fullpath, path, flen));
     fullpath[flen - 1] = 0;
   }
 

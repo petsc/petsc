@@ -53,9 +53,7 @@ PetscErrorCode PetscStrToArray(const char s[], char sp, int *argc, char ***args)
     if ((s[i] == sp || s[i] == 0) && flg == PETSC_FALSE) {
       flg = PETSC_TRUE;
       (*argc)++;
-    } else if (s[i] != sp) {
-      flg = PETSC_FALSE;
-    }
+    } else if (s[i] != sp) flg = PETSC_FALSE;
   }
   (*args) = (char **)malloc(((*argc) + 1) * sizeof(char *));
   if (*args == NULL) return PETSC_ERR_MEM;
@@ -862,8 +860,6 @@ PetscErrorCode PetscStrcpy(char s[], const char t[])
     PetscAssertPointer(s, 1);
     PetscAssertPointer(t, 2);
     strcpy(s, t);
-  } else if (s != NULL) {
-    s[0] = '\0';
-  }
+  } else if (s != NULL) s[0] = '\0';
   PetscFunctionReturn(PETSC_SUCCESS);
 }

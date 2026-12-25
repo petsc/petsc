@@ -69,9 +69,7 @@ static PetscErrorCode FormInitialGuess(DM da, AppCtx *user, Vec X)
       if (i == 0 || j == 0 || i == Mx - 1 || j == My - 1) {
         /* boundary conditions are all zero Dirichlet */
         x[j][i] = 0.0;
-      } else {
-        x[j][i] = temp1 * PetscSqrtReal(PetscMin((PetscReal)(PetscMin(i, Mx - i - 1)) * hx, temp));
-      }
+      } else x[j][i] = temp1 * PetscSqrtReal(PetscMin((PetscReal)(PetscMin(i, Mx - i - 1)) * hx, temp));
     }
   }
 
@@ -278,9 +276,8 @@ static PetscErrorCode FormObjectiveLocal(DMDALocalInfo *info, PetscScalar **x, P
   */
   for (j = info->ys; j < info->ys + info->ym; j++) {
     for (i = info->xs; i < info->xs + info->xm; i++) {
-      if (i == 0 || j == 0 || i == info->mx - 1 || j == info->my - 1) {
-        lobj += PetscRealPart((hydhx + hxdhy) * x[j][i] * x[j][i]);
-      } else {
+      if (i == 0 || j == 0 || i == info->mx - 1 || j == info->my - 1) lobj += PetscRealPart((hydhx + hxdhy) * x[j][i] * x[j][i]);
+      else {
         u  = x[j][i];
         uw = x[j][i - 1];
         ue = x[j][i + 1];
@@ -653,9 +650,7 @@ int main(int argc, char **argv)
   if (useKokkos == PETSC_TRUE) {
     PetscCheck(MMS == 1, PETSC_COMM_WORLD, PETSC_ERR_USER, "FormFunctionLocalVec_Kokkos only works with MMS 1");
     PetscCall(DMDASNESSetFunctionLocalVec(da, INSERT_VALUES, (DMDASNESFunctionVecFn *)FormFunctionLocalVec, &user));
-  } else {
-    PetscCall(DMDASNESSetFunctionLocal(da, INSERT_VALUES, (DMDASNESFunctionFn *)FormFunctionLocal, &user));
-  }
+  } else PetscCall(DMDASNESSetFunctionLocal(da, INSERT_VALUES, (DMDASNESFunctionFn *)FormFunctionLocal, &user));
 
   flg = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-fd", &flg, NULL));

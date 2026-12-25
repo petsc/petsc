@@ -131,41 +131,29 @@ static inline PetscErrorCode compare(PetscDataType dt, void *ptr0, void *ptr1, P
   case PETSC_INT:
     *flg = (PetscBool)(*(PetscInt *)ptr0 == *(PetscInt *)ptr1);
     if (verbose == PETSC_TRUE) {
-      if (*flg == PETSC_TRUE) {
-        PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT, *(PetscInt *)ptr0));
-      } else {
-        PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT " != %" PetscInt_FMT "\n", *(PetscInt *)ptr0, *(PetscInt *)ptr1));
-      }
+      if (*flg == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT, *(PetscInt *)ptr0));
+      else PetscCall(PetscPrintf(PETSC_COMM_SELF, "%" PetscInt_FMT " != %" PetscInt_FMT "\n", *(PetscInt *)ptr0, *(PetscInt *)ptr1));
     }
     break;
   case PETSC_REAL:
     *flg = (PetscBool)(*(PetscReal *)ptr0 == *(PetscReal *)ptr1);
     if (verbose == PETSC_TRUE) {
-      if (*flg == PETSC_TRUE) {
-        PetscCall(PetscPrintf(PETSC_COMM_SELF, "%f", *(PetscReal *)ptr0));
-      } else {
-        PetscCall(PetscPrintf(PETSC_COMM_SELF, "%f != %f\n", *(PetscReal *)ptr0, *(PetscReal *)ptr1));
-      }
+      if (*flg == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%f", *(PetscReal *)ptr0));
+      else PetscCall(PetscPrintf(PETSC_COMM_SELF, "%f != %f\n", *(PetscReal *)ptr0, *(PetscReal *)ptr1));
     }
     break;
   case PETSC_BOOL:
     *flg = (PetscBool)(*(PetscBool *)ptr0 == *(PetscBool *)ptr1);
     if (verbose == PETSC_TRUE) {
-      if (*flg == PETSC_TRUE) {
-        PetscCall(PetscPrintf(PETSC_COMM_SELF, "%s", PetscBools[*(PetscBool *)ptr0]));
-      } else {
-        PetscCall(PetscPrintf(PETSC_COMM_SELF, "%s != %s\n", PetscBools[*(PetscBool *)ptr0], PetscBools[*(PetscBool *)ptr1]));
-      }
+      if (*flg == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%s", PetscBools[*(PetscBool *)ptr0]));
+      else PetscCall(PetscPrintf(PETSC_COMM_SELF, "%s != %s\n", PetscBools[*(PetscBool *)ptr0], PetscBools[*(PetscBool *)ptr1]));
     }
     break;
   case PETSC_STRING:
     PetscCall(PetscStrcmp((const char *)ptr0, (const char *)ptr1, flg));
     if (verbose == PETSC_TRUE) {
-      if (*flg == PETSC_TRUE) {
-        PetscCall(PetscPrintf(PETSC_COMM_SELF, "%s", (char *)ptr0));
-      } else {
-        PetscCall(PetscPrintf(PETSC_COMM_SELF, "%s != %s\n", (char *)ptr0, (char *)ptr1));
-      }
+      if (*flg == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_SELF, "%s", (char *)ptr0));
+      else PetscCall(PetscPrintf(PETSC_COMM_SELF, "%s != %s\n", (char *)ptr0, (char *)ptr1));
     }
     break;
   default:
@@ -360,11 +348,8 @@ static PetscErrorCode testGroupsDatasets(PetscViewer viewer)
     PetscCall(isPop(paths[p], &flg));
     PetscCall(isDot(paths[p], &flg1));
     PetscCall(shouldExist(apaths[paths2apaths[p]], PETSC_FALSE, &flg2));
-    if (flg == PETSC_TRUE) {
-      PetscCall(PetscViewerHDF5PopGroup(viewer));
-    } else {
-      PetscCall(PetscViewerHDF5PushGroup(viewer, paths[p]));
-    }
+    if (flg == PETSC_TRUE) PetscCall(PetscViewerHDF5PopGroup(viewer));
+    else PetscCall(PetscViewerHDF5PushGroup(viewer, paths[p]));
     if (verbose == PETSC_TRUE) PetscCall(PetscPrintf(comm, "%-32s => %4s => %-32s  should exist? %s\n", paths[p], flg == PETSC_TRUE ? "pop" : "push", apaths[paths2apaths[p]], PetscBools[flg2]));
     if (flg == PETSC_TRUE || flg1 == PETSC_TRUE || flg2 == PETSC_FALSE) continue;
 
@@ -401,11 +386,8 @@ static PetscErrorCode testGroupsDatasets(PetscViewer viewer)
 
     /* check Push/Pop is correct */
     PetscCall(isPop(paths[p], &flg));
-    if (flg == PETSC_TRUE) {
-      PetscCall(PetscViewerHDF5PopGroup(viewer));
-    } else {
-      PetscCall(PetscViewerHDF5PushGroup(viewer, paths[p]));
-    }
+    if (flg == PETSC_TRUE) PetscCall(PetscViewerHDF5PopGroup(viewer));
+    else PetscCall(PetscViewerHDF5PushGroup(viewer, paths[p]));
     PetscCall(PetscViewerHDF5GetGroup(viewer, NULL, &group));
     PetscCall(PetscViewerHDF5HasGroup(viewer, NULL, &flg1));
     if (verbose == PETSC_TRUE) PetscCall(PetscPrintf(comm, "%-32s => %4s => %-32s  exists? %s\n", paths[p], flg == PETSC_TRUE ? "pop" : "push", group, PetscBools[flg1]));
@@ -422,11 +404,8 @@ static PetscErrorCode testGroupsDatasets(PetscViewer viewer)
 
     /* check Push/Pop is correct */
     PetscCall(isPop(paths[p], &flg));
-    if (flg == PETSC_TRUE) {
-      PetscCall(PetscViewerHDF5PopGroup(viewer));
-    } else {
-      PetscCall(PetscViewerHDF5PushGroup(viewer, paths[p]));
-    }
+    if (flg == PETSC_TRUE) PetscCall(PetscViewerHDF5PopGroup(viewer));
+    else PetscCall(PetscViewerHDF5PushGroup(viewer, paths[p]));
     PetscCall(PetscViewerHDF5GetGroup(viewer, NULL, &group));
     PetscCall(PetscViewerHDF5HasGroup(viewer, NULL, &flg));
     if (verbose == PETSC_TRUE) PetscCall(PetscPrintf(comm, "Has %s group? %s\n", group, PetscBools[flg]));
@@ -471,15 +450,9 @@ static inline PetscErrorCode formPath(PetscBool relativize, const char path[], c
   PetscFunctionBegin;
   PetscCall(isRoot(path, &isroot));
   if (relativize == PETSC_TRUE) {
-    if (isroot == PETSC_TRUE) {
-      PetscCall(PetscStrncpy(buf, dataset, bufsize));
-    } else {
-      /* skip initial '/' in paths[p] if prefix given */
-      PetscCall(PetscSNPrintf(buf, bufsize, "%s/%s", path + 1, dataset));
-    }
-  } else {
-    PetscCall(PetscSNPrintf(buf, bufsize, "%s/%s", isroot == PETSC_TRUE ? "" : path, dataset));
-  }
+    if (isroot == PETSC_TRUE) PetscCall(PetscStrncpy(buf, dataset, bufsize));
+    else PetscCall(PetscSNPrintf(buf, bufsize, "%s/%s", path + 1, dataset)); // skip initial '/' in paths[p] if prefix given
+  } else PetscCall(PetscSNPrintf(buf, bufsize, "%s/%s", isroot == PETSC_TRUE ? "" : path, dataset));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -495,11 +468,8 @@ static PetscErrorCode testAttributesAbsolutePath(PetscViewer viewer, const char 
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)viewer, &comm));
   if (verbose == PETSC_TRUE) {
-    if (prefix != NULL) {
-      PetscCall(PetscPrintf(comm, "# TEST testAttributesAbsolutePath, prefix=\"%s\"\n", prefix));
-    } else {
-      PetscCall(PetscPrintf(comm, "# TEST testAttributesAbsolutePath\n"));
-    }
+    if (prefix != NULL) PetscCall(PetscPrintf(comm, "# TEST testAttributesAbsolutePath, prefix=\"%s\"\n", prefix));
+    else PetscCall(PetscPrintf(comm, "# TEST testAttributesAbsolutePath\n"));
     PetscCall(PetscPrintf(comm, "## WRITE PHASE\n"));
   }
   PetscCall(PetscMemzero(capsules, nap * ns * sizeof(Capsule)));
@@ -524,11 +494,8 @@ static PetscErrorCode testAttributesAbsolutePath(PetscViewer viewer, const char 
       if (flg == PETSC_FALSE) continue;
 
       if (verbose == PETSC_TRUE) {
-        if (prefix != NULL) {
-          PetscCall(PetscPrintf(comm, "Write attributes to %s/%s\n", prefix, buf));
-        } else {
-          PetscCall(PetscPrintf(comm, "Write attributes to %s\n", buf));
-        }
+        if (prefix != NULL) PetscCall(PetscPrintf(comm, "Write attributes to %s/%s\n", prefix, buf));
+        else PetscCall(PetscPrintf(comm, "Write attributes to %s\n", buf));
       }
 
       PetscCall(CapsuleCreate(old, &c));
@@ -552,11 +519,8 @@ static PetscErrorCode testAttributesAbsolutePath(PetscViewer viewer, const char 
       PetscCall(formPath((PetscBool)(prefix != NULL), paths[p], datasets[s], buf, sizeof(buf)));
       PetscCall(shouldExist(buf, PETSC_TRUE, &flg));
       if (verbose == PETSC_TRUE) {
-        if (prefix != NULL) {
-          PetscCall(PetscPrintf(comm, "Has %s/%s? %s\n", prefix, buf, PetscBools[flg]));
-        } else {
-          PetscCall(PetscPrintf(comm, "Has %s? %s\n", buf, PetscBools[flg]));
-        }
+        if (prefix != NULL) PetscCall(PetscPrintf(comm, "Has %s/%s? %s\n", prefix, buf, PetscBools[flg]));
+        else PetscCall(PetscPrintf(comm, "Has %s? %s\n", buf, PetscBools[flg]));
       }
 
       /* check attribute capsule has been created for given path */
@@ -597,11 +561,8 @@ static PetscErrorCode testAttributesPushedPath(PetscViewer viewer)
   for (p = 0; p < np; p++) {
     PetscCall(isPop(paths[p], &flg));
     PetscCall(isDot(paths[p], &flg1));
-    if (flg == PETSC_TRUE) {
-      PetscCall(PetscViewerHDF5PopGroup(viewer));
-    } else {
-      PetscCall(PetscViewerHDF5PushGroup(viewer, paths[p]));
-    }
+    if (flg == PETSC_TRUE) PetscCall(PetscViewerHDF5PopGroup(viewer));
+    else PetscCall(PetscViewerHDF5PushGroup(viewer, paths[p]));
     /* < and . have been already visited => skip */
     if (flg == PETSC_TRUE || flg1 == PETSC_TRUE) continue;
 
@@ -624,11 +585,8 @@ static PetscErrorCode testAttributesPushedPath(PetscViewer viewer)
     const char *group;
 
     PetscCall(isPop(paths[p], &flg1));
-    if (flg1 == PETSC_TRUE) {
-      PetscCall(PetscViewerHDF5PopGroup(viewer));
-    } else {
-      PetscCall(PetscViewerHDF5PushGroup(viewer, paths[p]));
-    }
+    if (flg1 == PETSC_TRUE) PetscCall(PetscViewerHDF5PopGroup(viewer));
+    else PetscCall(PetscViewerHDF5PushGroup(viewer, paths[p]));
     PetscCall(PetscViewerHDF5GetGroup(viewer, NULL, &group));
     for (PetscInt s = 0; s < ns; s++) {
       PetscCall(hasGroupOrDataset(viewer, datasets[s], &gd));
@@ -673,11 +631,8 @@ static PetscErrorCode testObjectAttributes(PetscViewer viewer)
   for (p = 0; p < np; p++) {
     PetscCall(isPop(paths[p], &flg));
     PetscCall(isDot(paths[p], &flg1));
-    if (flg == PETSC_TRUE) {
-      PetscCall(PetscViewerHDF5PopGroup(viewer));
-    } else {
-      PetscCall(PetscViewerHDF5PushGroup(viewer, paths[p]));
-    }
+    if (flg == PETSC_TRUE) PetscCall(PetscViewerHDF5PopGroup(viewer));
+    else PetscCall(PetscViewerHDF5PushGroup(viewer, paths[p]));
     /* < and . have been already visited => skip */
     if (flg == PETSC_TRUE || flg1 == PETSC_TRUE) continue;
 
@@ -710,11 +665,8 @@ static PetscErrorCode testObjectAttributes(PetscViewer viewer)
     const char *group;
 
     PetscCall(isPop(paths[p], &flg));
-    if (flg == PETSC_TRUE) {
-      PetscCall(PetscViewerHDF5PopGroup(viewer));
-    } else {
-      PetscCall(PetscViewerHDF5PushGroup(viewer, paths[p]));
-    }
+    if (flg == PETSC_TRUE) PetscCall(PetscViewerHDF5PopGroup(viewer));
+    else PetscCall(PetscViewerHDF5PushGroup(viewer, paths[p]));
     PetscCall(PetscViewerHDF5GetGroup(viewer, NULL, &group));
     for (PetscInt s = 0; s < ns; s++) {
       Vec         v;

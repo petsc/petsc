@@ -379,9 +379,7 @@ static PetscErrorCode terzaghi_drainage_pressure(PetscInt dim, PetscReal time, c
     PetscScalar S     = (3.0 * K_u + 4.0 * G) / (M * (3.0 * K_d + 4.0 * G)); /* Pa^{-1}, Cheng (B.14) */
 
     u[0] = ((P_0 * eta) / (G * S));
-  } else {
-    u[0] = 0.0;
-  }
+  } else u[0] = 0.0;
   return PETSC_SUCCESS;
 }
 
@@ -428,9 +426,8 @@ static PetscErrorCode terzaghi_2d_u(PetscInt dim, PetscReal time, const PetscRea
   Parameter *param;
 
   PetscCall(PetscBagGetData(user->bag, &param));
-  if (time < 0.0) {
-    PetscCall(terzaghi_initial_u(dim, time, x, Nc, u, ctx));
-  } else {
+  if (time < 0.0) PetscCall(terzaghi_initial_u(dim, time, x, Nc, u, ctx));
+  else {
     PetscScalar alpha = param->alpha;                  /* -  */
     PetscScalar K_u   = param->K_u;                    /* Pa */
     PetscScalar M     = param->M;                      /* Pa */
@@ -465,9 +462,8 @@ static PetscErrorCode terzaghi_2d_eps(PetscInt dim, PetscReal time, const PetscR
   Parameter *param;
 
   PetscCall(PetscBagGetData(user->bag, &param));
-  if (time < 0.0) {
-    PetscCall(terzaghi_initial_eps(dim, time, x, Nc, u, ctx));
-  } else {
+  if (time < 0.0) PetscCall(terzaghi_initial_eps(dim, time, x, Nc, u, ctx));
+  else {
     PetscScalar alpha = param->alpha;                  /* -  */
     PetscScalar K_u   = param->K_u;                    /* Pa */
     PetscScalar M     = param->M;                      /* Pa */
@@ -502,9 +498,8 @@ static PetscErrorCode terzaghi_2d_p(PetscInt dim, PetscReal time, const PetscRea
   Parameter *param;
 
   PetscCall(PetscBagGetData(user->bag, &param));
-  if (time <= 0.0) {
-    PetscCall(terzaghi_drainage_pressure(dim, time, x, Nc, u, ctx));
-  } else {
+  if (time <= 0.0) PetscCall(terzaghi_drainage_pressure(dim, time, x, Nc, u, ctx));
+  else {
     PetscScalar alpha = param->alpha;                  /* -  */
     PetscScalar K_u   = param->K_u;                    /* Pa */
     PetscScalar M     = param->M;                      /* Pa */
@@ -577,9 +572,8 @@ static PetscErrorCode terzaghi_2d_eps_t(PetscInt dim, PetscReal time, const Pets
   Parameter *param;
 
   PetscCall(PetscBagGetData(user->bag, &param));
-  if (time <= 0.0) {
-    u[0] = 0.0;
-  } else {
+  if (time <= 0.0) u[0] = 0.0;
+  else {
     PetscScalar alpha = param->alpha;                  /* -  */
     PetscScalar K_u   = param->K_u;                    /* Pa */
     PetscScalar M     = param->M;                      /* Pa */
@@ -690,9 +684,7 @@ static PetscErrorCode mandel_drainage_pressure(PetscInt dim, PetscReal time, con
       p += (PetscSinReal(aa) / (aa - PetscSinReal(aa) * PetscCosReal(aa))) * (PetscCosReal((aa * x[0]) / a) - PetscCosReal(aa)) * PetscExpReal(-1.0 * (aa * aa * PetscRealPart(c) * time) / (a * a));
     }
     u[0] = ((2.0 * P_0) / (a * A1)) * p;
-  } else {
-    u[0] = 0.0;
-  }
+  } else u[0] = 0.0;
   return PETSC_SUCCESS;
 }
 
@@ -868,9 +860,8 @@ static PetscErrorCode mandel_2d_p(PetscInt dim, PetscReal time, const PetscReal 
   AppCtx *user = (AppCtx *)ctx;
 
   PetscCall(PetscBagGetData(user->bag, &param));
-  if (time <= 0.0) {
-    PetscCall(mandel_drainage_pressure(dim, time, x, Nc, u, ctx));
-  } else {
+  if (time <= 0.0) PetscCall(mandel_drainage_pressure(dim, time, x, Nc, u, ctx));
+  else {
     PetscInt NITER = user->niter;
 
     PetscScalar alpha = param->alpha;
@@ -1032,9 +1023,7 @@ static PetscErrorCode cryer_drainage_pressure(PetscInt dim, PetscReal time, cons
     PetscScalar B     = alpha * M / K_u; /* -, Cheng (B.12) */
 
     u[0] = P_0 * B;
-  } else {
-    u[0] = 0.0;
-  }
+  } else u[0] = 0.0;
   return PETSC_SUCCESS;
 }
 
@@ -1092,9 +1081,8 @@ static PetscErrorCode cryer_3d_u(PetscInt dim, PetscReal time, const PetscReal x
   Parameter *param;
 
   PetscCall(PetscBagGetData(user->bag, &param));
-  if (time <= 0.0) {
-    PetscCall(cryer_initial_u(dim, time, x, Nc, u, ctx));
-  } else {
+  if (time <= 0.0) PetscCall(cryer_initial_u(dim, time, x, Nc, u, ctx));
+  else {
     PetscScalar alpha = param->alpha;           /* -  */
     PetscScalar K_u   = param->K_u;             /* Pa */
     PetscScalar M     = param->M;               /* Pa */
@@ -1142,9 +1130,8 @@ static PetscErrorCode cryer_3d_eps(PetscInt dim, PetscReal time, const PetscReal
   Parameter *param;
 
   PetscCall(PetscBagGetData(user->bag, &param));
-  if (time <= 0.0) {
-    PetscCall(cryer_initial_eps(dim, time, x, Nc, u, ctx));
-  } else {
+  if (time <= 0.0) PetscCall(cryer_initial_eps(dim, time, x, Nc, u, ctx));
+  else {
     PetscScalar alpha = param->alpha;           /* -  */
     PetscScalar K_u   = param->K_u;             /* Pa */
     PetscScalar M     = param->M;               /* Pa */
@@ -1194,9 +1181,8 @@ static PetscErrorCode cryer_3d_p(PetscInt dim, PetscReal time, const PetscReal x
   Parameter *param;
 
   PetscCall(PetscBagGetData(user->bag, &param));
-  if (time <= 0.0) {
-    PetscCall(cryer_drainage_pressure(dim, time, x, Nc, u, ctx));
-  } else {
+  if (time <= 0.0) PetscCall(cryer_drainage_pressure(dim, time, x, Nc, u, ctx));
+  else {
     PetscScalar alpha = param->alpha;           /* -  */
     PetscScalar K_u   = param->K_u;             /* Pa */
     PetscScalar M     = param->M;               /* Pa */
@@ -1303,16 +1289,9 @@ static void f0_mandel_bd_u(PetscInt dim, PetscInt Nf, PetscInt NfAux,
       y2 = PetscTanReal(a2) - PetscRealPart(A1/A2)*a2;
       am = (a1 + a2)/2.0;
       ym = PetscTanReal(am) - PetscRealPart(A1/A2)*am;
-      if ((ym*y1) > 0)
-      {
-        a1 = am;
-      } else {
-        a2 = am;
-      }
-      if (PetscAbsReal(y2) < EPS)
-      {
-        am = a2;
-      }
+      if ((ym*y1) > 0) a1 = am;
+      else a2 = am;
+      if (PetscAbsReal(y2) < EPS) am = a2;
     }
     zeroArray[i-1] = am;
   }
@@ -1331,11 +1310,8 @@ static void f0_mandel_bd_u(PetscInt dim, PetscInt Nf, PetscInt NfAux,
 
   PetscScalar sigma_zz = -1.0*(F/aL) - ((2.0*F)/aL) * (A2/A1) * A_x + ((2.0*F)/aL) * B_x;
 
-  if (x[1] == ymax) {
-    f0[1] += sigma_zz;
-  } else if (x[1] == ymin) {
-    f0[1] -= sigma_zz;
-  }
+  if (x[1] == ymax) f0[1] += sigma_zz;
+  else if (x[1] == ymin) f0[1] -= sigma_zz;
 }
 #endif
 
@@ -1531,11 +1507,8 @@ static PetscErrorCode mandelZeros(MPI_Comm comm, AppCtx *ctx, Parameter *param)
       y2 = PetscTanReal(a2) - PetscRealPart((1.0 - nu) / (nu_u - nu)) * a2;
       am = (a1 + a2) / 2.0;
       ym = PetscTanReal(am) - PetscRealPart((1.0 - nu) / (nu_u - nu)) * am;
-      if ((ym * y1) > 0) {
-        a1 = am;
-      } else {
-        a2 = am;
-      }
+      if ((ym * y1) > 0) a1 = am;
+      else a2 = am;
       if (PetscAbsReal(y2) < EPS) am = a2;
     }
     ctx->zeroArray[i - 1] = am;
@@ -1983,9 +1956,7 @@ static PetscErrorCode SetInitialConditions(TS ts, Vec u)
     default:
       PetscCall(DMComputeExactSolution(dm, t, u, NULL));
     }
-  } else {
-    PetscCall(DMComputeExactSolution(dm, t, u, NULL));
-  }
+  } else PetscCall(DMComputeExactSolution(dm, t, u, NULL));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

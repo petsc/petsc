@@ -21,9 +21,8 @@ PetscErrorCode MatConvert_Basic(Mat mat, MatType newtype, MatReuse reuse, Mat *n
   if (isSBAIJ == PETSC_FALSE) PetscCall(PetscObjectTypeCompare((PetscObject)mat, MATMPISBAIJ, &isSBAIJ));
   PetscCheck(isSBAIJ == PETSC_FALSE, PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Cannot convert from SBAIJ matrix since cannot obtain entire rows of matrix");
 
-  if (reuse == MAT_REUSE_MATRIX) {
-    M = *newmat;
-  } else {
+  if (reuse == MAT_REUSE_MATRIX) M = *newmat;
+  else {
     PetscInt m, n, lm, ln;
     PetscCall(MatGetSize(mat, &m, &n));
     PetscCall(MatGetLocalSize(mat, &lm, &ln));
@@ -51,10 +50,7 @@ PetscErrorCode MatConvert_Basic(Mat mat, MatType newtype, MatReuse reuse, Mat *n
   PetscCall(MatAssemblyEnd(M, MAT_FINAL_ASSEMBLY));
   if (reuse != MAT_REUSE_MATRIX) PetscCall(MatSetOption(M, MAT_NO_OFF_PROC_ENTRIES, PETSC_FALSE));
 
-  if (reuse == MAT_INPLACE_MATRIX) {
-    PetscCall(MatHeaderReplace(mat, &M));
-  } else {
-    *newmat = M;
-  }
+  if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(mat, &M));
+  else *newmat = M;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

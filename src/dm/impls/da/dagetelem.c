@@ -78,12 +78,10 @@ static PetscErrorCode DMDAGetElements_2D(DM dm, PetscInt *nel, PetscInt *nen, co
         cell[1] = (i - Xs + 1) + (j - Ys) * (Xe - Xs);
         cell[2] = (i - Xs + 1) + (j - Ys + 1) * (Xe - Xs);
         cell[3] = (i - Xs) + (j - Ys + 1) * (Xe - Xs);
-        if (da->elementtype == DMDA_ELEMENT_P1) {
+        if (da->elementtype == DMDA_ELEMENT_P1)
           for (c = 0; c < ns * nn; c++) da->e[cnt++] = cell[split[c]];
-        }
-        if (da->elementtype == DMDA_ELEMENT_Q1) {
+        if (da->elementtype == DMDA_ELEMENT_Q1)
           for (c = 0; c < ns * nn; c++) da->e[cnt++] = cell[c];
-        }
       }
     }
 
@@ -152,12 +150,10 @@ static PetscErrorCode DMDAGetElements_3D(DM dm, PetscInt *nel, PetscInt *nen, co
           cell[5] = (i + 1 - Xs) + (j - Ys) * (Xe - Xs) + (k + 1 - Zs) * (Xe - Xs) * (Ye - Ys);
           cell[6] = (i + 1 - Xs) + (j + 1 - Ys) * (Xe - Xs) + (k + 1 - Zs) * (Xe - Xs) * (Ye - Ys);
           cell[7] = (i - Xs) + (j + 1 - Ys) * (Xe - Xs) + (k + 1 - Zs) * (Xe - Xs) * (Ye - Ys);
-          if (da->elementtype == DMDA_ELEMENT_P1) {
+          if (da->elementtype == DMDA_ELEMENT_P1)
             for (c = 0; c < ns * nn; c++) da->e[cnt++] = cell[split[c]];
-          }
-          if (da->elementtype == DMDA_ELEMENT_Q1) {
+          if (da->elementtype == DMDA_ELEMENT_Q1)
             for (c = 0; c < ns * nn; c++) da->e[cnt++] = cell[c];
-          }
         }
       }
     }
@@ -408,13 +404,10 @@ PetscErrorCode DMDAGetElements(DM dm, PetscInt *nel, PetscInt *nen, const PetscI
     *nel = 0;
     *nen = 0;
     *e   = NULL;
-  } else if (dim == 1) {
-    PetscCall(DMDAGetElements_1D(dm, nel, nen, e));
-  } else if (dim == 2) {
-    PetscCall(DMDAGetElements_2D(dm, nel, nen, e));
-  } else if (dim == 3) {
-    PetscCall(DMDAGetElements_3D(dm, nel, nen, e));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "DMDA dimension not 1, 2, or 3, it is %" PetscInt_FMT, dim);
+  } else if (dim == 1) PetscCall(DMDAGetElements_1D(dm, nel, nen, e));
+  else if (dim == 2) PetscCall(DMDAGetElements_2D(dm, nel, nen, e));
+  else if (dim == 3) PetscCall(DMDAGetElements_3D(dm, nel, nen, e));
+  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "DMDA dimension not 1, 2, or 3, it is %" PetscInt_FMT, dim);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

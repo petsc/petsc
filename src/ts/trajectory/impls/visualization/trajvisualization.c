@@ -34,9 +34,8 @@ static PetscErrorCode TSTrajectorySet_Visualization(TSTrajectory tj, TS ts, Pets
     }
     PetscCall(PetscSNPrintf(filename, sizeof(filename), "Visualization-data/SA-%06" PetscInt_FMT ".bin", stepnum));
     PetscCall(OutputBIN(comm, filename, &viewer));
-    if (tj->transform == NULL) {
-      PetscCall(VecView(X, viewer));
-    } else {
+    if (tj->transform == NULL) PetscCall(VecView(X, viewer));
+    else {
       Vec XX;
       PetscCall((*tj->transform)(tj->transformctx, X, &XX));
       PetscCall(VecView(XX, viewer));
@@ -48,9 +47,8 @@ static PetscErrorCode TSTrajectorySet_Visualization(TSTrajectory tj, TS ts, Pets
   }
   PetscCall(PetscSNPrintf(filename, sizeof(filename), "Visualization-data/SA-%06" PetscInt_FMT ".bin", stepnum));
   PetscCall(OutputBIN(comm, filename, &viewer));
-  if (tj->transform == NULL) {
-    PetscCall(VecView(X, viewer));
-  } else {
+  if (tj->transform == NULL) PetscCall(VecView(X, viewer));
+  else {
     Vec XX;
     PetscCall((*tj->transform)(tj->transformctx, X, &XX));
     PetscCall(VecView(XX, viewer));

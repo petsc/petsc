@@ -42,11 +42,8 @@ PETSC_INTERN PetscErrorCode MatTMatTMultSymbolic_SeqAIJ_SeqDense(Mat A, Mat B, P
   C->product->data    = atb;
   C->product->destroy = MatProductCtxDestroy_SeqDense_MatTransMatMult;
 
-  if (C->product->type == MATPRODUCT_AtB) {
-    C->ops->transposematmultnumeric = MatTMatTMultNumeric_SeqAIJ_SeqDense;
-  } else {
-    C->ops->mattransposemultnumeric = MatTMatTMultNumeric_SeqAIJ_SeqDense;
-  }
+  if (C->product->type == MATPRODUCT_AtB) C->ops->transposematmultnumeric = MatTMatTMultNumeric_SeqAIJ_SeqDense;
+  else C->ops->mattransposemultnumeric = MatTMatTMultNumeric_SeqAIJ_SeqDense;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -102,9 +99,8 @@ static PetscErrorCode MatTMatTMultNumeric_SeqAIJ_SeqDense(Mat A, Mat B, Mat C)
     const PetscScalar *btarray;
     PetscScalar       *ctarray;
 
-    if (blda == B->rmap->n) {
-      PetscCall(VecPlaceArray(ct, Barray));
-    } else {
+    if (blda == B->rmap->n) PetscCall(VecPlaceArray(ct, Barray));
+    else {
       PetscInt bn = B->cmap->n;
       PetscInt bm = B->rmap->n;
 

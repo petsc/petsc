@@ -351,9 +351,7 @@ static PetscErrorCode ISView_General_HDF5(IS is, PetscViewer viewer)
     if (bs >= 1) {
       if (chunkDims[dim - 2] > (hsize_t)PetscSqrtReal((PetscReal)(PETSC_HDF5_MAX_CHUNKSIZE / 64))) chunkDims[dim - 2] = (hsize_t)PetscSqrtReal((PetscReal)(PETSC_HDF5_MAX_CHUNKSIZE / 64));
       if (chunkDims[dim - 1] > (hsize_t)PetscSqrtReal((PetscReal)(PETSC_HDF5_MAX_CHUNKSIZE / 64))) chunkDims[dim - 1] = (hsize_t)PetscSqrtReal((PetscReal)(PETSC_HDF5_MAX_CHUNKSIZE / 64));
-    } else {
-      chunkDims[dim - 1] = PETSC_HDF5_MAX_CHUNKSIZE / 64;
-    }
+    } else chunkDims[dim - 1] = PETSC_HDF5_MAX_CHUNKSIZE / 64;
   }
   PetscCallHDF5Return(filespace, H5Screate_simple, (int)dim, dims, maxDims);
 
@@ -386,12 +384,8 @@ static PetscErrorCode ISView_General_HDF5(IS is, PetscViewer viewer)
     count[dim] = bs;
     ++dim;
   }
-  if (n > 0 || H5_VERSION_GE(1, 10, 0)) {
-    PetscCallHDF5Return(memspace, H5Screate_simple, (int)dim, count, NULL);
-  } else {
-    /* Can't create dataspace with zero for any dimension, so create null dataspace. */
-    PetscCallHDF5Return(memspace, H5Screate, H5S_NULL);
-  }
+  if (n > 0 || H5_VERSION_GE(1, 10, 0)) PetscCallHDF5Return(memspace, H5Screate_simple, (int)dim, count, NULL);
+  else PetscCallHDF5Return(memspace, H5Screate, H5S_NULL); // Can't create dataspace with zero for any dimension, so create null dataspace.
 
   /* Select hyperslab in the file */
   PetscCall(PetscLayoutGetRange(is->map, &low, NULL));
@@ -511,9 +505,8 @@ static PetscErrorCode ISView_General(IS is, PetscViewer viewer)
     }
     PetscCall(PetscViewerFlush(viewer));
     PetscCall(PetscViewerASCIIPopSynchronized(viewer));
-  } else if (isbinary == PETSC_TRUE) {
-    PetscCall(ISView_Binary(is, viewer));
-  } else if (ishdf5 == PETSC_TRUE) {
+  } else if (isbinary == PETSC_TRUE) PetscCall(ISView_Binary(is, viewer));
+  else if (ishdf5 == PETSC_TRUE) {
 #if PetscDefined(HAVE_HDF5)
     PetscBool vcompress;
 
@@ -546,11 +539,8 @@ static PetscErrorCode ISSortRemoveDups_General(IS is)
   PetscFunctionBegin;
   PetscCall(PetscLayoutGetLocalSize(is->map, &n));
   PetscCall(ISGetInfo(is, IS_SORTED, IS_LOCAL, PETSC_TRUE, &sorted));
-  if (sorted == PETSC_TRUE) {
-    PetscCall(PetscSortedRemoveDupsInt(&n, sub->idx));
-  } else {
-    PetscCall(PetscSortRemoveDupsInt(&n, sub->idx));
-  }
+  if (sorted == PETSC_TRUE) PetscCall(PetscSortedRemoveDupsInt(&n, sub->idx));
+  else PetscCall(PetscSortRemoveDupsInt(&n, sub->idx));
   PetscCall(PetscLayoutCreateFromSizes(PetscObjectComm((PetscObject)is), n, PETSC_DECIDE, is->map->bs, &map));
   PetscCall(PetscLayoutDestroy(&is->map));
   is->map = map;

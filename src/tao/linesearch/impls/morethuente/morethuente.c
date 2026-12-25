@@ -150,9 +150,7 @@ static PetscErrorCode TaoLineSearchApply_MT(TaoLineSearch ls, Vec x, PetscReal *
         PetscCall(VecDot(g, x, &dg));
         PetscCall(VecDot(g, mt->work, &dg2));
         dg = (dg2 - dg) / ls->step;
-      } else {
-        PetscCall(VecDot(g, s, &dg));
-      }
+      } else PetscCall(VecDot(g, s, &dg));
     }
     PetscCall(VecLockReadPop(x));
 
@@ -474,11 +472,8 @@ static PetscErrorCode Tao_mcstep(TaoLineSearch ls, PetscReal *stx, PetscReal *fx
       r    = p / q;
       stpc = *stp + r * (*sty - *stp);
       stpf = stpc;
-    } else if (*stp > *stx) {
-      stpf = ls->stepmax;
-    } else {
-      stpf = ls->stepmin;
-    }
+    } else if (*stp > *stx) stpf = ls->stepmax;
+    else stpf = ls->stepmin;
   }
 
   /* Update the interval of uncertainty.  This update does not

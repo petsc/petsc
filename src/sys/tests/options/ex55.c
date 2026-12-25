@@ -7,13 +7,9 @@ PetscErrorCode PetscOptionsMonitorCustom(const char name[], const char value[], 
   PetscViewer viewer = (PetscViewer)ctx;
 
   PetscFunctionBegin;
-  if (value == NULL) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "* Removing option: %s\n", name));
-  } else if (!value[0]) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "* Setting option: %s (no value)\n", name));
-  } else {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "* Setting option: %s = %s\n", name, value));
-  }
+  if (value == NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "* Removing option: %s\n", name));
+  else if (!value[0]) PetscCall(PetscViewerASCIIPrintf(viewer, "* Setting option: %s (no value)\n", name));
+  else PetscCall(PetscViewerASCIIPrintf(viewer, "* Setting option: %s = %s\n", name, value));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

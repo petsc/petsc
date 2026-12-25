@@ -199,17 +199,11 @@ PetscErrorCode TaoSolve(Tao tao)
 
     PetscCall(PetscViewerASCIIAddTab(viewer, ((PetscObject)tao)->tablevel));
     if (tao->reason > 0) {
-      if (((PetscObject)tao)->prefix != NULL) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "TAO %s solve converged due to %s iterations %" PetscInt_FMT "\n", ((PetscObject)tao)->prefix, TaoConvergedReasons[tao->reason], tao->niter));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "TAO solve converged due to %s iterations %" PetscInt_FMT "\n", TaoConvergedReasons[tao->reason], tao->niter));
-      }
+      if (((PetscObject)tao)->prefix != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "TAO %s solve converged due to %s iterations %" PetscInt_FMT "\n", ((PetscObject)tao)->prefix, TaoConvergedReasons[tao->reason], tao->niter));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "TAO solve converged due to %s iterations %" PetscInt_FMT "\n", TaoConvergedReasons[tao->reason], tao->niter));
     } else {
-      if (((PetscObject)tao)->prefix != NULL) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "TAO %s solve did not converge due to %s iteration %" PetscInt_FMT "\n", ((PetscObject)tao)->prefix, TaoConvergedReasons[tao->reason], tao->niter));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "TAO solve did not converge due to %s iteration %" PetscInt_FMT "\n", TaoConvergedReasons[tao->reason], tao->niter));
-      }
+      if (((PetscObject)tao)->prefix != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "TAO %s solve did not converge due to %s iteration %" PetscInt_FMT "\n", ((PetscObject)tao)->prefix, TaoConvergedReasons[tao->reason], tao->niter));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "TAO solve did not converge due to %s iteration %" PetscInt_FMT "\n", TaoConvergedReasons[tao->reason], tao->niter));
     }
     PetscCall(PetscViewerASCIISubtractTab(viewer, ((PetscObject)tao)->tablevel));
   }
@@ -616,9 +610,7 @@ PetscErrorCode TaoSetFromOptions(Tao tao)
       PetscCall(TaoTermCreateHessianMFFD(tao->objective_term.term, &H));
       PetscCall(TaoSetHessian(tao, H, H, TaoDefaultComputeHessianMFFD, NULL));
       PetscCall(MatDestroy(&H));
-    } else {
-      PetscCall(PetscInfo(tao, "-tao_mf_hessian only works when Tao has a single TAOTERMCALLBACK term. Ignoring.\n"));
-    }
+    } else PetscCall(PetscInfo(tao, "-tao_mf_hessian only works when Tao has a single TAOTERMCALLBACK term. Ignoring.\n"));
   }
   PetscCall(PetscOptionsBool("-tao_recycle_history", "enable recycling/re-using information from the previous TaoSolve() call for some algorithms", "TaoSetRecycleHistory", flg, &flg, &found));
   if (found == PETSC_TRUE) PetscCall(TaoSetRecycleHistory(tao, flg));
@@ -857,9 +849,8 @@ PetscErrorCode TaoView(Tao tao, PetscViewer viewer)
         PetscCall(PetscViewerASCIIPrintf(viewer, " %d\n", tao->reason));
         break;
       }
-    } else if (tao->reason == TAO_CONTINUE_ITERATING) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "Solver never run\n"));
-    } else {
+    } else if (tao->reason == TAO_CONTINUE_ITERATING) PetscCall(PetscViewerASCIIPrintf(viewer, "Solver never run\n"));
+    else {
       PetscCall(PetscViewerASCIIPrintf(viewer, "Solver failed: "));
       switch (tao->reason) {
       case TAO_DIVERGED_MAXITS:
@@ -1001,23 +992,20 @@ PetscErrorCode TaoSetTolerances(Tao tao, PetscReal gatol, PetscReal grtol, Petsc
   PetscValidLogicalCollectiveReal(tao, grtol, 3);
   PetscValidLogicalCollectiveReal(tao, gttol, 4);
 
-  if (gatol == (PetscReal)PETSC_DETERMINE) {
-    tao->gatol = tao->default_gatol;
-  } else if (gatol != (PetscReal)PETSC_CURRENT) {
+  if (gatol == (PetscReal)PETSC_DETERMINE) tao->gatol = tao->default_gatol;
+  else if (gatol != (PetscReal)PETSC_CURRENT) {
     PetscCheck(gatol >= 0, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_OUTOFRANGE, "Negative gatol not allowed");
     tao->gatol = gatol;
   }
 
-  if (grtol == (PetscReal)PETSC_DETERMINE) {
-    tao->grtol = tao->default_grtol;
-  } else if (grtol != (PetscReal)PETSC_CURRENT) {
+  if (grtol == (PetscReal)PETSC_DETERMINE) tao->grtol = tao->default_grtol;
+  else if (grtol != (PetscReal)PETSC_CURRENT) {
     PetscCheck(grtol >= 0, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_OUTOFRANGE, "Negative grtol not allowed");
     tao->grtol = grtol;
   }
 
-  if (gttol == (PetscReal)PETSC_DETERMINE) {
-    tao->gttol = tao->default_gttol;
-  } else if (gttol != (PetscReal)PETSC_CURRENT) {
+  if (gttol == (PetscReal)PETSC_DETERMINE) tao->gttol = tao->default_gttol;
+  else if (gttol != (PetscReal)PETSC_CURRENT) {
     PetscCheck(gttol >= 0, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_OUTOFRANGE, "Negative gttol not allowed");
     tao->gttol = gttol;
   }
@@ -1057,16 +1045,14 @@ PetscErrorCode TaoSetConstraintTolerances(Tao tao, PetscReal catol, PetscReal cr
   PetscValidLogicalCollectiveReal(tao, catol, 2);
   PetscValidLogicalCollectiveReal(tao, crtol, 3);
 
-  if (catol == (PetscReal)PETSC_DETERMINE) {
-    tao->catol = tao->default_catol;
-  } else if (catol != (PetscReal)PETSC_CURRENT) {
+  if (catol == (PetscReal)PETSC_DETERMINE) tao->catol = tao->default_catol;
+  else if (catol != (PetscReal)PETSC_CURRENT) {
     PetscCheck(catol >= 0, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_OUTOFRANGE, "Negative catol not allowed");
     tao->catol = catol;
   }
 
-  if (crtol == (PetscReal)PETSC_DETERMINE) {
-    tao->crtol = tao->default_crtol;
-  } else if (crtol != (PetscReal)PETSC_CURRENT) {
+  if (crtol == (PetscReal)PETSC_DETERMINE) tao->crtol = tao->default_crtol;
+  else if (crtol != (PetscReal)PETSC_CURRENT) {
     PetscCheck(crtol >= 0, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_OUTOFRANGE, "Negative crtol not allowed");
     tao->crtol = crtol;
   }
@@ -1178,11 +1164,9 @@ PetscErrorCode TaoSetMaximumFunctionEvaluations(Tao tao, PetscInt nfcn)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
   PetscValidLogicalCollectiveInt(tao, nfcn, 2);
-  if (nfcn == PETSC_DETERMINE) {
-    tao->max_funcs = tao->default_max_funcs;
-  } else if (nfcn == PETSC_UNLIMITED || nfcn < 0) {
-    tao->max_funcs = PETSC_UNLIMITED;
-  } else {
+  if (nfcn == PETSC_DETERMINE) tao->max_funcs = tao->default_max_funcs;
+  else if (nfcn == PETSC_UNLIMITED || nfcn < 0) tao->max_funcs = PETSC_UNLIMITED;
+  else {
     PetscCheck(nfcn >= 0, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_OUTOFRANGE, "Maximum number of function evaluations  must be positive");
     tao->max_funcs = nfcn;
   }
@@ -1264,11 +1248,9 @@ PetscErrorCode TaoSetMaximumIterations(Tao tao, PetscInt maxits)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
   PetscValidLogicalCollectiveInt(tao, maxits, 2);
-  if (maxits == PETSC_DETERMINE) {
-    tao->max_it = tao->default_max_it;
-  } else if (maxits == PETSC_UNLIMITED) {
-    tao->max_it = PETSC_INT_MAX;
-  } else {
+  if (maxits == PETSC_DETERMINE) tao->max_it = tao->default_max_it;
+  else if (maxits == PETSC_UNLIMITED) tao->max_it = PETSC_INT_MAX;
+  else {
     PetscCheck(maxits > 0, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_OUTOFRANGE, "Maximum number of iterations must be positive");
     tao->max_it = maxits;
   }
@@ -1323,9 +1305,8 @@ PetscErrorCode TaoSetInitialTrustRegionRadius(Tao tao, PetscReal radius)
   PetscFunctionBegin;
   PetscValidHeaderSpecific(tao, TAO_CLASSID, 1);
   PetscValidLogicalCollectiveReal(tao, radius, 2);
-  if (radius == PETSC_DETERMINE) {
-    tao->trust0 = tao->default_trust0;
-  } else {
+  if (radius == PETSC_DETERMINE) tao->trust0 = tao->default_trust0;
+  else {
     PetscCheck(radius > 0, PetscObjectComm((PetscObject)tao), PETSC_ERR_ARG_OUTOFRANGE, "Radius must be positive");
     tao->trust0 = radius;
   }
@@ -1768,11 +1749,8 @@ PetscErrorCode TaoMonitorDefault(Tao tao, PetscViewerAndFormat *vf)
     }
     PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " TAO,", tao->niter));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Function value: %g,", (double)tao->fc));
-    if (tao->residual >= PETSC_INFINITY) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual: infinity \n"));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual: %g \n", (double)tao->residual));
-    }
+    if (tao->residual >= PETSC_INFINITY) PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual: infinity \n"));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual: %g \n", (double)tao->residual));
     PetscCall(PetscViewerASCIISetTab(viewer, tabs));
   }
   PetscCall(PetscViewerPopFormat(viewer));
@@ -1822,11 +1800,8 @@ PetscErrorCode TaoMonitorGlobalization(Tao tao, PetscViewerAndFormat *vf)
     }
     PetscCall(PetscViewerASCIIPrintf(viewer, "%3" PetscInt_FMT " TAO,", tao->niter));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Function value: %g,", (double)tao->fc));
-    if (tao->residual >= PETSC_INFINITY) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual: Inf,"));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual: %g,", (double)tao->residual));
-    }
+    if (tao->residual >= PETSC_INFINITY) PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual: Inf,"));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "  Residual: %g,", (double)tao->residual));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  Step: %g,  Trust: %g\n", (double)tao->step, (double)tao->trust));
     PetscCall(PetscViewerASCIISetTab(viewer, tabs));
   }
@@ -2141,9 +2116,7 @@ PetscErrorCode TaoDefaultConvergenceTest(Tao tao, void *dummy)
   } else if (niter >= tao->max_it) {
     PetscCall(PetscInfo(tao, "Exceeded maximum number of iterations: %" PetscInt_FMT " > %" PetscInt_FMT "\n", niter, tao->max_it));
     reason = TAO_DIVERGED_MAXITS;
-  } else {
-    reason = TAO_CONTINUE_ITERATING;
-  }
+  } else reason = TAO_CONTINUE_ITERATING;
   tao->reason = reason;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2974,9 +2947,7 @@ PetscErrorCode TaoGradientNorm(Tao tao, Vec gradient, NormType type, PetscReal *
     PetscCall(MatMult(tao->gradient_norm, gradient, tao->gradient_norm_tmp));
     PetscCall(VecDot(gradient, tao->gradient_norm_tmp, &gnorms));
     *gnorm = PetscRealPart(PetscSqrtScalar(gnorms));
-  } else {
-    PetscCall(VecNorm(gradient, type, gnorm));
-  }
+  } else PetscCall(VecNorm(gradient, type, gnorm));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

@@ -466,11 +466,8 @@ static PetscErrorCode TSAdjointStep_Theta(TS ts)
 
   /* Build LHS for first-order adjoint */
   th->shift = 1. / (th->Theta * adjoint_time_step);
-  if (th->endpoint == PETSC_TRUE) {
-    PetscCall(TSComputeSNESJacobian(ts, ts->vec_sol, J, Jpre));
-  } else {
-    PetscCall(TSComputeSNESJacobian(ts, th->X, J, Jpre));
-  }
+  if (th->endpoint == PETSC_TRUE) PetscCall(TSComputeSNESJacobian(ts, ts->vec_sol, J, Jpre));
+  else PetscCall(TSComputeSNESJacobian(ts, th->X, J, Jpre));
   PetscCall(KSPSetOperators(ksp, J, Jpre));
 
   /* Solve stage equation LHS*lambda_s = RHS for first-order adjoint */
@@ -786,11 +783,8 @@ static PetscErrorCode TSForwardStep_Theta(TS ts)
 
   /* Build LHS */
   th->shift = previous_shift; /* recover the previous shift used in TSStep_Theta() */
-  if (th->endpoint == PETSC_TRUE) {
-    PetscCall(TSComputeIJacobian(ts, th->stage_time, ts->vec_sol, th->Xdot, th->shift, J, Jpre, PETSC_FALSE));
-  } else {
-    PetscCall(TSComputeIJacobian(ts, th->stage_time, th->X, th->Xdot, th->shift, J, Jpre, PETSC_FALSE));
-  }
+  if (th->endpoint == PETSC_TRUE) PetscCall(TSComputeIJacobian(ts, th->stage_time, ts->vec_sol, th->Xdot, th->shift, J, Jpre, PETSC_FALSE));
+  else PetscCall(TSComputeIJacobian(ts, th->stage_time, th->X, th->Xdot, th->shift, J, Jpre, PETSC_FALSE));
   PetscCall(KSPSetOperators(ksp, J, Jpre));
 
   /*
@@ -819,9 +813,7 @@ static PetscErrorCode TSForwardStep_Theta(TS ts)
       PetscCall(KSPSolve(ksp, VecDeltaFwdSensipCol, ts->vec_sensip_col));
       PetscCall(VecResetArray(ts->vec_sensip_col));
       PetscCall(MatDenseRestoreColumn(ts->mat_sensip, &xarr));
-    } else {
-      PetscCall(KSPSolve(ksp, VecDeltaFwdSensipCol, VecDeltaFwdSensipCol));
-    }
+    } else PetscCall(KSPSolve(ksp, VecDeltaFwdSensipCol, VecDeltaFwdSensipCol));
     PetscCall(KSPGetConvergedReason(ksp, &kspreason));
     if (kspreason < 0) {
       ts->reason = TSFORWARD_DIVERGED_LINEAR_SOLVE;
@@ -851,9 +843,7 @@ static PetscErrorCode TSForwardStep_Theta(TS ts)
       PetscCall(MatAXPY(th->MatIntegralSensipTemp, 1, quadJp, SAME_NONZERO_PATTERN));
       PetscCall(MatAXPY(quadts->mat_sensip, th->time_step0 * th->Theta, th->MatIntegralSensipTemp, SAME_NONZERO_PATTERN));
     }
-  } else {
-    if (th->endpoint == PETSC_FALSE) PetscCall(MatAXPY(ts->mat_sensip, 1. / th->Theta, MatDeltaFwdSensip, SAME_NONZERO_PATTERN));
-  }
+  } else if (th->endpoint == PETSC_FALSE) PetscCall(MatAXPY(ts->mat_sensip, 1. / th->Theta, MatDeltaFwdSensip, SAME_NONZERO_PATTERN));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -867,9 +857,8 @@ static PetscErrorCode TSForwardGetStages_Theta(TS ts, PetscInt *ns, Mat *stagese
     else *ns = 2;                                                 /* endpoint form */
   }
   if (stagesensip != NULL) {
-    if (th->endpoint == PETSC_FALSE && th->Theta != 1.0) {
-      th->MatFwdStages[0] = th->MatDeltaFwdSensip;
-    } else {
+    if (th->endpoint == PETSC_FALSE && th->Theta != 1.0) th->MatFwdStages[0] = th->MatDeltaFwdSensip;
+    else {
       th->MatFwdStages[0] = th->MatFwdSensip0;
       th->MatFwdStages[1] = ts->mat_sensip; /* stiffly accurate */
     }
@@ -1161,9 +1150,8 @@ static PetscErrorCode TSGetStages_Theta(TS ts, PetscInt *ns, Vec *Y[])
     else *ns = 2;                                                 /* endpoint form */
   }
   if (Y != NULL) {
-    if (th->endpoint == PETSC_FALSE && th->Theta != 1.0) {
-      th->Stages[0] = th->X;
-    } else {
+    if (th->endpoint == PETSC_FALSE && th->Theta != 1.0) th->Stages[0] = th->X;
+    else {
       th->Stages[0] = th->X0;
       th->Stages[1] = ts->vec_sol; /* stiffly accurate */
     }

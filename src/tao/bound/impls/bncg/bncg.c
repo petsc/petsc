@@ -482,9 +482,8 @@ PETSC_INTERN PetscErrorCode TaoBNCGStepDirectionUpdate(Tao tao, PetscReal gnorm2
    This same issue is found when considering dot products of the form g_{k+1}^T y_k. */
 
   /* Compute CG step direction */
-  if (cg_restart == PETSC_TRUE) {
-    PetscCall(TaoBNCGResetUpdate(tao, gnorm2));
-  } else if (pcgd_fallback == PETSC_TRUE) {
+  if (cg_restart == PETSC_TRUE) PetscCall(TaoBNCGResetUpdate(tao, gnorm2));
+  else if (pcgd_fallback == PETSC_TRUE) {
     /* Just like preconditioned CG */
     PetscCall(MatSolve(cg->B, tao->gradient, cg->g_work));
     PetscCall(VecAXPBY(tao->stepdirection, -1.0, 0.0, cg->g_work));
@@ -610,9 +609,8 @@ PETSC_INTERN PetscErrorCode TaoBNCGStepDirectionUpdate(Tao tao, PetscReal gnorm2
       snorm   = dnorm * step;
       cg->yts = step * dk_yk;
       if (cg->use_dynamic_restart == PETSC_TRUE) PetscCall(TaoBNCGCheckDynamicRestart(tao, step, gd, gd_old, &cg->dynamic_restart, fold));
-      if (cg->dynamic_restart == PETSC_TRUE) {
-        PetscCall(TaoBNCGResetUpdate(tao, gnorm2));
-      } else {
+      if (cg->dynamic_restart == PETSC_TRUE) PetscCall(TaoBNCGResetUpdate(tao, gnorm2));
+      else {
         if (cg->diag_scaling == PETSC_FALSE) {
           PetscCall(VecDot(cg->yk, tao->gradient, &gkp1_yk));
           PetscCall(TaoBNCGComputeScalarScaling(ynorm2, cg->yts, snorm * snorm, &tau_k, cg->alpha));
@@ -700,9 +698,8 @@ PETSC_INTERN PetscErrorCode TaoBNCGStepDirectionUpdate(Tao tao, PetscReal gnorm2
       snorm   = step * dnorm;
       cg->yts = dk_yk * step;
       if (cg->use_dynamic_restart == PETSC_TRUE) PetscCall(TaoBNCGCheckDynamicRestart(tao, step, gd, gd_old, &cg->dynamic_restart, fold));
-      if (cg->dynamic_restart == PETSC_TRUE) {
-        PetscCall(TaoBNCGResetUpdate(tao, gnorm2));
-      } else {
+      if (cg->dynamic_restart == PETSC_TRUE) PetscCall(TaoBNCGResetUpdate(tao, gnorm2));
+      else {
         if (cg->diag_scaling == PETSC_FALSE) {
           PetscCall(VecDot(cg->yk, tao->gradient, &gkp1_yk));
           PetscCall(TaoBNCGComputeScalarScaling(ynorm2, cg->yts, snorm * snorm, &tau_k, cg->alpha));

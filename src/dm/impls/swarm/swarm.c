@@ -1736,9 +1736,8 @@ PetscErrorCode DMSwarmAddCellDM(DM sw, DMSwarmCellDM celldm)
   PetscCall(DMGetDimension(sw, &dim));
   for (PetscInt f = 0; f < celldm->Nfc; ++f) {
     PetscCall(DMSwarmDataFieldStringInList(celldm->coordFields[f], swarm->db->nfields, (const DMSwarmDataField *)swarm->db->field, &flg));
-    if (flg == PETSC_FALSE) {
-      PetscCall(DMSwarmRegisterPetscDatatypeField(sw, celldm->coordFields[f], dim, PETSC_REAL));
-    } else {
+    if (flg == PETSC_FALSE) PetscCall(DMSwarmRegisterPetscDatatypeField(sw, celldm->coordFields[f], dim, PETSC_REAL));
+    else {
       PetscDataType dt;
       PetscInt      bs;
 

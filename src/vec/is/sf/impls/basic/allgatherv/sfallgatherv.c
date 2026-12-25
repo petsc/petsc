@@ -206,9 +206,7 @@ PETSC_INTERN PetscErrorCode PetscSFReduceEnd_Allgatherv(PetscSF sf, MPI_Datatype
      */
     PetscCall(PetscSFLinkGetInUse(sf, unit, rootdata, leafdata, PETSC_OWN_POINTER, &link));
     PetscCall(PetscSFLinkReclaim(sf, &link));
-  } else {
-    PetscCall(PetscSFReduceEnd_Basic(sf, unit, leafdata, rootdata, op));
-  }
+  } else PetscCall(PetscSFReduceEnd_Basic(sf, unit, leafdata, rootdata, op));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

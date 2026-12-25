@@ -166,11 +166,8 @@ int main(int argc, char *argv[])
     PetscCall(DMStagGetGlobalSizes(ctx.dm_velocity, &N[0], &N[1], &N[2]));
     dx = (ctx.xmax - ctx.xmin) / N[0];
     Vp = PetscSqrtScalar((ctx.lambda + 2 * ctx.mu) / ctx.rho);
-    if (ctx.dim == 2) {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Using a %" PetscInt_FMT " x %" PetscInt_FMT " mesh\n", N[0], N[1]));
-    } else if (ctx.dim == 3) {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Using a %" PetscInt_FMT " x %" PetscInt_FMT " x %" PetscInt_FMT " mesh\n", N[0], N[1], N[2]));
-    }
+    if (ctx.dim == 2) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Using a %" PetscInt_FMT " x %" PetscInt_FMT " mesh\n", N[0], N[1]));
+    else if (ctx.dim == 3) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Using a %" PetscInt_FMT " x %" PetscInt_FMT " x %" PetscInt_FMT " mesh\n", N[0], N[1], N[2]));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "dx: %g\n", (double)PetscRealPart(dx)));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "dt: %g\n", (double)ctx.dt));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD, "P-wave velocity: %g\n", (double)PetscRealPart(PetscSqrtScalar((ctx.lambda + 2 * ctx.mu) / ctx.rho))));
@@ -548,11 +545,9 @@ static PetscErrorCode UpdateVelocity_3d(const Ctx *ctx, Vec velocity, Vec stress
 static PetscErrorCode UpdateVelocity(const Ctx *ctx, Vec velocity, Vec stress, Vec buoyancy)
 {
   PetscFunctionBeginUser;
-  if (ctx->dim == 2) {
-    PetscCall(UpdateVelocity_2d(ctx, velocity, stress, buoyancy));
-  } else if (ctx->dim == 3) {
-    PetscCall(UpdateVelocity_3d(ctx, velocity, stress, buoyancy));
-  } else SETERRQ(PetscObjectComm((PetscObject)ctx->dm_velocity), PETSC_ERR_SUP, "Unsupported dim %" PetscInt_FMT, ctx->dim);
+  if (ctx->dim == 2) PetscCall(UpdateVelocity_2d(ctx, velocity, stress, buoyancy));
+  else if (ctx->dim == 3) PetscCall(UpdateVelocity_3d(ctx, velocity, stress, buoyancy));
+  else SETERRQ(PetscObjectComm((PetscObject)ctx->dm_velocity), PETSC_ERR_SUP, "Unsupported dim %" PetscInt_FMT, ctx->dim);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -760,11 +755,8 @@ static PetscErrorCode UpdateStress_3d(const Ctx *ctx, Vec velocity, Vec stress, 
 static PetscErrorCode UpdateStress(const Ctx *ctx, Vec velocity, Vec stress, Vec lame)
 {
   PetscFunctionBeginUser;
-  if (ctx->dim == 2) {
-    PetscCall(UpdateStress_2d(ctx, velocity, stress, lame));
-  } else if (ctx->dim == 3) {
-    PetscCall(UpdateStress_3d(ctx, velocity, stress, lame));
-  }
+  if (ctx->dim == 2) PetscCall(UpdateStress_2d(ctx, velocity, stress, lame));
+  else if (ctx->dim == 3) PetscCall(UpdateStress_3d(ctx, velocity, stress, lame));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -824,11 +816,9 @@ static PetscErrorCode DumpVelocity(const Ctx *ctx, Vec velocity, PetscInt timest
   PetscInt ex, ey, ez, startx, starty, startz, nx, ny, nz;
 
   PetscFunctionBeginUser;
-  if (ctx->dim == 2) {
-    PetscCall(DMStagCreateCompatibleDMStag(ctx->dm_velocity, 0, 0, 2, 0, &dmVelAvg)); /* 2 dof per element */
-  } else if (ctx->dim == 3) {
-    PetscCall(DMStagCreateCompatibleDMStag(ctx->dm_velocity, 0, 0, 0, 3, &dmVelAvg)); /* 3 dof per element */
-  } else SETERRQ(PetscObjectComm((PetscObject)ctx->dm_velocity), PETSC_ERR_SUP, "Unsupported dim %" PetscInt_FMT, ctx->dim);
+  if (ctx->dim == 2) PetscCall(DMStagCreateCompatibleDMStag(ctx->dm_velocity, 0, 0, 2, 0, &dmVelAvg));      /* 2 dof per element */
+  else if (ctx->dim == 3) PetscCall(DMStagCreateCompatibleDMStag(ctx->dm_velocity, 0, 0, 0, 3, &dmVelAvg)); /* 3 dof per element */
+  else SETERRQ(PetscObjectComm((PetscObject)ctx->dm_velocity), PETSC_ERR_SUP, "Unsupported dim %" PetscInt_FMT, ctx->dim);
   PetscCall(DMSetUp(dmVelAvg));
   PetscCall(DMStagSetUniformCoordinatesProduct(dmVelAvg, ctx->xmin, ctx->xmax, ctx->ymin, ctx->ymax, ctx->zmin, ctx->zmax));
   PetscCall(DMCreateGlobalVector(dmVelAvg, &velAvg));

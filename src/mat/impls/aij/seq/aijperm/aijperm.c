@@ -329,9 +329,9 @@ static PetscErrorCode MatMult_SeqAIJPERM(Mat A, Vec xx, Vec yy)
 
     /* Handle the special cases where the number of nonzeros per row
      * in the group is either 0 or 1. */
-    if (nz == 0) {
+    if (nz == 0)
       for (i = jstart; i <= jend; i++) y[iperm[i]] = 0.0;
-    } else if (nz == 1) {
+    else if (nz == 1) {
       for (i = jstart; i <= jend; i++) {
         iold    = iperm[i];
         ipos    = ai[iold];
@@ -392,9 +392,7 @@ static PetscErrorCode MatMult_SeqAIJPERM(Mat A, Vec xx, Vec yy)
             } else if ((nz & 0x07) == 2) {
               yp[i] += aa[ipos] * x[aj[ipos]];
               yp[i] += aa[ipos + 1] * x[aj[ipos + 1]];
-            } else if ((nz & 0x07) == 1) {
-              yp[i] += aa[ipos] * x[aj[ipos]];
-            }
+            } else if ((nz & 0x07) == 1) yp[i] += aa[ipos] * x[aj[ipos]];
             yp[i] += _mm512_reduce_add_pd(vec_y);
 #else
             for (j = 0; j < nz; j++) {

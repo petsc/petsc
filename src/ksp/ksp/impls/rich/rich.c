@@ -52,19 +52,15 @@ static PetscErrorCode KSPSolve_Richardson(KSP ksp)
   if (ksp->guess_zero == PETSC_FALSE) { /*   r <- b - A x     */
     PetscCall(KSP_MatMult(ksp, Amat, x, r));
     PetscCall(VecAYPX(r, -1.0, b));
-  } else {
-    PetscCall(VecCopy(b, r));
-  }
+  } else PetscCall(VecCopy(b, r));
 
   ksp->its = 0;
   if (richardsonP->selfscale == PETSC_TRUE) {
     PetscCall(KSP_PCApply(ksp, r, z)); /*   z <- B r          */
     for (i = 0; i < maxit; i++) {
-      if (ksp->normtype == KSP_NORM_UNPRECONDITIONED) {
-        PetscCall(VecNorm(r, NORM_2, &rnorm)); /*   rnorm <- r'*r     */
-      } else if (ksp->normtype == KSP_NORM_PRECONDITIONED) {
-        PetscCall(VecNorm(z, NORM_2, &rnorm)); /*   rnorm <- z'*z     */
-      } else rnorm = 0.0;
+      if (ksp->normtype == KSP_NORM_UNPRECONDITIONED) PetscCall(VecNorm(r, NORM_2, &rnorm));    /*   rnorm <- r'*r     */
+      else if (ksp->normtype == KSP_NORM_PRECONDITIONED) PetscCall(VecNorm(z, NORM_2, &rnorm)); /*   rnorm <- z'*z     */
+      else rnorm = 0.0;
 
       KSPCheckNorm(ksp, rnorm);
       ksp->rnorm = rnorm;
@@ -83,9 +79,8 @@ static PetscErrorCode KSPSolve_Richardson(KSP ksp)
     }
   } else {
     for (i = 0; i < maxit; i++) {
-      if (ksp->normtype == KSP_NORM_UNPRECONDITIONED) {
-        PetscCall(VecNorm(r, NORM_2, &rnorm)); /*   rnorm <- r'*r     */
-      } else if (ksp->normtype == KSP_NORM_PRECONDITIONED) {
+      if (ksp->normtype == KSP_NORM_UNPRECONDITIONED) PetscCall(VecNorm(r, NORM_2, &rnorm)); /*   rnorm <- r'*r     */
+      else if (ksp->normtype == KSP_NORM_PRECONDITIONED) {
         PetscCall(KSP_PCApply(ksp, r, z));     /*   z <- B r          */
         PetscCall(VecNorm(z, NORM_2, &rnorm)); /*   rnorm <- z'*z     */
       } else rnorm = 0.0;
@@ -106,9 +101,8 @@ static PetscErrorCode KSPSolve_Richardson(KSP ksp)
     }
   }
   if (!ksp->reason) {
-    if (ksp->normtype == KSP_NORM_UNPRECONDITIONED) {
-      PetscCall(VecNorm(r, NORM_2, &rnorm)); /*   rnorm <- r'*r     */
-    } else if (ksp->normtype == KSP_NORM_PRECONDITIONED) {
+    if (ksp->normtype == KSP_NORM_UNPRECONDITIONED) PetscCall(VecNorm(r, NORM_2, &rnorm)); /*   rnorm <- r'*r     */
+    else if (ksp->normtype == KSP_NORM_PRECONDITIONED) {
       PetscCall(KSP_PCApply(ksp, r, z));     /*   z <- B r          */
       PetscCall(VecNorm(z, NORM_2, &rnorm)); /*   rnorm <- z'*z     */
     } else rnorm = 0.0;
@@ -121,9 +115,7 @@ static PetscErrorCode KSPSolve_Richardson(KSP ksp)
       if (ksp->normtype != KSP_NORM_NONE) {
         PetscCall((*ksp->converged)(ksp, i, rnorm, &ksp->reason, ksp->cnvP));
         if (!ksp->reason) ksp->reason = KSP_DIVERGED_ITS;
-      } else {
-        ksp->reason = KSP_CONVERGED_ITS;
-      }
+      } else ksp->reason = KSP_CONVERGED_ITS;
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -346,11 +338,8 @@ static PetscErrorCode KSPView_Richardson(KSP ksp, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   if (isascii == PETSC_TRUE) {
-    if (richardsonP->selfscale == PETSC_TRUE) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  using self-scale best computed damping factor\n"));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  damping factor=%g\n", (double)richardsonP->scale));
-    }
+    if (richardsonP->selfscale == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  using self-scale best computed damping factor\n"));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "  damping factor=%g\n", (double)richardsonP->scale));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -411,9 +400,8 @@ static PetscErrorCode KSPRichardsonSetSelfScale_Richardson(KSP ksp, PetscBool se
 static PetscErrorCode KSPBuildResidual_Richardson(KSP ksp, Vec t, Vec v, Vec *V)
 {
   PetscFunctionBegin;
-  if (ksp->normtype == KSP_NORM_NONE) {
-    PetscCall(KSPBuildResidualDefault(ksp, t, v, V));
-  } else {
+  if (ksp->normtype == KSP_NORM_NONE) PetscCall(KSPBuildResidualDefault(ksp, t, v, V));
+  else {
     PetscCall(VecCopy(ksp->work[0], v));
     *V = v;
   }

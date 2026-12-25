@@ -24,11 +24,8 @@ int main(int argc, char **args)
   PetscCall(PetscObjectSetName((PetscObject)C, "initial"));
 
   PetscCall(MatGetType(C, &type));
-  if (size == 1) {
-    PetscCall(PetscObjectTypeCompare((PetscObject)C, MATSEQAIJ, &isAIJ));
-  } else {
-    PetscCall(PetscObjectTypeCompare((PetscObject)C, MATMPIAIJ, &isAIJ));
-  }
+  if (size == 1) PetscCall(PetscObjectTypeCompare((PetscObject)C, MATSEQAIJ, &isAIJ));
+  else PetscCall(PetscObjectTypeCompare((PetscObject)C, MATMPIAIJ, &isAIJ));
   PetscCall(MatSeqAIJSetPreallocation(C, 3, NULL));
   PetscCall(MatMPIAIJSetPreallocation(C, 3, NULL, 3, NULL));
   PetscCall(MatSeqBAIJSetPreallocation(C, bs, 3, NULL));

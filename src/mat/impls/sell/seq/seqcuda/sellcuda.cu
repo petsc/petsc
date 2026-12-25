@@ -132,9 +132,8 @@ __global__ void matmult_seqsell_tiled_kernel9(PetscInt nrows, PetscInt sliceheig
   PetscScalar t    = 0.0;
 
   row = slice_id * sliceheight + threadIdx.x % sliceheight;
-  if (row < nrows) {
+  if (row < nrows)
     for (i = sliidx[slice_id] + threadIdx.x + 32 * threadIdx.y; i < sliidx[slice_id + 1]; i += 32 * BLOCKY) t += aval[i] * x[acolidx[i]];
-  }
   #pragma unroll
   for (int offset = 16; offset >= sliceheight; offset /= 2) t += __shfl_down_sync(0xffffffff, t, offset);
   /* transpose layout to reduce each row using warp shfl */
@@ -161,9 +160,8 @@ __global__ void matmultadd_seqsell_tiled_kernel9(PetscInt nrows, PetscInt sliceh
   PetscScalar t    = 0.0;
 
   row = slice_id * sliceheight + threadIdx.x % sliceheight;
-  if (row < nrows) {
+  if (row < nrows)
     for (i = sliidx[slice_id] + threadIdx.x + 32 * threadIdx.y; i < sliidx[slice_id + 1]; i += 32 * BLOCKY) t += aval[i] * x[acolidx[i]];
-  }
   #pragma unroll
   for (int offset = 16; offset >= sliceheight; offset /= 2) t += __shfl_down_sync(0xffffffff, t, offset);
   /* transpose layout to reduce each row using warp shfl */
@@ -313,9 +311,8 @@ static __global__ void matmult_seqsell_tiled_kernel7(PetscInt nrows, PetscInt sl
   slice_id = blockIdx.x * blockDim.y + threadIdx.y;
   row      = slice_id * sliceheight + threadIdx.x % sliceheight;
   double t = 0.0;
-  if (row < nrows) {
+  if (row < nrows)
     for (i = sliidx[slice_id] + threadIdx.x; i < sliidx[slice_id + 1]; i += 32) t += aval[i] * x[acolidx[i]];
-  }
   #pragma unroll
   for (int offset = 16; offset >= sliceheight; offset /= 2) t += __shfl_down_sync(0xffffffff, t, offset);
   if (row < nrows && threadIdx.x < sliceheight) y[row] = t;
@@ -328,9 +325,8 @@ static __global__ void matmultadd_seqsell_tiled_kernel7(PetscInt nrows, PetscInt
   slice_id = blockIdx.x * blockDim.y + threadIdx.y;
   row      = slice_id * sliceheight + threadIdx.x % sliceheight;
   double t = 0.0;
-  if (row < nrows) {
+  if (row < nrows)
     for (i = sliidx[slice_id] + threadIdx.x; i < sliidx[slice_id + 1]; i += 32) t += aval[i] * x[acolidx[i]];
-  }
   #pragma unroll
   for (int offset = 16; offset >= sliceheight; offset /= 2) t += __shfl_down_sync(0xffffffff, t, offset);
   if (row < nrows && threadIdx.x < sliceheight) z[row] = y[row] + t;
@@ -616,35 +612,21 @@ static PetscErrorCode MatMult_SeqSELLCUDA(Mat A, Vec xx, Vec yy)
 #if !PetscDefined(USE_COMPLEX)
   case 9:
     nblocks = 1 + (nrows - 1) / sliceheight;
-    if (cudastruct->blocky == 2) {
-      matmult_seqsell_tiled_kernel9<2><<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
-    } else if (cudastruct->blocky == 4) {
-      matmult_seqsell_tiled_kernel9<4><<<nblocks, dim3(32, 4), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
-    } else if (cudastruct->blocky == 8) {
-      matmult_seqsell_tiled_kernel9<8><<<nblocks, dim3(32, 8), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
-    } else if (cudastruct->blocky == 16) {
-      matmult_seqsell_tiled_kernel9<16><<<nblocks, dim3(32, 16), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
-    } else if (cudastruct->blocky == 32) {
-      matmult_seqsell_tiled_kernel9<32><<<nblocks, dim3(32, 32), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
-    } else {
-      matmult_seqsell_tiled_kernel9<2><<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
-    }
+    if (cudastruct->blocky == 2) matmult_seqsell_tiled_kernel9<2><<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
+    else if (cudastruct->blocky == 4) matmult_seqsell_tiled_kernel9<4><<<nblocks, dim3(32, 4), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
+    else if (cudastruct->blocky == 8) matmult_seqsell_tiled_kernel9<8><<<nblocks, dim3(32, 8), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
+    else if (cudastruct->blocky == 16) matmult_seqsell_tiled_kernel9<16><<<nblocks, dim3(32, 16), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
+    else if (cudastruct->blocky == 32) matmult_seqsell_tiled_kernel9<32><<<nblocks, dim3(32, 32), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
+    else matmult_seqsell_tiled_kernel9<2><<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
     break;
   case 7:
     nblocks = 1 + (nrows - 1) / (2 * sliceheight);
-    if (cudastruct->blocky == 2) {
-      matmult_seqsell_tiled_kernel7<<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
-    } else if (cudastruct->blocky == 4) {
-      matmult_seqsell_tiled_kernel7<<<nblocks, dim3(32, 4), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
-    } else if (cudastruct->blocky == 8) {
-      matmult_seqsell_tiled_kernel7<<<nblocks, dim3(32, 8), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
-    } else if (cudastruct->blocky == 16) {
-      matmult_seqsell_tiled_kernel7<<<nblocks, dim3(32, 16), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
-    } else if (cudastruct->blocky == 32) {
-      matmult_seqsell_tiled_kernel7<<<nblocks, dim3(32, 32), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
-    } else {
-      matmult_seqsell_tiled_kernel7<<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
-    }
+    if (cudastruct->blocky == 2) matmult_seqsell_tiled_kernel7<<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
+    else if (cudastruct->blocky == 4) matmult_seqsell_tiled_kernel7<<<nblocks, dim3(32, 4), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
+    else if (cudastruct->blocky == 8) matmult_seqsell_tiled_kernel7<<<nblocks, dim3(32, 8), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
+    else if (cudastruct->blocky == 16) matmult_seqsell_tiled_kernel7<<<nblocks, dim3(32, 16), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
+    else if (cudastruct->blocky == 32) matmult_seqsell_tiled_kernel7<<<nblocks, dim3(32, 32), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
+    else matmult_seqsell_tiled_kernel7<<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y);
     break;
 #endif
   case 6:
@@ -681,19 +663,12 @@ static PetscErrorCode MatMult_SeqSELLCUDA(Mat A, Vec xx, Vec yy)
       chunksperblock  = cudastruct->chunksperblock ? cudastruct->chunksperblock : 1 + (cudastruct->totalentries / cudastruct->totalslices - 1) / a->chunksize;
       nblocks         = 1 + (nchunks - 1) / chunksperblock;
       chunk_slice_map = cudastruct->chunk_slice_map;
-      if (blocky == 2) {
-        matmult_seqsell_tiled_kernel8<2><<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y);
-      } else if (blocky == 4) {
-        matmult_seqsell_tiled_kernel8<4><<<nblocks, dim3(32, 4), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y);
-      } else if (blocky == 8) {
-        matmult_seqsell_tiled_kernel8<8><<<nblocks, dim3(32, 8), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y);
-      } else if (blocky == 16) {
-        matmult_seqsell_tiled_kernel8<16><<<nblocks, dim3(32, 16), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y);
-      } else if (blocky == 32) {
-        matmult_seqsell_tiled_kernel8<32><<<nblocks, dim3(32, 32), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y);
-      } else {
-        matmult_seqsell_tiled_kernel8<2><<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y);
-      }
+      if (blocky == 2) matmult_seqsell_tiled_kernel8<2><<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y);
+      else if (blocky == 4) matmult_seqsell_tiled_kernel8<4><<<nblocks, dim3(32, 4), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y);
+      else if (blocky == 8) matmult_seqsell_tiled_kernel8<8><<<nblocks, dim3(32, 8), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y);
+      else if (blocky == 16) matmult_seqsell_tiled_kernel8<16><<<nblocks, dim3(32, 16), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y);
+      else if (blocky == 32) matmult_seqsell_tiled_kernel8<32><<<nblocks, dim3(32, 32), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y);
+      else matmult_seqsell_tiled_kernel8<2><<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y);
     } else {
       PetscInt avgslicesize = sliceheight * a->avgslicewidth;
       if (avgslicesize <= 432) {
@@ -764,19 +739,12 @@ static PetscErrorCode MatMultAdd_SeqSELLCUDA(Mat A, Vec xx, Vec yy, Vec zz)
 #if !PetscDefined(USE_COMPLEX)
     case 9:
       nblocks = 1 + (nrows - 1) / sliceheight;
-      if (blocky == 2) {
-        matmultadd_seqsell_tiled_kernel9<2><<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
-      } else if (blocky == 4) {
-        matmultadd_seqsell_tiled_kernel9<4><<<nblocks, dim3(32, 4), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
-      } else if (blocky == 8) {
-        matmultadd_seqsell_tiled_kernel9<8><<<nblocks, dim3(32, 8), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
-      } else if (blocky == 16) {
-        matmultadd_seqsell_tiled_kernel9<16><<<nblocks, dim3(32, 16), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
-      } else if (blocky == 32) {
-        matmultadd_seqsell_tiled_kernel9<32><<<nblocks, dim3(32, 32), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
-      } else {
-        matmultadd_seqsell_tiled_kernel9<2><<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
-      }
+      if (blocky == 2) matmultadd_seqsell_tiled_kernel9<2><<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
+      else if (blocky == 4) matmultadd_seqsell_tiled_kernel9<4><<<nblocks, dim3(32, 4), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
+      else if (blocky == 8) matmultadd_seqsell_tiled_kernel9<8><<<nblocks, dim3(32, 8), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
+      else if (blocky == 16) matmultadd_seqsell_tiled_kernel9<16><<<nblocks, dim3(32, 16), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
+      else if (blocky == 32) matmultadd_seqsell_tiled_kernel9<32><<<nblocks, dim3(32, 32), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
+      else matmultadd_seqsell_tiled_kernel9<2><<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
       break;
     case 8:
       /* each block handles approximately one slice */
@@ -785,35 +753,21 @@ static PetscErrorCode MatMultAdd_SeqSELLCUDA(Mat A, Vec xx, Vec yy, Vec zz)
       chunksperblock  = cudastruct->chunksperblock ? cudastruct->chunksperblock : 1 + (cudastruct->totalentries / cudastruct->totalslices - 1) / a->chunksize;
       nblocks         = 1 + (nchunks - 1) / chunksperblock;
       chunk_slice_map = cudastruct->chunk_slice_map;
-      if (blocky == 2) {
-        matmultadd_seqsell_tiled_kernel8<2><<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
-      } else if (blocky == 4) {
-        matmultadd_seqsell_tiled_kernel8<4><<<nblocks, dim3(32, 4), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
-      } else if (blocky == 8) {
-        matmultadd_seqsell_tiled_kernel8<8><<<nblocks, dim3(32, 8), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
-      } else if (blocky == 16) {
-        matmultadd_seqsell_tiled_kernel8<16><<<nblocks, dim3(32, 16), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
-      } else if (blocky == 32) {
-        matmultadd_seqsell_tiled_kernel8<32><<<nblocks, dim3(32, 32), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
-      } else {
-        matmultadd_seqsell_tiled_kernel8<2><<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
-      }
+      if (blocky == 2) matmultadd_seqsell_tiled_kernel8<2><<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
+      else if (blocky == 4) matmultadd_seqsell_tiled_kernel8<4><<<nblocks, dim3(32, 4), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
+      else if (blocky == 8) matmultadd_seqsell_tiled_kernel8<8><<<nblocks, dim3(32, 8), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
+      else if (blocky == 16) matmultadd_seqsell_tiled_kernel8<16><<<nblocks, dim3(32, 16), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
+      else if (blocky == 32) matmultadd_seqsell_tiled_kernel8<32><<<nblocks, dim3(32, 32), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
+      else matmultadd_seqsell_tiled_kernel8<2><<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
       break;
     case 7:
       nblocks = 1 + (nrows - 1) / (2 * sliceheight);
-      if (blocky == 2) {
-        matmultadd_seqsell_tiled_kernel7<<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
-      } else if (blocky == 4) {
-        matmultadd_seqsell_tiled_kernel7<<<nblocks, dim3(32, 4), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
-      } else if (blocky == 8) {
-        matmultadd_seqsell_tiled_kernel7<<<nblocks, dim3(32, 8), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
-      } else if (blocky == 16) {
-        matmultadd_seqsell_tiled_kernel7<<<nblocks, dim3(32, 16), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
-      } else if (blocky == 32) {
-        matmultadd_seqsell_tiled_kernel7<<<nblocks, dim3(32, 32), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
-      } else {
-        matmultadd_seqsell_tiled_kernel7<<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
-      }
+      if (blocky == 2) matmultadd_seqsell_tiled_kernel7<<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
+      else if (blocky == 4) matmultadd_seqsell_tiled_kernel7<<<nblocks, dim3(32, 4), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
+      else if (blocky == 8) matmultadd_seqsell_tiled_kernel7<<<nblocks, dim3(32, 8), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
+      else if (blocky == 16) matmultadd_seqsell_tiled_kernel7<<<nblocks, dim3(32, 16), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
+      else if (blocky == 32) matmultadd_seqsell_tiled_kernel7<<<nblocks, dim3(32, 32), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
+      else matmultadd_seqsell_tiled_kernel7<<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, acolidx, aval, sliidx, x, y, z);
       break;
 #endif
     case 6:
@@ -850,19 +804,12 @@ static PetscErrorCode MatMultAdd_SeqSELLCUDA(Mat A, Vec xx, Vec yy, Vec zz)
         chunksperblock  = cudastruct->chunksperblock ? cudastruct->chunksperblock : 1 + (cudastruct->totalentries / cudastruct->totalslices - 1) / a->chunksize;
         nblocks         = 1 + (nchunks - 1) / chunksperblock;
         chunk_slice_map = cudastruct->chunk_slice_map;
-        if (blocky == 2) {
-          matmultadd_seqsell_tiled_kernel8<2><<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
-        } else if (blocky == 4) {
-          matmultadd_seqsell_tiled_kernel8<4><<<nblocks, dim3(32, 4), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
-        } else if (blocky == 8) {
-          matmultadd_seqsell_tiled_kernel8<8><<<nblocks, dim3(32, 8), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
-        } else if (blocky == 16) {
-          matmultadd_seqsell_tiled_kernel8<16><<<nblocks, dim3(32, 16), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
-        } else if (blocky == 32) {
-          matmultadd_seqsell_tiled_kernel8<32><<<nblocks, dim3(32, 32), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
-        } else {
-          matmultadd_seqsell_tiled_kernel8<2><<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
-        }
+        if (blocky == 2) matmultadd_seqsell_tiled_kernel8<2><<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
+        else if (blocky == 4) matmultadd_seqsell_tiled_kernel8<4><<<nblocks, dim3(32, 4), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
+        else if (blocky == 8) matmultadd_seqsell_tiled_kernel8<8><<<nblocks, dim3(32, 8), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
+        else if (blocky == 16) matmultadd_seqsell_tiled_kernel8<16><<<nblocks, dim3(32, 16), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
+        else if (blocky == 32) matmultadd_seqsell_tiled_kernel8<32><<<nblocks, dim3(32, 32), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
+        else matmultadd_seqsell_tiled_kernel8<2><<<nblocks, dim3(32, 2), 0, stream>>>(nrows, sliceheight, chunksperblock, nchunks, chunk_slice_map, acolidx, aval, sliidx, x, y, z);
       } else {
         PetscInt avgslicesize = sliceheight * a->avgslicewidth;
         if (avgslicesize <= 432) {
@@ -893,9 +840,7 @@ static PetscErrorCode MatMultAdd_SeqSELLCUDA(Mat A, Vec xx, Vec yy, Vec zz)
     PetscCall(VecCUDARestoreArrayRead(yy, &y));
     PetscCall(VecCUDARestoreArrayWrite(zz, &z));
     PetscCall(PetscLogGpuFlops(2.0 * a->nz));
-  } else {
-    PetscCall(VecCopy(yy, zz));
-  }
+  } else PetscCall(VecCopy(yy, zz));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

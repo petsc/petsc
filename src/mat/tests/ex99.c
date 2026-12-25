@@ -34,11 +34,8 @@ static PetscErrorCode Compare2(Vec *X, const char *test)
   PetscCall(VecNorm(Y, NORM_INFINITY, &norm));
 
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-verbose", &verbose, NULL));
-  if (norm < PETSC_SQRT_MACHINE_EPSILON && verbose < 1) {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%30s: norm difference < sqrt(eps_machine)\n", test));
-  } else {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%30s: norm difference %g\n", test, (double)norm));
-  }
+  if (norm < PETSC_SQRT_MACHINE_EPSILON && verbose < 1) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%30s: norm difference < sqrt(eps_machine)\n", test));
+  else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "%30s: norm difference %g\n", test, (double)norm));
   if (verbose > 1) {
     PetscCall(VecView(X[0], PETSC_VIEWER_STDOUT_WORLD));
     PetscCall(VecView(X[1], PETSC_VIEWER_STDOUT_WORLD));

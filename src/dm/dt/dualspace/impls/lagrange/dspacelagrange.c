@@ -82,25 +82,21 @@ static PetscErrorCode Petsc1DNodeFamilyGetNodeSets(Petsc1DNodeFamily f, PetscInt
     PetscCall(PetscMalloc1(degree + 1, &w));
     for (PetscInt i = nc; i < degree + 1; i++) {
       PetscCall(PetscMalloc1(i + 1, &f->nodesets[i]));
-      if (!i) {
-        f->nodesets[i][0] = 0.5;
-      } else {
+      if (!i) f->nodesets[i][0] = 0.5;
+      else {
         switch (f->nodeFamily) {
         case PETSCDTNODES_EQUISPACED:
-          if (f->endpoints == PETSC_TRUE) {
+          if (f->endpoints == PETSC_TRUE)
             for (j = 0; j <= i; j++) f->nodesets[i][j] = (PetscReal)j / (PetscReal)i;
-          } else {
+          else {
             /* these nodes are at the centroids of the small simplices created by the equispaced nodes that include
              * the endpoints */
             for (j = 0; j <= i; j++) f->nodesets[i][j] = ((PetscReal)j + 0.5) / ((PetscReal)i + 1.);
           }
           break;
         case PETSCDTNODES_GAUSSJACOBI:
-          if (f->endpoints == PETSC_TRUE) {
-            PetscCall(PetscDTGaussLobattoJacobiQuadrature(i + 1, 0., 1., f->gaussJacobiExp, f->gaussJacobiExp, f->nodesets[i], w));
-          } else {
-            PetscCall(PetscDTGaussJacobiQuadrature(i + 1, 0., 1., f->gaussJacobiExp, f->gaussJacobiExp, f->nodesets[i], w));
-          }
+          if (f->endpoints == PETSC_TRUE) PetscCall(PetscDTGaussLobattoJacobiQuadrature(i + 1, 0., 1., f->gaussJacobiExp, f->gaussJacobiExp, f->nodesets[i], w));
+          else PetscCall(PetscDTGaussJacobiQuadrature(i + 1, 0., 1., f->gaussJacobiExp, f->gaussJacobiExp, f->nodesets[i], w));
           break;
         default:
           SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Unknown 1D node family");
@@ -1551,10 +1547,8 @@ static PetscErrorCode PetscDualSpaceCreateAllDataFromInteriorData(PetscDualSpace
     PetscCall(PetscDualSpaceGetInteriorData(psp, &intNodes, &intMat));
     if (intNodes == NULL && intMat == NULL) continue;
     PetscCall(PetscDTBinomialInt(pdim, PetscAbsInt(k), &pNk));
-    if (p) {
-      PetscCall(DMPlexComputeCellGeometryAffineFEM(dm, p, v0, J, Jinv, &detJ));
-    } else { /* identity */
-      PetscInt i, j;
+    if (p) PetscCall(DMPlexComputeCellGeometryAffineFEM(dm, p, v0, J, Jinv, &detJ));
+    else { /* identity */ PetscInt i, j;
 
       for (i = 0; i < dim; i++)
         for (j = 0; j < dim; j++) J[i * dim + j] = Jinv[i * dim + j] = 0.;
@@ -2027,9 +2021,8 @@ static PetscErrorCode PetscDualSpaceSetUp_Lagrange(PetscDualSpace sp)
   PetscCheck(pStart == 0 && cStart == 0, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONGSTATE, "Expect DM with chart starting at zero and cells first");
   PetscCheck(cEnd == 1, PetscObjectComm((PetscObject)sp), PETSC_ERR_ARG_WRONGSTATE, "Use PETSCDUALSPACEREFINED for multi-cell reference meshes");
   PetscCall(DMPlexIsInterpolated(dm, &interpolated));
-  if (interpolated != DMPLEX_INTERPOLATED_FULL) {
-    PetscCall(DMPlexInterpolate(dm, &dmint));
-  } else {
+  if (interpolated != DMPLEX_INTERPOLATED_FULL) PetscCall(DMPlexInterpolate(dm, &dmint));
+  else {
     PetscCall(PetscObjectReference((PetscObject)dm));
     dmint = dm;
   }
@@ -2317,9 +2310,7 @@ static PetscErrorCode PetscDualSpaceSetUp_Lagrange(PetscDualSpace sp)
       if (sp->pointSpaces[tensorf] != NULL) {
         PetscCall(PetscObjectReference((PetscObject)sp->pointSpaces[tensorf]));
         trace = sp->pointSpaces[tensorf];
-      } else {
-        PetscCall(PetscDualSpaceCreateFacetSubspace_Lagrange(sp, NULL, tensorf, formDegree, Ncopies, PETSC_TRUE, &trace));
-      }
+      } else PetscCall(PetscDualSpaceCreateFacetSubspace_Lagrange(sp, NULL, tensorf, formDegree, Ncopies, PETSC_TRUE, &trace));
       PetscCall(PetscDualSpaceCreateEdgeSubspace_Lagrange(sp, order, 0, 1, PETSC_TRUE, &fiber));
       tracel = (PetscDualSpace_Lag *)trace->data;
       fiberl = (PetscDualSpace_Lag *)fiber->data;
@@ -2430,11 +2421,8 @@ static PetscErrorCode PetscDualSpaceSetUp_Lagrange(PetscDualSpace sp)
   PetscCall(PetscSectionGetStorageSize(section, &sp->spdim));
   PetscCall(PetscSectionGetConstrainedStorageSize(section, &sp->spintdim));
   // TODO: fix this, computing functionals from moments should be no different for nodal vs modal
-  if (lag->useMoments == PETSC_TRUE) {
-    PetscCall(PetscDualSpaceComputeFunctionalsFromAllData_Moments(sp));
-  } else {
-    PetscCall(PetscDualSpaceComputeFunctionalsFromAllData(sp));
-  }
+  if (lag->useMoments == PETSC_TRUE) PetscCall(PetscDualSpaceComputeFunctionalsFromAllData_Moments(sp));
+  else PetscCall(PetscDualSpaceComputeFunctionalsFromAllData(sp));
   PetscCall(PetscFree2(pStratStart, pStratEnd));
   PetscCall(DMDestroy(&dmint));
   PetscFunctionReturn(PETSC_SUCCESS);

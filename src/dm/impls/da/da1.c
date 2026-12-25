@@ -107,9 +107,8 @@ static PetscErrorCode DMView_DA_1d(DM da, PetscViewer viewer)
     PetscCall(PetscDrawFlush(draw));
     PetscCall(PetscDrawPause(draw));
     PetscCall(PetscDrawSave(draw));
-  } else if (isglvis == PETSC_TRUE) {
-    PetscCall(DMView_DA_GLVis(da, viewer));
-  } else if (isbinary == PETSC_TRUE) {
+  } else if (isglvis == PETSC_TRUE) PetscCall(DMView_DA_GLVis(da, viewer));
+  else if (isbinary == PETSC_TRUE) {
     PetscCall(DMView_DA_Binary(da, viewer));
 #if PetscDefined(HAVE_MATLAB)
   } else if (ismatlab == PETSC_TRUE) {
@@ -261,19 +260,17 @@ PetscErrorCode DMSetUp_DA_1D(DM da)
       else idx[nn++] = M - (i + 2);
     }
   } else { /* Now do all cases with no periodicity */
-    if (0 <= xs - sDist) {
+    if (0 <= xs - sDist)
       for (i = 0; i < sDist; i++) idx[nn++] = xs - sDist + i;
-    } else {
+    else
       for (i = 0; i < xs; i++) idx[nn++] = i;
-    }
 
     for (i = 0; i < x; i++) idx[nn++] = xs + i;
 
-    if (xe + sDist <= M) {
+    if (xe + sDist <= M)
       for (i = 0; i < sDist; i++) idx[nn++] = xe + i;
-    } else {
+    else
       for (i = xe; i < M; i++) idx[nn++] = i;
-    }
   }
 
   PetscCall(ISCreateBlock(comm, dof, nn - IXs + Xs, PetscSafePointerPlusOffset(idx, IXs - Xs), PETSC_USE_POINTER, &from));

@@ -87,11 +87,8 @@ PetscScalar diagFunc2(PetscInt i, PetscInt n)
 PetscScalar diagFunc3(PetscInt i, PetscInt n)
 {
   const PetscScalar kappa = 10.0;
-  if (!i) {
-    return 1e-2;
-  } else {
-    return 1. + (kappa * ((PetscScalar)(i - 1))) / (PetscScalar)(n - 2);
-  }
+  if (!i) return 1e-2;
+  else return 1. + (kappa * ((PetscScalar)(i - 1))) / (PetscScalar)(n - 2);
 }
 
 static PetscErrorCode AssembleDiagonalMatrix(Mat A, PetscScalar (*diagfunc)(PetscInt, PetscInt))

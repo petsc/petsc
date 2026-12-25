@@ -80,11 +80,8 @@ PETSC_EXTERN void matnestgetsubmats_(Mat *A, PetscInt *M, PetscInt *N, Mat *sub,
   if (sub != NULL) {
     for (i = 0; i < m; i++) {
       for (j = 0; j < n; j++) {
-        if (mat[i][j] != NULL) {
-          sub[j + n * i] = mat[i][j];
-        } else {
-          sub[j + n * i] = (Mat)-1;
-        }
+        if (mat[i][j] != NULL) sub[j + n * i] = mat[i][j];
+        else sub[j + n * i] = (Mat)-1;
       }
     }
   }

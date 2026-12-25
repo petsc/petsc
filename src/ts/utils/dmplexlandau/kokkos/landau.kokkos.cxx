@@ -620,9 +620,7 @@ PetscErrorCode LandauKokkosJacobian(DM plex[], const PetscInt Nq, const PetscInt
       const Kokkos::View<PetscScalar *, Kokkos::LayoutLeft, Kokkos::HostSpace, Kokkos::MemoryTraits<Kokkos::Unmanaged>> h_closure_k(a_elem_closure, closure_sz); // Vertex data for each element
       Kokkos::deep_copy(*d_vertex_f_k, h_closure_k);
       d_vertex_f = d_vertex_f_k->data();
-    } else {
-      d_vertex_f = (PetscScalar *)a_xarray;
-    }
+    } else d_vertex_f = (PetscScalar *)a_xarray;
     PetscCall(PetscLogEventEnd(events[1], 0, 0, 0, 0));
     PetscCall(PetscLogEventBegin(events[8], 0, 0, 0, 0));
     PetscCall(PetscLogGpuTimeBegin());
@@ -643,18 +641,16 @@ PetscErrorCode LandauKokkosJacobian(DM plex[], const PetscInt Nq, const PetscInt
             PetscScalar     *coef;
             const PetscReal *invJe = &d_invJ_k((d_ip_offset[grid] + loc_elem * Nq) * dim * dim);
             // un pack IPData
-            if (maps[grid] == nullptr) {
-              coef = &d_vertex_f[b_id * IPf_sz_glb + d_ipf_offset[grid] + loc_elem * Nb * loc_Nf]; // closure and IP indexing are the same
-            } else {
+            if (maps[grid] == nullptr) coef = &d_vertex_f[b_id * IPf_sz_glb + d_ipf_offset[grid] + loc_elem * Nb * loc_Nf]; // closure and IP indexing are the same
+            else {
               coef = s_coef_k.data();
               Kokkos::parallel_for(Kokkos::TeamThreadRange(team, 0, (int)loc_Nf), [=](int f) {
                 //for (int f = 0; f < loc_Nf; ++f) {
                 Kokkos::parallel_for(Kokkos::ThreadVectorRange(team, 0, (int)Nb), [=](int b) {
                   //for (int b = 0; b < Nb; ++b) {
                   LandauIdx idx = maps[grid]->gIdx[loc_elem][f][b];
-                  if (idx >= 0) {
-                    coef[f * Nb + b] = d_vertex_f[idx + moffset]; // xarray data, not IP, need raw array to deal with CPU assemble case (not used)
-                  } else {
+                  if (idx >= 0) coef[f * Nb + b] = d_vertex_f[idx + moffset]; // xarray data, not IP, need raw array to deal with CPU assemble case (not used)
+                  else {
                     idx              = -idx - 1;
                     coef[f * Nb + b] = 0;
                     for (int q = 0; q < maps[grid]->num_face; q++) {
@@ -827,9 +823,7 @@ PetscErrorCode LandauKokkosJacobian(DM plex[], const PetscInt Nq, const PetscInt
                   const PetscInt fOff                     = (fieldA * Nb + f) * totDim + fieldA * Nb + g;
                   d_elem_mats(b_id, grid, loc_elem, fOff) = t;
   #endif
-                } else {
-                  static_cast<void>(landau_mat_assemble(d_coo_vals, t, f, g, Nb, moffset, loc_elem, fieldA, maps[grid], d_coo_elem_offsets, d_coo_elem_fullNb, d_coo_elem_point_offsets, b_elem_idx, b_id * coo_sz_batch));
-                }
+                } else static_cast<void>(landau_mat_assemble(d_coo_vals, t, f, g, Nb, moffset, loc_elem, fieldA, maps[grid], d_coo_elem_offsets, d_coo_elem_fullNb, d_coo_elem_point_offsets, b_elem_idx, b_id * coo_sz_batch));
               });
             });
           }
@@ -873,20 +867,15 @@ PetscErrorCode LandauKokkosJacobian(DM plex[], const PetscInt Nq, const PetscInt
                 for (int qj = 0; qj < Nq; qj++) { // look at others integration points
                   const PetscReal *BJq       = &d_BB[qj * Nb];
                   const PetscInt   jpidx_glb = jpidx_0 + qj;
-                  if (dim == 2) {
-                    t += BJq[f] * d_w_k(jpidx_glb) * shift * BJq[g] * 2. * PETSC_PI;
-                  } else {
-                    t += BJq[f] * d_w_k(jpidx_glb) * shift * BJq[g];
-                  }
+                  if (dim == 2) t += BJq[f] * d_w_k(jpidx_glb) * shift * BJq[g] * 2. * PETSC_PI;
+                  else t += BJq[f] * d_w_k(jpidx_glb) * shift * BJq[g];
                 }
                 if (elem_mat_num_cells_max_grid) {
   #if defined(LAND_SUPPORT_CPU_ASS)
                   const PetscInt fOff                     = (fieldA * Nb + f) * totDim + fieldA * Nb + g;
                   d_elem_mats(b_id, grid, loc_elem, fOff) = t;
   #endif
-                } else {
-                  static_cast<void>(landau_mat_assemble(d_coo_vals, t, f, g, Nb, moffset, loc_elem, fieldA, maps[grid], d_coo_elem_offsets, d_coo_elem_fullNb, d_coo_elem_point_offsets, b_elem_idx, b_id * coo_sz_batch));
-                }
+                } else static_cast<void>(landau_mat_assemble(d_coo_vals, t, f, g, Nb, moffset, loc_elem, fieldA, maps[grid], d_coo_elem_offsets, d_coo_elem_fullNb, d_coo_elem_point_offsets, b_elem_idx, b_id * coo_sz_batch));
               });
             });
           } // field

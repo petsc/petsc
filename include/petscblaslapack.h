@@ -196,22 +196,20 @@ static inline PetscScalar BLASdot_(const PetscBLASInt *n, const PetscScalar *x, 
 {
   PetscScalar sum = 0.0;
   PetscInt    i, j, k;
-  if (*sx == 1 && *sy == 1) {
+  if (*sx == 1 && *sy == 1)
     for (i = 0; i < *n; i++) sum += PetscConj(x[i]) * y[i];
-  } else {
+  else
     for (i = 0, j = 0, k = 0; i < *n; i++, j += *sx, k += *sy) sum += PetscConj(x[j]) * y[k];
-  }
   return sum;
 }
 static inline PetscScalar BLASdotu_(const PetscBLASInt *n, const PetscScalar *x, const PetscBLASInt *sx, const PetscScalar *y, const PetscBLASInt *sy)
 {
   PetscScalar sum = 0.0;
   PetscInt    i, j, k;
-  if (*sx == 1 && *sy == 1) {
+  if (*sx == 1 && *sy == 1)
     for (i = 0; i < *n; i++) sum += x[i] * y[i];
-  } else {
+  else
     for (i = 0, j = 0, k = 0; i < *n; i++, j += *sx, k += *sy) sum += x[j] * y[k];
-  }
   return sum;
 }
 #else

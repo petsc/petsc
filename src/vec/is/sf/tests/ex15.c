@@ -51,9 +51,9 @@ int main(int argc, char **argv)
   for (i = ranges[rank]; i < ranges[rank + 1]; i++) ix[i - start] = i;
   PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, n, ix, PETSC_COPY_VALUES, &isx));
 
-  if (rank == 0) {
+  if (rank == 0)
     for (i = 0; i < n; i++) iy[i] = i + 32;
-  } else
+  else
     for (i = 0; i < n / 2; i++) {
       iy[i]         = i + 96;
       iy[i + n / 2] = i;

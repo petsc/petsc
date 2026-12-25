@@ -171,11 +171,8 @@ static PetscErrorCode PetscDrawSetUpColormap_X(Display *display, int screen, Vis
   /*
      Generate the X colormap object
   */
-  if (sharedcolormap == PETSC_TRUE) {
-    PetscCall(PetscDrawSetUpColormap_Shared(display, screen, visual, colormap));
-  } else {
-    PetscCall(PetscDrawSetUpColormap_Private(display, screen, visual, colormap));
-  }
+  if (sharedcolormap == PETSC_TRUE) PetscCall(PetscDrawSetUpColormap_Shared(display, screen, visual, colormap));
+  else PetscCall(PetscDrawSetUpColormap_Private(display, screen, visual, colormap));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

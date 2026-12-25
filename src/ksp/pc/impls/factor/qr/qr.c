@@ -44,9 +44,7 @@ static PetscErrorCode PCSetUp_QR(PC pc)
       PetscCall(MatQRFactorSymbolic(((PC_Factor *)dir)->fact, pc->pmat, dir->col, &((PC_Factor *)dir)->info));
       PetscCall(MatGetInfo(((PC_Factor *)dir)->fact, MAT_LOCAL, &info));
       dir->hdr.actualfill = info.fill_ratio_needed;
-    } else {
-      PetscCall(MatFactorGetError(((PC_Factor *)dir)->fact, &err));
-    }
+    } else PetscCall(MatFactorGetError(((PC_Factor *)dir)->fact, &err));
     PetscCall(MatFactorGetError(((PC_Factor *)dir)->fact, &err));
     if (err) { /* FactorSymbolic() fails */
       pc->failedreason = (PCFailedReason)err;

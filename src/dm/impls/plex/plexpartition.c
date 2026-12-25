@@ -46,9 +46,8 @@ static PetscErrorCode DMPlexCreatePartitionerGraph_Overlap(DM dm, PetscInt heigh
   PetscCall(DMSetBasicAdjacency(dm, PETSC_TRUE, PETSC_FALSE));
   /* Need overlap >= 1 */
   PetscCall(DMPlexGetOverlap(dm, &overlap));
-  if (size && overlap < 1) {
-    PetscCall(DMPlexDistributeOverlap(dm, 1, NULL, &ovdm));
-  } else {
+  if (size && overlap < 1) PetscCall(DMPlexDistributeOverlap(dm, 1, NULL, &ovdm));
+  else {
     PetscCall(PetscObjectReference((PetscObject)dm));
     ovdm = dm;
   }
@@ -101,12 +100,10 @@ static PetscErrorCode DMPlexCreatePartitionerGraph_Overlap(DM dm, PetscInt heigh
   PetscCall(ISDestroy(&cellNumbering));
   PetscCall(DMSetBasicAdjacency(dm, useCone, useClosure));
   PetscCall(DMDestroy(&ovdm));
-  if (offsets != NULL) {
-    *offsets = vOffsets;
-  } else PetscCall(PetscFree(vOffsets));
-  if (adjacency != NULL) {
-    *adjacency = vAdj;
-  } else PetscCall(PetscFree(vAdj));
+  if (offsets != NULL) *offsets = vOffsets;
+  else PetscCall(PetscFree(vOffsets));
+  if (adjacency != NULL) *adjacency = vAdj;
+  else PetscCall(PetscFree(vAdj));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -361,9 +358,8 @@ static PetscErrorCode DMPlexCreatePartitionerGraph_ViaMat(DM dm, PetscInt height
   for (i = 0, floc = 0; i < m; i++) {
     const PetscInt p = rows[i];
 
-    if (p < 0) {
-      idxs[i] = -(p + 1);
-    } else {
+    if (p < 0) idxs[i] = -(p + 1);
+    else {
       idxs[i] = p;
       floc += 1;
     }
@@ -379,9 +375,8 @@ static PetscErrorCode DMPlexCreatePartitionerGraph_ViaMat(DM dm, PetscInt height
   for (i = 0, cloc = 0; i < m; i++) {
     const PetscInt p = cols[i];
 
-    if (p < 0) {
-      idxs[i] = -(p + 1);
-    } else {
+    if (p < 0) idxs[i] = -(p + 1);
+    else {
       idxs[i]       = p;
       idxs2[cloc++] = p;
     }
@@ -775,9 +770,9 @@ PetscErrorCode PetscPartitionerDMPlexPartition(PetscPartitioner part, DM dm, Pet
     PetscInt *adjacency   = NULL;
     IS        globalNumbering;
 
-    if (part->noGraph == PETSC_FALSE || part->viewerGraph != NULL) {
-      PetscCall(DMPlexCreatePartitionerGraph(dm, part->height, &numVertices, &start, &adjacency, &globalNumbering));
-    } else { /* only compute the number of owned local vertices */
+    if (part->noGraph == PETSC_FALSE || part->viewerGraph != NULL) PetscCall(DMPlexCreatePartitionerGraph(dm, part->height, &numVertices, &start, &adjacency, &globalNumbering));
+    else {
+      // only compute the number of owned local vertices
       const PetscInt *idxs;
       PetscInt        p, pStart, pEnd;
 
@@ -1054,9 +1049,9 @@ PetscErrorCode DMPlexClosurePoints_Private(DM dm, PetscInt numPoints, const Pets
   PetscFunctionBegin;
   PetscCall(PetscHSetICreate(&ht));
   PetscCall(PetscHSetIResize(ht, numPoints * 16));
-  if (hasTree == PETSC_FALSE) {
+  if (hasTree == PETSC_FALSE)
     for (p = 0; p < numPoints; ++p) PetscCall(DMPlexAddClosure_Private(dm, ht, points[p]));
-  } else {
+  else {
 #if 1
     for (p = 0; p < numPoints; ++p) PetscCall(DMPlexAddClosureTree_Private(dm, ht, points[p]));
 #else
@@ -1285,9 +1280,8 @@ PetscErrorCode DMPlexPartitionLabelInvert(DM dm, DMLabel rootLabel, PetscSF proc
     for (p = 0; p < numPoints; ++p) {
       if (local != NULL) PetscCall(PetscFindInt(points[p], nleaves, local, &l));
       else l = -1;
-      if (l >= 0) {
-        rootPoints[off + p] = remote[l];
-      } else {
+      if (l >= 0) rootPoints[off + p] = remote[l];
+      else {
         rootPoints[off + p].index = points[p];
         rootPoints[off + p].rank  = rank;
       }
@@ -1536,9 +1530,8 @@ static PetscErrorCode DMPlexRewriteSF(DM dm, PetscInt n, PetscInt *pointsToRewri
       newNumber = -1;
       oldOwner  = rank;
       newOwner  = targetOwners[i];
-      if (oldOwner == newOwner) {
-        newNumber = oldNumber;
-      } else {
+      if (oldOwner == newOwner) newNumber = oldNumber;
+      else {
         for (j = 0; j < degrees[oldNumber]; j++) {
           if (locationsOfLeafs[cumSumDegrees[oldNumber] + j] == newOwner) {
             newNumber = remoteLocalPointOfLeafs[cumSumDegrees[oldNumber] + j];
@@ -1566,9 +1559,7 @@ static PetscErrorCode DMPlexRewriteSF(DM dm, PetscInt n, PetscInt *pointsToRewri
   for (i = 0; i < pEnd - pStart; i++) {
     if (newOwners[i] >= 0) {
       if (newOwners[i] != rank) leafCounter++;
-    } else {
-      if (isLeaf[i] == PETSC_TRUE) leafCounter++;
-    }
+    } else if (isLeaf[i] == PETSC_TRUE) leafCounter++;
   }
 
   /* Now set up the new sf by creating the leaf arrays */
@@ -2091,9 +2082,7 @@ PetscErrorCode DMPlexRebalanceSharedLabelPoints(DM dm, DMLabel label, PetscInt N
   PetscFunctionBegin;
   PetscCall(PetscObjectGetComm((PetscObject)dm, &comm));
   PetscCallMPI(MPI_Comm_size(comm, &size));
-  if (size == 1) {
-    PetscFunctionReturn(PETSC_SUCCESS);
-  }
+  if (size == 1) PetscFunctionReturn(PETSC_SUCCESS);
   PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)dm), &rank));
   PetscCall(DMConvert(dm, DMPLEX, &plex));
   PetscCall(DMGetPointSF(dm, &sf));

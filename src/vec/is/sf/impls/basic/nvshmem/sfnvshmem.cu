@@ -221,12 +221,8 @@ PetscErrorCode PetscSFLinkNvshmemCheck(PetscSF sf, PetscMemType rootmtype, const
         sf->setup_nvshmem = PETSC_TRUE;
       }
       *use_nvshmem = PETSC_TRUE;
-    } else {
-      *use_nvshmem = PETSC_FALSE;
-    }
-  } else {
-    *use_nvshmem = PETSC_FALSE;
-  }
+    } else *use_nvshmem = PETSC_FALSE;
+  } else *use_nvshmem = PETSC_FALSE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -786,16 +782,14 @@ PetscErrorCode PetscSFLinkCreate_NVSHMEM(PetscSF sf, MPI_Datatype unit, PetscMem
   PetscCallCUDA(cudaEventCreateWithFlags(&link->endRemoteComm, cudaEventDisableTiming));
 
 found:
-  if (rootdirect[PETSCSF_REMOTE] == PETSC_TRUE) {
-    link->rootbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE] = (char *)rootdata + bas->rootstart[PETSCSF_REMOTE] * link->unitbytes;
-  } else {
+  if (rootdirect[PETSCSF_REMOTE] == PETSC_TRUE) link->rootbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE] = (char *)rootdata + bas->rootstart[PETSCSF_REMOTE] * link->unitbytes;
+  else {
     if (link->rootbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE] == nullptr) PetscCall(PetscNvshmemMalloc(bas->rootbuflen_rmax * link->unitbytes, (void **)&link->rootbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE]));
     link->rootbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE] = link->rootbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE];
   }
 
-  if (leafdirect[PETSCSF_REMOTE] == PETSC_TRUE) {
-    link->leafbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE] = (char *)leafdata + sf->leafstart[PETSCSF_REMOTE] * link->unitbytes;
-  } else {
+  if (leafdirect[PETSCSF_REMOTE] == PETSC_TRUE) link->leafbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE] = (char *)leafdata + sf->leafstart[PETSCSF_REMOTE] * link->unitbytes;
+  else {
     if (link->leafbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE] == nullptr) PetscCall(PetscNvshmemMalloc(sf->leafbuflen_rmax * link->unitbytes, (void **)&link->leafbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE]));
     link->leafbuf[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE] = link->leafbuf_alloc[PETSCSF_REMOTE][PETSC_MEMTYPE_DEVICE];
   }

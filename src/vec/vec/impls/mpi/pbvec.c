@@ -348,9 +348,7 @@ static PetscErrorCode VecAssemblyEnd_MPI_BTS(Vec X)
         if (x->use_status == PETSC_TRUE) {
           PetscCallMPI(MPI_Get_count(&some_statuses[ii], intmsg == PETSC_TRUE ? MPIU_INT : MPIU_SCALAR, &count));
           if (intmsg == PETSC_FALSE) count /= bs; /* Convert from number of scalars to number of blocks */
-        } else {
-          PetscCall(PetscMPIIntCast(x->recvhdr[i].bcount, &count));
-        }
+        } else PetscCall(PetscMPIIntCast(x->recvhdr[i].bcount, &count));
         for (j = 0, recvint = frame[i].intb, recvscalar = frame[i].scalarb; j < count; j++, recvint++) {
           PetscInt loc = (*recvint) * bs - X->map->rstart;
           switch (imode) {
@@ -373,9 +371,7 @@ static PetscErrorCode VecAssemblyEnd_MPI_BTS(Vec X)
   if (x->assembly_subset == PETSC_TRUE) {
     PetscCall(PetscSegBufferExtractInPlace(x->segrecvint, NULL));
     PetscCall(PetscSegBufferExtractInPlace(x->segrecvscalar, NULL));
-  } else {
-    PetscCall(VecAssemblyReset_MPI(X));
-  }
+  } else PetscCall(VecAssemblyReset_MPI(X));
 
   X->stash.insertmode  = NOT_SET_VALUES;
   X->bstash.insertmode = NOT_SET_VALUES;

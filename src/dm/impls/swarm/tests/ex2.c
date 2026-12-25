@@ -68,13 +68,11 @@ static PetscErrorCode ProcessOptions(MPI_Comm comm, AppCtx *options)
   PetscCall(PetscOptionsReal("-mesh_perturbation", "Relative perturbation of mesh points (0,1)", "ex2.c", options->meshRelDx, &options->meshRelDx, NULL));
   PetscCall(PetscOptionsString("-function", "Name of test function", "ex2.c", fstring, fstring, sizeof(fstring), NULL));
   PetscCall(PetscStrcmp(fstring, "linear", &flag));
-  if (flag == PETSC_TRUE) {
-    options->func = linear;
-  } else {
+  if (flag == PETSC_TRUE) options->func = linear;
+  else {
     PetscCall(PetscStrcmp(fstring, "sin", &flag));
-    if (flag == PETSC_TRUE) {
-      options->func = sinx;
-    } else {
+    if (flag == PETSC_TRUE) options->func = sinx;
+    else {
       PetscCall(PetscStrcmp(fstring, "x2_x4", &flag));
       options->func = x2_x4;
       PetscCheck(flag == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unknown function %s", fstring);

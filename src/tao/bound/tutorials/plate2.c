@@ -137,9 +137,7 @@ int main(int argc, char **argv)
     PetscCall(MatShellSetOperation(H_shell, MATOP_MULT, (PetscErrorCodeFn *)MyMatMult));
     PetscCall(MatSetOption(H_shell, MAT_SYMMETRIC, PETSC_TRUE));
     PetscCall(TaoSetHessian(tao, H_shell, H_shell, MatrixFreeHessian, (void *)&user));
-  } else {
-    PetscCall(TaoSetHessian(tao, user.H, user.H, FormHessian, (void *)&user));
-  }
+  } else PetscCall(TaoSetHessian(tao, user.H, user.H, FormHessian, (void *)&user));
 
   /* Set Variable bounds */
   PetscCall(MSA_Plate(xl, xu, (void *)&user));
@@ -240,30 +238,22 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *fcn, Vec G, void 
       if (i == 0) { /* left side */
         xl  = left[j - ys + 1];
         xlt = left[j - ys + 2];
-      } else {
-        xl = x[row - 1];
-      }
+      } else xl = x[row - 1];
 
       if (j == 0) { /* bottom side */
         xb  = bottom[i - xs + 1];
         xrb = bottom[i - xs + 2];
-      } else {
-        xb = x[row - gxm];
-      }
+      } else xb = x[row - gxm];
 
       if (i + 1 == gxs + gxm) { /* right side */
         xr  = right[j - ys + 1];
         xrb = right[j - ys];
-      } else {
-        xr = x[row + 1];
-      }
+      } else xr = x[row + 1];
 
       if (j + 1 == gys + gym) { /* top side */
         xt  = top[i - xs + 1];
         xlt = top[i - xs];
-      } else {
-        xt = x[row + gxm];
-      }
+      } else xt = x[row + gxm];
 
       if (i > gxs && j + 1 < gys + gym) xlt = x[row - 1 + gxm];
       if (j > gys && i + 1 < gxs + gxm) xrb = x[row + 1 - gxm];
@@ -463,30 +453,22 @@ PetscErrorCode FormHessian(Tao tao, Vec X, Mat Hptr, Mat Hessian, void *ptr)
       if (i == gxs) {
         xl  = left[j - ys + 1];
         xlt = left[j - ys + 2];
-      } else {
-        xl = x[row - 1];
-      }
+      } else xl = x[row - 1];
 
       if (j == gys) {
         xb  = bottom[i - xs + 1];
         xrb = bottom[i - xs + 2];
-      } else {
-        xb = x[row - gxm];
-      }
+      } else xb = x[row - gxm];
 
       if (i + 1 == gxs + gxm) {
         xr  = right[j - ys + 1];
         xrb = right[j - ys];
-      } else {
-        xr = x[row + 1];
-      }
+      } else xr = x[row + 1];
 
       if (j + 1 == gys + gym) {
         xt  = top[i - xs + 1];
         xlt = top[i - xs];
-      } else {
-        xt = x[row + gxm];
-      }
+      } else xt = x[row + gxm];
 
       if (i > gxs && j + 1 < gys + gym) xlt = x[row - 1 + gxm];
       if (j > gys && i + 1 < gxs + gxm) xrb = x[row + 1 - gxm];
@@ -678,21 +660,13 @@ static PetscErrorCode MSA_BoundaryConditions(AppCtx *user)
       }
 
       boundary[i] = u1 * u1 - u2 * u2;
-      if (j == 0 || j == 1) {
-        xt = xt + hx;
-      } else if (j == 2 || j == 3) {
-        yt = yt + hy;
-      }
+      if (j == 0 || j == 1) xt = xt + hx;
+      else if (j == 2 || j == 3) yt = yt + hy;
     }
-    if (j == 0) {
-      PetscCall(VecRestoreArray(Bottom, &boundary));
-    } else if (j == 1) {
-      PetscCall(VecRestoreArray(Top, &boundary));
-    } else if (j == 2) {
-      PetscCall(VecRestoreArray(Left, &boundary));
-    } else if (j == 3) {
-      PetscCall(VecRestoreArray(Right, &boundary));
-    }
+    if (j == 0) PetscCall(VecRestoreArray(Bottom, &boundary));
+    else if (j == 1) PetscCall(VecRestoreArray(Top, &boundary));
+    else if (j == 2) PetscCall(VecRestoreArray(Left, &boundary));
+    else if (j == 3) PetscCall(VecRestoreArray(Right, &boundary));
   }
 
   /* Scale the boundary if desired */

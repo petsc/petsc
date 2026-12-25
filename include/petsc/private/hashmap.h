@@ -190,11 +190,8 @@ M*/
     PetscAssertPointer(ht, 1); \
     PetscAssertPointer(val, 4); \
     PetscCall(Petsc##HashT##Find(ht, key, &it, &found)); \
-    if (found == PETSC_TRUE) { \
-      PetscHashIterGetVal(ht, it, *val); \
-    } else { \
-      *val = default_val; \
-    } \
+    if (found == PETSC_TRUE) PetscHashIterGetVal(ht, it, *val); \
+    else *val = default_val; \
     PetscFunctionReturn(PETSC_SUCCESS); \
   } \
 \
@@ -244,9 +241,7 @@ M*/
     if (iter != kh_end(ht)) { \
       kh_del(HashT, ht, iter); \
       *present = PETSC_TRUE; \
-    } else { \
-      *present = PETSC_FALSE; \
-    } \
+    } else *present = PETSC_FALSE; \
     PetscFunctionReturn(PETSC_SUCCESS); \
   } \
 \

@@ -290,9 +290,7 @@ PetscErrorCode PetscErrorMessage(PetscErrorCode errnum, const char *text[], cons
          this expression is boolean false, hence PETSC_ERR_UNNOWN
        */
       *text = "Error occurred in boolean short-circuit in macro";
-    } else {
-      *text = NULL;
-    }
+    } else *text = NULL;
   }
   if (specific != NULL) *specific = PetscErrorBaseMessage;
   PetscFunctionReturn(PETSC_SUCCESS);

@@ -330,9 +330,7 @@ static PetscErrorCode FormRHSFunction(TS ts, PetscReal t, Vec X, Vec F, void *pt
 
     PetscCall(DMDAVecRestoreArrayDOFRead(dm, X, &x));
     PetscCall(DMDAVecRestoreArrayDOF(dm, F, &f));
-  } else {
-    PetscCall(VecZeroEntries(F));
-  }
+  } else PetscCall(VecZeroEntries(F));
   if (user->diffusion == PETSC_TRUE) PetscCall(FormDiffusionFunction(ts, t, X, F, ptr));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -366,9 +364,7 @@ static PetscErrorCode FormRHSJacobian(TS ts, PetscReal t, Vec X, Mat Amat, Mat P
     PetscCall(DMDAVecRestoreArrayDOFRead(dm, X, &x));
     PetscCall(MatAssemblyBegin(Pmat, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(Pmat, MAT_FINAL_ASSEMBLY));
-  } else {
-    PetscCall(MatZeroEntries(Pmat));
-  }
+  } else PetscCall(MatZeroEntries(Pmat));
   if (user->diffusion == PETSC_TRUE) PetscCall(FormDiffusionJacobian(ts, t, X, Amat, Pmat, ptr));
   if (Amat != Pmat) {
     PetscCall(MatAssemblyBegin(Amat, MAT_FINAL_ASSEMBLY));

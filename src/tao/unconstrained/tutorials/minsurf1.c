@@ -149,30 +149,22 @@ PetscErrorCode FormFunctionGradient(Tao tao, Vec X, PetscReal *fcn, Vec G, void 
       if (i == 0) { /* left side */
         xl  = user->left[j + 1];
         xlt = user->left[j + 2];
-      } else {
-        xl = x[row - 1];
-      }
+      } else xl = x[row - 1];
 
       if (j == 0) { /* bottom side */
         xb  = user->bottom[i + 1];
         xrb = user->bottom[i + 2];
-      } else {
-        xb = x[row - mx];
-      }
+      } else xb = x[row - mx];
 
       if (i + 1 == mx) { /* right side */
         xr  = user->right[j + 1];
         xrb = user->right[j];
-      } else {
-        xr = x[row + 1];
-      }
+      } else xr = x[row + 1];
 
       if (j + 1 == 0 + my) { /* top side */
         xt  = user->top[i + 1];
         xlt = user->top[i];
-      } else {
-        xt = x[row + mx];
-      }
+      } else xt = x[row + mx];
 
       if (i > 0 && j + 1 < my) xlt = x[row - 1 + mx];
       if (j > 0 && i + 1 < mx) xrb = x[row + 1 - mx];
@@ -334,30 +326,22 @@ PetscErrorCode QuadraticH(AppCtx *user, Vec X, Mat Hessian)
       if (i == 0) {
         xl  = user->left[j + 1];
         xlt = user->left[j + 2];
-      } else {
-        xl = x[row - 1];
-      }
+      } else xl = x[row - 1];
 
       if (j == 0) {
         xb  = user->bottom[i + 1];
         xrb = user->bottom[i + 2];
-      } else {
-        xb = x[row - mx];
-      }
+      } else xb = x[row - mx];
 
       if (i + 1 == mx) {
         xr  = user->right[j + 1];
         xrb = user->right[j];
-      } else {
-        xr = x[row + 1];
-      }
+      } else xr = x[row + 1];
 
       if (j + 1 == my) {
         xt  = user->top[i + 1];
         xlt = user->top[i];
-      } else {
-        xt = x[row + mx];
-      }
+      } else xt = x[row + mx];
 
       if (i > 0 && j + 1 < my) xlt = x[row - 1 + mx];
       if (j > 0 && i + 1 < mx) xrb = x[row + 1 - mx];
@@ -534,11 +518,8 @@ static PetscErrorCode MSA_BoundaryConditions(AppCtx *user)
       }
 
       boundary[i] = u1 * u1 - u2 * u2;
-      if (j == 0 || j == 1) {
-        xt = xt + hx;
-      } else { /*  if (j==2 || j==3) */
-        yt = yt + hy;
-      }
+      if (j == 0 || j == 1) xt = xt + hx;
+      else yt = yt + hy; // if (j==2 || j==3)
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);

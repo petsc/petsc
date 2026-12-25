@@ -107,9 +107,7 @@ static PetscErrorCode DMPlexCreateFluent_ReadValues(PetscViewer viewer, void *da
     PetscCall(PetscByteSwap(fbuf, PETSC_FLOAT, count));
     for (PetscInt i = 0; i < count; i++) ((PetscScalar *)data)[i] = fbuf[i];
     PetscCall(PetscFree(fbuf));
-  } else {
-    PetscCall(PetscViewerASCIIRead(viewer, data, count, NULL, dtype));
-  }
+  } else PetscCall(PetscViewerASCIIRead(viewer, data, count, NULL, dtype));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -387,11 +385,8 @@ static PetscErrorCode ReorderTetrahedron(PetscViewer viewer, DM dm, PetscInt cel
         //   Face 1 should match its edge 2
         //   Face 2 should match its edge 0
         //   Face 3 should match its edge 0
-        if (flip == PETSC_TRUE) {
-          newOrnt[faces[e + 1]] = DMPolytopeTypeComposeOrientation(DM_POLYTOPE_TRIANGLE, -((c2 + (!e ? 1 : 2)) % 3 + 1), ornt[c]);
-        } else {
-          newOrnt[faces[e + 1]] = DMPolytopeTypeComposeOrientation(DM_POLYTOPE_TRIANGLE, !e ? (c2 + 1) % 3 : c2, ornt[c]);
-        }
+        if (flip == PETSC_TRUE) newOrnt[faces[e + 1]] = DMPolytopeTypeComposeOrientation(DM_POLYTOPE_TRIANGLE, -((c2 + (!e ? 1 : 2)) % 3 + 1), ornt[c]);
+        else newOrnt[faces[e + 1]] = DMPolytopeTypeComposeOrientation(DM_POLYTOPE_TRIANGLE, !e ? (c2 + 1) % 3 : c2, ornt[c]);
         break;
       }
     }
@@ -747,9 +742,8 @@ PetscErrorCode DMPlexCreateFluent(MPI_Comm comm, PetscViewer viewer, PetscBool i
           // Record the zoneID and face size for each face set
           for (unsigned int z = s.first - 1; z < s.last; z++) {
             faceZoneIDs[z] = s.zoneID;
-            if (s.nd) {
-              faceSizes[z] = s.nd;
-            } else {
+            if (s.nd) faceSizes[z] = s.nd;
+            else {
               faceSizes[z] = ((PetscInt *)s.data)[offset];
               offset += faceSizes[z] + 3;
             }
@@ -880,9 +874,8 @@ PetscErrorCode DMPlexCreateFluent(MPI_Comm comm, PetscViewer viewer, PetscBool i
     *dm = idm;
   }
   PetscCall(DMViewFromOptions(*dm, NULL, "-cas_dm_view"));
-  if (rank == 0 && faces != NULL) {
+  if (rank == 0 && faces != NULL)
     for (PetscInt c = 0; c < numCells; ++c) PetscCall(ReorderCell(viewer, *dm, c, cellTypes[c]));
-  }
 
   if (rank == 0 && faces != NULL) {
     PetscInt        joinSize, meetSize, *fverts, cells[2];

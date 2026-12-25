@@ -953,9 +953,8 @@ static PetscErrorCode TSSolve_GLLE(TS ts)
     /* Correct scaling so that these are equivalent to norms of the Nordsieck vectors */
 
     PetscCall(PetscInfo(ts, "Last moment norm %10.2e, estimated error norms %10.2e %10.2e %10.2e\n", (double)hmnorm[0], (double)enorm[0], (double)enorm[1], (double)enorm[2]));
-    if (final_step == PETSC_FALSE) {
-      PetscCall(TSGLLEChooseNextScheme(ts, h, hmnorm, &next_scheme, &next_h, &final_step));
-    } else {
+    if (final_step == PETSC_FALSE) PetscCall(TSGLLEChooseNextScheme(ts, h, hmnorm, &next_scheme, &next_h, &final_step));
+    else {
       /* Dummy values to complete the current step in a consistent manner */
       next_scheme = gl->current_scheme;
       next_h      = h;

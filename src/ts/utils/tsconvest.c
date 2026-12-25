@@ -297,10 +297,7 @@ PetscErrorCode PetscConvEstUseTS(PetscConvEst ce, PetscBool checkTemporal)
   ce->ops->setsolver    = PetscConvEstSetTS_Private;
   ce->ops->initguess    = PetscConvEstInitGuessTS_Private;
   ce->ops->computeerror = PetscConvEstComputeErrorTS_Private;
-  if (checkTemporal == PETSC_TRUE) {
-    ce->ops->getconvrate = PetscConvEstGetConvRateTS_Temporal_Private;
-  } else {
-    ce->ops->getconvrate = PetscConvEstGetConvRateTS_Spatial_Private;
-  }
+  if (checkTemporal == PETSC_TRUE) ce->ops->getconvrate = PetscConvEstGetConvRateTS_Temporal_Private;
+  else ce->ops->getconvrate = PetscConvEstGetConvRateTS_Spatial_Private;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

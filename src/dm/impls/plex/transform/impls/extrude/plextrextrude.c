@@ -28,9 +28,7 @@ static PetscErrorCode DMPlexTransformView_Extrude(DMPlexTransform tr, PetscViewe
     if (ex->periodic == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  periodic\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "  normal algorithm: %s\n", PlexNormalAlgs[ex->normalAlg]));
     if (ex->normalFunc != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  normal modified by user function\n"));
-  } else {
-    SETERRQ(PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
-  }
+  } else SETERRQ(PetscObjectComm((PetscObject)tr), PETSC_ERR_SUP, "Viewer type %s not yet supported for DMPlexTransform writing", ((PetscObject)viewer)->type_name);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -476,11 +474,8 @@ static PetscErrorCode DMPlexTransformSetUp_Extrude(DMPlexTransform tr)
 
       PetscCall(DMLabelGetValue(celltype, p, &ct));
       PetscCall(DMLabelGetValue(active, p, &val));
-      if (val < 0) {
-        PetscCall(DMLabelSetValue(tr->trType, p, ct + 100));
-      } else {
-        PetscCall(DMLabelSetValue(tr->trType, p, ct));
-      }
+      if (val < 0) PetscCall(DMLabelSetValue(tr->trType, p, ct + 100));
+      else PetscCall(DMLabelSetValue(tr->trType, p, ct));
     }
   }
   if (ex->normalAlg != NORMAL_INPUT) {
@@ -615,9 +610,8 @@ static PetscErrorCode DMPlexTransformDestroy_Extrude(DMPlexTransform tr)
   DMPlexTransform_Extrude *ex = (DMPlexTransform_Extrude *)tr->data;
 
   PetscFunctionBegin;
-  if (ex->target != NULL) {
+  if (ex->target != NULL)
     for (PetscInt ct = 0; ct < DM_NUM_POLYTOPES; ++ct) PetscCall(PetscFree4(ex->target[ct], ex->size[ct], ex->cone[ct], ex->ornt[ct]));
-  }
   PetscCall(PetscFree5(ex->Nt, ex->target, ex->size, ex->cone, ex->ornt));
   PetscCall(PetscFree(ex->layerPos));
   PetscCall(PetscFree(ex->thicknesses));
@@ -760,9 +754,7 @@ static PetscErrorCode DMPlexTransformCellTransform_Extrude(DMPlexTransform tr, D
   if (trType != NULL) {
     PetscCall(DMLabelGetValue(trType, p, &val));
     identity = val >= 100 ? PETSC_TRUE : PETSC_FALSE;
-  } else {
-    ignore = ex->Nt[source] < 0 ? PETSC_TRUE : PETSC_FALSE;
-  }
+  } else ignore = ex->Nt[source] < 0 ? PETSC_TRUE : PETSC_FALSE;
   if (rt != NULL) *rt = val;
   if (ignore == PETSC_TRUE) {
     /* Ignore cells that cannot be extruded */
@@ -771,9 +763,8 @@ static PetscErrorCode DMPlexTransformCellTransform_Extrude(DMPlexTransform tr, D
     *size   = NULL;
     *cone   = NULL;
     *ornt   = NULL;
-  } else if (identity == PETSC_TRUE) {
-    PetscCall(DMPlexTransformCellTransformIdentity(tr, source, p, NULL, Nt, target, size, cone, ornt));
-  } else {
+  } else if (identity == PETSC_TRUE) PetscCall(DMPlexTransformCellTransformIdentity(tr, source, p, NULL, Nt, target, size, cone, ornt));
+  else {
     *Nt     = ex->Nt[source];
     *target = ex->target[source];
     *size   = ex->size[source];

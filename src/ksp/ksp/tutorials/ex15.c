@@ -181,9 +181,7 @@ int main(int argc, char **args)
     /* Note: This function could be set with PCShellSetSetUp and it would be called when necessary */
     PetscCall(SampleShellPCSetUp(pc, A, x));
 
-  } else {
-    PetscCall(PCSetType(pc, PCJACOBI));
-  }
+  } else PetscCall(PCSetType(pc, PCJACOBI));
 
   /*
     Set runtime options, e.g.,

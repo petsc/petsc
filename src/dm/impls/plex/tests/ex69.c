@@ -1315,9 +1315,7 @@ static PetscErrorCode TestAssembly(DM dm, AppCtx *user)
       if (l < 0) points[Ncoh++] = c;
     }
     PetscCall(ISCreateGeneral(PETSC_COMM_SELF, Ncoh, points, PETSC_OWN_POINTER, &cohesiveCells));
-  } else {
-    PetscCall(ISCreateStride(PETSC_COMM_SELF, cEnd - cMax, cMax, 1, &cohesiveCells));
-  }
+  } else PetscCall(ISCreateStride(PETSC_COMM_SELF, cEnd - cMax, cMax, 1, &cohesiveCells));
   PetscCall(CreateFaultLabel(dm));
   PetscCall(DMGetLabel(dm, "faultCells", &fault));
   PetscCall(DMGetLocalVector(dm, &locX));

@@ -281,9 +281,7 @@ PetscErrorCode PCBDDCSetupFETIDPMatContext(FETIDPMat_ctx fetidpmat_ctx)
       if (fully_redundant == PETSC_TRUE) {
         /* fully redundant set of lagrange multipliers */
         n_lambda_for_dof = (j * (j + 1)) / 2;
-      } else {
-        n_lambda_for_dof = j;
-      }
+      } else n_lambda_for_dof = j;
       n_local_lambda += j;
       /* needed to evaluate global number of lagrange multipliers */
       array[i] = (1.0 * n_lambda_for_dof) / (j + 1.0); /* already scaled for the next global sum */
@@ -378,9 +376,8 @@ PetscErrorCode PCBDDCSetupFETIDPMatContext(FETIDPMat_ctx fetidpmat_ctx)
   PetscCall(PetscMalloc1(n_local_lambda, &l2g_indices));
   PetscCall(PetscMalloc1(n_local_lambda, &vals_B_delta));
   PetscCall(PetscMalloc1(n_local_lambda, &cols_B_delta));
-  if (pcbddc->use_deluxe_scaling == PETSC_FALSE) {
-    PetscCall(PetscMalloc1(n_local_lambda, &scaling_factors));
-  } else {
+  if (pcbddc->use_deluxe_scaling == PETSC_FALSE) PetscCall(PetscMalloc1(n_local_lambda, &scaling_factors));
+  else {
     scaling_factors = NULL;
     all_factors     = NULL;
   }
@@ -871,20 +868,12 @@ static PetscErrorCode FETIDPMatMult_Kernel(Mat fetimat, Vec x, Vec y, PetscBool 
     PetscCall(VecScatterBegin(mat_ctx->l2g_p, x, mat_ctx->vP, INSERT_VALUES, SCATTER_REVERSE));
     PetscCall(VecScatterEnd(mat_ctx->l2g_p, x, mat_ctx->vP, INSERT_VALUES, SCATTER_REVERSE));
     if (pcbddc->switch_static == PETSC_TRUE) {
-      if (trans == PETSC_TRUE) {
-        PetscCall(MatMultTranspose(mat_ctx->B_BI, mat_ctx->vP, pcis->vec1_D));
-      } else {
-        PetscCall(MatMult(mat_ctx->Bt_BI, mat_ctx->vP, pcis->vec1_D));
-      }
+      if (trans == PETSC_TRUE) PetscCall(MatMultTranspose(mat_ctx->B_BI, mat_ctx->vP, pcis->vec1_D));
+      else PetscCall(MatMult(mat_ctx->Bt_BI, mat_ctx->vP, pcis->vec1_D));
     }
-    if (trans == PETSC_TRUE) {
-      PetscCall(MatMultTransposeAdd(mat_ctx->B_BB, mat_ctx->vP, pcis->vec1_B, pcis->vec1_B));
-    } else {
-      PetscCall(MatMultAdd(mat_ctx->Bt_BB, mat_ctx->vP, pcis->vec1_B, pcis->vec1_B));
-    }
-  } else {
-    if (pcbddc->switch_static == PETSC_TRUE) PetscCall(VecSet(pcis->vec1_D, 0.0));
-  }
+    if (trans == PETSC_TRUE) PetscCall(MatMultTransposeAdd(mat_ctx->B_BB, mat_ctx->vP, pcis->vec1_B, pcis->vec1_B));
+    else PetscCall(MatMultAdd(mat_ctx->Bt_BB, mat_ctx->vP, pcis->vec1_B, pcis->vec1_B));
+  } else if (pcbddc->switch_static == PETSC_TRUE) PetscCall(VecSet(pcis->vec1_D, 0.0));
   /* Application of \widetilde{S}^-1 */
   PetscCall(PetscArrayzero(pcbddc->benign_p0, pcbddc->benign_n));
   PetscCall(PCBDDCApplyInterfacePreconditioner(mat_ctx->pc, trans));
@@ -902,11 +891,8 @@ static PetscErrorCode FETIDPMatMult_Kernel(Mat fetimat, Vec x, Vec y, PetscBool 
     PetscCall(VecGetArray(y, &ly));
     PetscCall(VecPlaceArray(mat_ctx->xPg, lx));
     PetscCall(VecPlaceArray(mat_ctx->yPg, ly));
-    if (trans == PETSC_TRUE) {
-      PetscCall(MatMultTranspose(mat_ctx->C, mat_ctx->xPg, mat_ctx->yPg));
-    } else {
-      PetscCall(MatMult(mat_ctx->C, mat_ctx->xPg, mat_ctx->yPg));
-    }
+    if (trans == PETSC_TRUE) PetscCall(MatMultTranspose(mat_ctx->C, mat_ctx->xPg, mat_ctx->yPg));
+    else PetscCall(MatMult(mat_ctx->C, mat_ctx->xPg, mat_ctx->yPg));
     PetscCall(VecResetArray(mat_ctx->xPg));
     PetscCall(VecResetArray(mat_ctx->yPg));
     PetscCall(VecRestoreArrayRead(x, &lx));
@@ -915,18 +901,12 @@ static PetscErrorCode FETIDPMatMult_Kernel(Mat fetimat, Vec x, Vec y, PetscBool 
   /* Add contribution from saddle point */
   if (mat_ctx->l2g_p != NULL) {
     PetscCall(VecISSet(pcis->vec1_B, mat_ctx->lP_B, 0));
-    if (trans == PETSC_TRUE) {
-      PetscCall(MatMultTranspose(mat_ctx->Bt_BB, pcis->vec1_B, mat_ctx->vP));
-    } else {
-      PetscCall(MatMult(mat_ctx->B_BB, pcis->vec1_B, mat_ctx->vP));
-    }
+    if (trans == PETSC_TRUE) PetscCall(MatMultTranspose(mat_ctx->Bt_BB, pcis->vec1_B, mat_ctx->vP));
+    else PetscCall(MatMult(mat_ctx->B_BB, pcis->vec1_B, mat_ctx->vP));
     if (pcbddc->switch_static == PETSC_TRUE) {
       PetscCall(VecISSet(pcis->vec1_D, mat_ctx->lP_I, 0));
-      if (trans == PETSC_TRUE) {
-        PetscCall(MatMultTransposeAdd(mat_ctx->Bt_BI, pcis->vec1_D, mat_ctx->vP, mat_ctx->vP));
-      } else {
-        PetscCall(MatMultAdd(mat_ctx->B_BI, pcis->vec1_D, mat_ctx->vP, mat_ctx->vP));
-      }
+      if (trans == PETSC_TRUE) PetscCall(MatMultTransposeAdd(mat_ctx->Bt_BI, pcis->vec1_D, mat_ctx->vP, mat_ctx->vP));
+      else PetscCall(MatMultAdd(mat_ctx->B_BI, pcis->vec1_D, mat_ctx->vP, mat_ctx->vP));
     }
     PetscCall(VecScatterBegin(mat_ctx->l2g_p, mat_ctx->vP, y, ADD_VALUES, SCATTER_FORWARD));
     PetscCall(VecScatterEnd(mat_ctx->l2g_p, mat_ctx->vP, y, ADD_VALUES, SCATTER_FORWARD));
@@ -964,11 +944,8 @@ static PetscErrorCode FETIDPPCApply_Kernel(PC fetipc, Vec x, Vec y, PetscBool tr
   PetscCall(VecSet(pcis->vec2_B, 0.0));
   PetscCall(MatMultTranspose(pc_ctx->B_Ddelta, pc_ctx->lambda_local, pcis->vec2_B));
   /* Application of local Schur complement */
-  if (trans == PETSC_TRUE) {
-    PetscCall(MatMultTranspose(pc_ctx->S_j, pcis->vec2_B, pcis->vec1_B));
-  } else {
-    PetscCall(MatMult(pc_ctx->S_j, pcis->vec2_B, pcis->vec1_B));
-  }
+  if (trans == PETSC_TRUE) PetscCall(MatMultTranspose(pc_ctx->S_j, pcis->vec2_B, pcis->vec1_B));
+  else PetscCall(MatMult(pc_ctx->S_j, pcis->vec2_B, pcis->vec1_B));
   /* Application of B_Ddelta */
   PetscCall(MatMult(pc_ctx->B_Ddelta, pcis->vec1_B, pc_ctx->lambda_local));
   PetscCall(VecSet(y, 0.0));
@@ -1006,11 +983,8 @@ PetscErrorCode FETIDPPCView(PC pc, PetscViewer viewer)
     PetscCall(PCShellGetContext(pc, &pc_ctx));
     PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)pc), &rank));
     PetscCall(PetscObjectTypeCompare((PetscObject)pc_ctx->S_j, MATSCHURCOMPLEMENT, &isschur));
-    if (isschur == PETSC_TRUE) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  Dirichlet preconditioner (just from rank 0)\n"));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  Lumped preconditioner (just from rank 0)\n"));
-    }
+    if (isschur == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Dirichlet preconditioner (just from rank 0)\n"));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "  Lumped preconditioner (just from rank 0)\n"));
     PetscCall(PetscViewerGetSubViewer(viewer, PetscObjectComm((PetscObject)pc_ctx->S_j), &sviewer));
     if (rank == 0) {
       PetscCall(PetscViewerPushFormat(sviewer, PETSC_VIEWER_ASCII_INFO));

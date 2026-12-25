@@ -163,16 +163,10 @@ PetscErrorCode EventFunction(TS ts, PetscReal t, Vec X, PetscReal *fvalue, Petsc
     Vi = xnet[2 * gbus[i] + 1]; /* Imaginary part of the generator terminal voltage */
     Vm = PetscSqrtScalar(Vr * Vr + Vi * Vi);
 
-    if (!VRatmax[i]) {
-      fvalue[2 + 2 * i] = PetscRealPart(VRMAX[i] - VR);
-    } else {
-      fvalue[2 + 2 * i] = PetscRealPart((VR - KA[i] * RF + KA[i] * KF[i] * Efd / TF[i] - KA[i] * (Vref[i] - Vm)) / TA[i]);
-    }
-    if (!VRatmin[i]) {
-      fvalue[2 + 2 * i + 1] = PetscRealPart(VRMIN[i] - VR);
-    } else {
-      fvalue[2 + 2 * i + 1] = PetscRealPart((VR - KA[i] * RF + KA[i] * KF[i] * Efd / TF[i] - KA[i] * (Vref[i] - Vm)) / TA[i]);
-    }
+    if (!VRatmax[i]) fvalue[2 + 2 * i] = PetscRealPart(VRMAX[i] - VR);
+    else fvalue[2 + 2 * i] = PetscRealPart((VR - KA[i] * RF + KA[i] * KF[i] * Efd / TF[i] - KA[i] * (Vref[i] - Vm)) / TA[i]);
+    if (!VRatmin[i]) fvalue[2 + 2 * i + 1] = PetscRealPart(VRMIN[i] - VR);
+    else fvalue[2 + 2 * i + 1] = PetscRealPart((VR - KA[i] * RF + KA[i] * KF[i] * Efd / TF[i] - KA[i] * (Vref[i] - Vm)) / TA[i]);
     idx = idx + 9;
   }
   PetscCall(VecRestoreArrayRead(Xgen, &xgen));

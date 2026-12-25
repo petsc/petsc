@@ -1972,9 +1972,7 @@ static PetscErrorCode DMPlexCreateNodeNumbering(DM dm, PetscInt *num_local_nodes
     local_node += dof / ncomp;
     if (leaf < nleaves && p == ilocal[leaf]) { // skip points owned by a different process
       leaf++;
-    } else {
-      owned_node += dof / ncomp;
-    }
+    } else owned_node += dof / ncomp;
   }
   PetscCallMPI(MPI_Exscan(&owned_node, &owned_start, 1, MPIU_INT, MPI_SUM, PetscObjectComm((PetscObject)dm)));
   PetscCall(PetscMalloc1(pEnd - pStart, &points));

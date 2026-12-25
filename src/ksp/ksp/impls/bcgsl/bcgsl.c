@@ -66,9 +66,7 @@ static PetscErrorCode KSPSolve_BCGSL(KSP ksp)
     PetscCall(VecCopy(VX, VXR));
     PetscCall(VecSet(VX, 0.0));
     PetscCall(VecCopy(VVR[0], VB));
-  } else {
-    PetscCall(VecCopy(ksp->vec_rhs, VB));
-  }
+  } else PetscCall(VecCopy(ksp->vec_rhs, VB));
 
   /* Life goes on */
   PetscCall(VecCopy(VVR[0], VRT));
@@ -240,11 +238,8 @@ static PetscErrorCode KSPSolve_BCGSL(KSP ksp)
       kappa1 = PetscSqrtReal(kappa1);
 
       if (kappa0 != 0.0 && kappa1 != 0.0) {
-        if (kappaA < 0.7 * kappa0 * kappa1) {
-          ghat = (kappaA < 0.0) ? -0.7 * kappa0 / kappa1 : 0.7 * kappa0 / kappa1;
-        } else {
-          ghat = kappaA / (kappa1 * kappa1);
-        }
+        if (kappaA < 0.7 * kappa0 * kappa1) ghat = (kappaA < 0.0) ? -0.7 * kappa0 / kappa1 : 0.7 * kappa0 / kappa1;
+        else ghat = kappaA / (kappa1 * kappa1);
         for (i = 0; i <= bcgsl->ell; i++) AY0c[i] = AY0c[i] - ghat * AYlc[i];
       }
     }

@@ -130,11 +130,8 @@ static PetscErrorCode MatCoarsenApply_MIS_private(IS perm, Mat Gmat, PetscBool s
           /* SELECTED state encoded with global index */
           lid_state[lid] = lid + my0;
           nselected++;
-          if (strict_aggs == PETSC_TRUE) {
-            PetscCall(PetscCDAppendID(agg_lists, lid, lid + my0));
-          } else {
-            PetscCall(PetscCDAppendID(agg_lists, lid, lid));
-          }
+          if (strict_aggs == PETSC_TRUE) PetscCall(PetscCDAppendID(agg_lists, lid, lid + my0));
+          else PetscCall(PetscCDAppendID(agg_lists, lid, lid));
           /* delete local adj */
           idx = matA->j + ii[lid];
           for (j = 0; j < n; j++) {
@@ -142,11 +139,8 @@ static PetscErrorCode MatCoarsenApply_MIS_private(IS perm, Mat Gmat, PetscBool s
             statej = lid_state[lidj];
             if (statej == MIS_NOT_DONE) {
               nDone++;
-              if (strict_aggs == PETSC_TRUE) {
-                PetscCall(PetscCDAppendID(agg_lists, lid, lidj + my0));
-              } else {
-                PetscCall(PetscCDAppendID(agg_lists, lid, lidj));
-              }
+              if (strict_aggs == PETSC_TRUE) PetscCall(PetscCDAppendID(agg_lists, lid, lidj + my0));
+              else PetscCall(PetscCDAppendID(agg_lists, lid, lidj));
               lid_state[lidj] = MIS_DELETED; /* delete this */
             }
           }
@@ -262,9 +256,7 @@ static PetscErrorCode MatCoarsenApply_MIS(MatCoarsen coarse)
     PetscCall(ISCreateStride(comm, m, 0, 1, &perm));
     PetscCall(MatCoarsenApply_MIS_private(perm, mat, coarse->strict_aggs, &coarse->agg_lists));
     PetscCall(ISDestroy(&perm));
-  } else {
-    PetscCall(MatCoarsenApply_MIS_private(coarse->perm, mat, coarse->strict_aggs, &coarse->agg_lists));
-  }
+  } else PetscCall(MatCoarsenApply_MIS_private(coarse->perm, mat, coarse->strict_aggs, &coarse->agg_lists));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -298,9 +290,7 @@ static PetscErrorCode MatCoarsenView_MIS(MatCoarsen coarse, PetscViewer viewer)
       }
       PetscCall(PetscViewerFlush(viewer));
       PetscCall(PetscViewerASCIIPopSynchronized(viewer));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  MIS aggregator lists are not available\n"));
-    }
+    } else PetscCall(PetscViewerASCIIPrintf(viewer, "  MIS aggregator lists are not available\n"));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

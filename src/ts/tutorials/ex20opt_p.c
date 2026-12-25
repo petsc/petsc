@@ -654,11 +654,8 @@ PetscErrorCode Adjoint2(Vec P, PetscScalar arr[], User ctx)
   PetscCall(VecRestoreArray(ctx->Mup2[0], &y_ptr));
   PetscCall(MatDenseRestoreColumn(tlmsen, &x_ptr));
   PetscCall(TSSetCostGradients(ts, 1, ctx->Lambda, ctx->Mup));
-  if (ctx->implicitform == PETSC_TRUE) {
-    PetscCall(TSSetIHessianProduct(ts, ctx->Ihp1, IHessianProductUU, ctx->Ihp2, IHessianProductUP, ctx->Ihp3, IHessianProductPU, ctx->Ihp4, IHessianProductPP, ctx));
-  } else {
-    PetscCall(TSSetRHSHessianProduct(ts, ctx->Ihp1, RHSHessianProductUU, ctx->Ihp2, RHSHessianProductUP, ctx->Ihp3, RHSHessianProductPU, ctx->Ihp4, RHSHessianProductPP, ctx));
-  }
+  if (ctx->implicitform == PETSC_TRUE) PetscCall(TSSetIHessianProduct(ts, ctx->Ihp1, IHessianProductUU, ctx->Ihp2, IHessianProductUP, ctx->Ihp3, IHessianProductPU, ctx->Ihp4, IHessianProductPP, ctx));
+  else PetscCall(TSSetRHSHessianProduct(ts, ctx->Ihp1, RHSHessianProductUU, ctx->Ihp2, RHSHessianProductUP, ctx->Ihp3, RHSHessianProductPU, ctx->Ihp4, RHSHessianProductPP, ctx));
   PetscCall(TSAdjointSolve(ts));
 
   PetscCall(VecGetArray(ctx->Lambda[0], &x_ptr));

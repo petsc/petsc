@@ -125,9 +125,7 @@ int main(int argc, char **argv)
     PetscCall(PetscFree(fromdummy));
     PetscCall(PetscSegBufferExtractAlloc(fctx.seg, &fromdata));
     PetscCall(PetscSegBufferDestroy(&fctx.seg));
-  } else {
-    PetscCall(PetscCommBuildTwoSided(PETSC_COMM_WORLD, 1, dtype, nto, toranks, todata, &nfrom, &fromranks, &fromdata));
-  }
+  } else PetscCall(PetscCommBuildTwoSided(PETSC_COMM_WORLD, 1, dtype, nto, toranks, todata, &nfrom, &fromranks, &fromdata));
   PetscCallMPI(MPI_Type_free(&dtype));
 
   if (verbose == PETSC_TRUE) {

@@ -37,24 +37,16 @@ PetscErrorCode PipeComputeSteadyState(Pipe pipe, PetscScalar Q0, PetscScalar H0)
 /* consider using a one-sided higher order fd derivative at boundary. */
 static inline PetscScalar dqdx(PipeField *x, PetscInt i, PetscInt ilast, PetscReal dx)
 {
-  if (i == 0) {
-    return (x[i + 1].q - x[i].q) / dx;
-  } else if (i == ilast) {
-    return (x[i].q - x[i - 1].q) / dx;
-  } else {
-    return (x[i + 1].q - x[i - 1].q) / (2 * dx);
-  }
+  if (i == 0) return (x[i + 1].q - x[i].q) / dx;
+  else if (i == ilast) return (x[i].q - x[i - 1].q) / dx;
+  else return (x[i + 1].q - x[i - 1].q) / (2 * dx);
 }
 
 static inline PetscScalar dhdx(PipeField *x, PetscInt i, PetscInt ilast, PetscReal dx)
 {
-  if (i == 0) {
-    return (x[i + 1].h - x[i].h) / dx;
-  } else if (i == ilast) {
-    return (x[i].h - x[i - 1].h) / dx;
-  } else {
-    return (x[i + 1].h - x[i - 1].h) / (2 * dx);
-  }
+  if (i == 0) return (x[i + 1].h - x[i].h) / dx;
+  else if (i == ilast) return (x[i].h - x[i - 1].h) / dx;
+  else return (x[i + 1].h - x[i - 1].h) / (2 * dx);
 }
 
 PetscErrorCode PipeIFunctionLocal_Lax(DMDALocalInfo *info, PetscReal ptime, PipeField *x, PipeField *xdot, PetscScalar *f, Pipe pipe)

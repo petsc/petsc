@@ -222,13 +222,9 @@ static PetscErrorCode MatGetRowIJ_SeqAIJ_Inode(Mat A, PetscInt oshift, PetscBool
   PetscFunctionBegin;
   if (n != NULL) *n = a->inode.node_count;
   if (ia == NULL) PetscFunctionReturn(PETSC_SUCCESS);
-  if (blockcompressed == PETSC_FALSE) {
-    PetscCall(MatGetRowIJ_SeqAIJ(A, oshift, symmetric, blockcompressed, n, ia, ja, done));
-  } else if (symmetric == PETSC_TRUE) {
-    PetscCall(MatGetRowIJ_SeqAIJ_Inode_Symmetric(A, ia, ja, 0, oshift));
-  } else {
-    PetscCall(MatGetRowIJ_SeqAIJ_Inode_Nonsymmetric(A, ia, ja, 0, oshift));
-  }
+  if (blockcompressed == PETSC_FALSE) PetscCall(MatGetRowIJ_SeqAIJ(A, oshift, symmetric, blockcompressed, n, ia, ja, done));
+  else if (symmetric == PETSC_TRUE) PetscCall(MatGetRowIJ_SeqAIJ_Inode_Symmetric(A, ia, ja, 0, oshift));
+  else PetscCall(MatGetRowIJ_SeqAIJ_Inode_Nonsymmetric(A, ia, ja, 0, oshift));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -237,9 +233,8 @@ static PetscErrorCode MatRestoreRowIJ_SeqAIJ_Inode(Mat A, PetscInt oshift, Petsc
   PetscFunctionBegin;
   if (ia == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
-  if (blockcompressed == PETSC_FALSE) {
-    PetscCall(MatRestoreRowIJ_SeqAIJ(A, oshift, symmetric, blockcompressed, n, ia, ja, done));
-  } else {
+  if (blockcompressed == PETSC_FALSE) PetscCall(MatRestoreRowIJ_SeqAIJ(A, oshift, symmetric, blockcompressed, n, ia, ja, done));
+  else {
     PetscCall(PetscFree(*ia));
     PetscCall(PetscFree(*ja));
   }
@@ -329,14 +324,9 @@ static PetscErrorCode MatGetColumnIJ_SeqAIJ_Inode(Mat A, PetscInt oshift, PetscB
   PetscCall(MatCreateColInode_Private(A, n, NULL));
   if (ia == NULL) PetscFunctionReturn(PETSC_SUCCESS);
 
-  if (blockcompressed == PETSC_FALSE) {
-    PetscCall(MatGetColumnIJ_SeqAIJ(A, oshift, symmetric, blockcompressed, n, ia, ja, done));
-  } else if (symmetric == PETSC_TRUE) {
-    /* Since the indices are symmetric it doesn't matter */
-    PetscCall(MatGetRowIJ_SeqAIJ_Inode_Symmetric(A, ia, ja, 0, oshift));
-  } else {
-    PetscCall(MatGetColumnIJ_SeqAIJ_Inode_Nonsymmetric(A, ia, ja, 0, oshift));
-  }
+  if (blockcompressed == PETSC_FALSE) PetscCall(MatGetColumnIJ_SeqAIJ(A, oshift, symmetric, blockcompressed, n, ia, ja, done));
+  else if (symmetric == PETSC_TRUE) PetscCall(MatGetRowIJ_SeqAIJ_Inode_Symmetric(A, ia, ja, 0, oshift)); // Since the indices are symmetric it doesn't matter
+  else PetscCall(MatGetColumnIJ_SeqAIJ_Inode_Nonsymmetric(A, ia, ja, 0, oshift));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -344,9 +334,8 @@ static PetscErrorCode MatRestoreColumnIJ_SeqAIJ_Inode(Mat A, PetscInt oshift, Pe
 {
   PetscFunctionBegin;
   if (ia == NULL) PetscFunctionReturn(PETSC_SUCCESS);
-  if (blockcompressed == PETSC_FALSE) {
-    PetscCall(MatRestoreColumnIJ_SeqAIJ(A, oshift, symmetric, blockcompressed, n, ia, ja, done));
-  } else {
+  if (blockcompressed == PETSC_FALSE) PetscCall(MatRestoreColumnIJ_SeqAIJ(A, oshift, symmetric, blockcompressed, n, ia, ja, done));
+  else {
     PetscCall(PetscFree(*ia));
     PetscCall(PetscFree(*ja));
   }
@@ -1247,9 +1236,7 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_Inode(Mat B, Mat A, const MatFactorInfo
       tmp_vec1[j] = 4;
       ++j;
       tmp_vec1[j] = nodesz - tmp_vec1[j - 1];
-    } else {
-      tmp_vec1[j] = nodesz;
-    }
+    } else tmp_vec1[j] = nodesz;
   }
   /* Use the correct node_max */
   node_max = j;
@@ -1943,11 +1930,8 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_Inode(Mat B, Mat A, const MatFactorInfo
   PetscCall(ISRestoreIndices(isicol, &ic));
   PetscCall(ISRestoreIndices(isrow, &r));
 
-  if (b->inode.size_csr != NULL) {
-    C->ops->solve = MatSolve_SeqAIJ_Inode;
-  } else {
-    C->ops->solve = MatSolve_SeqAIJ;
-  }
+  if (b->inode.size_csr != NULL) C->ops->solve = MatSolve_SeqAIJ_Inode;
+  else C->ops->solve = MatSolve_SeqAIJ;
   C->ops->solveadd          = MatSolveAdd_SeqAIJ;
   C->ops->solvetranspose    = MatSolveTranspose_SeqAIJ;
   C->ops->solvetransposeadd = MatSolveTransposeAdd_SeqAIJ;
@@ -1962,11 +1946,8 @@ PetscErrorCode MatLUFactorNumeric_SeqAIJ_Inode(Mat B, Mat A, const MatFactorInfo
   if (sctx.nshift) {
     if (info->shifttype == (PetscReal)MAT_SHIFT_POSITIVE_DEFINITE) {
       PetscCall(PetscInfo(A, "number of shift_pd tries %" PetscInt_FMT ", shift_amount %g, diagonal shifted up by %e fraction top_value %e\n", sctx.nshift, (double)sctx.shift_amount, (double)sctx.shift_fraction, (double)sctx.shift_top));
-    } else if (info->shifttype == (PetscReal)MAT_SHIFT_NONZERO) {
-      PetscCall(PetscInfo(A, "number of shift_nz tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
-    } else if (info->shifttype == (PetscReal)MAT_SHIFT_INBLOCKS) {
-      PetscCall(PetscInfo(A, "number of shift_inblocks applied %" PetscInt_FMT ", each shift_amount %g\n", sctx.nshift, (double)info->shiftamount));
-    }
+    } else if (info->shifttype == (PetscReal)MAT_SHIFT_NONZERO) PetscCall(PetscInfo(A, "number of shift_nz tries %" PetscInt_FMT ", shift_amount %g\n", sctx.nshift, (double)sctx.shift_amount));
+    else if (info->shifttype == (PetscReal)MAT_SHIFT_INBLOCKS) PetscCall(PetscInfo(A, "number of shift_inblocks applied %" PetscInt_FMT ", each shift_amount %g\n", sctx.nshift, (double)info->shiftamount));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3965,9 +3946,7 @@ PetscErrorCode MatSeqAIJCheckInode(Mat A)
         A->ops->restorecolumnij = MatRestoreColumnIJ_SeqAIJ_Inode;
         A->ops->coloringpatch   = MatColoringPatch_SeqAIJ_Inode;
       }
-    } else {
-      A->ops->solve = MatSolve_SeqAIJ_Inode_inplace;
-    }
+    } else A->ops->solve = MatSolve_SeqAIJ_Inode_inplace;
     a->inode.node_count = node_count;
     PetscCall(PetscInfo(A, "Found %" PetscInt_FMT " nodes of %" PetscInt_FMT ". Limit used: %" PetscInt_FMT ". Using Inode routines\n", node_count, m, a->inode.limit));
   }
@@ -4009,9 +3988,7 @@ PetscErrorCode MatDuplicate_SeqAIJ_Inode(Mat A, MatDuplicateOption cpvalues, Mat
       B->ops->restorecolumnij   = MatRestoreColumnIJ_SeqAIJ_Inode;
       B->ops->coloringpatch     = MatColoringPatch_SeqAIJ_Inode;
       B->ops->multdiagonalblock = MatMultDiagonalBlock_SeqAIJ_Inode;
-    } else {
-      B->ops->solve = MatSolve_SeqAIJ_Inode_inplace;
-    }
+    } else B->ops->solve = MatSolve_SeqAIJ_Inode_inplace;
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

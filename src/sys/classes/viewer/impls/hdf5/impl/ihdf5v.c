@@ -120,9 +120,7 @@ static PetscErrorCode PetscViewerHDF5GetGroup_HDF5(PetscViewer viewer, const cha
     if (group == NULL || len) PetscCall(PetscStrlcat(buf, "/", sizeof(buf)));
     PetscCall(PetscStrlcat(buf, path, sizeof(buf)));
     PetscCall(PetscStrallocpy(buf, (char **)abspath));
-  } else {
-    PetscCall(PetscStrallocpy(path, (char **)abspath));
-  }
+  } else PetscCall(PetscStrallocpy(path, (char **)abspath));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -704,11 +702,8 @@ static PetscErrorCode PetscViewerHDF5WriteAttribute_HDF5(PetscViewer viewer, con
   PetscCall(PetscViewerHDF5GetFileId(viewer, &h5));
   PetscCallHDF5Return(dataspace, H5Screate, H5S_SCALAR);
   PetscCallHDF5Return(obj, H5Oopen, h5, parentAbsPath, H5P_DEFAULT);
-  if (has == PETSC_TRUE) {
-    PetscCallHDF5Return(attribute, H5Aopen_name, obj, name);
-  } else {
-    PetscCallHDF5Return(attribute, H5Acreate2, obj, name, dtype, dataspace, H5P_DEFAULT, H5P_DEFAULT);
-  }
+  if (has == PETSC_TRUE) PetscCallHDF5Return(attribute, H5Aopen_name, obj, name);
+  else PetscCallHDF5Return(attribute, H5Acreate2, obj, name, dtype, dataspace, H5P_DEFAULT, H5P_DEFAULT);
   PetscCallHDF5(H5Awrite, attribute, dtype, value);
   if (datatype == PETSC_STRING) PetscCallHDF5(H5Tclose, dtype);
   PetscCallHDF5(H5Aclose, attribute);
@@ -732,9 +727,8 @@ static PetscErrorCode PetscViewerHDF5ReadAttribute_HDF5(PetscViewer viewer, cons
   if (has == PETSC_FALSE) {
     if (defaultValue != NULL) {
       if (defaultValue != value) {
-        if (datatype == PETSC_STRING) {
-          PetscCall(PetscStrallocpy(*(char **)defaultValue, (char **)value));
-        } else {
+        if (datatype == PETSC_STRING) PetscCall(PetscStrallocpy(*(char **)defaultValue, (char **)value));
+        else {
           size_t len;
           PetscCallHDF5ReturnNoCheck(len, H5Tget_size, dtype);
           PetscCall(PetscMemcpy(value, defaultValue, len));
@@ -755,9 +749,7 @@ static PetscErrorCode PetscViewerHDF5ReadAttribute_HDF5(PetscViewer viewer, cons
     PetscCall(PetscMalloc((len + 1) * sizeof(char), value));
     PetscCallHDF5(H5Tset_size, dtype, len + 1);
     PetscCallHDF5(H5Aread, attribute, dtype, *(char **)value);
-  } else {
-    PetscCallHDF5(H5Aread, attribute, dtype, value);
-  }
+  } else PetscCallHDF5(H5Aread, attribute, dtype, value);
   PetscCallHDF5(H5Aclose, attribute);
   /* H5Oclose can be used to close groups, datasets, or committed datatypes */
   PetscCallHDF5(H5Oclose, obj);

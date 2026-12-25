@@ -34,11 +34,8 @@ Example usage:
 PetscReal psi(PetscReal x, PetscReal y)
 {
   const PetscReal r = PetscSqrtReal(x * x + y * y), r0 = 0.9, psi0 = PetscSqrtReal(1.0 - r0 * r0), dpsi0 = -r0 / psi0;
-  if (r <= r0) {
-    return PetscSqrtReal(1.0 - r * r);
-  } else {
-    return psi0 + dpsi0 * (r - r0);
-  }
+  if (r <= r0) return PetscSqrtReal(1.0 - r * r);
+  else return psi0 + dpsi0 * (r - r0);
 }
 
 /*  This exact solution solves a 1D radial free-boundary problem for the
@@ -173,9 +170,8 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, PetscScalar **au, PetscSca
     y = -2.0 + j * dy;
     for (i = info->xs; i < info->xs + info->xm; i++) {
       x = -2.0 + i * dx;
-      if (i == 0 || j == 0 || i == info->mx - 1 || j == info->my - 1) {
-        af[j][i] = 4.0 * (au[j][i] - u_exact(x, y));
-      } else {
+      if (i == 0 || j == 0 || i == info->mx - 1 || j == info->my - 1) af[j][i] = 4.0 * (au[j][i] - u_exact(x, y));
+      else {
         uw       = (i - 1 == 0) ? u_exact(x - dx, y) : au[j][i - 1];
         ue       = (i + 1 == info->mx - 1) ? u_exact(x + dx, y) : au[j][i + 1];
         us       = (j - 1 == 0) ? u_exact(x, y - dy) : au[j - 1][i];

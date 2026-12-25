@@ -211,9 +211,8 @@ static PetscErrorCode TaoSolve_ASILS(Tao tao)
     /* Calculate the reduced problem matrix and the direction */
     if (asls->w == NULL && (tao->subset_type == TAO_SUBSET_MASK || tao->subset_type == TAO_SUBSET_MATRIXFREE)) PetscCall(VecDuplicate(tao->solution, &asls->w));
     PetscCall(TaoMatGetSubMat(tao->jacobian, asls->free, asls->w, tao->subset_type, &asls->J_sub));
-    if (tao->jacobian != tao->jacobian_pre) {
-      PetscCall(TaoMatGetSubMat(tao->jacobian_pre, asls->free, asls->w, tao->subset_type, &asls->Jpre_sub));
-    } else {
+    if (tao->jacobian != tao->jacobian_pre) PetscCall(TaoMatGetSubMat(tao->jacobian_pre, asls->free, asls->w, tao->subset_type, &asls->Jpre_sub));
+    else {
       PetscCall(MatDestroy(&asls->Jpre_sub));
       asls->Jpre_sub = asls->J_sub;
       PetscCall(PetscObjectReference((PetscObject)asls->Jpre_sub));

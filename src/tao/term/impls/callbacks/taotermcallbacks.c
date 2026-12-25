@@ -61,9 +61,8 @@ static PetscErrorCode TaoTermComputeObjective_Callbacks(TaoTerm term, Vec x, Vec
 
   PetscFunctionBegin;
   PetscCheckTaoTermCallbacksValid(term, tt, params);
-  if (tt->objective != NULL) {
-    PetscCallBack(tt->obj_name, (*tt->objective)(tt->tao, x, value, tt->obj_ctx));
-  } else if (tt->objectiveandgradient != NULL) {
+  if (tt->objective != NULL) PetscCallBack(tt->obj_name, (*tt->objective)(tt->tao, x, value, tt->obj_ctx));
+  else if (tt->objectiveandgradient != NULL) {
     Vec dummy;
 
     PetscCall(PetscInfo(term, "%s: Duplicating variable vector in order to call func/grad routine\n", ((PetscObject)term)->prefix));
@@ -80,9 +79,8 @@ static PetscErrorCode TaoTermComputeGradient_Callbacks(TaoTerm term, Vec x, Vec 
 
   PetscFunctionBegin;
   PetscCheckTaoTermCallbacksValid(term, tt, params);
-  if (tt->gradient != NULL) {
-    PetscCallBack(tt->grad_name, (*tt->gradient)(tt->tao, x, g, tt->grad_ctx));
-  } else if (tt->objectiveandgradient != NULL) {
+  if (tt->gradient != NULL) PetscCallBack(tt->grad_name, (*tt->gradient)(tt->tao, x, g, tt->grad_ctx));
+  else if (tt->objectiveandgradient != NULL) {
     PetscReal dummy;
 
     PetscCallBack(tt->objgrad_name, (*tt->objectiveandgradient)(tt->tao, x, &dummy, g, tt->objgrad_ctx));
@@ -96,9 +94,8 @@ static PetscErrorCode TaoTermComputeObjectiveAndGradient_Callbacks(TaoTerm term,
 
   PetscFunctionBegin;
   PetscCheckTaoTermCallbacksValid(term, tt, params);
-  if (tt->objectiveandgradient != NULL) {
-    PetscCallBack(tt->objgrad_name, (*tt->objectiveandgradient)(tt->tao, x, value, g, tt->objgrad_ctx));
-  } else if (tt->objective != NULL && tt->gradient != NULL) {
+  if (tt->objectiveandgradient != NULL) PetscCallBack(tt->objgrad_name, (*tt->objectiveandgradient)(tt->tao, x, value, g, tt->objgrad_ctx));
+  else if (tt->objective != NULL && tt->gradient != NULL) {
     PetscCallBack(tt->obj_name, (*tt->objective)(tt->tao, x, value, tt->obj_ctx));
     PetscCallBack(tt->grad_name, (*tt->gradient)(tt->tao, x, g, tt->grad_ctx));
   } else SETERRQ(PetscObjectComm((PetscObject)term), PETSC_ERR_ARG_WRONGSTATE, "Objective/gradient routine not set: call %s", tt->set_objgrad_name);
@@ -124,9 +121,8 @@ static PetscErrorCode TaoTermView_Callbacks(TaoTerm term, PetscViewer viewer)
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &iascii));
   if (iascii == PETSC_TRUE) {
-    if (tt->tao == NULL) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "not attached to a Tao\n"));
-    } else {
+    if (tt->tao == NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "not attached to a Tao\n"));
+    else {
       const char *name = "[name omitted]";
       const char *prefix;
 

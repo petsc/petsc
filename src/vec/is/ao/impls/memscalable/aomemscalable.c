@@ -167,11 +167,8 @@ static PetscErrorCode AOMap_MemoryScalable_private(AO ao, PetscInt n, PetscInt *
     if (j == -1) continue; /* do not remap negative entries in ia[] */
     else if (j == -2) { /* out of range entries get mapped to -1 */ ia[i] = -1;
       continue;
-    } else if (j != rank) {
-      sindices[start[j]++] = ia[i];
-    } else { /* compute my own map */
-      ia[i] = maploc[ia[i] - owners[rank]];
-    }
+    } else if (j != rank) sindices[start[j]++] = ia[i];
+    else ia[i] = maploc[ia[i] - owners[rank]]; // compute my own map
   }
 
   start[0] = 0;
@@ -424,9 +421,7 @@ PETSC_INTERN PetscErrorCode AOCreate_MemoryScalable(AO ao)
       PetscCall(ISGetIndices(ispetsc, &mypetsc));
       petsc = (PetscInt *)mypetsc;
     }
-  } else {
-    petsc = NULL;
-  }
+  } else petsc = NULL;
 
   /* create a map with global size N - used to determine the local sizes of ao - shall we use local napp instead of N? */
   PetscCall(PetscLayoutCreate(comm, &map));
@@ -448,11 +443,8 @@ PETSC_INTERN PetscErrorCode AOCreate_MemoryScalable(AO ao)
 
   PetscCall(ISRestoreIndices(isapp, &myapp));
   if (napp) {
-    if (ispetsc != NULL) {
-      PetscCall(ISRestoreIndices(ispetsc, &mypetsc));
-    } else {
-      PetscCall(PetscFree(petsc));
-    }
+    if (ispetsc != NULL) PetscCall(ISRestoreIndices(ispetsc, &mypetsc));
+    else PetscCall(PetscFree(petsc));
   }
   PetscCall(PetscFree2(lens, disp));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -491,11 +483,8 @@ PetscErrorCode AOCreateMemoryScalable(MPI_Comm comm, PetscInt napp, const PetscI
 
   PetscFunctionBegin;
   PetscCall(ISCreateGeneral(comm, napp, app, PETSC_USE_POINTER, &isapp));
-  if (mypetsc != NULL) {
-    PetscCall(ISCreateGeneral(comm, napp, petsc, PETSC_USE_POINTER, &ispetsc));
-  } else {
-    ispetsc = NULL;
-  }
+  if (mypetsc != NULL) PetscCall(ISCreateGeneral(comm, napp, petsc, PETSC_USE_POINTER, &ispetsc));
+  else ispetsc = NULL;
   PetscCall(AOCreateMemoryScalableIS(isapp, ispetsc, aoout));
   PetscCall(ISDestroy(&isapp));
   if (mypetsc != NULL) PetscCall(ISDestroy(&ispetsc));

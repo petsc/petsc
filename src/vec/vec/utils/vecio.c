@@ -140,9 +140,7 @@ static PetscErrorCode VecLoad_HDF5(Vec xin, PetscViewer viewer)
     PetscCall(PetscArraycpy(arr, x, xin->map->n));
     PetscCall(PetscFree(x));
     PetscCall(VecRestoreArray(xin, &arr));
-  } else {
-    PetscCall(VecReplaceArray(xin, x));
-  }
+  } else PetscCall(VecReplaceArray(xin, x));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 #endif

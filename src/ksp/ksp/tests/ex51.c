@@ -75,9 +75,7 @@ int main(int argc, char **args)
     PetscCall(PetscViewerPushFormat(PETSC_VIEWER_STDOUT_(PetscObjectComm((PetscObject)ksp)), PETSC_VIEWER_DEFAULT));
     PetscCall(KSPConvergedReasonView(ksp, PETSC_VIEWER_STDOUT_(PetscObjectComm((PetscObject)ksp))));
     PetscCall(PetscViewerPopFormat(PETSC_VIEWER_STDOUT_(PetscObjectComm((PetscObject)ksp))));
-  } else {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Success!\n"));
-  }
+  } else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Success!\n"));
 
   /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
                       Factorize second matrix

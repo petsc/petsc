@@ -11,11 +11,8 @@ static PetscErrorCode PCBDDCNullSpaceCorrPreSolve(KSP ksp, Vec y, Vec x, PetscCt
   PetscFunctionBegin;
   PetscCall(PetscLogEventBegin(corr_ctx->evapply, ksp, 0, 0, 0));
   PetscCall(MatMultTranspose(corr_ctx->basis_mat, y, corr_ctx->sw[0]));
-  if (corr_ctx->symm == PETSC_TRUE) {
-    PetscCall(MatMult(corr_ctx->inv_smat, corr_ctx->sw[0], corr_ctx->sw[1]));
-  } else {
-    PetscCall(MatMultTranspose(corr_ctx->inv_smat, corr_ctx->sw[0], corr_ctx->sw[1]));
-  }
+  if (corr_ctx->symm == PETSC_TRUE) PetscCall(MatMult(corr_ctx->inv_smat, corr_ctx->sw[0], corr_ctx->sw[1]));
+  else PetscCall(MatMultTranspose(corr_ctx->inv_smat, corr_ctx->sw[0], corr_ctx->sw[1]));
   PetscCall(VecScale(corr_ctx->sw[1], -1.0));
   PetscCall(MatMult(corr_ctx->basis_mat, corr_ctx->sw[1], corr_ctx->fw[0]));
   PetscCall(VecScale(corr_ctx->sw[1], -1.0));
@@ -34,11 +31,8 @@ static PetscErrorCode PCBDDCNullSpaceCorrPostSolve(KSP ksp, Vec y, Vec x, PetscC
   PetscFunctionBegin;
   PetscCall(PetscLogEventBegin(corr_ctx->evapply, ksp, 0, 0, 0));
   PetscCall(KSPGetOperators(ksp, &K, NULL));
-  if (corr_ctx->symm == PETSC_TRUE) {
-    PetscCall(MatMult(K, x, corr_ctx->fw[0]));
-  } else {
-    PetscCall(MatMultTranspose(K, x, corr_ctx->fw[0]));
-  }
+  if (corr_ctx->symm == PETSC_TRUE) PetscCall(MatMult(K, x, corr_ctx->fw[0]));
+  else PetscCall(MatMultTranspose(K, x, corr_ctx->fw[0]));
   PetscCall(MatMultTranspose(corr_ctx->basis_mat, corr_ctx->fw[0], corr_ctx->sw[0]));
   PetscCall(VecScale(corr_ctx->sw[0], -1.0));
   PetscCall(MatMult(corr_ctx->inv_smat, corr_ctx->sw[0], corr_ctx->sw[2]));
@@ -241,11 +235,8 @@ PetscErrorCode PCBDDCNullSpaceAssembleCorrection(PC pc, PetscBool isdir, PetscBo
     PetscCall(KSPSolve(local_ksp, work3, work1));
     PetscCall(VecAXPY(work1, -1., work2));
     PetscCall(VecNorm(work1, NORM_INFINITY, &test_err));
-    if (isdir == PETSC_TRUE) {
-      PetscCall(PetscViewerASCIISynchronizedPrintf(pcbddc->dbg_viewer, "Subdomain %04d infinity error for Dirichlet nullspace correction solver: %1.14e\n", PetscGlobalRank, (double)test_err));
-    } else {
-      PetscCall(PetscViewerASCIISynchronizedPrintf(pcbddc->dbg_viewer, "Subdomain %04d infinity error for Neumann nullspace correction solver: %1.14e\n", PetscGlobalRank, (double)test_err));
-    }
+    if (isdir == PETSC_TRUE) PetscCall(PetscViewerASCIISynchronizedPrintf(pcbddc->dbg_viewer, "Subdomain %04d infinity error for Dirichlet nullspace correction solver: %1.14e\n", PetscGlobalRank, (double)test_err));
+    else PetscCall(PetscViewerASCIISynchronizedPrintf(pcbddc->dbg_viewer, "Subdomain %04d infinity error for Neumann nullspace correction solver: %1.14e\n", PetscGlobalRank, (double)test_err));
     PetscCall(VecDestroy(&work1));
     PetscCall(VecDestroy(&work2));
     PetscCall(VecDestroy(&work3));

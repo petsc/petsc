@@ -188,11 +188,8 @@ int main(int argc, char **args)
       if (rank == (test % size)) {
         nr = 1;
         PetscCall(PetscMalloc1(nr, &idxs));
-        if (test % 2) {
-          idxs[0] = (2 * M - 1 - test / 2) % M;
-        } else {
-          idxs[0] = (test / 2) % M;
-        }
+        if (test % 2) idxs[0] = (2 * M - 1 - test / 2) % M;
+        else idxs[0] = (test / 2) % M;
         idxs[0] = PetscMax(idxs[0], 0);
       }
       PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, nr, idxs, PETSC_OWN_POINTER, &zr));
@@ -226,11 +223,8 @@ int main(int argc, char **args)
         if (rank == 0) {
           nr = 1;
           PetscCall(PetscMalloc1(nr, &idxs));
-          if (test % 2) {
-            idxs[0] = (3 * M - 2 - test / 2) % M;
-          } else {
-            idxs[0] = (test / 2 + 1) % M;
-          }
+          if (test % 2) idxs[0] = (3 * M - 2 - test / 2) % M;
+          else idxs[0] = (test / 2 + 1) % M;
           idxs[0] = PetscMax(idxs[0], 0);
         }
         PetscCall(ISCreateGeneral(PETSC_COMM_WORLD, nr, idxs, PETSC_OWN_POINTER, &zr));

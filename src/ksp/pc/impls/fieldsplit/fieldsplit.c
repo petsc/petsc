@@ -114,11 +114,8 @@ static PetscErrorCode PCView_FieldSplit(PC pc, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
   if (isascii == PETSC_TRUE) {
-    if (jac->bs > 0) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  FieldSplit with %s composition: total splits = %" PetscInt_FMT ", blocksize = %" PetscInt_FMT "\n", PCCompositeTypes[jac->type], jac->nsplits, jac->bs));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  FieldSplit with %s composition: total splits = %" PetscInt_FMT "\n", PCCompositeTypes[jac->type], jac->nsplits));
-    }
+    if (jac->bs > 0) PetscCall(PetscViewerASCIIPrintf(viewer, "  FieldSplit with %s composition: total splits = %" PetscInt_FMT ", blocksize = %" PetscInt_FMT "\n", PCCompositeTypes[jac->type], jac->nsplits, jac->bs));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "  FieldSplit with %s composition: total splits = %" PetscInt_FMT "\n", PCCompositeTypes[jac->type], jac->nsplits));
     if (pc->useAmat == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  using Amat (not Pmat) as operator for blocks\n"));
     if (jac->diag_use_amat == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  using Amat (not Pmat) as operator for diagonal blocks\n"));
     if (jac->offdiag_use_amat == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  using Amat (not Pmat) as operator for off-diagonal blocks\n"));
@@ -133,9 +130,7 @@ static PetscErrorCode PCView_FieldSplit(PC pc, PetscViewer viewer)
         }
         PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
         PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_TRUE));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "Split number %" PetscInt_FMT " Defined by IS\n", i));
-      }
+      } else PetscCall(PetscViewerASCIIPrintf(viewer, "Split number %" PetscInt_FMT " Defined by IS\n", i));
       PetscCall(KSPView(ilink->ksp, viewer));
       ilink = ilink->next;
     }
@@ -173,11 +168,8 @@ static PetscErrorCode PCView_FieldSplit_Schur(PC pc, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
   if (isascii == PETSC_TRUE) {
-    if (jac->bs > 0) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  FieldSplit with Schur preconditioner, blocksize = %" PetscInt_FMT ", factorization %s\n", jac->bs, PCFieldSplitSchurFactTypes[jac->schurfactorization]));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  FieldSplit with Schur preconditioner, factorization %s\n", PCFieldSplitSchurFactTypes[jac->schurfactorization]));
-    }
+    if (jac->bs > 0) PetscCall(PetscViewerASCIIPrintf(viewer, "  FieldSplit with Schur preconditioner, blocksize = %" PetscInt_FMT ", factorization %s\n", jac->bs, PCFieldSplitSchurFactTypes[jac->schurfactorization]));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "  FieldSplit with Schur preconditioner, factorization %s\n", PCFieldSplitSchurFactTypes[jac->schurfactorization]));
     if (pc->useAmat == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  using Amat (not Pmat) as operator for blocks\n"));
     switch (jac->schurpre) {
     case PC_FIELDSPLIT_SCHUR_PRE_SELF:
@@ -196,11 +188,8 @@ static PetscErrorCode PCView_FieldSplit_Schur(PC pc, PetscViewer viewer)
       PetscCall(PetscViewerASCIIPrintf(viewer, "  Preconditioner for the Schur complement formed from the exact Schur complement\n"));
       break;
     case PC_FIELDSPLIT_SCHUR_PRE_USER:
-      if (jac->schur_user != NULL) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "  Preconditioner for the Schur complement formed from user provided matrix\n"));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "  Preconditioner for the Schur complement formed from A11\n"));
-      }
+      if (jac->schur_user != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "  Preconditioner for the Schur complement formed from user provided matrix\n"));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "  Preconditioner for the Schur complement formed from A11\n"));
       break;
     default:
       SETERRQ(PetscObjectComm((PetscObject)pc), PETSC_ERR_ARG_OUTOFRANGE, "Invalid Schur preconditioning type: %d", jac->schurpre);
@@ -217,9 +206,7 @@ static PetscErrorCode PCView_FieldSplit_Schur(PC pc, PetscViewer viewer)
         }
         PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
         PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_TRUE));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "Split number %" PetscInt_FMT " Defined by IS\n", i));
-      }
+      } else PetscCall(PetscViewerASCIIPrintf(viewer, "Split number %" PetscInt_FMT " Defined by IS\n", i));
       ilink = ilink->next;
     }
     PetscCall(PetscViewerASCIIPrintf(viewer, "KSP solver for A00 block\n"));
@@ -236,11 +223,8 @@ static PetscErrorCode PCView_FieldSplit_Schur(PC pc, PetscViewer viewer)
     }
     PetscCall(PetscViewerASCIIPrintf(viewer, "KSP solver for S = A11 - A10 inv(A00) A01\n"));
     PetscCall(PetscViewerASCIIPushTab(viewer));
-    if (jac->kspschur != NULL) {
-      PetscCall(KSPView(jac->kspschur, viewer));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  not yet available\n"));
-    }
+    if (jac->kspschur != NULL) PetscCall(KSPView(jac->kspschur, viewer));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "  not yet available\n"));
     PetscCall(PetscViewerASCIIPopTab(viewer));
     PetscCall(PetscViewerASCIIPopTab(viewer));
   } else if (isdraw == PETSC_TRUE && jac->head != NULL) {
@@ -258,11 +242,8 @@ static PetscErrorCode PCView_FieldSplit_Schur(PC pc, PetscViewer viewer)
     PetscCall(PetscSNPrintf(str, 32, "Schur fact. %s", PCFieldSplitSchurFactTypes[jac->schurfactorization]));
     PetscCall(PetscDrawStringBoxed(draw, x, y, PETSC_DRAW_RED, PETSC_DRAW_BLACK, str, NULL, &h));
     y -= h;
-    if (jac->schurpre == PC_FIELDSPLIT_SCHUR_PRE_USER && jac->schur_user == NULL) {
-      PetscCall(PetscSNPrintf(str, 32, "Prec. for Schur from %s", PCFieldSplitSchurPreTypes[PC_FIELDSPLIT_SCHUR_PRE_A11]));
-    } else {
-      PetscCall(PetscSNPrintf(str, 32, "Prec. for Schur from %s", PCFieldSplitSchurPreTypes[jac->schurpre]));
-    }
+    if (jac->schurpre == PC_FIELDSPLIT_SCHUR_PRE_USER && jac->schur_user == NULL) PetscCall(PetscSNPrintf(str, 32, "Prec. for Schur from %s", PCFieldSplitSchurPreTypes[PC_FIELDSPLIT_SCHUR_PRE_A11]));
+    else PetscCall(PetscSNPrintf(str, 32, "Prec. for Schur from %s", PCFieldSplitSchurPreTypes[jac->schurpre]));
     PetscCall(PetscDrawStringBoxed(draw, x + wd * (cnt - 1) / 2.0, y, PETSC_DRAW_RED, PETSC_DRAW_BLACK, str, NULL, &h));
     y -= h;
     x = x - wd * (cnt - 1) / 2.0;
@@ -295,11 +276,8 @@ static PetscErrorCode PCView_FieldSplit_GKB(PC pc, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERDRAW, &isdraw));
   if (isascii == PETSC_TRUE) {
-    if (jac->bs > 0) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  FieldSplit with %s composition: total splits = %" PetscInt_FMT ", blocksize = %" PetscInt_FMT "\n", PCCompositeTypes[jac->type], jac->nsplits, jac->bs));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  FieldSplit with %s composition: total splits = %" PetscInt_FMT "\n", PCCompositeTypes[jac->type], jac->nsplits));
-    }
+    if (jac->bs > 0) PetscCall(PetscViewerASCIIPrintf(viewer, "  FieldSplit with %s composition: total splits = %" PetscInt_FMT ", blocksize = %" PetscInt_FMT "\n", PCCompositeTypes[jac->type], jac->nsplits, jac->bs));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "  FieldSplit with %s composition: total splits = %" PetscInt_FMT "\n", PCCompositeTypes[jac->type], jac->nsplits));
     if (pc->useAmat == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  using Amat (not Pmat) as operator for blocks\n"));
     if (jac->diag_use_amat == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  using Amat (not Pmat) as operator for diagonal blocks\n"));
     if (jac->offdiag_use_amat == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  using Amat (not Pmat) as operator for off-diagonal blocks\n"));
@@ -317,9 +295,7 @@ static PetscErrorCode PCView_FieldSplit_GKB(PC pc, PetscViewer viewer)
       }
       PetscCall(PetscViewerASCIIPrintf(viewer, "\n"));
       PetscCall(PetscViewerASCIIUseTabs(viewer, PETSC_TRUE));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "Split number 0 Defined by IS\n"));
-    }
+    } else PetscCall(PetscViewerASCIIPrintf(viewer, "Split number 0 Defined by IS\n"));
     PetscCall(KSPView(ilink->ksp, viewer));
 
     PetscCall(PetscViewerASCIIPopTab(viewer));
@@ -471,11 +447,8 @@ static PetscErrorCode PCFieldSplitSetDefaults(PC pc)
         PetscInt nmin, nmax;
 
         PetscCall(MatGetOwnershipRange(pc->mat, &nmin, &nmax));
-        if (jac->diag_use_amat == PETSC_TRUE) {
-          PetscCall(MatFindZeroDiagonals(pc->mat, &zerodiags));
-        } else {
-          PetscCall(MatFindZeroDiagonals(pc->pmat, &zerodiags));
-        }
+        if (jac->diag_use_amat == PETSC_TRUE) PetscCall(MatFindZeroDiagonals(pc->mat, &zerodiags));
+        else PetscCall(MatFindZeroDiagonals(pc->pmat, &zerodiags));
         PetscCall(ISComplement(zerodiags, nmin, nmax, &rest));
         PetscCall(PCFieldSplitSetIS(pc, "0", rest));
         PetscCall(PCFieldSplitSetIS(pc, "1", zerodiags));
@@ -486,11 +459,8 @@ static PetscErrorCode PCFieldSplitSetDefaults(PC pc)
         PetscInt nmin, nmax;
 
         PetscCall(MatGetOwnershipRange(pc->mat, &nmin, &nmax));
-        if (jac->offdiag_use_amat == PETSC_TRUE) {
-          PetscCall(MatFindOffBlockDiagonalEntries(pc->mat, &coupling));
-        } else {
-          PetscCall(MatFindOffBlockDiagonalEntries(pc->pmat, &coupling));
-        }
+        if (jac->offdiag_use_amat == PETSC_TRUE) PetscCall(MatFindOffBlockDiagonalEntries(pc->mat, &coupling));
+        else PetscCall(MatFindOffBlockDiagonalEntries(pc->pmat, &coupling));
         PetscCall(ISCreateStride(PetscObjectComm((PetscObject)pc->mat), nmax - nmin, nmin, 1, &rest));
         PetscCall(ISSetIdentity(rest));
         PetscCall(PCFieldSplitSetIS(pc, "0", rest));
@@ -666,9 +636,7 @@ static PetscErrorCode PCSetUp_FieldSplit(PC pc)
           if (ilink->nfields > 1) {
             for (PetscInt j = 0; j < ilink->nfields; j++) ises[j] = rowis[ilink->fields[j]];
             PetscCall(ISConcatenate(PetscObjectComm((PetscObject)pc), ilink->nfields, ises, &ilink->is));
-          } else {
-            PetscCall(ISDuplicate(rowis[ilink->fields[0]], &ilink->is));
-          }
+          } else PetscCall(ISDuplicate(rowis[ilink->fields[0]], &ilink->is));
           PetscCall(PetscObjectReference((PetscObject)ilink->is));
           ilink->is_col = ilink->is;
         }
@@ -765,9 +733,7 @@ static PetscErrorCode PCSetUp_FieldSplit(PC pc)
       }
       if (nullsp != NULL) PetscCall(MatRestoreNullSpaces(nsplit, jac->mat, &nullsp));
     }
-  } else {
-    jac->mat = jac->pmat;
-  }
+  } else jac->mat = jac->pmat;
 
   /* Check for null space attached to IS */
   ilink = jac->head;
@@ -787,11 +753,8 @@ static PetscErrorCode PCSetUp_FieldSplit(PC pc)
       /* special case need where Afield[0] is not needed and only certain columns of Afield[1] are needed since update is only on those rows of the solution */
       if (jac->Afield == NULL) {
         PetscCall(PetscCalloc1(nsplit, &jac->Afield));
-        if (jac->offdiag_use_amat == PETSC_TRUE) {
-          PetscCall(MatCreateSubMatrix(pc->mat, ilink->next->is, ilink->is, MAT_INITIAL_MATRIX, &jac->Afield[1]));
-        } else {
-          PetscCall(MatCreateSubMatrix(pc->pmat, ilink->next->is, ilink->is, MAT_INITIAL_MATRIX, &jac->Afield[1]));
-        }
+        if (jac->offdiag_use_amat == PETSC_TRUE) PetscCall(MatCreateSubMatrix(pc->mat, ilink->next->is, ilink->is, MAT_INITIAL_MATRIX, &jac->Afield[1]));
+        else PetscCall(MatCreateSubMatrix(pc->pmat, ilink->next->is, ilink->is, MAT_INITIAL_MATRIX, &jac->Afield[1]));
       } else {
         MatReuse scall;
 
@@ -800,21 +763,15 @@ static PetscErrorCode PCSetUp_FieldSplit(PC pc)
           scall = MAT_INITIAL_MATRIX;
         } else scall = MAT_REUSE_MATRIX;
 
-        if (jac->offdiag_use_amat == PETSC_TRUE) {
-          PetscCall(MatCreateSubMatrix(pc->mat, ilink->next->is, ilink->is, scall, &jac->Afield[1]));
-        } else {
-          PetscCall(MatCreateSubMatrix(pc->pmat, ilink->next->is, ilink->is, scall, &jac->Afield[1]));
-        }
+        if (jac->offdiag_use_amat == PETSC_TRUE) PetscCall(MatCreateSubMatrix(pc->mat, ilink->next->is, ilink->is, scall, &jac->Afield[1]));
+        else PetscCall(MatCreateSubMatrix(pc->pmat, ilink->next->is, ilink->is, scall, &jac->Afield[1]));
       }
     } else {
       if (jac->Afield == NULL) {
         PetscCall(PetscMalloc1(nsplit, &jac->Afield));
         for (i = 0; i < nsplit; i++) {
-          if (jac->offdiag_use_amat == PETSC_TRUE) {
-            PetscCall(MatCreateSubMatrix(pc->mat, ilink->is, NULL, MAT_INITIAL_MATRIX, &jac->Afield[i]));
-          } else {
-            PetscCall(MatCreateSubMatrix(pc->pmat, ilink->is, NULL, MAT_INITIAL_MATRIX, &jac->Afield[i]));
-          }
+          if (jac->offdiag_use_amat == PETSC_TRUE) PetscCall(MatCreateSubMatrix(pc->mat, ilink->is, NULL, MAT_INITIAL_MATRIX, &jac->Afield[i]));
+          else PetscCall(MatCreateSubMatrix(pc->pmat, ilink->is, NULL, MAT_INITIAL_MATRIX, &jac->Afield[i]));
           ilink = ilink->next;
         }
       } else {
@@ -825,11 +782,8 @@ static PetscErrorCode PCSetUp_FieldSplit(PC pc)
         } else scall = MAT_REUSE_MATRIX;
 
         for (i = 0; i < nsplit; i++) {
-          if (jac->offdiag_use_amat == PETSC_TRUE) {
-            PetscCall(MatCreateSubMatrix(pc->mat, ilink->is, NULL, scall, &jac->Afield[i]));
-          } else {
-            PetscCall(MatCreateSubMatrix(pc->pmat, ilink->is, NULL, scall, &jac->Afield[i]));
-          }
+          if (jac->offdiag_use_amat == PETSC_TRUE) PetscCall(MatCreateSubMatrix(pc->mat, ilink->is, NULL, scall, &jac->Afield[i]));
+          else PetscCall(MatCreateSubMatrix(pc->pmat, ilink->is, NULL, scall, &jac->Afield[i]));
           ilink = ilink->next;
         }
       }
@@ -1083,9 +1037,8 @@ static PetscErrorCode PCSetUp_FieldSplit(PC pc)
       // Second one is Schur block, but its KSP object is in kspschur.
       PetscCall(KSPGetPC(jac->kspschur, &pc_coords));
       PetscCall(PCSetCoordinates(pc_coords, jac->head->next->dim, jac->head->next->ndofs, jac->head->next->coords));
-    } else if (jac->type == PC_COMPOSITE_GKB) {
-      PetscCall(PetscInfo(pc, "Warning: Setting coordinates does nothing for the GKB Fieldpslit preconditioner\n"));
-    } else {
+    } else if (jac->type == PC_COMPOSITE_GKB) PetscCall(PetscInfo(pc, "Warning: Setting coordinates does nothing for the GKB Fieldpslit preconditioner\n"));
+    else {
       ilink = jac->head;
       while (ilink != NULL) {
         PetscCall(KSPGetPC(ilink->ksp, &pc_coords));
@@ -2049,11 +2002,8 @@ static PetscErrorCode PCReset_FieldSplit(PC pc)
   }
   jac->head = NULL;
   PetscCall(PetscFree2(jac->x, jac->y));
-  if (jac->mat != NULL && jac->mat != jac->pmat) {
-    PetscCall(MatDestroyMatrices(jac->nsplits, &jac->mat));
-  } else if (jac->mat != NULL) {
-    jac->mat = NULL;
-  }
+  if (jac->mat != NULL && jac->mat != jac->pmat) PetscCall(MatDestroyMatrices(jac->nsplits, &jac->mat));
+  else if (jac->mat != NULL) jac->mat = NULL;
   if (jac->pmat != NULL) PetscCall(MatDestroyMatrices(jac->nsplits, &jac->pmat));
   if (jac->Afield != NULL) PetscCall(MatDestroyMatrices(jac->nsplits, &jac->Afield));
   jac->nsplits = 0;
@@ -2185,9 +2135,8 @@ static PetscErrorCode PCFieldSplitSetFields_FieldSplit(PC pc, const char splitna
   }
   for (i = 0; i < n; i++) PetscCheck(fields[i] >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Negative field %" PetscInt_FMT " requested", fields[i]);
   PetscCall(PetscNew(&ilink));
-  if (splitname != NULL) {
-    PetscCall(PetscStrallocpy(splitname, &ilink->splitname));
-  } else {
+  if (splitname != NULL) PetscCall(PetscStrallocpy(splitname, &ilink->splitname));
+  else {
     PetscCall(PetscMalloc1(3, &ilink->splitname));
     PetscCall(PetscSNPrintf(ilink->splitname, 2, "%" PetscInt_FMT, jac->nsplits));
   }
@@ -2371,9 +2320,8 @@ static PetscErrorCode PCFieldSplitSetIS_FieldSplit(PC pc, const char splitname[]
     PetscFunctionReturn(PETSC_SUCCESS);
   }
   PetscCall(PetscNew(&ilink));
-  if (splitname != NULL) {
-    PetscCall(PetscStrallocpy(splitname, &ilink->splitname));
-  } else {
+  if (splitname != NULL) PetscCall(PetscStrallocpy(splitname, &ilink->splitname));
+  else {
     PetscCall(PetscMalloc1(8, &ilink->splitname));
     PetscCall(PetscSNPrintf(ilink->splitname, 7, "%" PetscInt_FMT, jac->nsplits));
   }

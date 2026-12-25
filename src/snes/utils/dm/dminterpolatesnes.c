@@ -376,9 +376,9 @@ static inline PetscErrorCode DMInterpolate_Segment_Private(DMInterpolationInfo c
   PetscCheck(detJ > 0.0, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Invalid determinant %g for element %" PetscInt_FMT, (double)detJ, c);
   xir[0] = invJ * PetscRealPart(coords[p] - v0);
   PetscCall(DMPlexVecGetClosure(dm, NULL, xLocal, c, &xSize, &x));
-  if (2 * dof == xSize) {
+  if (2 * dof == xSize)
     for (PetscInt comp = 0; comp < dof; ++comp) a[p * dof + comp] = x[0 * dof + comp] * (1 - xir[0]) + x[1 * dof + comp] * xir[0];
-  } else if (dof == xSize) {
+  else if (dof == xSize) {
     for (PetscInt comp = 0; comp < dof; ++comp) a[p * dof + comp] = x[0 * dof + comp];
   } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Input closure size %" PetscInt_FMT " must be either %" PetscInt_FMT " or %" PetscInt_FMT, xSize, 2 * dof, dof);
   PetscCall(DMPlexVecRestoreClosure(dm, NULL, xLocal, c, &xSize, &x));

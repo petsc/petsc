@@ -88,9 +88,7 @@ static PetscErrorCode PCBDDCScalingExtension_Deluxe(PC pc, Vec x, Vec y)
 
           PetscCall(KSPGetOperators(deluxe_ctx->change[i], &change, NULL));
           PetscCall(MatMultTranspose(change, deluxe_ctx->seq_work2[i], deluxe_ctx->seq_work1[i]));
-        } else {
-          PetscCall(KSPSolve(deluxe_ctx->change[i], deluxe_ctx->seq_work2[i], deluxe_ctx->seq_work1[i]));
-        }
+        } else PetscCall(KSPSolve(deluxe_ctx->change[i], deluxe_ctx->seq_work2[i], deluxe_ctx->seq_work1[i]));
       } else {
         PetscCall(VecScatterBegin(deluxe_ctx->seq_scctx[i], x, deluxe_ctx->seq_work1[i], INSERT_VALUES, SCATTER_FORWARD));
         PetscCall(VecScatterEnd(deluxe_ctx->seq_scctx[i], x, deluxe_ctx->seq_work1[i], INSERT_VALUES, SCATTER_FORWARD));
@@ -200,9 +198,7 @@ static PetscErrorCode PCBDDCScalingRestriction_Deluxe(PC pc, Vec x, Vec y)
 
           PetscCall(KSPGetOperators(deluxe_ctx->change[i], &change, NULL));
           PetscCall(MatMult(change, deluxe_ctx->seq_work2[i], deluxe_ctx->seq_work1[i]));
-        } else {
-          PetscCall(KSPSolveTranspose(deluxe_ctx->change[i], deluxe_ctx->seq_work2[i], deluxe_ctx->seq_work1[i]));
-        }
+        } else PetscCall(KSPSolveTranspose(deluxe_ctx->change[i], deluxe_ctx->seq_work2[i], deluxe_ctx->seq_work1[i]));
         PetscCall(VecScatterBegin(deluxe_ctx->seq_scctx[i], deluxe_ctx->seq_work1[i], y, INSERT_VALUES, SCATTER_REVERSE));
         PetscCall(VecScatterEnd(deluxe_ctx->seq_scctx[i], deluxe_ctx->seq_work1[i], y, INSERT_VALUES, SCATTER_REVERSE));
       } else {
@@ -430,9 +426,7 @@ static PetscErrorCode PCBDDCScalingSetUp_Deluxe(PC pc)
         PetscCall(ISRestoreIndices(sub_schurs->is_dir, &idxs));
       }
       PetscCall(PetscSortInt(deluxe_ctx->n_simple, deluxe_ctx->idx_simple_B));
-    } else {
-      PetscCheck(deluxe_ctx->n_simple == n_dir + n_com, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Number of simply scaled dofs %" PetscInt_FMT " is different from the previous one computed %" PetscInt_FMT, n_dir + n_com, deluxe_ctx->n_simple);
-    }
+    } else PetscCheck(deluxe_ctx->n_simple == n_dir + n_com, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Number of simply scaled dofs %" PetscInt_FMT " is different from the previous one computed %" PetscInt_FMT, n_dir + n_com, deluxe_ctx->n_simple);
   } else {
     deluxe_ctx->n_simple     = 0;
     deluxe_ctx->idx_simple_B = NULL;
@@ -514,18 +508,14 @@ static PetscErrorCode PCBDDCScalingSetUp_Deluxe_Private(PC pc)
     }
     if (pcbddc->deluxe_singlemat == PETSC_TRUE) {
       Mat X, Y;
-      if (sub_schurs->is_hermitian == PETSC_FALSE) {
-        PetscCall(MatTranspose(deluxe_ctx->seq_mat[i], MAT_INITIAL_MATRIX, &X));
-      } else {
+      if (sub_schurs->is_hermitian == PETSC_FALSE) PetscCall(MatTranspose(deluxe_ctx->seq_mat[i], MAT_INITIAL_MATRIX, &X));
+      else {
         PetscCall(PetscObjectReference((PetscObject)deluxe_ctx->seq_mat[i]));
         X = deluxe_ctx->seq_mat[i];
       }
       PetscCall(MatDuplicate(X, MAT_DO_NOT_COPY_VALUES, &Y));
-      if (sub_schurs->is_hermitian == PETSC_FALSE) {
-        PetscCall(PCBDDCMatTransposeMatSolve_SeqDense(deluxe_ctx->seq_mat_inv_sum[i], X, Y));
-      } else {
-        PetscCall(MatMatSolve(deluxe_ctx->seq_mat_inv_sum[i], X, Y));
-      }
+      if (sub_schurs->is_hermitian == PETSC_FALSE) PetscCall(PCBDDCMatTransposeMatSolve_SeqDense(deluxe_ctx->seq_mat_inv_sum[i], X, Y));
+      else PetscCall(MatMatSolve(deluxe_ctx->seq_mat_inv_sum[i], X, Y));
       PetscCall(MatDestroy(&deluxe_ctx->seq_mat_inv_sum[i]));
       PetscCall(MatDestroy(&deluxe_ctx->seq_mat[i]));
       PetscCall(MatDestroy(&X));

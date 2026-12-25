@@ -102,9 +102,8 @@ int main(int argc, char **argv)
       PetscCall(VecView(rv, PETSC_VIEWER_STDOUT_WORLD));
     }
     PetscCall(VecEqual(rv, v, &flg));
-    if (flg == PETSC_TRUE) {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "V and RV are equal\n"));
-    } else {
+    if (flg == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "V and RV are equal\n"));
+    else {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "V and RV are not equal\n\n"));
       PetscCall(VecAXPY(rv, -1.0, v));
       PetscCall(VecNorm(rv, NORM_INFINITY, &norm));
@@ -124,9 +123,8 @@ int main(int argc, char **argv)
       PetscCall(VecView(rv, PETSC_VIEWER_STDOUT_WORLD));
     }
     PetscCall(VecEqual(rv, nv, &flg));
-    if (flg == PETSC_TRUE) {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "NV and RV are equal\n"));
-    } else {
+    if (flg == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "NV and RV are equal\n"));
+    else {
       PetscCall(PetscPrintf(PETSC_COMM_WORLD, "NV and RV are not equal\n\n"));
       PetscCall(VecAXPY(rv, -1.0, v));
       PetscCall(VecNorm(rv, NORM_INFINITY, &norm));

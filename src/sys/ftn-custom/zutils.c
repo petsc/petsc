@@ -126,9 +126,7 @@ PetscErrorCode PetscScalarAddressToFortran(PetscObject obj, PetscInt align, Pets
     tmp3 = (size_t)work;
     if (tmp3 > tmp1) { /* C is bigger than Fortran */
       shift = (align * sizeof(PetscScalar) - (PetscInt)((tmp3 - tmp1) % (align * sizeof(PetscScalar)))) % (align * sizeof(PetscScalar));
-    } else {
-      shift = (PetscInt)((tmp1 - tmp3) % (align * sizeof(PetscScalar)));
-    }
+    } else shift = (PetscInt)((tmp1 - tmp3) % (align * sizeof(PetscScalar)));
 
     /* shift work by that number of bytes */
     work = (PetscScalar *)(((char *)work) + shift);
@@ -191,9 +189,7 @@ PetscErrorCode PetscScalarAddressFromFortran(PetscObject obj, PetscScalar *base,
     PetscCall(PetscFree(tlx));
     PetscCall(PetscContainerDestroy(&container));
     PetscCall(PetscObjectCompose(obj, "GetArrayPtr", NULL));
-  } else {
-    *lx = base + addr;
-  }
+  } else *lx = base + addr;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

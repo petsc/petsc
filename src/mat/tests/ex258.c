@@ -31,19 +31,14 @@ int main(int argc, char **args)
 
     flg = PETSC_FALSE;
     PetscCall(PetscOptionsGetBool(NULL, NULL, "-atb", &flg, NULL));
-    if (flg == PETSC_TRUE) {
-      PetscCall(MatProductSetType(B, MATPRODUCT_AtB));
-    } else {
+    if (flg == PETSC_TRUE) PetscCall(MatProductSetType(B, MATPRODUCT_AtB));
+    else {
       PetscCall(PetscOptionsGetBool(NULL, NULL, "-ptap", &flg, NULL));
-      if (flg == PETSC_TRUE) {
-        PetscCall(MatProductSetType(B, MATPRODUCT_PtAP));
-      } else {
+      if (flg == PETSC_TRUE) PetscCall(MatProductSetType(B, MATPRODUCT_PtAP));
+      else {
         PetscCall(PetscOptionsGetBool(NULL, NULL, "-abt", &flg, NULL));
-        if (flg == PETSC_TRUE) {
-          PetscCall(MatProductSetType(B, MATPRODUCT_ABt));
-        } else {
-          PetscCall(MatProductSetType(B, MATPRODUCT_AB));
-        }
+        if (flg == PETSC_TRUE) PetscCall(MatProductSetType(B, MATPRODUCT_ABt));
+        else PetscCall(MatProductSetType(B, MATPRODUCT_AB));
       }
     }
     PetscCall(MatProductSetFromOptions(B));

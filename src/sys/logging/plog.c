@@ -662,9 +662,7 @@ PetscErrorCode PetscLogMPEBegin(void)
     PetscCall(MPE_Init_log());
 
     PetscBeganMPE = PETSC_TRUE;
-  } else {
-    PetscCall(PetscInfo(0, "MPE already initialized. Not attempting to reinitialize.\n"));
-  }
+  } else PetscCall(PetscInfo(0, "MPE already initialized. Not attempting to reinitialize.\n"));
   PetscCall(PetscLogTypeBegin(PETSCLOGHANDLERMPE));
   #else
   SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP_SYS, "PETSc was configured without MPE support, reconfigure with --with-mpe or --download-mpe");
@@ -1978,15 +1976,10 @@ PetscErrorCode PetscLogMPEDump(const char sname[])
     char name[PETSC_MAX_PATH_LEN];
 
     PetscCall(PetscInfo(0, "Finalizing MPE.\n"));
-    if (sname != NULL) {
-      PetscCall(PetscStrncpy(name, sname, sizeof(name)));
-    } else {
-      PetscCall(PetscGetProgramName(name, sizeof(name)));
-    }
+    if (sname != NULL) PetscCall(PetscStrncpy(name, sname, sizeof(name)));
+    else PetscCall(PetscGetProgramName(name, sizeof(name)));
     PetscCall(MPE_Finish_log(name));
-  } else {
-    PetscCall(PetscInfo(0, "Not finalizing MPE (not started by PETSc).\n"));
-  }
+  } else PetscCall(PetscInfo(0, "Not finalizing MPE (not started by PETSc).\n"));
   #else
   SETERRQ(PETSC_COMM_WORLD, PETSC_ERR_SUP_SYS, "PETSc was configured without MPE support, reconfigure with --with-mpe or --download-mpe");
   #endif
@@ -2345,9 +2338,7 @@ PetscErrorCode PetscLogGpuTimeBegin(void)
 
     PetscCall(PetscDeviceContextGetCurrentContext(&dctx));
     PetscCall(PetscDeviceContextBeginTimer_Internal(dctx));
-  } else {
-    PetscCall(PetscTimeSubtract(&petsc_gtime));
-  }
+  } else PetscCall(PetscTimeSubtract(&petsc_gtime));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2379,9 +2370,7 @@ PetscErrorCode PetscLogGpuTimeEnd(void)
       petsc_genergy += (power * elapsed / 1000000.0); // convert to Joules
     }
     #endif
-  } else {
-    PetscCall(PetscTimeAdd(&petsc_gtime));
-  }
+  } else PetscCall(PetscTimeAdd(&petsc_gtime));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2537,9 +2526,8 @@ PETSC_INTERN PetscErrorCode PetscLogFinalize(void)
   if (PetscDefined(USE_LOG)) {
     /* Resetting phase */
     // pop remaining stages
-    if (petsc_log_state != NULL) {
+    if (petsc_log_state != NULL)
       while (petsc_log_state->current_stage >= 0) PetscCall(PetscLogStagePop());
-    }
     for (int i = 0; i < PETSC_LOG_HANDLER_MAX; i++) PetscCall(PetscLogHandlerDestroy(&PetscLogHandlers[i].handler));
     PetscCall(PetscArrayzero(PetscLogHandlers, PETSC_LOG_HANDLER_MAX));
     PetscCall(PetscLogStateDestroy(&petsc_log_state));

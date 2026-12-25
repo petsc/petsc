@@ -231,9 +231,7 @@ PetscErrorCode MatLUFactorNumeric_SeqBAIJ_N(Mat B, Mat A, const MatFactorInfo *i
       C->ops->solve = MatSolve_SeqBAIJ_N_NaturalOrdering;
       break;
     }
-  } else {
-    C->ops->solve = MatSolve_SeqBAIJ_N;
-  }
+  } else C->ops->solve = MatSolve_SeqBAIJ_N;
   C->ops->solvetranspose = MatSolveTranspose_SeqBAIJ_N;
 
   C->assembled = PETSC_TRUE;

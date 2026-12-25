@@ -311,13 +311,9 @@ static PetscErrorCode ComputeMapping(DomainData dd, ISLocalToGlobalMapping *isg2
       }
     }
   }
-  if (dd.dim == 3) {
-    PetscCall(DMDACreate3d(dd.gcomm, bx, by, bz, stype, dd.xm, dd.ym, dd.zm, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, NULL, &da));
-  } else if (dd.dim == 2) {
-    PetscCall(DMDACreate2d(dd.gcomm, bx, by, stype, dd.xm, dd.ym, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &da));
-  } else {
-    PetscCall(DMDACreate1d(dd.gcomm, bx, dd.xm, 1, 1, NULL, &da));
-  }
+  if (dd.dim == 3) PetscCall(DMDACreate3d(dd.gcomm, bx, by, bz, stype, dd.xm, dd.ym, dd.zm, PETSC_DECIDE, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, NULL, &da));
+  else if (dd.dim == 2) PetscCall(DMDACreate2d(dd.gcomm, bx, by, stype, dd.xm, dd.ym, PETSC_DECIDE, PETSC_DECIDE, 1, 1, NULL, NULL, &da));
+  else PetscCall(DMDACreate1d(dd.gcomm, bx, dd.xm, 1, 1, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
   PetscCall(DMDASetAOType(da, AOMEMORYSCALABLE));
@@ -371,9 +367,7 @@ static PetscErrorCode ComputeSubdomainMatrix(DomainData dd, GLLData glldata, Mat
   /* in order to avoid conversions inside the BDDC code, use SeqAIJ if possible */
   if (dd.DBC_zerorows == PETSC_TRUE && !dd.ipx) { /* in this case, we need to zero out some of the rows, so use seqaij */
     PetscCall(MatSetType(temp_local_mat, MATSEQAIJ));
-  } else {
-    PetscCall(MatSetType(temp_local_mat, MATSEQSBAIJ));
-  }
+  } else PetscCall(MatSetType(temp_local_mat, MATSEQSBAIJ));
   PetscCall(MatSetFromOptions(temp_local_mat));
 
   i = PetscPowRealInt(3.0 * (dd.p + 1.0), dd.dim);
@@ -517,9 +511,8 @@ static PetscErrorCode GLLStuffs(DomainData dd, GLLData *glldata)
     }
     Lpj = z2;
     for (r = 1; r < p; r++) {
-      if (r == j) {
-        glldata->A[j][j] = 2.0 / (3.0 * (1.0 - glldata->zGL[j] * glldata->zGL[j]) * Lpj * Lpj);
-      } else {
+      if (r == j) glldata->A[j][j] = 2.0 / (3.0 * (1.0 - glldata->zGL[j] * glldata->zGL[j]) * Lpj * Lpj);
+      else {
         x  = glldata->zGL[r];
         z0 = 1.0;
         z1 = x;
@@ -650,15 +643,11 @@ static PetscErrorCode DomainDecomposition(DomainData *dd)
   if (dd->dim > 1) {
     dd->ney_l = dd->ney / dd->npy;
     if (dd->ipy < dd->ney % dd->npy) dd->ney_l++;
-  } else {
-    dd->ney_l = 0;
-  }
+  } else dd->ney_l = 0;
   if (dd->dim > 2) {
     dd->nez_l = dd->nez / dd->npz;
     if (dd->ipz < dd->nez % dd->npz) dd->nez_l++;
-  } else {
-    dd->nez_l = 0;
-  }
+  } else dd->nez_l = 0;
   /* local and global number of dofs */
   dd->xm_l = dd->nex_l * dd->p + 1;
   dd->xm   = dd->nex * dd->p + 1;

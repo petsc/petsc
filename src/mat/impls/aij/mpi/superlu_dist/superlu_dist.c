@@ -170,9 +170,8 @@ PETSC_EXTERN PetscMPIInt MPIAPI Petsc_Superlu_dist_keyval_DeleteFn(MPI_Comm comm
   PetscFunctionBegin;
   PetscCheckReturnMPI(keyval == Petsc_Superlu_dist_keyval, PETSC_COMM_SELF, PETSC_ERR_ARG_CORRUPT, "Unexpected keyval");
 #if PETSC_PKG_SUPERLU_DIST_VERSION_GE(9, 0, 0)
-  if (context->use3d == PETSC_TRUE) {
-    PetscCallExternalVoid("SuperLU_DIST:superlu_gridexit3d", superlu_gridexit3d(&context->grid3d));
-  } else
+  if (context->use3d == PETSC_TRUE) PetscCallExternalVoid("SuperLU_DIST:superlu_gridexit3d", superlu_gridexit3d(&context->grid3d));
+  else
 #endif
     PetscCallExternalVoid("SuperLU_DIST:superlu_gridexit", superlu_gridexit(&context->grid));
   PetscCallMPIReturnMPI(MPI_Comm_free(&context->comm));
@@ -250,9 +249,8 @@ static PetscErrorCode MatDestroy_SuperLU_DIST(Mat A)
     /* Release the SuperLU_DIST process grid only if the matrix has its own copy, that is it is not in the communicator context */
     if (lu->comm_superlu) {
 #if PETSC_PKG_SUPERLU_DIST_VERSION_GE(9, 0, 0)
-      if (lu->use3d == PETSC_TRUE) {
-        PetscCallExternalVoid("SuperLU_DIST:superlu_gridexit3d", superlu_gridexit3d(&lu->grid3d));
-      } else
+      if (lu->use3d == PETSC_TRUE) PetscCallExternalVoid("SuperLU_DIST:superlu_gridexit3d", superlu_gridexit3d(&lu->grid3d));
+      else
 #endif
         PetscCallExternalVoid("SuperLU_DIST:superlu_gridexit", superlu_gridexit(&lu->grid));
     }
@@ -264,9 +262,8 @@ static PetscErrorCode MatDestroy_SuperLU_DIST(Mat A)
    * is off, and the communicator was not released or marked as "not busy " in the old code.
    * Here we try to release comm regardless.
   */
-  if (lu->comm_superlu) {
-    PetscCall(PetscCommRestoreComm(PetscObjectComm((PetscObject)A), &lu->comm_superlu));
-  } else {
+  if (lu->comm_superlu) PetscCall(PetscCommRestoreComm(PetscObjectComm((PetscObject)A), &lu->comm_superlu));
+  else {
     PetscSuperLU_DIST *context;
     MPI_Comm           comm;
     PetscMPIInt        iflg;
@@ -445,11 +442,9 @@ static PetscErrorCode MatGetInertia_SuperLU_DIST(Mat F, PetscInt *nneg, PetscInt
 #else
     r = diagU[i];
 #endif
-    if (r > 0) {
-      pos++;
-    } else if (r < 0) {
-      neg++;
-    } else zero++;
+    if (r > 0) pos++;
+    else if (r < 0) neg++;
+    else zero++;
   }
 
   PetscCall(PetscFree(diagU));
@@ -495,10 +490,9 @@ static PetscErrorCode MatLUFactorNumeric_SuperLU_DIST(Mat F, Mat A, const MatFac
     else
 #endif
       PetscCallExternalVoid("SuperLU_DIST:allocateA_dist", allocateA_dist(Aloc->rmap->n, nz, CASTDOUBLECOMPLEXSTAR & lu->val, &lu->col, &lu->row));
-  } else { /* successive numeric factorization, sparsity pattern and perm_c are reused. */
-    if (lu->FactPattern == SamePattern_SameRowPerm) {
-      lu->options.Fact = SamePattern_SameRowPerm; /* matrix has similar numerical values */
-    } else if (lu->FactPattern == SamePattern) {
+  } else {                                                                                      /* successive numeric factorization, sparsity pattern and perm_c are reused. */
+    if (lu->FactPattern == SamePattern_SameRowPerm) lu->options.Fact = SamePattern_SameRowPerm; /* matrix has similar numerical values */
+    else if (lu->FactPattern == SamePattern) {
 #if PETSC_PKG_SUPERLU_DIST_VERSION_GE(9, 0, 0)
       if (lu->use3d == PETSC_TRUE) {
   #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
@@ -789,11 +783,8 @@ static PetscErrorCode MatLUFactorSymbolic_SuperLU_DIST(Mat F, Mat A, IS r, IS c,
     }
 #endif
     PetscCall(PetscInfo(NULL, "Duplicating a communicator for SuperLU_DIST and calling superlu_gridinit()\n"));
-    if (iflg) {
-      PetscCall(PetscInfo(NULL, "Communicator attribute already in use so not saving communicator and SuperLU_DIST grid in communicator attribute \n"));
-    } else {
-      PetscCall(PetscInfo(NULL, "Storing communicator and SuperLU_DIST grid in communicator attribute\n"));
-    }
+    if (iflg) PetscCall(PetscInfo(NULL, "Communicator attribute already in use so not saving communicator and SuperLU_DIST grid in communicator attribute \n"));
+    else PetscCall(PetscInfo(NULL, "Storing communicator and SuperLU_DIST grid in communicator attribute\n"));
   } else { /* (iflg && !context->busy) */
     PetscCall(PetscInfo(NULL, "Reusing communicator and superlu_gridinit() for SuperLU_DIST from communicator attribute.\n"));
     context->busy = PETSC_TRUE;
@@ -900,13 +891,10 @@ static PetscErrorCode MatView_Info_SuperLU_DIST(Mat A, PetscViewer viewer)
 
   PetscCall(PetscViewerASCIIPrintf(viewer, "  Parallel symbolic factorization %s \n", PetscBools[options.ParSymbFact != NO]));
 
-  if (lu->FactPattern == SamePattern) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  Repeated factorization SamePattern\n"));
-  } else if (lu->FactPattern == SamePattern_SameRowPerm) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  Repeated factorization SamePattern_SameRowPerm\n"));
-  } else if (lu->FactPattern == DOFACT) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "  Repeated factorization DOFACT\n"));
-  } else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unknown factorization pattern");
+  if (lu->FactPattern == SamePattern) PetscCall(PetscViewerASCIIPrintf(viewer, "  Repeated factorization SamePattern\n"));
+  else if (lu->FactPattern == SamePattern_SameRowPerm) PetscCall(PetscViewerASCIIPrintf(viewer, "  Repeated factorization SamePattern_SameRowPerm\n"));
+  else if (lu->FactPattern == DOFACT) PetscCall(PetscViewerASCIIPrintf(viewer, "  Repeated factorization DOFACT\n"));
+  else SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Unknown factorization pattern");
 #if PetscDefined(HAVE_SUPERLU_DIST_SINGLE)
   if (lu->singleprecision == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Using SuperLU_DIST in single precision\n"));
 #endif

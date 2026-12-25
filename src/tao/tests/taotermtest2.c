@@ -150,9 +150,8 @@ int main(int argc, char **argv)
     PetscCall(MatCreateDiagonal(H2_diag, &H2));
     PetscCall(VecDestroy(&A_diag));
     PetscCall(VecDestroy(&H2_diag));
-  } else if (is_cdiag == PETSC_TRUE) {
-    PetscCall(MatCreateConstantDiagonal(comm, PETSC_DECIDE, PETSC_DECIDE, m, n, diag_val * diag_val, &H2));
-  } else {
+  } else if (is_cdiag == PETSC_TRUE) PetscCall(MatCreateConstantDiagonal(comm, PETSC_DECIDE, PETSC_DECIDE, m, n, diag_val * diag_val, &H2));
+  else {
     Mat       Htest, Hpretest;
     PetscBool is_h_dense;
 

@@ -470,11 +470,8 @@ static PetscErrorCode PetscDrawGetImage_Image(PetscDraw draw, unsigned char pale
     if (pixels != NULL) *pixels = buffer;
   }
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)draw), &size));
-  if (size == 1) {
-    PetscCall(PetscArraycpy(buffer, img->buffer, img->w * img->h));
-  } else {
-    PetscCallMPI(MPI_Reduce(img->buffer, buffer, img->w * img->h, MPI_UNSIGNED_CHAR, MPI_MAX, 0, PetscObjectComm((PetscObject)draw)));
-  }
+  if (size == 1) PetscCall(PetscArraycpy(buffer, img->buffer, img->w * img->h));
+  else PetscCallMPI(MPI_Reduce(img->buffer, buffer, img->w * img->h, MPI_UNSIGNED_CHAR, MPI_MAX, 0, PetscObjectComm((PetscObject)draw)));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

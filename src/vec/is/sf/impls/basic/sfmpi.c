@@ -37,11 +37,8 @@ static PetscErrorCode PetscSFLinkFinishCommunication_Default(PetscSF sf, PetscSF
     if (sf->nleafreqs) PetscCallMPI(MPI_Waitall(sf->nleafreqs, link->leafreqs[direction][leafmtype_mpi][leafdirect_mpi], MPI_STATUSES_IGNORE));
   }
 
-  if (direction == PETSCSF_ROOT2LEAF) {
-    PetscCall(PetscSFLinkCopyLeafBufferInCaseNotUseGpuAwareMPI(sf, link, PETSC_FALSE /* host2device after recving */));
-  } else {
-    PetscCall(PetscSFLinkCopyRootBufferInCaseNotUseGpuAwareMPI(sf, link, PETSC_FALSE));
-  }
+  if (direction == PETSCSF_ROOT2LEAF) PetscCall(PetscSFLinkCopyLeafBufferInCaseNotUseGpuAwareMPI(sf, link, PETSC_FALSE /* host2device after recving */));
+  else PetscCall(PetscSFLinkCopyRootBufferInCaseNotUseGpuAwareMPI(sf, link, PETSC_FALSE));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -103,9 +100,7 @@ PetscErrorCode PetscSFLinkCreate_MPI(PetscSF sf, MPI_Datatype unit, PetscMemType
   if (sf->use_gpu_aware_mpi == PETSC_TRUE) {
     rootmtype_mpi = rootmtype;
     leafmtype_mpi = leafmtype;
-  } else {
-    rootmtype_mpi = leafmtype_mpi = PETSC_MEMTYPE_HOST;
-  }
+  } else rootmtype_mpi = leafmtype_mpi = PETSC_MEMTYPE_HOST;
   /* Will root/leafdata be directly accessed by MPI?  Without use_gpu_aware_mpi, device data is buffered on host and then passed to MPI */
   rootdirect_mpi = rootdirect[PETSCSF_REMOTE] == PETSC_TRUE && (rootmtype_mpi == rootmtype) ? 1 : 0;
   leafdirect_mpi = leafdirect[PETSCSF_REMOTE] == PETSC_TRUE && (leafmtype_mpi == leafmtype) ? 1 : 0;
@@ -195,9 +190,8 @@ found:
     }
 
     if (sf->leafbuflen[i]) {
-      if (leafdirect[i] == PETSC_TRUE) {
-        link->leafbuf[i][leafmtype] = (char *)leafdata + sf->leafstart[i] * link->unitbytes;
-      } else {
+      if (leafdirect[i] == PETSC_TRUE) link->leafbuf[i][leafmtype] = (char *)leafdata + sf->leafstart[i] * link->unitbytes;
+      else {
         if (link->leafbuf_alloc[i][leafmtype] == NULL) PetscCall(PetscSFMalloc(sf, leafmtype, sf->leafbuflen[i] * link->unitbytes, (void **)&link->leafbuf_alloc[i][leafmtype]));
         link->leafbuf[i][leafmtype] = link->leafbuf_alloc[i][leafmtype];
       }

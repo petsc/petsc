@@ -636,10 +636,8 @@ static PetscErrorCode PetscInitialize_MKL_CPARDISO(Mat A, Mat_MKL_CPARDISO *mat_
     mat_mkl_cpardiso->iparm[41] /= bs;
     mat_mkl_cpardiso->iparm[40]++;
     mat_mkl_cpardiso->iparm[41]++;
-    mat_mkl_cpardiso->iparm[34] = 0; /* Fortran style */
-  } else {
-    mat_mkl_cpardiso->iparm[34] = 1; /* C style */
-  }
+    mat_mkl_cpardiso->iparm[34] = 0;      /* Fortran style */
+  } else mat_mkl_cpardiso->iparm[34] = 1; /* C style */
 
   mat_mkl_cpardiso->perm = 0;
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -765,9 +763,8 @@ static PetscErrorCode MatMkl_CPardisoSetCntl_MKL_CPARDISO(Mat F, PetscInt icntl,
   Mat_MKL_CPARDISO *mat_mkl_cpardiso = (Mat_MKL_CPARDISO *)F->data;
 
   PetscFunctionBegin;
-  if (icntl <= 64) {
-    mat_mkl_cpardiso->iparm[icntl - 1] = ival;
-  } else {
+  if (icntl <= 64) mat_mkl_cpardiso->iparm[icntl - 1] = ival;
+  else {
     if (icntl == 65) mkl_set_num_threads((int)ival);
     else if (icntl == 66) mat_mkl_cpardiso->maxfct = ival;
     else if (icntl == 67) mat_mkl_cpardiso->mnum = ival;

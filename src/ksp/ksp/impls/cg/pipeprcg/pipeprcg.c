@@ -71,9 +71,7 @@ static PetscErrorCode KSPSolve_PIPEPRCG(KSP ksp)
   if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, X, R)); /*   r <- b - Ax  */
     PetscCall(VecAYPX(R, -1.0, B));
-  } else {
-    PetscCall(VecCopy(B, R)); /*   r <- b       */
-  }
+  } else PetscCall(VecCopy(B, R)); /*   r <- b       */
 
   PetscCall(KSP_PCApply(ksp, R, RT));       /*   rt <- Br     */
   PetscCall(KSP_MatMult(ksp, Amat, RT, W)); /*   w <- A rt    */

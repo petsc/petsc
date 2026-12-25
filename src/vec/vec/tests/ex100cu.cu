@@ -123,9 +123,7 @@ int main(int argc, char **args)
         lsize = m / size;
         PetscCall(VecSetSizes(u, lsize, m));
       }
-    } else {
-      PetscCall(VecSetSizes(u, m, m));
-    }
+    } else PetscCall(VecSetSizes(u, m, m));
   }
 
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "Setting vector type...\n"));

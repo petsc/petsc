@@ -47,11 +47,8 @@ int main(int argc, char **args)
     }
     break;
   default: /* proc[0] and proc[1] load much smaller row blocks, the rest processes have same loads */
-    if (rank == 0 || rank == 1) {
-      nloc = n;
-    } else {
-      nloc = 10 * n; /* 10x larger load */
-    }
+    if (rank == 0 || rank == 1) nloc = n;
+    else nloc = 10 * n; /* 10x larger load */
     m = 2 + (size - 2) * 10;
     break;
   }
@@ -113,9 +110,7 @@ int main(int argc, char **args)
     PetscCall(PetscRandomSetFromOptions(rctx));
     PetscCall(VecSetRandom(u, rctx));
     PetscCall(PetscRandomDestroy(&rctx));
-  } else {
-    PetscCall(VecSet(u, 1.0));
-  }
+  } else PetscCall(VecSet(u, 1.0));
   PetscCall(MatMult(A, u, b));
 
   /* View the exact solution vector if desired */

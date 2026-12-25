@@ -74,9 +74,7 @@ static PetscErrorCode PetscPartitionerView_Multistage(PetscPartitioner part, Pet
       PetscCall(PetscViewerASCIIPushTab(viewer));
       if (l) {
         if (pcomm != MPI_COMM_NULL) PetscCallMPI(MPI_Comm_group(pcomm, &pgroup));
-      } else {
-        pgroup = p->lgroup[0];
-      }
+      } else pgroup = p->lgroup[0];
 
       if (l) {
         IS          is;
@@ -176,13 +174,9 @@ static PetscErrorCode PetscPartitionerMultistage_CreateStages(MPI_Comm comm, con
 
           if (size % node_size) ngroups += 1;
           color = rank % ngroups;
-        } else {
-          color = rank / node_size;
-        }
+        } else color = rank / node_size;
         PetscCallMPI(MPI_Comm_split(comm, color, rank, &ncomm));
-      } else {
-        PetscCallMPI(MPI_Comm_dup(comm, &ncomm));
-      }
+      } else PetscCallMPI(MPI_Comm_dup(comm, &ncomm));
     } else {
 #if PetscDefined(HAVE_MPI_PROCESS_SHARED_MEMORY)
       PetscCallMPI(MPI_Comm_split_type(comm, MPI_COMM_TYPE_SHARED, rank, MPI_INFO_NULL, &ncomm));
@@ -268,9 +262,7 @@ static PetscErrorCode PetscPartitionerMultistage_CreateStages(MPI_Comm comm, con
       }
       PetscCall(PetscFree(ranks));
       PetscCallMPI(MPI_Group_free(&ggroup));
-    } else {
-      PetscCallMPI(MPI_Comm_group(comm, &lgroup[0]));
-    }
+    } else PetscCallMPI(MPI_Comm_group(comm, &lgroup[0]));
 
     *nlevels = l;
     *levels  = lgroup;
@@ -465,11 +457,8 @@ PetscErrorCode PetscPartitionerMultistageSetStages(PetscPartitioner part, PetscI
       PetscMPIInt gsize;
       PetscBool   usep = PETSC_FALSE;
 
-      if (p->ppart[l] != NULL) {
-        PetscCall(PetscObjectGetComm((PetscObject)p->ppart[l], &pcomm));
-      } else {
-        pcomm = PETSC_COMM_SELF;
-      }
+      if (p->ppart[l] != NULL) PetscCall(PetscObjectGetComm((PetscObject)p->ppart[l], &pcomm));
+      else pcomm = PETSC_COMM_SELF;
 
       PetscCallMPI(MPI_Group_size(p->lgroup[l], &gsize));
       if (gsize) {
@@ -485,9 +474,7 @@ PetscErrorCode PetscPartitionerMultistageSetStages(PetscPartitioner part, PetscI
       if (usep == PETSC_TRUE) {
         PetscMPIInt *tr = tranks + size;
         for (PetscMPIInt i = 0; i < gsize; i++) PetscCall(PetscSectionSetDof(p->tpwgs[l], i, lwgts[tr[i]]));
-      } else if (gsize) {
-        PetscCall(PetscSectionSetDof(p->tpwgs[l], 0, 1));
-      }
+      } else if (gsize) PetscCall(PetscSectionSetDof(p->tpwgs[l], 0, 1));
       PetscCall(PetscSectionSetUp(p->tpwgs[l]));
       if (!l) break;
 

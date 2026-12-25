@@ -26,11 +26,9 @@ static PetscErrorCode VecArrayPrint_private(PetscViewer viewer, PetscInt n, cons
 
   PetscFunctionBegin;
   for (i = 0; i < n; i++) {
-    if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) > 0.0) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    %g + %g i\n", (double)PetscRealPart(xv[i]), (double)PetscImaginaryPart(xv[i])));
-    } else if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) < 0.0) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "    %g - %g i\n", (double)PetscRealPart(xv[i]), -(double)PetscImaginaryPart(xv[i])));
-    } else PetscCall(PetscViewerASCIIPrintf(viewer, "    %g\n", (double)PetscRealPart(xv[i])));
+    if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) > 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "    %g + %g i\n", (double)PetscRealPart(xv[i]), (double)PetscImaginaryPart(xv[i])));
+    else if (PetscDefined(USE_COMPLEX) && PetscImaginaryPart(xv[i]) < 0.0) PetscCall(PetscViewerASCIIPrintf(viewer, "    %g - %g i\n", (double)PetscRealPart(xv[i]), -(double)PetscImaginaryPart(xv[i])));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "    %g\n", (double)PetscRealPart(xv[i])));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

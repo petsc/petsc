@@ -69,19 +69,15 @@ static PetscErrorCode TestAllocate(PetscDeviceContext dctx, PetscRandom rand, Pe
   PetscCall(IncrementSize(rand, &n));
   PetscCall(PetscDeviceCalloc(dctx, mtype, n, PETSC_DECIDE, &ptr));
   PetscCheck(ptr != NULL, PETSC_COMM_SELF, PETSC_ERR_POINTER, "PetscDeviceCalloc() returned NULL pointer for %s allocation size %" PetscInt_FMT, PetscMemTypeToString(mtype), n);
-  if (PetscMemTypeHost(mtype) == PETSC_TRUE) {
-    tmp_ptr = ptr;
-  } else {
+  if (PetscMemTypeHost(mtype) == PETSC_TRUE) tmp_ptr = ptr;
+  else {
     PetscCall(PetscDeviceMalloc(dctx, PETSC_MEMTYPE_HOST, n, PETSC_DECIDE, &tmp_ptr));
     PetscCall(PetscDeviceArrayCopy(dctx, tmp_ptr, ptr, n));
   }
   PetscCall(PetscDeviceContextSynchronize(dctx));
   for (PetscInt i = 0; i < n; ++i) PetscCheck(tmp_ptr[i] == (PetscScalar)0.0, PETSC_COMM_SELF, PETSC_ERR_PLIB, "PetscDeviceCalloc() returned memory that was not cleared, ptr[%" PetscInt_FMT "] %g != 0", i, (double)PetscAbsScalar(tmp_ptr[i]));
-  if (tmp_ptr == ptr) {
-    tmp_ptr = NULL;
-  } else {
-    PetscCall(PetscDeviceFree(dctx, tmp_ptr));
-  }
+  if (tmp_ptr == ptr) tmp_ptr = NULL;
+  else PetscCall(PetscDeviceFree(dctx, tmp_ptr));
   PetscCall(PetscDeviceFree(dctx, ptr));
 
   // test that devicearrayzero produces cleared memory

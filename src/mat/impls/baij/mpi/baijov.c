@@ -1067,11 +1067,8 @@ PetscErrorCode MatCreateSubMatrices_MPIBAIJ_local(Mat C, PetscInt ismax, const I
         irow_i = irow[i];
         jmax   = nrow[i];
         for (PetscInt j = 0; j < jmax; j++) {
-          if (allrows[i] == PETSC_TRUE) {
-            PetscCall(PetscHMapISet(rmap[i], j + 1, j + 1));
-          } else {
-            PetscCall(PetscHMapISet(rmap[i], irow_i[j] + 1, j + 1));
-          }
+          if (allrows[i] == PETSC_TRUE) PetscCall(PetscHMapISet(rmap[i], j + 1, j + 1));
+          else PetscCall(PetscHMapISet(rmap[i], irow_i[j] + 1, j + 1));
         }
 #else
         PetscCall(PetscCalloc1(c->Mbs, &rmap[i]));
@@ -1105,9 +1102,8 @@ PetscErrorCode MatCreateSubMatrices_MPIBAIJ_local(Mat C, PetscInt ismax, const I
           if (allcolumns[is_no] == PETSC_FALSE) cmap_i = cmap[is_no];
           rmap_i = rmap[is_no];
           for (PetscInt k = 0; k < max1; k++, ct1++) {
-            if (allrows[is_no] == PETSC_TRUE) {
-              row = sbuf1_i[ct1];
-            } else {
+            if (allrows[is_no] == PETSC_TRUE) row = sbuf1_i[ct1];
+            else {
 #if PetscDefined(USE_CTABLE)
               PetscCall(PetscHMapIGetWithDefault(rmap_i, sbuf1_i[ct1] + 1, 0, &row));
               row--;
@@ -1305,9 +1301,8 @@ PetscErrorCode MatCreateSubMatrices_MPIBAIJ_local(Mat C, PetscInt ismax, const I
         vworkA = PetscSafePointerPlusOffset(a_a, a_i[row] * bs2);
         vworkB = PetscSafePointerPlusOffset(b_a, b_i[row] * bs2);
 
-        if (allrows[i] == PETSC_TRUE) {
-          row = row + rstart;
-        } else {
+        if (allrows[i] == PETSC_TRUE) row = row + rstart;
+        else {
 #if PetscDefined(USE_CTABLE)
           PetscCall(PetscHMapIGetWithDefault(rmap_i, row + rstart + 1, 0, &row));
           row--;
@@ -1430,9 +1425,8 @@ PetscErrorCode MatCreateSubMatrices_MPIBAIJ_local(Mat C, PetscInt ismax, const I
       for (PetscInt k = 0; k < max1; k++, ct1++) { /* for each recved block row */
         row = sbuf1_i[ct1];
 
-        if (allrows[is_no] == PETSC_TRUE) {
-          row = sbuf1_i[ct1];
-        } else {
+        if (allrows[is_no] == PETSC_TRUE) row = sbuf1_i[ct1];
+        else {
 #if PetscDefined(USE_CTABLE)
           PetscCall(PetscHMapIGetWithDefault(rmap_i, row + 1, 0, &row));
           row--;

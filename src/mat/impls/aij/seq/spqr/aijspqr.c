@@ -23,9 +23,8 @@ static PetscErrorCode MatWrapCholmod_SPQR_seqaij(Mat A, PetscBool values, cholmo
 
   PetscFunctionBegin;
   PetscCall(PetscObjectTypeCompare((PetscObject)A, MATNORMALHERMITIAN, &flg));
-  if (flg == PETSC_TRUE) {
-    PetscCall(MatNormalHermitianGetMat(A, &AT));
-  } else if (!PetscDefined(USE_COMPLEX)) {
+  if (flg == PETSC_TRUE) PetscCall(MatNormalHermitianGetMat(A, &AT));
+  else if (!PetscDefined(USE_COMPLEX)) {
     PetscCall(PetscObjectTypeCompare((PetscObject)A, MATNORMAL, &flg));
     if (flg == PETSC_TRUE) PetscCall(MatNormalGetMat(A, &AT));
   }
@@ -47,9 +46,7 @@ static PetscErrorCode MatWrapCholmod_SPQR_seqaij(Mat A, PetscBool values, cholmo
   if (flg == PETSC_TRUE) {
     PetscCall(PetscObjectReference((PetscObject)A));
     AT = A;
-  } else {
-    PetscCall(MatTranspose(A, MAT_INITIAL_MATRIX, &AT));
-  }
+  } else PetscCall(MatTranspose(A, MAT_INITIAL_MATRIX, &AT));
   aij = (Mat_SeqAIJ *)AT->data;
   ai  = aij->j;
   aj  = aij->i;
@@ -163,11 +160,9 @@ static PetscErrorCode MatMatSolve_SPQR(Mat F, Mat B, Mat X)
   PetscCall(MatDenseUnWrapCholmod(B, GET_ARRAY_READ, &cholB));
   PetscCall(MatDenseGetArrayWrite(X, &v));
   PetscCall(MatDenseGetLDA(X, &lda));
-  if ((size_t)lda == Y_handle->d) {
-    PetscCall(PetscArraycpy(v, (PetscScalar *)Y_handle->x, lda * Y_handle->ncol));
-  } else {
+  if ((size_t)lda == Y_handle->d) PetscCall(PetscArraycpy(v, (PetscScalar *)Y_handle->x, lda * Y_handle->ncol));
+  else
     for (size_t j = 0; j < Y_handle->ncol; j++) PetscCall(PetscArraycpy(&v[j * lda], &(((PetscScalar *)Y_handle->x)[j * Y_handle->d]), Y_handle->nrow));
-  }
   PetscCall(MatDenseRestoreArrayWrite(X, &v));
   PetscCallExternal(!cholmod_l_free_dense, &Y_handle, chol->common);
   PetscCall(MatScale(X, chol->scale));
@@ -221,11 +216,9 @@ static PetscErrorCode MatMatSolveTranspose_SPQR(Mat F, Mat B, Mat X)
   PetscCall(MatDenseUnWrapCholmod(B, GET_ARRAY_READ, &cholB));
   PetscCall(MatDenseGetArrayWrite(X, &v));
   PetscCall(MatDenseGetLDA(X, &lda));
-  if ((size_t)lda == Y_handle->d) {
-    PetscCall(PetscArraycpy(v, (PetscScalar *)Y_handle->x, lda * Y_handle->ncol));
-  } else {
+  if ((size_t)lda == Y_handle->d) PetscCall(PetscArraycpy(v, (PetscScalar *)Y_handle->x, lda * Y_handle->ncol));
+  else
     for (size_t j = 0; j < Y_handle->ncol; j++) PetscCall(PetscArraycpy(&v[j * lda], &(((PetscScalar *)Y_handle->x)[j * Y_handle->d]), Y_handle->nrow));
-  }
   PetscCall(MatDenseRestoreArrayWrite(X, &v));
   PetscCallExternal(!cholmod_l_free_dense, &Y_handle, chol->common);
   PetscFunctionReturn(PETSC_SUCCESS);

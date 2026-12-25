@@ -221,9 +221,8 @@ static PetscErrorCode MatSolveHermitianTranspose_LMVM(Mat B, Vec x, Vec y)
 static PetscErrorCode MatSolveTranspose_LMVM(Mat B, Vec x, Vec y)
 {
   PetscFunctionBegin;
-  if (!PetscDefined(USE_COMPLEX)) {
-    PetscCall(MatSolveHermitianTranspose_LMVM(B, x, y));
-  } else {
+  if (!PetscDefined(USE_COMPLEX)) PetscCall(MatSolveHermitianTranspose_LMVM(B, x, y));
+  else {
     Vec x_conj;
     PetscCall(VecDuplicate(x, &x_conj));
     PetscCall(VecCopy(x, x_conj));

@@ -436,11 +436,9 @@ void GatherElementData(PetscInt mx, PetscInt my, PetscInt mz, Field ***x, CoordF
       for (ii = 0; ii < NB; ii++) {
         PetscInt idx = ii + jj * NB + kk * NB * NB;
         /* decouple the boundary nodes for the displacement variables */
-        if (OnBoundary(i + ii, j + jj, k + kk, mx, my, mz)) {
-          BoundaryValue(i + ii, j + jj, k + kk, mx, my, mz, ex[idx], user);
-        } else {
+        if (OnBoundary(i + ii, j + jj, k + kk, mx, my, mz)) BoundaryValue(i + ii, j + jj, k + kk, mx, my, mz, ex[idx], user);
+        else
           for (m = 0; m < 3; m++) ex[idx][m] = x[k + kk][j + jj][i + ii][m];
-        }
         for (m = 0; m < 3; m++) ec[idx][m] = c[k + kk][j + jj][i + ii][m];
       }
     }
@@ -584,11 +582,8 @@ void ApplyBCsElement(PetscInt mx, PetscInt my, PetscInt mz, PetscInt i, PetscInt
                 for (el = 0; el < 3; el++) {
                   if (OnBoundary(i + ii, j + jj, k + kk, mx, my, mz) || OnBoundary(i + ei, j + ej, k + ek, mx, my, mz)) {
                     PetscInt teidx = el + 3 * (ei + ej * NB + ek * NB * NB);
-                    if (teidx == tridx) {
-                      jacobian[tridx + NPB * teidx] = 1.;
-                    } else {
-                      jacobian[tridx + NPB * teidx] = 0.;
-                    }
+                    if (teidx == tridx) jacobian[tridx + NPB * teidx] = 1.;
+                    else jacobian[tridx + NPB * teidx] = 0.;
                   }
                 }
               }
@@ -767,11 +762,10 @@ PetscErrorCode FormFunctionLocal(DMDALocalInfo *info, Field ***x, Field ***f, vo
             for (ii = 0; ii < NB; ii++) {
               PetscInt idx = ii + jj * NB + kk * NB * NB;
               if (k + kk >= zs && j + jj >= ys && i + ii >= xs && k + kk < zs + zm && j + jj < ys + ym && i + ii < xs + xm) {
-                if (OnBoundary(i + ii, j + jj, k + kk, mx, my, mz)) {
+                if (OnBoundary(i + ii, j + jj, k + kk, mx, my, mz))
                   for (l = 0; l < 3; l++) f[k + kk][j + jj][i + ii][l] = x[k + kk][j + jj][i + ii][l] - ex[idx][l];
-                } else {
+                else
                   for (l = 0; l < 3; l++) f[k + kk][j + jj][i + ii][l] += ef[idx][l];
-                }
               }
             }
           }
@@ -855,9 +849,8 @@ PetscErrorCode TangentLoad(SNES snes, Vec X, Vec Q, void *ptr)
             for (ii = 0; ii < NB; ii++) {
               PetscInt idx = ii + jj * NB + kk * NB * NB;
               if (k + kk >= zs && j + jj >= ys && i + ii >= xs && k + kk < zs + zm && j + jj < ys + ym && i + ii < xs + xm) {
-                if (!OnBoundary(i + ii, j + jj, k + kk, mx, my, mz)) {
+                if (!OnBoundary(i + ii, j + jj, k + kk, mx, my, mz))
                   for (l = 0; l < 3; l++) q[k + kk][j + jj][i + ii][l] += eq[idx][l];
-                }
               }
             }
           }

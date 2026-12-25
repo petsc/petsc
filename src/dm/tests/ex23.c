@@ -40,13 +40,9 @@ int main(int argc, char **argv)
   PetscCall(PetscOptionsHasName(NULL, NULL, "-one", &flg2));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-two", &flg2));
   PetscCall(PetscOptionsHasName(NULL, NULL, "-three", &flg3));
-  if (flg2 == PETSC_TRUE) {
-    PetscCall(DMDACreate2d(PETSC_COMM_WORLD, bx, by, stencil_type, M, N, m, n, dof, stencil_width, NULL, NULL, &da));
-  } else if (flg3 == PETSC_TRUE) {
-    PetscCall(DMDACreate3d(PETSC_COMM_WORLD, bx, by, bz, stencil_type, M, N, P, m, n, p, dof, stencil_width, NULL, NULL, NULL, &da));
-  } else {
-    PetscCall(DMDACreate1d(PETSC_COMM_WORLD, bx, M, dof, stencil_width, NULL, &da));
-  }
+  if (flg2 == PETSC_TRUE) PetscCall(DMDACreate2d(PETSC_COMM_WORLD, bx, by, stencil_type, M, N, m, n, dof, stencil_width, NULL, NULL, &da));
+  else if (flg3 == PETSC_TRUE) PetscCall(DMDACreate3d(PETSC_COMM_WORLD, bx, by, bz, stencil_type, M, N, P, m, n, p, dof, stencil_width, NULL, NULL, NULL, &da));
+  else PetscCall(DMDACreate1d(PETSC_COMM_WORLD, bx, M, dof, stencil_width, NULL, &da));
   PetscCall(DMSetFromOptions(da));
   PetscCall(DMSetUp(da));
 

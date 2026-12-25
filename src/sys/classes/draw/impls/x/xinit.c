@@ -282,9 +282,7 @@ PetscErrorCode PetscDrawXiGetGeometry(PetscDraw_X *XiWin, int *x, int *y, int *w
       root = attributes.screen->root;
       (void)XTranslateCoordinates(XiWin->disp, XiWin->win, root, 0, 0, &xx, &yy, &child);
     }
-  } else if (XiWin->drw) {
-    XGetGeometry(XiWin->disp, XiWin->drw, &root, &xx, &yy, &ww, &hh, &dummy, &dummy);
-  }
+  } else if (XiWin->drw) XGetGeometry(XiWin->disp, XiWin->drw, &root, &xx, &yy, &ww, &hh, &dummy, &dummy);
   if (x != NULL) *x = xx;
   if (y != NULL) *y = yy;
   if (w != NULL) *w = (int)ww;

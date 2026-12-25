@@ -82,11 +82,8 @@ PetscErrorCode TestReordering(DM dm, AppCtx *user)
   PetscCall(MatDestroy(&A));
   PetscCall(MatDestroy(&pA));
   PetscCall(DMDestroy(&pdm));
-  if (pbw > bw) {
-    PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "Ordering method %s increased bandwidth from %" PetscInt_FMT " to %" PetscInt_FMT "\n", order, bw, pbw));
-  } else {
-    PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "Ordering method %s reduced bandwidth from %" PetscInt_FMT " to %" PetscInt_FMT "\n", order, bw, pbw));
-  }
+  if (pbw > bw) PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "Ordering method %s increased bandwidth from %" PetscInt_FMT " to %" PetscInt_FMT "\n", order, bw, pbw));
+  else PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "Ordering method %s reduced bandwidth from %" PetscInt_FMT " to %" PetscInt_FMT "\n", order, bw, pbw));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -148,9 +145,7 @@ int main(int argc, char **argv)
   if (user.numGroups < 1) {
     PetscCall(DMCreate(PETSC_COMM_WORLD, &dm));
     PetscCall(DMSetType(dm, DMPLEX));
-  } else {
-    PetscCall(CreateTestMesh(PETSC_COMM_WORLD, &dm, &user));
-  }
+  } else PetscCall(CreateTestMesh(PETSC_COMM_WORLD, &dm, &user));
   PetscCall(DMSetFromOptions(dm));
   PetscCall(DMViewFromOptions(dm, NULL, "-dm_view"));
   PetscCall(DMGetDimension(dm, &dim));

@@ -299,9 +299,9 @@ PetscErrorCode PetscLogStateStageSetActive(PetscLogState state, PetscLogStage st
 {
   PetscFunctionBegin;
   PetscCheck(stage >= 0 && stage < state->bt_num_stages, PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "Invalid stage %d should be in [0,%d)", stage, state->bt_num_stages);
-  if (isActive == PETSC_TRUE) {
+  if (isActive == PETSC_TRUE)
     for (PetscInt e = 0; e < state->bt_num_events; e++) PetscCall(PetscBTSet(state->active, stage + e * state->bt_num_stages));
-  } else {
+  else {
     for (PetscInt e = 0; e < state->bt_num_events; e++) PetscCall(PetscBTClear(state->active, stage + e * state->bt_num_stages));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -452,9 +452,8 @@ PetscErrorCode PetscLogStateClassSetActiveAll(PetscLogState state, PetscClassId 
   for (PetscLogEvent e = 0; e < num_events; e++) {
     PetscLogEventInfo event_info;
     PetscCall(PetscLogRegistryEventGetInfo(state->registry, e, &event_info));
-    if (event_info.classid == classid) {
+    if (event_info.classid == classid)
       for (PetscLogStage s = 0; s < num_stages; s++) PetscCall((isActive == PETSC_TRUE ? PetscBTSet : PetscBTClear)(state->active, s + (e + 1) * state->bt_num_stages));
-    }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

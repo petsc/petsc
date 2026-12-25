@@ -38,9 +38,7 @@ PetscErrorCode VecStashCreate_Private(MPI_Comm comm, PetscInt bs, VecStash *stas
     else if (stash->rank < nopt) max = opt[stash->rank];
     else max = 0; /* use default */
     stash->umax = max;
-  } else {
-    stash->umax = 0;
-  }
+  } else stash->umax = 0;
   PetscCall(PetscFree(opt));
 
   if (bs <= 0) bs = 1;

@@ -53,11 +53,8 @@ int main(int argc, char **args)
 #endif
     PetscCall(MatSeqAIJSetPreallocation(B, 9, NULL));
     PetscCall(MatMPIAIJSetPreallocation(B, 9, NULL, 9, NULL));
-    if (M == N) {
-      PetscCall(MatHYPRESetPreallocation(B, 9, NULL, 9, NULL));
-    } else {
-      PetscCall(MatHYPRESetPreallocation(B, 6, NULL, 6, NULL));
-    }
+    if (M == N) PetscCall(MatHYPRESetPreallocation(B, 9, NULL, 9, NULL));
+    else PetscCall(MatHYPRESetPreallocation(B, 6, NULL, 6, NULL));
     if (M == N) {
       for (i = 0; i < M; i++) {
         PetscInt    cols[] = {0, 1, 2, 3, 4, 5};
@@ -90,9 +87,7 @@ int main(int argc, char **args)
         PetscCall(MatGetOwnershipRanges(A, &ranges));
         rows[0] = ranges[(rank + 1) % size];
         rows[1] = ranges[(rank + 1) % size + 1];
-      } else {
-        PetscCall(MatGetOwnershipRange(A, &rows[0], &rows[1]));
-      }
+      } else PetscCall(MatGetOwnershipRange(A, &rows[0], &rows[1]));
       for (i = rows[0]; i < rows[1]; i++) {
         PetscInt    cols[] = {0, 1, 2, 3, 4, 5};
         PetscScalar vals[] = {-1, 1, -2, 2, -3, 3};

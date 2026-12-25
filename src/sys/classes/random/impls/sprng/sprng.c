@@ -17,11 +17,8 @@ static PetscErrorCode PetscRandomGetValue_Sprng(PetscRandom r, PetscScalar *val)
 {
   PetscFunctionBegin;
 #if PetscDefined(USE_COMPLEX)
-  if (r->iset == PETSC_TRUE) {
-    *val = PetscRealPart(r->width) * sprng() + PetscRealPart(r->low) + (PetscImaginaryPart(r->width) * sprng() + PetscImaginaryPart(r->low)) * PETSC_i;
-  } else {
-    *val = sprng() + sprng() * PETSC_i;
-  }
+  if (r->iset == PETSC_TRUE) *val = PetscRealPart(r->width) * sprng() + PetscRealPart(r->low) + (PetscImaginaryPart(r->width) * sprng() + PetscImaginaryPart(r->low)) * PETSC_i;
+  else *val = sprng() + sprng() * PETSC_i;
 #else
   if (r->iset == PETSC_TRUE) *val = r->width * sprng() + r->low;
   else *val = sprng();

@@ -142,11 +142,8 @@ static PetscErrorCode MatView_ConstantDiagonal(Mat J, PetscViewer viewer)
 
     PetscCall(PetscViewerGetFormat(viewer, &format));
     if (format == PETSC_VIEWER_ASCII_FACTOR_INFO || format == PETSC_VIEWER_ASCII_INFO) PetscFunctionReturn(PETSC_SUCCESS);
-    if (PetscImaginaryPart(ctx->diag) == 0) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "Diagonal value: %g\n", (double)PetscRealPart(ctx->diag)));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "Diagonal value: %g + i %g\n", (double)PetscRealPart(ctx->diag), (double)PetscImaginaryPart(ctx->diag)));
-    }
+    if (PetscImaginaryPart(ctx->diag) == 0) PetscCall(PetscViewerASCIIPrintf(viewer, "Diagonal value: %g\n", (double)PetscRealPart(ctx->diag)));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "Diagonal value: %g + i %g\n", (double)PetscRealPart(ctx->diag), (double)PetscImaginaryPart(ctx->diag)));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -225,9 +222,8 @@ static PetscErrorCode MatTranspose_ConstantDiagonal(Mat A, MatReuse reuse, Mat *
     A->rmap = A->cmap;
     A->cmap = tmplayout;
   } else {
-    if (reuse == MAT_INITIAL_MATRIX) {
-      PetscCall(MatCreateConstantDiagonal(PetscObjectComm((PetscObject)A), A->cmap->n, A->rmap->n, A->cmap->N, A->rmap->N, ctx->diag, matout));
-    } else {
+    if (reuse == MAT_INITIAL_MATRIX) PetscCall(MatCreateConstantDiagonal(PetscObjectComm((PetscObject)A), A->cmap->n, A->rmap->n, A->cmap->N, A->rmap->N, ctx->diag, matout));
+    else {
       PetscCall(MatZeroEntries(*matout));
       PetscCall(MatShift(*matout, ctx->diag));
     }

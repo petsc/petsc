@@ -208,11 +208,9 @@ static PetscErrorCode MatHYPRE_IJMatrixCopyIJ_MPIAIJ(Mat A, HYPRE_IJMatrix ij)
   hdiag = hypre_ParCSRMatrixDiag(par_matrix);
   hoffd = hypre_ParCSRMatrixOffd(par_matrix);
 
-  if (sameint == PETSC_TRUE) {
-    PetscCall(PetscArraycpy(hdiag->i, pdiag->i, pA->A->rmap->n + 1));
-  } else {
+  if (sameint == PETSC_TRUE) PetscCall(PetscArraycpy(hdiag->i, pdiag->i, pA->A->rmap->n + 1));
+  else
     for (i = 0; i < pA->A->rmap->n + 1; i++) hdiag->i[i] = (HYPRE_Int)pdiag->i[i];
-  }
 
   hjj = hdiag->j;
   pjj = pdiag->j;
@@ -221,11 +219,9 @@ static PetscErrorCode MatHYPRE_IJMatrixCopyIJ_MPIAIJ(Mat A, HYPRE_IJMatrix ij)
 #else
   for (i = 0; i < pdiag->nz; i++) hjj[i] = cstart + pjj[i];
 #endif
-  if (sameint == PETSC_TRUE) {
-    PetscCall(PetscArraycpy(hoffd->i, poffd->i, pA->A->rmap->n + 1));
-  } else {
+  if (sameint == PETSC_TRUE) PetscCall(PetscArraycpy(hoffd->i, poffd->i, pA->A->rmap->n + 1));
+  else
     for (i = 0; i < pA->A->rmap->n + 1; i++) hoffd->i[i] = (HYPRE_Int)poffd->i[i];
-  }
 
   jj = (PetscInt *)hoffd->j;
 #if PETSC_PKG_HYPRE_VERSION_GE(2, 16, 0)
@@ -360,9 +356,7 @@ static PetscErrorCode MatConvert_HYPRE_IS(Mat A, MatType mtype, MatReuse reuse, 
     if (lmattype != NULL) PetscCall(MatConvert(lA, lmattype, MAT_INPLACE_MATRIX, &lA));
     PetscCall(MatISSetLocalMat(*B, lA));
     PetscCall(MatDestroy(&lA));
-  } else {
-    PetscCall(MatSeqAIJRestoreArrayWrite(lA, &data));
-  }
+  } else PetscCall(MatSeqAIJRestoreArrayWrite(lA, &data));
   PetscCall(MatAssemblyBegin(*B, MAT_FINAL_ASSEMBLY));
   PetscCall(MatAssemblyEnd(*B, MAT_FINAL_ASSEMBLY));
   if (reuse == MAT_INPLACE_MATRIX) PetscCall(MatHeaderReplace(A, B));
@@ -592,9 +586,7 @@ static PetscErrorCode MatSetValuesCOOFromCSRMatrix_Private(Mat A, hypre_CSRMatri
     PetscCount nnz = hypre_CSRMatrixNumNonzeros(H);
     PetscCall(PetscMalloc1(nnz, &a));
     hypre_TMemcpy(a, hypre_CSRMatrixData(H), PetscScalar, nnz, HYPRE_MEMORY_HOST, mem);
-  } else {
-    a = (PetscScalar *)hypre_CSRMatrixData(H);
-  }
+  } else a = (PetscScalar *)hypre_CSRMatrixData(H);
   PetscCall(MatSetValuesCOO(A, a, INSERT_VALUES));
   if (iscpu == PETSC_TRUE && mem != HYPRE_MEMORY_HOST) PetscCall(PetscFree(a));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -888,9 +880,8 @@ static PetscErrorCode MatAIJGetParCSR_Private(Mat A, hypre_ParCSRMatrix **hA)
   } else {
     diag = (Mat_SeqAIJ *)A->data;
     offd = NULL;
-    if (boundtocpu == PETSC_FALSE) {
-      PetscCall(MatSeqAIJGetCSRAndMemType(A, &pdi, &pdj, NULL, NULL));
-    } else {
+    if (boundtocpu == PETSC_FALSE) PetscCall(MatSeqAIJGetCSRAndMemType(A, &pdi, &pdj, NULL, NULL));
+    else {
       pdi = diag->i;
       pdj = diag->j;
     }
@@ -1406,11 +1397,8 @@ static PetscErrorCode MatHYPRE_MultKernel_Private(Mat A, HYPRE_Complex a, Vec x,
     PetscCallHYPRE(HYPRE_IJVectorGetObject(hA->b->ij, (void **)&hy));
   }
   PetscCallHYPRE(HYPRE_IJMatrixGetObject(hA->ij, (void **)&parcsr));
-  if (trans == PETSC_TRUE) {
-    PetscCallHYPRE(hypre_ParCSRMatrixMatvecT(a, parcsr, hx, b, hy));
-  } else {
-    PetscCallHYPRE(hypre_ParCSRMatrixMatvec(a, parcsr, hx, b, hy));
-  }
+  if (trans == PETSC_TRUE) PetscCallHYPRE(hypre_ParCSRMatrixMatvecT(a, parcsr, hx, b, hy));
+  else PetscCallHYPRE(hypre_ParCSRMatrixMatvec(a, parcsr, hx, b, hy));
   PetscCall(VecHYPRE_IJVectorPopVec(hA->x));
   PetscCall(VecHYPRE_IJVectorPopVec(hA->b));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -1558,9 +1546,8 @@ static PetscErrorCode MatGetArray_HYPRE(Mat A, PetscInt size, void **array)
   PetscFunctionBegin;
   PetscCheck(hA->array_available == PETSC_TRUE, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "Temporary space is in use");
 
-  if (hA->array_size >= size) {
-    *array = hA->array;
-  } else {
+  if (hA->array_size >= size) *array = hA->array;
+  else {
     PetscCall(PetscFree(hA->array));
     hA->array_size = size;
     PetscCall(PetscMalloc(hA->array_size, &hA->array));
@@ -1689,9 +1676,7 @@ static PetscErrorCode MatHYPRESetPreallocation_HYPRE(Mat A, PetscInt dnz, const 
   if (dnnz == NULL) {
     PetscCall(PetscMalloc1(A->rmap->n, &hdnnz));
     for (i = 0; i < A->rmap->n; i++) hdnnz[i] = (HYPRE_Int)dnz;
-  } else {
-    hdnnz = (HYPRE_Int *)dnnz;
-  }
+  } else hdnnz = (HYPRE_Int *)dnnz;
   PetscCallMPI(MPI_Comm_size(PetscObjectComm((PetscObject)A), &size));
   if (size > 1) {
     hypre_AuxParCSRMatrix *aux_matrix;
@@ -2018,9 +2003,8 @@ static PetscErrorCode MatZeroEntries_HYPRE(Mat A)
   Mat_HYPRE *hA = (Mat_HYPRE *)A->data;
 
   PetscFunctionBegin;
-  if (HYPRE_MEMORY_DEVICE == hypre_IJMatrixMemoryLocation(hA->ij)) {
-    PetscCallHYPRE(HYPRE_IJMatrixSetConstantValues(hA->ij, 0.0));
-  } else {
+  if (HYPRE_MEMORY_DEVICE == hypre_IJMatrixMemoryLocation(hA->ij)) PetscCallHYPRE(HYPRE_IJMatrixSetConstantValues(hA->ij, 0.0));
+  else {
     hypre_ParCSRMatrix *parcsr;
 
     PetscCall(MatHYPREGetParCSR_HYPRE(A, &parcsr));
@@ -2337,11 +2321,8 @@ static PetscErrorCode MatView_HYPRE(Mat A, PetscViewer view)
     PetscCall(PetscViewerFileGetName(view, &filename));
     PetscCallHYPRE(HYPRE_IJMatrixPrint(hA->ij, filename));
     PetscCallMPI(MPI_Comm_size(hA->comm, &size));
-    if (size > 1) {
-      PetscCall(PetscViewerASCIIPrintf(view, "Matrix files: %s.%05d ... %s.%05d\n", filename, 0, filename, size - 1));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(view, "Matrix file: %s.%05d\n", filename, 0));
-    }
+    if (size > 1) PetscCall(PetscViewerASCIIPrintf(view, "Matrix files: %s.%05d ... %s.%05d\n", filename, 0, filename, size - 1));
+    else PetscCall(PetscViewerASCIIPrintf(view, "Matrix file: %s.%05d\n", filename, 0));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -2358,9 +2339,7 @@ static PetscErrorCode MatCopy_HYPRE(Mat A, Mat B, MatStructure str)
     PetscCall(MatSetOption(B, MAT_SORTED_FULL, PETSC_TRUE)); /* "perfect" preallocation, so no need for hypre_AuxParCSRMatrixNeedAux */
     PetscCall(MatAssemblyBegin(B, MAT_FINAL_ASSEMBLY));
     PetscCall(MatAssemblyEnd(B, MAT_FINAL_ASSEMBLY));
-  } else {
-    PetscCall(MatCopy_Basic(A, B, str));
-  }
+  } else PetscCall(MatCopy_Basic(A, B, str));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -2484,9 +2463,8 @@ static PetscErrorCode MatAXPY_HYPRE(Mat Y, PetscScalar a, Mat X, MatStructure st
     PetscCheck(xnnz == ynnz, PETSC_COMM_SELF, PETSC_ERR_ARG_INCOMP, "Different number of nonzeros in off-diagonal block %" PetscInt_FMT " != %" PetscInt_FMT, xnnz, ynnz);
     PetscCall(PetscBLASIntCast(xnnz, &bnz));
     PetscCallBLAS("BLASaxpy", BLASaxpy_(&bnz, &a, (PetscScalar *)xarr, &one, (PetscScalar *)yarr, &one));
-  } else if (str == SUBSET_NONZERO_PATTERN) {
-    PetscCall(MatAXPY_Basic(Y, a, X, str));
-  } else {
+  } else if (str == SUBSET_NONZERO_PATTERN) PetscCall(MatAXPY_Basic(Y, a, X, str));
+  else {
     Mat B;
 
     PetscCall(MatAXPY_Basic_Preallocate(Y, X, &B));
@@ -2508,9 +2486,7 @@ static PetscErrorCode MatDuplicate_HYPRE(Mat A, MatDuplicateOption op, Mat *B)
   if (op == MAT_DO_NOT_COPY_VALUES || op == MAT_SHARE_NONZERO_PATTERN) {
     parcsr = hypre_ParCSRMatrixClone(parcsr, 0);
     cpmode = PETSC_OWN_POINTER;
-  } else {
-    cpmode = PETSC_COPY_VALUES;
-  }
+  } else cpmode = PETSC_COPY_VALUES;
   PetscCall(MatCreateFromParCSR(parcsr, MATHYPRE, cpmode, B));
   hA = (Mat_HYPRE *)A->data;
   if (hA->cooMat != NULL) {

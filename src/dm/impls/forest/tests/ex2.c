@@ -304,11 +304,8 @@ int main(int argc, char **argv)
     PetscCall(VecNorm(baseVecMapped, NORM_2, &diff));
 
     /* output */
-    if (diff < tol) {
-      PetscCall(PetscPrintf(comm, "DMForestTransferVecFromBase() passes.\n"));
-    } else {
-      PetscCall(PetscPrintf(comm, "DMForestTransferVecFromBase() fails with error %g and tolerance %g\n", (double)diff, (double)tol));
-    }
+    if (diff < tol) PetscCall(PetscPrintf(comm, "DMForestTransferVecFromBase() passes.\n"));
+    else PetscCall(PetscPrintf(comm, "DMForestTransferVecFromBase() fails with error %g and tolerance %g\n", (double)diff, (double)tol));
 
     PetscCall(DMRestoreGlobalVector(base, &baseVec));
     PetscCall(DMRestoreGlobalVector(preForest, &baseVecMapped));
@@ -342,9 +339,8 @@ int main(int argc, char **argv)
     PetscCall(VecNorm(postVecExact, NORM_2, &diff));
 
     /* output */
-    if (diff < tol) {
-      PetscCall(PetscPrintf(comm, "DMForestTransferVec() passes.\n"));
-    } else {
+    if (diff < tol) PetscCall(PetscPrintf(comm, "DMForestTransferVec() passes.\n"));
+    else {
       PetscCall(PetscPrintf(comm, "DMForestTransferVec() fails with error %g and tolerance %g\n", (double)diff, (double)tol));
       PetscCall(IdentifyBadPoints(postForest, postVecExact, tol));
     }
@@ -392,11 +388,8 @@ int main(int argc, char **argv)
     PetscCall(VecNorm(baseVecMapped, NORM_2, &diff));
 
     /* output */
-    if (diff < tol) {
-      PetscCall(PetscPrintf(comm, "DMForestTransferVecFromBase() passes.\n"));
-    } else {
-      PetscCall(PetscPrintf(comm, "DMForestTransferVecFromBase() fails with error %g and tolerance %g\n", (double)diff, (double)tol));
-    }
+    if (diff < tol) PetscCall(PetscPrintf(comm, "DMForestTransferVecFromBase() passes.\n"));
+    else PetscCall(PetscPrintf(comm, "DMForestTransferVecFromBase() fails with error %g and tolerance %g\n", (double)diff, (double)tol));
 
     PetscCall(DMRestoreGlobalVector(base, &baseVec));
     PetscCall(DMRestoreGlobalVector(preForest, &baseVecMapped));

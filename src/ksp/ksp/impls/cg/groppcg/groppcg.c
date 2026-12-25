@@ -44,9 +44,7 @@ static PetscErrorCode KSPSolve_GROPPCG(KSP ksp)
   if (ksp->guess_zero == PETSC_FALSE) {
     PetscCall(KSP_MatMult(ksp, Amat, x, r)); /*     r <- b - Ax     */
     PetscCall(VecAYPX(r, -1.0, b));
-  } else {
-    PetscCall(VecCopy(b, r)); /*     r <- b (x is 0) */
-  }
+  } else PetscCall(VecCopy(b, r)); /*     r <- b (x is 0) */
 
   PetscCall(KSP_PCApply(ksp, r, z));    /*     z <- Br   */
   PetscCall(VecCopy(z, p));             /*     p <- z    */
@@ -97,29 +95,21 @@ static PetscErrorCode KSPSolve_GROPPCG(KSP ksp)
     PetscCall(VecAXPY(r, -alpha, s)); /*     r <- r - alpha * s   */
     PetscCall(VecAXPY(z, -alpha, S)); /*     z <- z - alpha * S   */
 
-    if (ksp->normtype == KSP_NORM_UNPRECONDITIONED) {
-      PetscCall(VecNormBegin(r, NORM_2, &dp));
-    } else if (ksp->normtype == KSP_NORM_PRECONDITIONED) {
-      PetscCall(VecNormBegin(z, NORM_2, &dp));
-    }
+    if (ksp->normtype == KSP_NORM_UNPRECONDITIONED) PetscCall(VecNormBegin(r, NORM_2, &dp));
+    else if (ksp->normtype == KSP_NORM_PRECONDITIONED) PetscCall(VecNormBegin(z, NORM_2, &dp));
     PetscCall(VecDotBegin(r, z, &gammaNew));
     PetscCall(PetscCommSplitReductionBegin(PetscObjectComm((PetscObject)r)));
 
     PetscCall(KSP_MatMult(ksp, Amat, z, Z)); /*   Z <- Az       */
 
-    if (ksp->normtype == KSP_NORM_UNPRECONDITIONED) {
-      PetscCall(VecNormEnd(r, NORM_2, &dp));
-    } else if (ksp->normtype == KSP_NORM_PRECONDITIONED) {
-      PetscCall(VecNormEnd(z, NORM_2, &dp));
-    }
+    if (ksp->normtype == KSP_NORM_UNPRECONDITIONED) PetscCall(VecNormEnd(r, NORM_2, &dp));
+    else if (ksp->normtype == KSP_NORM_PRECONDITIONED) PetscCall(VecNormEnd(z, NORM_2, &dp));
     PetscCall(VecDotEnd(r, z, &gammaNew));
 
     if (ksp->normtype == KSP_NORM_NATURAL) {
       KSPCheckDot(ksp, gammaNew);
       dp = PetscSqrtReal(PetscAbsScalar(gammaNew)); /*     dp <- r'*z = r'*B*r = e'*A'*B*A*e */
-    } else if (ksp->normtype == KSP_NORM_NONE) {
-      dp = 0.0;
-    }
+    } else if (ksp->normtype == KSP_NORM_NONE) dp = 0.0;
     ksp->rnorm = dp;
     PetscCall(KSPLogResidualHistory(ksp, dp));
     PetscCall(KSPMonitor(ksp, i, dp));

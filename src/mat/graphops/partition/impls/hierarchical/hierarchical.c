@@ -88,9 +88,7 @@ static PetscErrorCode MatPartitioningApply_Hierarchical(MatPartitioning part, IS
     hpart->ncoarseparts = part->n / hpart->nfineparts;
 
     if (part->n % hpart->nfineparts != 0) hpart->ncoarseparts++;
-  } else {
-    part->n = hpart->ncoarseparts * hpart->nfineparts;
-  }
+  } else part->n = hpart->ncoarseparts * hpart->nfineparts;
 
   PetscCall(PetscMalloc1(hpart->ncoarseparts + 1, &offsets));
   PetscCall(PetscMalloc1(hpart->ncoarseparts, &part_weights));
@@ -126,9 +124,7 @@ static PetscErrorCode MatPartitioningApply_Hierarchical(MatPartitioning part, IS
 #else
     SETERRQ(PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Requires PETSc be installed with ParMETIS or run with -mat_partitioning_hierarchical_coarseparttype partitiontype");
 #endif
-  } else {
-    PetscCall(MatPartitioningSetType(hpart->coarseMatPart, hpart->coarseparttype));
-  }
+  } else PetscCall(MatPartitioningSetType(hpart->coarseMatPart, hpart->coarseparttype));
   PetscCall(MatPartitioningSetAdjacency(hpart->coarseMatPart, adj));
   PetscCall(MatPartitioningSetNParts(hpart->coarseMatPart, hpart->ncoarseparts));
   /* copy over vertex weights */
@@ -195,17 +191,13 @@ static PetscErrorCode MatPartitioningApply_Hierarchical(MatPartitioning part, IS
 #else
         SETERRQ(PetscObjectComm((PetscObject)mat), PETSC_ERR_SUP, "Requires PETSc be installed with ParMETIS or run with -mat_partitioning_hierarchical_coarseparttype partitiontype");
 #endif
-      } else {
-        PetscCall(MatPartitioningSetType(hpart->fineMatPart, hpart->fineparttype));
-      }
+      } else PetscCall(MatPartitioningSetType(hpart->fineMatPart, hpart->fineparttype));
       PetscCall(MatPartitioningSetUseEdgeWeights(hpart->fineMatPart, use_edge_weights));
       PetscCall(MatPartitioningSetAdjacency(hpart->fineMatPart, sadj));
       PetscCall(MatPartitioningSetNParts(hpart->fineMatPart, offsets[rank + 1 + i] - offsets[rank + i]));
       if (part->vertex_weights != NULL) PetscCall(MatPartitioningSetVertexWeights(hpart->fineMatPart, fp_vweights));
       PetscCall(MatPartitioningApply(hpart->fineMatPart, &fineparts_temp));
-    } else {
-      PetscCall(ISCreateGeneral(scomm, 0, NULL, PETSC_OWN_POINTER, &fineparts_temp));
-    }
+    } else PetscCall(ISCreateGeneral(scomm, 0, NULL, PETSC_OWN_POINTER, &fineparts_temp));
 
     PetscCall(MatDestroy(&sadj));
 

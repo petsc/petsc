@@ -208,11 +208,8 @@ PetscErrorCode PetscViewerMathematicaSetFromOptions(PetscViewer v)
   PetscCall(PetscMalloc1(size, &hosts));
   PetscCall(PetscOptionsGetStringArray("viewer_", "-math_linkhost", hosts, &numHosts, &opt));
   if (opt == PETSC_TRUE) {
-    if (numHosts > rank) {
-      PetscCall(PetscStrncpy(hostname, hosts[rank], sizeof(hostname)));
-    } else {
-      PetscCall(PetscStrncpy(hostname, hosts[0], sizeof(hostname)));
-    }
+    if (numHosts > rank) PetscCall(PetscStrncpy(hostname, hosts[rank], sizeof(hostname)));
+    else PetscCall(PetscStrncpy(hostname, hosts[0], sizeof(hostname)));
     PetscCall(PetscViewerMathematicaSetLinkHost(v, hostname));
   }
   for (h = 0; h < numHosts; h++) PetscCall(PetscFree(hosts[h]));

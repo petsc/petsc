@@ -274,11 +274,8 @@ static PetscErrorCode PetscTrFreeDefault(void *aa, int lineno, const char functi
     if (*nend == ALREADY_FREED) {
       PetscCall((*PetscErrorPrintf)("PetscTrFreeDefault() called from %s() at %s:%d\n", function, filename, lineno));
       PetscCall((*PetscErrorPrintf)("Block [id=%d(%.0f)] at address %p was already freed\n", head->id, (PetscLogDouble)head->size, a + sizeof(TrSPACE)));
-      if (head->lineno > 0 && head->lineno < 50000 /* sanity check */) {
-        PetscCall((*PetscErrorPrintf)("Block freed in %s() at %s:%d\n", head->functionname, head->filename, head->lineno));
-      } else {
-        PetscCall((*PetscErrorPrintf)("Block allocated in %s() at %s:%d\n", head->functionname, head->filename, -head->lineno));
-      }
+      if (head->lineno > 0 && head->lineno < 50000 /* sanity check */) PetscCall((*PetscErrorPrintf)("Block freed in %s() at %s:%d\n", head->functionname, head->filename, head->lineno));
+      else PetscCall((*PetscErrorPrintf)("Block allocated in %s() at %s:%d\n", head->functionname, head->filename, -head->lineno));
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Memory already freed");
     } else {
       /* Damaged tail */
@@ -296,9 +293,7 @@ static PetscErrorCode PetscTrFreeDefault(void *aa, int lineno, const char functi
     head->lineno       = lineno;
     head->filename     = filename;
     head->functionname = function;
-  } else {
-    head->lineno = -head->lineno;
-  }
+  } else head->lineno = -head->lineno;
   asize = TRrequestedSize == PETSC_TRUE ? head->rsize : head->size;
   PetscCheck(TRallocated >= asize, PETSC_COMM_SELF, PETSC_ERR_MEMC, "TRallocate is smaller than memory just freed");
   TRallocated -= asize;
@@ -354,11 +349,8 @@ static PetscErrorCode PetscTrReallocDefault(size_t len, int lineno, const char f
     if (*nend == ALREADY_FREED) {
       PetscCall((*PetscErrorPrintf)("PetscTrReallocDefault() called from %s() at %s:%d\n", function, filename, lineno));
       PetscCall((*PetscErrorPrintf)("Block [id=%d(%.0f)] at address %p was already freed\n", head->id, (PetscLogDouble)head->size, a + sizeof(TrSPACE)));
-      if (head->lineno > 0 && head->lineno < 50000 /* sanity check */) {
-        PetscCall((*PetscErrorPrintf)("Block freed in %s() at %s:%d\n", head->functionname, head->filename, head->lineno));
-      } else {
-        PetscCall((*PetscErrorPrintf)("Block allocated in %s() at %s:%d\n", head->functionname, head->filename, -head->lineno));
-      }
+      if (head->lineno > 0 && head->lineno < 50000 /* sanity check */) PetscCall((*PetscErrorPrintf)("Block freed in %s() at %s:%d\n", head->functionname, head->filename, head->lineno));
+      else PetscCall((*PetscErrorPrintf)("Block allocated in %s() at %s:%d\n", head->functionname, head->filename, -head->lineno));
       SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG, "Memory already freed");
     } else {
       /* Damaged tail */
@@ -509,9 +501,7 @@ PetscErrorCode PetscMemoryView(PetscViewer viewer, const char message[])
     PetscCall(PetscViewerASCIIPrintf(viewer, "Current space PetscMalloc()ed:                           total %5.4e max %5.4e min %5.4e\n", gallocated, maxgallocated, mingallocated));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Run with -memory_view to get maximum memory usage\n"));
     PetscCall(PetscViewerASCIIPrintf(viewer, "OS cannot compute process memory\n"));
-  } else {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Run with -malloc_debug to get statistics on PetscMalloc() calls\nOS cannot compute process memory\n"));
-  }
+  } else PetscCall(PetscViewerASCIIPrintf(viewer, "Run with -malloc_debug to get statistics on PetscMalloc() calls\nOS cannot compute process memory\n"));
   PetscCall(PetscViewerFlush(viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -868,11 +858,8 @@ PetscErrorCode PetscMallocView(FILE *fp)
 
   if (fp == NULL) fp = PETSC_STDOUT;
   PetscCall(PetscMemoryGetMaximumUsage(&rss));
-  if (rss) {
-    (void)fprintf(fp, "[%d] Maximum memory PetscMalloc()ed %.0f maximum size of entire process %.0f\n", rank, (PetscLogDouble)TRMaxMem, rss);
-  } else {
-    (void)fprintf(fp, "[%d] Maximum memory PetscMalloc()ed %.0f OS cannot compute size of entire process\n", rank, (PetscLogDouble)TRMaxMem);
-  }
+  if (rss) (void)fprintf(fp, "[%d] Maximum memory PetscMalloc()ed %.0f maximum size of entire process %.0f\n", rank, (PetscLogDouble)TRMaxMem, rss);
+  else (void)fprintf(fp, "[%d] Maximum memory PetscMalloc()ed %.0f OS cannot compute size of entire process\n", rank, (PetscLogDouble)TRMaxMem);
   if (PetscLogMalloc > 0) {
     shortcount = (int *)malloc(PetscLogMalloc * sizeof(int));
     PetscCheck(shortcount != NULL, PETSC_COMM_SELF, PETSC_ERR_MEM, "Out of memory");

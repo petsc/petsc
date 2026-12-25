@@ -72,11 +72,8 @@ static PetscErrorCode PetscSFGetDistComm_Neighbor(PetscSF sf, PetscSFDirection d
     sources      = PetscSafePointerPlusOffset(rootranks, ndrootranks);
     destinations = PetscSafePointerPlusOffset(leafranks, ndleafranks);
     PetscCall(PetscObjectGetComm((PetscObject)sf, &comm));
-    if (direction == PETSCSF_LEAF2ROOT) {
-      PetscCallMPI(MPI_Dist_graph_create_adjacent(comm, indegree, sources, dat->rootweights, outdegree, destinations, dat->leafweights, MPI_INFO_NULL, 1 /*reorder*/, mycomm));
-    } else { /* PETSCSF_ROOT2LEAF, reverse src & dest */
-      PetscCallMPI(MPI_Dist_graph_create_adjacent(comm, outdegree, destinations, dat->leafweights, indegree, sources, dat->rootweights, MPI_INFO_NULL, 1 /*reorder*/, mycomm));
-    }
+    if (direction == PETSCSF_LEAF2ROOT) PetscCallMPI(MPI_Dist_graph_create_adjacent(comm, indegree, sources, dat->rootweights, outdegree, destinations, dat->leafweights, MPI_INFO_NULL, 1 /*reorder*/, mycomm));
+    else PetscCallMPI(MPI_Dist_graph_create_adjacent(comm, outdegree, destinations, dat->leafweights, indegree, sources, dat->rootweights, MPI_INFO_NULL, 1 /*reorder*/, mycomm)); // PETSCSF_ROOT2LEAF, reverse src & dest
     dat->initialized[direction] = PETSC_TRUE;
   }
   *distcomm = dat->comms[direction];
@@ -92,11 +89,8 @@ static PetscErrorCode PetscSFLinkStartCommunication_Neighbor(PetscSF sf, PetscSF
   MPI_Request      *req = NULL;
 
   PetscFunctionBegin;
-  if (direction == PETSCSF_ROOT2LEAF) {
-    PetscCall(PetscSFLinkCopyRootBufferInCaseNotUseGpuAwareMPI(sf, link, PETSC_TRUE /* device2host before sending */));
-  } else {
-    PetscCall(PetscSFLinkCopyLeafBufferInCaseNotUseGpuAwareMPI(sf, link, PETSC_TRUE /* device2host */));
-  }
+  if (direction == PETSCSF_ROOT2LEAF) PetscCall(PetscSFLinkCopyRootBufferInCaseNotUseGpuAwareMPI(sf, link, PETSC_TRUE /* device2host before sending */));
+  else PetscCall(PetscSFLinkCopyLeafBufferInCaseNotUseGpuAwareMPI(sf, link, PETSC_TRUE /* device2host */));
 
   PetscCall(PetscSFGetDistComm_Neighbor(sf, direction, &distcomm));
   PetscCall(PetscSFLinkGetMPIBuffersAndRequests(sf, link, direction, &rootbuf, &leafbuf, &req, NULL));
@@ -130,11 +124,8 @@ static PetscErrorCode PetscSFLinkInitMPIRequests_Persistent_Neighbor(PetscSF sf,
   if (dat->rootdegree || dat->leafdegree) {
     if (link->rootreqsinited[direction][rootmtype_mpi][rootdirect_mpi] == PETSC_FALSE) {
       PetscCallMPI(MPI_Info_create(&info)); // currently, we don't use info
-      if (direction == PETSCSF_ROOT2LEAF) {
-        PetscCallMPI(MPIU_Neighbor_alltoallv_init(rootbuf, dat->rootcounts, dat->rootdispls, link->unit, leafbuf, dat->leafcounts, dat->leafdispls, link->unit, distcomm, info, req));
-      } else {
-        PetscCallMPI(MPIU_Neighbor_alltoallv_init(leafbuf, dat->leafcounts, dat->leafdispls, link->unit, rootbuf, dat->rootcounts, dat->rootdispls, link->unit, distcomm, info, req));
-      }
+      if (direction == PETSCSF_ROOT2LEAF) PetscCallMPI(MPIU_Neighbor_alltoallv_init(rootbuf, dat->rootcounts, dat->rootdispls, link->unit, leafbuf, dat->leafcounts, dat->leafdispls, link->unit, distcomm, info, req));
+      else PetscCallMPI(MPIU_Neighbor_alltoallv_init(leafbuf, dat->leafcounts, dat->leafdispls, link->unit, rootbuf, dat->rootcounts, dat->rootdispls, link->unit, distcomm, info, req));
       link->rootreqsinited[direction][rootmtype_mpi][rootdirect_mpi] = PETSC_TRUE;
       PetscCallMPI(MPI_Info_free(&info));
     }
@@ -149,21 +140,15 @@ static PetscErrorCode PetscSFLinkStartCommunication_Persistent_Neighbor(PetscSF 
   MPI_Request      *req = NULL;
 
   PetscFunctionBegin;
-  if (direction == PETSCSF_ROOT2LEAF) {
-    PetscCall(PetscSFLinkCopyRootBufferInCaseNotUseGpuAwareMPI(sf, link, PETSC_TRUE /* device2host before sending */));
-  } else {
-    PetscCall(PetscSFLinkCopyLeafBufferInCaseNotUseGpuAwareMPI(sf, link, PETSC_TRUE /* device2host */));
-  }
+  if (direction == PETSCSF_ROOT2LEAF) PetscCall(PetscSFLinkCopyRootBufferInCaseNotUseGpuAwareMPI(sf, link, PETSC_TRUE /* device2host before sending */));
+  else PetscCall(PetscSFLinkCopyLeafBufferInCaseNotUseGpuAwareMPI(sf, link, PETSC_TRUE /* device2host */));
 
   PetscCall(PetscSFLinkGetMPIBuffersAndRequests(sf, link, direction, NULL, NULL, &req, NULL));
   PetscCall(PetscSFLinkSyncStreamBeforeCallMPI(sf, link));
   if (dat->rootdegree || dat->leafdegree) {
     PetscCallMPI(MPI_Start(req));
-    if (direction == PETSCSF_ROOT2LEAF) {
-      PetscCall(PetscLogMPIMessages(dat->rootdegree, dat->rootcounts, link->unit, dat->leafdegree, dat->leafcounts, link->unit));
-    } else {
-      PetscCall(PetscLogMPIMessages(dat->leafdegree, dat->leafcounts, link->unit, dat->rootdegree, dat->rootcounts, link->unit));
-    }
+    if (direction == PETSCSF_ROOT2LEAF) PetscCall(PetscLogMPIMessages(dat->rootdegree, dat->rootcounts, link->unit, dat->leafdegree, dat->leafcounts, link->unit));
+    else PetscCall(PetscLogMPIMessages(dat->leafdegree, dat->leafcounts, link->unit, dat->rootdegree, dat->rootcounts, link->unit));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }

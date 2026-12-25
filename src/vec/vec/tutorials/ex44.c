@@ -62,11 +62,8 @@ int main(int argc, char **args)
   PetscCall(VecView(y_test, PETSC_VIEWER_STDOUT_WORLD));
   y_equal = PETSC_FALSE;
   PetscCall(VecEqual(y_test, y, &y_equal));
-  if (y_equal == PETSC_FALSE) {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  FAIL\n"));
-  } else {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  PASS\n"));
-  }
+  if (y_equal == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  FAIL\n"));
+  else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  PASS\n"));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "------------------------------------------------------------\n"));
 
   /* ---------- test VecConcatenate() without IS (checks for dangling memory from IS) ----------- */
@@ -76,11 +73,8 @@ int main(int argc, char **args)
   PetscCall(VecView(y_test, PETSC_VIEWER_STDOUT_WORLD));
   y_equal = PETSC_FALSE;
   PetscCall(VecEqual(y_test, y, &y_equal));
-  if (y_equal == PETSC_FALSE) {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  FAIL\n"));
-  } else {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  PASS\n"));
-  }
+  if (y_equal == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  FAIL\n"));
+  else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  PASS\n"));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "------------------------------------------------------------\n"));
 
   /* ---------- using index sets on expected Y instead of concatenated Y ----------- */
@@ -90,11 +84,8 @@ int main(int argc, char **args)
     PetscCall(VecView(x_test, PETSC_VIEWER_STDOUT_WORLD));
     x_equal = PETSC_FALSE;
     PetscCall(VecEqual(x_test, x[i], &x_equal));
-    if (x_equal == PETSC_FALSE) {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  FAIL\n"));
-    } else {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  PASS\n"));
-    }
+    if (x_equal == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  FAIL\n"));
+    else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  PASS\n"));
     PetscCall(VecRestoreSubVector(y, x_is[i], &x_test));
   }
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "------------------------------------------------------------\n"));
@@ -110,11 +101,8 @@ int main(int argc, char **args)
     PetscCall(VecView(x_test, PETSC_VIEWER_STDOUT_WORLD));
     x_equal = PETSC_FALSE;
     PetscCall(VecEqual(x_test, x[i], &x_equal));
-    if (x_equal == PETSC_FALSE) {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  FAIL\n"));
-    } else {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  PASS\n"));
-    }
+    if (x_equal == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  FAIL\n"));
+    else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  PASS\n"));
     PetscCall(VecDestroy(&x_test));
   }
   PetscCall(PetscPrintf(PETSC_COMM_WORLD, "------------------------------------------------------------\n"));
@@ -131,11 +119,8 @@ int main(int argc, char **args)
   PetscCall(VecView(y_test, PETSC_VIEWER_STDOUT_WORLD));
   y_equal = PETSC_FALSE;
   PetscCall(VecEqual(y_test, y, &y_equal));
-  if (y_equal == PETSC_FALSE) {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  FAIL\n"));
-  } else {
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  PASS\n"));
-  }
+  if (y_equal == PETSC_FALSE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  FAIL\n"));
+  else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  PASS\n"));
   PetscCall(VecDestroy(&y_test));
 
   PetscCall(VecDestroy(&y));

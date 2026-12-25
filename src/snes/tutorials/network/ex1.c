@@ -39,11 +39,8 @@ PetscErrorCode UserMonitor(SNES snes, PetscInt its, PetscReal fnorm, void *appct
   PetscCall(SNESGetIterationNumber(snes, &it));
   if (rank == 0) {
     PetscCall(SNESGetIterationNumber(snes, &it));
-    if (user->subsnes_id == 0 || user->subsnes_id == 1) {
-      PetscCall(PetscPrintf(PETSC_COMM_SELF, " subsnes_id %" PetscInt_FMT ", it %" PetscInt_FMT ", fnorm %g\n", user->subsnes_id, it, (double)fnorm));
-    } else {
-      PetscCall(PetscPrintf(PETSC_COMM_SELF, "   coupled_snes_it %" PetscInt_FMT ", total_snes_it %" PetscInt_FMT ", fnorm %g\n", it, user->it, (double)fnorm));
-    }
+    if (user->subsnes_id == 0 || user->subsnes_id == 1) PetscCall(PetscPrintf(PETSC_COMM_SELF, " subsnes_id %" PetscInt_FMT ", it %" PetscInt_FMT ", fnorm %g\n", user->subsnes_id, it, (double)fnorm));
+    else PetscCall(PetscPrintf(PETSC_COMM_SELF, "   coupled_snes_it %" PetscInt_FMT ", total_snes_it %" PetscInt_FMT ", fnorm %g\n", it, user->it, (double)fnorm));
   }
 
   if (user->monitorColor == PETSC_TRUE) {
@@ -190,17 +187,13 @@ PetscErrorCode FormFunction(SNES snes, Vec X, Vec F, void *appctx)
   PetscCall(DMNetworkGetSubnetwork(networkdm, 0, &nv, &ne, &vtx, &edges));
   if (user->subsnes_id == 1) { /* snes_water only */
     PetscCall(FormFunction_Dummy(networkdm, localX, localF, nv, ne, vtx, edges, user));
-  } else {
-    PetscCall(FormFunction_Power(networkdm, localX, localF, nv, ne, vtx, edges, &appctx_power));
-  }
+  } else PetscCall(FormFunction_Power(networkdm, localX, localF, nv, ne, vtx, edges, &appctx_power));
 
   /* Form Function for water subnetwork */
   PetscCall(DMNetworkGetSubnetwork(networkdm, 1, &nv, &ne, &vtx, &edges));
   if (user->subsnes_id == 0) { /* snes_power only */
     PetscCall(FormFunction_Dummy(networkdm, localX, localF, nv, ne, vtx, edges, user));
-  } else {
-    PetscCall(FormFunction_Water(networkdm, localX, localF, nv, ne, vtx, edges, NULL));
-  }
+  } else PetscCall(FormFunction_Water(networkdm, localX, localF, nv, ne, vtx, edges, NULL));
 
   /* Illustrate how to access the coupling vertex of the subnetworks without doing anything to F yet */
   PetscCall(DMNetworkGetSharedVertices(networkdm, &nv, &vtx));
@@ -306,13 +299,9 @@ PetscErrorCode SetInitialGuess(DM networkdm, Vec X, void *appctx)
         xarr[offset + 1] = gen->vs;
       } else if (key == appctx_water.compkey_vtx) {
         vertex = (VERTEX_Water)component;
-        if (vertex->type == VERTEX_TYPE_JUNCTION) {
-          xarr[offset] = 100;
-        } else if (vertex->type == VERTEX_TYPE_RESERVOIR) {
-          xarr[offset] = vertex->res.head;
-        } else {
-          xarr[offset] = vertex->tank.initlvl + vertex->tank.elev;
-        }
+        if (vertex->type == VERTEX_TYPE_JUNCTION) xarr[offset] = 100;
+        else if (vertex->type == VERTEX_TYPE_RESERVOIR) xarr[offset] = vertex->res.head;
+        else xarr[offset] = vertex->tank.initlvl + vertex->tank.elev;
       }
     }
   }
@@ -580,12 +569,10 @@ int main(int argc, char **argv)
     if (flg == PETSC_TRUE) continue;
 
     PetscCall(DMNetworkAddComponent(networkdm, vtx[i], appctx_power->compkey_bus, &pfdata->bus[i], 2));
-    if (pfdata->bus[i].ngen) {
+    if (pfdata->bus[i].ngen)
       for (j = 0; j < pfdata->bus[i].ngen; j++) PetscCall(DMNetworkAddComponent(networkdm, vtx[i], appctx_power->compkey_gen, &pfdata->gen[genj++], 0));
-    }
-    if (pfdata->bus[i].nload) {
+    if (pfdata->bus[i].nload)
       for (j = 0; j < pfdata->bus[i].nload; j++) PetscCall(DMNetworkAddComponent(networkdm, vtx[i], appctx_power->compkey_load, &pfdata->load[loadj++], 0));
-    }
   }
 
   /* ADD VARIABLES AND COMPONENTS FOR THE WATER SUBNETWORK */

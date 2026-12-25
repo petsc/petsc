@@ -276,11 +276,8 @@ PetscErrorCode PCView_Factor(PC pc, PetscViewer viewer)
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERSTRING, &isstring));
   PetscCall(PetscObjectTypeCompare((PetscObject)viewer, PETSCVIEWERASCII, &isascii));
   if (isascii == PETSC_TRUE) {
-    if (factor->inplace == PETSC_TRUE) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  in-place factorization\n"));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "  out-of-place factorization\n"));
-    }
+    if (factor->inplace == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  in-place factorization\n"));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "  out-of-place factorization\n"));
 
     if (factor->reusefill == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Reusing fill from past factorization\n"));
     if (factor->reuseordering == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "  Reusing reordering from past factorization\n"));
@@ -289,11 +286,8 @@ PetscErrorCode PCView_Factor(PC pc, PetscViewer viewer)
         PetscCall(PetscViewerASCIIPrintf(viewer, "  drop tolerance %g\n", (double)factor->info.dt));
         PetscCall(PetscViewerASCIIPrintf(viewer, "  max nonzeros per row %" PetscInt_FMT "\n", (PetscInt)factor->info.dtcount));
         PetscCall(PetscViewerASCIIPrintf(viewer, "  column permutation tolerance %g\n", (double)factor->info.dtcol));
-      } else if (factor->info.levels == 1) {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "  %" PetscInt_FMT " level of fill\n", (PetscInt)factor->info.levels));
-      } else {
-        PetscCall(PetscViewerASCIIPrintf(viewer, "  %" PetscInt_FMT " levels of fill\n", (PetscInt)factor->info.levels));
-      }
+      } else if (factor->info.levels == 1) PetscCall(PetscViewerASCIIPrintf(viewer, "  %" PetscInt_FMT " level of fill\n", (PetscInt)factor->info.levels));
+      else PetscCall(PetscViewerASCIIPrintf(viewer, "  %" PetscInt_FMT " levels of fill\n", (PetscInt)factor->info.levels));
     }
 
     PetscCall(PetscViewerASCIIPrintf(viewer, "  tolerance for zero pivot %g\n", (double)factor->info.zeropivot));

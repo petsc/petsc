@@ -101,9 +101,7 @@ static PetscErrorCode ExpectedNumDofs_Interior(PetscInt dim, PetscInt order, Pet
         PetscCall(PetscDTBinomialInt(eorder + dim, eorder + eformDegree, &rnchooserk));
         PetscCall(PetscDTBinomialInt(eorder + eformDegree, eformDegree, &rkchoosek));
         *nDofs = rnchooserk * rkchoosek * nCopies;
-      } else {
-        *nDofs = 0;
-      }
+      } else *nDofs = 0;
 
     } else {
       if (order + formDegree > dim) {
@@ -115,14 +113,11 @@ static PetscErrorCode ExpectedNumDofs_Interior(PetscInt dim, PetscInt order, Pet
         PetscCall(PetscDTBinomialInt(eorder + dim, eorder + eformDegree, &rnchooserk));
         PetscCall(PetscDTBinomialInt(eorder + eformDegree - 1, eformDegree, &rkm1choosek));
         *nDofs = rnchooserk * rkm1choosek * nCopies;
-      } else {
-        *nDofs = 0;
-      }
+      } else *nDofs = 0;
     }
   } else if (tensor == 1) { /* hypercubes */
-    if (dim < 2) {
-      PetscCall(ExpectedNumDofs_Interior(dim, order, formDegree, trimmed, 0, nCopies, nDofs));
-    } else {
+    if (dim < 2) PetscCall(ExpectedNumDofs_Interior(dim, order, formDegree, trimmed, 0, nCopies, nDofs));
+    else {
       PetscInt tracek   = 0;
       PetscInt tracekm1 = 0;
       PetscInt fiber0   = 0;
@@ -179,11 +174,8 @@ PetscErrorCode testLagrange(PetscHashLag lagTable, DM K, PetscInt dim, PetscInt 
   PetscCall(PetscDualSpaceLagrangeSetTrimmed(sp, trimmed));
   PetscCall(PetscInfo(NULL, "Input: dim %" PetscInt_FMT ", order %" PetscInt_FMT ", trimmed %" PetscInt_FMT ", tensorCell %" PetscInt_FMT ", continuous %" PetscInt_FMT ", formDegree %" PetscInt_FMT ", nCopies %" PetscInt_FMT "\n", dim, order, (PetscInt)trimmed, tensorCell, (PetscInt)continuous, formDegree, nCopies));
   PetscCall(ExpectedNumDofs_Total(dim, order, formDegree, trimmed, tensorCell, nCopies, &exspdim));
-  if (continuous == PETSC_TRUE && dim > 0 && order > 0) {
-    PetscCall(ExpectedNumDofs_Interior(dim, order, formDegree, trimmed, tensorCell, nCopies, &exspintdim));
-  } else {
-    exspintdim = exspdim;
-  }
+  if (continuous == PETSC_TRUE && dim > 0 && order > 0) PetscCall(ExpectedNumDofs_Interior(dim, order, formDegree, trimmed, tensorCell, nCopies, &exspintdim));
+  else exspintdim = exspdim;
   PetscCall(PetscDualSpaceSetUp(sp));
   PetscCall(PetscDualSpaceGetDimension(sp, &spdim));
   PetscCall(PetscDualSpaceGetInteriorDimension(sp, &spintdim));
@@ -193,9 +185,8 @@ PetscErrorCode testLagrange(PetscHashLag lagTable, DM K, PetscInt dim, PetscInt 
   key.formDegree = formDegree;
   PetscCall(PetscDualSpaceGetOrder(sp, &key.order));
   PetscCall(PetscDualSpaceLagrangeGetContinuity(sp, &key.continuous));
-  if (tensorCell == 2) {
-    key.tensor = 2;
-  } else {
+  if (tensorCell == 2) key.tensor = 2;
+  else {
     PetscBool bTensor;
 
     PetscCall(PetscDualSpaceLagrangeGetTensor(sp, &bTensor));
@@ -319,11 +310,8 @@ int main(int argc, char **argv)
   PetscOptionsEnd();
   PetscCall(PetscHashLagCreate(&lagTable));
 
-  if (tensorCell < 2) {
-    PetscCall(DMPlexCreateReferenceCell(PETSC_COMM_SELF, DMPolytopeTypeSimpleShape(dim, (PetscBool)(tensorCell == 0)), &dm));
-  } else {
-    PetscCall(DMPlexCreateReferenceCell(PETSC_COMM_SELF, DM_POLYTOPE_TRI_PRISM, &dm));
-  }
+  if (tensorCell < 2) PetscCall(DMPlexCreateReferenceCell(PETSC_COMM_SELF, DMPolytopeTypeSimpleShape(dim, (PetscBool)(tensorCell == 0)), &dm));
+  else PetscCall(DMPlexCreateReferenceCell(PETSC_COMM_SELF, DM_POLYTOPE_TRI_PRISM, &dm));
   ordermin = trimmed == PETSC_TRUE ? 1 : 0;
   ordermax = tensorCell == 2 ? 4 : tensorCell == 1 ? 3 : dim + 2;
   for (order = ordermin; order <= ordermax; order++) {

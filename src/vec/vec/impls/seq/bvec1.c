@@ -51,9 +51,8 @@ PetscErrorCode VecTDot_Seq(Vec xin, Vec yin, PetscScalar *z)
 PetscErrorCode VecScale_Seq(Vec xin, PetscScalar alpha)
 {
   PetscFunctionBegin;
-  if (alpha == (PetscScalar)0.0) {
-    PetscCall(VecSet_Seq(xin, alpha));
-  } else if (alpha != (PetscScalar)1.0) {
+  if (alpha == (PetscScalar)0.0) PetscCall(VecSet_Seq(xin, alpha));
+  else if (alpha != (PetscScalar)1.0) {
     const PetscBLASInt one = 1;
     PetscBLASInt       bn;
     PetscScalar       *xarray;
@@ -91,13 +90,10 @@ PetscErrorCode VecAXPY_Seq(Vec yin, PetscScalar alpha, Vec xin)
 PetscErrorCode VecAXPBY_Seq(Vec yin, PetscScalar a, PetscScalar b, Vec xin)
 {
   PetscFunctionBegin;
-  if (a == (PetscScalar)0.0) {
-    PetscCall(VecScale_Seq(yin, b));
-  } else if (b == (PetscScalar)1.0) {
-    PetscCall(VecAXPY_Seq(yin, a, xin));
-  } else if (a == (PetscScalar)1.0) {
-    PetscCall(VecAYPX_Seq(yin, b, xin));
-  } else {
+  if (a == (PetscScalar)0.0) PetscCall(VecScale_Seq(yin, b));
+  else if (b == (PetscScalar)1.0) PetscCall(VecAXPY_Seq(yin, a, xin));
+  else if (a == (PetscScalar)1.0) PetscCall(VecAYPX_Seq(yin, b, xin));
+  else {
     const PetscInt     n = yin->map->n;
     const PetscScalar *xx;
     PetscScalar       *yy;

@@ -295,9 +295,8 @@ int main(int argc, char **args)
   if (flg3 == PETSC_TRUE) {
     ParseJSON(jfilename, &filenames, &groupnames, &matnames, &nmat);
     PetscCall(PetscCalloc1(nmat, &spmv_times));
-  } else if (flg2 == PETSC_TRUE) {
-    PetscCall(MatCreateFromMTX(&A, filename, PETSC_TRUE));
-  } else if (flg1 == PETSC_TRUE) {
+  } else if (flg2 == PETSC_TRUE) PetscCall(MatCreateFromMTX(&A, filename, PETSC_TRUE));
+  else if (flg1 == PETSC_TRUE) {
     PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD, filename, FILE_MODE_READ, &fd));
     PetscCall(MatCreate(PETSC_COMM_WORLD, &A));
     PetscCall(MatSetType(A, MATAIJ));

@@ -453,9 +453,7 @@ PetscErrorCode ISIntersect_Caching_Internal(IS is1, IS is2, IS *isect)
     if (*isect == NULL) {
       PetscCall(ISIntersect(is1, is2, isect));
       PetscCall(PetscObjectCompose((PetscObject)is1, composeStr, (PetscObject)*isect));
-    } else {
-      PetscCall(PetscObjectReference((PetscObject)*isect));
-    }
+    } else PetscCall(PetscObjectReference((PetscObject)*isect));
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -689,10 +687,7 @@ PetscErrorCode ISPairToList(IS xis, IS yis, PetscInt *listlen, IS **islist)
 
       if (subsize == 1) subcomm = PETSC_COMM_SELF;
       else if (subsize == size) subcomm = comm;
-      else {
-        /* a proper communicator is necessary, so we create it. */
-        PetscCallMPI(MPI_Comm_split(comm, color, rank, &subcomm));
-      }
+      else PetscCallMPI(MPI_Comm_split(comm, color, rank, &subcomm)); // a proper communicator is necessary, so we create it.
       if (colors[lstart] == l) {
         /* If we have l among the local colors, we create an IS to hold the corresponding indices. */
         PetscCall(ISCreateGeneral(subcomm, lend - lstart, inds + lstart, PETSC_COPY_VALUES, *islist + lcount));

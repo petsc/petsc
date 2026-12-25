@@ -809,9 +809,8 @@ PETSC_INTERN PetscErrorCode PetscDALETKFLocalAnalysis_Kokkos(PetscDA da, PetscDA
 
   /* Determine chunk size to avoid OOM on large grids */
   mem_per_point = (PetscInt64)sizeof(PetscScalar) * ((PetscInt64)m * m + (PetscInt64)max_nnz_per_row * m);
-  if (impl->batch_size > 0) {
-    chunk_size = impl->batch_size;
-  } else {
+  if (impl->batch_size > 0) chunk_size = impl->batch_size;
+  else {
     /* Target ~2GB workspace. Approx memory per point: m*m*sizeof(PetscScalar) (T) + p*m*sizeof(PetscScalar) (Z). */
     chunk_size = (PetscInt)((PetscInt64)2 * 1024 * 1024 * 1024 / mem_per_point);
     /* Clamp to reasonable max to avoid huge allocations even if memory allows */

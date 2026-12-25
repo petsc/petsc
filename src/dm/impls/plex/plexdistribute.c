@@ -245,15 +245,10 @@ PetscErrorCode DMPlexGetAdjacency_Internal(DM dm, PetscInt p, PetscBool useCone,
   }
   if (*adjSize < 0) *adjSize = asiz;
   maxAdjSize = *adjSize;
-  if (mesh->useradjacency != NULL) {
-    PetscCall((*mesh->useradjacency)(dm, p, adjSize, *adj, mesh->useradjacencyctx));
-  } else if (useTransitiveClosure == PETSC_TRUE) {
-    PetscCall(DMPlexGetAdjacency_Transitive_Internal(dm, p, useCone, adjSize, *adj));
-  } else if (useCone == PETSC_TRUE) {
-    PetscCall(DMPlexGetAdjacency_Cone_Internal(dm, p, adjSize, *adj));
-  } else {
-    PetscCall(DMPlexGetAdjacency_Support_Internal(dm, p, adjSize, *adj));
-  }
+  if (mesh->useradjacency != NULL) PetscCall((*mesh->useradjacency)(dm, p, adjSize, *adj, mesh->useradjacencyctx));
+  else if (useTransitiveClosure == PETSC_TRUE) PetscCall(DMPlexGetAdjacency_Transitive_Internal(dm, p, useCone, adjSize, *adj));
+  else if (useCone == PETSC_TRUE) PetscCall(DMPlexGetAdjacency_Cone_Internal(dm, p, adjSize, *adj));
+  else PetscCall(DMPlexGetAdjacency_Support_Internal(dm, p, adjSize, *adj));
   if (useAnchors == PETSC_TRUE && aSec != NULL) {
     PetscInt  origSize = *adjSize;
     PetscInt  numAdj   = origSize;
@@ -278,9 +273,7 @@ PetscErrorCode DMPlexGetAdjacency_Internal(DM dm, PetscInt p, PetscBool useCone,
           }
           PetscCheck(numAdj <= maxAdjSize, PETSC_COMM_SELF, PETSC_ERR_PLIB, "Invalid mesh exceeded adjacency allocation (%" PetscInt_FMT ")", maxAdjSize);
         }
-      } else {
-        i++;
-      }
+      } else i++;
     }
     *adjSize = numAdj;
     PetscCall(ISRestoreIndices(aIS, &anchors));
@@ -924,11 +917,8 @@ PetscErrorCode DMPlexStratifyMigrationSF(DM dm, PetscSF sf, PetscSF *migrationSF
   /* Count received points in each stratum and compute the internal strata shift */
   PetscCall(PetscCalloc6(depth + 1, &depthRecv, depth + 1, &depthShift, depth + 1, &depthIdx, DM_NUM_POLYTOPES, &ctRecv, DM_NUM_POLYTOPES, &ctShift, DM_NUM_POLYTOPES, &ctIdx));
   for (p = 0; p < nleaves; ++p) {
-    if (remoteDepths[p].rank < 0) {
-      ++depthRecv[remoteDepths[p].index];
-    } else {
-      ++ctRecv[remoteDepths[p].rank];
-    }
+    if (remoteDepths[p].rank < 0) ++depthRecv[remoteDepths[p].index];
+    else ++ctRecv[remoteDepths[p].rank];
   }
   {
     PetscInt depths[4], dims[4], shift = 0, i, c;
@@ -1125,9 +1115,7 @@ static PetscErrorCode DMPlexDistributeCones(DM dm, PetscSF migrationSF, ISLocalT
     PetscCall(PetscSectionGetStorageSize(originalConeSection, &numCones));
     PetscCall(PetscMalloc1(numCones, &globCones));
     PetscCall(ISLocalToGlobalMappingApplyBlock(original, numCones, cones, globCones));
-  } else {
-    globCones = cones;
-  }
+  } else globCones = cones;
   PetscCall(DMPlexGetCones(dmParallel, &newCones));
   PetscCall(PetscSFBcastBegin(coneSF, MPIU_INT, globCones, newCones, MPI_REPLACE));
   PetscCall(PetscSFBcastEnd(coneSF, MPIU_INT, globCones, newCones, MPI_REPLACE));
@@ -1297,9 +1285,7 @@ static PetscErrorCode DMPlexDistributeLabels(DM dm, PetscSF migrationSF, DM dmPa
       /* Skip "depth" because it is recreated */
       PetscCall(PetscObjectGetName((PetscObject)label, &name));
       PetscCall(PetscStrcmp(name, "depth", &isDepth));
-    } else {
-      isDepth = PETSC_FALSE;
-    }
+    } else isDepth = PETSC_FALSE;
     PetscCallMPI(MPI_Bcast(&isDepth, 1, MPI_C_BOOL, 0, comm));
     if (isDepth == PETSC_TRUE && sendDepth == PETSC_FALSE) continue;
     PetscCall(DMLabelDistribute(label, migrationSF, &labelNew));
@@ -1392,9 +1378,7 @@ static PetscErrorCode DMPlexDistributeSetupTree(DM dm, PetscSF migrationSF, ISLo
       PetscCall(PetscSectionGetStorageSize(origParentSection, &numParents));
       PetscCall(PetscMalloc1(numParents, &globParents));
       PetscCall(ISLocalToGlobalMappingApplyBlock(original, numParents, origParents, globParents));
-    } else {
-      globParents = origParents;
-    }
+    } else globParents = origParents;
     PetscCall(PetscSFBcastBegin(parentSF, MPIU_INT, globParents, newParents, MPI_REPLACE));
     PetscCall(PetscSFBcastEnd(parentSF, MPIU_INT, globParents, newParents, MPI_REPLACE));
     if (original != NULL) PetscCall(PetscFree(globParents));
@@ -2010,11 +1994,8 @@ PetscErrorCode DMPlexDistribute(DM dm, PetscInt overlap, PeOp PetscSF *sf, DM *d
     /* If DM has useNatural = PETSC_TRUE, but no sfNatural is set, the DM's Section is considered natural */
     /* sfMigration and sfNatural are respectively the point and dofs SFs mapping to this natural DM */
     /* Compose with a previous sfNatural if present */
-    if (dm->sfNatural != NULL) {
-      PetscCall(DMPlexMigrateGlobalToNaturalSF(dm, *dmParallel, dm->sfNatural, sfMigration, &(*dmParallel)->sfNatural));
-    } else {
-      PetscCall(DMPlexCreateGlobalToNaturalSF(*dmParallel, section, sfMigration, &(*dmParallel)->sfNatural));
-    }
+    if (dm->sfNatural != NULL) PetscCall(DMPlexMigrateGlobalToNaturalSF(dm, *dmParallel, dm->sfNatural, sfMigration, &(*dmParallel)->sfNatural));
+    else PetscCall(DMPlexCreateGlobalToNaturalSF(*dmParallel, section, sfMigration, &(*dmParallel)->sfNatural));
     /* Compose with a previous sfMigration if present */
     if (dm->sfMigration != NULL) {
       PetscSF naturalPointSF;
@@ -2026,9 +2007,8 @@ PetscErrorCode DMPlexDistribute(DM dm, PetscInt overlap, PeOp PetscSF *sf, DM *d
   }
   PetscCall(DMPlexCopyFlags(dm, *dmParallel));
   /* Cleanup */
-  if (sf != NULL) {
-    *sf = sfMigration;
-  } else PetscCall(PetscSFDestroy(&sfMigration));
+  if (sf != NULL) *sf = sfMigration;
+  else PetscCall(PetscSFDestroy(&sfMigration));
   PetscCall(PetscSFDestroy(&sfPoint));
   PetscCall(PetscLogEventEnd(DMPLEX_Distribute, dm, 0, 0, 0));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -2202,9 +2182,7 @@ PetscErrorCode DMPlexSetOverlap_Plex(DM dm, DM dmSrc, PetscInt overlap)
     PetscValidHeaderSpecificType(dmSrc, DM_CLASSID, 2, DMPLEX);
     meshSrc       = (DM_Plex *)dmSrc->data;
     mesh->overlap = meshSrc->overlap;
-  } else {
-    mesh->overlap = 0;
-  }
+  } else mesh->overlap = 0;
   mesh->overlap += overlap;
   PetscFunctionReturn(PETSC_SUCCESS);
 }

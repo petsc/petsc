@@ -101,11 +101,8 @@ PetscErrorCode DMSetUpGLVisViewer_Plex(PetscObject odm, PetscViewer viewer)
 
       PetscCall(PetscSectionGetFieldName(s, f, &fname));
       PetscCall(PetscStrlen(fname, &len));
-      if (len) {
-        PetscCall(PetscStrncpy(name, fname, sizeof(name)));
-      } else {
-        PetscCall(PetscSNPrintf(name, 256, "Field%" PetscInt_FMT, f));
-      }
+      if (len) PetscCall(PetscStrncpy(name, fname, sizeof(name)));
+      else PetscCall(PetscSNPrintf(name, 256, "Field%" PetscInt_FMT, f));
       PetscCall(PetscDSGetDiscretization(ds, f, &disc));
       if (disc != NULL) {
         PetscClassId id;
@@ -586,11 +583,8 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
 
     PetscCall(PetscObjectQuery((PetscObject)dm, "_glvis_plex_gnum", (PetscObject *)&globalNum));
     if (globalNum == NULL) {
-      if (view_ovl == PETSC_TRUE) {
-        PetscCall(ISCreateStride(PetscObjectComm((PetscObject)dm), cEnd - cStart, 0, 1, &globalNum));
-      } else {
-        PetscCall(DMPlexCreateCellNumbering(dm, PETSC_TRUE, &globalNum));
-      }
+      if (view_ovl == PETSC_TRUE) PetscCall(ISCreateStride(PetscObjectComm((PetscObject)dm), cEnd - cStart, 0, 1, &globalNum));
+      else PetscCall(DMPlexCreateCellNumbering(dm, PETSC_TRUE, &globalNum));
       PetscCall(PetscObjectCompose((PetscObject)dm, "_glvis_plex_gnum", (PetscObject)globalNum));
       PetscCall(PetscObjectDereference((PetscObject)globalNum));
     }
@@ -760,9 +754,8 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
 
   /* boundary */
   PetscCall(PetscViewerASCIIPrintf(viewer, "\nboundary\n"));
-  if (enable_boundary == PETSC_FALSE) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "0\n"));
-  } else {
+  if (enable_boundary == PETSC_FALSE) PetscCall(PetscViewerASCIIPrintf(viewer, "0\n"));
+  else {
     DMLabel  perLabel;
     PetscBT  bfaces;
     PetscInt fStart, fEnd, *fcells;
@@ -878,9 +871,7 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
           else has_ghost = PETSC_TRUE;
         }
         isbf = (PetscBool)((supportSize == 1 && has_owned == PETSC_TRUE) || (supportSize > 1 && has_owned == PETSC_TRUE && has_ghost == PETSC_TRUE));
-      } else {
-        isbf = (PetscBool)(supportSize == 1);
-      }
+      } else isbf = (PetscBool)(supportSize == 1);
       if (isbf == PETSC_FALSE && perLabel != NULL) {
         const PetscInt *cone;
         PetscInt        coneSize;
@@ -1067,11 +1058,8 @@ static PetscErrorCode DMPlexView_GLVis_ASCII(DM dm, PetscViewer viewer)
                 for (i = 0; i < hvsuppSize; i++) {
                   PetscInt ep;
                   PetscCall(DMPlexGetTreeParent(dm, hvsupp[i], &ep, NULL));
-                  if (ep != hvsupp[i]) {
-                    he = hvsupp[i];
-                  } else {
-                    skip[i] = PETSC_TRUE;
-                  }
+                  if (ep != hvsupp[i]) he = hvsupp[i];
+                  else skip[i] = PETSC_TRUE;
                 }
                 PetscCheck(he != -1, PETSC_COMM_SELF, PETSC_ERR_SUP, "Vertex %" PetscInt_FMT " support size %" PetscInt_FMT ": hanging edge not found", hv, hvsuppSize);
                 PetscCall(DMPlexGetCone(dm, he, &cone));

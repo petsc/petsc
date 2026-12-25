@@ -216,11 +216,8 @@ static PetscErrorCode KSPSolve_FGMRES(KSP ksp)
   PetscCall(PetscObjectSAWsGrantAccess((PetscObject)ksp));
 
   /* Compute the initial (NOT preconditioned) residual */
-  if (ksp->guess_zero == PETSC_FALSE) {
-    PetscCall(KSPFGMRESResidual(ksp));
-  } else { /* guess is 0 so residual is F (which is in ksp->vec_rhs) */
-    PetscCall(VecCopy(ksp->vec_rhs, VEC_VV(0)));
-  }
+  if (ksp->guess_zero == PETSC_FALSE) PetscCall(KSPFGMRESResidual(ksp));
+  else PetscCall(VecCopy(ksp->vec_rhs, VEC_VV(0))); // guess is 0 so residual is F (which is in ksp->vec_rhs)
   /* This may be true only on a subset of MPI processes; setting it here so it will be detected by the first norm computation in the Krylov method */
   PetscCall(VecFlag(VEC_VV(0), ksp->reason == KSP_DIVERGED_PC_FAILED));
 
@@ -268,11 +265,8 @@ static PetscErrorCode KSPFGMRESBuildSoln(PetscScalar *nrs, Vec vguess, Vec vdest
 
   /* solve the upper triangular system - RS is the right side and HH is
      the upper triangular matrix  - put soln in nrs */
-  if (*HH(it, it) != 0.0) {
-    nrs[it] = *RS(it) / *HH(it, it);
-  } else {
-    nrs[it] = 0.0;
-  }
+  if (*HH(it, it) != 0.0) nrs[it] = *RS(it) / *HH(it, it);
+  else nrs[it] = 0.0;
   for (ii = 1; ii <= it; ii++) {
     k  = it - ii;
     tt = *RS(k);
@@ -460,9 +454,8 @@ static PetscErrorCode KSPGMRESSetRestart_FGMRES(KSP ksp, PetscInt restart_size)
 
   PetscFunctionBegin;
   PetscCheck(restart_size >= 1, PetscObjectComm((PetscObject)ksp), PETSC_ERR_ARG_OUTOFRANGE, "Restart must be positive");
-  if (!ksp->setupstage) {
-    gmres->restart_size = restart_size;
-  } else if (gmres->restart_size != restart_size) {
+  if (!ksp->setupstage) gmres->restart_size = restart_size;
+  else if (gmres->restart_size != restart_size) {
     gmres->restart_size = restart_size;
     ksp->setupstage     = KSP_SETUP_NEW;
     /* free the data structures, then create them again */

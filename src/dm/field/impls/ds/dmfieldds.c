@@ -131,9 +131,8 @@ static PetscErrorCode DMFieldRestoreClosure_Internal(DMField field, PetscInt cel
   PetscSection s;
 
   PetscFunctionBeginHot;
-  if (*isDG == PETSC_TRUE) {
-    PetscCall(DMRestoreWorkArray(dsfield->dmDG, *Nc, MPIU_SCALAR, values));
-  } else {
+  if (*isDG == PETSC_TRUE) PetscCall(DMRestoreWorkArray(dsfield->dmDG, *Nc, MPIU_SCALAR, values));
+  else {
     PetscCall(DMFieldGetDM(field, &fdm));
     PetscCall(DMGetLocalSection(fdm, &s));
     PetscCall(DMPlexVecRestoreClosure(fdm, s, dsfield->vec, cell, Nc, values));
@@ -401,11 +400,8 @@ static PetscErrorCode DMFieldEvaluate_DS(DMField field, Vec points, PetscDataTyp
   {
     MPI_Datatype origtype;
 
-    if (datatype == PETSC_SCALAR) {
-      origtype = MPIU_SCALAR;
-    } else {
-      origtype = MPIU_REAL;
-    }
+    if (datatype == PETSC_SCALAR) origtype = MPIU_SCALAR;
+    else origtype = MPIU_REAL;
     if (B != NULL) {
       MPI_Datatype Btype;
 

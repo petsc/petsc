@@ -214,9 +214,7 @@ PetscErrorCode PetscStackCopy(PetscStack *sint, PetscStack *sout)
       sout->petscroutine[i] = sint->petscroutine[i];
     }
     sout->currentsize = sint->currentsize;
-  } else {
-    sout->currentsize = 0;
-  }
+  } else sout->currentsize = 0;
   return PETSC_SUCCESS;
 }
 

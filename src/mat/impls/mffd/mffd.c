@@ -263,11 +263,8 @@ static PetscErrorCode MatView_MFFD(Mat J, PetscViewer viewer)
     PetscCall(PetscViewerASCIIPushTab(viewer));
     PetscCall(PetscViewerASCIIPrintf(viewer, "Differencing stencil: %s\n", MatMFFDStencils[ctx->stencil]));
     PetscCall(PetscViewerASCIIPrintf(viewer, "err=%g (relative error in function evaluation)\n", (double)ctx->error_rel));
-    if (((PetscObject)ctx)->type_name == NULL) {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "The compute h routine has not yet been set\n"));
-    } else {
-      PetscCall(PetscViewerASCIIPrintf(viewer, "Using %s compute h routine\n", ((PetscObject)ctx)->type_name));
-    }
+    if (((PetscObject)ctx)->type_name == NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "The compute h routine has not yet been set\n"));
+    else PetscCall(PetscViewerASCIIPrintf(viewer, "Using %s compute h routine\n", ((PetscObject)ctx)->type_name));
     if (ctx->weights != NULL) PetscCall(PetscViewerASCIIPrintf(viewer, "Variable scaling: %s\n", ctx->ops->compute == MatMFFDCompute_DS ? "active" : "inactive (requires DS)"));
 #if PetscDefined(USE_COMPLEX)
     if (ctx->usecomplex == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "Using Lyness complex number trick to compute the matrix-vector product\n"));
@@ -438,9 +435,7 @@ static PetscErrorCode MatMult_MFFD(Mat mat, Vec a, Vec y)
   if (ctx->usecomplex == PETSC_TRUE) {
     PetscCall(VecImaginaryPart(y));
     h = PetscImaginaryPart(h);
-  } else {
-    PetscCall(VecAXPY(y, -1.0, F));
-  }
+  } else PetscCall(VecAXPY(y, -1.0, F));
 #else
   PetscCall(VecAXPY(y, -1.0, F));
 #endif

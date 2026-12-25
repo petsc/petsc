@@ -165,9 +165,7 @@ PetscErrorCode TSMonitorSPEig(TS ts, PetscInt step, PetscReal ptime, Vec v, void
       if (ctx->computeexplicitly == PETSC_TRUE) {
         PetscCall(KSPComputeEigenvaluesExplicitly(ksp, n, r, c));
         neig = n;
-      } else {
-        PetscCall(KSPComputeEigenvalues(ksp, N, r, c, &neig));
-      }
+      } else PetscCall(KSPComputeEigenvalues(ksp, N, r, c, &neig));
       /* We used the positive operator to be able to reuse KSPs that require positive definiteness, now flip the spectrum as is conventional for ODEs */
       for (i = 0; i < neig; i++) r[i] = -r[i];
       for (i = 0; i < neig; i++) {

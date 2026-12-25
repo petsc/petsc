@@ -646,11 +646,9 @@ PetscErrorCode VecSet_Seq(Vec xin, PetscScalar alpha)
 
   PetscFunctionBegin;
   PetscCall(VecGetArrayWrite(xin, &xx));
-  if (alpha == (PetscScalar)0.0) {
-    PetscCall(PetscArrayzero(xx, n));
-  } else {
+  if (alpha == (PetscScalar)0.0) PetscCall(PetscArrayzero(xx, n));
+  else
     for (PetscInt i = 0; i < n; i++) xx[i] = alpha;
-  }
   PetscCall(VecRestoreArrayWrite(xin, &xx));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -753,11 +751,9 @@ PetscErrorCode VecMAXPY_Seq_GEMV(Vec yin, PetscInt nv, const PetscScalar alpha[]
 PetscErrorCode VecAYPX_Seq(Vec yin, PetscScalar alpha, Vec xin)
 {
   PetscFunctionBegin;
-  if (alpha == (PetscScalar)0.0) {
-    PetscCall(VecCopy(xin, yin));
-  } else if (alpha == (PetscScalar)1.0) {
-    PetscCall(VecAXPY_Seq(yin, alpha, xin));
-  } else {
+  if (alpha == (PetscScalar)0.0) PetscCall(VecCopy(xin, yin));
+  else if (alpha == (PetscScalar)1.0) PetscCall(VecAXPY_Seq(yin, alpha, xin));
+  else {
     const PetscInt     n = yin->map->n;
     const PetscScalar *xx;
     PetscScalar       *yy;
@@ -805,9 +801,8 @@ PetscErrorCode VecWAXPY_Seq(Vec win, PetscScalar alpha, Vec xin, Vec yin)
   } else if (alpha == (PetscScalar)-1.0) {
     PetscCall(PetscLogFlops(n));
     for (PetscInt i = 0; i < n; i++) ww[i] = yy[i] - xx[i];
-  } else if (alpha == (PetscScalar)0.0) {
-    PetscCall(PetscArraycpy(ww, yy, n));
-  } else {
+  } else if (alpha == (PetscScalar)0.0) PetscCall(PetscArraycpy(ww, yy, n));
+  else {
     PetscCall(PetscLogFlops(2.0 * n));
 #if PetscDefined(USE_FORTRAN_KERNEL_WAXPY)
     fortranwaxpy_(&n, &alpha, xx, yy, ww);

@@ -138,9 +138,7 @@ int main(int argc, char **args)
       PetscCall(MatLoad(B, fd));
       PetscCall(PetscViewerDestroy(&fd));
       PetscCall(MatAXPY(A, sigma, B, DIFFERENT_NONZERO_PATTERN)); /* A <- sigma*B + A */
-    } else {
-      PetscCall(MatShift(A, sigma));
-    }
+    } else PetscCall(MatShift(A, sigma));
   }
 
   /* Make A singular for testing zero-pivot of ilu factorization        */
@@ -174,11 +172,8 @@ int main(int argc, char **args)
     Mat Atrans;
     PetscCall(MatTranspose(A, MAT_INITIAL_MATRIX, &Atrans));
     PetscCall(MatEqual(A, Atrans, &isSymmetric));
-    if (isSymmetric == PETSC_TRUE) {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "A is symmetric \n"));
-    } else {
-      PetscCall(PetscPrintf(PETSC_COMM_WORLD, "A is non-symmetric \n"));
-    }
+    if (isSymmetric == PETSC_TRUE) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "A is symmetric \n"));
+    else PetscCall(PetscPrintf(PETSC_COMM_WORLD, "A is non-symmetric \n"));
     PetscCall(MatDestroy(&Atrans));
   }
 
@@ -263,11 +258,8 @@ int main(int argc, char **args)
       while (num_rhs--) PetscCall(KSPSolve(ksp, b, x));
       PetscCall(KSPGetIterationNumber(ksp, &its));
       if (ckrnorm == PETSC_TRUE) { /* Check residual for each rhs */
-        if (trans == PETSC_TRUE) {
-          PetscCall(MatMultTranspose(A, x, b2));
-        } else {
-          PetscCall(MatMult(A, x, b2));
-        }
+        if (trans == PETSC_TRUE) PetscCall(MatMultTranspose(A, x, b2));
+        else PetscCall(MatMult(A, x, b2));
         PetscCall(VecAXPY(b2, -1.0, b));
         PetscCall(VecNorm(b2, NORM_2, &rnorm));
         PetscCall(PetscPrintf(PETSC_COMM_WORLD, "  Number of iterations = %3" PetscInt_FMT "\n", its));

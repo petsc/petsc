@@ -479,19 +479,15 @@ static PetscErrorCode MatColoringApply_Greedy(MatColoring mc, ISColoring *iscolo
   PetscFunctionBegin;
   PetscCall(MatGetSize(mc->mat, NULL, &ncolstotal));
   PetscCall(MatGetLocalSize(mc->mat, NULL, &ncols));
-  if (mc->user_weights == NULL) {
-    PetscCall(MatColoringCreateWeights(mc, &wts, &lperm));
-  } else {
+  if (mc->user_weights == NULL) PetscCall(MatColoringCreateWeights(mc, &wts, &lperm));
+  else {
     wts   = mc->user_weights;
     lperm = mc->user_lperm;
   }
   PetscCheck(mc->dist == 1 || mc->dist == 2, PetscObjectComm((PetscObject)mc), PETSC_ERR_ARG_OUTOFRANGE, "Only distance 1 and distance 2 supported by MatColoringGreedy");
   PetscCall(PetscMalloc1(ncols, &colors));
-  if (mc->dist == 1) {
-    PetscCall(GreedyColoringLocalDistanceOne_Private(mc, wts, lperm, colors));
-  } else {
-    PetscCall(GreedyColoringLocalDistanceTwo_Private(mc, wts, lperm, colors));
-  }
+  if (mc->dist == 1) PetscCall(GreedyColoringLocalDistanceOne_Private(mc, wts, lperm, colors));
+  else PetscCall(GreedyColoringLocalDistanceTwo_Private(mc, wts, lperm, colors));
   finalcolor_global = 0;
   for (i = 0; i < ncols; i++) {
     if (colors[i] > finalcolor_global) finalcolor_global = colors[i];

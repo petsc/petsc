@@ -5,15 +5,10 @@ static char help[] = "Tests solving linear system on 0 by 0 matrix, and KSPLSQR 
 static PetscErrorCode GetConvergenceTestName(KSPConvergenceTestFn *converged, char name[], size_t n)
 {
   PetscFunctionBegin;
-  if (converged == KSPConvergedDefault) {
-    PetscCall(PetscStrncpy(name, "default", n));
-  } else if (converged == KSPConvergedSkip) {
-    PetscCall(PetscStrncpy(name, "skip", n));
-  } else if (converged == KSPLSQRConvergedDefault) {
-    PetscCall(PetscStrncpy(name, "lsqr", n));
-  } else {
-    PetscCall(PetscStrncpy(name, "other", n));
-  }
+  if (converged == KSPConvergedDefault) PetscCall(PetscStrncpy(name, "default", n));
+  else if (converged == KSPConvergedSkip) PetscCall(PetscStrncpy(name, "skip", n));
+  else if (converged == KSPLSQRConvergedDefault) PetscCall(PetscStrncpy(name, "lsqr", n));
+  else PetscCall(PetscStrncpy(name, "other", n));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

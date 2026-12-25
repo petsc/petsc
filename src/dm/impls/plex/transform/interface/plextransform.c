@@ -379,9 +379,7 @@ PetscErrorCode DMPlexTransformSetFromOptions(DMPlexTransform tr)
       }
       PetscCall(DMPlexTransformSetActive(tr, newlabel));
       PetscCall(DMLabelDestroy(&newlabel));
-    } else {
-      PetscCall(DMPlexTransformSetActive(tr, label));
-    }
+    } else PetscCall(DMPlexTransformSetActive(tr, label));
   }
   PetscTryTypeMethod(tr, setfromoptions, PetscOptionsObject);
   /* process any options handlers added with PetscObjectAddOptionsHandler() */

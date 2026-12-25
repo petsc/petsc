@@ -569,9 +569,7 @@ static PetscErrorCode PetscLogHandlerEventBegin_Default(PetscLogHandler h, Petsc
   if (PetscDefined(HAVE_THREADSAFETY) || def->use_threadsafe == PETSC_TRUE) {
     PetscCall(PetscLogGetStageEventPerfInfo_threaded(def, stage, event, &event_perf_info));
     if (event_perf_info->depth == 0) PetscCall(PetscEventPerfInfoInit(event_perf_info));
-  } else {
-    PetscCall(PetscLogHandlerGetEventPerfInfo_Default(h, stage, event, &event_perf_info));
-  }
+  } else PetscCall(PetscLogHandlerGetEventPerfInfo_Default(h, stage, event, &event_perf_info));
   PetscCheck(event_perf_info->depth >= 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Trying to begin a paused event, this is not allowed");
   event_perf_info->depth++;
   /* Check for double counting */
@@ -647,11 +645,8 @@ static PetscErrorCode PetscLogHandlerEventEnd_Default(PetscLogHandler h, PetscLo
   }
   PetscCall(PetscLogStateGetCurrentStage(state, &stage));
   if (def->pause_depth > 0) stage = 0; // all events run on the main stage in pause-mode
-  if (PetscDefined(HAVE_THREADSAFETY) || def->use_threadsafe == PETSC_TRUE) {
-    PetscCall(PetscLogGetStageEventPerfInfo_threaded(def, stage, event, &event_perf_info));
-  } else {
-    PetscCall(PetscLogHandlerGetEventPerfInfo_Default(h, stage, event, &event_perf_info));
-  }
+  if (PetscDefined(HAVE_THREADSAFETY) || def->use_threadsafe == PETSC_TRUE) PetscCall(PetscLogGetStageEventPerfInfo_threaded(def, stage, event, &event_perf_info));
+  else PetscCall(PetscLogHandlerGetEventPerfInfo_Default(h, stage, event, &event_perf_info));
   PetscCheck(event_perf_info->depth > 0, PETSC_COMM_SELF, PETSC_ERR_ARG_WRONGSTATE, "Trying to end paused event, not allowed");
   event_perf_info->depth--;
   /* Check for double counting */
@@ -934,16 +929,10 @@ static PetscErrorCode PetscLogHandlerDump_Default(PetscLogHandler handler, const
       PetscCall(PetscLogObjectArrayGetRef(def->petsc_objects, o, &object));
       if (object->parent != -1) continue; // object with this id wasn't logged, probably a PetscLogHandler
       PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "Parent ID: %d Memory: %d\n", object->parent, (int)object->mem));
-      if (!object->name[0]) {
-        PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "No Name\n"));
-      } else {
-        PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "Name: %s\n", object->name));
-      }
-      if (!object->info[0]) {
-        PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "No Info\n"));
-      } else {
-        PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "Info: %s\n", object->info));
-      }
+      if (!object->name[0]) PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "No Name\n"));
+      else PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "Name: %s\n", object->name));
+      if (!object->info[0]) PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "No Info\n"));
+      else PetscCall(PetscFPrintf(PETSC_COMM_SELF, fd, "Info: %s\n", object->info));
     }
   }
   /* Output events */
@@ -1695,11 +1684,8 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
           else fracgflops = 0.0;
           if (gmaxt != 0.0) gflopr = gflops / gmaxt;
           else gflopr = 0.0;
-          if (PetscIsNanReal(gflopr) == PETSC_TRUE) {
-            PetscCall(PetscViewerASCIIPrintf(viewer, "    n/a    %4.0f %3.2e %4.0f %3.2e %2.0f", cct, csz / (1.0e6 * size), gct, gsz / (1.0e6 * size), 100.0 * fracgflops));
-          } else {
-            PetscCall(PetscViewerASCIIPrintf(viewer, "   %5.0f   %4.0f %3.2e %4.0f %3.2e %2.0f", PetscAbs(gflopr) / 1.0e6, cct, csz / (1.0e6 * size), gct, gsz / (1.0e6 * size), 100.0 * fracgflops));
-          }
+          if (PetscIsNanReal(gflopr) == PETSC_TRUE) PetscCall(PetscViewerASCIIPrintf(viewer, "    n/a    %4.0f %3.2e %4.0f %3.2e %2.0f", cct, csz / (1.0e6 * size), gct, gsz / (1.0e6 * size), 100.0 * fracgflops));
+          else PetscCall(PetscViewerASCIIPrintf(viewer, "   %5.0f   %4.0f %3.2e %4.0f %3.2e %2.0f", PetscAbs(gflopr) / 1.0e6, cct, csz / (1.0e6 * size), gct, gsz / (1.0e6 * size), 100.0 * fracgflops));
           if (PetscLogGpuEnergyFlag == PETSC_TRUE || PetscLogGpuEnergyMeterFlag == PETSC_TRUE) {
             if (gjoules != 0.0) geff = gflops / gjoules;
             else geff = 0.0;
@@ -1811,26 +1797,14 @@ static PetscErrorCode PetscLogHandlerView_Default_Info(PetscLogHandler handler, 
   PetscCall(PetscOptionsView(NULL, viewer));
 
   /* Machine and compile information */
-  if (PetscDefined(USE_FORTRAN_KERNELS)) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with FORTRAN kernels\n"));
-  } else {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled without FORTRAN kernels\n"));
-  }
-  if (PetscDefined(USE_64BIT_INDICES)) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with 64-bit PetscInt\n"));
-  } else if (PetscDefined(USE___FLOAT128)) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with 32-bit PetscInt\n"));
-  }
-  if (PetscDefined(USE_REAL_SINGLE)) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with single precision PetscScalar and PetscReal\n"));
-  } else if (PetscDefined(USE___FLOAT128)) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with 128 bit precision PetscScalar and PetscReal\n"));
-  }
-  if (PetscDefined(USE_REAL_MAT_SINGLE)) {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with single precision matrices\n"));
-  } else {
-    PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with full precision matrices (default)\n"));
-  }
+  if (PetscDefined(USE_FORTRAN_KERNELS)) PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with FORTRAN kernels\n"));
+  else PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled without FORTRAN kernels\n"));
+  if (PetscDefined(USE_64BIT_INDICES)) PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with 64-bit PetscInt\n"));
+  else if (PetscDefined(USE___FLOAT128)) PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with 32-bit PetscInt\n"));
+  if (PetscDefined(USE_REAL_SINGLE)) PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with single precision PetscScalar and PetscReal\n"));
+  else if (PetscDefined(USE___FLOAT128)) PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with 128 bit precision PetscScalar and PetscReal\n"));
+  if (PetscDefined(USE_REAL_MAT_SINGLE)) PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with single precision matrices\n"));
+  else PetscCall(PetscViewerASCIIPrintf(viewer, "Compiled with full precision matrices (default)\n"));
   PetscCall(PetscViewerASCIIPrintf(viewer, "sizeof(short) %d sizeof(int) %d sizeof(long) %d sizeof(void*) %d sizeof(PetscScalar) %d sizeof(PetscInt) %d\n", (int)sizeof(short), (int)sizeof(int), (int)sizeof(long), (int)sizeof(void *), (int)sizeof(PetscScalar), (int)sizeof(PetscInt)));
 
   PetscCall(PetscViewerASCIIPrintf(viewer, "Configure options: %s", petscconfigureoptions));
@@ -1854,13 +1828,9 @@ static PetscErrorCode PetscLogHandlerView_Default(PetscLogHandler handler, Petsc
 
   PetscFunctionBegin;
   PetscCall(PetscViewerGetFormat(viewer, &format));
-  if (format == PETSC_VIEWER_DEFAULT || format == PETSC_VIEWER_ASCII_INFO) {
-    PetscCall(PetscLogHandlerView_Default_Info(handler, viewer));
-  } else if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) {
-    PetscCall(PetscLogHandlerView_Default_Detailed(handler, viewer));
-  } else if (format == PETSC_VIEWER_ASCII_CSV) {
-    PetscCall(PetscLogHandlerView_Default_CSV(handler, viewer));
-  }
+  if (format == PETSC_VIEWER_DEFAULT || format == PETSC_VIEWER_ASCII_INFO) PetscCall(PetscLogHandlerView_Default_Info(handler, viewer));
+  else if (format == PETSC_VIEWER_ASCII_INFO_DETAIL) PetscCall(PetscLogHandlerView_Default_Detailed(handler, viewer));
+  else if (format == PETSC_VIEWER_ASCII_CSV) PetscCall(PetscLogHandlerView_Default_CSV(handler, viewer));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

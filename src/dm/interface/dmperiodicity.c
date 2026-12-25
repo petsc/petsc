@@ -91,20 +91,17 @@ PetscErrorCode DMLocalizeCoordinate(DM dm, const PetscScalar in[], PetscBool end
 
   PetscFunctionBegin;
   PetscCall(DMGetCoordinateDim(dm, &dim));
-  if (dm->maxCell == NULL) {
+  if (dm->maxCell == NULL)
     for (d = 0; d < dim; ++d) out[d] = in[d];
-  } else {
+  else {
     if (endpoint == PETSC_TRUE) {
       for (d = 0; d < dim; ++d) {
         if ((PetscAbsReal(PetscRealPart(in[d]) / dm->L[d] - PetscFloorReal(PetscRealPart(in[d]) / dm->L[d])) < PETSC_SMALL) && (PetscRealPart(in[d]) / dm->L[d] > PETSC_SMALL)) {
           out[d] = in[d] - dm->L[d] * (PetscFloorReal(PetscRealPart(in[d]) / dm->L[d]) - 1);
-        } else {
-          out[d] = in[d] - dm->L[d] * PetscFloorReal(PetscRealPart(in[d]) / dm->L[d]);
-        }
+        } else out[d] = in[d] - dm->L[d] * PetscFloorReal(PetscRealPart(in[d]) / dm->L[d]);
       }
-    } else {
+    } else
       for (d = 0; d < dim; ++d) out[d] = in[d] - dm->L[d] * PetscFloorReal(PetscRealPart(in[d]) / dm->L[d]);
-    }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -112,11 +109,8 @@ PetscErrorCode DMLocalizeCoordinate(DM dm, const PetscScalar in[], PetscBool end
 static PetscErrorCode DMLocalizeCoordinatePerDimension_Internal(DM dm, PetscInt d, const PetscScalar anchor[], const PetscScalar in[], PetscScalar out[])
 {
   PetscFunctionBegin;
-  if ((dm->L[d] > 0.0) && (PetscAbsScalar(anchor[d] - in[d]) > dm->maxCell[d])) {
-    out[d] = PetscRealPart(anchor[d]) > PetscRealPart(in[d]) ? dm->L[d] + in[d] : in[d] - dm->L[d];
-  } else {
-    out[d] = in[d];
-  }
+  if ((dm->L[d] > 0.0) && (PetscAbsScalar(anchor[d] - in[d]) > dm->maxCell[d])) out[d] = PetscRealPart(anchor[d]) > PetscRealPart(in[d]) ? dm->L[d] + in[d] : in[d] - dm->L[d];
+  else out[d] = in[d];
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -144,11 +138,10 @@ PetscErrorCode DMLocalizeCoordinate_Internal(DM dm, PetscInt dim, const PetscSca
   PetscInt d;
 
   PetscFunctionBegin;
-  if (dm->maxCell == NULL) {
+  if (dm->maxCell == NULL)
     for (d = 0; d < dim; ++d) out[d] = in[d];
-  } else {
+  else
     for (d = 0; d < dim; ++d) PetscCall(DMLocalizeCoordinatePerDimension_Internal(dm, d, anchor, in, out));
-  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -157,15 +150,12 @@ PetscErrorCode DMLocalizeCoordinateReal_Internal(DM dm, PetscInt dim, const Pets
   PetscInt d;
 
   PetscFunctionBegin;
-  if (dm->maxCell == NULL) {
+  if (dm->maxCell == NULL)
     for (d = 0; d < dim; ++d) out[d] = in[d];
-  } else {
+  else {
     for (d = 0; d < dim; ++d) {
-      if ((dm->L[d] > 0.0) && (PetscAbsReal(anchor[d] - in[d]) > dm->maxCell[d])) {
-        out[d] = anchor[d] > in[d] ? dm->L[d] + in[d] : in[d] - dm->L[d];
-      } else {
-        out[d] = in[d];
-      }
+      if ((dm->L[d] > 0.0) && (PetscAbsReal(anchor[d] - in[d]) > dm->maxCell[d])) out[d] = anchor[d] > in[d] ? dm->L[d] + in[d] : in[d] - dm->L[d];
+      else out[d] = in[d];
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -194,9 +184,9 @@ PetscErrorCode DMLocalizeCoordinateReal_Internal(DM dm, PetscInt dim, const Pets
 PetscErrorCode DMLocalizeAddCoordinate_Internal(DM dm, PetscInt dim, const PetscScalar anchor[], const PetscScalar in[], PetscScalar out[])
 {
   PetscFunctionBegin;
-  if (dm->maxCell == NULL) {
+  if (dm->maxCell == NULL)
     for (PetscInt d = 0; d < dim; ++d) out[d] += in[d];
-  } else {
+  else {
     for (PetscInt d = 0; d < dim; ++d) {
       const PetscReal maxC = dm->maxCell[d];
 
@@ -206,9 +196,7 @@ PetscErrorCode DMLocalizeAddCoordinate_Internal(DM dm, PetscInt dim, const Petsc
         if (PetscAbsScalar(newCoord - anchor[d]) > maxC)
           SETERRQ(PETSC_COMM_SELF, PETSC_ERR_ARG_OUTOFRANGE, "%" PetscInt_FMT "-Coordinate %g more than %g away from anchor %g", d, (double)PetscRealPart(in[d]), (double)maxC, (double)PetscRealPart(anchor[d]));
         out[d] += newCoord;
-      } else {
-        out[d] += in[d];
-      }
+      } else out[d] += in[d];
     }
   }
   PetscFunctionReturn(PETSC_SUCCESS);

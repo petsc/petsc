@@ -106,18 +106,16 @@ static PetscErrorCode PetscSpaceEvaluate_Subspace(PetscSpace sp, PetscInt npoint
   PetscCall(PetscSpaceGetDimension(origsp, &origNb));
   PetscCall(DMGetWorkArray(sp->dm, npoints * origDim, MPIU_REAL, &inpoints));
   for (i = 0; i < npoints; i++) {
-    if (subsp->x != NULL) {
+    if (subsp->x != NULL)
       for (j = 0; j < origDim; j++) inpoints[i * origDim + j] = subsp->x[j];
-    } else {
+    else
       for (j = 0; j < origDim; j++) inpoints[i * origDim + j] = 0.0;
-    }
     if (subsp->Jx != NULL) {
       for (j = 0; j < origDim; j++) {
         for (k = 0; k < subDim; k++) inpoints[i * origDim + j] += subsp->Jx[j * subDim + k] * points[i * subDim + k];
       }
-    } else {
+    } else
       for (j = 0; j < PetscMin(subDim, origDim); j++) inpoints[i * origDim + j] += points[i * subDim + j];
-    }
   }
   if (B != NULL) PetscCall(DMGetWorkArray(sp->dm, npoints * origNb * origNc, MPIU_REAL, &inB));
   if (D != NULL) PetscCall(DMGetWorkArray(sp->dm, npoints * origNb * origNc * origDim, MPIU_REAL, &inD));
@@ -223,9 +221,8 @@ static PetscErrorCode PetscSpaceEvaluate_Subspace(PetscSpace sp, PetscInt npoint
       for (i = 0; i < npoints * subNb; i++) {
         for (j = 0; j < subNc; j++) B[i * subNc + j] = subsp->u[j];
       }
-    } else {
+    } else
       for (i = 0; i < npoints * subNb * subNc; i++) B[i] = 0.0;
-    }
     for (i = 0; i < subNb; i++) {
       const PetscReal *subq = &subsp->Q[i * origNb];
 
@@ -238,9 +235,8 @@ static PetscErrorCode PetscSpaceEvaluate_Subspace(PetscSpace sp, PetscInt npoint
           for (k = 0; k < subNc; k++) {
             for (l = 0; l < origNc; l++) B[(j * subNb + i) * subNc + k] += subsp->Ju[k * origNc + l] * phi[l];
           }
-        } else {
+        } else
           for (k = 0; k < PetscMin(subNc, origNc); k++) B[(j * subNb + i) * subNc + k] += phi[k];
-        }
       }
     }
     PetscCall(DMRestoreWorkArray(sp->dm, origNc, MPIU_REAL, &phi));
@@ -319,9 +315,9 @@ static PetscErrorCode PetscSpaceSetUp_Subspace(PetscSpace sp)
     PetscCall(PetscDualSpaceGetFunctional(dualSubspace, f, &q));
     PetscCall(PetscQuadratureGetData(q, NULL, NULL, &qNp, &qp, &qw));
     for (p = 0; p < qNp; p++, offset++) {
-      if (x != NULL) {
+      if (x != NULL)
         for (i = 0; i < origDim; i++) allPoints[origDim * offset + i] = x[i];
-      } else {
+      else {
         for (i = 0; i < origDim; i++) allPoints[origDim * offset + i] = 0.0;
       }
       if (Jx != NULL) {
@@ -353,9 +349,8 @@ static PetscErrorCode PetscSpaceSetUp_Subspace(PetscSpace sp)
       for (b = 0; b < origNb; b++) {
         for (s = 0; s < subNc; s++) V[f * origNb + b] += qw[s] * u[s];
       }
-    } else {
+    } else
       for (b = 0; b < origNb; b++) V[f * origNb + b] = 0.0;
-    }
     for (p = 0; p < qNp; p++, offset++) {
       for (b = 0; b < origNb; b++) {
         for (s = 0; s < origNc; s++) V[f * origNb + b] += B[(offset * origNb + b) * origNc + s] * allWeights[offset * origNc + s];

@@ -125,11 +125,8 @@ int main(int argc, char **argv)
   PetscCall(TSSetType(ts, TSCN));
   PetscCall(TSSetDM(ts, da));
   PetscCall(TSSetProblemType(ts, TS_NONLINEAR));
-  if (implicitform == PETSC_FALSE) {
-    PetscCall(TSSetRHSFunction(ts, NULL, RHSFunctionPassive, &appctx));
-  } else {
-    PetscCall(DMDATSSetIFunctionLocal(da, INSERT_VALUES, (DMDATSIFunctionLocalFn *)IFunctionLocalPassive, &appctx));
-  }
+  if (implicitform == PETSC_FALSE) PetscCall(TSSetRHSFunction(ts, NULL, RHSFunctionPassive, &appctx));
+  else PetscCall(DMDATSSetIFunctionLocal(da, INSERT_VALUES, (DMDATSIFunctionLocalFn *)IFunctionLocalPassive, &appctx));
 
   if (adctx->no_an == PETSC_FALSE) {
     PetscCall(DMDAGetGhostCorners(da, NULL, NULL, NULL, &gxm, &gym, NULL));
@@ -139,11 +136,8 @@ int main(int argc, char **argv)
     /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
        Trace function(s) just once
      - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-    if (implicitform == PETSC_FALSE) {
-      PetscCall(RHSFunctionActive(ts, 1.0, x, r, &appctx));
-    } else {
-      PetscCall(IFunctionActive(ts, 1.0, x, xdot, r, &appctx));
-    }
+    if (implicitform == PETSC_FALSE) PetscCall(RHSFunctionActive(ts, 1.0, x, r, &appctx));
+    else PetscCall(IFunctionActive(ts, 1.0, x, xdot, r, &appctx));
 
     /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
       In the case where ADOL-C generates the Jacobian in compressed format,
